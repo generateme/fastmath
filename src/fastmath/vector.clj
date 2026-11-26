@@ -105,7 +105,9 @@
    :size count
    :permute (fn [v1 v2] (map (fn [^long idx] (nth v1 idx)) v2))
    :reciprocal (fn [v] (map (fn [^double v] (m// v)) v))
-   :heading (fn ^double [v] (angle-between v (conj (repeat (long (m/dec (count v))) 0.0) 1.0)))
+   :heading (fn ^double [v] (if (m/== 2 (count v))
+                              (m/atan2 (double (second v)) (double (first v)))
+                              (angle-between v (conj (repeat (long (m/dec (count v))) 0.0) 1.0))))
    :interpolate (fn [v1 v2 ^double t f] (map (fn [^double x1 ^double x2] (f x1 x2 t)) v1 v2))
    :einterpolate (fn [v1 v2 v f] (map (fn [^double x1 ^double x2 ^double t] (f x1 x2 t)) v1 v2 v))
    :econstrain (fn [v ^double val1 ^double val2] (map (fn [^double x] (m/constrain x val1 val2)) v))
@@ -177,7 +179,9 @@
    :size count
    :permute (fn [v1 v2] (mapv (fn [^long idx] (v1 idx)) v2))
    :reciprocal (fn [v] (mapv (fn [^double v] (m// v)) v))
-   :heading (fn ^double [v] (angle-between v (conj (repeat (m/long-dec (count v)) 0.0) 1.0)))
+   :heading (fn ^double [v] (if (m/== 2 (count v))
+                              (m/atan2 (double (v 1)) (double (v 0)))
+                              (angle-between v (conj (repeat (m/long-dec (count v)) 0.0) 1.0))))
    :interpolate (fn [v1 v2 ^double t f] (mapv2 (fn [^double x1 ^double x2] (f x1 x2 t)) v1 v2))
    :einterpolate (fn [v1 v2 v f] (mapv3 (fn [^double x1 ^double x2 ^double t] (f x1 x2 t)) v1 v2 v))
    :econstrain (fn [v ^double val1 ^double val2] (mapv (fn [^double x] (m/constrain x val1 val2)) v))
@@ -224,9 +228,11 @@
    :sum (fn [^doubles arr] (Array/sum arr))
    :prod (fn [^doubles arr] (Array/product arr))
    :size alength
-   :heading (fn [^doubles arr] (let [v (double-array (alength arr) 0.0)]
-                                (Array/aset v 0 1.0)
-                                (angle-between arr v)))
+   :heading (fn [^doubles arr] (if (m/== 2 (alength arr))
+                                 (m/atan2 (Array/aget arr 1) (Array/aget arr 0))
+                                 (let [v (double-array (alength arr) 0.0)]
+                                   (Array/aset v 0 1.0)
+                                   (angle-between arr v))))
    :reciprocal (fn [^doubles arr] (amap arr idx _ret (m// (Array/aget arr idx))))
    :interpolate (fn [^doubles arr ^doubles v2 ^double t f] (amap arr idx _ret
                                                                 (double (f (Array/aget arr idx)
@@ -1178,9 +1184,9 @@
 (defn heading
   "Angle, in radians, between `v` and the primary axis unit vector `[1,0,...]`.
 
-  For `Vec2`, this is the signed polar angle `atan2(y, x)`, ranging over the full circle from `-π` to `π`.
+  For a 2d vector in any representation (`Vec2`, a two element sequence, a `double` array or `RealVector` of length 2), this is the signed polar angle `atan2(y, x)`, ranging over the full circle from `-π` to `π`.
 
-  For every other representation (`Vec3`, `Vec4`, plain sequences, `double` arrays, `RealVector`), this is the unsigned angle computed via [[angle-between]] against `[1,0,...,0]`, ranging from `0` to `π`. Because that angle depends only on the dot product with the primary axis, it captures the vector's tilt away from that axis but not its full direction: for 3 or more dimensions it is degenerate, e.g. `(heading [-1 4 0])` and `(heading [-1 -4 0])` return the same value, since both vectors share the same `x` component and magnitude.
+  For every other dimension (`Vec3`, `Vec4`, longer sequences, `double` arrays, `RealVector`), this is the unsigned angle computed via [[angle-between]] against `[1,0,...,0]`, ranging from `0` to `π`. Because that angle depends only on the dot product with the primary axis, it captures the vector's tilt away from that axis but not its full direction: for 3 or more dimensions it is degenerate, e.g. `(heading [-1 4 0])` and `(heading [-1 -4 0])` return the same value, since both vectors share the same `x` component and magnitude.
 
   See also [[angle-between]]."
   ^double [v] (prot/heading v))
@@ -1953,4 +1959,3 @@
 (defmethod print-method Vec2 [v ^java.io.Writer w] (.write w (str v)))
 (defmethod print-method Vec3 [v ^java.io.Writer w] (.write w (str v)))
 (defmethod print-method Vec4 [v ^java.io.Writer w] (.write w (str v)))
-

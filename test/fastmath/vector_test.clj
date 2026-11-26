@@ -513,7 +513,24 @@
     (t/is (m/approx-eq 1.8157749899217608 (sut/heading (sut/vec3 -1.0 4.0 0.0))))
     (t/is (= (sut/heading (sut/vec3 -1.0 4.0 0.0)) (sut/heading (sut/vec3 -1.0 -4.0 0.0))))
     (t/is (m/approx-eq 0.0 (sut/heading [1.0 0.0 0.0 0.0])))
-    (t/is (m/approx-eq m/HALF_PI (sut/heading (double-array [0.0 1.0]))))))
+    (t/is (= (sut/heading [-1 4 0]) (sut/heading [-1 -4 0])) "persistent vector")
+    (t/is (= (sut/heading (double-array [-1 4 0])) (sut/heading (double-array [-1 -4 0]))) "double array"))
+  (t/testing "any 2d representation: signed atan2 as Vec2"
+    (doseq [[x y] [[0.0 -1.0] [1.0 -1.0] [-1.0 4.0] [-1.0 -4.0] [-1.0 0.0] [-0.0 0.0] [0.0 0.0] [0.0 1.0]]
+            :let [expected (sut/heading (sut/vec2 x y))]]
+      (t/is (= expected (sut/heading [x y])) (str "vector " [x y]))
+      (t/is (= expected (sut/heading (list x y))) (str "list " [x y]))
+      (t/is (= expected (sut/heading (map identity [x y]))) (str "lazy sequence " [x y]))
+      (t/is (= expected (sut/heading (double-array [x y]))) (str "double array " [x y]))
+      (t/is (= expected (sut/heading (org.apache.commons.math3.linear.ArrayRealVector. (double-array [x y])))) (str "RealVector " [x y])))
+    (t/is (m/approx-eq (- m/HALF_PI) (sut/heading [0 -1])) "integers")
+    (t/is (m/approx-eq (- m/QUARTER_PI) (sut/heading [1/2 -1/2])) "ratios")
+    (t/is (m/approx-eq m/PI (sut/relative-angle-between [1 0] [-1 0])))
+    (t/is (= (sut/relative-angle-between (sut/vec2 1 2) (sut/vec2 3 -4))
+             (sut/relative-angle-between [1 2] [3 -4])) "relative angle as Vec2"))
+  (t/testing "one element: angle to the axis"
+    (t/is (= 0.0 (sut/heading [2.0])))
+    (t/is (m/approx-eq m/PI (sut/heading [-2.0])))))
 
 ;; ==== Fastmath Vector Audit — Group 2.3: Type-exclusive geometric ops ====
 ;; Reference: structural/identity checks (orthogonality via dot products, rotate/axis-rotate

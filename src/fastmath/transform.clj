@@ -929,7 +929,7 @@
                    (let [parts (long (m/exp2 level))]
                      (when-not (m/zero? (m/long-mod (count coeffs) parts))
                        (throw (ex-info "Flat coefficients can't be split into 2^level equal nodes." {:length (count coeffs) :level level})))
-                     (mapv vec (partition (m/quot (count coeffs) parts) coeffs)))
+                     (mapv vec (partition (m/long-quot (count coeffs) parts) coeffs)))
                    (throw (ex-info "Flat coefficients need :level." {})))
                  coeffs)
          cnt (count (non-empty-bands! nodes))
@@ -938,7 +938,7 @@
        (throw (ex-info "Number of nodes should be a power of two." {:nodes cnt})))
      (when-not (apply m/== (map count nodes))
        (throw (ex-info "Nodes should have the same length." {:lengths (map count nodes)})))
-     (let [tree-lengths (when n (vec (take (m/inc lvl) (iterate #(wv/coeffs-length % l mode) (long n)))))]
+     (let [tree-lengths (when n (vec (take (m/long-inc lvl) (iterate #(wv/coeffs-length % l mode) (long n)))))]
        (when (and tree-lengths (not= (count (first nodes)) (tree-lengths lvl)))
          (throw (ex-info "Node length does not match the signal length :n." {:node-length (count (first nodes)) :expected (tree-lengths lvl)})))
        (loop [nodes (mapv m/seq->double-array nodes) k lvl]
