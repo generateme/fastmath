@@ -440,5 +440,5 @@
     (t/testing "a coefficient which is not a complex number"
       (let [d (try (sut/fft-magnitude [[1 0] [1 2 3]] {:kind :complex}) nil
                    (catch clojure.lang.ExceptionInfo e (ex-data e)))]
-        (t/is (= {:z [1 2 3] :reason :sequence-size} d)))
+        (t/is (= {:reason :sequence-size :count 3} d)))
       (t/is (thrown? clojure.lang.ExceptionInfo (sut/spectrum [[1 0] "x"] {:domain :frequency :kind :complex}))))))

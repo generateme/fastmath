@@ -375,9 +375,16 @@
 
   - `xs` - a sequence of values accepted by `fastmath.complex/ensure-complex` (e.g. `Vec2`, `[re im]` pairs, numbers, Apache Commons Math `Complex`, `double` arrays of length 2).
 
-  Returns a vector of `Vec2` with the metadata of `xs` (an empty vector for an empty or `nil` `xs`). The `ex-info` thrown by `ensure-complex` for an element which cannot be converted is passed unchanged."
+  Returns a vector of `Vec2` with the metadata of `xs` (an empty vector for an empty or `nil` `xs`). The output of [[fft]], a vector of `Vec2` with `:fastmath.transform/fft` metadata, is returned as is. The `ex-info` thrown by `ensure-complex` for an element which cannot be converted is passed unchanged."
   [xs]
-  (with-meta (mapv cplx/ensure-complex xs) (meta xs)))
+  (if (and (::fft (meta xs)) (vector? xs) (instance? Vec2 (first xs)))
+    xs
+    (with-meta (mapv cplx/ensure-complex xs) (meta xs))))
+
+(defn- first-index
+  "Index of the first element of `xs` satisfying `pred`, `nil` when there is none."
+  [pred xs]
+  (first (keep-indexed (fn [id x] (when (pred x) id)) xs)))
 
 (defn- ->complex-vec
   "Interleaved `[re im ...]` array to a vector of `Vec2`."
@@ -416,7 +423,7 @@
 (defn fft
   "Computes the discrete Fourier transform of a 1d signal.
 
-  Input `xs` is a sequence of numbers (real signal) or a sequence of complex numbers: anything `fastmath.complex/ensure-complex` accepts, e.g. `Vec2`, `[re im]` pairs, Apache Commons Math `Complex` or `double` arrays of length 2. A complex signal cannot contain numbers.
+  Input `xs` is a sequence of numbers (real signal) or a sequence of complex numbers: anything `fastmath.complex/ensure-complex` accepts, e.g. `Vec2`, `[re im]` pairs, Apache Commons Math `Complex` or `double` arrays of length 2. The first element decides: a number starts a real signal (all elements should be numbers), anything else a complex signal (no element can be a number). A single complex sample is written `[[re im]]`: a flat `[re im]` is a real signal of length 2.
 
   Options:
 
@@ -425,14 +432,16 @@
 
   Returns a vector of `Vec2`. Metadata under `:fastmath.transform/fft` holds `{:kind :n :norm :real?}` used by [[ifft]]: `:kind` is `:real` for a single-sided spectrum and `:complex` otherwise, `:n` is the signal length, `:real?` is `true` for the double-sided spectrum of a real signal.
 
-  Throws `ex-info` for an empty signal, numbers mixed with complex numbers (`:index` of the first number), an element which is not a complex number (the `ensure-complex` error) or an unknown option value."
+  Throws `ex-info` for an empty signal, a real signal with a non-number or a complex signal with a number (`:index` and `:value` of the first such element), an element which is not a complex number (the `ensure-complex` error) or an unknown option value."
   ([xs] (fft xs nil))
   ([xs {:keys [spectrum norm]
         :or {spectrum :single-sided norm :backward}}]
    (non-empty! xs)
    (norm-scale norm 1 false)
-   (if (every? number? xs)
+   (if (number? (first xs))
      (let [n (count xs)]
+       (when-let [id (first-index (complement number?) xs)]
+         (throw (ex-info "Real signal should contain only numbers." {:index id :value (nth xs id)})))
        (case spectrum
          :single-sided (with-meta (real-fft xs norm)
                          {::fft {:kind :real :n n :norm norm}})
@@ -440,13 +449,13 @@
                                                          (norm-scale norm n false)))
                          {::fft {:kind :complex :n n :norm norm :real? true}})
          (unknown :spectrum spectrum [:single-sided :double-sided])))
-     (if-let [id (first (keep-indexed (fn [id x] (when (number? x) id)) xs))]
-       (throw (ex-info "Complex signal should not contain real numbers." {:index id :value (nth xs id)}))
-       (let [zs (ensure-complex-vec-with-meta xs)
-             n (count zs)
-             arr (jt-forward-cfft (interleave-complex zs) nil)]
-         (with-meta (->complex-vec (scale! arr (norm-scale norm n false)))
-           {::fft {:kind :complex :n n :norm norm :real? false}}))))))
+     (let [_ (when-let [id (first-index number? xs)]
+               (throw (ex-info "Complex signal should not contain real numbers." {:index id :value (nth xs id)})))
+           zs (ensure-complex-vec-with-meta xs)
+           n (count zs)
+           arr (jt-forward-cfft (interleave-complex zs) nil)]
+       (with-meta (->complex-vec (scale! arr (norm-scale norm n false)))
+         {::fft {:kind :complex :n n :norm norm :real? false}})))))
 
 (defn- real-ifft
   [xs ^long n norm]
@@ -472,7 +481,7 @@
 (defn ifft
   "Computes the inverse discrete Fourier transform, the inverse of [[fft]].
 
-  `xs` is a sequence of complex coefficients: anything `fastmath.complex/ensure-complex` accepts, e.g. `Vec2`, `[re im]` pairs or numbers (zero imaginary part). The way it is inverted is read from the metadata attached by [[fft]]; `options` override the metadata:
+  `xs` is a sequence of complex coefficients: anything `fastmath.complex/ensure-complex` accepts, e.g. `Vec2`, `[re im]` pairs or numbers (zero imaginary part); a flat `[re im]` is two coefficients, a single one is written `[[re im]]`. The way it is inverted is read from the metadata attached by [[fft]]; `options` override the metadata:
 
   * `:kind` - `:real` for a single-sided spectrum (`N/2+1` coefficients) of a real signal, `:complex` for a full spectrum.
   * `:n` - length of the original signal, required for `:real` (`N` cannot be inferred from a single-sided spectrum). For `:complex` it must equal the number of coefficients (no padding or truncation).

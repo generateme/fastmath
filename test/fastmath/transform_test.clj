@@ -227,11 +227,12 @@
       (t/is (= ["Complex signal should not contain real numbers." {:index 1 :value 1.0}]
                (data #(sut/fft [(v/vec2 1 0) 1.0]))))
       (t/is (= 1 (:index (second (data #(sut/fft [[1 0] 2]))))))
-      (t/is (= 0 (:index (second (data #(sut/fft [1 [0 1]]))))) "a number first, then a pair")
+      (t/is (= ["Real signal should contain only numbers." {:index 1 :value [0 1]}]
+               (data #(sut/fft [1 [0 1]]))) "a number first decides a real signal")
       (let [[msg d] (data #(sut/fft [[1 0] [1 2 3]]))]
         (t/is (= "Can't infer a complex number from input." msg))
-        (t/is (= {:z [1 2 3] :reason :sequence-size} d) "the ensure-complex error is passed unchanged"))
-      (t/is (= {:z "x" :reason :unknown-type} (second (data #(sut/ifft [[1 0] "x"] {:kind :complex})))))
+        (t/is (= {:reason :sequence-size :count 3} d) "the ensure-complex error is passed unchanged"))
+      (t/is (= {:reason :unknown-type :type String} (second (data #(sut/ifft [[1 0] "x"] {:kind :complex})))))
       (t/is (= :non-number (:reason (second (data #(sut/ifft [["a" 0]] {:kind :real :n 1})))))))))
 
 (t/deftest ensure-complex-vec-with-meta
@@ -245,7 +246,22 @@
     (t/is (= [] (sut/ensure-complex-vec-with-meta [])))
     (t/is (= [] (sut/ensure-complex-vec-with-meta nil)))
     (t/is (nil? (meta (sut/ensure-complex-vec-with-meta [[1 2]]))))
-    (t/is (= {:z [1] :reason :sequence-size}
+    (t/is (= {:reason :sequence-size :count 1}
              (try (sut/ensure-complex-vec-with-meta [[1 2] [1]]) nil
                   (catch clojure.lang.ExceptionInfo e (ex-data e))))
-          "the ensure-complex error is passed unchanged")))
+          "the ensure-complex error is passed unchanged"))
+  (t/testing "fft output is passed through, anything else with fft metadata is converted"
+    (let [X (sut/fft [(v/vec2 1 0) (v/vec2 0 1) (v/vec2 2 2)])
+          pairs (with-meta (vec2s->pairs X) (meta X))
+          lazy (with-meta (map seq (vec2s->pairs X)) (meta X))]
+      (t/is (identical? X (sut/ensure-complex-vec-with-meta X)))
+      (let [R (sut/fft [1 2 3])]
+        (t/is (identical? R (sut/ensure-complex-vec-with-meta R)) "single-sided spectrum"))
+      (t/is (every? #(instance? Vec2 %) (sut/ensure-complex-vec-with-meta pairs)) "pairs with fft metadata")
+      (t/is (every? #(instance? Vec2 %) (sut/ensure-complex-vec-with-meta lazy)) "lazy sequence with fft metadata")
+      (t/is (vector? (sut/ensure-complex-vec-with-meta lazy)))
+      (t/is (= (meta X) (meta (sut/ensure-complex-vec-with-meta lazy))))
+      (t/is (= [] (sut/ensure-complex-vec-with-meta (with-meta [] (meta X)))) "empty vector with fft metadata")))
+  (t/testing "a flat pair is a real signal of length 2"
+    (t/is (= :real (:kind (::sut/fft (meta (sut/fft [1 2]))))))
+    (t/is (= 2 (count (sut/ifft [1 2] {:kind :complex}))) "two coefficients")))

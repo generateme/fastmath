@@ -65,12 +65,10 @@
   ^Vec4 [^Vec2 z]
   (Vec4. (.x z) (.y z) 0.0 0.0))
 
-(def ^:private double-array-class (Class/forName "[D"))
-
 (defn- quaternion-input-error
-  "Exception for a value [[ensure-quaternion]] cannot convert, `reason` is stored under `:reason`."
-  [q reason]
-  (ex-info "Can't infer quaternion from input." {:q q :reason reason}))
+  "Exception for a value [[ensure-quaternion]] cannot convert, `data` holds `:reason` and small details only."
+  [data]
+  (ex-info "Can't infer quaternion from input." data))
 
 (defn ensure-quaternion
   "Converts `q` to a quaternion ([[Vec4]]). The arithmetic functions of this namespace use it for their arguments.
@@ -84,7 +82,7 @@
   - a sequence of exactly four numbers `[a b c d]` (see [[seq->quaternion]])
   - a `double` array of length 4
 
-  Throws `ex-info` for any other value, ex-data holds `:q` and `:reason`: `:sequence-size` (a sequence without exactly four elements, also a 3d vector), `:non-number` (a four element sequence with a non-number element), `:array-size` (a `double` array of other length) or `:unknown-type`."
+  Throws `ex-info` for any other value, ex-data holds `:reason` and its details: `:sequence-size` with `:count` (a sequence without exactly four elements, also a 3d vector), `:non-number` with `:q` (a four element sequence with a non-number element), `:array-size` with `:length` (a `double` array of other length) or `:unknown-type` with `:type` (the class of the value)."
   ^Vec4 [q]
   (cond
     (instance? Vec4 q) q
@@ -99,17 +97,18 @@
     (let [^org.apache.commons.math3.complex.Quaternion q q]
       (Vec4. (.getQ0 q) (.getQ1 q) (.getQ2 q) (.getQ3 q)))
 
-    (sequential? q) (cond
-                      (not (m/== 4 (count q))) (throw (quaternion-input-error q :sequence-size))
-                      (not (every? number? q)) (throw (quaternion-input-error q :non-number))
-                      :else (seq->quaternion q))
+    (sequential? q) (let [cnt (count q)]
+                      (cond
+                        (not (m/== 4 cnt)) (throw (quaternion-input-error {:reason :sequence-size :count cnt}))
+                        (not (every? number? q)) (throw (quaternion-input-error {:reason :non-number :q q}))
+                        :else (seq->quaternion q)))
 
-    (instance? double-array-class q) (let [^doubles arr q]
-                                       (if (m/== 4 (alength arr))
-                                         (Vec4. (Array/aget arr 0) (Array/aget arr 1) (Array/aget arr 2) (Array/aget arr 3))
-                                         (throw (quaternion-input-error q :array-size))))
+    (instance? m/double-array-type q) (let [^doubles arr q]
+                                        (if (m/== 4 (alength arr))
+                                          (Vec4. (Array/aget arr 0) (Array/aget arr 1) (Array/aget arr 2) (Array/aget arr 3))
+                                          (throw (quaternion-input-error {:reason :array-size :length (alength arr)}))))
 
-    :else (throw (quaternion-input-error q :unknown-type))))
+    :else (throw (quaternion-input-error {:reason :unknown-type :type (type q)}))))
 
 (defn scalar
   "Returns the scalar part of the quaternion as a double. Alias of [[re]]."

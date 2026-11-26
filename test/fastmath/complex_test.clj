@@ -939,26 +939,27 @@
     (is (= (c/complex 1.0 2.0) (c/ensure-complex (map identity [1 2]))) "lazy sequence")
     (is (= (c/complex 1.0 2.0) (c/ensure-complex (double-array [1.0 2.0])))))
   (testing "ensure-complex rejects other values"
-    (let [reason (fn [z] (try (c/ensure-complex z) :no-exception
-                              (catch clojure.lang.ExceptionInfo e
-                                (is (= "Can't infer a complex number from input." (ex-message e)))
-                                (is (identical? z (:z (ex-data e))))
-                                (:reason (ex-data e)))))]
-      (are [z r] (= r (reason z))
-        [] :sequence-size
-        [1] :sequence-size
-        [1 2 3] :sequence-size
-        (v/vec3 1 2 3) :sequence-size
-        (v/vec4 1 2 3 4) :sequence-size
-        ["a" 1] :non-number
-        [[1 2] 3] :non-number
-        [1 nil] :non-number
-        (double-array 3) :array-size
-        (double-array 0) :array-size
-        nil :unknown-type
-        "x" :unknown-type
-        {} :unknown-type
-        (long-array 2) :unknown-type)))
+    (let [error-data (fn [z] (try (c/ensure-complex z) :no-exception
+                                  (catch clojure.lang.ExceptionInfo e
+                                    (is (= "Can't infer a complex number from input." (ex-message e)))
+                                    (ex-data e))))]
+      (are [z d] (= d (error-data z))
+        [] {:reason :sequence-size :count 0}
+        [1] {:reason :sequence-size :count 1}
+        [1 2 3] {:reason :sequence-size :count 3}
+        (v/vec3 1 2 3) {:reason :sequence-size :count 3}
+        (v/vec4 1 2 3 4) {:reason :sequence-size :count 4}
+        ["a" 1] {:reason :non-number :z ["a" 1]}
+        [[1 2] 3] {:reason :non-number :z [[1 2] 3]}
+        [1 nil] {:reason :non-number :z [1 nil]}
+        (double-array 3) {:reason :array-size :length 3}
+        (double-array 0) {:reason :array-size :length 0}
+        nil {:reason :unknown-type :type nil}
+        "x" {:reason :unknown-type :type String}
+        {} {:reason :unknown-type :type clojure.lang.PersistentArrayMap}
+        (long-array 2) {:reason :unknown-type :type (type (long-array 0))})
+      (is (= {:reason :sequence-size :count 100000} (error-data (vec (range 100000)))) "a long sequence is not stored")
+      (is (= {:reason :unknown-type :type (type (long-array 0))} (error-data (long-array 100000))) "a big array is not stored")))
   (testing "seq->complex"
     (is (= (c/complex 1.0 2.0) (c/seq->complex [1 2])))
     (is (= (c/complex 1.0 2.0) (c/seq->complex (list 1 2))))

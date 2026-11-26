@@ -98,12 +98,10 @@
   [[^double a ^double b]]
   (Vec2. a b))
 
-(def ^:private double-array-class (Class/forName "[D"))
-
 (defn- complex-input-error
-  "Exception for a value [[ensure-complex]] cannot convert, `reason` is stored under `:reason`."
-  [z reason]
-  (ex-info "Can't infer a complex number from input." {:z z :reason reason}))
+  "Exception for a value [[ensure-complex]] cannot convert, `data` holds `:reason` and small details only."
+  [data]
+  (ex-info "Can't infer a complex number from input." data))
 
 (defn ensure-complex
   "Converts `z` to a complex number ([[Vec2]]).
@@ -116,7 +114,7 @@
   - a sequence of exactly two numbers `[re im]` (see [[seq->complex]])
   - a `double` array of length 2
 
-  Throws `ex-info` for any other value, ex-data holds `:z` and `:reason`: `:sequence-size` (a sequence without exactly two elements, also a 3d or 4d vector), `:non-number` (a two element sequence with a non-number element), `:array-size` (a `double` array of other length) or `:unknown-type`."
+  Throws `ex-info` for any other value, ex-data holds `:reason` and its details: `:sequence-size` with `:count` (a sequence without exactly two elements, also a 3d or 4d vector), `:non-number` with `:z` (a two element sequence with a non-number element), `:array-size` with `:length` (a `double` array of other length) or `:unknown-type` with `:type` (the class of the value)."
   [z]
   (cond
     (instance? Vec2 z) z
@@ -126,17 +124,18 @@
     (Vec2. (.getReal ^org.apache.commons.math3.complex.Complex z)
            (.getImaginary ^org.apache.commons.math3.complex.Complex z))
 
-    (sequential? z) (cond
-                      (not (m/== 2 (count z))) (throw (complex-input-error z :sequence-size))
-                      (not (every? number? z)) (throw (complex-input-error z :non-number))
-                      :else (seq->complex z))
+    (sequential? z) (let [cnt (count z)]
+                      (cond
+                        (not (m/== 2 cnt)) (throw (complex-input-error {:reason :sequence-size :count cnt}))
+                        (not (every? number? z)) (throw (complex-input-error {:reason :non-number :z z}))
+                        :else (seq->complex z)))
 
-    (instance? double-array-class z) (let [^doubles arr z]
-                                       (if (m/== 2 (alength arr))
-                                         (Vec2. (Array/aget arr 0) (Array/aget arr 1))
-                                         (throw (complex-input-error z :array-size))))
+    (instance? m/double-array-type z) (let [^doubles arr z]
+                                        (if (m/== 2 (alength arr))
+                                          (Vec2. (Array/aget arr 0) (Array/aget arr 1))
+                                          (throw (complex-input-error {:reason :array-size :length (alength arr)}))))
 
-    :else (throw (complex-input-error z :unknown-type))))
+    :else (throw (complex-input-error {:reason :unknown-type :type (type z)}))))
 
 (defn re "Real part of `z` as a double." ^double [^Vec2 z] (.x z))
 (defn im "Imaginary part of `z` as a double." ^double [^Vec2 z] (.y z))

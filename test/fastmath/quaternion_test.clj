@@ -518,23 +518,23 @@
     (t/is (= (sut/quaternion 0.5 2.0 3.0 4.0) (sut/ensure-quaternion (list 1/2 2 3 4))))
     (t/is (= (sut/quaternion 1.0 2.0 3.0 4.0) (sut/ensure-quaternion (double-array [1 2 3 4])))))
   (t/testing "rejected values"
-    (let [reason (fn [q] (try (sut/ensure-quaternion q) :no-exception
-                              (catch clojure.lang.ExceptionInfo e
-                                (t/is (= "Can't infer quaternion from input." (ex-message e)))
-                                (t/is (identical? q (:q (ex-data e))))
-                                (:reason (ex-data e)))))]
-      (t/are [q r] (= r (reason q))
-        [] :sequence-size
-        [1 2] :sequence-size
-        [1 2 3 4 5] :sequence-size
-        (v/vec3 1 2 3) :sequence-size
-        ["a" 1 2 3] :non-number
-        [1 2 3 [4]] :non-number
-        (double-array 2) :array-size
-        (double-array 5) :array-size
-        nil :unknown-type
-        "q" :unknown-type
-        (long-array 4) :unknown-type)))
+    (let [error-data (fn [q] (try (sut/ensure-quaternion q) :no-exception
+                                  (catch clojure.lang.ExceptionInfo e
+                                    (t/is (= "Can't infer quaternion from input." (ex-message e)))
+                                    (ex-data e))))]
+      (t/are [q d] (= d (error-data q))
+        [] {:reason :sequence-size :count 0}
+        [1 2] {:reason :sequence-size :count 2}
+        [1 2 3 4 5] {:reason :sequence-size :count 5}
+        (v/vec3 1 2 3) {:reason :sequence-size :count 3}
+        ["a" 1 2 3] {:reason :non-number :q ["a" 1 2 3]}
+        [1 2 3 [4]] {:reason :non-number :q [1 2 3 [4]]}
+        (double-array 2) {:reason :array-size :length 2}
+        (double-array 5) {:reason :array-size :length 5}
+        nil {:reason :unknown-type :type nil}
+        "q" {:reason :unknown-type :type String}
+        (long-array 4) {:reason :unknown-type :type (type (long-array 0))})
+      (t/is (= {:reason :sequence-size :count 100000} (error-data (vec (range 100000)))) "a long sequence is not stored")))
   (t/testing "seq->quaternion"
     (t/is (= (sut/quaternion 1.0 2.0 3.0 4.0) (sut/seq->quaternion [1 2 3 4])))
     (t/is (= (sut/quaternion 1.0 2.0 3.0 4.0) (sut/seq->quaternion (list 1 2 3 4))))
