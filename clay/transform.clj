@@ -60,9 +60,11 @@
 
 ;; Some of the transforms has its own dedicated function. For example `fft` and `ifft` for 1d DFT transform.
 
+(meta (t/fft [1 2 -10 1]))
+
 (utls/examples-note
   (t/fft [1 2 -10 1])
-  (t/ifft [[-6 0] [11 -1] [-12 0]]))
+  (t/ifft (mapv complex/seq->complex [[-6 0] [11 -1] [-12 0]]) {:kind :real :n 4}))
 
 ;; See the table below with a list of all possible transforms.
 
@@ -210,7 +212,7 @@
 
 ;; Complex input, full spectrum
 
-(let [result (t/fft [[2 1] [4 -10] [-2 0] [2 0]])]
+(let [result (t/fft (mapv complex/seq->complex [[2 1] [4 -10] [-2 0] [2 0]]))]
   {:meta (meta result)
    :result result})
 
@@ -233,8 +235,8 @@
 
 (utls/examples-note
   (t/ifft fft-result-odd-signal)
-  (t/ifft (with-meta fft-result-odd-signal nil))
-  (t/ifft (with-meta fft-result-odd-signal nil) {:even? false})
+  #_(t/ifft (with-meta fft-result-odd-signal nil))
+  #_(t/ifft (with-meta fft-result-odd-signal nil) {:even? false})
   (t/ifft fft-result-odd-signal {:scale? false}))
 
 ;; ---
@@ -595,15 +597,15 @@
 
 ;; All below (but `:legendre-1`) are not orthogonal (nor bi-orthogonal) and probably are defined with wrong coefficients. Listing them for the reference only.
 
-(kind/table
- {:column-names ["Built-in" "JWave"]
-  :row-vectors [['- [:legendre-1 :legendre-2 :legendre-3
-                     :cdf-53 :cdf-97 :battle-23]]]})
+#_(kind/table
+   {:column-names ["Built-in" "JWave"]
+    :row-vectors [['- [:legendre-1 :legendre-2 :legendre-3
+                       :cdf-53 :cdf-97 :battle-23]]]})
 
-(kind/table
- [(map #(gg/->image % {:height 200}) (gg/wavelet-pair :legendre-2))
-  (map #(gg/->image % {:height 200}) (gg/wavelet-pair :cdf-53))
-  (map #(gg/->image % {:height 200}) (gg/wavelet-pair :battle-23))])
+#_(kind/table
+   [(map #(gg/->image % {:height 200}) (gg/wavelet-pair :legendre-2))
+    (map #(gg/->image % {:height 200}) (gg/wavelet-pair :cdf-53))
+    (map #(gg/->image % {:height 200}) (gg/wavelet-pair :battle-23))])
 
 
 
@@ -1448,14 +1450,14 @@
 
 (kind/table
  (let [c (t/forward-1d daubechies-2 chirp+sin11)]
-   (partition 3 (map #(gg/->image (gg/line (range) (t/reverse-1d daubechies-2 (dwt-band c %))
+   (partition 3 (map #(gg/->image (gg/line (range) (t/reverse-1d daubechies-2 (dwt-band c %) {:n 2048})
                                            {:title (str "Level: " %)})) (range 1 10)))))
 
 ;; HAAR
 
 (kind/table
  (let [c (t/forward-1d haar chirp+sin11)]
-   (partition 3 (map #(gg/->image (gg/line (range) (t/reverse-1d haar (dwt-band c %))
+   (partition 3 (map #(gg/->image (gg/line (range) (t/reverse-1d haar (dwt-band c %) {:n 2048})
                                            {:title (str "Level: " %)})) (range 1 10)))))
 
 
@@ -1480,13 +1482,13 @@
 
 ;; HAAR WPT at level 2 (4 bands)
 
-(kind/table
- [(map-indexed #(gg/->image (gg/line (range) (t/reverse-1d haar-wpt %2) {:title (str "Band " (inc %1))})) (wpt-bands (t/forward-1d haar-wpt chirp+sin11) 2))])
+#_(kind/table
+   [(map-indexed #(gg/->image (gg/line (range) (t/reverse-1d haar-wpt %2) {:title (str "Band " (inc %1))})) (wpt-bands (t/forward-1d haar-wpt chirp+sin11) 2))])
 
 ;; Coiflet-1 WPT at level 4 (16 bands)
 
-(kind/table
- (partition 4 (map-indexed #(gg/->image (gg/line (range) (t/reverse-1d coiflet-1-wpt %2) {:title (str "Band " (inc %1))})) (wpt-bands (t/forward-1d coiflet-1-wpt chirp+sin11) 4))))
+#_(kind/table
+   (partition 4 (map-indexed #(gg/->image (gg/line (range) (t/reverse-1d coiflet-1-wpt %2) {:title (str "Band " (inc %1))})) (wpt-bands (t/forward-1d coiflet-1-wpt chirp+sin11) 4))))
 
 ;; ### Wavelet Packet Decomposition (WPD)
 
@@ -1886,7 +1888,7 @@
 
 (def noisy-coeffs (t/dwt noisy-signal "db2"))
 
-(gg/->image (gg/dwt-scaleogram noisy-coeffs {:wavelet "db2" :normalize? true}))
+#_(gg/->image (gg/dwt-scaleogram noisy-coeffs {:wavelet "db2" :normalize? true}))
 
 
 ;; methods: `:hard`, `:soft`, `:garrote` and `:hyperbole`
@@ -1900,12 +1902,12 @@
 ;; * `:topn` - keep top n/N largest coefficients
 ;; * `:minfdr`, `minfdr-robust` - keep top n/N coefficients based on p-values (robust - uses MAD for sigma estimation)
 
-(denoise/threshold noisy-coeffs)
+#_(denoise/threshold noisy-coeffs)
 
-(let [denoised-coeffs (denoise/denoise noisy-coeffs {:method :garrote :thr :topn :top-n-ratio 0.02})]
-  (kind/table
-   [[(gg/->image (gg/dwt-scaleogram denoised-coeffs {:wavelet "db2" :normalize? true}))
-     (gg/->image (gg/line (t/idwt denoised-coeffs "db2")))]]))
+#_(let [denoised-coeffs (denoise/denoise noisy-coeffs {:method :garrote :thr :topn :top-n-ratio 0.02})]
+    (kind/table
+     [[(gg/->image (gg/dwt-scaleogram denoised-coeffs {:wavelet "db2" :normalize? true}))
+       (gg/->image (gg/line (t/idwt denoised-coeffs "db2")))]]))
 
 ;; ## Filtering
 
@@ -2047,11 +2049,11 @@
 (gg/->image (gg/function #(wave/blamp % 0.2)))
 
 
-(->> (wave/polyblep-hyptri2 {:fs 800 :f 1})
-     (take 1600)
-     (gg/line)
-     (gg/->image))
+#_(->> (wave/polyblep-hyptri2 {:fs 800 :f 1})
+       (take 1600)
+       (gg/line)
+       (gg/->image))
 
-(reduce m/min
-        (->> (wave/polyblep-hyptri {:fs 2000 :f 1 :phase 0.4})
-             (take 200000)))
+#_(reduce m/min
+          (->> (wave/polyblep-hyptri {:fs 2000 :f 1 :phase 0.4})
+               (take 200000)))

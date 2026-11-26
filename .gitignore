@@ -28,3 +28,4 @@ AGENTS.md
 .beads/proxieddb/
 
 __pycache__/
+.cpcache/

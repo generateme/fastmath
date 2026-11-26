@@ -8,7 +8,9 @@
             [fastmath.interpolation.cubic :as cubic]
             [fastmath.calculus :as calc]
             [fastmath.interpolation.acm :as acm]
+            [fastmath.interpolation.akima :as akima]
             [fastmath.interpolation.ssj :as ssj]
+            [fastmath.interpolation.bspline :as bspline]
             [fastmath.interpolation.step :as step]
             [fastmath.interpolation.shepard :as shepard]
             [fastmath.kernel :as kernel]
@@ -63,10 +65,10 @@
 (-> (ggplot/function+scatter target-1d xs1 ys1 {:x [0.0 7.0]})
     (ggplot/->image))
 
-(-> (ggplot/function+scatter  [["13" (ssj/b-spline xs1 ys1)]
-                               ["10" (ssj/b-spline xs1 ys1 {:degree 10})]
-                               ["2" (ssj/b-spline xs1 ys1 {:degree 2})]
-                               ["1" (ssj/b-spline xs1 ys1 {:degree 1})]] xs1 ys1
+(-> (ggplot/function+scatter  [["13" (bspline/b-spline xs1 ys1)]
+                               ["10" (bspline/b-spline xs1 ys1 {:degree 10})]
+                               ["2" (bspline/b-spline xs1 ys1 {:degree 2})]
+                               ["1" (bspline/b-spline xs1 ys1 {:degree 1})]] xs1 ys1
                               {:x [0.5 6.5]
                                :legend-name "degree"
                                :title "(b-spline xs ys {:degree ...}"})
@@ -120,7 +122,7 @@
 
 ;; For non-grid methods random samples will be used
 
-(def uniform-seed-44 (r/rng :uniform 44))
+(def uniform-seed-44 (r/rng :jdk 44))
 
 (def xss (repeatedly 300 #(vector (r/drandom uniform-seed-44 20 180)
                                 (r/drandom uniform-seed-44 20 180))))
@@ -202,9 +204,9 @@
 
 ;; See more on [Wikipedia](https://en.wikipedia.org/wiki/Akima_spline)
 
-(require '[fastmath.interpolation.acm :as acm])
+(require '[fastmath.interpolation.akima :as akima])
 
-(def akima (acm/akima xs1 ys1))
+(def akima (akima/akima xs1 ys1))
 
 (akima 4.0)
 
@@ -258,12 +260,12 @@
 
 ;;
 
-(require '[fastmath.interpolation.ssj :as ssj])
+(require '[fastmath.interpolation.bspline :as bspline])
 
 (defn b-spline
-  ([] (ssj/b-spline xs1 ys1))
+  ([] (bspline/b-spline xs1 ys1))
   ([degree] (b-spline degree nil))
-  ([degree hp1] (ssj/b-spline xs1 ys1 {:degree degree :hp1 hp1})))
+  ([degree hp1] (bspline/b-spline xs1 ys1 {:degree degree :hp1 hp1})))
 
 ((b-spline) 4.0)
 
@@ -291,9 +293,9 @@
 
 ;; ### Polynomial
 
-(require '[fastmath.interpolation.ssj :as ssj])
+(require '[fastmath.interpolation.barycentric :as bc])
 
-(def polynomial (ssj/polynomial xs1 ys1))
+(def polynomial (bc/polynomial xs1 ys1))
 
 (polynomial 4.0)
 
@@ -347,11 +349,11 @@
 
 ;; ### Loess
 
-(require '[fastmath.interpolation.acm :as acm])
+(require '[fastmath.interpolation.loess :as loess])
 
 (defn loess
-  ([] (acm/loess xs1 ys1))
-  ([bandwidth] (acm/loess xs1 ys1 {:bandwidth bandwidth})))
+  ([] (loess/loess xs1 ys1))
+  ([bandwidth] (loess/loess xs1 ys1 {:bandwidth bandwidth})))
 
 ^{:kindly/kind :kind/table :kindly/hide-code true}
 {:column-names ["" ""]
@@ -395,9 +397,9 @@
 
 ;; ### Bicubic
 
-(require '[fastmath.interpolation.acm :as acm])
+(require '[fastmath.interpolation.bicubic :as bicubic])
 
-(def bicubic (acm/bicubic xs2 ys2 zss))
+(def bicubic (bicubic/bicubic xs2 ys2 zss))
 
 #_(chart-2d bicubic "Bicubic")
 
@@ -417,14 +419,14 @@
 
 ;; ### Microsphere projection
 
-(require '[fastmath.interpolation.acm :as acm])
+(require '[fastmath.interpolation.microsphere :as ms])
 
 ^{:kindly/kind :kind/table :kindly/hide-code true}
-[[(chart-1d (acm/microsphere-projection xs1 ys1) "Microsphere projection (1d)")
+[[(chart-1d (ms/microsphere-projection xs1 ys1) "Microsphere projection (1d)")
   #_(chart-2d (acm/microsphere-projection xss ys3) "Microsphere projection (2d)")]]
 
-(error-1d (acm/microsphere-projection xs1 ys1))
-(error-2d (acm/microsphere-projection xss ys3))
+(error-1d (ms/microsphere-projection xs1 ys1))
+(error-2d (ms/microsphere-projection xss ys3))
 
 ;; ### Shepard
 
@@ -596,7 +598,7 @@ empirical-highly-robust
 (def variogram-rbf-wendland-2-3 (variogram/fit empirical-highly-robust (kernel/rbf :wendland {:s 2 :k 3})))
 
 #_(def variogram-superspherical (variogram/fit empirical-matheron :superspherical))
-(def variogram-superspherical-1d (variogram/fit empirical-matheron-1d :tplstable {:order 1.9 :defaults {:beta 14.0}}))
+(def variogram-superspherical-1d (variogram/fit empirical-matheron-1d :tplstable {:order 1.9 :defaults {:beta 2.0}}))
 
 (((variogram/->superspherical 1.0) {:nugget 0.1 :psill 0.5 :range 1.0}) 0.4)
 
@@ -635,7 +637,7 @@ empirical-highly-robust
         k (kriging/kriging xss ys3 l)]
     (error-2d k)))
 
-(def vl (variogram/linear {:nugget 0.03 :sill 0.5 :range 14.0}))
+(def vl (variogram/linear {:nugget 0.03 :psill 0.5 :range 14.0}))
 #_(svar-image vl empirical-cressie "Linear")
 
 #_(error-2d (kriging/kriging xss ys3 vl))

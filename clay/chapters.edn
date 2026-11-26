@@ -1,0 +1,17 @@
+;; Clay book chapters in reading order, paths relative to `clay/` (`clay.edn` `:base-source-path`); read by `book.build`
+["index.clj"
+ "core.clj"
+ "vector_matrix.clj"
+ "complex_quaternions.clj"
+ "random.clj"
+ "stats.clj"
+ "polynomials.clj"
+ "special.clj"
+ "calculus.clj"
+ "interpolation.clj"
+ "optimization.clj"
+ "transform.clj"
+ "ml.clj"
+ "easings.clj"
+ "fields.clj"
+ "efloat.clj"]

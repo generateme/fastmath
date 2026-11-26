@@ -1516,8 +1516,8 @@
 ;; In case when counts of samples are not equal we can use histograms. Also we can bin our data before comparison.
 
 (utls/examples-note
-  (stats/dissimilarity :gower (repeatedly 1000 r/grand) (repeatedly 800 r/grand) {:bins :auto})
-  (stats/dissimilarity :gower setosa-sepal-length virginica-sepal-length {:bins :auto})
+  (stats/dissimilarity :gower (repeatedly 1000 r/grand) (repeatedly 800 r/grand))
+  (stats/dissimilarity :gower setosa-sepal-length virginica-sepal-length)
   (stats/dissimilarity :gower setosa-sepal-length virginica-sepal-length {:bins 10}))
 
 ;; #### Similarity Methods
@@ -1580,8 +1580,8 @@
 ;; In case when counts of samples are not equal we can use histograms. Also we can bin our data before comparison.
 
 (utls/examples-note
-  (stats/similarity :ruzicka (repeatedly 1000 r/grand) (repeatedly 800 r/grand) {:bins :auto})
-  (stats/similarity :ruzicka setosa-sepal-length virginica-sepal-length {:bins :auto})
+  (stats/similarity :ruzicka (repeatedly 1000 r/grand) (repeatedly 800 r/grand))
+  (stats/similarity :ruzicka setosa-sepal-length virginica-sepal-length)
   (stats/similarity :ruzicka setosa-sepal-length virginica-sepal-length {:bins 10}))
 
 ;; ## Contingency Tables

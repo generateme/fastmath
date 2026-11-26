@@ -1,0 +1,54 @@
+{;; `target/classes` holds the compiled Java sources: `clojure -T:build compile-java` (or `clojure -X:deps prep :current
+ ;; true`) before a plain `-M` alias or a REPL jack-in; the `-T:build` tasks compile on their own, see build.clj
+ :paths ["src" "resources" "target/classes"]
+ :deps {org.clojure/clojure {:mvn/version "1.12.7"} ;; development only, left out of the published pom (build.clj)
+        ;; all general stuff
+        net.jafama/jafama {:mvn/version "2.3.2"}
+        org.apache.commons/commons-math3 {:mvn/version "3.6.1"}
+        ;; FFT
+        com.github.wendykierp/JTransforms {:mvn/version "3.2"}
+        ;; IIR filters
+        uk.me.berndporr/iirj {:mvn/version "1.7"}
+        ;; some distributions, interpolations, eigendecomposition
+        ca.umontreal.iro.simul/ssj {:mvn/version "3.3.2"
+                                    :exclusions [org.jfree/jfreechart
+                                                 org.jfree/jcommon]}
+        ;; discrete distribution
+        org.clojure/data.int-map {:mvn/version "1.3.1"}
+        ;; integration (permutations)
+        org.clojure/math.combinatorics {:mvn/version "0.3.2"}}
+ ;; git and `:local/root` consumers compile the Java sources through `build/compile-java`
+ :deps/prep-lib {:alias :build
+                 :fn compile-java
+                 :ensure "target/classes"}
+ :aliases {;; `clojure -T:build compile-java | test | clay | jar | install | deploy | clean`, see build.clj
+           :build {:deps {io.github.clojure/tools.build {:mvn/version "0.10.11"}
+                          slipset/deps-deploy {:mvn/version "0.2.2"}}
+                   :ns-default build}
+           ;; Clojure version under test, combined with another alias: `clojure -M:1.10:test`,
+           ;; `clojure -T:build test :aliases '[:1.10]'`
+           :1.10 {:override-deps {org.clojure/clojure {:mvn/version "1.10.3"}}}
+           :1.11 {:override-deps {org.clojure/clojure {:mvn/version "1.11.4"}}}
+           :1.12 {:override-deps {org.clojure/clojure {:mvn/version "1.12.7"}}}
+           :1.13 {:override-deps {org.clojure/clojure {:mvn/version "1.13.0-alpha11"}}}
+           ;; tests and their reference data (`test/resources`)
+           :test {:extra-paths ["test" "test/resources"]
+                  :extra-deps {org.clojure/data.csv {:mvn/version "1.1.0"}
+                               io.github.cognitect-labs/test-runner {:git/sha "dfb30dd6605cb6c0efc275e1df1736f6e90d4d73"}}
+                  :jvm-opts ["-Djdk.attach.allowAttachSelf=true"]
+                  :main-opts ["-m" "cognitect.test-runner"]}
+           ;; Clay book (`clay/`, settings in `clay.edn`) into `docs/clay`: `clojure -M:clay [serve [port]]`, see
+           ;; `book.build`; cljplot2 depends on fastmath itself, the exclusion keeps the local sources the only fastmath
+           :clay {:extra-paths ["clay"
+                                ;; TEMPORARY until the notebooks are ported to cljplot2: `fastmath.dev.*` helpers
+                                "utils"]
+                  :extra-deps {org.scicloj/clay {:mvn/version "2.0.24"}
+                               cljplot2/cljplot2 {:local/root "../cljplot2"
+                                                  :exclusions [generateme/fastmath]}
+                               ;; TEMPORARY until the notebooks are ported to cljplot2: deps of the `fastmath.dev.*`
+                               ;; helpers (`clay` - zprint, `ggplot` - clojisr with tablecloth, `dataset` - data.csv)
+                               zprint/zprint {:mvn/version "1.3.0"}
+                               scicloj/clojisr {:mvn/version "1.1.0"}
+                               org.clojure/data.csv {:mvn/version "1.1.0"}}
+                  :jvm-opts ["-Djdk.attach.allowAttachSelf=true"]
+                  :main-opts ["-m" "book.build"]}}}

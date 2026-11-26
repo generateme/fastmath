@@ -2,6 +2,7 @@
 (ns random
   (:require [fastmath.core :as m]
             [fastmath.random :as r]
+            [fastmath.random.distributions :as distr]
             [fastmath.kernel :as k]
             [scicloj.kindly.v4.kind :as kind]
             [fastmath.dev.ggplot :as gg]
@@ -121,9 +122,9 @@
 ;; `synced-rng` wraps PRNG to ensure thread safety
 
 (utls/examples-note
- (r/rng :isaac)
- (r/rng :isaac 5336)
- (r/synced-rng (r/rng :isaac)))
+  (r/rng :isaac)
+  (r/rng :isaac 5336)
+  (r/synced-rng :isaac))
 
 ;; ### Functions
 
@@ -358,53 +359,52 @@
 (def log-logistic (r/distribution :log-logistic {:alpha 3 :beta 7}))
 
 (utls/examples-note
- (r/drandom log-logistic)
- (r/frandom log-logistic)
- (r/lrandom log-logistic)
- (r/irandom log-logistic)
- (r/sample log-logistic)
- (r/distribution? log-logistic)
- (r/distribution? 2.3)
- (r/pdf log-logistic 1)
- (r/lpdf log-logistic 1)
- (r/observe1 log-logistic 1)
- (r/cdf log-logistic 1)
- (r/ccdf log-logistic 1)
- (r/icdf log-logistic 0.002907)
- (r/dimensions log-logistic)
- (r/continuous? log-logistic)
- (r/log-likelihood log-logistic (range 1 10))
- (r/observe log-logistic (range 1 10))
- (r/likelihood log-logistic (range 1 10))
- (r/mean log-logistic)
- (r/variance log-logistic)
- (r/lower-bound log-logistic)
- (r/upper-bound log-logistic)
- (r/distribution-id log-logistic)
- (r/distribution-parameters log-logistic)
- (r/distribution-parameters log-logistic true))
+  (r/drandom log-logistic)
+  (r/frandom log-logistic)
+  (r/lrandom log-logistic)
+  (r/irandom log-logistic)
+  (r/sample log-logistic)
+  (r/distribution? log-logistic)
+  (r/distribution? 2.3)
+  (r/pdf log-logistic 1)
+  (r/lpdf log-logistic 1)
+  (r/observe1 log-logistic 1)
+  (r/cdf log-logistic 1)
+  (r/ccdf log-logistic 1)
+  (r/icdf log-logistic 0.002907)
+  (r/dimensions log-logistic)
+  (r/continuous? log-logistic)
+  (r/log-likelihood log-logistic (range 1 10))
+  (r/observe log-logistic (range 1 10))
+  (r/likelihood log-logistic (range 1 10))
+  (r/mean log-logistic)
+  (r/variance log-logistic)
+  (r/lower-bound log-logistic)
+  (r/upper-bound log-logistic)
+  (r/distribution-id log-logistic)
+  (r/distribution-parameters log-logistic)
+  (r/distribution-parameters log-logistic))
 
 ;; ##### Dirichlet, multivariate continuous
 
 (def dirichlet (r/distribution :dirichlet {:alpha [1 2 3]}))
 
 (utls/examples-note
- (r/sample dirichlet)
- (reduce + (r/sample dirichlet))
- (r/distribution? dirichlet)
- (r/pdf dirichlet [0.5 0.1 0.4])
- (r/lpdf dirichlet [0.5 0.1 0.4])
- (r/observe1 dirichlet [0.5 0.1 0.4])
- (r/dimensions dirichlet)
- (r/continuous? dirichlet)
- (r/log-likelihood dirichlet (repeatedly 10 #(r/sample dirichlet)))
- (r/observe dirichlet (repeatedly 10 #(r/sample dirichlet)))
- (r/likelihood dirichlet (repeatedly 10 #(r/sample dirichlet)))
- (r/means dirichlet)
- (r/covariance dirichlet)
- (r/distribution-id dirichlet)
- (r/distribution-parameters dirichlet)
- (r/distribution-parameters dirichlet true))
+  (r/sample dirichlet)
+  (reduce + (r/sample dirichlet))
+  (r/distribution? dirichlet)
+  (r/pdf dirichlet [0.5 0.1 0.4])
+  (r/lpdf dirichlet [0.5 0.1 0.4])
+  (r/observe1 dirichlet [0.5 0.1 0.4])
+  (r/dimensions dirichlet)
+  (r/continuous? dirichlet)
+  (r/log-likelihood dirichlet (repeatedly 10 #(r/sample dirichlet)))
+  (r/observe dirichlet (repeatedly 10 #(r/sample dirichlet)))
+  (r/likelihood dirichlet (repeatedly 10 #(r/sample dirichlet)))
+  (r/means dirichlet)
+  (r/covariance dirichlet)
+  (r/distribution-id dirichlet)
+  (r/distribution-parameters dirichlet))
 
 ;; * multivariate distributions don't implement some of the functions, like `drandom` or `cdf`, `icdf`, etc.
 
@@ -413,30 +413,29 @@
 (def poisson (r/distribution :poisson {:p 10}))
 
 (utls/examples-note
- (r/drandom poisson)
- (r/frandom poisson)
- (r/lrandom poisson)
- (r/irandom poisson)
- (r/sample poisson)
- (r/distribution? poisson)
- (r/pdf poisson 5)
- (r/lpdf poisson 5)
- (r/observe1 poisson 5)
- (r/cdf poisson 5)
- (r/ccdf poisson 5)
- (r/icdf poisson 0.999)
- (r/dimensions poisson)
- (r/continuous? poisson)
- (r/log-likelihood poisson (range 1 10))
- (r/observe poisson (range 1 10))
- (r/likelihood poisson (range 1 10))
- (r/mean poisson)
- (r/variance poisson)
- (r/lower-bound poisson)
- (r/upper-bound poisson)
- (r/distribution-id poisson)
- (r/distribution-parameters poisson)
- (r/distribution-parameters poisson true))
+  (r/drandom poisson)
+  (r/frandom poisson)
+  (r/lrandom poisson)
+  (r/irandom poisson)
+  (r/sample poisson)
+  (r/distribution? poisson)
+  (r/pdf poisson 5)
+  (r/lpdf poisson 5)
+  (r/observe1 poisson 5)
+  (r/cdf poisson 5)
+  (r/ccdf poisson 5)
+  (r/icdf poisson 0.999)
+  (r/dimensions poisson)
+  (r/continuous? poisson)
+  (r/log-likelihood poisson (range 1 10))
+  (r/observe poisson (range 1 10))
+  (r/likelihood poisson (range 1 10))
+  (r/mean poisson)
+  (r/variance poisson)
+  (r/lower-bound poisson)
+  (r/upper-bound poisson)
+  (r/distribution-id poisson)
+  (r/distribution-parameters poisson))
 
 ;; #### PDF integration
 
@@ -454,9 +453,9 @@
 
 (def beta (r/distribution :beta))
 
-(def integrated (r/integrate-pdf (partial r/pdf beta)
-                                 {:mn -0.001 :mx 1.001 :steps 10000
-                                  :interpolator :spline}))
+(def integrated (distr/integrate-pdf (partial r/pdf beta)
+                                     {:mn -0.001 :mx 1.001 :steps 10000
+                                      :interpolator :spline}))
 
 (def beta-cdf (first integrated))
 
@@ -515,7 +514,7 @@
         :let [di (r/distribution nm)]
         :when (and (= multivariate? (not (m/one? (r/dimensions di))))
                    (= continuous? (r/continuous? di)))]
-    [nm (r/distribution-parameters di true)]))
+    [nm (r/distribution-parameters di)]))
 
 ;; ### Univariate, cont.
 
@@ -1017,14 +1016,14 @@
   [(gg/->image (gg/fgraph-int (partial r/pdf (r/distribution :normal-inverse-gaussian)) [-3 3]))
    (gg/->image (gg/fgraph-int (partial r/pdf (r/distribution :normal-inverse-gaussian {:alpha 5 :beta 4 :mu 0 :delta 0.5})) [-2 3]))]])
 
-(let [[cdf icdf] (r/integrate-pdf
+(let [[cdf icdf] (distr/integrate-pdf
                   (partial r/pdf (r/distribution :normal-inverse-gaussian))
                   {:mn -800.0 :mx 800.0 :steps 5000
                    :interpolator :monotone})]
   [(cdf 0.0) (icdf 0.5)])
 
 
-(let [[cdf icdf] (r/integrate-pdf
+(let [[cdf icdf] (distr/integrate-pdf
                   (partial r/pdf (r/distribution :normal-inverse-gaussian))
                   {:mn -800.0 :mx 800.0 :steps 5000
                    :interpolator :monotone})]
@@ -1096,10 +1095,11 @@
 ;; * Default parameters
 ;;    * `:a`, location, lower limit: $0.5$
 
-(utls/dgraph-table
- [[{:a 0.5} {:a 2}]
-  [(mapv gg/->image (gg/dgraph (r/distribution :reciprocal-sqrt) {:pdf [0 2]}))
-   (mapv gg/->image (gg/dgraph (r/distribution :reciprocal-sqrt {:a 2}) {:pdf [0 4]}))]])
+
+(comment (utls/dgraph-table
+          [[{:a 0.5} {:a 2}]
+           [(mapv gg/->image (gg/dgraph (r/distribution :reciprocal-sqrt) {:pdf [0 2]}))
+            (mapv gg/->image (gg/dgraph (r/distribution :reciprocal-sqrt {:a 2}) {:pdf [0 4]}))]]))
 
 ;; #### Student's t
 
@@ -1561,10 +1561,10 @@
 (kind/table
  [[{:means [0 0] :convariances [[1 0] [0 1]]}]
   [(gg/->image (multi-normal-2d nil nil))]
-  [{:means [0.5 0] :convariances [[0.5 -0.1] [0.1 0.1]]}]
-  [(gg/->image (multi-normal-2d [0.5 0] [[0.5 -0.1] [0.1 0.1]]))]
+  [{:means [0.5 0] :convariances [[0.5 0.1] [0.1 0.1]]}]
+  [(gg/->image (multi-normal-2d [0.5 0] [[0.5 0.1] [0.1 0.1]]))]
   [{:means [0 -0.5] :convariances [[1 0.2] [0.3 1]]}]
-  [(gg/->image (multi-normal-2d [0 -0.5] [[1 0.2] [0.3 1]]))]])
+  [(gg/->image (multi-normal-2d [0 -0.5] [[1 0.3] [0.3 0.5]]))]])
 
 ;; #### Multinomial
 
@@ -1589,7 +1589,7 @@
 
 (kind/table
  {:column-names ["name" "parameters"]
-  :row-vectors [[(kind/code ":mixture") (r/distribution-parameters (r/distribution :mixture) true)]]})
+  :row-vectors [[(kind/code ":mixture") (r/distribution-parameters (r/distribution :mixture))]]})
 
 ;; Mixture distribution  
 
@@ -1612,7 +1612,7 @@
 (def mixture-of-three
   (r/distribution :mixture {:distrs [(r/distribution :gamma)
                                      (r/distribution :laplace)
-                                     (r/distribution :log-logistic)]
+                                     (r/distribution :log-logistic {:alpha 3})]
                             :weights [2 1 3]}))
 
 (utls/dgraph-table
@@ -1641,7 +1641,7 @@
 
 (kind/table
  {:column-names ["name" "parameters"]
-  :row-vectors [[(kind/code ":truncated") (r/distribution-parameters (r/distribution :truncated) true)]]})
+  :row-vectors [[(kind/code ":truncated") (r/distribution-parameters (r/distribution :truncated))]]})
 
 ;; * Name: `:truncated`
 ;; * Default parameters
@@ -1685,14 +1685,14 @@
  {:column-names ["name" "parameters" "continuous?"]
   :row-vectors (mapv (fn [[k v b]]
                        [(kind/code (str k)) v (kind/code (str b))])
-                     [[:continuous-distribution (r/distribution-parameters (r/distribution :continuous-distribution) true) true]
-                      [:kde (r/distribution-parameters (r/distribution :kde) true) true]
-                      [:empirical (r/distribution-parameters (r/distribution :empirical) true) true]
-                      [:real-discrete-distribution (r/distribution-parameters (r/distribution :real-discrete-distribution) true) false]
-                      [:integer-discrete-distribution (r/distribution-parameters (r/distribution :integer-discrete-distribution) true) false]
-                      [:categorical-distribution (r/distribution-parameters (r/distribution :categorical-distribution) true) false]
-                      [:enumerated-real (r/distribution-parameters (r/distribution :enumerated-real) true) false]
-                      [:enumerated-int (r/distribution-parameters (r/distribution :enumerated-int) true) false]])})
+                     [[:continuous-distribution (r/distribution-parameters (r/distribution :continuous-distribution)) true]
+                      [:kde (r/distribution-parameters (r/distribution :kde)) true]
+                      [:empirical (r/distribution-parameters (r/distribution :empirical)) true]
+                      [:real-discrete-distribution (r/distribution-parameters (r/distribution :real-discrete-distribution)) false]
+                      [:integer-discrete-distribution (r/distribution-parameters (r/distribution :integer-discrete-distribution)) false]
+                      [:categorical-distribution (r/distribution-parameters (r/distribution :categorical-distribution)) false]
+                      [:enumerated-real (r/distribution-parameters (r/distribution :enumerated-real)) false]
+                      [:enumerated-int (r/distribution-parameters (r/distribution :enumerated-int)) false]])})
 
 
 ;; #### Continuous
@@ -2211,13 +2211,13 @@
 (kind/table
  [["" (kind/code "vnoise") (kind/code "noise") (kind/code "simplex")]
   ["scale=2"
-   (gg/->image (gg/function2d (r/warp-noise-fn r/vnoise 2.0 1) {:x [-2 2] :y [-2 2] :varg? false}))
-   (gg/->image (gg/function2d (r/warp-noise-fn r/noise 2.0 1) {:x [-2 2] :y [-2 2] :varg? false}))
-   (gg/->image (gg/function2d (r/warp-noise-fn r/simplex 2.0 1) {:x [-2 2] :y [-2 2] :varg? false}))]
+   (gg/->image (gg/function2d (r/warp-noise r/vnoise 2.0 1) {:x [-2 2] :y [-2 2] :varg? false}))
+   (gg/->image (gg/function2d (r/warp-noise r/noise 2.0 1) {:x [-2 2] :y [-2 2] :varg? false}))
+   (gg/->image (gg/function2d (r/warp-noise r/simplex 2.0 1) {:x [-2 2] :y [-2 2] :varg? false}))]
   ["scale=4"
-   (gg/->image (gg/function2d (r/warp-noise-fn r/vnoise 4.0 1) {:x [-2 2] :y [-2 2] :varg? false}))
-   (gg/->image (gg/function2d (r/warp-noise-fn r/noise 4.0 1) {:x [-2 2] :y [-2 2] :varg? false}))
-   (gg/->image (gg/function2d (r/warp-noise-fn r/simplex 4.0 1) {:x [-2 2] :y [-2 2] :varg? false}))]])
+   (gg/->image (gg/function2d (r/warp-noise r/vnoise 4.0 1) {:x [-2 2] :y [-2 2] :varg? false}))
+   (gg/->image (gg/function2d (r/warp-noise r/noise 4.0 1) {:x [-2 2] :y [-2 2] :varg? false}))
+   (gg/->image (gg/function2d (r/warp-noise r/simplex 4.0 1) {:x [-2 2] :y [-2 2] :varg? false}))]])
 
 ;; ### Random configuration
 
@@ -2231,7 +2231,7 @@
 (r/random-noise-cfg)
 (r/random-noise-cfg {:seed 1})
 
-(def some-random-noise (r/random-noise-fn {:seed 1}))
+(def some-random-noise (r/random-noise {:seed 1}))
 
 (gg/->image (gg/function2d some-random-noise {:x [-2 2] :y [-2 2] :varg? false}))
 
@@ -2241,12 +2241,12 @@
  (some-random-noise 0.2 0.3 0.4))
 
 (kind/table
- [[(gg/->image (gg/function2d (r/random-noise-fn) {:x [-2 2] :y [-2 2] :varg? false}))
-   (gg/->image (gg/function2d (r/random-noise-fn) {:x [-2 2] :y [-2 2] :varg? false}))
-   (gg/->image (gg/function2d (r/random-noise-fn) {:x [-2 2] :y [-2 2] :varg? false}))]
-  [(gg/->image (gg/function2d (r/random-noise-fn) {:x [-2 2] :y [-2 2] :varg? false}))
-   (gg/->image (gg/function2d (r/random-noise-fn) {:x [-2 2] :y [-2 2] :varg? false}))
-   (gg/->image (gg/function2d (r/random-noise-fn) {:x [-2 2] :y [-2 2] :varg? false}))]])
+ [[(gg/->image (gg/function2d (r/random-noise) {:x [-2 2] :y [-2 2] :varg? false}))
+   (gg/->image (gg/function2d (r/random-noise) {:x [-2 2] :y [-2 2] :varg? false}))
+   (gg/->image (gg/function2d (r/random-noise) {:x [-2 2] :y [-2 2] :varg? false}))]
+  [(gg/->image (gg/function2d (r/random-noise) {:x [-2 2] :y [-2 2] :varg? false}))
+   (gg/->image (gg/function2d (r/random-noise) {:x [-2 2] :y [-2 2] :varg? false}))
+   (gg/->image (gg/function2d (r/random-noise) {:x [-2 2] :y [-2 2] :varg? false}))]])
 
 ;; ### Discrete noise
 

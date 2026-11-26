@@ -458,7 +458,7 @@
         (cond
           (and (m/even? n) (m/== k (m/long-quot n 2))) (Array/aset packed 1 (.x z))
           (and (m/odd? n) (m/== k (m/long-quot n 2))) (do (Array/aset packed (m/dec n) (.x z))
-                                               (when (m/> n 1) (Array/aset packed 1 (.y z))))
+                                                          (when (m/> n 1) (Array/aset packed 1 (.y z))))
           :else (do (Array/aset packed (m/* 2 k) (.x z))
                     (Array/aset packed (m/inc (m/* 2 k)) (.y z)))))
       ;; JTransforms' unscaled real inverse is N/2 times the signal for even N, the scaled one is exact

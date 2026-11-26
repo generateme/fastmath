@@ -3453,7 +3453,7 @@
                       (loop [a 0 b (m/dec n)]
                         (if (m/>= a b)
                           b
-                          (let [mid (m/+ a (m/bit-shift-right (m/- b a) 1))]
+                          (let [mid (m/+ a (m/bit-shift-right (m/long-sub b a) 1))]
                             (if (pred mid) (recur a mid) (recur (m/inc mid) b))))))]
     {:pdf (fn ^double [^double x] (let [i (long (index x))] (if (m/neg? i) 0.0 (aget pmf i))))
      :lpdf (fn ^double [^double x] (let [i (long (index x))] (if (m/neg? i) ##-Inf (m/log (aget pmf i)))))

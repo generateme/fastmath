@@ -90,19 +90,25 @@
   ([^double a] (Vec2. a 0.0))
   ([] ZERO))
 
+(defn seq->complex
+  "Creates a complex number from a sequence"
+  [[^double a ^double b]]
+  (Vec2. a b))
+
 (defn ensure-complex
   "Converts `v` to a complex number.
 
   A number (including a ratio) becomes a complex number with zero imaginary part, an Apache Commons Math `Complex` is converted to [[Vec2]] and any other value is returned unchanged (a [[Vec2]] stays itself)."
-  [v]
+  [z]
   (cond
-    (number? v) (Vec2. (double v) 0.0)
+    (instance? Vec2 z) z
+    (number? z) (Vec2. (double z) 0.0)
 
-    (instance? org.apache.commons.math3.complex.Complex v)
-    (Vec2. (.getReal ^org.apache.commons.math3.complex.Complex v)
-           (.getImaginary ^org.apache.commons.math3.complex.Complex v))
-
-    :else v))
+    (instance? org.apache.commons.math3.complex.Complex z)
+    (Vec2. (.getReal ^org.apache.commons.math3.complex.Complex z)
+           (.getImaginary ^org.apache.commons.math3.complex.Complex z))
+    (sequential? z) (seq->complex z)
+    :else (throw (ex-info "Can't infer a complex number from input." {:z z}))))
 
 (defn re "Real part of `z` as a double." ^double [^Vec2 z] (.x z))
 (defn im "Imaginary part of `z` as a double." ^double [^Vec2 z] (.y z))

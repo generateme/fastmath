@@ -596,7 +596,7 @@
   (v/dist-ang (v/vec3 1 0 0) (v/vec3 0 0 1))
   (v/sim-cos (v/vec2 1 0) (v/vec2 0 1)) 
   (v/sim-cos (v/vec2 1 0) (v/vec2 -1 0))
-  ((v/distances :euclid) V3 (v/vec3 1 2 3))
+  ((v/distances :euclidean) V3 (v/vec3 1 2 3))
   ((v/distances :abs) V4 (v/vec4 -1 1 -3 5)))
 
 (keys v/distances)
