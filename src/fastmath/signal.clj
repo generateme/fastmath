@@ -1439,6 +1439,8 @@
 (defn fft-energy
   "Returns the energy spectrum `|X_k|^2` of the coefficients `txs` (from `fastmath.transform/fft`).
 
+  Coefficients are complex numbers: anything `fastmath.complex/ensure-complex` accepts, e.g. `Vec2`, `[re im]` pairs or numbers (zero imaginary part).
+
   For a one-sided spectrum the bins standing for two coefficients (all but DC and, for even `N`, Nyquist) are doubled, so the sum equals the sum over the two-sided spectrum (Parseval).
 
   Options (default: the `:fastmath.transform/fft` metadata of `txs`):
@@ -1448,33 +1450,37 @@
   * `:nyquist?` - without `:n` and metadata, `true` when `N` is even (`N = 2(count-1)`), `false` for odd `N` (`N = 2 count - 1`); a one-sided spectrum without metadata, `:n` and `:nyquist?` throws `ex-info`
   * `:norm` - normalization used by `fft`: `:backward` (default), `:ortho`, `:forward`; values are computed for the unnormalized DFT
 
-  Returns a vector of doubles. Throws `ex-info` when `:n` does not match the number of coefficients."
+  Returns a vector of doubles. Throws `ex-info` when a coefficient is not a complex number or `:n` does not match the number of coefficients."
   ([txs] (fft-energy txs nil))
-  ([txs options] (energies txs (fft-layout txs options))))
+  ([txs options] (let [txs (trans/ensure-complex-vec-with-meta txs)]
+                   (energies txs (fft-layout txs options)))))
 
 (defn fft-magnitude
   "Returns the magnitude spectrum `|X_k|` of the coefficients `txs` (from `fastmath.transform/fft`).
 
   For a one-sided spectrum the bins standing for two coefficients (all but DC and, for even `N`, Nyquist) are doubled, so a sine of amplitude `A` at bin `k` gives `A N`.
 
-  Options as in [[fft-energy]]. Returns a vector of doubles."
+  Coefficients and options as in [[fft-energy]]. Returns a vector of doubles."
   ([txs] (fft-magnitude txs nil))
-  ([txs options] (magnitudes txs (fft-layout txs options))))
+  ([txs options] (let [txs (trans/ensure-complex-vec-with-meta txs)]
+                   (magnitudes txs (fft-layout txs options)))))
 
 (defn fft-amplitude
   "Returns the amplitude spectrum, [[fft-magnitude]] divided by the signal length `N`: a one-sided spectrum gives the peak amplitude of each sinusoidal component (and the mean at DC).
 
-  Options as in [[fft-energy]]. Returns a vector of doubles."
+  Coefficients and options as in [[fft-energy]]. Returns a vector of doubles."
   ([txs] (fft-amplitude txs nil))
-  ([txs options] (let [layout (fft-layout txs options)]
+  ([txs options] (let [txs (trans/ensure-complex-vec-with-meta txs)
+                       layout (fft-layout txs options)]
                    (scale-values (magnitudes txs layout) (m// (double (:n layout)))))))
 
 (defn fft-power
   "Returns the power spectrum, [[fft-energy]] divided by `N^2`: the mean square of each component, sums to the mean square of the signal (`scipy.signal.periodogram` with `scaling='spectrum'`).
 
-  Options as in [[fft-energy]]. Returns a vector of doubles."
+  Coefficients and options as in [[fft-energy]]. Returns a vector of doubles."
   ([txs] (fft-power txs nil))
-  ([txs options] (let [layout (fft-layout txs options)]
+  ([txs options] (let [txs (trans/ensure-complex-vec-with-meta txs)
+                       layout (fft-layout txs options)]
                    (scale-values (energies txs layout) (m// (m/sq (:n layout)))))))
 
 (defn fft-frequencies
@@ -1551,9 +1557,9 @@
 
   Input parameters:
 
-  * `xs` - Input signal. Can be a sequence of doubles (time-domain) or a sequence of `Vec2` coefficients from `fastmath.transform/fft` (frequency-domain).
+  * `xs` - Input signal. Can be a sequence of doubles (time-domain) or a sequence of complex coefficients, e.g. from `fastmath.transform/fft` (frequency-domain): anything `fastmath.complex/ensure-complex` accepts, e.g. `Vec2`, `[re im]` pairs or numbers (zero imaginary part).
   * `options` - A map of configuration keys:
-    * `:method` - `:magnitude` (`|X_k|`), `:amplitude` (default, magnitude / N), `:energy` (`|X_k|^2`), `:power` (energy / N^2, `scaling='spectrum'`), `:psd` (power spectral density, energy / (N fs), `scaling='density'`), `:asd` (amplitude spectral density, `sqrt(psd)`), `:phase` (angle in radians), `:real`, `:imag` or `:complex` (coefficients). For a one-sided spectrum magnitude and energy of the bins standing for two coefficients (all but DC and, for even `N`, Nyquist) are doubled.
+    * `:method` - `:magnitude` (`|X_k|`), `:amplitude` (default, magnitude / N), `:energy` (`|X_k|^2`), `:power` (energy / N^2, `scaling='spectrum'`), `:psd` (power spectral density, energy / (N fs), `scaling='density'`), `:asd` (amplitude spectral density, `sqrt(psd)`), `:phase` (angle in radians), `:real`, `:imag` or `:complex` (coefficients as `Vec2`). For a one-sided spectrum magnitude and energy of the bins standing for two coefficients (all but DC and, for even `N`, Nyquist) are doubled.
     * `:db?` - convert to decibels: `10 log10` for `:energy`, `:power`, `:psd`, `20 log10` for `:magnitude`, `:amplitude`, `:asd` (0 gives `-Infinity`); other methods unchanged. Default `false`.
     * `:fs` - The sampling frequency. Default is `1.0`.
     * `:domain` - `:time` (default, `xs` is transformed with `fastmath.transform/fft`, `options` are passed to it, e.g. `:spectrum :double-sided`, `:norm`) or `:frequency` (`xs` are coefficients).
@@ -1565,7 +1571,7 @@
   * `:spectrum` - A vector of spectral values.
   * `:freqs` - Frequencies of the bins (see [[fft-frequencies]]).
 
-  Throws `ex-info` for an empty signal, an unknown `:method` or `:domain`."
+  Throws `ex-info` for an empty signal, a coefficient which is not a complex number, an unknown `:method` or `:domain`."
   ([xs] (spectrum xs nil))
   ([xs {:keys [method db? fs domain]
         :or {method :amplitude db? false fs 1.0 domain :time}
@@ -1573,7 +1579,7 @@
    (let [fs (double fs)
          [txs layout-options] (case domain
                                 :time [(trans/fft xs options) nil]
-                                :frequency [xs options]
+                                :frequency [(trans/ensure-complex-vec-with-meta xs) options]
                                 (throw (ex-info "Unknown domain." {:domain domain :allowed [:time :frequency]})))
          layout (fft-layout txs layout-options)
          n (double (:n layout))

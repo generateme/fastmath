@@ -208,7 +208,8 @@
       (t/is (= 5.0 (sut/dot (sut/quaternion 1.0 2.0 0.0 0.0) (sut/quaternion 1.0 2.0 0.0 0.0))))
       (t/is (= 3.0 (sut/dot 3.0 1.0)))
       (t/is (= (sut/mult 2.0 3.0) (sut/quaternion 6.0)))
-      (t/is (= a (sut/ensure-quaternion a))))
+      (t/is (= a (sut/ensure-quaternion a)))
+      (t/is (= (sut/mult [1 0 0 0] [0 1 0 0]) sut/I) "sequences in arithmetic"))
     (t/testing "division and reciprocal"
       (t/is (sut/delta-eq sut/ONE (sut/mult a (sut/reciprocal a)) 1.0e-15))
       (t/is (sut/delta-eq sut/ONE (sut/mult (sut/reciprocal a) a) 1.0e-15))
@@ -506,3 +507,35 @@
     (doseq [bad [(v/vec3 0.0 0.0 0.0) (v/vec3 ##Inf 1.0 0.0) (v/vec3 1.7e308 ##-Inf 0.0) (v/vec3 ##NaN 1.0 1.0)]]
       (t/is (= :u (:option (ex-data (try (sut/rotation-quaternion 1.0 bad) (catch clojure.lang.ExceptionInfo e e)))))))))
 
+(t/deftest ensure-quaternion-conversions
+  (t/testing "accepted values"
+    (t/is (identical? sut/I (sut/ensure-quaternion sut/I)) "Vec4 is returned as is")
+    (t/is (= (sut/quaternion 2.0) (sut/ensure-quaternion 2)))
+    (t/is (= (sut/quaternion 1.0 2.0 0.0 0.0) (sut/ensure-quaternion (c/complex 1.0 2.0))))
+    (t/is (= (sut/quaternion 1.0 2.0 0.0 0.0) (sut/ensure-quaternion (org.apache.commons.math3.complex.Complex. 1.0 2.0))))
+    (t/is (= (sut/quaternion 1.0 2.0 3.0 4.0) (sut/ensure-quaternion (org.apache.commons.math3.complex.Quaternion. 1.0 2.0 3.0 4.0))))
+    (t/is (= (sut/quaternion 1.0 2.0 3.0 4.0) (sut/ensure-quaternion [1 2 3 4])))
+    (t/is (= (sut/quaternion 0.5 2.0 3.0 4.0) (sut/ensure-quaternion (list 1/2 2 3 4))))
+    (t/is (= (sut/quaternion 1.0 2.0 3.0 4.0) (sut/ensure-quaternion (double-array [1 2 3 4])))))
+  (t/testing "rejected values"
+    (let [reason (fn [q] (try (sut/ensure-quaternion q) :no-exception
+                              (catch clojure.lang.ExceptionInfo e
+                                (t/is (= "Can't infer quaternion from input." (ex-message e)))
+                                (t/is (identical? q (:q (ex-data e))))
+                                (:reason (ex-data e)))))]
+      (t/are [q r] (= r (reason q))
+        [] :sequence-size
+        [1 2] :sequence-size
+        [1 2 3 4 5] :sequence-size
+        (v/vec3 1 2 3) :sequence-size
+        ["a" 1 2 3] :non-number
+        [1 2 3 [4]] :non-number
+        (double-array 2) :array-size
+        (double-array 5) :array-size
+        nil :unknown-type
+        "q" :unknown-type
+        (long-array 4) :unknown-type)))
+  (t/testing "seq->quaternion"
+    (t/is (= (sut/quaternion 1.0 2.0 3.0 4.0) (sut/seq->quaternion [1 2 3 4])))
+    (t/is (= (sut/quaternion 1.0 2.0 3.0 4.0) (sut/seq->quaternion (list 1 2 3 4))))
+    (t/is (= (sut/quaternion 1.0 2.0 3.0 4.0) (sut/seq->quaternion [1 2 3 4 5])) "unchecked: elements beyond four are ignored")))

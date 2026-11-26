@@ -932,7 +932,38 @@
     (is (= (c/complex (/ 1.0 3.0) 0.0) (c/ensure-complex 1/3)))
     (is (= (c/complex 1.0 2.0) (c/ensure-complex (c/complex 1.0 2.0))))
     (is (= (c/complex 1.0 2.0) (c/ensure-complex (org.apache.commons.math3.complex.Complex. 1.0 2.0))))
-    (is (= "x" (c/ensure-complex "x")) "other values are returned"))
+    (is (identical? c/I (c/ensure-complex c/I)) "Vec2 is returned as is")
+    (is (= (c/complex 1.0 2.0) (c/ensure-complex [1 2])))
+    (is (= (c/complex 1.0 2.0) (c/ensure-complex (list 1 2))))
+    (is (= (c/complex 0.5 -2.0) (c/ensure-complex [1/2 -2])))
+    (is (= (c/complex 1.0 2.0) (c/ensure-complex (map identity [1 2]))) "lazy sequence")
+    (is (= (c/complex 1.0 2.0) (c/ensure-complex (double-array [1.0 2.0])))))
+  (testing "ensure-complex rejects other values"
+    (let [reason (fn [z] (try (c/ensure-complex z) :no-exception
+                              (catch clojure.lang.ExceptionInfo e
+                                (is (= "Can't infer a complex number from input." (ex-message e)))
+                                (is (identical? z (:z (ex-data e))))
+                                (:reason (ex-data e)))))]
+      (are [z r] (= r (reason z))
+        [] :sequence-size
+        [1] :sequence-size
+        [1 2 3] :sequence-size
+        (v/vec3 1 2 3) :sequence-size
+        (v/vec4 1 2 3 4) :sequence-size
+        ["a" 1] :non-number
+        [[1 2] 3] :non-number
+        [1 nil] :non-number
+        (double-array 3) :array-size
+        (double-array 0) :array-size
+        nil :unknown-type
+        "x" :unknown-type
+        {} :unknown-type
+        (long-array 2) :unknown-type)))
+  (testing "seq->complex"
+    (is (= (c/complex 1.0 2.0) (c/seq->complex [1 2])))
+    (is (= (c/complex 1.0 2.0) (c/seq->complex (list 1 2))))
+    (is (= (c/complex 0.25 3.0) (c/seq->complex [1/4 3])))
+    (is (= (c/complex 1.0 2.0) (c/seq->complex [1 2 3])) "unchecked: elements beyond two are ignored"))
   (testing "scaling and real parts"
     (is (= (c/complex 3.0 2.0) (c/adds (c/complex 1.0 2.0) 2.0)))
     (is (= (c/complex 2.0 -4.0) (c/scale (c/complex 1.0 -2.0) 2.0)))

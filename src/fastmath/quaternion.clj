@@ -23,7 +23,8 @@
             [fastmath.matrix :as mat]
             [fastmath.complex :as c])
   (:import [fastmath.vector Vec2 Vec3 Vec4]
-           [fastmath.matrix Mat3x3]))
+           [fastmath.matrix Mat3x3]
+           [fastmath.java Array]))
 
 (set! *warn-on-reflection* true)
 
@@ -53,7 +54,9 @@
   (^Vec4 [^double a] (Vec4. a 0.0 0.0 0.0)))
 
 (defn seq->quaternion
-  "Creates a quaternion from the sequence of numbers."
+  "Creates a quaternion ([[Vec4]]) from a sequence `[a b c d]` (scalar part, then `i`, `j`, `k` parts).
+
+  Unchecked: the first four elements are taken, elements beyond them are ignored, a missing or non-number element throws a JVM exception. Use [[ensure-quaternion]] for a validated conversion."
   ^Vec4 [[^double a ^double b ^double c ^double d]]
   (Vec4. a b c d))
 
@@ -62,17 +65,51 @@
   ^Vec4 [^Vec2 z]
   (Vec4. (.x z) (.y z) 0.0 0.0))
 
-(defn ensure-quaternion
-  "Converts `q` to a quaternion.
+(def ^:private double-array-class (Class/forName "[D"))
 
-  A number becomes a quaternion with the scalar part only, a complex number ([[Vec2]]) is converted by [[complex->quaternion]]. Any sequence value is returned converted to a [[Vec4]]. The arithmetic functions of this namespace use it for their arguments."
+(defn- quaternion-input-error
+  "Exception for a value [[ensure-quaternion]] cannot convert, `reason` is stored under `:reason`."
+  [q reason]
+  (ex-info "Can't infer quaternion from input." {:q q :reason reason}))
+
+(defn ensure-quaternion
+  "Converts `q` to a quaternion ([[Vec4]]). The arithmetic functions of this namespace use it for their arguments.
+
+  Accepted values:
+
+  - a [[Vec4]], returned as is
+  - a number, becomes a quaternion with the scalar part only
+  - a complex number ([[Vec2]]) or an Apache Commons Math `Complex`, `a+bi` becomes `a+bi+0j+0k` (see [[complex->quaternion]])
+  - an Apache Commons Math `Quaternion`
+  - a sequence of exactly four numbers `[a b c d]` (see [[seq->quaternion]])
+  - a `double` array of length 4
+
+  Throws `ex-info` for any other value, ex-data holds `:q` and `:reason`: `:sequence-size` (a sequence without exactly four elements, also a 3d vector), `:non-number` (a four element sequence with a non-number element), `:array-size` (a `double` array of other length) or `:unknown-type`."
   ^Vec4 [q]
   (cond
     (instance? Vec4 q) q
     (number? q) (quaternion q)
     (instance? Vec2 q) (complex->quaternion q)
-    (sequential? q) (seq->quaternion q)
-    :else (throw (ex-info "Can't infer quaternion from input." {:q q}))))
+
+    (instance? org.apache.commons.math3.complex.Complex q)
+    (Vec4. (.getReal ^org.apache.commons.math3.complex.Complex q)
+           (.getImaginary ^org.apache.commons.math3.complex.Complex q) 0.0 0.0)
+
+    (instance? org.apache.commons.math3.complex.Quaternion q)
+    (let [^org.apache.commons.math3.complex.Quaternion q q]
+      (Vec4. (.getQ0 q) (.getQ1 q) (.getQ2 q) (.getQ3 q)))
+
+    (sequential? q) (cond
+                      (not (m/== 4 (count q))) (throw (quaternion-input-error q :sequence-size))
+                      (not (every? number? q)) (throw (quaternion-input-error q :non-number))
+                      :else (seq->quaternion q))
+
+    (instance? double-array-class q) (let [^doubles arr q]
+                                       (if (m/== 4 (alength arr))
+                                         (Vec4. (Array/aget arr 0) (Array/aget arr 1) (Array/aget arr 2) (Array/aget arr 3))
+                                         (throw (quaternion-input-error q :array-size))))
+
+    :else (throw (quaternion-input-error q :unknown-type))))
 
 (defn scalar
   "Returns the scalar part of the quaternion as a double. Alias of [[re]]."

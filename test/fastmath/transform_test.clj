@@ -197,3 +197,55 @@
       (t/is (thrown? clojure.lang.ExceptionInfo (sut/ifft X {:n 8})))
       (t/is (thrown? clojure.lang.ExceptionInfo (sut/ifft X {:n 3})))
       (t/is (close? [1 2 3 4] (sut/ifft X {:n 4 :real? true}))))))
+
+(t/deftest complex-input-forms
+  (let [zs (->vec2s [[1.0 -2.0] [0.5 3.0] [-1.5 0.0] [2.0 1.0] [0.0 -0.5]])
+        pairs (vec2s->pairs zs)
+        expected (vec2s->pairs (sut/fft zs))]
+    (t/testing "fft of complex numbers given in any form ensure-complex accepts"
+      (t/is (close? expected (vec2s->pairs (sut/fft pairs))) "vector pairs")
+      (t/is (close? expected (vec2s->pairs (sut/fft (map seq pairs)))) "lazy sequence of lists")
+      (t/is (close? expected (vec2s->pairs (sut/fft (map (fn [[re im]] (org.apache.commons.math3.complex.Complex. re im)) pairs)))) "Commons Math Complex")
+      (t/is (close? expected (vec2s->pairs (sut/fft (map double-array pairs)))) "double arrays")
+      (t/is (= :complex (:kind (::sut/fft (meta (sut/fft pairs))))))
+      (t/is (close? [[1.0 2.0]] (vec2s->pairs (sut/fft [[1 2]]))) "one element"))
+    (t/testing "a real signal stays real"
+      (t/is (= :real (:kind (::sut/fft (meta (sut/fft [1 2 3]))))))
+      (t/is (= :real (:kind (::sut/fft (meta (sut/fft [1/2 2.0 3]))))) "ratios"))
+    (t/testing "ifft of complex numbers given in any form"
+      (t/is (close? (vec2s->pairs (sut/ifft zs {:kind :complex})) (vec2s->pairs (sut/ifft pairs {:kind :complex}))))
+      (t/is (close? [[1.0 2.0]] (vec2s->pairs (sut/ifft [[1 2]] {:kind :complex}))) "one element")
+      (t/is (close? (vec2s->pairs (sut/ifft (->vec2s [[1 0] [2 0] [3 0]]) {:kind :complex}))
+                    (vec2s->pairs (sut/ifft [1 2 3] {:kind :complex}))) "numbers have zero imaginary part")
+      (doseq [x [[1 2 3 4] [1 2 3 4 5]]
+              :let [X (sut/fft x)
+                    Xp (vec2s->pairs X)]]
+        (t/is (close? x (sut/ifft Xp {:kind :real :n (count x)})) "single-sided spectrum as pairs")
+        (t/is (close? x (sut/ifft (with-meta Xp (meta X)))) "metadata of pairs is used"))))
+  (t/testing "errors"
+    (let [data (fn [f] (try (f) nil (catch clojure.lang.ExceptionInfo e [(ex-message e) (ex-data e)])))]
+      (t/is (= ["Complex signal should not contain real numbers." {:index 1 :value 1.0}]
+               (data #(sut/fft [(v/vec2 1 0) 1.0]))))
+      (t/is (= 1 (:index (second (data #(sut/fft [[1 0] 2]))))))
+      (t/is (= 0 (:index (second (data #(sut/fft [1 [0 1]]))))) "a number first, then a pair")
+      (let [[msg d] (data #(sut/fft [[1 0] [1 2 3]]))]
+        (t/is (= "Can't infer a complex number from input." msg))
+        (t/is (= {:z [1 2 3] :reason :sequence-size} d) "the ensure-complex error is passed unchanged"))
+      (t/is (= {:z "x" :reason :unknown-type} (second (data #(sut/ifft [[1 0] "x"] {:kind :complex})))))
+      (t/is (= :non-number (:reason (second (data #(sut/ifft [["a" 0]] {:kind :real :n 1})))))))))
+
+(t/deftest ensure-complex-vec-with-meta
+  (let [m {::sut/fft {:kind :complex :n 2}}]
+    (t/is (= [(v/vec2 1 2) (v/vec2 3 0)] (sut/ensure-complex-vec-with-meta [[1 2] 3])))
+    (t/is (vector? (sut/ensure-complex-vec-with-meta (list [1 2]))))
+    (t/is (= m (meta (sut/ensure-complex-vec-with-meta (with-meta [[1 2] [3 4]] m)))) "vector metadata")
+    (t/is (= m (meta (sut/ensure-complex-vec-with-meta (with-meta (map identity [[1 2] [3 4]]) m)))) "lazy sequence metadata")
+    (let [X (sut/fft [(v/vec2 1 0) (v/vec2 0 1)])]
+      (t/is (= (meta X) (meta (sut/ensure-complex-vec-with-meta X))) "fft output"))
+    (t/is (= [] (sut/ensure-complex-vec-with-meta [])))
+    (t/is (= [] (sut/ensure-complex-vec-with-meta nil)))
+    (t/is (nil? (meta (sut/ensure-complex-vec-with-meta [[1 2]]))))
+    (t/is (= {:z [1] :reason :sequence-size}
+             (try (sut/ensure-complex-vec-with-meta [[1 2] [1]]) nil
+                  (catch clojure.lang.ExceptionInfo e (ex-data e))))
+          "the ensure-complex error is passed unchanged")))

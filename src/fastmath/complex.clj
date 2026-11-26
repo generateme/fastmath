@@ -49,7 +49,8 @@
   (:refer-clojure :exclude [abs zero?])
   (:require [fastmath.core :as m]
             [fastmath.vector :as v])
-  (:import [fastmath.vector Vec2 Vec4]))
+  (:import [fastmath.vector Vec2 Vec4]
+           [fastmath.java Array]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
@@ -91,14 +92,31 @@
   ([] ZERO))
 
 (defn seq->complex
-  "Creates a complex number from a sequence"
+  "Creates a complex number ([[Vec2]]) from a sequence `[re im]`.
+
+  Unchecked: the first two elements are taken as the real and imaginary parts, elements beyond them are ignored, a missing or non-number element throws a JVM exception. Use [[ensure-complex]] for a validated conversion."
   [[^double a ^double b]]
   (Vec2. a b))
 
-(defn ensure-complex
-  "Converts `v` to a complex number.
+(def ^:private double-array-class (Class/forName "[D"))
 
-  A number (including a ratio) becomes a complex number with zero imaginary part, an Apache Commons Math `Complex` is converted to [[Vec2]] and any other value is returned unchanged (a [[Vec2]] stays itself)."
+(defn- complex-input-error
+  "Exception for a value [[ensure-complex]] cannot convert, `reason` is stored under `:reason`."
+  [z reason]
+  (ex-info "Can't infer a complex number from input." {:z z :reason reason}))
+
+(defn ensure-complex
+  "Converts `z` to a complex number ([[Vec2]]).
+
+  Accepted values:
+
+  - a [[Vec2]], returned as is
+  - a number (including a ratio), becomes a complex number with zero imaginary part
+  - an Apache Commons Math `Complex`
+  - a sequence of exactly two numbers `[re im]` (see [[seq->complex]])
+  - a `double` array of length 2
+
+  Throws `ex-info` for any other value, ex-data holds `:z` and `:reason`: `:sequence-size` (a sequence without exactly two elements, also a 3d or 4d vector), `:non-number` (a two element sequence with a non-number element), `:array-size` (a `double` array of other length) or `:unknown-type`."
   [z]
   (cond
     (instance? Vec2 z) z
@@ -107,8 +125,18 @@
     (instance? org.apache.commons.math3.complex.Complex z)
     (Vec2. (.getReal ^org.apache.commons.math3.complex.Complex z)
            (.getImaginary ^org.apache.commons.math3.complex.Complex z))
-    (sequential? z) (seq->complex z)
-    :else (throw (ex-info "Can't infer a complex number from input." {:z z}))))
+
+    (sequential? z) (cond
+                      (not (m/== 2 (count z))) (throw (complex-input-error z :sequence-size))
+                      (not (every? number? z)) (throw (complex-input-error z :non-number))
+                      :else (seq->complex z))
+
+    (instance? double-array-class z) (let [^doubles arr z]
+                                       (if (m/== 2 (alength arr))
+                                         (Vec2. (Array/aget arr 0) (Array/aget arr 1))
+                                         (throw (complex-input-error z :array-size))))
+
+    :else (throw (complex-input-error z :unknown-type))))
 
 (defn re "Real part of `z` as a double." ^double [^Vec2 z] (.x z))
 (defn im "Imaginary part of `z` as a double." ^double [^Vec2 z] (.y z))

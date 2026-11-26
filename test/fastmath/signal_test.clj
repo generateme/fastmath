@@ -409,3 +409,36 @@
 (t/deftest oscillators-removed
   (t/is (not-any? (ns-publics 'fastmath.signal)
                   '[oscillator oscillators oscillators-sum oscillator-gain oscillator->signal signal->oscillator])))
+
+(t/deftest coefficient-input-forms
+  (let [X (trans/fft [1.0 -2.0 3.5 0.25 -1.0 2.0])
+        pairs (mapv (fn [z] [(first z) (second z)]) X)
+        same? (fn [a b] (and (= (count a) (count b))
+                             (every? true? (map (fn [x y] (v/delta-eq (if (number? x) [x] x) (if (number? y) [y] y))) a b))))
+        methods [:magnitude :amplitude :energy :power :psd :asd :phase :real :imag :complex]]
+    (t/testing "coefficients in any form ensure-complex accepts give the Vec2 results"
+      (doseq [[label txs] [["pairs with metadata" (with-meta pairs (meta X))]
+                           ["lazy lists with metadata" (with-meta (map seq pairs) (meta X))]
+                           ["Commons Math Complex with metadata" (with-meta (mapv (fn [[re im]] (org.apache.commons.math3.complex.Complex. re im)) pairs) (meta X))]]
+              method methods]
+        (t/is (same? (:spectrum (sut/spectrum X {:domain :frequency :method method}))
+                     (:spectrum (sut/spectrum txs {:domain :frequency :method method})))
+              (str label " " method)))
+      (doseq [f [sut/fft-energy sut/fft-magnitude sut/fft-amplitude sut/fft-power]]
+        (t/is (same? (f X) (f (with-meta pairs (meta X)))))
+        (t/is (same? (f (vec X) {:kind :real :n 6}) (f pairs {:kind :real :n 6})) "explicit layout")))
+    (t/testing ":complex returns Vec2"
+      (t/is (every? #(instance? fastmath.vector.Vec2 %)
+                    (:spectrum (sut/spectrum (with-meta pairs (meta X)) {:domain :frequency :method :complex})))))
+    (t/testing "numbers are coefficients with zero imaginary part"
+      (let [nums [1.0 -2.0 3.0 0.5]
+            zs (mapv #(v/vec2 % 0.0) nums)]
+        (doseq [method methods]
+          (t/is (same? (:spectrum (sut/spectrum zs {:domain :frequency :kind :complex :method method}))
+                       (:spectrum (sut/spectrum nums {:domain :frequency :kind :complex :method method})))
+                (str "numbers " method)))))
+    (t/testing "a coefficient which is not a complex number"
+      (let [d (try (sut/fft-magnitude [[1 0] [1 2 3]] {:kind :complex}) nil
+                   (catch clojure.lang.ExceptionInfo e (ex-data e)))]
+        (t/is (= {:z [1 2 3] :reason :sequence-size} d)))
+      (t/is (thrown? clojure.lang.ExceptionInfo (sut/spectrum [[1 0] "x"] {:domain :frequency :kind :complex}))))))
