@@ -1,0 +1,4565 @@
+---
+format:
+  html:
+    toc: true
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    toc-location: right
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+::: {.sourceClojure}
+```clojure
+(ns complex-quaternions
+  (:require [fastmath.complex :as cplx]
+            [fastmath.quaternion :as quat]
+            [fastmath.vector :as v]
+            [fastmath.dev.codox :as codox]
+            [fastmath.dev.ggplot :as gg]
+            [fastmath.dev.clay :as utls]
+            [scicloj.kindly.v4.kind :as kind]
+            [fastmath.core :as m]
+            [fastmath.matrix :as mat]))
+```
+:::
+
+
+
+# Complex numbers and quaternions {.unnumbered}
+
+
+## Complex numbers
+
+::: {.callout-tip title="Defined functions"}
+
+* `complex`, `ensure-complex`
+:::
+
+
+Complex numbers extend the concept of real numbers by including an imaginary unit $i$, where $i^2 = -1$.
+
+In `fastmath`, complex numbers are represented as 2-dimensional vectors using the `fastmath.vector/Vec2` type, where the x-component is the real part and the y-component is the imaginary part.
+
+You can create complex numbers using the dedicated `complex` function, the general 2D vector constructor `fastmath.vector/vec2`, or by converting sequences/arrays using functions like `fastmath.vector/seq->vec2`. `ensure-complex` accepts single argument which can be a real or complex number. 
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(cplx/complex) ;; => #vec2 [0.0, 0.0]
+(cplx/complex 1.0) ;; => #vec2 [1.0, 0.0]
+(cplx/complex 1.0 -2.0) ;; => #vec2 [1.0, -2.0]
+(v/vec2 1.0 -2.0) ;; => #vec2 [1.0, -2.0]
+(v/seq->vec2 [1.0 -2.0]) ;; => #vec2 [1.0, -2.0]
+(cplx/ensure-complex 2.0) ;; => #vec2 [2.0, 0.0]
+(cplx/ensure-complex (cplx/complex 1.0 -2.0)) ;; => #vec2 [1.0, -2.0]
+```
+:::
+
+
+:::
+
+The implementation handles floating-point subtleties, including special values (`##Inf`, `##NaN`) and signed zero (`+0.0`, `-0.0`), for robust calculations across a wide range of inputs.
+
+This section covers constants, predicates, and a comprehensive set of operations including basic arithmetic, exponentiation, logarithms, trigonometric functions, and their inverses.
+
+Plots are based on domain coloring in HSB space, where
+
+
+* hue - represents argument
+* saturation/brightness - represents fractional part of logarithm of magnitude
+
+::: {.clay-image}
+![](complex_quaternions_files/image0.png)
+:::
+
+
+We will use these numbers to illustrate operations:
+
+
+::: {.sourceClojure}
+```clojure
+(def z1 (cplx/complex 0.5 -1.5))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def z2 (cplx/complex -0.5 2.5))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def z3 (cplx/complex 1.5 0.5))
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+z1 ;; => #vec2 [0.5, -1.5]
+z2 ;; => #vec2 [-0.5, 2.5]
+z3 ;; => #vec2 [1.5, 0.5]
+```
+:::
+
+
+:::
+
+
+### Constants
+
+List of defined complex constants.
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>constant</th><th>z</th><th>value</th></tr></thead><tbody><tr><td>I</td><td><div><p><span><script>katex.render("0+i", document.currentScript.parentElement, {displayMode: false, throwOnError: false});</script></span></p></div></td><td>#vec2 [0.0, 1.0]</td></tr><tr><td>-I</td><td><div><p><span><script>katex.render("0-i", document.currentScript.parentElement, {displayMode: false, throwOnError: false});</script></span></p></div></td><td>#vec2 [0.0, -1.0]</td></tr><tr><td>I-</td><td><div><p><span><script>katex.render("0-i", document.currentScript.parentElement, {displayMode: false, throwOnError: false});</script></span></p></div></td><td>#vec2 [0.0, -1.0]</td></tr><tr><td>ZERO</td><td><div><p><span><script>katex.render("0+0i", document.currentScript.parentElement, {displayMode: false, throwOnError: false});</script></span></p></div></td><td>#vec2 [0.0, 0.0]</td></tr><tr><td>ONE</td><td><div><p><span><script>katex.render("1+0i", document.currentScript.parentElement, {displayMode: false, throwOnError: false});</script></span></p></div></td><td>#vec2 [1.0, 0.0]</td></tr><tr><td>TWO</td><td><div><p><span><script>katex.render("2+0i", document.currentScript.parentElement, {displayMode: false, throwOnError: false});</script></span></p></div></td><td>#vec2 [2.0, 0.0]</td></tr><tr><td>PI</td><td><div><p><span><script>katex.render("\\pi+0i", document.currentScript.parentElement, {displayMode: false, throwOnError: false});</script></span></p></div></td><td>#vec2 [3.141592653589793, 0.0]</td></tr></tbody></table>
+```
+
+:::
+
+
+
+### Basic operations
+
+This section provides a collection of functions for performing fundamental operations on complex numbers.
+These operations include extracting components, calculating magnitude and argument, finding conjugates,
+performing arithmetic (addition, subtraction, multiplication, division), negation, reciprocals, and square roots.
+
+::: {.callout-tip title="Defined functions"}
+
+* `re`, `im`
+* `delta-eq`, `csgn`, `flip`
+* `abs`, `norm`, `normalize`, `conjugate`
+* `arg`
+* `add`, `adds`, `sub`, `neg`
+* `scale`, `mult`, `mult-I`, `mult-I-`, `muladd`, `sq`
+* `div`, `reciprocal`
+* `sqrt`, `sqrt1z`
+:::
+
+
+*   **Components**
+
+
+    *   `re`: Returns the real part of a complex number $z$. For $z = a + bi$, returns $a$.
+    *   `im`: Returns the imaginary part of a complex number $z$. For $z = a + bi$, returns $b$.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(cplx/re z1) ;; => 0.5
+(cplx/im z1) ;; => -1.5
+```
+:::
+
+
+:::
+
+
+*   **Properties and Comparisons**
+
+
+    *   `abs`: Calculates the magnitude or modulus of a complex number $|z|$. For $z = a + bi$: $$|z| = \sqrt{a^2 + b^2}$$ This corresponds to the length of the vector `(Vec2. a b)`.
+    *   `norm`: Calculates the squared magnitude $|z|^2$. For $z = a + bi$: $$|z|^2 = a^2 + b^2$$ This avoids the square root calculation and is often used when comparing magnitudes.
+    *   `arg`: Computes the argument (phase angle) of a complex number $z$. This is the angle $\phi$ such that $z = |z| (\cos \phi + i \sin \phi)$, and is typically in the range $(-\pi, \pi]$. Calculated as: $$\operatorname{arg}(z)=\operatorname{atan2}(\operatorname{im}(z), \operatorname{re}(z))$$
+    *   `normalize`: Sets magnitude of a complex number $z$ to 1.0: $$\frac{z}{|z|}$$
+    *   `conjugate`: Returns the complex conjugate of $z$, denoted $\bar{z}$. For $z = a + bi$: $$\bar{z} = a - bi$$ Geometrically, this is a reflection across the real axis.
+    *   `flip`: Swaps the real and imaginary parts of a complex number. For $z = a + bi$, returns $b + ai$.
+    *   `delta-eq`: Checks if two complex numbers are approximately equal within a given tolerance. This is essential for floating-point comparisons and equivalent to checking if $|z_1 - z_2| < \text{tolerance}$.
+    *   `csgn`: Implements the complex signum function. Returns 0 for the zero complex number. For non-zero $z$, it returns the sign of the real part $\operatorname{sgn}(\operatorname{re}(z))$.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+z1 ;; => #vec2 [0.5, -1.5]
+(cplx/abs z1) ;; => 1.5811388300841898
+(cplx/norm z1) ;; => 2.5
+(cplx/arg z1) ;; => -1.2490457723982544
+(cplx/normalize z1) ;; => #vec2 [0.31622776601683794, -0.9486832980505138]
+(cplx/abs (cplx/normalize z1)) ;; => 0.9999999999999999
+(cplx/conjugate z1) ;; => #vec2 [0.5, 1.5]
+(cplx/flip z1) ;; => #vec2 [-1.5, 0.5]
+z2 ;; => #vec2 [-0.5, 2.5]
+(cplx/abs z2) ;; => 2.5495097567963922
+(cplx/norm z2) ;; => 6.5
+(cplx/arg z2) ;; => 1.7681918866447774
+(cplx/normalize z2) ;; => #vec2 [-0.19611613513818404, 0.9805806756909202]
+(cplx/abs (cplx/normalize z2)) ;; => 1.0
+(cplx/conjugate z2) ;; => #vec2 [-0.5, -2.5]
+(cplx/flip z2) ;; => #vec2 [2.5, -0.5]
+(cplx/csgn z1) ;; => 1.0
+(cplx/csgn z2) ;; => -1.0
+(cplx/csgn cplx/ZERO) ;; => 0.0
+(cplx/delta-eq (cplx/complex 0.001) cplx/ZERO) ;; => false
+(cplx/delta-eq (cplx/complex 0.001) cplx/ZERO 0.01) ;; => true
+```
+:::
+
+
+:::
+
+
+*   **Arithmetic Operations**
+
+
+    *   `add`: Computes the sum of two complex numbers, $z_1 + z_2$. If $z_1 = a + bi$ and $z_2 = c + di$: $$z_1 + z_2 = (a+c) + (b+d)i$$
+    *   `adds`: Adds a real scalar $s$ to a complex number $z$. For $z = a + bi$: $$z + s = (a+s) + bi$$
+    *   `sub`: Computes the difference of two complex numbers, $z_1 - z_2$. If $z_1 = a + bi$ and $z_2 = c + di$: $$z_1 - z_2 = (a-c) + (b-d)i$$
+    *   `neg`: Returns the negation of a complex number, $-z$. For $z = a + bi$: $$-z = -a - bi$$
+    *   `scale`: Multiplies a complex number $z$ by a real scalar $s$. For $z = a + bi$: $$z \cdot s = (as) + (bs)i$$
+    *   `mult`: Computes the product of two complex numbers, $z_1 \cdot z_2$. If $z_1 = a + bi$ and $z_2 = c + di$: $$z_1 \cdot z_2 = (ac - bd) + (ad + bc)i$$
+    *   `mult-I`: Multiplies a complex number $z$ by the imaginary unit $i$. For $z = a + bi$: $$z \cdot i = -b + ai$$
+    *   `mult-I-`: Multiplies a complex number $z$ by $-i$. For $z = a + bi$: $$z \cdot (-i) = b - ai$$
+    *   `muladd`: Computes the fused multiply-add operation $$(x \cdot y) + z$$ for complex numbers $x, y, z$.
+    *   `sq`: Computes the square of a complex number, $z^2$. For $z = a + bi$: $$z^2 = (a^2 - b^2) + 2abi$$
+    *   `div`: Computes the division of two complex numbers, $z_1 / z_2$. If $z_1 = a + bi$ and $z_2 = c + di$: $$z_1 / z_2 = \frac{z_1 \cdot \bar{z_2}}{|z_2|^2} = \frac{(ac+bd) + (bc-ad)i}{c^2+d^2}$$
+    *   `reciprocal`: Computes the reciprocal of a complex number, $1/z$. For $z = a + bi$: $$1/z = \frac{\bar{z}}{|z|^2} = \frac{a - bi}{a^2+b^2}$$
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(cplx/add z1 z2) ;; => #vec2 [0.0, 1.0]
+(cplx/adds z1 -3.5) ;; => #vec2 [-3.0, -1.5]
+(cplx/sub z1 z2) ;; => #vec2 [1.0, -4.0]
+(cplx/neg z1) ;; => #vec2 [-0.5, 1.5]
+(cplx/scale z1 5) ;; => #vec2 [2.5, -7.5]
+(cplx/mult z1 z2) ;; => #vec2 [3.5, 2.0]
+(cplx/mult-I z1) ;; => #vec2 [1.5, 0.5]
+(cplx/mult-I- z1) ;; => #vec2 [-1.5, -0.5]
+(cplx/muladd z1 z2 z3) ;; => #vec2 [5.0, 2.5]
+(cplx/sq z1) ;; => #vec2 [-2.0, -1.5]
+(cplx/div z1 z2) ;; => #vec2 [-0.6153846153846154, -0.0769230769230769]
+(cplx/reciprocal z1) ;; => #vec2 [0.19999999999999998, 0.6]
+```
+:::
+
+
+:::
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><tbody><tr><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image1.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image2.png" /></p></div></td></tr></tbody></table>
+```
+
+:::
+
+
+
+*   **Roots**
+
+
+    *   `sqrt`: Computes the principal square root of a complex number: $$\sqrt{z} = \sqrt{\frac{|a| + x}{2}} + i \cdot \operatorname{sgn}(b) \cdot \sqrt{\frac{|z| - a}{2}}$$
+    *   `sqrt1z`: Computes $\sqrt{1 - z^2}$ for a complex number $z$.
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(cplx/sqrt z1) ;; => #vec2 [1.0200830432087846, -0.7352342586156433]
+(cplx/sqrt z2) ;; => #vec2 [1.0123017723970438, 1.2348096526988264]
+(cplx/sqrt z3) ;; => #vec2 [1.2411967672541269, 0.20141850719855617]
+(cplx/sqrt1z z1) ;; => #vec2 [1.782428394950227, 0.4207742662340964]
+(cplx/sqrt1z z2) ;; => #vec2 [2.686357605909836, 0.46531407331997426]
+(cplx/sqrt1z z3) ;; => #vec2 [0.6335517491618166, -1.1838022718621541]
+```
+:::
+
+
+:::
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><tbody><tr><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image3.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image4.png" /></p></div></td></tr></tbody></table>
+```
+
+:::
+
+
+
+### Predicates
+
+Predicates are functions that return a boolean value, indicating whether a complex number satisfies a specific condition. They are useful for checking the nature or state of a complex number, such as whether it is real, imaginary, zero, infinite, or invalid.
+
+::: {.callout-tip title="Defined functions"}
+
+* `real?`, `imaginary?`
+* `zero?`
+* `inf?`,`nan?`
+* `invalid?`, `valid?`
+:::
+
+
+*   `real?`: Checks if a complex number `z` has a zero imaginary part. $z = a + bi$ is real if $b = \operatorname{im}(z) = 0$.
+*   `imaginary?`: Checks if a complex number `z` has a zero real part. $z = a + bi$ is pure imaginary if $a = \operatorname{re}(z) = 0$.
+*   `zero?`: Checks if `z` is the complex number $0+0i$, which is true if both real and imaginary parts are zero.
+*   `inf?`: Checks if either the real or imaginary part of `z` is positive or negative infinity (`##Inf` or `##-Inf`).
+*   `nan?`: Checks if either the real or imaginary part of `z` is Not a Number (`##NaN`).
+*   `invalid?`: Checks if `z` is either `inf?` or `nan?`. Represents values that are not finite numbers.
+*   `valid?`: Checks if `z` is a finite, non-NaN number. This is the opposite of `invalid?`.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(cplx/real? cplx/ONE) ;; => true
+(cplx/real? cplx/I) ;; => false
+(cplx/imaginary? cplx/ONE) ;; => false
+(cplx/imaginary? cplx/I) ;; => true
+(cplx/zero? cplx/ZERO) ;; => true
+(cplx/zero? cplx/ONE) ;; => false
+(cplx/inf? (cplx/complex ##Inf 1)) ;; => true
+(cplx/nan? (cplx/complex 1 ##NaN)) ;; => true
+(cplx/invalid? (cplx/complex ##Inf 1)) ;; => true
+(cplx/invalid? (cplx/complex 1.0 2.0)) ;; => false
+(cplx/valid? (cplx/complex 1.0 2.0)) ;; => true
+(cplx/valid? (cplx/complex ##Inf 1)) ;; => false
+```
+:::
+
+
+:::
+
+
+### Power and logarithms
+
+Complex numbers extend the real-valued exponential and logarithm functions. Complex exponentiation allows raising a complex base to a complex power, while the complex logarithm is the inverse operation of exponentiation. Unlike real logarithms, the complex logarithm is multi-valued, but the functions provided here compute the principal value.
+
+::: {.callout-tip title="Defined functions"}
+
+* `pow`, `exp`
+* `log`, `logb`
+:::
+
+
+*   `exp`: Computes the complex exponential $e^z$. For $z = x + iy$: $$e^z = e^{x+iy} = e^x (\cos y + i \sin y)$$
+*   `log`: Computes the principal value of the complex natural logarithm $\log z$. This is given by: $$\log z = \ln|z| + i \arg(z)$$ where $\ln|z|$ is the real natural logarithm of the magnitude $|z|$, and $\arg(z)$ is the principal argument of $z$.
+*   `logb`: Computes the logarithm of $z$ with a complex base $b$: $$\log_b z = \frac{\log z}{\log b}$$
+*   `pow`: Computes the complex power $z_1^{z_2}$. This is defined as $$z_1^{z_2} = e^{z_2 \log z_1}$$ where $\log z_1$ is the principal value of the logarithm. Handles various edge cases, including $0^0$.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(cplx/exp z1) ;; => #vec2 [0.11662592901934636, -1.644591201830844]
+(cplx/log z1) ;; => #vec2 [0.45814536593707755, -1.2490457723982544]
+(cplx/logb z1 z2) ;; => #vec2 [-0.44467516929079204, -0.4944697164867257]
+(cplx/pow z1 z2) ;; => #vec2 [-3.5712955779181463, 17.700466856264484]
+(cplx/pow z3 z1) ;; => #vec2 [1.7616805412568313, -1.0235623709790516]
+(cplx/pow cplx/ZERO cplx/ZERO) ;; => #vec2 [NaN, NaN]
+(cplx/pow cplx/ZERO (cplx/complex 1 1)) ;; => #vec2 [0.0, 0.0]
+(cplx/pow (cplx/complex 1 1) cplx/ZERO) ;; => #vec2 [1.0, 0.0]
+```
+:::
+
+
+:::
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><tbody><tr><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image5.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image6.png" /></p></div></td></tr><tr><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image7.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image8.png" /></p></div></td></tr><tr><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image9.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image10.png" /></p></div></td></tr></tbody></table>
+```
+
+:::
+
+
+
+### Trigonometric and Hyperbolic
+
+Complex trigonometric and hyperbolic functions extend their real-valued counterparts to the complex plane. They are defined in terms of the complex exponential function:
+
+$$ \sin z = \frac{e^{iz} - e^{-iz}}{2i} \quad \cos z = \frac{e^{iz} + e^{-iz}}{2} $$
+$$ \sinh z = \frac{e^{z} - e^{-z}}{2} \quad \cosh z = \frac{e^{z} + e^{-z}}{2} $$
+
+This leads to relationships between complex trigonometric and hyperbolic functions, such as $\sin(z) = -i \sinh(iz)$ and $\cos(z) = \cosh(iz)$. These functions are implemented using formulas that provide numerical stability, especially for large arguments.
+
+::: {.callout-tip title="Defined functions"}
+
+* `sin`, `cos`, `tan`
+* `sec`, `csc`, `cot`
+* `sinh`, `cosh`, `tanh`
+* `sech`, `csch`, `coth`
+* `asin`, `acos`, `atan`
+* `asec`, `acsc`, `acot`
+* `asinh`, `acosh`, `atanh`
+* `asech`, `acsch`, `acoth`
+:::
+
+
+*   **Standard Trigonometric Functions**: `sin`, `cos`, `tan`, `sec`, `csc`, `cot`
+    *   These are the direct extensions of real trigonometric functions. For $z = x + iy$:
+        $$ \sin z = \sin x \cosh y + i \cos x \sinh y $$
+        $$ \cos z = \cos x \cosh y - i \sin x \sinh y $$
+        $$ \tan z = \frac{\sin x \cos x + i \sinh y \cosh y}{\cos^2 x + \sinh^2 y} $$
+
+    *   `sec(z)`, `csc(z)`, and `cot(z)` are computed as the reciprocals of `cos(z)`, `sin(z)`, and `tan(z)`, respectively.
+
+
+*   **Hyperbolic Trigonometric Functions**: `sinh`, `cosh`, `tanh`, `sech`, `csch`, `coth`
+    *   These are also extensions of real hyperbolic functions. For $z = x + iy$:
+        $$ \sinh z = \sinh x \cos y + i \cosh x \sin y $$
+        $$ \cosh z = \cosh x \cos y + i \sinh x \sin y $$
+        $$ \tanh z = \frac{\sinh x \cosh x + i \sin y \cos y}{\sinh^2 x + \cos^2 y} $$
+
+    *   `sech(z)`, `csch(z)`, and `coth(z)` are computed as the reciprocals of `cosh(z)`, `sinh(z)`, and `tanh(z)`, respectively.
+
+
+*   **Inverse Trigonometric Functions**: `asin`, `acos`, `atan`, `asec`, `acsc`, `acot`
+    *   These are the multi-valued inverse functions. The implementations return the principal values, which are related to complex logarithms. For example:
+        $$ \arcsin z = -i \log(iz + \sqrt{1-z^2}) $$
+        $$ \arccos z = -i \log(z + i\sqrt{1-z^2}) $$
+        $$ \arctan z = \frac{i}{2} \log\left(\frac{1-iz}{1+iz}\right) $$
+        $$ \operatorname{arcsec} z = \arccos(1/z) $$
+        $$ \operatorname{arccsc} z = \arcsin(1/z) $$
+        $$ \operatorname{arccot} z = \operatorname{atan}(1/z) $$
+
+
+
+*   **Inverse Hyperbolic Trigonometric Functions**: `asinh`, `acosh`, `atanh`, `asech`, `acsch`, `acoth`
+    *   These are the multi-valued inverse hyperbolic functions. The implementations return the principal values, which are also related to complex logarithms. For example:
+        $$ \operatorname{arsinh} z = \log(z + \sqrt{z^2+1}) $$
+        $$ \operatorname{arcosh} z = \log(z + \sqrt{z^2-1}) $$
+        $$ \operatorname{artanh} z = \frac{1}{2} \log\left(\frac{1+z}{1-z}\right) $$
+        $$ \operatorname{arsech} z = \operatorname{arcosh}(1/z) $$
+        $$ \operatorname{arcsch} z = \operatorname{arsinh}(1/z) $$
+        $$ \operatorname{arcoth} z = \operatorname{artanh}(1/z) $$
+
+
+These functions are continuous and analytic everywhere in the complex plane, except at certain points (poles) where the denominator is zero for tangent, cotangent, secant, cosecant, and at branch cuts for the inverse functions.
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(cplx/sin z1) ;; => #vec2 [1.1278052468057, -1.868618519182647]
+(cplx/cos z1) ;; => #vec2 [2.0644336567607153, 1.0208309495976968]
+(cplx/tan z1) ;; => #vec2 [0.07932445480395667, -0.9443729864226215]
+(cplx/sec z1) ;; => #vec2 [0.38922334164348615, -0.1924650047020439]
+(cplx/csc z1) ;; => #vec2 [0.23675084882124312, 0.3922636659056108]
+(cplx/cot z1) ;; => #vec2 [0.08832153001414375, 1.0514849080401338]
+(cplx/asin z1) ;; => #vec2 [0.27348729014155687, -1.226456871251406]
+(cplx/acos z1) ;; => #vec2 [1.2973090366533397, 1.226456871251406]
+(cplx/atan z1) ;; => #vec2 [1.2767950250211129, -0.6412373393653842]
+(cplx/asec z1) ;; => #vec2 [1.3991340865479365, -0.5764844975630771]
+(cplx/acsc z1) ;; => #vec2 [0.17166224024696022, 0.5764844975630771]
+(cplx/acot z1) ;; => #vec2 [0.2940013017737837, 0.6412373393653842]
+(cplx/sinh z1) ;; => #vec2 [0.03686082371280446, -1.1248012470579227]
+(cplx/cosh z1) ;; => #vec2 [0.07976510530654189, -0.5197899547729212]
+(cplx/tanh z1) ;; => #vec2 [2.124799127742996, -0.2551492218136517]
+(cplx/sech z1) ;; => #vec2 [0.2884354221155405, 1.87959176434572]
+(cplx/csch z1) ;; => #vec2 [0.029103639571751022, 0.8880922016091115]
+(cplx/coth z1) ;; => #vec2 [0.46394286018382846, 0.055710988486541574]
+(cplx/asinh z1) ;; => #vec2 [1.0693110431581105, -1.1711572594583726]
+(cplx/acosh z1) ;; => #vec2 [1.226456871251406, -1.2973090366533397]
+(cplx/atanh z1) ;; => #vec2 [0.14694666622552977, -1.0172219678978514]
+(cplx/asech z1) ;; => #vec2 [0.5764844975630771, 1.3991340865479365]
+(cplx/acsch z1) ;; => #vec2 [0.243661285419288, 0.6219473660246816]
+(cplx/acoth z1) ;; => #vec2 [0.14694666622552974, 0.5535743588970452]
+```
+:::
+
+
+:::
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><tbody><tr><td>sin</td><td>cos</td><td>tan</td></tr><tr><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image11.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image12.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image13.png" /></p></div></td></tr><tr><td>sec</td><td>csc</td><td>cot</td></tr><tr><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image14.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image15.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image16.png" /></p></div></td></tr><tr><td>asin</td><td>acos</td><td>atan</td></tr><tr><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image17.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image18.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image19.png" /></p></div></td></tr><tr><td>asec</td><td>acsc</td><td>acot</td></tr><tr><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image20.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image21.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image22.png" /></p></div></td></tr><tr><td>sinh</td><td>cosh</td><td>tanh</td></tr><tr><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image23.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image24.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image25.png" /></p></div></td></tr><tr><td>sech</td><td>csch</td><td>coth</td></tr><tr><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image26.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image27.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image28.png" /></p></div></td></tr><tr><td>asinh</td><td>acosh</td><td>atanh</td></tr><tr><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image29.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image30.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image31.png" /></p></div></td></tr><tr><td>asech</td><td>acsch</td><td>acoth</td></tr><tr><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image32.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image33.png" /></p></div></td><td><div class="clay-image"><p><img alt="" src="complex_quaternions_files/image34.png" /></p></div></td></tr></tbody></table>
+```
+
+:::
+
+
+
+## Quaternions
+
+::: {.callout-tip title="Defined functions"}
+
+* `quaternion`, `complex->quaternion`, `ensure-quaternion`
+:::
+
+Quaternions extend complex numbers with three imaginary units: $i$, $j$, and $k$, satisfying the relations $i^2 = j^2 = k^2 = ijk = -1$. They are particularly useful for representing 3D rotations concisely and avoiding gimbal lock.
+
+In `fastmath`, quaternions are represented as 4-dimensional vectors using the `fastmath.vector/Vec4` type. A quaternion $q = a + bi + cj + dk$ corresponds to the vector `(Vec4. a b c d)`, where $a$ is the scalar (real) part, and $(b, c, d)$ is the vector (imaginary) part.
+
+You can create quaternions using the dedicated `quaternion` function, or by converting numbers or complex numbers using `ensure-quaternion`.
+
+The implementation handles floating-point subtleties, including special values (`##Inf`, `##NaN`), for robust calculations across a wide range of inputs.
+
+This section covers constants, creation, accessors, predicates, basic operations, and advanced functions including power, logarithms, trigonometric functions, and functions specific to 3D rotations.
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(quat/quaternion 1.0 -2.0 3.0 -4.0) ;; => #vec4 [1.0, -2.0, 3.0, -4.0]
+(quat/quaternion 5.0 [1.0 2.0 3.0]) ;; => #vec4 [5.0, 1.0, 2.0, 3.0]
+(quat/quaternion 7.0) ;; => #vec4 [7.0, 0.0, 0.0, 0.0]
+(quat/complex->quaternion (cplx/complex 1.0 -2.0)) ;; => #vec4 [1.0, -2.0, 0.0, 0.0]
+(quat/ensure-quaternion 5.0) ;; => #vec4 [5.0, 0.0, 0.0, 0.0]
+(quat/ensure-quaternion (cplx/complex 1.0 -2.0)) ;; => #vec4 [1.0, -2.0, 0.0, 0.0]
+```
+:::
+
+
+:::
+
+
+We will use these quaternions to illustrate operations:
+
+
+::: {.sourceClojure}
+```clojure
+(def q1 (quat/quaternion 0.5 -1.5 2.0 -0.5))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def q2 (quat/quaternion -0.5 2.5 -1.0 1.5))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def q3 (quat/quaternion 1.5 0.0 0.0 0.0))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def q4 (quat/quaternion 0.0 1.0 -2.0 3.0))
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+q1 ;; => #vec4 [0.5, -1.5, 2.0, -0.5]
+q2 ;; => #vec4 [-0.5, 2.5, -1.0, 1.5]
+q3 ;; => #vec4 [1.5, 0.0, 0.0, 0.0]
+q4 ;; => #vec4 [0.0, 1.0, -2.0, 3.0]
+```
+:::
+
+
+:::
+
+All of the trigonometric, hyperbolic, `exp`, `log` and `sqrt` functions are based on the following general formula. Let $r_q$ is the real part and $v_q$ is the vector (imaginary) part of quaternion $q$. Let $z_{in}$ is defined as follows:
+
+$$z_{in} = r_q + |v_q|i$$
+
+Then, if $f_z$ is given operation on complex number, corresponding quaternion version $f_q$ is:
+
+$$f_q(q) = \Re(f_z(z_{in})) + \frac{\Im(f_z(z_{in}))}{|v_q|}v_q$$
+
+
+### Constants
+
+Predefined quaternion constants for common values.
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>constant</th><th>q</th><th>value</th></tr></thead><tbody><tr><td>ZERO</td><td><div><p><span><script>katex.render("0+0i+0j+0k", document.currentScript.parentElement, {displayMode: false, throwOnError: false});</script></span></p></div></td><td>#vec4 [0.0, 0.0, 0.0, 0.0]</td></tr><tr><td>ONE</td><td><div><p><span><script>katex.render("1+0i+0j+0k", document.currentScript.parentElement, {displayMode: false, throwOnError: false});</script></span></p></div></td><td>#vec4 [1.0, 0.0, 0.0, 0.0]</td></tr><tr><td>I</td><td><div><p><span><script>katex.render("0+i+0j+0k", document.currentScript.parentElement, {displayMode: false, throwOnError: false});</script></span></p></div></td><td>#vec4 [0.0, 1.0, 0.0, 0.0]</td></tr><tr><td>J</td><td><div><p><span><script>katex.render("0+0i+j+0k", document.currentScript.parentElement, {displayMode: false, throwOnError: false});</script></span></p></div></td><td>#vec4 [0.0, 0.0, 1.0, 0.0]</td></tr><tr><td>K</td><td><div><p><span><script>katex.render("0+0i+0j+k", document.currentScript.parentElement, {displayMode: false, throwOnError: false});</script></span></p></div></td><td>#vec4 [0.0, 0.0, 0.0, 1.0]</td></tr><tr><td>-I</td><td><div><p><span><script>katex.render("0-i+0j+0k", document.currentScript.parentElement, {displayMode: false, throwOnError: false});</script></span></p></div></td><td>#vec4 [0.0, -1.0, 0.0, 0.0]</td></tr><tr><td>-J</td><td><div><p><span><script>katex.render("0+0i-j+0k", document.currentScript.parentElement, {displayMode: false, throwOnError: false});</script></span></p></div></td><td>#vec4 [0.0, 0.0, -1.0, 0.0]</td></tr><tr><td>-K</td><td><div><p><span><script>katex.render("0+0i+0j-k", document.currentScript.parentElement, {displayMode: false, throwOnError: false});</script></span></p></div></td><td>#vec4 [0.0, 0.0, 0.0, -1.0]</td></tr></tbody></table>
+```
+
+:::
+
+
+
+### Basic operations
+
+Functions to create quaternions and access their scalar and vector components.
+
+
+::: {.callout-tip title="Defined functions"}
+
+* `scalar`, `re`, `vector`, `im-i`, `im-j`, `im-k`
+* `delta-eq`, `qsgn`, `arg`, `norm`, `normalize`, `conjugate`, `reciprocal`
+* `add`, `adds`, `sub`, `scale`, `mult`, `div`, `neg`, `sq`, `sqrt`
+:::
+
+
+* **Components**
+
+
+*   `scalar`, `re`: Returns the scalar (real) part $a$ of a quaternion $a+bi+cj+dk$.
+*   `im-i`, `im-j`, `im-k`: Return the coefficients of the $i$, $j$, and $k$ components, respectively.
+*   `vector`: Returns the vector (imaginary) part $(b, c, d)$ as a `Vec3`.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(quat/scalar q1) ;; => 0.5
+(quat/re q1) ;; => 0.5
+(quat/vector q1) ;; => #vec3 [-1.5, 2.0, -0.5]
+(quat/im-i q1) ;; => -1.5
+(quat/im-j q1) ;; => 2.0
+(quat/im-k q1) ;; => -0.5
+```
+:::
+
+
+:::
+
+
+* **Properties and Comparisons**
+
+
+*   `arg`: Computes the argument $\theta$ such that $q = |q| (\cos \theta + \mathbf{v} \sin \theta)$, where $\mathbf{v}$ is a unit 3D vector. Calculated as: $$\operatorname{arg}(z)=\operatorname{atan2}(|v|, \operatorname{re}(q))$$
+*   `norm`: Calculates the magnitude (Euclidean norm) of the quaternion: $$|q| = \sqrt{a^2+b^2+c^2+d^2}$$
+*   `normalize`: Returns the unit quaternion: $$\hat{q} = q / |q|$$
+*   `conjugate`: Returns the conjugate: $$\bar{q} = a - bi - cj - dk$$
+*   `delta-eq`: Checks if two quaternions are approximately equal within a tolerance.
+*   `qsgn`: Computes the complex signum, returning the sign of the scalar part or 0 for zero.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+q1 ;; => #vec4 [0.5, -1.5, 2.0, -0.5]
+(quat/arg q1) ;; => 1.37713802635057
+(quat/norm q1) ;; => 2.598076211353316
+(quat/normalize q1) ;; => #vec4 [0.19245008972987526, -0.5773502691896257, 0.769800358919501, -0.19245008972987526]
+(quat/norm (quat/normalize q1)) ;; => 1.0
+(quat/conjugate q1) ;; => #vec4 [0.5, 1.5, -2.0, 0.5]
+(quat/qsgn q1) ;; => 1.0
+q2 ;; => #vec4 [-0.5, 2.5, -1.0, 1.5]
+(quat/arg q2) ;; => 1.7316168074693614
+(quat/norm q2) ;; => 3.122498999199199
+(quat/normalize q2) ;; => #vec4 [-0.16012815380508713, 0.8006407690254357, -0.32025630761017426, 0.48038446141526137]
+(quat/conjugate q2) ;; => #vec4 [-0.5, -2.5, 1.0, -1.5]
+(quat/qsgn q2) ;; => -1.0
+(quat/qsgn quat/ZERO) ;; => 0.0
+(quat/delta-eq (quat/quaternion 1.0000001) quat/ONE) ;; => true
+(quat/delta-eq (quat/quaternion 1.0001) quat/ONE) ;; => false
+```
+:::
+
+
+:::
+
+
+* **Arithemtic Operations**
+
+Basic arithmetic extended to quaternions.
+
+
+*   `add`: Sum of two quaternions: $$q_1 + q_2 = (a_1+a_2) + (b_1+b_2)i + (c_1+c_2)j + (d_1+d_2)k$$
+*   `adds`: Adds a real scalar $s$ to a quaternion: $q = a+bi+cj+dk$: $$q+s = (a+s)+bi+cj+dk$$
+*   `sub`: Difference of two quaternions: $q_1 - q_2 = (a_1-a_2) + (b_1-b_2)i + (c_1-c_2)j + (d_1-d_2)k$$
+*   `scale`: Multiplies a quaternion $q$ by a real scalar $s$: $$q \cdot s = (as) + (bs)i + (cs)j + (ds)k$$
+*   `mult`: Quaternion multiplication. Note that quaternion multiplication is non-commutative ($q_1 q_2 \neq q_2 q_1$ in general).
+    If $q_1 = a_1 + \mathbf{v}_1$ and $q_2 = a_2 + \mathbf{v}_2$, where $\mathbf{v}_1, \mathbf{v}_2$ are vector parts:
+    $$ q_1 q_2 = (a_1 a_2 - \mathbf{v}_1 \cdot \mathbf{v}_2) + (a_1 \mathbf{v}_2 + a_2 \mathbf{v}_1 + \mathbf{v}_1 \times \mathbf{v}_2) $$
+
+*   `div`: Quaternion division $$q_1 / q_2 = q_1 \cdot q_2^{-1}$$
+*   `reciprocal`: Returns the reciprocal: $$q^{-1} = \bar{q} / |q|^2$$
+*   `neg`: Negation: $$-q = -a - bi - cj - dk$$
+*   `sq`: Square of a quaternion: $$q^2 = q \cdot q$$
+*   `sqrt`: Computes the principal square root of a quaternion.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(quat/add q1 q2) ;; => #vec4 [0.0, 1.0, 1.0, 1.0]
+(quat/adds q1 5.0) ;; => #vec4 [5.5, -1.5, 2.0, -0.5]
+(quat/sub q1 q2) ;; => #vec4 [1.0, -4.0, 3.0, -2.0]
+(quat/scale q1 3.0) ;; => #vec4 [1.5, -4.5, 6.0, -1.5]
+(quat/mult q1 q2) ;; => #vec4 [6.25, 4.5, -0.5, -2.5]
+(quat/mult q2 q1) ;; => #vec4 [6.25, -0.5, -2.5, 4.5]
+(quat/div q1 q2) ;; => #vec4 [-0.6923076923076923, -0.30769230769230765, -0.15384615384615385, 0.30769230769230765]
+(quat/reciprocal q1) ;; => #vec4 [0.07407407407407408, 0.2222222222222222, -0.29629629629629634, 0.07407407407407408]
+(quat/mult q1 (quat/reciprocal q1)) ;; => #vec4 [1.0, -2.7755575615628914E-17, 2.7755575615628914E-17, 1.0408340855860843E-16]
+(quat/neg q1) ;; => #vec4 [-0.5, 1.5, -2.0, 0.5]
+(quat/sq q1) ;; => #vec4 [-6.25, -1.5, 2.0, -0.5]
+(quat/sqrt q1) ;; => #vec4 [1.2446035937906728, -0.6026015060070129, 0.8034686746760172, -0.2008671686690043]
+```
+:::
+
+
+:::
+
+
+### Predicates
+
+Functions to check the type or state of a quaternion and compute fundamental properties.
+
+::: {.callout-tip title="Defined functions"}
+
+* `real?`, `imaginary?`
+* `zero?`
+* `inf?`, `nan?`
+* `invalid?`, `valid?`
+:::
+
+
+*   `real?`: Checks if the quaternion has a zero vector part ($b=c=d=0$).
+*   `imaginary?`: Checks if the quaternion has a zero scalar part ($a=0$).
+*   `zero?`: Checks if all components are zero ($a=b=c=d=0$).
+*   `inf?`, `nan?`: Checks if any component is infinite or NaN, respectively.
+*   `invalid?`, `valid?`: Checks if the quaternion is not a finite, non-NaN value.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(quat/real? q3) ;; => true
+(quat/real? q1) ;; => false
+(quat/imaginary? q4) ;; => true
+(quat/imaginary? q1) ;; => false
+(quat/zero? quat/ZERO) ;; => true
+(quat/zero? q1) ;; => false
+(quat/inf? (quat/quaternion ##Inf 1 2 3)) ;; => true
+(quat/nan? (quat/quaternion 1 ##NaN 2 3)) ;; => true
+(quat/invalid? (quat/quaternion 1 2 3 4)) ;; => false
+(quat/valid? (quat/quaternion 1 2 3 4)) ;; => true
+```
+:::
+
+
+:::
+
+
+### Power and Logarithms
+
+Extensions of exponential, logarithm, and power functions to quaternions.
+
+
+*   `exp`: Computes the quaternion exponential $e^q$.
+*   `log`: Computes the principal value of the quaternion natural logarithm $\log q$.
+*   `logb`: Computes the logarithm of $q$ with a quaternion base $b$: $\log_b q = (\log q) (\log b)^{-1}$.
+*   `pow`: Computes the quaternion power $q_1^{q_2}$ defined as $e^{(\log q_1) q_2}$.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(quat/exp q1) ;; => #vec4 [-1.368075993454696, -0.5413604352188153, 0.721813913625087, -0.18045347840627174]
+(quat/log q1) ;; => #vec4 [0.9547712524422192, -0.8102369618391013, 1.0803159491188017, -0.2700789872797004]
+(quat/logb q1 q2) ;; => #vec4 [-0.20614694633615419, -0.7036653773111262, 0.3406342086858799, -0.011638982288984287]
+(quat/pow q1 q2) ;; => #vec4 [-9.017846103590697, -18.18261290908947, 4.190822223306887, 1.4193240158619242]
+(quat/pow q3 q1) ;; => #vec4 [0.6265933369573482, -0.6191317465962345, 0.8255089954616459, -0.20637724886541148]
+```
+:::
+
+
+:::
+
+
+### Trigonometric and Hyperbolic
+
+Extensions of standard and hyperbolic trigonometric functions to quaternions.
+
+::: {.callout-tip title="Defined functions"}
+
+* `sin`, `cos`, `tan`
+* `sec`, `csc`, `cot`
+* `sinh`, `cosh`, `tanh`
+* `sech`, `csch`, `coth`
+* `asin`, `acos`, `atan`
+* `asec`, `acsc`, `acot`
+* `asinh`, `acosh`, `atanh`
+* `asech`, `acsch`, `acoth`
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(quat/sin q1) ;; => #vec4 [3.087247974413335, -3.2845213397125193, 4.379361786283359, -1.0948404465708397]
+(quat/cos q1) ;; => #vec4 [5.651169511045248, 1.7943421858300117, -2.392456247773349, 0.5981140619433373]
+(quat/tan q1) ;; => #vec4 [0.010202871653497671, -0.5844504887495585, 0.7792673183327448, -0.1948168295831862]
+(quat/sec q1) ;; => #vec4 [0.1370413436810704, -0.04351295137920787, 0.05801726850561049, -0.014504317126402622]
+(quat/csc q1) ;; => #vec4 [0.07585997324070858, 0.08070738178603104, -0.10760984238137472, 0.02690246059534368]
+(quat/cot q1) ;; => #vec4 [0.010338328329859862, 0.5922098454672463, -0.7896131272896618, 0.19740328182241546]
+(quat/asin q1) ;; => #vec4 [0.18096798983808599, -0.9889006571112672, 1.3185342094816896, -0.3296335523704224]
+(quat/acos q1) ;; => #vec4 [1.3898283369568105, 0.9889006571112672, -1.3185342094816896, 0.3296335523704224]
+(quat/atan q1) ;; => #vec4 [1.484700919533427, -0.23215315248464086, 0.30953753664618777, -0.07738438416154694]
+(quat/asec q1) ;; => #vec4 [1.501465755387543, -0.21775196315029086, 0.2903359508670545, -0.07258398771676362]
+(quat/acsc q1) ;; => #vec4 [0.06933057140735364, 0.21775196315029086, -0.2903359508670545, 0.07258398771676362]
+(quat/acot q1) ;; => #vec4 [0.08609540726146954, 0.23215315248464088, -0.3095375366461878, 0.07738438416154696]
+(quat/sinh q1) ;; => #vec4 [-0.4323944807512583, -0.37025790479972087, 0.4936772063996278, -0.12341930159990695]
+(quat/cosh q1) ;; => #vec4 [-0.9356815127034376, -0.17110253041909435, 0.22813670722545915, -0.057034176806364786]
+(quat/tanh q1) ;; => #vec4 [0.6120359971326301, 0.2837899364021267, -0.37838658186950225, 0.09459664546737556]
+(quat/sech q1) ;; => #vec4 [-0.9745918753714103, 0.1782178377342715, -0.23762378364569534, 0.059405945911423834]
+(quat/csch q1) ;; => #vec4 [-0.7416646097306079, 0.6350848511892306, -0.8467798015856409, 0.21169495039641023]
+(quat/coth q1) ;; => #vec4 [1.0078818919293504, -0.4673364628085798, 0.6231152837447731, -0.15577882093619327]
+(quat/asinh q1) ;; => #vec4 [1.6120874585828928, -0.8010575888838686, 1.0680767851784914, -0.26701919629462284]
+(quat/acosh q1) ;; => #vec4 [1.6808079158716929, -0.8177032858484983, 1.0902710477979978, -0.27256776194949944]
+(quat/atanh q1) ;; => #vec4 [0.06487779887127115, -0.7107620150571327, 0.9476826867428435, -0.23692067168571088]
+(quat/asech q1) ;; => #vec4 [0.3701071697421567, 0.8833849829668169, -1.177846643955756, 0.294461660988939]
+(quat/acsch q1) ;; => #vec4 [0.07987279637814484, 0.22711377640869043, -0.30281836854492056, 0.07570459213623014]
+(quat/acoth q1) ;; => #vec4 [0.06487779887127115, 0.21341349904368043, -0.28455133205824057, 0.07113783301456014]
+```
+:::
+
+
+:::
+
+
+### Rotation Functions
+
+Functions specifically for using quaternions to represent and manipulate 3D rotations.
+
+
+::: {.callout-tip title="Defined functions"}
+
+* `rotation-quaternion`, `rotate`
+* `slerp`
+* `to-euler`, `from-euler`
+* `to-angles`, `from-angles`
+* `to-rotation-matrix`, `from-rotation-matrix`
+:::
+
+
+*   `rotation-quaternion`: Creates a unit quaternion representing a rotation by a given `angle` around a `u` (Vec3) axis.
+*   `rotate`: Rotates a 3D vector `in` (Vec3) using a quaternion `rotq`. Can also create the rotation quaternion directly from angle and axis.
+*   `to-euler`, `from-euler`: Converts between a quaternion and ZYX (body 3-2-1) Euler angles [roll pitch yaw].
+*   `to-angles`, `from-angles`: Converts between a quaternion and Tait-Bryan angles (z-y'-x'' intrinsic) [x y z].
+*   `to-rotation-matrix`, `from-rotation-matrix`: Converts between a quaternion and a 3x3 rotation matrix.
+
+
+::: {.sourceClojure}
+```clojure
+(def rot-q (quat/rotation-quaternion m/HALF_PI (v/vec3 1 1 0)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+rot-q
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.7071067811865476 0.4999999999999999 0.4999999999999999 0.0]
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(quat/rotate (v/vec3 1 0 0) rot-q) ;; => #vec3 [0.5, 0.5, -0.7071067811865477]
+(quat/rotate (v/vec3 1 0 0) m/HALF_PI (v/vec3 1 1 0)) ;; => #vec3 [0.5, 0.5, -0.7071067811865477]
+(quat/from-euler m/HALF_PI 1 m/HALF_PI) ;; => #vec4 [0.6785040502472879, 0.19907851164308485, 0.6785040502472878, 0.19907851164308485]
+(quat/to-euler (quat/from-euler m/HALF_PI 1 m/HALF_PI)) ;; => #vec3 [1.5707963267948972, 0.9999999999999999, 1.5707963267948972]
+(quat/from-angles m/HALF_PI 1 m/HALF_PI) ;; => #vec4 [0.199078511643085, 0.6785040502472878, -0.19907851164308474, 0.6785040502472878]
+(quat/to-angles (quat/from-angles m/HALF_PI 1 m/HALF_PI)) ;; => #vec3 [1.5707963267948963, 1.0, 1.5707963267948963]
+```
+:::
+
+
+:::
+
+For a rotation quaternion `rot-q` conversion between rotation matrix and back looks as follows
+
+
+::: {.sourceClojure}
+```clojure
+(quat/to-rotation-matrix rot-q)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#mat3x3 [[0.5000000000000002, 0.5, 0.7071067811865477]
+         [0.5, 0.5000000000000002, -0.7071067811865477]
+         [-0.7071067811865477, 0.7071067811865477, 2.220446049250313E-16]]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(quat/from-rotation-matrix (mat/rows->mat3x3
+                            [0.5 0.5 m/SQRT2_2]
+                            [0.5 0.5 (- m/SQRT2_2)]
+                            [(- m/SQRT2_2) m/SQRT2_2 0.0]))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.7071067811865475 0.5 0.5 0.0]
+
+```
+:::
+
+
+
+#### Slerp
+
+`slerp` function performs Spherical Linear Interpolation between two unit quaternions `q1` and `q2` based on a parameter `t` in [0, 1]. Useful for animating rotations.
+
+
+::: {.sourceClojure}
+```clojure
+(quat/slerp quat/ONE (quat/quaternion 0 0 0 1) 0.0) ;; => #vec4 [1.0, 0.0, 0.0, 0.0]
+(quat/slerp quat/ONE (quat/quaternion 0 0 0 1) 0.5) ;; => #vec4 [0.7071067811865475, 0.0, 0.0, 0.7071067811865475]
+(quat/slerp quat/ONE (quat/quaternion 0 0 0 1) 1.0) ;; => #vec4 [0.0, 0.0, 0.0, 1.0]
+```
+:::
+
+
+Let's see how quaternion components changes for different `t`.
+
+
+::: {.sourceClojure}
+```clojure
+(def q-start (quat/quaternion -1 -2 -3 -4))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def q-end (quat/quaternion 1 2 3 4))
+```
+:::
+
+
+::: {.clay-image}
+![](complex_quaternions_files/image35.png)
+:::
+
+
+
+## Reference
+
+### fastmath.complex
+
+Complex numbers operations.
+
+  Complex numbers are represented using the [Vec2](#LOS-Vec2) type defined in the `fastmath.vector` namespace.
+  A complex number $z = a + bi$ corresponds to the vector `(Vec2. a b)`.
+
+  To create a complex number, use [complex](#LOS-complex), [vec2](#LOS-vec2), or convert from sequences/arrays using functions like [fastmath.vector/seq->vec2](#LOS-fastmath.vector/seq->vec2).
+
+  The implementation correctly handles floating-point special values such as `##Inf`, `##NaN`, and distinguishes between `+0.0` and `-0.0` where necessary. Branch cuts follow C99 (Annex G) and the signed zero of the imaginary part selects the side of the cut: the result for `x+0.0i` is the limit from above, for `x-0.0i` from below.
+
+  This namespace provides standard complex number operations like arithmetic (+, -, *, /), exponentiation (pow, exp, log), trigonometric functions (sin, cos, tan, etc.), and their inverses, as well as utility functions like `abs`, `arg`, `conjugate`, etc.
+
+  The functions are accurate over the whole range of doubles: they do not overflow or underflow in intermediate results and do not lose the small component near zero, near the unit circle and near the branch points. The exception are `asec`, `acsc`, `acot`, `asech`, `acsch` and `acoth`, computed from the rounded reciprocal `1/z`: close to their branch points they are less accurate (see the functions).
+
+
+```{=html}
+<span id="#LOS--I"></span>
+```
+
+
+#### -I
+
+Minus the imaginary unit, z=0-1i.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L59">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-I"></span>
+```
+
+
+#### I
+
+The imaginary unit, z=0+1i.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L57">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-I-"></span>
+```
+
+
+#### I-
+
+Minus the imaginary unit, z=0-1i. Alias of [-I](#LOS--I).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L58">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-ONE"></span>
+```
+
+
+#### ONE
+
+The real unit, z=1+0i.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L60">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-PI"></span>
+```
+
+
+#### PI
+
+The real number pi as a complex number, z=pi+0i.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L63">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-TWO"></span>
+```
+
+
+#### TWO
+
+The real number two, z=2+0i.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L61">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-ZERO"></span>
+```
+
+
+#### ZERO
+
+The complex zero, z=0+0i.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L62">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-abs"></span>
+```
+
+
+#### abs
+
+
++ `(abs z)`
+
+Calculates the magnitude (absolute value) of the complex number `z`.
+
+  The magnitude is computed without intermediate overflow or underflow, so it is correct for the whole range of doubles (for example `1e200+1e200i` or `1e-200+1e-200i`). It is `Infinity` when any part is infinite, also when the other one is `NaN`.
+
+  See also [norm](#LOS-norm) (the squared magnitude).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L173">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-abs-sq"></span>
+```
+
+
+#### abs-sq
+
+
++ `(abs-sq z)`
+
+Squared magnitude of `z`, alias of [norm](#LOS-norm).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L193">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-acos"></span>
+```
+
+
+#### acos
+
+
++ `(acos z)`
+
+Inverse cosine, the principal value.
+
+  The real part is in `[0, pi]`, the imaginary part has the sign opposite to `b`. Branch cuts are the real axis for `|a|>1`; the sign of a zero imaginary part selects the side. Accurate near `1`, `-1` and for large arguments (Hull, Fairgrieve, Tang).
+
+  See also [cos](#LOS-cos), [asin](#LOS-asin), [acosh](#LOS-acosh).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L879">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-acosh"></span>
+```
+
+
+#### acosh
+
+
++ `(acosh z)`
+
+Inverse hyperbolic cosine, the principal value, `acosh(z) = +-i acos(z)`.
+
+  The real part is not negative, the imaginary part is in `[-pi, pi]` and has the sign of `b`. The branch cut is the real axis for `a<1`; the sign of a zero imaginary part selects the side.
+
+  See also [cosh](#LOS-cosh), [acos](#LOS-acos), [asinh](#LOS-asinh).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L911">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-acot"></span>
+```
+
+
+#### acot
+
+
++ `(acot z)`
+
+Inverse cotangent, the principal value, `acot(z) = atan(1/z)`.
+
+  The real part is in `[-pi/2, pi/2]` and it is odd, `acot(-x) = -acot(x)` (the other common definition, `pi/2 - atan(z)`, differs on the negative real axis and on the cut). Branch cut: the segment of the imaginary axis between `-i` and `i`. Computed from `1/z`, which is rounded: close to the branch points `+-i` the relative error grows (about `eps/distance`; 3e-7 at the distance 2e-11). Away from them it is a few ulps.
+
+  See also [cot](#LOS-cot), [atan](#LOS-atan).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L1016">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-acoth"></span>
+```
+
+
+#### acoth
+
+
++ `(acoth z)`
+
+Inverse hyperbolic cotangent, the principal value, `acoth(z) = atanh(1/z)`.
+
+  Branch cut: the segment of the real axis between `-1` and `1`. `acoth(+-1)` is `+-Infinity`. Computed from `1/z`, which is rounded: close to the branch points `+-1` the relative error grows (about `eps/distance`; 1e-6 at the distance 3e-12). Away from them it is a few ulps.
+
+  See also [coth](#LOS-coth), [atanh](#LOS-atanh).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L1043">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-acsc"></span>
+```
+
+
+#### acsc
+
+
++ `(acsc z)`
+
+Inverse cosecant, the principal value, `acsc(z) = asin(1/z)`.
+
+  Branch cuts follow [asin](#LOS-asin). Computed from `1/z`, which is rounded: close to the branch points `+-1` the relative error grows (about `eps/sqrt(distance)`; 3e-11 at the distance 3e-12). Away from them it is a few ulps. At zero the value is the limit along the real axis: `acsc(0)` is `pi/2-Infinity*i`.
+
+  See also [csc](#LOS-csc), [asin](#LOS-asin).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L1007">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-acsch"></span>
+```
+
+
+#### acsch
+
+
++ `(acsch z)`
+
+Inverse hyperbolic cosecant, the principal value, `acsch(z) = asinh(1/z)`.
+
+  Branch cut: the segment of the imaginary axis between `-i` and `i`. Computed from `1/z`, which is rounded: close to the branch points `+-i` the relative error grows (about `eps/sqrt(distance)`; 1e-11 at the distance 2e-11). Away from them it is a few ulps. `acsch(0)` is `Infinity-0i` (`-Infinity-0i` for `-0`; the sign of the zero is the opposite of the sign of the zero imaginary part of `z`).
+
+  See also [csch](#LOS-csch), [asinh](#LOS-asinh).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L1034">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-add"></span>
+```
+
+
+#### add
+
+
++ `(add)`
++ `(add z)`
++ `(add z1 z2)`
++ `(add z1 z2 & more)`
+
+Sum of complex numbers.
+
+  Without arguments returns `0`, with one argument the argument itself. More than two arguments are added from left to right.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L224">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-adds"></span>
+```
+
+
+#### adds
+
+
++ `(adds z v)`
+
+Adds the real number `v` to the complex number `z`.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L236">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-arg"></span>
+```
+
+
+#### arg
+
+
++ `(arg z)`
+
+Argument (phase angle) of the complex number `z`, `atan2(im, re)`, in the range `[-pi, pi]`.
+
+  The sign of a zero imaginary part is respected: `arg(-1-0i)` is `-pi`, `arg(-1+0i)` is `pi`.
+
+  See also [abs](#LOS-abs), [log](#LOS-log).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L204">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-asec"></span>
+```
+
+
+#### asec
+
+
++ `(asec z)`
+
+Inverse secant, the principal value, `asec(z) = acos(1/z)`.
+
+  Branch cuts follow [acos](#LOS-acos). Computed from `1/z`, which is rounded: close to the branch points `1` the relative error grows (about `eps/distance`; 8e-10 at the distance 1.4e-8). Away from them it is a few ulps. At zero the value is the limit along the real axis: `asec(0)` is `0+Infinity*i` (`pi` for `-0`), the sign of the infinite part follows the sign of the zero imaginary part.
+
+  See also [sec](#LOS-sec), [acos](#LOS-acos).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L998">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-asech"></span>
+```
+
+
+#### asech
+
+
++ `(asech z)`
+
+Inverse hyperbolic secant, the principal value, `asech(z) = acosh(1/z)`.
+
+  The real part is not negative. Branch cuts are the negative real axis and the real axis for `a>1`. Computed from `1/z`, which is rounded: close to the branch points `1` the relative error grows (about `eps/distance`; 8e-10 at the distance 1.4e-8). Away from them it is a few ulps. `asech(0)` is `Infinity-0i` (`Infinity-pi*i` for `-0`; the sign of the imaginary part is the opposite of the sign of the zero imaginary part of `z`).
+
+  See also [sech](#LOS-sech), [acosh](#LOS-acosh).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L1025">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-asin"></span>
+```
+
+
+#### asin
+
+
++ `(asin z)`
+
+Inverse sine, the principal value, `asin(z) = -i asinh(iz)`.
+
+  The real part is in `[-pi/2, pi/2]`. Branch cuts are the real axis for `|a|>1`; the sign of a zero imaginary part selects the side (`asin(2+0i)` is `pi/2 + 1.317i`, `asin(2-0i)` is `pi/2 - 1.317i`). Accurate near zero, near `+-1` and for large arguments.
+
+  See also [sin](#LOS-sin), [acos](#LOS-acos), [asinh](#LOS-asinh), [sqrt1z](#LOS-sqrt1z).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L869">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-asinh"></span>
+```
+
+
+#### asinh
+
+
++ `(asinh z)`
+
+Inverse hyperbolic sine, the principal value.
+
+  The real part has the sign of `a`, the imaginary part is in `[-pi/2, pi/2]` and has the sign of `b`. Branch cuts are the imaginary axis for `|b|>1`. The algorithm (Hull, Fairgrieve, Tang) is accurate near zero, near the branch points `+-i` and for arguments up to the maximum double.
+
+  Special values (C99): `asinh(NaN+0i)` keeps the zero imaginary part, `+-Infinity` with a `NaN` imaginary part gives `+-Infinity+NaN*i`.
+
+  See also [sinh](#LOS-sinh), [asin](#LOS-asin), [acosh](#LOS-acosh), [atanh](#LOS-atanh).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L839">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-atan"></span>
+```
+
+
+#### atan
+
+
++ `(atan z)`
+
+Inverse tangent, the principal value, `atan(z) = -i atanh(iz)`.
+
+  The real part is in `[-pi/2, pi/2]`. Branch cuts are the imaginary axis for `|b|>1`; the sign of a zero real part selects the side. `atan(+-i)` has an infinite imaginary part. Accurate near zero, near `+-i` and for large arguments.
+
+  Special values (C99): an infinite real part gives `+-pi/2` with a zero imaginary part of the sign of the imaginary part.
+
+  See also [tan](#LOS-tan), [atanh](#LOS-atanh), [acot](#LOS-acot).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L979">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-atanh"></span>
+```
+
+
+#### atanh
+
+
++ `(atanh z)`
+
+Inverse hyperbolic tangent, the principal value.
+
+  The imaginary part is in `[-pi/2, pi/2]`. Branch cuts are the real axis for `|a|>1`; the sign of a zero imaginary part selects the side. `atanh(+-1)` is `+-Infinity` with a zero imaginary part. Accurate near zero, near the branch points `+-1` and for large arguments.
+
+  Special values (C99): an infinite imaginary part gives `+-0` with the sign of the real part and `+-pi/2` (finite real part); `atanh(+-1)` is `+-Infinity`.
+
+  See also [tanh](#LOS-tanh), [atan](#LOS-atan), [asinh](#LOS-asinh).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L945">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-cbrt"></span>
+```
+
+
+#### cbrt
+
+
++ `(cbrt z)`
+
+Principal cube root of the complex number `z`.
+
+  For a non negative real number the result is the real cube root (exact for perfect cubes). The branch cut is the negative real axis.
+
+  See also [nth-root](#LOS-nth-root), [sqrt](#LOS-sqrt).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L575">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-cis"></span>
+```
+
+
+#### cis
+
+
++ `(cis theta)`
+
+Returns `cos(theta) + i sin(theta)`, a point on the unit circle for the real angle `theta`.
+
+  See also [exp](#LOS-exp), [arg](#LOS-arg).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L410">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-complex"></span>
+```
+
+
+#### complex
+
+
++ `(complex a b)`
++ `(complex a)`
++ `(complex)`
+
+Creates a complex number represented as a [Vec2](#LOS-Vec2).
+
+  Takes optional real and imaginary parts. Without arguments returns `0+0i`, with one argument the imaginary part is `0.0`.
+
+  Examples:
+
+  (complex 1 2) ;; => #vec2 [1.0, 2.0]
+  (complex 3)   ;; => #vec2 [3.0, 0.0]
+  (complex)     ;; => #vec2 [0.0, 0.0]
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L79">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-conjugate"></span>
+```
+
+
+#### conjugate
+
+
++ `(conjugate z)`
+
+Complex conjugate, `a-bi` for `a+bi`.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L304">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-cos"></span>
+```
+
+
+#### cos
+
+
++ `(cos z)`
+
+Complex cosine, `cos(a+bi) = cos(a) cosh(b) - i sin(a) sinh(b)`.
+
+  Entire function. A part overflows only when it is not representable (the other part can be finite).
+
+  Special values (C99): an infinite real part with a zero imaginary part gives `NaN` and a zero imaginary part, with an infinite imaginary part `Infinity+NaN*i`.
+
+  See also [sin](#LOS-sin), [acos](#LOS-acos), [cosh](#LOS-cosh).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L618">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-cosh"></span>
+```
+
+
+#### cosh
+
+
++ `(cosh z)`
+
+Complex hyperbolic cosine, `cosh(a+bi) = cosh(a) cos(b) + i sinh(a) sin(b)`.
+
+  Entire function. The zero parts have the signs as in C99.
+
+  Special values (C99): an infinite real part with an infinite or `NaN` imaginary part gives `Infinity+NaN*i`.
+
+  See also [sinh](#LOS-sinh), [acosh](#LOS-acosh), [cos](#LOS-cos).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L663">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-cot"></span>
+```
+
+
+#### cot
+
+
++ `(cot z)`
+
+Complex cotangent, `1/tan(z)`.
+
+  See also [tan](#LOS-tan), [acot](#LOS-acot).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L732">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-coth"></span>
+```
+
+
+#### coth
+
+
++ `(coth z)`
+
+Complex hyperbolic cotangent, `1/tanh(z)`.
+
+  See also [tanh](#LOS-tanh), [acoth](#LOS-acoth).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L723">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-csc"></span>
+```
+
+
+#### csc
+
+
++ `(csc z)`
+
+Complex cosecant, `1/sin(z)`.
+
+  See also [sin](#LOS-sin), [acsc](#LOS-acsc).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L748">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-csch"></span>
+```
+
+
+#### csch
+
+
++ `(csch z)`
+
+Complex hyperbolic cosecant, `1/sinh(z)`.
+
+  See also [sinh](#LOS-sinh), [acsch](#LOS-acsch).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L764">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-csgn"></span>
+```
+
+
+#### csgn
+
+
++ `(csgn re im)`
++ `(csgn z)`
+
+Complex signum function.
+
+  Takes `z` or the parts `re` and `im`. Returns `0.0` for the zero. For any other number returns the sign of the real part (`-1.0` or `1.0`), not the unit complex number.
+
+  See also [arg](#LOS-arg), [normalize](#LOS-normalize).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L157">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-delta-eq"></span>
+```
+
+
+#### delta-eq
+
+
++ `(delta-eq q1 q2)`
++ `(delta-eq q1 q2 accuracy)`
+
+Compares complex numbers `q1` and `q2` with the given absolute `accuracy` (`1.0e-6` by default) in each part.
+
+  The comparison is absolute, so use a relative check for large magnitudes. It returns `false` for infinite parts, because `Inf - Inf` is `NaN`.
+
+  See also [fastmath.vector/delta-eq](#LOS-fastmath.vector/delta-eq).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L146">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-div"></span>
+```
+
+
+#### div
+
+
++ `(div z1 z2)`
+
+Division of two complex numbers, `z1 / z2`.
+
+  Smith's algorithm: the result does not overflow or underflow in the middle when the quotient is representable (for example `1e200/1e200` or `1e-200/1e-200` with complex parts). Division by zero gives `NaN` parts.
+
+  See also [reciprocal](#LOS-reciprocal), [mult](#LOS-mult).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L309">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-ensure-complex"></span>
+```
+
+
+#### ensure-complex
+
+
++ `(ensure-complex z)`
+
+Converts `v` to a complex number.
+
+  A number (including a ratio) becomes a complex number with zero imaginary part, an Apache Commons Math `Complex` is converted to [Vec2](#LOS-Vec2) and any other value is returned unchanged (a [Vec2](#LOS-Vec2) stays itself).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L98">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-exp"></span>
+```
+
+
+#### exp
+
+
++ `(exp z)`
+
+Complex exponential, `exp(z) = exp(a) (cos(b) + i sin(b))`.
+
+  Entire function, no branch cut. For a real argument returns a real number with the sign of the zero imaginary part kept. The result does not overflow too early: `exp(710+i)` is finite in the parts which are representable.
+
+  Special values (C99): an infinite real part with a non finite imaginary part gives `Infinity+NaN*i` for `+Infinity` and a zero for `-Infinity`.
+
+  See also [log](#LOS-log), [expm1](#LOS-expm1), [cis](#LOS-cis), [pow](#LOS-pow).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L385">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-expm1"></span>
+```
+
+
+#### expm1
+
+
++ `(expm1 z)`
+
+Computes `exp(z) - 1` accurately for `z` near zero.
+
+  The real part is computed as `expm1(a) cos(b) - 2 sin^2(b/2)`, so it does not cancel.
+
+  See also [exp](#LOS-exp), [log1p](#LOS-log1p).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L417">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-flip"></span>
+```
+
+
+#### flip
+
+
++ `(flip z)`
+
+Exchanges the real and imaginary parts: `a+bi` becomes `b+ai`. It is `i * conjugate(z)`.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L169">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-im"></span>
+```
+
+
+#### im
+
+
++ `(im z)`
+
+Imaginary part of `z` as a double.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L114">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-imaginary?"></span>
+```
+
+
+#### imaginary?
+
+
++ `(imaginary? z)`
+
+Returns `true` when the real part of `z` is zero (`+0.0` or `-0.0`), a pure imaginary number (zero included).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L120">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-inf?"></span>
+```
+
+
+#### inf?
+
+
++ `(inf? z)`
+
+Returns `true` when any part of `z` is infinite (also when the other part is `NaN`).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L128">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-invalid?"></span>
+```
+
+
+#### invalid?
+
+
++ `(invalid? z)`
+
+Returns `true` when `z` has an infinite or `NaN` part. See also [valid?](#LOS-valid?).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L138">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-log"></span>
+```
+
+
+#### log
+
+
++ `(log z)`
+
+Principal value of the natural logarithm, `log(z) = log|z| + i arg(z)`.
+
+  The imaginary part is in the range `[-pi, pi]`. The branch cut is the negative real axis, the sign of a zero imaginary part selects the side. The real part is computed without overflow or underflow (`1e200+1e200i` gives `461.8`) and without cancellation near the unit circle. `log(0)` is `-Infinity` with the argument of the signed zeros (`0`, `-0` or `+-pi`).
+
+  See also [log1p](#LOS-log1p), [logb](#LOS-logb), [exp](#LOS-exp), [arg](#LOS-arg).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L467">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-log1p"></span>
+```
+
+
+#### log1p
+
+
++ `(log1p z)`
+
+Computes `log(1+z)` accurately for `z` near zero.
+
+  Principal value, the branch cut is `z` real and less than -1.
+
+  See also [log](#LOS-log), [expm1](#LOS-expm1).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L478">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-logb"></span>
+```
+
+
+#### logb
+
+
++ `(logb z b)`
+
+Logarithm of `z` with the complex base `b`, `log(z)/log(b)`.
+
+  Both arguments can be numbers. See also [log](#LOS-log).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L492">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-muladd"></span>
+```
+
+
+#### muladd
+
+
++ `(muladd x y z)`
+
+Multiply-add of complex numbers, `z + x*y`.
+
+  See also [mult](#LOS-mult), [add](#LOS-add).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L289">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-mult"></span>
+```
+
+
+#### mult
+
+
++ `(mult)`
++ `(mult z)`
++ `(mult z1 z2)`
++ `(mult z1 z2 & more)`
+
+Product of complex numbers.
+
+  Without arguments returns `1`, with one argument the argument itself. More than two arguments are multiplied from left to right.
+
+  See also [muladd](#LOS-muladd), [scale](#LOS-scale), [mult-I](#LOS-mult-I).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L263">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-mult-I"></span>
+```
+
+
+#### mult-I
+
+
++ `(mult-I z)`
+
+Multiplication by `0+i`, `i*z`. Exact, a rotation by 90 degrees.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L281">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-mult-I-"></span>
+```
+
+
+#### mult-I-
+
+
++ `(mult-I- z)`
+
+Multiplication by `0-i`, `-i*z`. Exact, a rotation by -90 degrees.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L285">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-nan?"></span>
+```
+
+
+#### nan?
+
+
++ `(nan? z)`
+
+Returns `true` when any part of `z` is `NaN`.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L133">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-neg"></span>
+```
+
+
+#### neg
+
+
++ `(neg z)`
+
+Negation of the complex number, `-z`.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L241">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-norm"></span>
+```
+
+
+#### norm
+
+
++ `(norm z)`
+
+Calculates the squared magnitude (norm) of the complex number `z`, `a^2+b^2`.
+
+  Also known as the squared modulus or squared Euclidean norm. Note that [fastmath.quaternion/norm](#LOS-fastmath.quaternion/norm) is the magnitude (not squared). The value overflows to `Infinity` when `a^2+b^2` is not representable.
+
+  See also [abs](#LOS-abs), [abs-sq](#LOS-abs-sq).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L182">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-normalize"></span>
+```
+
+
+#### normalize
+
+
++ `(normalize z)`
+
+Normalizes `z` to the unit magnitude, `z / abs(z)`. The zero stays zero.
+
+  See also [abs](#LOS-abs), [csgn](#LOS-csgn).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L198">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-nth-root"></span>
+```
+
+
+#### nth-root
+
+
++ `(nth-root z n)`
+
+Principal `n`-th root of `z`, `z^(1/n)` for the integer `n` (positive or negative).
+
+  The root has the argument `arg(z)/n`, the other roots are obtained by multiplying by the roots of unity. The root of zero is zero for `n>0` and `Infinity+NaN*i` for `n<0`, the root of an infinite number is infinite for `n>0` and zero for `n<0`.
+
+  Throws `ex-info` when `n` is zero.
+
+  See also [sqrt](#LOS-sqrt), [cbrt](#LOS-cbrt), [pow](#LOS-pow).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L556">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-pow"></span>
+```
+
+
+#### pow
+
+
++ `(pow z1 z2)`
+
+Complex power `z1^z2`, the principal value `exp(z2 log(z1))`.
+
+  Integer real exponents with absolute value up to 32 are computed by repeated multiplication, so they are exact for exactly representable results (`(1+2i)^3 = -11-2i`). Other exponents use the logarithm and the exponential, which are free of overflow in the intermediate results.
+
+  Special cases:
+
+
+  * any non zero base with a zero exponent gives `1`;
+  * zero base: `0` when the real part of the exponent is positive, `Infinity+NaN*i` (the complex infinity) when it is negative, `NaN+NaN*i` when it is zero (also for `0^0`).
+
+  See also [exp](#LOS-exp), [log](#LOS-log), [sq](#LOS-sq), [nth-root](#LOS-nth-root).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L524">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-proj"></span>
+```
+
+
+#### proj
+
+
++ `(proj z)`
+
+Projection onto the Riemann sphere (C99 `cproj`).
+
+  Any number with an infinite part is mapped to the single point at infinity, `Infinity` as the real part and a zero imaginary part with the sign of the original imaginary part. Other numbers (also `NaN`) are returned unchanged.
+
+  See also [inf?](#LOS-inf?).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L213">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-re"></span>
+```
+
+
+#### re
+
+
++ `(re z)`
+
+Real part of `z` as a double.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L113">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-real?"></span>
+```
+
+
+#### real?
+
+
++ `(real? z)`
+
+Returns `true` when the imaginary part of `z` is zero (`+0.0` or `-0.0`).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L116">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-reciprocal"></span>
+```
+
+
+#### reciprocal
+
+
++ `(reciprocal z)`
+
+Reciprocal, `1/z`.
+
+  Computed without intermediate overflow or underflow, correct for the whole range of doubles. The reciprocal of zero has infinite parts with the signs of the zeros (`1/(+0+0i)` is `Inf-Inf*i`), the reciprocal of an infinite number is zero.
+
+  See also [div](#LOS-div).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L330">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-scale"></span>
+```
+
+
+#### scale
+
+
++ `(scale z v)`
+
+Multiplication of the complex number `z` by the real number `v`.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L257">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-sec"></span>
+```
+
+
+#### sec
+
+
++ `(sec z)`
+
+Complex secant, `1/cos(z)`.
+
+  See also [cos](#LOS-cos), [asec](#LOS-asec).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L741">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-sech"></span>
+```
+
+
+#### sech
+
+
++ `(sech z)`
+
+Complex hyperbolic secant, `1/cosh(z)`.
+
+  See also [cosh](#LOS-cosh), [asech](#LOS-asech).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L757">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-seq-&gt;complex"></span>
+```
+
+
+#### seq->complex
+
+
++ `(seq->complex [a b])`
+
+Creates a complex number from a sequence
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L93">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-sin"></span>
+```
+
+
+#### sin
+
+
++ `(sin z)`
+
+Complex sine, `sin(a+bi) = sin(a) cosh(b) + i cos(a) sinh(b)`.
+
+  Entire function. A part overflows only when it is not representable (the other part can be finite).
+
+  Special values (C99): an infinite real part with a zero imaginary part gives `NaN` and the zero imaginary part, with two infinite parts `NaN+-Infinity*i`.
+
+  See also [cos](#LOS-cos), [asin](#LOS-asin), [sinh](#LOS-sinh).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L598">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-sinh"></span>
+```
+
+
+#### sinh
+
+
++ `(sinh z)`
+
+Complex hyperbolic sine, `sinh(a+bi) = sinh(a) cos(b) + i cosh(a) sin(b)`.
+
+  Entire function.
+
+  Special values (C99): `+-Infinity` real part with an infinite or `NaN` imaginary part gives `+-Infinity+NaN*i`, `+-0` with a `NaN` imaginary part gives `+-0+NaN*i`.
+
+  See also [cosh](#LOS-cosh), [asinh](#LOS-asinh), [sin](#LOS-sin).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L641">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-sq"></span>
+```
+
+
+#### sq
+
+
++ `(sq z)`
+
+Square of the complex number, `z^2`.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L296">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-sqrt"></span>
+```
+
+
+#### sqrt
+
+
++ `(sqrt z)`
+
+Principal square root of the complex number, `sqrt(z)`.
+
+  The real part of the result is not negative; the imaginary part has the sign of the imaginary part of `z` (the sign of a zero imaginary part included). The root is computed without cancellation and without intermediate overflow or underflow, so it is accurate to a few ulps over the whole range of doubles (for example `1e200+1e200i`, `1e-200+1e-200i`, `-1e-10+1e-30i`). The zero is returned as `0` with the imaginary part of the argument. Special values (C99): an infinite imaginary part gives `Infinity+Infinity*i` (with the sign of the imaginary part) whatever the real part is, also `NaN`.
+
+  See also [sqrt1z](#LOS-sqrt1z), [cbrt](#LOS-cbrt), [nth-root](#LOS-nth-root), [abs](#LOS-abs).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L353">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-sqrt1z"></span>
+```
+
+
+#### sqrt1z
+
+
++ `(sqrt1z z)`
+
+Computes `sqrt(1-z^2)`, the companion of [asin](#LOS-asin) and [acos](#LOS-acos) (`sin(acos z)`).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L375">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-sub"></span>
+```
+
+
+#### sub
+
+
++ `(sub z)`
++ `(sub z1 z2)`
++ `(sub z1 z2 & more)`
+
+Difference of complex numbers, `z1 - z2 - ...`.
+
+  With one argument returns the negation [neg](#LOS-neg). More than two arguments are subtracted from the first one, from left to right.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L246">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-tan"></span>
+```
+
+
+#### tan
+
+
++ `(tan z)`
+
+Complex tangent, `tan(z) = -i tanh(iz)`.
+
+  Does not overflow for large `|b|` (the imaginary part is `+-1` up to rounding). Poles at `pi/2 + k pi` give large values.
+
+  See also [tanh](#LOS-tanh), [cot](#LOS-cot), [atan](#LOS-atan).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L713">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-tanh"></span>
+```
+
+
+#### tanh
+
+
++ `(tanh z)`
+
+Complex hyperbolic tangent.
+
+  Computed with the formulas of Hull, Fairgrieve and Tang, which do not overflow for large `|a|` (for `|a|>=22` the real part is `+-1` up to rounding) and for `b` near `pi/2 + k pi`.
+
+  Special values (C99): an infinite real part with a non finite imaginary part gives `+-1` and a zero imaginary part.
+
+  See also [tan](#LOS-tan), [coth](#LOS-coth), [atanh](#LOS-atanh).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L684">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-valid?"></span>
+```
+
+
+#### valid?
+
+
++ `(valid? z)`
+
+Returns `true` when both parts of `z` are finite numbers. See also [invalid?](#LOS-invalid?).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L142">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-zero?"></span>
+```
+
+
+#### zero?
+
+
++ `(zero? z)`
+
+Returns `true` when both parts of `z` are zero (the sign of a zero does not matter).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/complex.clj#L124">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+### fastmath.quaternion
+
+Operations for quaternions.
+
+  Quaternions extend complex numbers and are widely used in fields like 3D graphics and physics for representing rotations.
+
+  In `fastmath`, quaternions are represented as 4-dimensional vectors ([Vec4](#LOS-Vec4)) where the components correspond to the scalar part and the three imaginary parts (`i`, `j`, `k`): `q = a + bi + cj + dk` is `(Vec4. a b c d)`.
+
+  The namespace provides functions for creating quaternions, accessing scalar and vector parts, predicates (e.g., [real?](#LOS-real?), [zero?](#LOS-zero?), [inf?](#LOS-inf?), [nan?](#LOS-nan?)), and fundamental properties (magnitude, argument, normalization).
+
+  A comprehensive set of operations is included:
+
+  - **Arithmetic:** Addition, subtraction, multiplication (not commutative), division, negation, square, reciprocal, scaling, conjugation, dot product. Functions accept numbers and complex numbers where a quaternion is expected, `add`, `sub` and `mult` accept any number of arguments.
+  - **Transcendental Functions:** Extensions of standard complex functions like exponential, logarithm, power, trigonometric, hyperbolic functions, and their inverses.
+  - **Rotations:** Functions for creating rotation quaternions (from an axis and an angle, from two vectors), rotating 3D vectors ([rotate](#LOS-rotate)), interpolation ([slerp](#LOS-slerp), [nlerp](#LOS-nlerp)), and conversions between quaternions, Euler angles (ZYX body 3-2-1 and z-y'-x''), axis and angle, and rotation matrices.
+
+  The transcendental functions are computed with the complex functions of `fastmath.complex` applied to the scalar part and the magnitude of the vector part, so they share their branch cuts and accuracy. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis (for example the square root of `-4` is `2i`).
+
+  The implementation correctly handles floating-point special values, including `##Inf` and `##NaN`.
+
+
+```{=html}
+<span id="#LOS--I"></span>
+```
+
+
+#### -I
+
+Minus the unit i, 0-1i+0j+0k.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L37">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS--J"></span>
+```
+
+
+#### -J
+
+Minus the unit j, 0+0i-1j+0k.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L38">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS--K"></span>
+```
+
+
+#### -K
+
+Minus the unit k, 0+0i+0j-1k.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L39">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-I"></span>
+```
+
+
+#### I
+
+The imaginary unit i, 0+1i+0j+0k.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L34">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-J"></span>
+```
+
+
+#### J
+
+The imaginary unit j, 0+0i+1j+0k.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L35">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-K"></span>
+```
+
+
+#### K
+
+The imaginary unit k, 0+0i+0j+1k.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L36">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-ONE"></span>
+```
+
+
+#### ONE
+
+The real unit quaternion, 1+0i+0j+0k.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L33">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-ZERO"></span>
+```
+
+
+#### ZERO
+
+The zero quaternion, 0+0i+0j+0k.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L32">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-acos"></span>
+```
+
+
+#### acos
+
+
++ `(acos quaternion)`
+
+Inverse cosine of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/acos](#LOS-fastmath.complex/acos) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/acos](#LOS-fastmath.complex/acos).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L735">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-acosh"></span>
+```
+
+
+#### acosh
+
+
++ `(acosh quaternion)`
+
+Inverse hyperbolic cosine of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/acosh](#LOS-fastmath.complex/acosh) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/acosh](#LOS-fastmath.complex/acosh).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L741">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-acot"></span>
+```
+
+
+#### acot
+
+
++ `(acot quaternion)`
+
+Inverse cotangent of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/acot](#LOS-fastmath.complex/acot) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/acot](#LOS-fastmath.complex/acot).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L739">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-acoth"></span>
+```
+
+
+#### acoth
+
+
++ `(acoth quaternion)`
+
+Inverse hyperbolic cotangent of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/acoth](#LOS-fastmath.complex/acoth) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/acoth](#LOS-fastmath.complex/acoth).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L745">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-acsc"></span>
+```
+
+
+#### acsc
+
+
++ `(acsc quaternion)`
+
+Inverse cosecant of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/acsc](#LOS-fastmath.complex/acsc) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/acsc](#LOS-fastmath.complex/acsc).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L738">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-acsch"></span>
+```
+
+
+#### acsch
+
+
++ `(acsch quaternion)`
+
+Inverse hyperbolic cosecant of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/acsch](#LOS-fastmath.complex/acsch) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/acsch](#LOS-fastmath.complex/acsch).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L744">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-add"></span>
+```
+
+
+#### add
+
+
++ `(add)`
++ `(add q)`
++ `(add q1 q2)`
++ `(add q1 q2 & more)`
+
+Sum of quaternions.
+
+  Arguments can be quaternions, complex numbers or numbers. Without arguments returns `0`, with one argument the argument as a quaternion. More than two arguments are added from left to right.
+
+  See also [adds](#LOS-adds), [sub](#LOS-sub), [mult](#LOS-mult).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L178">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-adds"></span>
+```
+
+
+#### adds
+
+
++ `(adds q1 s)`
+
+Adds the real number `s` to the scalar part of the quaternion `q1`.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L196">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-arg"></span>
+```
+
+
+#### arg
+
+
++ `(arg quaternion)`
+
+Argument of the quaternion, `atan2(|vector(q)|, re(q))`, in the range `[0, pi]`.
+
+  See also [norm](#LOS-norm), [to-axis-angle](#LOS-to-axis-angle).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L156">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-asec"></span>
+```
+
+
+#### asec
+
+
++ `(asec quaternion)`
+
+Inverse secant of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/asec](#LOS-fastmath.complex/asec) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/asec](#LOS-fastmath.complex/asec).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L737">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-asech"></span>
+```
+
+
+#### asech
+
+
++ `(asech quaternion)`
+
+Inverse hyperbolic secant of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/asech](#LOS-fastmath.complex/asech) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/asech](#LOS-fastmath.complex/asech).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L743">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-asin"></span>
+```
+
+
+#### asin
+
+
++ `(asin quaternion)`
+
+Inverse sine of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/asin](#LOS-fastmath.complex/asin) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/asin](#LOS-fastmath.complex/asin).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L734">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-asinh"></span>
+```
+
+
+#### asinh
+
+
++ `(asinh quaternion)`
+
+Inverse hyperbolic sine of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/asinh](#LOS-fastmath.complex/asinh) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/asinh](#LOS-fastmath.complex/asinh).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L740">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-atan"></span>
+```
+
+
+#### atan
+
+
++ `(atan quaternion)`
+
+Inverse tangent of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/atan](#LOS-fastmath.complex/atan) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/atan](#LOS-fastmath.complex/atan).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L736">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-atanh"></span>
+```
+
+
+#### atanh
+
+
++ `(atanh quaternion)`
+
+Inverse hyperbolic tangent of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/atanh](#LOS-fastmath.complex/atanh) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/atanh](#LOS-fastmath.complex/atanh).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L742">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-complex-&gt;quaternion"></span>
+```
+
+
+#### complex->quaternion
+
+
++ `(complex->quaternion z)`
+
+Creates a quaternion from the complex number `z` (a [Vec2](#LOS-Vec2)), `a+bi` becomes `a+bi+0j+0k`.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L60">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-conjugate"></span>
+```
+
+
+#### conjugate
+
+
++ `(conjugate quaternion)`
+
+Conjugate of the quaternion, `a-bi-cj-dk`.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L225">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-cos"></span>
+```
+
+
+#### cos
+
+
++ `(cos quaternion)`
+
+Cosine of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/cos](#LOS-fastmath.complex/cos) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/cos](#LOS-fastmath.complex/cos).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L723">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-cosh"></span>
+```
+
+
+#### cosh
+
+
++ `(cosh quaternion)`
+
+Hyperbolic cosine of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/cosh](#LOS-fastmath.complex/cosh) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/cosh](#LOS-fastmath.complex/cosh).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L729">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-cot"></span>
+```
+
+
+#### cot
+
+
++ `(cot quaternion)`
+
+Cotangent of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/cot](#LOS-fastmath.complex/cot) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/cot](#LOS-fastmath.complex/cot).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L727">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-coth"></span>
+```
+
+
+#### coth
+
+
++ `(coth quaternion)`
+
+Hyperbolic cotangent of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/coth](#LOS-fastmath.complex/coth) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/coth](#LOS-fastmath.complex/coth).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L733">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-csc"></span>
+```
+
+
+#### csc
+
+
++ `(csc quaternion)`
+
+Cosecant of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/csc](#LOS-fastmath.complex/csc) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/csc](#LOS-fastmath.complex/csc).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L726">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-csch"></span>
+```
+
+
+#### csch
+
+
++ `(csch quaternion)`
+
+Hyperbolic cosecant of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/csch](#LOS-fastmath.complex/csch) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/csch](#LOS-fastmath.complex/csch).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L732">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-delta-eq"></span>
+```
+
+
+#### delta-eq
+
+
++ `(delta-eq q1 q2)`
++ `(delta-eq q1 q2 abs-tol)`
++ `(delta-eq q1 q2 abs-tol rel-tol)`
+
+Checks whether quaternions `q1` and `q2` are equal within a tolerance. Returns `true` or `false`.
+
+  The tolerance is applied to the length of the difference, `|q1 - q2|`, not to each part separately:
+
+
+  * `(delta-eq q1 q2)` - absolute tolerance `1.0e-6`,
+  * `(delta-eq q1 q2 abs-tol)` - the quaternions are equal when `|q1 - q2| <= abs-tol`,
+  * `(delta-eq q1 q2 abs-tol rel-tol)` - the quaternions are equal when `|q1 - q2| < max(abs-tol, rel-tol * max(|q1|, |q2|))`.
+
+  A part that is `NaN` makes the result `false`. Note that `q` and `-q` describe the same rotation but they are not equal. Delegates to [fastmath.vector/delta-eq](#LOS-fastmath.vector/delta-eq). See also [norm](#LOS-norm).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L139">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-div"></span>
+```
+
+
+#### div
+
+
++ `(div q1 q2)`
+
+Division of quaternions, `q1 * q2^-1` (the divisor is applied from the right).
+
+  Arguments can be quaternions, complex numbers or numbers. See also [mult](#LOS-mult), [reciprocal](#LOS-reciprocal).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L281">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-dot"></span>
+```
+
+
+#### dot
+
+
++ `(dot q1 q2)`
+
+Dot product of quaternions treated as 4-dimensional vectors, `a1*a2 + b1*b2 + c1*c2 + d1*d2`.
+
+  For unit quaternions it is the cosine of half of the angle between the rotations, the sign shows the shortest arc (see [slerp](#LOS-slerp)). Arguments can be quaternions, complex numbers or numbers.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L288">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-ensure-quaternion"></span>
+```
+
+
+#### ensure-quaternion
+
+
++ `(ensure-quaternion q)`
+
+Converts `q` to a quaternion.
+
+  A number becomes a quaternion with the scalar part only, a complex number ([Vec2](#LOS-Vec2)) is converted by [complex->quaternion](#LOS-complex->quaternion). Any sequence value is returned converted to a [Vec4](#LOS-Vec4). The arithmetic functions of this namespace use it for their arguments.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L65">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-exp"></span>
+```
+
+
+#### exp
+
+
++ `(exp quaternion)`
+
+Exponential of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/exp](#LOS-fastmath.complex/exp) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/exp](#LOS-fastmath.complex/exp).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L360">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-from-angles"></span>
+```
+
+
+#### from-angles
+
+
++ `(from-angles [x y z])`
++ `(from-angles x y z)`
+
+Converts Tait–Bryan angles (z-y′-x'' intrinsic rotation sequence) to a quaternion.
+
+  The angles `[x y z]` correspond to rotations around the local (body) x-axis, followed by the intermediate local y'-axis, and finally the local z''-axis.
+
+  Parameters:
+
+
+  * `x`: Rotation around the x-axis (radians).
+  * `y`: Rotation around the y'-axis (radians).
+  * `z`: Rotation around the z''-axis (radians).
+
+  Can accept individual double values or a `Vec3` containing `[x y z]`.
+
+  The rotation matrix of the result is `Rx(x) Ry(y) Rz(z)`, the same as [fastmath.matrix/rotation-matrix-3d](#LOS-fastmath.matrix/rotation-matrix-3d). Returns A quaternion `Vec4` representing the rotation (a unit quaternion).
+
+  See also [to-angles](#LOS-to-angles), [from-euler](#LOS-from-euler).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L638">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-from-axis-angle"></span>
+```
+
+
+#### from-axis-angle
+
+
++ `(from-axis-angle angle axis)`
+
+Creates a unit quaternion representing a rotation by `angle` (radians) around the `axis`.
+
+  Alias of [rotation-quaternion](#LOS-rotation-quaternion), the arguments have the same order. The axis is normalized, a zero axis throws `ex-info`. See also [to-axis-angle](#LOS-to-axis-angle).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L413">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-from-euler"></span>
+```
+
+
+#### from-euler
+
+
++ `(from-euler [roll pitch yaw])`
++ `(from-euler roll pitch yaw)`
+
+Converts Euler angles (ZYX body 3-2-1 convention) to a quaternion.
+
+  The rotation sequence is intrinsic Z-Y'-X'' (yaw, pitch, roll), applied to the body frame.
+  The order of input parameters or vector components is [roll pitch yaw].
+
+  Parameters:
+
+
+  * `roll`: Rotation around the x-axis (radians), expected range `[-pi, pi]`.
+  * `pitch`: Rotation around the y'-axis (radians), expected range `[-pi/2, pi/2]`.
+  * `yaw`: Rotation around the z''-axis (radians), expected range `[-pi, pi]`.
+
+  Can accept individual double values or a `Vec3` containing [roll pitch yaw].
+
+  Returns A quaternion `Vec4` representing the rotation (a unit quaternion).
+
+  See also [to-euler](#LOS-to-euler), [from-angles](#LOS-from-angles).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L575">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-from-rotation-matrix"></span>
+```
+
+
+#### from-rotation-matrix
+
+
++ `(from-rotation-matrix m)`
+
+Converts a 3x3 rotation matrix to a quaternion.
+
+  Takes a [Mat3x3](#LOS-Mat3x3) rotation matrix as input.
+  Returns a [Vec4](#LOS-Vec4) representing the quaternion that represents the same rotation.
+
+  The resulting quaternion is a unit quaternion if the input matrix is a valid rotation matrix. The method handles numerical stability and normalization. A rotation corresponds to two quaternions, `q` and `-q`; the sign of the result is not defined (the sign of the scalar part is not fixed).
+
+  See also [to-rotation-matrix](#LOS-to-rotation-matrix).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L694">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-from-two-vectors"></span>
+```
+
+
+#### from-two-vectors
+
+
++ `(from-two-vectors u v)`
+
+Creates a unit quaternion representing the shortest rotation which takes the direction of the vector `u` to the direction of the vector `v`.
+
+  The lengths of the vectors do not matter (also subnormal ones). For opposite directions the rotation is by `pi` around some axis perpendicular to `u`. Throws `ex-info` when any vector is the zero vector or has an infinite or `NaN` part (a finite vector is fine also when its length is not representable).
+
+  See also [rotate](#LOS-rotate), [rotation-quaternion](#LOS-rotation-quaternion).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L441">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-im-i"></span>
+```
+
+
+#### im-i
+
+
++ `(im-i quaternion)`
+
+Returns the `i` imaginary part as a double.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L97">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-im-j"></span>
+```
+
+
+#### im-j
+
+
++ `(im-j quaternion)`
+
+Returns the `j` imaginary part as a double.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L98">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-im-k"></span>
+```
+
+
+#### im-k
+
+
++ `(im-k quaternion)`
+
+Returns the `k` imaginary part as a double.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L99">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-imaginary?"></span>
+```
+
+
+#### imaginary?
+
+
++ `(imaginary? quaternion)`
+
+Returns `true` when the scalar part of the quaternion is zero, a pure imaginary quaternion (the zero quaternion included).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L105">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-inf?"></span>
+```
+
+
+#### inf?
+
+
++ `(inf? quaternion)`
+
+Returns `true` when any part of the quaternion is infinite (also when another part is `NaN`).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L113">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-invalid?"></span>
+```
+
+
+#### invalid?
+
+
++ `(invalid? z)`
+
+Returns `true` when the quaternion has an infinite or `NaN` part. See also [valid?](#LOS-valid?).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L131">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-inverse"></span>
+```
+
+
+#### inverse
+
+
++ `(inverse quaternion)`
+
+Multiplicative inverse of the quaternion, alias of [reciprocal](#LOS-reciprocal). For a unit quaternion (a rotation) it is the conjugate, the opposite rotation.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L257">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-log"></span>
+```
+
+
+#### log
+
+
++ `(log quaternion)`
+
+Principal natural logarithm of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/log](#LOS-fastmath.complex/log) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/log](#LOS-fastmath.complex/log).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L361">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-logb"></span>
+```
+
+
+#### logb
+
+
++ `(logb quaternion b)`
+
+Logarithm of the quaternion `q` with the base `b`, `log(q) / log(b)`.
+
+  Both arguments can be quaternions, complex numbers or numbers. See also [log](#LOS-log).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L363">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-mult"></span>
+```
+
+
+#### mult
+
+
++ `(mult)`
++ `(mult q)`
++ `(mult q1 q2)`
++ `(mult q1 q2 & more)`
+
+Product of quaternions (the Hamilton product).
+
+  The multiplication is not commutative, `i*j = k` and `j*i = -k`. Arguments can be quaternions, complex numbers or numbers. Without arguments returns `1`, with one argument the argument as a quaternion. More than two arguments are multiplied from left to right: `(mult a b c)` is `(a*b)*c`.
+
+  See also [div](#LOS-div), [sq](#LOS-sq), [scale](#LOS-scale).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L261">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-nan?"></span>
+```
+
+
+#### nan?
+
+
++ `(nan? quaternion)`
+
+Returns `true` when any part of the quaternion is `NaN`.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L122">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-neg"></span>
+```
+
+
+#### neg
+
+
++ `(neg quaternion)`
+
+Negation of the quaternion, `-q`.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L200">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-nlerp"></span>
+```
+
+
+#### nlerp
+
+
++ `(nlerp q1 q2 t)`
+
+Normalized linear interpolation between the unit quaternions `q1` and `q2`.
+
+  It follows the shortest arc (when `dot(q1, q2)` is negative `q2` is negated), the result is normalized. It is faster than [slerp](#LOS-slerp) and the same on the path, the angular velocity is not constant. `t` is constrained to `[0, 1]`, `NaN` gives `NaN`.
+
+  See also [slerp](#LOS-slerp), [dot](#LOS-dot).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L483">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-norm"></span>
+```
+
+
+#### norm
+
+
++ `(norm quaternion)`
+
+Norm (magnitude, length) of the quaternion, `sqrt(a^2+b^2+c^2+d^2)`, as a double.
+
+  The value is correct over the whole range of doubles. Note that [fastmath.complex/norm](#LOS-fastmath.complex/norm) is the squared magnitude.
+
+  See also [normalize](#LOS-normalize), [fastmath.vector/magsq](#LOS-fastmath.vector/magsq).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L164">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-normalize"></span>
+```
+
+
+#### normalize
+
+
++ `(normalize quaternion)`
+
+Normalizes the quaternion to the unit length (a versor). The zero quaternion stays zero.
+
+  See also [norm](#LOS-norm).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L172">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-pow"></span>
+```
+
+
+#### pow
+
+
++ `(pow q p)`
+
+Power of a quaternion, `exp(log(q) * p)`.
+
+  Both arguments can be quaternions, complex numbers or numbers. Note that the exponent multiplies `log(q)` from the right and that the quaternion product is not commutative. The power of the zero quaternion has `NaN` parts.
+
+  See also [exp](#LOS-exp), [log](#LOS-log), [sq](#LOS-sq).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L370">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-qsgn"></span>
+```
+
+
+#### qsgn
+
+
++ `(qsgn re im-i im-j im-k)`
++ `(qsgn q)`
+
+Computes the signum of a quaternion.
+
+  Returns `0.0` for the zero quaternion (`0+0i+0j+0k`). For any other quaternion, returns the sign of its scalar part (`-1.0` or `1.0`), not a unit quaternion (see [normalize](#LOS-normalize)).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L309">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-quaternion"></span>
+```
+
+
+#### quaternion
+
+
++ `(quaternion a b c d)`
++ `(quaternion scalar [i j k])`
++ `(quaternion a)`
+
+Creates a quaternion represented as [Vec4](#LOS-Vec4).
+
+  Parameters:
+
+
+  - `a`, `b`, `c`, `d`: the scalar part and the `i`, `j`, `k` parts.
+  - `scalar` and `[i j k]`: the scalar part and the vector part (any sequence of three numbers, for example `Vec3`).
+  - `a`: the scalar part only, the vector part is zero.
+
+  See also [complex->quaternion](#LOS-complex->quaternion), [ensure-quaternion](#LOS-ensure-quaternion).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L41">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-re"></span>
+```
+
+
+#### re
+
+
++ `(re quaternion)`
+
+Returns the scalar (real) part of the quaternion as a double. Alias of [scalar](#LOS-scalar).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L83">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-real?"></span>
+```
+
+
+#### real?
+
+
++ `(real? quaternion)`
+
+Returns `true` when the vector part of the quaternion is zero, a real number.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L101">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-reciprocal"></span>
+```
+
+
+#### reciprocal
+
+
++ `(reciprocal quaternion)`
+
+Reciprocal (multiplicative inverse) of the quaternion, `conjugate(q) / |q|^2`.
+
+  Computed without overflow or underflow in the squared norm. The reciprocal of the zero quaternion has `NaN` parts, the reciprocal of an infinite quaternion is zero.
+
+  See also [inverse](#LOS-inverse), [div](#LOS-div).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L233">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-rotate"></span>
+```
+
+
+#### rotate
+
+
++ `(rotate in rotq)`
++ `(rotate in angle u)`
+
+Rotates the 3d vector `in` by the rotation quaternion `rotq` or around the axis `u` by the `angle` (radians), the same as `fastmath.vector/axis-rotate`.
+
+  The rotation quaternion is normalized before use, so a non-unit quaternion represents the same rotation as its unit version (the vector is not scaled). The zero quaternion does not rotate.
+
+  Parameters:
+
+
+  * `in`: the vector to rotate, any sequence of three numbers.
+  * `rotq`: the rotation quaternion (see [rotation-quaternion](#LOS-rotation-quaternion), [from-euler](#LOS-from-euler)).
+  * `angle`, `u`: the angle (radians) and the axis of rotation (`Vec3`).
+
+  Returns the rotated vector as `Vec3`.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L461">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-rotation-quaternion"></span>
+```
+
+
+#### rotation-quaternion
+
+
++ `(rotation-quaternion angle u)`
+
+Creates a unit quaternion representing a rotation.
+
+  The rotation is defined by an `angle` (in radians) and a 3D vector `u`
+  specifying the axis of rotation. The axis vector `u` is normalized
+  internally to ensure a unit quaternion result.
+
+  Parameters:
+
+
+  * `angle`: The rotation angle in radians (double).
+  * `u`: The axis of rotation (Vec3). It will be normalized before use.
+
+  Returns A unit quaternion (Vec4) representing the rotation. Throws `ex-info` when `u` is the zero vector or has an infinite or `NaN` part (a finite vector is fine also when its length is not representable).
+
+  See also [from-axis-angle](#LOS-from-axis-angle), [to-axis-angle](#LOS-to-axis-angle), [rotate](#LOS-rotate).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L392">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-scalar"></span>
+```
+
+
+#### scalar
+
+
++ `(scalar quaternion)`
+
+Returns the scalar part of the quaternion as a double. Alias of [re](#LOS-re).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L77">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-scale"></span>
+```
+
+
+#### scale
+
+
++ `(scale quaternion scale)`
+
+Multiplies the quaternion by the real number `scale`.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L221">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-sec"></span>
+```
+
+
+#### sec
+
+
++ `(sec quaternion)`
+
+Secant of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/sec](#LOS-fastmath.complex/sec) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/sec](#LOS-fastmath.complex/sec).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L725">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-sech"></span>
+```
+
+
+#### sech
+
+
++ `(sech quaternion)`
+
+Hyperbolic secant of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/sech](#LOS-fastmath.complex/sech) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/sech](#LOS-fastmath.complex/sech).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L731">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-seq-&gt;quaternion"></span>
+```
+
+
+#### seq->quaternion
+
+
++ `(seq->quaternion [a b c d])`
+
+Creates a quaternion from the sequence of numbers.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L55">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-sin"></span>
+```
+
+
+#### sin
+
+
++ `(sin quaternion)`
+
+Sine of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/sin](#LOS-fastmath.complex/sin) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/sin](#LOS-fastmath.complex/sin).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L722">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-sinh"></span>
+```
+
+
+#### sinh
+
+
++ `(sinh quaternion)`
+
+Hyperbolic sine of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/sinh](#LOS-fastmath.complex/sinh) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/sinh](#LOS-fastmath.complex/sinh).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L728">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-slerp"></span>
+```
+
+
+#### slerp
+
+
++ `(slerp q1 q2 t)`
+
+Performs Spherical Linear Interpolation (SLERP) between two unit quaternions.
+
+  SLERP interpolates along the shortest arc on the unit sphere, providing smooth
+  interpolation between rotations represented by unit quaternions with a constant angular velocity. When `dot(q1, q2)` is negative `q2` is negated (the same rotation) to take the shorter way. For almost parallel quaternions [nlerp](#LOS-nlerp) is used, see below.
+
+  Parameters:
+
+
+  * `q1`: The starting quaternion (Vec4).
+  * `q2`: The ending quaternion (Vec4).
+  * `t`: The interpolation parameter (double). Should be in the range [0.0, 1.0].
+       - If `t=0.0`, returns `q1`.
+       - If `t=1.0`, returns `q2`.
+       - For `0.0 < t < 1.0`, returns an interpolated unit quaternion.
+       The parameter `t` is internally constrained to [0.0, 1.0]; `NaN` gives a quaternion with `NaN` parts.
+
+  The quaternions are expected to have the unit length, they are not normalized (the arguments are returned unchanged for `t=0` and `t=1`). Both can be numbers or complex numbers too.
+
+  For almost parallel quaternions (`dot(q1, q2) > 0.9995`, an angle below about 3.6 degrees) the normalized linear interpolation is used: the angular velocity is then not exactly constant, the result differs from the exact slerp by less than 1e-6 (4e-7 measured at `dot = 0.99955`).
+
+  See also [nlerp](#LOS-nlerp), [dot](#LOS-dot).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L499">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-sq"></span>
+```
+
+
+#### sq
+
+
++ `(sq quaternion)`
+
+Square of the quaternion, `q*q`.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L295">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-sqrt"></span>
+```
+
+
+#### sqrt
+
+
++ `(sqrt quaternion)`
+
+Principal square root of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/sqrt](#LOS-fastmath.complex/sqrt) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/sqrt](#LOS-fastmath.complex/sqrt).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L359">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-sub"></span>
+```
+
+
+#### sub
+
+
++ `(sub q)`
++ `(sub q1 q2)`
++ `(sub q1 q2 & more)`
+
+Difference of quaternions, `q1 - q2 - ...`.
+
+  Arguments can be quaternions, complex numbers or numbers. With one argument returns the negation [neg](#LOS-neg). More than two arguments are subtracted from the first one, from left to right.
+
+  See also [add](#LOS-add), [neg](#LOS-neg).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L204">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-tan"></span>
+```
+
+
+#### tan
+
+
++ `(tan quaternion)`
+
+Tangent of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/tan](#LOS-fastmath.complex/tan) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/tan](#LOS-fastmath.complex/tan).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L724">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-tanh"></span>
+```
+
+
+#### tanh
+
+
++ `(tanh quaternion)`
+
+Hyperbolic tangent of the quaternion `q`.
+
+  The value is computed with [fastmath.complex/tanh](#LOS-fastmath.complex/tanh) applied to `re(q) + |vector(q)| i`, the imaginary part of the result is spread over the direction of the vector part of `q`. A quaternion with a zero vector part is treated as a complex number with the imaginary part on the `i` axis. Branch cuts and the accuracy are the ones of the complex function.
+
+  See also [fastmath.complex/tanh](#LOS-fastmath.complex/tanh).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L730">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-to-angles"></span>
+```
+
+
+#### to-angles
+
+
++ `(to-angles q)`
+
+Converts a quaternion `q` to Tait–Bryan angles using the z-y′-x'' intrinsic rotation sequence.
+  The input quaternion is normalized before calculation.
+  Returns a `Vec3` representing the angles `[x y z]`. These angles correspond to rotations around the local (body) x-axis, followed by the intermediate local y'-axis, and finally the local z''-axis.
+  Output angles are in the range `[-pi, pi]` for x and z, and `[-pi/2, pi/2]` for y.
+
+  At the gimbal lock (y is `+-pi/2`, only the sum or the difference of x and z is defined) x is set to zero and z takes the whole rotation, so [from-angles](#LOS-from-angles) of the result represents the same rotation. The lock is detected when `cos(y)` is below `1.0e-8`.
+
+  See also [from-angles](#LOS-from-angles), [to-euler](#LOS-to-euler).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L610">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-to-axis-angle"></span>
+```
+
+
+#### to-axis-angle
+
+
++ `(to-axis-angle quaternion)`
+
+Converts a quaternion to the axis and the angle of the rotation.
+
+  The input quaternion is normalized. Returns a map with the keys:
+
+
+  * `:axis`: the unit axis of rotation (`Vec3`),
+  * `:angle`: the angle in radians in the range `[0, pi]`.
+
+  The sign of the quaternion is chosen so that the angle is the shortest one (for `-q` the result is the same as for `q`). For a quaternion with a zero vector part (no rotation) the axis is `[1 0 0]` and the angle is `0`.
+
+  See also [from-axis-angle](#LOS-from-axis-angle), [arg](#LOS-arg).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L420">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-to-euler"></span>
+```
+
+
+#### to-euler
+
+
++ `(to-euler q)`
+
+Converts a quaternion `q` to ZYX (body 3-2-1) Euler angles.
+  The input quaternion is normalized before calculation.
+  Returns a `Vec3` representing the angles `[roll pitch yaw]`.
+  Roll is the angle around the x-axis, pitch around the y'-axis, and yaw around the z''-axis.
+  Output angles are in [-pi, pi] for roll/yaw and [-pi/2, pi/2] for pitch.
+
+  At the gimbal lock (pitch is `+-pi/2`, only the sum or the difference of roll and yaw is defined) the roll is set to zero and the yaw takes the whole rotation, so [from-euler](#LOS-from-euler) of the result represents the same rotation. The lock is detected when `cos(pitch)` is below `1.0e-8`.
+
+  See also [from-euler](#LOS-from-euler), [to-angles](#LOS-to-angles).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L549">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-to-rotation-matrix"></span>
+```
+
+
+#### to-rotation-matrix
+
+
++ `(to-rotation-matrix q)`
+
+Converts a quaternion to a 3x3 rotation matrix.
+
+  The input quaternion is normalized internally to ensure a valid rotation matrix.
+  Unit quaternions are used to represent rotations. Both `q` and `-q` give the same matrix.
+
+  Parameters:
+
+
+  * `q`: The quaternion (Vec4) to convert.
+
+  Returns A 3x3 rotation matrix (Mat3x3).
+
+  See also [from-rotation-matrix](#LOS-from-rotation-matrix).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L670">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-valid?"></span>
+```
+
+
+#### valid?
+
+
++ `(valid? z)`
+
+Returns `true` when all parts of the quaternion are finite numbers. See also [invalid?](#LOS-invalid?).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L135">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-vector"></span>
+```
+
+
+#### vector
+
+
++ `(vector quaternion)`
+
+Returns the vector part (the `i`, `j`, `k` parts) of the quaternion as [Vec3](#LOS-Vec3).
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L89">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<span id="#LOS-zero?"></span>
+```
+
+
+#### zero?
+
+
++ `(zero? quaternion)`
+
+Returns `true` when all parts of the quaternion are zero.
+
+
+```{=html}
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/quaternion.clj#L109">source</a></small><hr style="margin: 0" /></div>
+```
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/complex_quaternions.clj">clay/complex_quaternions.clj</a></small></small></pre></div>
+```

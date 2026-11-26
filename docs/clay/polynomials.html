@@ -1,0 +1,1928 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Polynomials – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./special.html" rel="next">
+<link href="./stats.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-3201af73cb62a53bfcbe0302d6b6c386.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./polynomials.html">Polynomials</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./core.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Core</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./vector_matrix.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Vectors and matrices</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./complex_quaternions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Complex numbers and quaternions</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./random.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Random</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./stats.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Statistics</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./polynomials.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Polynomials</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./special.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Special functions</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Calculus</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Interpolation</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Optimization</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Transforms</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Machine Learning</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./easings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Easings</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./fields.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Vector fields</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./efloat.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">EFloat</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#reference" id="toc-reference" class="nav-link active" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#fastmath.polynomials" id="toc-fastmath.polynomials" class="nav-link" data-scroll-target="#fastmath.polynomials">fastmath.polynomials</a>
+  <ul>
+  <li><a href="#polynomial" id="toc-polynomial" class="nav-link" data-scroll-target="#polynomial">-&gt;Polynomial</a></li>
+  <li><a href="#polynomialr" id="toc-polynomialr" class="nav-link" data-scroll-target="#polynomialr">-&gt;PolynomialR</a></li>
+  <li><a href="#add" id="toc-add" class="nav-link" data-scroll-target="#add">add</a></li>
+  <li><a href="#bernstein" id="toc-bernstein" class="nav-link" data-scroll-target="#bernstein">bernstein</a></li>
+  <li><a href="#bessel-t" id="toc-bessel-t" class="nav-link" data-scroll-target="#bessel-t">bessel-t</a></li>
+  <li><a href="#bessel-t-ratio" id="toc-bessel-t-ratio" class="nav-link" data-scroll-target="#bessel-t-ratio">bessel-t-ratio</a></li>
+  <li><a href="#bessel-y" id="toc-bessel-y" class="nav-link" data-scroll-target="#bessel-y">bessel-y</a></li>
+  <li><a href="#bessel-y-ratio" id="toc-bessel-y-ratio" class="nav-link" data-scroll-target="#bessel-y-ratio">bessel-y-ratio</a></li>
+  <li><a href="#chebyshev-t" id="toc-chebyshev-t" class="nav-link" data-scroll-target="#chebyshev-t">chebyshev-T</a></li>
+  <li><a href="#chebyshev-t-ratio" id="toc-chebyshev-t-ratio" class="nav-link" data-scroll-target="#chebyshev-t-ratio">chebyshev-T-ratio</a></li>
+  <li><a href="#chebyshev-u" id="toc-chebyshev-u" class="nav-link" data-scroll-target="#chebyshev-u">chebyshev-U</a></li>
+  <li><a href="#chebyshev-u-ratio" id="toc-chebyshev-u-ratio" class="nav-link" data-scroll-target="#chebyshev-u-ratio">chebyshev-U-ratio</a></li>
+  <li><a href="#chebyshev-v" id="toc-chebyshev-v" class="nav-link" data-scroll-target="#chebyshev-v">chebyshev-V</a></li>
+  <li><a href="#chebyshev-v-ratio" id="toc-chebyshev-v-ratio" class="nav-link" data-scroll-target="#chebyshev-v-ratio">chebyshev-V-ratio</a></li>
+  <li><a href="#chebyshev-w" id="toc-chebyshev-w" class="nav-link" data-scroll-target="#chebyshev-w">chebyshev-W</a></li>
+  <li><a href="#chebyshev-w-ratio" id="toc-chebyshev-w-ratio" class="nav-link" data-scroll-target="#chebyshev-w-ratio">chebyshev-W-ratio</a></li>
+  <li><a href="#coeffs" id="toc-coeffs" class="nav-link" data-scroll-target="#coeffs">coeffs</a></li>
+  <li><a href="#coeffs-polynomial" id="toc-coeffs-polynomial" class="nav-link" data-scroll-target="#coeffs-polynomial">coeffs-&gt;polynomial</a></li>
+  <li><a href="#coeffs-ratio-polynomial" id="toc-coeffs-ratio-polynomial" class="nav-link" data-scroll-target="#coeffs-ratio-polynomial">coeffs-&gt;ratio-polynomial</a></li>
+  <li><a href="#degree" id="toc-degree" class="nav-link" data-scroll-target="#degree">degree</a></li>
+  <li><a href="#derivative" id="toc-derivative" class="nav-link" data-scroll-target="#derivative">derivative</a></li>
+  <li><a href="#eval-bernstein" id="toc-eval-bernstein" class="nav-link" data-scroll-target="#eval-bernstein">eval-bernstein</a></li>
+  <li><a href="#eval-bessel-t" id="toc-eval-bessel-t" class="nav-link" data-scroll-target="#eval-bessel-t">eval-bessel-t</a></li>
+  <li><a href="#eval-bessel-y" id="toc-eval-bessel-y" class="nav-link" data-scroll-target="#eval-bessel-y">eval-bessel-y</a></li>
+  <li><a href="#eval-chebyshev-t" id="toc-eval-chebyshev-t" class="nav-link" data-scroll-target="#eval-chebyshev-t">eval-chebyshev-T</a></li>
+  <li><a href="#eval-chebyshev-u" id="toc-eval-chebyshev-u" class="nav-link" data-scroll-target="#eval-chebyshev-u">eval-chebyshev-U</a></li>
+  <li><a href="#eval-chebyshev-v" id="toc-eval-chebyshev-v" class="nav-link" data-scroll-target="#eval-chebyshev-v">eval-chebyshev-V</a></li>
+  <li><a href="#eval-chebyshev-w" id="toc-eval-chebyshev-w" class="nav-link" data-scroll-target="#eval-chebyshev-w">eval-chebyshev-W</a></li>
+  <li><a href="#eval-gegenbauer-c" id="toc-eval-gegenbauer-c" class="nav-link" data-scroll-target="#eval-gegenbauer-c">eval-gegenbauer-C</a></li>
+  <li><a href="#eval-hermite-h" id="toc-eval-hermite-h" class="nav-link" data-scroll-target="#eval-hermite-h">eval-hermite-H</a></li>
+  <li><a href="#eval-hermite-he" id="toc-eval-hermite-he" class="nav-link" data-scroll-target="#eval-hermite-he">eval-hermite-He</a></li>
+  <li><a href="#eval-jacobi-p" id="toc-eval-jacobi-p" class="nav-link" data-scroll-target="#eval-jacobi-p">eval-jacobi-P</a></li>
+  <li><a href="#eval-laguerre-l" id="toc-eval-laguerre-l" class="nav-link" data-scroll-target="#eval-laguerre-l">eval-laguerre-L</a></li>
+  <li><a href="#eval-legendre-p" id="toc-eval-legendre-p" class="nav-link" data-scroll-target="#eval-legendre-p">eval-legendre-P</a></li>
+  <li><a href="#eval-meixner-pollaczek-p" id="toc-eval-meixner-pollaczek-p" class="nav-link" data-scroll-target="#eval-meixner-pollaczek-p">eval-meixner-pollaczek-P</a></li>
+  <li><a href="#evalpoly" id="toc-evalpoly" class="nav-link" data-scroll-target="#evalpoly">evalpoly</a></li>
+  <li><a href="#evalpoly-complex" id="toc-evalpoly-complex" class="nav-link" data-scroll-target="#evalpoly-complex">evalpoly-complex</a></li>
+  <li><a href="#evalpoly-scalar-complex" id="toc-evalpoly-scalar-complex" class="nav-link" data-scroll-target="#evalpoly-scalar-complex">evalpoly-scalar-complex</a></li>
+  <li><a href="#evaluate" id="toc-evaluate" class="nav-link" data-scroll-target="#evaluate">evaluate</a></li>
+  <li><a href="#gegenbauer-c" id="toc-gegenbauer-c" class="nav-link" data-scroll-target="#gegenbauer-c">gegenbauer-C</a></li>
+  <li><a href="#gegenbauer-c-ratio" id="toc-gegenbauer-c-ratio" class="nav-link" data-scroll-target="#gegenbauer-c-ratio">gegenbauer-C-ratio</a></li>
+  <li><a href="#hermite-h" id="toc-hermite-h" class="nav-link" data-scroll-target="#hermite-h">hermite-H</a></li>
+  <li><a href="#hermite-h-ratio" id="toc-hermite-h-ratio" class="nav-link" data-scroll-target="#hermite-h-ratio">hermite-H-ratio</a></li>
+  <li><a href="#hermite-he" id="toc-hermite-he" class="nav-link" data-scroll-target="#hermite-he">hermite-He</a></li>
+  <li><a href="#hermite-he-ratio" id="toc-hermite-he-ratio" class="nav-link" data-scroll-target="#hermite-he-ratio">hermite-He-ratio</a></li>
+  <li><a href="#ince-c" id="toc-ince-c" class="nav-link" data-scroll-target="#ince-c">ince-C</a></li>
+  <li><a href="#ince-c-coeffs" id="toc-ince-c-coeffs" class="nav-link" data-scroll-target="#ince-c-coeffs">ince-C-coeffs</a></li>
+  <li><a href="#ince-c-radial" id="toc-ince-c-radial" class="nav-link" data-scroll-target="#ince-c-radial">ince-C-radial</a></li>
+  <li><a href="#ince-s" id="toc-ince-s" class="nav-link" data-scroll-target="#ince-s">ince-S</a></li>
+  <li><a href="#ince-s-coeffs" id="toc-ince-s-coeffs" class="nav-link" data-scroll-target="#ince-s-coeffs">ince-S-coeffs</a></li>
+  <li><a href="#ince-s-radial" id="toc-ince-s-radial" class="nav-link" data-scroll-target="#ince-s-radial">ince-S-radial</a></li>
+  <li><a href="#jacobi-p" id="toc-jacobi-p" class="nav-link" data-scroll-target="#jacobi-p">jacobi-P</a></li>
+  <li><a href="#jacobi-p-ratio" id="toc-jacobi-p-ratio" class="nav-link" data-scroll-target="#jacobi-p-ratio">jacobi-P-ratio</a></li>
+  <li><a href="#laguerre-l" id="toc-laguerre-l" class="nav-link" data-scroll-target="#laguerre-l">laguerre-L</a></li>
+  <li><a href="#laguerre-l-ratio" id="toc-laguerre-l-ratio" class="nav-link" data-scroll-target="#laguerre-l-ratio">laguerre-L-ratio</a></li>
+  <li><a href="#legendre-p" id="toc-legendre-p" class="nav-link" data-scroll-target="#legendre-p">legendre-P</a></li>
+  <li><a href="#legendre-p-ratio" id="toc-legendre-p-ratio" class="nav-link" data-scroll-target="#legendre-p-ratio">legendre-P-ratio</a></li>
+  <li><a href="#makepoly" id="toc-makepoly" class="nav-link" data-scroll-target="#makepoly">makepoly</a></li>
+  <li><a href="#makepoly-complex" id="toc-makepoly-complex" class="nav-link" data-scroll-target="#makepoly-complex">makepoly-complex</a></li>
+  <li><a href="#makepoly-scalar-complex" id="toc-makepoly-scalar-complex" class="nav-link" data-scroll-target="#makepoly-scalar-complex">makepoly-scalar-complex</a></li>
+  <li><a href="#meixner-pollaczek-p" id="toc-meixner-pollaczek-p" class="nav-link" data-scroll-target="#meixner-pollaczek-p">meixner-pollaczek-P</a></li>
+  <li><a href="#meixner-pollaczek-p-ratio" id="toc-meixner-pollaczek-p-ratio" class="nav-link" data-scroll-target="#meixner-pollaczek-p-ratio">meixner-pollaczek-P-ratio</a></li>
+  <li><a href="#mevalpoly-macro" id="toc-mevalpoly-macro" class="nav-link" data-scroll-target="#mevalpoly-macro">mevalpoly <sup><sub>MACRO</sub></sup></a></li>
+  <li><a href="#mevalpoly-complex-macro" id="toc-mevalpoly-complex-macro" class="nav-link" data-scroll-target="#mevalpoly-complex-macro">mevalpoly-complex <sup><sub>MACRO</sub></sup></a></li>
+  <li><a href="#mevalpoly-scalar-complex-macro" id="toc-mevalpoly-scalar-complex-macro" class="nav-link" data-scroll-target="#mevalpoly-scalar-complex-macro">mevalpoly-scalar-complex <sup><sub>MACRO</sub></sup></a></li>
+  <li><a href="#mult" id="toc-mult" class="nav-link" data-scroll-target="#mult">mult</a></li>
+  <li><a href="#polynomial-1" id="toc-polynomial-1" class="nav-link" data-scroll-target="#polynomial-1">polynomial</a></li>
+  <li><a href="#ratio-polynomial" id="toc-ratio-polynomial" class="nav-link" data-scroll-target="#ratio-polynomial">ratio-polynomial</a></li>
+  <li><a href="#scale" id="toc-scale" class="nav-link" data-scroll-target="#scale">scale</a></li>
+  <li><a href="#sub" id="toc-sub" class="nav-link" data-scroll-target="#sub">sub</a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Polynomials</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">ns</span> polynomials</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  (<span class="at">:require</span> [fastmath.polynomials <span class="at">:as</span> poly]</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>            [fastmath.dev.codox <span class="at">:as</span> codox]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="fastmath.polynomials" class="level3">
+<h3 class="anchored" data-anchor-id="fastmath.polynomials">fastmath.polynomials</h3>
+<p>Polynomials: fast evaluation of polynomials given by coefficients, polynomial objects with arithmetic, and the classical families of orthogonal polynomials.</p>
+<p>Three kinds of tools live here: evaluators of polynomials given by coefficients, polynomial objects, and orthogonal polynomial families.</p>
+<p>Evaluation of a polynomial given by its coefficients, in ascending order of power:</p>
+<ul>
+<li>real coefficients: <a href="#LOS-evalpoly">evalpoly</a>, <a href="#LOS-makepoly">makepoly</a> and the macro <a href="#LOS-mevalpoly">mevalpoly</a> for coefficients written in the code,</li>
+<li>complex coefficients: <a href="#LOS-evalpoly-complex">evalpoly-complex</a>, <a href="#LOS-makepoly-complex">makepoly-complex</a>, <a href="#LOS-mevalpoly-complex">mevalpoly-complex</a> for a complex <code>z</code> and complex coefficients, and <a href="#LOS-evalpoly-scalar-complex">evalpoly-scalar-complex</a>, <a href="#LOS-makepoly-scalar-complex">makepoly-scalar-complex</a>, <a href="#LOS-mevalpoly-scalar-complex">mevalpoly-scalar-complex</a> for a complex <code>z</code> and real coefficients.</li>
+</ul>
+<p>Polynomial objects:</p>
+<ul>
+<li><a href="#LOS-polynomial">polynomial</a> and <a href="#LOS-coeffs-%3Epolynomial">coeffs-&gt;polynomial</a> create a polynomial with double coefficients, <a href="#LOS-ratio-polynomial">ratio-polynomial</a> and <a href="#LOS-coeffs-%3Eratio-polynomial">coeffs-&gt;ratio-polynomial</a> one with exact rational coefficients,</li>
+<li><a href="#LOS-add">add</a>, <a href="#LOS-sub">sub</a>, <a href="#LOS-scale">scale</a>, <a href="#LOS-mult">mult</a>, <a href="#LOS-derivative">derivative</a> and <a href="#LOS-evaluate">evaluate</a> operate on them, <a href="#LOS-coeffs">coeffs</a> and <a href="#LOS-degree">degree</a> describe them. The objects are also functions of <code>x</code>.</li>
+<li>The two kinds cannot be mixed in <a href="#LOS-add">add</a>, <a href="#LOS-sub">sub</a> and <a href="#LOS-mult">mult</a>; this throws an <code>IllegalArgumentException</code>. The zero polynomial has degree 0.</li>
+</ul>
+<p>Orthogonal polynomials. Chebyshev, Legendre, Gegenbauer, Jacobi, Laguerre, Hermite, Bessel and Meixner-Pollaczek come in three forms: a function <code>eval-*</code> for the value at a point, a function <code>*-ratio</code> for a <a href="#LOS-ratio-polynomial">ratio-polynomial</a> with exact rational coefficients, and a function without a suffix for a <a href="#LOS-polynomial">polynomial</a> object (for example <a href="#LOS-eval-chebyshev-T">eval-chebyshev-T</a>, <a href="#LOS-chebyshev-T-ratio">chebyshev-T-ratio</a>, <a href="#LOS-chebyshev-T">chebyshev-T</a>). Bernstein has the value and the object only.</p>
+<ul>
+<li>Chebyshev of the first to fourth kind: <a href="#LOS-eval-chebyshev-T">eval-chebyshev-T</a>, <a href="#LOS-eval-chebyshev-U">eval-chebyshev-U</a>, <a href="#LOS-eval-chebyshev-V">eval-chebyshev-V</a>, <a href="#LOS-eval-chebyshev-W">eval-chebyshev-W</a>,</li>
+<li><a href="#LOS-eval-legendre-P">eval-legendre-P</a>, <a href="#LOS-eval-gegenbauer-C">eval-gegenbauer-C</a>, <a href="#LOS-eval-jacobi-P">eval-jacobi-P</a>,</li>
+<li><a href="#LOS-eval-laguerre-L">eval-laguerre-L</a>, <a href="#LOS-eval-hermite-H">eval-hermite-H</a> (physicists) and <a href="#LOS-eval-hermite-He">eval-hermite-He</a> (probabilists),</li>
+<li><a href="#LOS-eval-bernstein">eval-bernstein</a> and <a href="#LOS-bernstein">bernstein</a> (Bernstein basis polynomials), <a href="#LOS-eval-bessel-y">eval-bessel-y</a> and <a href="#LOS-eval-bessel-t">eval-bessel-t</a> (Bessel polynomials and the reverse Bessel polynomials), <a href="#LOS-eval-meixner-pollaczek-P">eval-meixner-pollaczek-P</a>,</li>
+<li>Ince polynomials <a href="#LOS-ince-C">ince-C</a>, <a href="#LOS-ince-S">ince-S</a> and their radial forms <a href="#LOS-ince-C-radial">ince-C-radial</a>, <a href="#LOS-ince-S-radial">ince-S-radial</a>, built from the coefficients <a href="#LOS-ince-C-coeffs">ince-C-coeffs</a>, <a href="#LOS-ince-S-coeffs">ince-S-coeffs</a>.</li>
+</ul>
+<p>The accuracy of each function <code>eval-*</code> and its exceptions are stated in its own documentation. The degree must be a non-negative integer below <code>Integer/MAX_VALUE</code>, otherwise an <code>IllegalArgumentException</code> is thrown. Where a value is mathematically unique (for example at infinite <code>x</code>) it is returned, otherwise invalid arguments throw an <code>IllegalArgumentException</code>.</p>
+<span id="#LOS-->Polynomial"></span>
+<section id="polynomial" class="level4">
+<h4 class="anchored" data-anchor-id="polynomial">-&gt;Polynomial</h4>
+<ul>
+<li><code>(-&gt;Polynomial cfs d)</code></li>
+</ul>
+<p>Positional constructor of <code>Polynomial</code>, the polynomial object with double coefficients. Use <a href="#LOS-polynomial">polynomial</a> instead.</p>
+<p>Parameters: <code>cfs</code> (array of doubles): the coefficients in ascending order of power, at least one; <code>d</code> (long): the nominal degree, which must equal the number of coefficients minus one. Neither is validated.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L342">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-->PolynomialR"></span>
+</section>
+<section id="polynomialr" class="level4">
+<h4 class="anchored" data-anchor-id="polynomialr">-&gt;PolynomialR</h4>
+<ul>
+<li><code>(-&gt;PolynomialR cfs d)</code></li>
+</ul>
+<p>Positional constructor of <code>PolynomialR</code>, the polynomial object with exact rational coefficients. Use <a href="#LOS-ratio-polynomial">ratio-polynomial</a> instead.</p>
+<p>Parameters: <code>cfs</code> (vector of rational numbers): the coefficients in ascending order of power, at least one; <code>d</code> (long): the nominal degree, which must equal the number of coefficients minus one. Neither is validated.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L420">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-add"></span>
+</section>
+<section id="add" class="level4">
+<h4 class="anchored" data-anchor-id="add">add</h4>
+<ul>
+<li><code>(add poly)</code></li>
+<li><code>(add poly1 poly2)</code></li>
+</ul>
+<p>Adds polynomials.</p>
+<p>Parameters: <code>poly</code>, <code>poly1</code>, <code>poly2</code> (polynomial objects): from <a href="#LOS-polynomial">polynomial</a> or from <a href="#LOS-ratio-polynomial">ratio-polynomial</a>. Both arguments of the two-argument form must be of the same kind; combining a <code>Polynomial</code> with a <code>PolynomialR</code>, or with anything that is not a polynomial object, throws an <code>IllegalArgumentException</code>.</p>
+<p>Returns the polynomial itself for one argument, otherwise a new polynomial whose nominal degree is the larger of the two degrees (cancellation of leading coefficients does not lower it). The sum of <code>PolynomialR</code> objects is exact; for <code>Polynomial</code> objects each coefficient has one rounding error.</p>
+<p>See also <a href="#LOS-sub">sub</a>, <a href="#LOS-mult">mult</a>, <a href="#LOS-scale">scale</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L585">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-bernstein"></span>
+</section>
+<section id="bernstein" class="level4">
+<h4 class="anchored" data-anchor-id="bernstein">bernstein</h4>
+<ul>
+<li><code>(bernstein degree order)</code></li>
+</ul>
+<p>Creates the Bernstein basis polynomial <code>b_(k,n)</code> as a polynomial object in the power basis.</p>
+<p>See <a href="#LOS-eval-bernstein">eval-bernstein</a> for the definition. The coefficient of <code>x^l</code> is <code>(-1)^(l-k) * C(n, l) * C(l, k)</code>, computed with exact integers and converted to a double once.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>order</code> (integer): the index <code>k</code>. For an order outside <code>0 .. degree</code> the result is the zero polynomial of nominal degree <code>n</code> (all coefficients <code>0.0</code>).</li>
+</ul>
+<p>Returns a <code>Polynomial</code> (see <a href="#LOS-polynomial">polynomial</a>) of degree <code>n</code>, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (the coefficients are large and alternate in sign), so use <a href="#LOS-eval-bernstein">eval-bernstein</a> for values at a high degree. From a degree of about 600 some exact coefficients are beyond the range of a double and become infinite, and the object then evaluates to <code>##NaN</code>. The exact coefficients take time and memory growing like the square of the degree (about half a minute for degree 100000).</p>
+<p>See also <a href="#LOS-eval-bernstein">eval-bernstein</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L833">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-bessel-t"></span>
+</section>
+<section id="bessel-t" class="level4">
+<h4 class="anchored" data-anchor-id="bessel-t">bessel-t</h4>
+<ul>
+<li><code>(bessel-t degree)</code></li>
+</ul>
+<p>Creates the reverse Bessel polynomial <code>theta_n</code> as a polynomial object with double coefficients.</p>
+<p>See <a href="#LOS-eval-bessel-t">eval-bessel-t</a> for the definition and <a href="#LOS-bessel-t-ratio">bessel-t-ratio</a> for the exact integer coefficients, which are converted to doubles.</p>
+<p>Parameters: <code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</p>
+<p>Returns a <code>Polynomial</code> (see <a href="#LOS-polynomial">polynomial</a>) of degree <code>n</code>, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (for a negative <code>x</code> the terms alternate in sign), so use <a href="#LOS-eval-bessel-t">eval-bessel-t</a> for values at a high degree.</p>
+<p>See also <a href="#LOS-bessel-t-ratio">bessel-t-ratio</a>, <a href="#LOS-eval-bessel-t">eval-bessel-t</a>, <a href="#LOS-bessel-y">bessel-y</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L2007">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-bessel-t-ratio"></span>
+</section>
+<section id="bessel-t-ratio" class="level4">
+<h4 class="anchored" data-anchor-id="bessel-t-ratio">bessel-t-ratio</h4>
+<ul>
+<li><code>(bessel-t-ratio degree)</code></li>
+</ul>
+<p>Creates the reverse Bessel polynomial <code>theta_n</code> with exact integer coefficients.</p>
+<p><code>theta_0 = 1</code>, <code>theta_1 = x + 1</code> and <code>theta_n = (2n-1)*theta_(n-1) + x^2*theta_(n-2)</code>; the coefficient of <code>x^(n-k)</code> is <code>(n+k)! / ((n-k)! * k! * 2^k)</code>, the coefficients of <a href="#LOS-bessel-y-ratio">bessel-y-ratio</a> in the reverse order. See <a href="#LOS-eval-bessel-t">eval-bessel-t</a> for the definition.</p>
+<p>Parameters: <code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</p>
+<p>Returns a <code>PolynomialR</code> (see <a href="#LOS-ratio-polynomial">ratio-polynomial</a>) of degree <code>n</code>: operations on it are exact, and it can be evaluated exactly at a rational argument. The polynomial is monic.</p>
+<p>See also <a href="#LOS-bessel-t">bessel-t</a> (double coefficients), <a href="#LOS-eval-bessel-t">eval-bessel-t</a> (direct evaluation), <a href="#LOS-bessel-y-ratio">bessel-y-ratio</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1982">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-bessel-y"></span>
+</section>
+<section id="bessel-y" class="level4">
+<h4 class="anchored" data-anchor-id="bessel-y">bessel-y</h4>
+<ul>
+<li><code>(bessel-y degree)</code></li>
+</ul>
+<p>Creates the Bessel polynomial <code>y_n</code> as a polynomial object with double coefficients.</p>
+<p>See <a href="#LOS-eval-bessel-y">eval-bessel-y</a> for the definition and <a href="#LOS-bessel-y-ratio">bessel-y-ratio</a> for the exact integer coefficients, which are converted to doubles.</p>
+<p>Parameters: <code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</p>
+<p>Returns a <code>Polynomial</code> (see <a href="#LOS-polynomial">polynomial</a>) of degree <code>n</code>, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (for a negative <code>x</code> the terms alternate in sign), so use <a href="#LOS-eval-bessel-y">eval-bessel-y</a> for values at a high degree.</p>
+<p>See also <a href="#LOS-bessel-y-ratio">bessel-y-ratio</a>, <a href="#LOS-eval-bessel-y">eval-bessel-y</a>, <a href="#LOS-bessel-t">bessel-t</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1938">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-bessel-y-ratio"></span>
+</section>
+<section id="bessel-y-ratio" class="level4">
+<h4 class="anchored" data-anchor-id="bessel-y-ratio">bessel-y-ratio</h4>
+<ul>
+<li><code>(bessel-y-ratio degree)</code></li>
+</ul>
+<p>Creates the Bessel polynomial <code>y_n</code> with exact integer coefficients.</p>
+<p><code>y_0 = 1</code>, <code>y_1 = 1 + x</code> and <code>y_n = (2n-1)*x*y_(n-1) + y_(n-2)</code>; the coefficient of <code>x^k</code> is <code>(n+k)! / ((n-k)! * k! * 2^k)</code>. See <a href="#LOS-eval-bessel-y">eval-bessel-y</a> for the definition.</p>
+<p>Parameters: <code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</p>
+<p>Returns a <code>PolynomialR</code> (see <a href="#LOS-ratio-polynomial">ratio-polynomial</a>) of degree <code>n</code>: operations on it are exact, and it can be evaluated exactly at a rational argument. The coefficients are positive and grow like <code>(2n)! / (n! * 2^n)</code>.</p>
+<p>See also <a href="#LOS-bessel-y">bessel-y</a> (double coefficients), <a href="#LOS-eval-bessel-y">eval-bessel-y</a> (direct evaluation), <a href="#LOS-bessel-t-ratio">bessel-t-ratio</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1915">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-chebyshev-T"></span>
+</section>
+<section id="chebyshev-t" class="level4">
+<h4 class="anchored" data-anchor-id="chebyshev-t">chebyshev-T</h4>
+<ul>
+<li><code>(chebyshev-T degree)</code></li>
+</ul>
+<p>Creates the Chebyshev polynomial of the first kind <code>T_n</code> as a polynomial object with double coefficients.</p>
+<p>See <a href="#LOS-eval-chebyshev-T">eval-chebyshev-T</a> for the definition and <a href="#LOS-chebyshev-T-ratio">chebyshev-T-ratio</a> for the exact integer coefficients, which are converted to doubles.</p>
+<p>Parameters: <code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</p>
+<p>Returns a <code>Polynomial</code> (see <a href="#LOS-polynomial">polynomial</a>) of degree <code>n</code>, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (the coefficients are large and alternate in sign), so use <a href="#LOS-eval-chebyshev-T">eval-chebyshev-T</a> for values at a high degree.</p>
+<p>See also <a href="#LOS-chebyshev-T-ratio">chebyshev-T-ratio</a>, <a href="#LOS-eval-chebyshev-T">eval-chebyshev-T</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L981">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-chebyshev-T-ratio"></span>
+</section>
+<section id="chebyshev-t-ratio" class="level4">
+<h4 class="anchored" data-anchor-id="chebyshev-t-ratio">chebyshev-T-ratio</h4>
+<ul>
+<li><code>(chebyshev-T-ratio degree)</code></li>
+</ul>
+<p>Creates the Chebyshev polynomial of the first kind <code>T_n</code> with exact integer coefficients.</p>
+<p><code>T_0 = 1</code>, <code>T_1 = x</code> and <code>T_(n+1) = 2*x*T_n - T_(n-1)</code>; see <a href="#LOS-eval-chebyshev-T">eval-chebyshev-T</a> for the definition and the orthogonality.</p>
+<p>Parameters: <code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</p>
+<p>Returns a <code>PolynomialR</code> (see <a href="#LOS-ratio-polynomial">ratio-polynomial</a>) of degree <code>n</code>: operations on it are exact, and it can be evaluated exactly at a rational argument. The coefficients grow like <code>2^n</code> and alternate in sign.</p>
+<p>See also <a href="#LOS-chebyshev-T">chebyshev-T</a> (double coefficients), <a href="#LOS-eval-chebyshev-T">eval-chebyshev-T</a> (direct evaluation).</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L958">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-chebyshev-U"></span>
+</section>
+<section id="chebyshev-u" class="level4">
+<h4 class="anchored" data-anchor-id="chebyshev-u">chebyshev-U</h4>
+<ul>
+<li><code>(chebyshev-U degree)</code></li>
+</ul>
+<p>Creates the Chebyshev polynomial of the second kind <code>U_n</code> as a polynomial object with double coefficients.</p>
+<p>See <a href="#LOS-eval-chebyshev-U">eval-chebyshev-U</a> for the definition and <a href="#LOS-chebyshev-U-ratio">chebyshev-U-ratio</a> for the exact integer coefficients, which are converted to doubles.</p>
+<p>Parameters: <code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</p>
+<p>Returns a <code>Polynomial</code> (see <a href="#LOS-polynomial">polynomial</a>) of degree <code>n</code>, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (the coefficients are large and alternate in sign), so use <a href="#LOS-eval-chebyshev-U">eval-chebyshev-U</a> for values at a high degree.</p>
+<p>See also <a href="#LOS-chebyshev-U-ratio">chebyshev-U-ratio</a>, <a href="#LOS-eval-chebyshev-U">eval-chebyshev-U</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1067">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-chebyshev-U-ratio"></span>
+</section>
+<section id="chebyshev-u-ratio" class="level4">
+<h4 class="anchored" data-anchor-id="chebyshev-u-ratio">chebyshev-U-ratio</h4>
+<ul>
+<li><code>(chebyshev-U-ratio degree)</code></li>
+</ul>
+<p>Creates the Chebyshev polynomial of the second kind <code>U_n</code> with exact integer coefficients.</p>
+<p><code>U_0 = 1</code>, <code>U_1 = 2*x</code> and <code>U_(n+1) = 2*x*U_n - U_(n-1)</code>; see <a href="#LOS-eval-chebyshev-U">eval-chebyshev-U</a> for the definition and the orthogonality.</p>
+<p>Parameters: <code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</p>
+<p>Returns a <code>PolynomialR</code> (see <a href="#LOS-ratio-polynomial">ratio-polynomial</a>) of degree <code>n</code>: operations on it are exact, and it can be evaluated exactly at a rational argument. The coefficients grow like <code>2^n</code> and alternate in sign.</p>
+<p>See also <a href="#LOS-chebyshev-U">chebyshev-U</a> (double coefficients), <a href="#LOS-eval-chebyshev-U">eval-chebyshev-U</a> (direct evaluation).</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1044">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-chebyshev-V"></span>
+</section>
+<section id="chebyshev-v" class="level4">
+<h4 class="anchored" data-anchor-id="chebyshev-v">chebyshev-V</h4>
+<ul>
+<li><code>(chebyshev-V degree)</code></li>
+</ul>
+<p>Creates the Chebyshev polynomial of the third kind <code>V_n</code> as a polynomial object with double coefficients.</p>
+<p>See <a href="#LOS-eval-chebyshev-V">eval-chebyshev-V</a> for the definition and <a href="#LOS-chebyshev-V-ratio">chebyshev-V-ratio</a> for the exact integer coefficients, which are converted to doubles.</p>
+<p>Parameters: <code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</p>
+<p>Returns a <code>Polynomial</code> (see <a href="#LOS-polynomial">polynomial</a>) of degree <code>n</code>, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (the coefficients are large and alternate in sign), so use <a href="#LOS-eval-chebyshev-V">eval-chebyshev-V</a> for values at a high degree.</p>
+<p>See also <a href="#LOS-chebyshev-V-ratio">chebyshev-V-ratio</a>, <a href="#LOS-eval-chebyshev-V">eval-chebyshev-V</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1125">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-chebyshev-V-ratio"></span>
+</section>
+<section id="chebyshev-v-ratio" class="level4">
+<h4 class="anchored" data-anchor-id="chebyshev-v-ratio">chebyshev-V-ratio</h4>
+<ul>
+<li><code>(chebyshev-V-ratio degree)</code></li>
+</ul>
+<p>Creates the Chebyshev polynomial of the third kind <code>V_n</code> with exact integer coefficients.</p>
+<p><code>V_0 = 1</code>, <code>V_1 = 2*x - 1</code> and <code>V_(n+1) = 2*x*V_n - V_(n-1)</code>; see <a href="#LOS-eval-chebyshev-V">eval-chebyshev-V</a> for the definition and the orthogonality.</p>
+<p>Parameters: <code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</p>
+<p>Returns a <code>PolynomialR</code> (see <a href="#LOS-ratio-polynomial">ratio-polynomial</a>) of degree <code>n</code>: operations on it are exact, and it can be evaluated exactly at a rational argument.</p>
+<p>See also <a href="#LOS-chebyshev-V">chebyshev-V</a> (double coefficients), <a href="#LOS-eval-chebyshev-V">eval-chebyshev-V</a> (direct evaluation).</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1102">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-chebyshev-W"></span>
+</section>
+<section id="chebyshev-w" class="level4">
+<h4 class="anchored" data-anchor-id="chebyshev-w">chebyshev-W</h4>
+<ul>
+<li><code>(chebyshev-W degree)</code></li>
+</ul>
+<p>Creates the Chebyshev polynomial of the fourth kind <code>W_n</code> as a polynomial object with double coefficients.</p>
+<p>See <a href="#LOS-eval-chebyshev-W">eval-chebyshev-W</a> for the definition and <a href="#LOS-chebyshev-W-ratio">chebyshev-W-ratio</a> for the exact integer coefficients, which are converted to doubles.</p>
+<p>Parameters: <code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</p>
+<p>Returns a <code>Polynomial</code> (see <a href="#LOS-polynomial">polynomial</a>) of degree <code>n</code>, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (the coefficients are large and alternate in sign), so use <a href="#LOS-eval-chebyshev-W">eval-chebyshev-W</a> for values at a high degree.</p>
+<p>See also <a href="#LOS-chebyshev-W-ratio">chebyshev-W-ratio</a>, <a href="#LOS-eval-chebyshev-W">eval-chebyshev-W</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1182">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-chebyshev-W-ratio"></span>
+</section>
+<section id="chebyshev-w-ratio" class="level4">
+<h4 class="anchored" data-anchor-id="chebyshev-w-ratio">chebyshev-W-ratio</h4>
+<ul>
+<li><code>(chebyshev-W-ratio degree)</code></li>
+</ul>
+<p>Creates the Chebyshev polynomial of the fourth kind <code>W_n</code> with exact integer coefficients.</p>
+<p><code>W_0 = 1</code>, <code>W_1 = 2*x + 1</code> and <code>W_(n+1) = 2*x*W_n - W_(n-1)</code>; see <a href="#LOS-eval-chebyshev-W">eval-chebyshev-W</a> for the definition and the orthogonality.</p>
+<p>Parameters: <code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</p>
+<p>Returns a <code>PolynomialR</code> (see <a href="#LOS-ratio-polynomial">ratio-polynomial</a>) of degree <code>n</code>: operations on it are exact, and it can be evaluated exactly at a rational argument.</p>
+<p>See also <a href="#LOS-chebyshev-W">chebyshev-W</a> (double coefficients), <a href="#LOS-eval-chebyshev-W">eval-chebyshev-W</a> (direct evaluation).</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1159">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-coeffs"></span>
+</section>
+<section id="coeffs" class="level4">
+<h4 class="anchored" data-anchor-id="coeffs">coeffs</h4>
+<ul>
+<li><code>(coeffs poly)</code></li>
+</ul>
+<p>Returns the coefficients of a polynomial object in ascending order of power: <code>c0</code>, <code>c1</code>, …, <code>cn</code>.</p>
+<p>Parameters: <code>poly</code> (polynomial object): from <a href="#LOS-polynomial">polynomial</a> or from <a href="#LOS-ratio-polynomial">ratio-polynomial</a>.</p>
+<p>Returns a sequence of doubles for a <code>Polynomial</code> and a vector of ratios (integers and fractions) for a <code>PolynomialR</code>. The number of coefficients is <a href="#LOS-degree">degree</a> plus one, and it is at least one: the zero polynomial has the single coefficient zero. Trailing zero coefficients are included.</p>
+<p>See also <a href="#LOS-degree">degree</a>, <a href="#LOS-coeffs-%3Epolynomial">coeffs-&gt;polynomial</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L633">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-coeffs->polynomial"></span>
+</section>
+<section id="coeffs-polynomial" class="level4">
+<h4 class="anchored" data-anchor-id="coeffs-polynomial">coeffs-&gt;polynomial</h4>
+<ul>
+<li><code>(coeffs-&gt;polynomial &amp; coeffs)</code></li>
+</ul>
+<p>Creates a polynomial object with double coefficients from coefficients given as separate arguments.</p>
+<p>Parameters: <code>coeffs</code> (numbers): the coefficients <code>c0</code>, <code>c1</code>, … in ascending order of power. Without arguments the result is the zero polynomial.</p>
+<p>Returns a <code>Polynomial</code>, the same as <code>(polynomial coeffs)</code>.</p>
+<p>See also <a href="#LOS-polynomial">polynomial</a>, <a href="#LOS-coeffs-%3Eratio-polynomial">coeffs-&gt;ratio-polynomial</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L565">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-coeffs->ratio-polynomial"></span>
+</section>
+<section id="coeffs-ratio-polynomial" class="level4">
+<h4 class="anchored" data-anchor-id="coeffs-ratio-polynomial">coeffs-&gt;ratio-polynomial</h4>
+<ul>
+<li><code>(coeffs-&gt;ratio-polynomial &amp; coeffs)</code></li>
+</ul>
+<p>Creates a polynomial object with exact rational coefficients from coefficients given as separate arguments.</p>
+<p>Parameters: <code>coeffs</code> (numbers): the coefficients <code>c0</code>, <code>c1</code>, … in ascending order of power. Without arguments the result is the zero polynomial. A NaN or infinite coefficient throws an <code>IllegalArgumentException</code>.</p>
+<p>Returns a <code>PolynomialR</code>, the same as <code>(ratio-polynomial coeffs)</code>.</p>
+<p>See also <a href="#LOS-ratio-polynomial">ratio-polynomial</a>, <a href="#LOS-coeffs-%3Epolynomial">coeffs-&gt;polynomial</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L575">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-degree"></span>
+</section>
+<section id="degree" class="level4">
+<h4 class="anchored" data-anchor-id="degree">degree</h4>
+<ul>
+<li><code>(degree poly)</code></li>
+</ul>
+<p>Returns the nominal degree of a polynomial object: the number of its coefficients minus one.</p>
+<p>Parameters: <code>poly</code> (polynomial object): from <a href="#LOS-polynomial">polynomial</a> or from <a href="#LOS-ratio-polynomial">ratio-polynomial</a>.</p>
+<p>The degree is nominal because leading zero coefficients are counted and no operation removes them: <code>[1 2 0 0]</code> has degree 3, the difference of a polynomial and itself keeps its degree, and the zero polynomial has degree 0. <a href="#LOS-derivative">derivative</a> lowers the degree by the order, and <a href="#LOS-mult">mult</a> adds the degrees.</p>
+<p>See also <a href="#LOS-coeffs">coeffs</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L643">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-derivative"></span>
+</section>
+<section id="derivative" class="level4">
+<h4 class="anchored" data-anchor-id="derivative">derivative</h4>
+<ul>
+<li><code>(derivative poly)</code></li>
+<li><code>(derivative poly order)</code></li>
+</ul>
+<p>Returns the derivative of a polynomial object, optionally of a higher order.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>poly</code> (polynomial object): from <a href="#LOS-polynomial">polynomial</a> or from <a href="#LOS-ratio-polynomial">ratio-polynomial</a>.</li>
+<li><code>order</code> (non-negative integer, default 1): the order of the derivative. A non-integer is truncated; a negative order throws an <code>IllegalArgumentException</code>.</li>
+</ul>
+<p>Returns a polynomial of the same kind. Order 0 returns <code>poly</code> itself. For an order not above the degree the result has the nominal degree <code>degree - order</code>. For a larger order, and for any derivative of a constant or of the zero polynomial, the result is the zero polynomial (degree 0). The derivative of a <code>PolynomialR</code> is exact for any order; the coefficients of a <code>Polynomial</code> have a relative error of a few units of roundoff.</p>
+<p>See also <a href="#LOS-degree">degree</a>, <a href="#LOS-evaluate">evaluate</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L653">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-eval-bernstein"></span>
+</section>
+<section id="eval-bernstein" class="level4">
+<h4 class="anchored" data-anchor-id="eval-bernstein">eval-bernstein</h4>
+<ul>
+<li><code>(eval-bernstein degree order x)</code></li>
+</ul>
+<p>Evaluates the Bernstein basis polynomial <code>b_(k,n)</code> at <code>x</code>.</p>
+<p><code>b_(k,n)(x) = C(n, k) * x^k * (1 - x)^(n - k)</code> for <code>0 &lt;= k &lt;= n</code>. The <code>n + 1</code> polynomials of one degree sum to 1; on <code>[0, 1]</code> they are non-negative and <code>b_(k,n)(x)</code> is the probability of <code>k</code> successes in <code>n</code> trials of success probability <code>x</code>. <code>b_(k,n)(x) = b_(n-k,n)(1 - x)</code>. They are polynomials in <code>x</code> for every real <code>x</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>order</code> (integer): the index <code>k</code>. For an order outside <code>0 .. degree</code> the basis function is the zero function: the result is <code>0.0</code> for every <code>x</code>, also <code>##NaN</code> and the infinities.</li>
+<li><code>x</code> (double): the argument, any real number.</li>
+</ul>
+<p>Returns a double. For degree 0 the result is <code>1.0</code> whatever <code>x</code> is. <code>##NaN</code> gives <code>##NaN</code> for a positive degree. An infinite <code>x</code> gives the infinity of the leading term (the sign follows the parity of <code>k</code> and <code>n - k</code>). The value is accurate to about <code>(n+1)</code> units of roundoff relative to the result (1e-13 at degree 500 to 1000). The binomial coefficient and the powers are not formed separately where one of them would overflow or underflow, so a degree of thousands is evaluated without <code>##NaN</code> or <code>##Inf</code> for a representable result; values below 1e-290 are less accurate.</p>
+<p>See also <a href="#LOS-bernstein">bernstein</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L775">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-eval-bessel-t"></span>
+</section>
+<section id="eval-bessel-t" class="level4">
+<h4 class="anchored" data-anchor-id="eval-bessel-t">eval-bessel-t</h4>
+<ul>
+<li><code>(eval-bessel-t degree x)</code></li>
+</ul>
+<p>Evaluates the reverse Bessel polynomial <code>theta_n</code> at <code>x</code>.</p>
+<p><code>theta_n(x) = x^n * y_n(1/x) = sum over k of (n+k)! / ((n-k)! * k! * 2^k) * x^(n-k)</code>, with <code>theta_0 = 1</code>, <code>theta_1 = x + 1</code> and <code>theta_n = (2n-1)*theta_(n-1) + x^2*theta_(n-2)</code>. It is monic, <code>theta_n(0) = (2n-1)!!</code>, and it solves <code>x*theta'' - 2*(x + n)*theta' + 2*n*theta = 0</code>. The Bessel polynomial <code>y_n</code> is given by <a href="#LOS-eval-bessel-y">eval-bessel-y</a>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>x</code> (double): the argument, any real number.</li>
+</ul>
+<p>Returns a double. The result for degree 0 is <code>1.0</code> whatever <code>x</code> is. <code>##NaN</code> gives <code>##NaN</code> for a positive degree. An infinite <code>x</code> gives the infinity of the leading term <code>x^n</code>: <code>##Inf</code> for <code>##Inf</code>, and for <code>##-Inf</code> <code>##-Inf</code> for an odd degree and <code>##Inf</code> for an even one. For <code>x &gt;= 0</code> all terms are positive and the three term recurrence is used, with an error of a few units of roundoff times <code>n</code> relative to the value. For <code>x &lt; 0</code> the terms of the recurrence have opposite signs and it loses digits (up to the whole value), so the explicit sum is evaluated in decimal arithmetic whose precision is raised until the result settles: the result is the nearest double to about 2^-60, in a few milliseconds at degree 1000.</p>
+<p>See also <a href="#LOS-bessel-t">bessel-t</a>, <a href="#LOS-bessel-t-ratio">bessel-t-ratio</a>, <a href="#LOS-eval-bessel-y">eval-bessel-y</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1951">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-eval-bessel-y"></span>
+</section>
+<section id="eval-bessel-y" class="level4">
+<h4 class="anchored" data-anchor-id="eval-bessel-y">eval-bessel-y</h4>
+<ul>
+<li><code>(eval-bessel-y degree x)</code></li>
+</ul>
+<p>Evaluates the Bessel polynomial <code>y_n</code> at <code>x</code>.</p>
+<p><code>y_n(x) = sum over k of (n+k)! / ((n-k)! * k!) * (x/2)^k</code>, with <code>y_0 = 1</code>, <code>y_1 = 1 + x</code> and <code>y_n = (2n-1)*x*y_(n-1) + y_(n-2)</code>. It solves <code>x^2*y'' + (2x + 2)*y' - n*(n+1)*y = 0</code>, <code>y_n(0) = 1</code>, and for <code>x &gt; 0</code> it is <code>sqrt(2/(pi*x)) * exp(1/x) * K_(n+1/2)(1/x)</code> with the modified Bessel function of the second kind <code>K</code>. The reverse polynomial <code>x^n * y_n(1/x)</code> is given by <a href="#LOS-eval-bessel-t">eval-bessel-t</a>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>x</code> (double): the argument, any real number.</li>
+</ul>
+<p>Returns a double. The result for degree 0 is <code>1.0</code> whatever <code>x</code> is. <code>##NaN</code> gives <code>##NaN</code> for a positive degree. An infinite <code>x</code> gives the infinity of the leading term <code>x^n</code>: <code>##Inf</code> for <code>##Inf</code>, and for <code>##-Inf</code> <code>##-Inf</code> for an odd degree and <code>##Inf</code> for an even one. For <code>x &gt;= 0</code> all terms are positive and the three term recurrence is used, with an error of a few units of roundoff times <code>n</code> relative to the value. For <code>x &lt; 0</code> the terms alternate in sign and the recurrence loses digits (up to the whole value), so the explicit sum is evaluated in decimal arithmetic whose precision is raised until the result settles: the result is the nearest double to about 2^-60, in a few milliseconds at degree 1000. Unlike evaluating the coefficients from <a href="#LOS-bessel-y">bessel-y</a> it stays accurate for any degree.</p>
+<p>See also <a href="#LOS-bessel-y">bessel-y</a>, <a href="#LOS-bessel-y-ratio">bessel-y-ratio</a>, <a href="#LOS-eval-bessel-t">eval-bessel-t</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1884">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-eval-chebyshev-T"></span>
+</section>
+<section id="eval-chebyshev-t" class="level4">
+<h4 class="anchored" data-anchor-id="eval-chebyshev-t">eval-chebyshev-T</h4>
+<ul>
+<li><code>(eval-chebyshev-T degree x)</code></li>
+</ul>
+<p>Evaluates the Chebyshev polynomial of the first kind <code>T_n</code> at <code>x</code>.</p>
+<p><code>T_n(cos(a)) = cos(n*a)</code>. The polynomials are orthogonal on <code>[-1, 1]</code> with the weight <code>1/sqrt(1 - x^2)</code> and satisfy <code>T_0 = 1</code>, <code>T_1 = x</code> and <code>T_(n+1) = 2*x*T_n - T_(n-1)</code>. They are polynomials in <code>x</code> for every real <code>x</code>: outside <code>[-1, 1]</code> the value is the continuation of the polynomial, <code>T_n(x) = cosh(n*acosh(x))</code> for <code>x &gt; 1</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>x</code> (double): the argument, any real number.</li>
+</ul>
+<p>Returns a double. The result for degree 0 is <code>1.0</code> whatever <code>x</code> is. <code>##NaN</code> gives <code>##NaN</code> for a positive degree and an infinite <code>x</code> gives an infinity (negative for <code>##-Inf</code> and an odd degree). The error is a few units of roundoff times <code>n</code> inside <code>[-1, 1]</code> (absolute, for values of at most 1) and a few units times <code>n*log(2|x|)</code> (relative) outside. This form stays accurate for any degree, unlike evaluating the coefficients from <a href="#LOS-chebyshev-T">chebyshev-T</a>.</p>
+<p>See also <a href="#LOS-chebyshev-T">chebyshev-T</a>, <a href="#LOS-chebyshev-T-ratio">chebyshev-T-ratio</a>, <a href="#LOS-eval-chebyshev-U">eval-chebyshev-U</a>, <a href="#LOS-eval-chebyshev-V">eval-chebyshev-V</a>, <a href="#LOS-eval-chebyshev-W">eval-chebyshev-W</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L932">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-eval-chebyshev-U"></span>
+</section>
+<section id="eval-chebyshev-u" class="level4">
+<h4 class="anchored" data-anchor-id="eval-chebyshev-u">eval-chebyshev-U</h4>
+<ul>
+<li><code>(eval-chebyshev-U degree x)</code></li>
+</ul>
+<p>Evaluates the Chebyshev polynomial of the second kind <code>U_n</code> at <code>x</code>.</p>
+<p><code>U_n(cos(a)) = sin((n+1)*a)/sin(a)</code>. The polynomials are orthogonal on <code>[-1, 1]</code> with the weight <code>sqrt(1 - x^2)</code> and satisfy <code>U_0 = 1</code>, <code>U_1 = 2*x</code> and <code>U_(n+1) = 2*x*U_n - U_(n-1)</code>. They are polynomials in <code>x</code> for every real <code>x</code>: outside <code>[-1, 1]</code> the value is the continuation of the polynomial, <code>U_n(x) = sinh((n+1)*acosh(x))/sinh(acosh(x))</code> for <code>x &gt; 1</code>. <code>U_n(1) = n+1</code> and <code>U_n(-x) = (-1)^n*U_n(x)</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>x</code> (double): the argument, any real number.</li>
+</ul>
+<p>Returns a double. The result for degree 0 is <code>1.0</code> whatever <code>x</code> is. <code>##NaN</code> gives <code>##NaN</code> for a positive degree and an infinite <code>x</code> gives an infinity (negative for <code>##-Inf</code> and an odd degree). The value is finite whenever the polynomial value is representable. The error is a few units of roundoff times <code>n</code> inside <code>[-1, 1]</code> (absolute, for values of at most <code>n+1</code>) and a few units times <code>n*log(2|x|)</code> (relative) outside. This form stays accurate for any degree, unlike evaluating the coefficients from <a href="#LOS-chebyshev-U">chebyshev-U</a>.</p>
+<p>See also <a href="#LOS-chebyshev-U">chebyshev-U</a>, <a href="#LOS-chebyshev-U-ratio">chebyshev-U-ratio</a>, <a href="#LOS-eval-chebyshev-T">eval-chebyshev-T</a>, <a href="#LOS-eval-chebyshev-V">eval-chebyshev-V</a>, <a href="#LOS-eval-chebyshev-W">eval-chebyshev-W</a>, <a href="#LOS-eval-gegenbauer-C">eval-gegenbauer-C</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1016">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-eval-chebyshev-V"></span>
+</section>
+<section id="eval-chebyshev-v" class="level4">
+<h4 class="anchored" data-anchor-id="eval-chebyshev-v">eval-chebyshev-V</h4>
+<ul>
+<li><code>(eval-chebyshev-V degree x)</code></li>
+</ul>
+<p>Evaluates the Chebyshev polynomial of the third kind <code>V_n</code> at <code>x</code>.</p>
+<p><code>V_n(cos(a)) = cos((n+1/2)*a)/cos(a/2)</code>. The polynomials are orthogonal on <code>[-1, 1]</code> with the weight <code>sqrt((1+x)/(1-x))</code> and satisfy <code>V_0 = 1</code>, <code>V_1 = 2*x - 1</code> and <code>V_(n+1) = 2*x*V_n - V_(n-1)</code>. Also <code>V_n = U_n - U_(n-1)</code>, <code>V_n(1) = 1</code>, <code>V_n(-1) = (-1)^n*(2*n+1)</code> and <code>V_n(-x) = (-1)^n*W_n(x)</code>. They are polynomials in <code>x</code> for every real <code>x</code>, and the value is the polynomial for any argument outside <code>[-1, 1]</code> too.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>x</code> (double): the argument, any real number.</li>
+</ul>
+<p>Returns a double. The result for degree 0 is <code>1.0</code> whatever <code>x</code> is. <code>##NaN</code> gives <code>##NaN</code> for a positive degree and an infinite <code>x</code> gives an infinity (negative for <code>##-Inf</code> and an odd degree). The error is a few units of roundoff times <code>n</code> inside <code>[-1, 1]</code> (absolute, for values of at most <code>2*n+1</code>), up to several times that next to <code>x = 1</code>, where the result is a difference of two nearly equal values, and a few units times <code>n*log(2|x|)</code> (relative) outside. For arguments just above 1 and degrees in the thousands the result can overflow to infinity slightly before the true value does.</p>
+<p>See also <a href="#LOS-chebyshev-V">chebyshev-V</a>, <a href="#LOS-chebyshev-V-ratio">chebyshev-V-ratio</a>, <a href="#LOS-eval-chebyshev-W">eval-chebyshev-W</a>, <a href="#LOS-eval-chebyshev-U">eval-chebyshev-U</a>, <a href="#LOS-eval-chebyshev-T">eval-chebyshev-T</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1080">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-eval-chebyshev-W"></span>
+</section>
+<section id="eval-chebyshev-w" class="level4">
+<h4 class="anchored" data-anchor-id="eval-chebyshev-w">eval-chebyshev-W</h4>
+<ul>
+<li><code>(eval-chebyshev-W degree x)</code></li>
+</ul>
+<p>Evaluates the Chebyshev polynomial of the fourth kind <code>W_n</code> at <code>x</code>.</p>
+<p><code>W_n(cos(a)) = sin((n+1/2)*a)/sin(a/2)</code>. The polynomials are orthogonal on <code>[-1, 1]</code> with the weight <code>sqrt((1-x)/(1+x))</code> and satisfy <code>W_0 = 1</code>, <code>W_1 = 2*x + 1</code> and <code>W_(n+1) = 2*x*W_n - W_(n-1)</code>. Also <code>W_n = U_n + U_(n-1)</code>, <code>W_n(1) = 2*n+1</code>, <code>W_n(-1) = (-1)^n</code> and <code>W_n(-x) = (-1)^n*V_n(x)</code>. They are polynomials in <code>x</code> for every real <code>x</code>, and the value is the polynomial for any argument outside <code>[-1, 1]</code> too.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>x</code> (double): the argument, any real number.</li>
+</ul>
+<p>Returns a double. The result for degree 0 is <code>1.0</code> whatever <code>x</code> is. <code>##NaN</code> gives <code>##NaN</code> for a positive degree and an infinite <code>x</code> gives an infinity (negative for <code>##-Inf</code> and an odd degree). The error is a few units of roundoff times <code>n</code> inside <code>[-1, 1]</code> (absolute, for values of at most <code>2*n+1</code>), up to several times that next to <code>x = -1</code>, where the result is a difference of two nearly equal values, and a few units times <code>n*log(2|x|)</code> (relative) outside. For arguments just below -1 and degrees in the thousands the result can overflow to infinity slightly before the true value does.</p>
+<p>See also <a href="#LOS-chebyshev-W">chebyshev-W</a>, <a href="#LOS-chebyshev-W-ratio">chebyshev-W-ratio</a>, <a href="#LOS-eval-chebyshev-V">eval-chebyshev-V</a>, <a href="#LOS-eval-chebyshev-U">eval-chebyshev-U</a>, <a href="#LOS-eval-chebyshev-T">eval-chebyshev-T</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1138">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-eval-gegenbauer-C"></span>
+</section>
+<section id="eval-gegenbauer-c" class="level4">
+<h4 class="anchored" data-anchor-id="eval-gegenbauer-c">eval-gegenbauer-C</h4>
+<ul>
+<li><code>(eval-gegenbauer-C degree x)</code></li>
+<li><code>(eval-gegenbauer-C degree order x)</code></li>
+</ul>
+<p>Evaluates the Gegenbauer (ultraspherical) polynomial <code>C_n^(a)</code> of order <code>a</code> at <code>x</code>.</p>
+<p>The polynomials have the generating function <code>(1 - 2*x*t + t^2)^(-a)</code> and satisfy <code>C_0 = 1</code>, <code>C_1 = 2*a*x</code> and <code>n*C_n = 2*(n+a-1)*x*C_(n-1) - (n+2*a-2)*C_(n-2)</code>. For <code>a &gt; -1/2</code> and <code>a</code> not 0 they are orthogonal on <code>[-1, 1]</code> with the weight <code>(1 - x^2)^(a - 1/2)</code>. They are polynomials in <code>x</code> for every real <code>x</code> and every real order, and <code>C_n(-x) = (-1)^n*C_n(x)</code>. The order 1 gives the Chebyshev polynomials of the second kind and the order 0.5 the Legendre polynomials; these two orders return exactly the values of <a href="#LOS-eval-chebyshev-U">eval-chebyshev-U</a> and <a href="#LOS-eval-legendre-P">eval-legendre-P</a>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>order</code> (double): the order <code>a</code>, any real number, default 1.0 (the two-argument form). A negative order is allowed. For the order 0 the recurrence gives <code>C_0 = 1</code> and <code>C_n = 0</code> for every higher degree (the same values as <code>scipy</code> and <code>mpmath</code> give); the Chebyshev polynomials of the first kind are the limit of <code>C_n/a</code>, not the value.</li>
+<li><code>x</code> (double): the argument, any real number.</li>
+</ul>
+<p>Returns a double. The result for degree 0 is <code>1.0</code> whatever <code>order</code> and <code>x</code> are. <code>##NaN</code> as <code>x</code> or as <code>order</code> gives <code>##NaN</code> for a positive degree. An infinite <code>x</code> gives the infinity of the leading non-zero term of the polynomial (so 0 for the order 0, and <code>##NaN</code> for an infinite order). The leading term is found from the signs alone, so that case is fast for any degree; the limit is 0 for a negative integer order <code>-k</code> and a degree above <code>2k</code>, and the constant 1 for the degree <code>2k</code>.</p>
+<p>For an order of -0.9 and above the three term recurrence is used and the error is a few units of roundoff times <code>n</code> (absolute, for values of at most <code>n+1</code>) inside <code>[-1, 1]</code>, and relative outside; unlike evaluating the coefficients from <a href="#LOS-gegenbauer-C">gegenbauer-C</a> it stays accurate for any degree. Below -0.9 the recurrence loses digits (the polynomial is small against its intermediate values and a negative integer order gives noise for a polynomial that is 0), so the explicit sum is evaluated in decimal arithmetic whose precision is raised until the result settles: the result is then the nearest double to about 2^-60, and exactly 0 for a negative integer order <code>-k</code> and a degree above <code>2k</code>. That takes more time for a high degree (about 0.1 s for degree 1000, a second or more for degree 5000). The value is continuous in the order, also at 1 and 0.5.</p>
+<p>See also <a href="#LOS-gegenbauer-C">gegenbauer-C</a>, <a href="#LOS-gegenbauer-C-ratio">gegenbauer-C-ratio</a>, <a href="#LOS-eval-chebyshev-U">eval-chebyshev-U</a>, <a href="#LOS-eval-legendre-P">eval-legendre-P</a>, <a href="#LOS-eval-jacobi-P">eval-jacobi-P</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1412">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-eval-hermite-H"></span>
+</section>
+<section id="eval-hermite-h" class="level4">
+<h4 class="anchored" data-anchor-id="eval-hermite-h">eval-hermite-H</h4>
+<ul>
+<li><code>(eval-hermite-H degree x)</code></li>
+</ul>
+<p>Evaluates the Hermite polynomial <code>H_n</code> (physicists’ convention) at <code>x</code>.</p>
+<p>The polynomials are orthogonal on the whole real line with the weight <code>exp(-x^2)</code> and satisfy <code>H_0 = 1</code>, <code>H_1 = 2*x</code> and <code>H_n = 2*x*H_(n-1) - 2*(n-1)*H_(n-2)</code>; the leading coefficient is <code>2^n</code>. <code>H_n(-x) = (-1)^n*H_n(x)</code>. The probabilists’ polynomials <code>He_n(x) = 2^(-n/2)*H_n(x/sqrt(2))</code> are given by <a href="#LOS-eval-hermite-He">eval-hermite-He</a>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>x</code> (double): the argument, any real number.</li>
+</ul>
+<p>Returns a double. The result for degree 0 is <code>1.0</code> whatever <code>x</code> is. <code>##NaN</code> gives <code>##NaN</code> for a positive degree. An infinite <code>x</code> gives the infinity of the leading term: <code>##-Inf</code> for <code>##-Inf</code> and an odd degree, <code>##Inf</code> otherwise. The error is a few units of roundoff times <code>n</code> relative to the value (absolute next to a zero), so this form stays accurate for any degree, unlike evaluating the coefficients from <a href="#LOS-hermite-H">hermite-H</a>. Where the true value is beyond the range of a double the result is the infinity with its sign, for a finite <code>x</code> as for an infinite one; an intermediate value that would overflow while the result is representable does not matter.</p>
+<p>See also <a href="#LOS-hermite-H">hermite-H</a>, <a href="#LOS-hermite-H-ratio">hermite-H-ratio</a>, <a href="#LOS-eval-hermite-He">eval-hermite-He</a>, <a href="#LOS-eval-laguerre-L">eval-laguerre-L</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1509">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-eval-hermite-He"></span>
+</section>
+<section id="eval-hermite-he" class="level4">
+<h4 class="anchored" data-anchor-id="eval-hermite-he">eval-hermite-He</h4>
+<ul>
+<li><code>(eval-hermite-He degree x)</code></li>
+</ul>
+<p>Evaluates the Hermite polynomial <code>He_n</code> (probabilists’ convention) at <code>x</code>.</p>
+<p>The polynomials are orthogonal on the whole real line with the weight <code>exp(-x^2/2)</code> and satisfy <code>He_0 = 1</code>, <code>He_1 = x</code> and <code>He_n = x*He_(n-1) - (n-1)*He_(n-2)</code>; the leading coefficient is 1. <code>He_n(-x) = (-1)^n*He_n(x)</code>. The physicists’ polynomials <code>H_n(x) = 2^(n/2)*He_n(sqrt(2)*x)</code> are given by <a href="#LOS-eval-hermite-H">eval-hermite-H</a>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>x</code> (double): the argument, any real number.</li>
+</ul>
+<p>Returns a double. The result for degree 0 is <code>1.0</code> whatever <code>x</code> is. <code>##NaN</code> gives <code>##NaN</code> for a positive degree. An infinite <code>x</code> gives the infinity of the leading term: <code>##-Inf</code> for <code>##-Inf</code> and an odd degree, <code>##Inf</code> otherwise. The error is a few units of roundoff times <code>n</code> relative to the value (absolute next to a zero), so this form stays accurate for any degree, unlike evaluating the coefficients from <a href="#LOS-hermite-He">hermite-He</a>. Where the true value is beyond the range of a double the result is the infinity with its sign, for a finite <code>x</code> as for an infinite one; an intermediate value that would overflow while the result is representable does not matter.</p>
+<p>See also <a href="#LOS-hermite-He">hermite-He</a>, <a href="#LOS-hermite-He-ratio">hermite-He-ratio</a>, <a href="#LOS-eval-hermite-H">eval-hermite-H</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1572">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-eval-jacobi-P"></span>
+</section>
+<section id="eval-jacobi-p" class="level4">
+<h4 class="anchored" data-anchor-id="eval-jacobi-p">eval-jacobi-P</h4>
+<ul>
+<li><code>(eval-jacobi-P degree alpha beta x)</code></li>
+</ul>
+<p>Evaluates the Jacobi polynomial <code>P_n^(a,b)</code> at <code>x</code>.</p>
+<p>The polynomials satisfy <code>P_0 = 1</code>, <code>P_1 = (a+1) + (a+b+2)*(x-1)/2</code> and a three term recurrence in <code>n</code>. They are equal to the sum over <code>k</code> of <code>C(n+a, n-k)*C(n+b, k)*((x-1)/2)^k*((x+1)/2)^(n-k)</code>, with generalized binomial coefficients, which defines them for every real <code>a</code> and <code>b</code>. For <code>a &gt; -1</code> and <code>b &gt; -1</code> they are orthogonal on <code>[-1, 1]</code> with the weight <code>(1-x)^a*(1+x)^b</code>. <code>P_n(1) = C(n+a, n)</code> and <code>P_n^(a,b)(-x) = (-1)^n*P_n^(b,a)(x)</code>. For <code>a = b = 0</code> they are the Legendre polynomials, and for <code>a = b = c - 1/2</code> they are proportional to the Gegenbauer polynomials of order <code>c</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>alpha</code> (double): the parameter <code>a</code>, any real number.</li>
+<li><code>beta</code> (double): the parameter <code>b</code>, any real number.</li>
+<li><code>x</code> (double): the argument, any real number.</li>
+</ul>
+<p>Returns a double. The result for degree 0 is <code>1.0</code> whatever the other arguments are. <code>##NaN</code> as <code>x</code>, <code>alpha</code> or <code>beta</code> gives <code>##NaN</code> for a positive degree. An infinite <code>x</code> gives the infinity of the leading non-zero term of the polynomial (a finite constant when the polynomial is constant, as for degree 1 and <code>a + b = -2</code>); the leading term is found from the signs alone, so that case is fast for any degree.</p>
+<p>For <code>a &gt; -1</code>, <code>b &gt; -1</code> and <code>a + b &gt; -1.9</code> the three term recurrence is used, and the error is a few units of roundoff times <code>n</code> (absolute, for values of at most <code>n+1</code>) inside <code>[-1, 1]</code>; it was at most 2.5 on random parameters of this range. Otherwise the recurrence is not used: it divides by zero when <code>a + b</code> is a negative integer from <code>-degree</code> to <code>-2</code> (or an even one down to <code>2 - 2*degree</code>) and loses digits, up to thousands of units, for a parameter below -1 or for <code>a + b</code> next to such a value. Then the sum above is evaluated in decimal arithmetic whose precision is raised until the result settles, so the result is the nearest double to about 2^-60, also next to a multiple root at 1 or -1 (a negative integer <code>a</code> or <code>b</code>). That takes more time for a high degree (about 0.2 s for degree 1000, a few seconds for degree 5000).</p>
+<p>See also <a href="#LOS-jacobi-P">jacobi-P</a>, <a href="#LOS-jacobi-P-ratio">jacobi-P-ratio</a>, <a href="#LOS-eval-gegenbauer-C">eval-gegenbauer-C</a>, <a href="#LOS-eval-legendre-P">eval-legendre-P</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1760">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-eval-laguerre-L"></span>
+</section>
+<section id="eval-laguerre-l" class="level4">
+<h4 class="anchored" data-anchor-id="eval-laguerre-l">eval-laguerre-L</h4>
+<ul>
+<li><code>(eval-laguerre-L degree x)</code></li>
+<li><code>(eval-laguerre-L degree order x)</code></li>
+</ul>
+<p>Evaluates the generalized Laguerre polynomial <code>L_n^(a)</code> of order <code>a</code> at <code>x</code>.</p>
+<p>The polynomials are <code>L_n^(a)(x) = sum over k of (-1)^k*C(n+a, n-k)*x^k/k!</code> with generalized binomial coefficients, and satisfy <code>L_0 = 1</code>, <code>L_1 = 1 + a - x</code> and <code>n*L_n = (2n-1+a-x)*L_(n-1) - (n-1+a)*L_(n-2)</code>. For <code>a &gt; -1</code> they are orthogonal on <code>[0, Inf)</code> with the weight <code>x^a*exp(-x)</code>. <code>L_n(0) = C(n+a, n)</code>. The order 0 gives the Laguerre polynomials (the default of the two-argument form).</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>order</code> (double): the order <code>a</code>, any real number, default 0.0 (the two-argument form). A negative order is allowed: the polynomials are then defined by the same sum and recurrence, but they are not orthogonal.</li>
+<li><code>x</code> (double): the argument, any real number.</li>
+</ul>
+<p>Returns a double. The result for degree 0 is <code>1.0</code> whatever <code>order</code> and <code>x</code> are. <code>##NaN</code> as <code>x</code> or as <code>order</code> gives <code>##NaN</code> for a positive degree. An infinite <code>x</code> gives the infinity of the leading term <code>(-1)^n*x^n/n!</code>: <code>##-Inf</code> for <code>##Inf</code> and an odd degree, <code>##Inf</code> otherwise, and <code>##NaN</code> for a NaN or infinite <code>order</code>. The error of the recurrence grows like the square of the degree: relative to the largest value of <code>L_0 ... L_n</code> at <code>x</code> it is about <code>(n+1)^2</code> times the roundoff (roughly 1e-13 at degree 100 close to <code>x = 0</code>, much smaller at a low degree), which is larger than for <a href="#LOS-eval-chebyshev-T">eval-chebyshev-T</a>. For a negative order of at most -3 and a high degree the intermediate values are far larger than the result and the relative error of the result can be much larger. Unlike evaluating the coefficients from <a href="#LOS-laguerre-L">laguerre-L</a> it does not suffer from the cancellation of the large alternating coefficients. Where the true value is beyond the range of a double the result is the infinity with its sign, for a finite <code>x</code> as for an infinite one; an intermediate value that would overflow while the result is representable does not matter.</p>
+<p>See also <a href="#LOS-laguerre-L">laguerre-L</a>, <a href="#LOS-laguerre-L-ratio">laguerre-L-ratio</a>, <a href="#LOS-eval-hermite-H">eval-hermite-H</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L852">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-eval-legendre-P"></span>
+</section>
+<section id="eval-legendre-p" class="level4">
+<h4 class="anchored" data-anchor-id="eval-legendre-p">eval-legendre-P</h4>
+<ul>
+<li><code>(eval-legendre-P degree x)</code></li>
+</ul>
+<p>Evaluates the Legendre polynomial <code>P_n</code> at <code>x</code>.</p>
+<p>The polynomials are orthogonal on <code>[-1, 1]</code> with the weight 1 and satisfy <code>P_0 = 1</code>, <code>P_1 = x</code> and <code>n*P_n = (2n-1)*x*P_(n-1) - (n-1)*P_(n-2)</code>. They are polynomials in <code>x</code> for every real <code>x</code>, so outside <code>[-1, 1]</code> the value is the continuation of the polynomial. <code>P_n(1) = 1</code> and <code>P_n(-x) = (-1)^n*P_n(x)</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>x</code> (double): the argument, any real number.</li>
+</ul>
+<p>Returns a double. The result for degree 0 is <code>1.0</code> whatever <code>x</code> is. <code>##NaN</code> gives <code>##NaN</code> for a positive degree. An infinite <code>x</code> gives <code>x</code> for degree 1 and for a higher degree the infinity of the leading term: <code>##Inf</code> for an even degree, <code>x</code> for an odd one. The error is a few units of roundoff times <code>n</code> (absolute, for values of at most <code>n+1</code>) inside <code>[-1, 1]</code>, and relative outside, so this form stays accurate for any degree, unlike evaluating the coefficients from <a href="#LOS-legendre-P">legendre-P</a>.</p>
+<p>See also <a href="#LOS-legendre-P">legendre-P</a>, <a href="#LOS-legendre-P-ratio">legendre-P-ratio</a>, <a href="#LOS-eval-gegenbauer-C">eval-gegenbauer-C</a> (<code>P_n</code> is the Gegenbauer polynomial of order 0.5), <a href="#LOS-eval-jacobi-P">eval-jacobi-P</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1286">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-eval-meixner-pollaczek-P"></span>
+</section>
+<section id="eval-meixner-pollaczek-p" class="level4">
+<h4 class="anchored" data-anchor-id="eval-meixner-pollaczek-p">eval-meixner-pollaczek-P</h4>
+<ul>
+<li><code>(eval-meixner-pollaczek-P degree lambda phi x)</code></li>
+</ul>
+<p>Evaluates the Meixner-Pollaczek polynomial <code>P_n^(l)(x; phi)</code> at <code>x</code>.</p>
+<p>The polynomials have the generating function <code>(1 - exp(i*phi)*t)^(-l + i*x) * (1 - exp(-i*phi)*t)^(-l - i*x)</code> (<code>i</code> is the imaginary unit), that is <code>P_n = (2l)_n / n! * exp(i*n*phi) * 2F1(-n, l + i*x; 2l; 1 - exp(-2*i*phi))</code>, and satisfy <code>P_0 = 1</code>, <code>P_1 = 2*(l*cos(phi) + x*sin(phi))</code> and <code>n*P_n = 2*(x*sin(phi) + (n-1+l)*cos(phi))*P_(n-1) - (n-2+2*l)*P_(n-2)</code>. They are real polynomials of degree <code>n</code> in <code>x</code> with the leading coefficient <code>(2*sin(phi))^n / n!</code>. For <code>l &gt; 0</code> and <code>0 &lt; phi &lt; pi</code> they are orthogonal on the real line with the weight <code>exp((2*phi - pi)*x) * |Gamma(l + i*x)|^2</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>lambda</code> (double): the parameter <code>l</code>. The recurrence defines the polynomials for every real <code>l</code> (also 0 and negative), but they are orthogonal only for <code>l &gt; 0</code>.</li>
+<li><code>phi</code> (double): the angle. The polynomials are defined for every real <code>phi</code>, with the period <code>2*pi</code>, and <code>P_n(x; pi - phi) = (-1)^n * P_n(-x; phi)</code>; they are orthogonal only for <code>0 &lt; phi &lt; pi</code>. For <code>phi = 0</code> and <code>phi = pi</code> the polynomial does not depend on <code>x</code>.</li>
+<li><code>x</code> (double): the argument, any real number.</li>
+</ul>
+<p>Returns a double. The result for degree 0 is <code>1.0</code> whatever the other arguments are. <code>##NaN</code> as <code>x</code>, <code>lambda</code> or <code>phi</code> gives <code>##NaN</code> for a positive degree. An infinite <code>x</code> gives the infinity of the leading term (its sign follows <code>sin(phi) * x</code> and the parity of the degree), the value of the constant when <code>sin(phi)</code> is 0, and <code>##NaN</code> for a NaN or infinite <code>lambda</code> or <code>phi</code>. The error of the recurrence grows like the square of the degree relative to the largest value of <code>P_0 ... P_n</code> at <code>x</code>: at most about 3 times <code>(n+1)^2</code> units of roundoff on the reference grid, so a few units at low degrees and about 1e-12 relative at degree 50 for a small <code>phi</code>. The sine and cosine of <code>phi</code> are accurate also next to their zeros. Where the true value is beyond the range of a double the result is the infinity with its sign, for a finite <code>x</code> as for an infinite one; an intermediate value that would overflow while the result is representable does not matter.</p>
+<p>See also <a href="#LOS-meixner-pollaczek-P">meixner-pollaczek-P</a>, <a href="#LOS-meixner-pollaczek-P-ratio">meixner-pollaczek-P-ratio</a>, <a href="#LOS-eval-hermite-H">eval-hermite-H</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L2022">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-evalpoly"></span>
+</section>
+<section id="evalpoly" class="level4">
+<h4 class="anchored" data-anchor-id="evalpoly">evalpoly</h4>
+<ul>
+<li><code>(evalpoly x &amp; coeffs)</code></li>
+</ul>
+<p>Evaluates a real polynomial at <code>x</code> for the given coefficients in ascending order of power.</p>
+<p>The polynomial is <code>c0 + c1*x + c2*x^2 + ...</code>. The roundoff error is bounded by about <code>2*n*eps</code> times the sum of <code>|ci*x^i|</code> for <code>n</code> coefficients, so the result is accurate except close to a root.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>x</code> (number): the point of evaluation, converted to a double.</li>
+<li><code>coeffs</code> (numbers): the coefficients <code>c0</code>, <code>c1</code>, … as separate arguments; use <code>apply</code> for a collection. Any numeric type is accepted; a ratio is converted by <code>double</code>, which keeps about 16 significant digits (use <a href="#LOS-ratio-polynomial">ratio-polynomial</a> with <a href="#LOS-evaluate">evaluate</a> for exact coefficients).</li>
+</ul>
+<p>Returns a double. Without coefficients the result is <code>0.0</code>; with a single coefficient it is that coefficient as a double, whatever <code>x</code> is. A result that cancels to exactly zero is <code>+0.0</code>, but negative zero coefficients can give <code>-0.0</code> (the sum of negative zeros is a negative zero). For an infinite or NaN <code>x</code> the result follows floating point arithmetic, so <code>##NaN</code> gives <code>##NaN</code> and a product of an infinity and a zero gives <code>##NaN</code>.</p>
+<p>Calls with explicit coefficients give the same result as <a href="#LOS-mevalpoly">mevalpoly</a> and as the function from <a href="#LOS-makepoly">makepoly</a>, bit for bit.</p>
+<p>See also <a href="#LOS-mevalpoly">mevalpoly</a>, <a href="#LOS-makepoly">makepoly</a>, <a href="#LOS-evalpoly-complex">evalpoly-complex</a>, <a href="#LOS-evalpoly-scalar-complex">evalpoly-scalar-complex</a>, <a href="#LOS-polynomial">polynomial</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L73">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-evalpoly-complex"></span>
+</section>
+<section id="evalpoly-complex" class="level4">
+<h4 class="anchored" data-anchor-id="evalpoly-complex">evalpoly-complex</h4>
+<ul>
+<li><code>(evalpoly-complex z &amp; coeffs)</code></li>
+</ul>
+<p>Evaluates a complex polynomial at <code>z</code> for the given coefficients in ascending order of power.</p>
+<p>The polynomial is <code>c0 + c1*z + c2*z^2 + ...</code>. The roundoff error is bounded by about <code>4*n</code> times the machine epsilon times the sum of <code>|ci*z^i|</code> for <code>n</code> coefficients.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>z</code> (complex number): the point of evaluation; a real number is treated as a complex number with a zero imaginary part.</li>
+<li><code>coeffs</code> (complex numbers): the coefficients <code>c0</code>, <code>c1</code>, … as separate arguments; use <code>apply</code> for a collection. Each can be a <code>Vec2</code> or a real number.</li>
+</ul>
+<p>Returns a <code>Vec2</code>. Without coefficients the result is <code>fastmath.complex/ZERO</code>; with a single coefficient it is that coefficient as a <code>Vec2</code>, whatever <code>z</code> is. For infinite or NaN parts the result follows complex floating point arithmetic, so for example an infinite real <code>z</code> can produce <code>##NaN</code> in the imaginary part.</p>
+<p>See also <a href="#LOS-evalpoly-scalar-complex">evalpoly-scalar-complex</a> (real coefficients), <a href="#LOS-mevalpoly-complex">mevalpoly-complex</a>, <a href="#LOS-makepoly-complex">makepoly-complex</a>, <a href="#LOS-evalpoly">evalpoly</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L180">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-evalpoly-scalar-complex"></span>
+</section>
+<section id="evalpoly-scalar-complex" class="level4">
+<h4 class="anchored" data-anchor-id="evalpoly-scalar-complex">evalpoly-scalar-complex</h4>
+<ul>
+<li><code>(evalpoly-scalar-complex z &amp; coeffs)</code></li>
+</ul>
+<p>Evaluates a complex polynomial with real coefficients at <code>z</code> for the given coefficients in ascending order of power.</p>
+<p>The polynomial is <code>c0 + c1*z + c2*z^2 + ...</code>. It gives the same result as <a href="#LOS-evalpoly-complex">evalpoly-complex</a>, within roundoff, with less work when all coefficients are real. The roundoff error is bounded by about <code>8*n</code> times the machine epsilon times the sum of <code>|ci*z^i|</code> for <code>n</code> coefficients.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>z</code> (complex number): the point of evaluation; a real number is treated as a complex number with a zero imaginary part.</li>
+<li><code>coeffs</code> (numbers): the real coefficients <code>c0</code>, <code>c1</code>, … as separate arguments; use <code>apply</code> for a collection. Any numeric type is accepted.</li>
+</ul>
+<p>Returns a <code>Vec2</code>. Without coefficients the result is <code>fastmath.complex/ZERO</code>; with a single coefficient it is that coefficient with a zero imaginary part, whatever <code>z</code> is. It is also valid for huge <code>z</code> (modulus above about 1e154), where the polynomial value is still representable, and for infinite or NaN parts, where it returns what <a href="#LOS-evalpoly-complex">evalpoly-complex</a> returns.</p>
+<p>See also <a href="#LOS-evalpoly-complex">evalpoly-complex</a>, <a href="#LOS-mevalpoly-scalar-complex">mevalpoly-scalar-complex</a>, <a href="#LOS-makepoly-scalar-complex">makepoly-scalar-complex</a>, <a href="#LOS-evalpoly">evalpoly</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L228">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-evaluate"></span>
+</section>
+<section id="evaluate" class="level4">
+<h4 class="anchored" data-anchor-id="evaluate">evaluate</h4>
+<ul>
+<li><code>(evaluate poly x)</code></li>
+</ul>
+<p>Evaluates a polynomial object at a point and returns a double.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>poly</code> (polynomial object): from <a href="#LOS-polynomial">polynomial</a> or from <a href="#LOS-ratio-polynomial">ratio-polynomial</a>.</li>
+<li><code>x</code> (number): the point of evaluation, converted to a double.</li>
+</ul>
+<p>For a <code>PolynomialR</code> the value is computed exactly at the decimal value of <code>x</code> and rounded to a double once. For NaN or infinite <code>x</code> both kinds of polynomial follow floating point arithmetic and give the same result. A polynomial object can also be called directly as a function of exactly one number (also through <code>apply</code> with one argument); then a <code>Polynomial</code> returns a double and a <code>PolynomialR</code> returns the exact ratio for a finite argument. No other call form is supported.</p>
+<p>The monomial form loses accuracy for high degrees and close to a root. Use the <code>eval-*</code> functions of the orthogonal families (for example <a href="#LOS-eval-legendre-P">eval-legendre-P</a>) for accurate values of those polynomials.</p>
+<p>See also <a href="#LOS-evalpoly">evalpoly</a>, <a href="#LOS-derivative">derivative</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L667">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-gegenbauer-C"></span>
+</section>
+<section id="gegenbauer-c" class="level4">
+<h4 class="anchored" data-anchor-id="gegenbauer-c">gegenbauer-C</h4>
+<ul>
+<li><code>(gegenbauer-C degree)</code></li>
+<li><code>(gegenbauer-C degree order)</code></li>
+</ul>
+<p>Creates the Gegenbauer (ultraspherical) polynomial <code>C_n^(a)</code> as a polynomial object with double coefficients.</p>
+<p>See <a href="#LOS-eval-gegenbauer-C">eval-gegenbauer-C</a> for the definition and <a href="#LOS-gegenbauer-C-ratio">gegenbauer-C-ratio</a> for the exact rational coefficients, which are converted to doubles.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>order</code> (double): the order <code>a</code>, any real number, default 1.0 (the Chebyshev polynomials of the second kind). A NaN or infinite order throws an <code>IllegalArgumentException</code> for a positive degree; see <a href="#LOS-gegenbauer-C-ratio">gegenbauer-C-ratio</a> for the conversion of the order.</li>
+</ul>
+<p>Returns a <code>Polynomial</code> (see <a href="#LOS-polynomial">polynomial</a>) of degree <code>n</code>, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (the coefficients are large and alternate in sign), so use <a href="#LOS-eval-gegenbauer-C">eval-gegenbauer-C</a> for values at a high degree.</p>
+<p>See also <a href="#LOS-gegenbauer-C-ratio">gegenbauer-C-ratio</a>, <a href="#LOS-eval-gegenbauer-C">eval-gegenbauer-C</a>, <a href="#LOS-chebyshev-U">chebyshev-U</a>, <a href="#LOS-legendre-P">legendre-P</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1491">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-gegenbauer-C-ratio"></span>
+</section>
+<section id="gegenbauer-c-ratio" class="level4">
+<h4 class="anchored" data-anchor-id="gegenbauer-c-ratio">gegenbauer-C-ratio</h4>
+<ul>
+<li><code>(gegenbauer-C-ratio degree order)</code></li>
+</ul>
+<p>Creates the Gegenbauer (ultraspherical) polynomial <code>C_n^(a)</code> with exact rational coefficients.</p>
+<p><code>C_0 = 1</code>, <code>C_1 = 2*a*x</code> and <code>n*C_n = 2*(n+a-1)*x*C_(n-1) - (n+2*a-2)*C_(n-2)</code>; see <a href="#LOS-eval-gegenbauer-C">eval-gegenbauer-C</a> for the definition, the orthogonality and the special orders.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>order</code> (double): the order <code>a</code>, any real number. It is converted with <code>rationalize</code>, so a double becomes the exact decimal number it prints as (<code>0.3</code> gives <code>3/10</code>) and the coefficients are exact for that number. The orders 1 and 0.5 return <a href="#LOS-chebyshev-U-ratio">chebyshev-U-ratio</a> and <a href="#LOS-legendre-P-ratio">legendre-P-ratio</a>. For the order 0 every polynomial of a positive degree is the zero polynomial (zero coefficients).</li>
+</ul>
+<p>Returns a <code>PolynomialR</code> (see <a href="#LOS-ratio-polynomial">ratio-polynomial</a>) of degree <code>n</code>: operations on it are exact, and it can be evaluated exactly at a rational argument. A NaN or infinite <code>order</code> throws an <code>IllegalArgumentException</code> for a positive degree; degree 0 returns the constant 1 for any <code>order</code>.</p>
+<p>See also <a href="#LOS-gegenbauer-C">gegenbauer-C</a> (double coefficients), <a href="#LOS-eval-gegenbauer-C">eval-gegenbauer-C</a> (direct evaluation).</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1458">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-hermite-H"></span>
+</section>
+<section id="hermite-h" class="level4">
+<h4 class="anchored" data-anchor-id="hermite-h">hermite-H</h4>
+<ul>
+<li><code>(hermite-H degree)</code></li>
+</ul>
+<p>Creates the Hermite polynomial <code>H_n</code> (physicists’ convention) as a polynomial object with double coefficients.</p>
+<p>See <a href="#LOS-eval-hermite-H">eval-hermite-H</a> for the definition and <a href="#LOS-hermite-H-ratio">hermite-H-ratio</a> for the exact integer coefficients, which are converted to doubles.</p>
+<p>Parameters: <code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</p>
+<p>Returns a <code>Polynomial</code> (see <a href="#LOS-polynomial">polynomial</a>) of degree <code>n</code>, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (the coefficients are large and alternate in sign), so use <a href="#LOS-eval-hermite-H">eval-hermite-H</a> for values at a high degree.</p>
+<p>See also <a href="#LOS-hermite-H-ratio">hermite-H-ratio</a>, <a href="#LOS-eval-hermite-H">eval-hermite-H</a>, <a href="#LOS-hermite-He">hermite-He</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1559">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-hermite-H-ratio"></span>
+</section>
+<section id="hermite-h-ratio" class="level4">
+<h4 class="anchored" data-anchor-id="hermite-h-ratio">hermite-H-ratio</h4>
+<ul>
+<li><code>(hermite-H-ratio degree)</code></li>
+</ul>
+<p>Creates the Hermite polynomial <code>H_n</code> (physicists’ convention) with exact integer coefficients.</p>
+<p><code>H_0 = 1</code>, <code>H_1 = 2*x</code> and <code>H_n = 2*x*H_(n-1) - 2*(n-1)*H_(n-2)</code>; see <a href="#LOS-eval-hermite-H">eval-hermite-H</a> for the definition and the orthogonality.</p>
+<p>Parameters: <code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</p>
+<p>Returns a <code>PolynomialR</code> (see <a href="#LOS-ratio-polynomial">ratio-polynomial</a>) of degree <code>n</code>: operations on it are exact, and it can be evaluated exactly at a rational argument. The coefficients of the powers of the wrong parity are zero, the signs alternate and the leading coefficient is <code>2^n</code>.</p>
+<p>See also <a href="#LOS-hermite-H">hermite-H</a> (double coefficients), <a href="#LOS-eval-hermite-H">eval-hermite-H</a> (direct evaluation), <a href="#LOS-hermite-He-ratio">hermite-He-ratio</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1535">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-hermite-He"></span>
+</section>
+<section id="hermite-he" class="level4">
+<h4 class="anchored" data-anchor-id="hermite-he">hermite-He</h4>
+<ul>
+<li><code>(hermite-He degree)</code></li>
+</ul>
+<p>Creates the Hermite polynomial <code>He_n</code> (probabilists’ convention) as a polynomial object with double coefficients.</p>
+<p>See <a href="#LOS-eval-hermite-He">eval-hermite-He</a> for the definition and <a href="#LOS-hermite-He-ratio">hermite-He-ratio</a> for the exact integer coefficients, which are converted to doubles.</p>
+<p>Parameters: <code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</p>
+<p>Returns a <code>Polynomial</code> (see <a href="#LOS-polynomial">polynomial</a>) of degree <code>n</code>, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (the coefficients are large and alternate in sign), so use <a href="#LOS-eval-hermite-He">eval-hermite-He</a> for values at a high degree.</p>
+<p>See also <a href="#LOS-hermite-He-ratio">hermite-He-ratio</a>, <a href="#LOS-eval-hermite-He">eval-hermite-He</a>, <a href="#LOS-hermite-H">hermite-H</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1622">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-hermite-He-ratio"></span>
+</section>
+<section id="hermite-he-ratio" class="level4">
+<h4 class="anchored" data-anchor-id="hermite-he-ratio">hermite-He-ratio</h4>
+<ul>
+<li><code>(hermite-He-ratio degree)</code></li>
+</ul>
+<p>Creates the Hermite polynomial <code>He_n</code> (probabilists’ convention) with exact integer coefficients.</p>
+<p><code>He_0 = 1</code>, <code>He_1 = x</code> and <code>He_n = x*He_(n-1) - (n-1)*He_(n-2)</code>; see <a href="#LOS-eval-hermite-He">eval-hermite-He</a> for the definition and the orthogonality.</p>
+<p>Parameters: <code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</p>
+<p>Returns a <code>PolynomialR</code> (see <a href="#LOS-ratio-polynomial">ratio-polynomial</a>) of degree <code>n</code>: operations on it are exact, and it can be evaluated exactly at a rational argument. The coefficients of the powers of the wrong parity are zero, the signs alternate and the leading coefficient is 1.</p>
+<p>See also <a href="#LOS-hermite-He">hermite-He</a> (double coefficients), <a href="#LOS-eval-hermite-He">eval-hermite-He</a> (direct evaluation), <a href="#LOS-hermite-H-ratio">hermite-H-ratio</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1598">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-ince-C"></span>
+</section>
+<section id="ince-c" class="level4">
+<h4 class="anchored" data-anchor-id="ince-c">ince-C</h4>
+<ul>
+<li><code>(ince-C p m e)</code></li>
+<li><code>(ince-C p m e normalization)</code></li>
+</ul>
+<p>Creates the Ince polynomial <code>C_p^m(x; e)</code> as a function of the angle <code>x</code>.</p>
+<p>It is the even, periodic solution of Ince’s equation <code>w'' + e*sin(2x)*w' + (a - p*e*cos(2x))*w = 0</code> that belongs to the <code>m</code>-th smallest value of <code>a</code>, the series <code>sum over r of A_r * cos(k_r*x)</code> of <a href="#LOS-ince-C-coeffs">ince-C-coeffs</a>. For <code>e = 0</code> it is <code>cos(m*x)</code>. The radial counterpart, with <code>cosh</code> instead of <code>cos</code>, is <a href="#LOS-ince-C-radial">ince-C-radial</a>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>p</code> (non-negative integer): the order.</li>
+<li><code>m</code> (integer): the degree, from 0 to <code>p</code> with the parity of <code>p</code>.</li>
+<li><code>e</code> (double): the ellipticity parameter of the equation, any finite real number (negative values are allowed).</li>
+<li><code>normalization</code> (keyword, default <code>:none</code>): the scale of the coefficients.
+<ul>
+<li><code>:none</code>: the coefficient vector has the Euclidean norm 1.</li>
+<li><code>:trigonometric</code>: the integral of <code>C^2</code> over a period <code>[0, 2*pi]</code> divided by <code>pi</code> is 1; this equals <code>:none</code> for an odd <code>p</code>.</li>
+<li><code>:millers</code>: Miller’s normalization as used for the Ince-Gaussian modes (Bandres and Gutierrez-Vega, Ince-Gaussian modes of the paraxial wave equation and stable resonators); a positive multiple of <code>:none</code>. The multiple becomes very small with <code>p</code> (1e-65 at <code>p = 100</code>, 1e-300 near <code>p = 330</code>); beyond about <code>p = 340</code> it is below the range of a double and an <code>IllegalArgumentException</code> is thrown. The sign is always such that <code>C_p^m(0) &gt; 0</code>.</li>
+</ul></li>
+</ul>
+<p>Returns a function of one double, <code>x</code>, that returns a double. An argument outside the ranges, a non-finite <code>e</code> or an unknown normalization throws an <code>IllegalArgumentException</code> when the function is created. The order 0 gives the constant polynomial. The coefficients come from an eigenproblem of size about <code>p/2</code>, solved once at creation (about 10 ms for <code>p = 120</code>).</p>
+<p>See also <a href="#LOS-ince-S">ince-S</a>, <a href="#LOS-ince-C-coeffs">ince-C-coeffs</a>, <a href="#LOS-ince-C-radial">ince-C-radial</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L2356">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-ince-C-coeffs"></span>
+</section>
+<section id="ince-c-coeffs" class="level4">
+<h4 class="anchored" data-anchor-id="ince-c-coeffs">ince-C-coeffs</h4>
+<ul>
+<li><code>(ince-C-coeffs p m e normalization)</code></li>
+</ul>
+<p>Returns the coefficients of the Ince polynomial <code>C_p^m</code> as a series of cosines.</p>
+<p>The Ince polynomial <code>C_p^m(x; e)</code> is the even, periodic solution of Ince’s equation <code>w'' + e*sin(2x)*w' + (a - p*e*cos(2x))*w = 0</code> that belongs to the <code>m</code>-th smallest value of <code>a</code> (counting from <code>m = 0</code> or <code>m = 1</code> as the parity allows). It is the finite series <code>sum over r of A_r * cos(k_r*x)</code> with <code>k_r = 2r</code> for an even <code>p</code> (<code>r</code> from 0 to <code>p/2</code>) and <code>k_r = 2r + 1</code> for an odd <code>p</code> (<code>r</code> from 0 to <code>(p-1)/2</code>); this function returns the vector <code>A</code>, the number of entries being <code>floor(p/2) + 1</code>. For <code>e = 0</code> the polynomial is <code>cos(m*x)</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>p</code> (non-negative integer): the order.</li>
+<li><code>m</code> (integer): the degree, from 0 to <code>p</code> with the parity of <code>p</code>.</li>
+<li><code>e</code> (double): the ellipticity parameter of the equation, any finite real number (negative values are allowed).</li>
+<li><code>normalization</code> (keyword): <code>:none</code>, <code>:trigonometric</code> or <code>:millers</code>; see <a href="#LOS-ince-C">ince-C</a>.</li>
+</ul>
+<p>Returns a <code>double</code> array. The sign is chosen so that <code>C_p^m(0) &gt; 0</code>; it is decided by the sum of the coefficients, so it is reliable only where <code>|C_p^m(0)|</code> is above rounding (about 1e-15) and can be the opposite one where that value is almost zero (large <code>|e|</code>). An argument outside these ranges, a non-finite <code>e</code> or an unknown normalization throws an <code>IllegalArgumentException</code>. The coefficients come from the eigenproblem of a matrix of size <code>floor(p/2) + 1</code> (solved in a symmetric form), so the time grows like <code>p^3</code> and the memory like <code>p^2</code> (about 10 ms for <code>p = 120</code>); they agree with a 60 digit reference to 4e-15 for <code>p</code> up to 30 with <code>e</code> up to 2500 in modulus, and for <code>p</code> up to 9 with <code>e</code> up to 1e8. For <code>|e|</code> below 1e-100 the coefficients are those of <code>e = 1e-100</code> (they differ by less than 1e-100).</p>
+<p>See also <a href="#LOS-ince-C">ince-C</a>, <a href="#LOS-ince-S-coeffs">ince-S-coeffs</a>, <a href="#LOS-ince-C-radial">ince-C-radial</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L2303">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-ince-C-radial"></span>
+</section>
+<section id="ince-c-radial" class="level4">
+<h4 class="anchored" data-anchor-id="ince-c-radial">ince-C-radial</h4>
+<ul>
+<li><code>(ince-C-radial p m e)</code></li>
+<li><code>(ince-C-radial p m e normalization)</code></li>
+</ul>
+<p>Creates the radial Ince function <code>C_p^m(xi; e)</code> as a function of the radial coordinate <code>xi</code>.</p>
+<p>It is the series <code>sum over r of A_r * cosh(k_r*xi)</code> with the coefficients <code>A</code> of <a href="#LOS-ince-C-coeffs">ince-C-coeffs</a>: the solution of the radial equation <code>R'' - e*sinh(2*xi)*R' - (a - p*e*cosh(2*xi))*R = 0</code> with the same value of <code>a</code> as the angular function <a href="#LOS-ince-C">ince-C</a> (the equation for <code>x = i*xi</code>). For <code>e = 0</code> it is <code>cosh(m*xi)</code>. The parameters, the normalization and the errors are those of <a href="#LOS-ince-C">ince-C</a>; the normalization is that of the coefficients, not of the integral of the radial function over a period (there is none).</p>
+<p>Returns a function of one double, <code>xi</code>, that returns a double. It grows like <code>exp(p*|xi|)</code>: where that is beyond the range of a double (<code>p*|xi|</code> above about 709) the result is <code>##Inf</code> or <code>##-Inf</code> with the sign of the exact value, also for an infinite <code>xi</code>; a NaN <code>xi</code> gives NaN.</p>
+<p>See also <a href="#LOS-ince-S-radial">ince-S-radial</a>, <a href="#LOS-ince-C">ince-C</a>, <a href="#LOS-ince-C-coeffs">ince-C-coeffs</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L2441">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-ince-S"></span>
+</section>
+<section id="ince-s" class="level4">
+<h4 class="anchored" data-anchor-id="ince-s">ince-S</h4>
+<ul>
+<li><code>(ince-S p m e)</code></li>
+<li><code>(ince-S p m e normalization)</code></li>
+</ul>
+<p>Creates the Ince polynomial <code>S_p^m(x; e)</code> as a function of the angle <code>x</code>.</p>
+<p>It is the odd, periodic solution of Ince’s equation <code>w'' + e*sin(2x)*w' + (a - p*e*cos(2x))*w = 0</code> that belongs to the <code>m</code>-th smallest value of <code>a</code> among the odd solutions of the parity of <code>p</code>, the series <code>sum over r of B_r * sin(k_r*x)</code> of <a href="#LOS-ince-S-coeffs">ince-S-coeffs</a>. For <code>e = 0</code> it is <code>sin(m*x)</code>. The radial counterpart, with <code>sinh</code> instead of <code>sin</code>, is <a href="#LOS-ince-S-radial">ince-S-radial</a>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>p</code> (positive integer): the order. There is no <code>S</code> polynomial of order 0.</li>
+<li><code>m</code> (integer): the degree, from 1 to <code>p</code> with the parity of <code>p</code>.</li>
+<li><code>e</code> (double): the ellipticity parameter of the equation, any finite real number (negative values are allowed).</li>
+<li><code>normalization</code> (keyword, default <code>:none</code>): the scale of the coefficients.
+<ul>
+<li><code>:none</code>: the coefficient vector has the Euclidean norm 1; this equals <code>:trigonometric</code> for every <code>S</code>.</li>
+<li><code>:trigonometric</code>: the integral of <code>S^2</code> over a period <code>[0, 2*pi]</code> divided by <code>pi</code> is 1.</li>
+<li><code>:millers</code>: Miller’s normalization as used for the Ince-Gaussian modes (Bandres and Gutierrez-Vega, Ince-Gaussian modes of the paraxial wave equation and stable resonators); a positive multiple of <code>:none</code>. The multiple becomes very small with <code>p</code> (1e-65 at <code>p = 100</code>, 1e-300 near <code>p = 330</code>); beyond about <code>p = 340</code> it is below the range of a double and an <code>IllegalArgumentException</code> is thrown. The sign is always such that the slope <code>S_p^m'(0)</code> is positive.</li>
+</ul></li>
+</ul>
+<p>Returns a function of one double, <code>x</code>, that returns a double. An argument outside the ranges, a non-finite <code>e</code> or an unknown normalization throws an <code>IllegalArgumentException</code> when the function is created. The cost is that of <a href="#LOS-ince-C">ince-C</a>.</p>
+<p>See also <a href="#LOS-ince-C">ince-C</a>, <a href="#LOS-ince-S-coeffs">ince-S-coeffs</a>, <a href="#LOS-ince-S-radial">ince-S-radial</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L2386">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-ince-S-coeffs"></span>
+</section>
+<section id="ince-s-coeffs" class="level4">
+<h4 class="anchored" data-anchor-id="ince-s-coeffs">ince-S-coeffs</h4>
+<ul>
+<li><code>(ince-S-coeffs p m e normalization)</code></li>
+</ul>
+<p>Returns the coefficients of the Ince polynomial <code>S_p^m</code> as a series of sines.</p>
+<p>The Ince polynomial <code>S_p^m(x; e)</code> is the odd, periodic solution of Ince’s equation <code>w'' + e*sin(2x)*w' + (a - p*e*cos(2x))*w = 0</code> that belongs to the <code>m</code>-th smallest value of <code>a</code> among the odd solutions of the parity of <code>p</code>. It is the finite series <code>sum over r of B_r * sin(k_r*x)</code> with <code>k_r = 2(r+1)</code> for an even <code>p</code> (<code>r</code> from 0 to <code>p/2 - 1</code>) and <code>k_r = 2r + 1</code> for an odd <code>p</code> (<code>r</code> from 0 to <code>(p-1)/2</code>); this function returns the vector <code>B</code>, with <code>floor((p+1)/2)</code> entries for an odd <code>p</code> and <code>p/2</code> for an even one. For <code>e = 0</code> the polynomial is <code>sin(m*x)</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>p</code> (non-negative integer): the order. There is no <code>S</code> polynomial of order 0.</li>
+<li><code>m</code> (integer): the degree, from 1 to <code>p</code> with the parity of <code>p</code>.</li>
+<li><code>e</code> (double): the ellipticity parameter of the equation, any finite real number (negative values are allowed).</li>
+<li><code>normalization</code> (keyword): <code>:none</code>, <code>:trigonometric</code> or <code>:millers</code>; see <a href="#LOS-ince-S">ince-S</a>.</li>
+</ul>
+<p>Returns a <code>double</code> array. The sign is chosen so that <code>S_p^m'(0) &gt; 0</code>; it is decided by a sum of the coefficients, so it is reliable only where <code>|S_p^m'(0)|</code> is above rounding (about 1e-15). An argument outside these ranges, a non-finite <code>e</code> or an unknown normalization throws an <code>IllegalArgumentException</code>. The cost and the accuracy are those of <a href="#LOS-ince-C-coeffs">ince-C-coeffs</a>.</p>
+<p>See also <a href="#LOS-ince-S">ince-S</a>, <a href="#LOS-ince-C-coeffs">ince-C-coeffs</a>, <a href="#LOS-ince-S-radial">ince-S-radial</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L2324">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-ince-S-radial"></span>
+</section>
+<section id="ince-s-radial" class="level4">
+<h4 class="anchored" data-anchor-id="ince-s-radial">ince-S-radial</h4>
+<ul>
+<li><code>(ince-S-radial p m e)</code></li>
+<li><code>(ince-S-radial p m e normalization)</code></li>
+</ul>
+<p>Creates the radial Ince function <code>S_p^m(xi; e)</code> as a function of the radial coordinate <code>xi</code>.</p>
+<p>It is the series <code>sum over r of B_r * sinh(k_r*xi)</code> with the coefficients <code>B</code> of <a href="#LOS-ince-S-coeffs">ince-S-coeffs</a>: the solution of the radial equation <code>R'' - e*sinh(2*xi)*R' - (a - p*e*cosh(2*xi))*R = 0</code> with the same value of <code>a</code> as the angular function <a href="#LOS-ince-S">ince-S</a>. For <code>e = 0</code> it is <code>sinh(m*xi)</code>. The parameters, the normalization and the errors are those of <a href="#LOS-ince-S">ince-S</a>.</p>
+<p>Returns a function of one double, <code>xi</code>, that returns a double. It grows like <code>exp(p*|xi|)</code>: where that is beyond the range of a double (<code>p*|xi|</code> above about 709) the result is <code>##Inf</code> or <code>##-Inf</code> with the sign of the exact value, also for an infinite <code>xi</code>; a NaN <code>xi</code> gives NaN.</p>
+<p>See also <a href="#LOS-ince-C-radial">ince-C-radial</a>, <a href="#LOS-ince-S">ince-S</a>, <a href="#LOS-ince-S-coeffs">ince-S-coeffs</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L2469">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-jacobi-P"></span>
+</section>
+<section id="jacobi-p" class="level4">
+<h4 class="anchored" data-anchor-id="jacobi-p">jacobi-P</h4>
+<ul>
+<li><code>(jacobi-P degree alpha beta)</code></li>
+</ul>
+<p>Creates the Jacobi polynomial <code>P_n^(a,b)</code> as a polynomial object with double coefficients.</p>
+<p>See <a href="#LOS-eval-jacobi-P">eval-jacobi-P</a> for the definition and <a href="#LOS-jacobi-P-ratio">jacobi-P-ratio</a> for the exact rational coefficients, which are converted to doubles.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>alpha</code>, <code>beta</code> (doubles): the parameters <code>a</code> and <code>b</code>, any real numbers. A NaN or infinite parameter throws an <code>IllegalArgumentException</code> for a positive degree; see <a href="#LOS-jacobi-P-ratio">jacobi-P-ratio</a> for the conversion.</li>
+</ul>
+<p>Returns a <code>Polynomial</code> (see <a href="#LOS-polynomial">polynomial</a>) of degree <code>n</code>, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (the coefficients are large and alternate in sign), so use <a href="#LOS-eval-jacobi-P">eval-jacobi-P</a> for values at a high degree.</p>
+<p>See also <a href="#LOS-jacobi-P-ratio">jacobi-P-ratio</a>, <a href="#LOS-eval-jacobi-P">eval-jacobi-P</a>, <a href="#LOS-gegenbauer-C">gegenbauer-C</a>, <a href="#LOS-legendre-P">legendre-P</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1843">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-jacobi-P-ratio"></span>
+</section>
+<section id="jacobi-p-ratio" class="level4">
+<h4 class="anchored" data-anchor-id="jacobi-p-ratio">jacobi-P-ratio</h4>
+<ul>
+<li><code>(jacobi-P-ratio degree alpha beta)</code></li>
+</ul>
+<p>Creates the Jacobi polynomial <code>P_n^(a,b)</code> with exact rational coefficients.</p>
+<p>See <a href="#LOS-eval-jacobi-P">eval-jacobi-P</a> for the definition, the orthogonality and the parameters.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>alpha</code>, <code>beta</code> (doubles): the parameters <code>a</code> and <code>b</code>, any real numbers. They are converted with <code>rationalize</code>, so a double becomes the exact decimal number it prints as (<code>0.1</code> gives <code>1/10</code>) and the coefficients are exact for those numbers.</li>
+</ul>
+<p>Returns a <code>PolynomialR</code> (see <a href="#LOS-ratio-polynomial">ratio-polynomial</a>) of degree <code>n</code>: operations on it are exact, and it can be evaluated exactly at a rational argument. When <code>a + b</code> is a negative integer from <code>-n</code> to <code>-2</code> (or an even one down to <code>2 - 2*n</code>), where the three term recurrence is undefined, the explicit sum is used; the time then grows with the cube of the degree. A NaN or infinite parameter throws an <code>IllegalArgumentException</code> for a positive degree; degree 0 returns the constant 1 for any parameters.</p>
+<p>See also <a href="#LOS-jacobi-P">jacobi-P</a> (double coefficients), <a href="#LOS-eval-jacobi-P">eval-jacobi-P</a> (direct evaluation), <a href="#LOS-gegenbauer-C-ratio">gegenbauer-C-ratio</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1805">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-laguerre-L"></span>
+</section>
+<section id="laguerre-l" class="level4">
+<h4 class="anchored" data-anchor-id="laguerre-l">laguerre-L</h4>
+<ul>
+<li><code>(laguerre-L degree)</code></li>
+<li><code>(laguerre-L degree order)</code></li>
+</ul>
+<p>Creates the generalized Laguerre polynomial <code>L_n^(a)</code> as a polynomial object with double coefficients.</p>
+<p>See <a href="#LOS-eval-laguerre-L">eval-laguerre-L</a> for the definition and <a href="#LOS-laguerre-L-ratio">laguerre-L-ratio</a> for the exact rational coefficients, which are converted to doubles.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>order</code> (double): the order <code>a</code>, any real number, default 0.0. A NaN or infinite order throws an <code>IllegalArgumentException</code> for a positive degree; see <a href="#LOS-laguerre-L-ratio">laguerre-L-ratio</a> for the conversion of the order.</li>
+</ul>
+<p>Returns a <code>Polynomial</code> (see <a href="#LOS-polynomial">polynomial</a>) of degree <code>n</code>, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (the coefficients are large and alternate in sign), so use <a href="#LOS-eval-laguerre-L">eval-laguerre-L</a> for values at a high degree.</p>
+<p>See also <a href="#LOS-laguerre-L-ratio">laguerre-L-ratio</a>, <a href="#LOS-eval-laguerre-L">eval-laguerre-L</a>, <a href="#LOS-hermite-H">hermite-H</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L913">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-laguerre-L-ratio"></span>
+</section>
+<section id="laguerre-l-ratio" class="level4">
+<h4 class="anchored" data-anchor-id="laguerre-l-ratio">laguerre-L-ratio</h4>
+<ul>
+<li><code>(laguerre-L-ratio degree order)</code></li>
+</ul>
+<p>Creates the generalized Laguerre polynomial <code>L_n^(a)</code> with exact rational coefficients.</p>
+<p><code>L_0 = 1</code>, <code>L_1 = 1 + a - x</code> and <code>n*L_n = (2n-1+a-x)*L_(n-1) - (n-1+a)*L_(n-2)</code>; see <a href="#LOS-eval-laguerre-L">eval-laguerre-L</a> for the definition and the orthogonality.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>order</code> (double): the order <code>a</code>, any real number. It is converted with <code>rationalize</code>, so a double becomes the exact decimal number it prints as (<code>0.3</code> gives <code>3/10</code>) and the coefficients are exact for that number.</li>
+</ul>
+<p>Returns a <code>PolynomialR</code> (see <a href="#LOS-ratio-polynomial">ratio-polynomial</a>) of degree <code>n</code>: operations on it are exact, and it can be evaluated exactly at a rational argument. The coefficients alternate in sign for an order above -1. A NaN or infinite <code>order</code> throws an <code>IllegalArgumentException</code> for a positive degree; degree 0 returns the constant 1 for any <code>order</code>.</p>
+<p>See also <a href="#LOS-laguerre-L">laguerre-L</a> (double coefficients), <a href="#LOS-eval-laguerre-L">eval-laguerre-L</a> (direct evaluation), <a href="#LOS-hermite-H-ratio">hermite-H-ratio</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L883">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-legendre-P"></span>
+</section>
+<section id="legendre-p" class="level4">
+<h4 class="anchored" data-anchor-id="legendre-p">legendre-P</h4>
+<ul>
+<li><code>(legendre-P degree)</code></li>
+</ul>
+<p>Creates the Legendre polynomial <code>P_n</code> as a polynomial object with double coefficients.</p>
+<p>See <a href="#LOS-eval-legendre-P">eval-legendre-P</a> for the definition and <a href="#LOS-legendre-P-ratio">legendre-P-ratio</a> for the exact rational coefficients, which are converted to doubles.</p>
+<p>Parameters: <code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</p>
+<p>Returns a <code>Polynomial</code> (see <a href="#LOS-polynomial">polynomial</a>) of degree <code>n</code>, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (the coefficients are large and alternate in sign), so use <a href="#LOS-eval-legendre-P">eval-legendre-P</a> for values at a high degree.</p>
+<p>See also <a href="#LOS-legendre-P-ratio">legendre-P-ratio</a>, <a href="#LOS-eval-legendre-P">eval-legendre-P</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1339">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-legendre-P-ratio"></span>
+</section>
+<section id="legendre-p-ratio" class="level4">
+<h4 class="anchored" data-anchor-id="legendre-p-ratio">legendre-P-ratio</h4>
+<ul>
+<li><code>(legendre-P-ratio degree)</code></li>
+</ul>
+<p>Creates the Legendre polynomial <code>P_n</code> with exact rational coefficients.</p>
+<p><code>P_0 = 1</code>, <code>P_1 = x</code> and <code>n*P_n = (2n-1)*x*P_(n-1) - (n-1)*P_(n-2)</code>; see <a href="#LOS-eval-legendre-P">eval-legendre-P</a> for the definition and the orthogonality.</p>
+<p>Parameters: <code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</p>
+<p>Returns a <code>PolynomialR</code> (see <a href="#LOS-ratio-polynomial">ratio-polynomial</a>) of degree <code>n</code>: operations on it are exact, and it can be evaluated exactly at a rational argument. The coefficients are fractions with a power of two as the denominator, vanish for the powers of the wrong parity and alternate in sign.</p>
+<p>See also <a href="#LOS-legendre-P">legendre-P</a> (double coefficients), <a href="#LOS-eval-legendre-P">eval-legendre-P</a> (direct evaluation), <a href="#LOS-gegenbauer-C-ratio">gegenbauer-C-ratio</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L1315">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-makepoly"></span>
+</section>
+<section id="makepoly" class="level4">
+<h4 class="anchored" data-anchor-id="makepoly">makepoly</h4>
+<ul>
+<li><code>(makepoly coeffs)</code></li>
+</ul>
+<p>Creates a function evaluating the real polynomial with the given coefficients.</p>
+<p>The polynomial is <code>c0 + c1*x + c2*x^2 + ...</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>coeffs</code> (sequence of numbers): the coefficients <code>c0</code>, <code>c1</code>, … in ascending order of power. Any numeric type is accepted.</li>
+</ul>
+<p>Returns a function of one number <code>x</code> that returns a double equal to <code>(apply evalpoly x coeffs)</code>. An empty or <code>nil</code> sequence gives a function that always returns <code>0.0</code>; a single coefficient gives a function that always returns that coefficient as a double. The coefficients are fixed when the function is created.</p>
+<p>See also <a href="#LOS-evalpoly">evalpoly</a>, <a href="#LOS-mevalpoly">mevalpoly</a>, <a href="#LOS-makepoly-complex">makepoly-complex</a>, <a href="#LOS-makepoly-scalar-complex">makepoly-scalar-complex</a>, <a href="#LOS-polynomial">polynomial</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L105">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-makepoly-complex"></span>
+</section>
+<section id="makepoly-complex" class="level4">
+<h4 class="anchored" data-anchor-id="makepoly-complex">makepoly-complex</h4>
+<ul>
+<li><code>(makepoly-complex coeffs)</code></li>
+</ul>
+<p>Creates a function evaluating the complex polynomial with the given coefficients.</p>
+<p>The polynomial is <code>c0 + c1*z + c2*z^2 + ...</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>coeffs</code> (sequence of complex numbers): the coefficients <code>c0</code>, <code>c1</code>, … in ascending order of power. Each can be a <code>Vec2</code> or a real number.</li>
+</ul>
+<p>Returns a function of one complex number <code>z</code> (a real number is accepted) that returns a <code>Vec2</code> equal to <code>(apply evalpoly-complex z coeffs)</code>. An empty or <code>nil</code> sequence gives a function that always returns <code>fastmath.complex/ZERO</code>; a single coefficient gives a function that always returns that coefficient as a <code>Vec2</code>. The coefficients are fixed when the function is created.</p>
+<p>See also <a href="#LOS-evalpoly-complex">evalpoly-complex</a>, <a href="#LOS-mevalpoly-complex">mevalpoly-complex</a>, <a href="#LOS-makepoly-scalar-complex">makepoly-scalar-complex</a>, <a href="#LOS-makepoly">makepoly</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L246">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-makepoly-scalar-complex"></span>
+</section>
+<section id="makepoly-scalar-complex" class="level4">
+<h4 class="anchored" data-anchor-id="makepoly-scalar-complex">makepoly-scalar-complex</h4>
+<ul>
+<li><code>(makepoly-scalar-complex coeffs)</code></li>
+</ul>
+<p>Creates a function evaluating the complex polynomial with the given real coefficients.</p>
+<p>The polynomial is <code>c0 + c1*z + c2*z^2 + ...</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>coeffs</code> (sequence of numbers): the real coefficients <code>c0</code>, <code>c1</code>, … in ascending order of power. Any numeric type is accepted.</li>
+</ul>
+<p>Returns a function of one complex number <code>z</code> (a real number is accepted) that returns a <code>Vec2</code> equal to <code>(apply evalpoly-scalar-complex z coeffs)</code>. An empty or <code>nil</code> sequence gives a function that always returns <code>fastmath.complex/ZERO</code>; a single coefficient gives a function that always returns that coefficient with a zero imaginary part. The coefficients are fixed when the function is created.</p>
+<p>See also <a href="#LOS-evalpoly-scalar-complex">evalpoly-scalar-complex</a>, <a href="#LOS-mevalpoly-scalar-complex">mevalpoly-scalar-complex</a>, <a href="#LOS-makepoly-complex">makepoly-complex</a>, <a href="#LOS-makepoly">makepoly</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L273">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-meixner-pollaczek-P"></span>
+</section>
+<section id="meixner-pollaczek-p" class="level4">
+<h4 class="anchored" data-anchor-id="meixner-pollaczek-p">meixner-pollaczek-P</h4>
+<ul>
+<li><code>(meixner-pollaczek-P degree lambda phi)</code></li>
+</ul>
+<p>Creates the Meixner-Pollaczek polynomial <code>P_n^(l)(x; phi)</code> as a polynomial object with double coefficients.</p>
+<p>See <a href="#LOS-eval-meixner-pollaczek-P">eval-meixner-pollaczek-P</a> for the definition and <a href="#LOS-meixner-pollaczek-P-ratio">meixner-pollaczek-P-ratio</a> for the exact rational coefficients, which are converted to doubles.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>lambda</code> (double): the parameter <code>l</code>, any real number.</li>
+<li><code>phi</code> (double): the angle, any real number. A NaN or infinite <code>lambda</code> or <code>phi</code> throws an <code>IllegalArgumentException</code> for a positive degree.</li>
+</ul>
+<p>Returns a <code>Polynomial</code> (see <a href="#LOS-polynomial">polynomial</a>) of degree <code>n</code>, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (the coefficients are large and alternate in sign), so use <a href="#LOS-eval-meixner-pollaczek-P">eval-meixner-pollaczek-P</a> for values at a high degree.</p>
+<p>See also <a href="#LOS-meixner-pollaczek-P-ratio">meixner-pollaczek-P-ratio</a>, <a href="#LOS-eval-meixner-pollaczek-P">eval-meixner-pollaczek-P</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L2095">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-meixner-pollaczek-P-ratio"></span>
+</section>
+<section id="meixner-pollaczek-p-ratio" class="level4">
+<h4 class="anchored" data-anchor-id="meixner-pollaczek-p-ratio">meixner-pollaczek-P-ratio</h4>
+<ul>
+<li><code>(meixner-pollaczek-P-ratio degree lambda phi)</code></li>
+</ul>
+<p>Creates the Meixner-Pollaczek polynomial <code>P_n^(l)(x; phi)</code> with exact rational coefficients.</p>
+<p><code>P_0 = 1</code>, <code>P_1 = 2*(l*cos(phi) + x*sin(phi))</code> and <code>n*P_n = 2*(x*sin(phi) + (n-1+l)*cos(phi))*P_(n-1) - (n-2+2*l)*P_(n-2)</code>; see <a href="#LOS-eval-meixner-pollaczek-P">eval-meixner-pollaczek-P</a> for the definition and the ranges of the parameters.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>degree</code> (non-negative integer): the degree <code>n</code>. A degree that is negative or not below <code>Integer/MAX_VALUE</code> (2147483647) throws an <code>IllegalArgumentException</code>; a non-integer is truncated toward zero (so <code>##NaN</code> and <code>-0.5</code> give degree 0).</li>
+<li><code>lambda</code> (double): the parameter <code>l</code>, any real number.</li>
+<li><code>phi</code> (double): the angle, any real number.</li>
+</ul>
+<p>Returns a <code>PolynomialR</code> (see <a href="#LOS-ratio-polynomial">ratio-polynomial</a>) of degree <code>n</code>: operations on it are exact, and it can be evaluated exactly at a rational argument. <code>lambda</code>, <code>cos(phi)</code> and <code>sin(phi)</code> are converted with <code>rationalize</code>, so a double becomes the exact decimal number it prints as; the coefficients are exact for those three numbers, which are not the real cosine and sine of <code>phi</code> (they differ by a rounding error). A NaN or infinite <code>lambda</code> or <code>phi</code> throws an <code>IllegalArgumentException</code> for a positive degree; degree 0 returns the constant 1.</p>
+<p>See also <a href="#LOS-meixner-pollaczek-P">meixner-pollaczek-P</a> (double coefficients), <a href="#LOS-eval-meixner-pollaczek-P">eval-meixner-pollaczek-P</a> (direct evaluation).</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L2061">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-mevalpoly"></span>
+</section>
+<section id="mevalpoly-macro" class="level4">
+<h4 class="anchored" data-anchor-id="mevalpoly-macro">mevalpoly <sup><sub>MACRO</sub></sup></h4>
+<ul>
+<li><code>(mevalpoly x &amp; coeffs)</code></li>
+</ul>
+<p>Evaluates a real polynomial at <code>x</code> for coefficients given explicitly in the code; the macro version of <a href="#LOS-evalpoly">evalpoly</a>.</p>
+<p>The polynomial is <code>c0 + c1*x + c2*x^2 + ...</code>, with coefficients in ascending order of power.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>x</code> (number): the point of evaluation. It can be evaluated several times, so pass a symbol or a literal rather than an expensive expression.</li>
+<li><code>coeffs</code> (numbers): the coefficients <code>c0</code>, <code>c1</code>, … as separate arguments (literals or symbols), not as a collection. Any numeric type is accepted and converted to a double. Expressions other than literals and symbols are evaluated in no particular order.</li>
+</ul>
+<p>Returns a double. Without coefficients the result is <code>0.0</code>; with a single coefficient it is that coefficient as a double, whatever <code>x</code> is. A result that cancels to exactly zero is <code>+0.0</code>, but negative zero coefficients can give <code>-0.0</code> (the sum of negative zeros is a negative zero). For an infinite or NaN <code>x</code> the result follows floating point arithmetic, so <code>##NaN</code> gives <code>##NaN</code>.</p>
+<p>The result is identical, bit for bit, to the one from <a href="#LOS-evalpoly">evalpoly</a> and <a href="#LOS-makepoly">makepoly</a> for the same coefficients.</p>
+<p>See also <a href="#LOS-evalpoly">evalpoly</a>, <a href="#LOS-makepoly">makepoly</a>, <a href="#LOS-mevalpoly-complex">mevalpoly-complex</a>, <a href="#LOS-mevalpoly-scalar-complex">mevalpoly-scalar-complex</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L50">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-mevalpoly-complex"></span>
+</section>
+<section id="mevalpoly-complex-macro" class="level4">
+<h4 class="anchored" data-anchor-id="mevalpoly-complex-macro">mevalpoly-complex <sup><sub>MACRO</sub></sup></h4>
+<ul>
+<li><code>(mevalpoly-complex z &amp; coeffs)</code></li>
+</ul>
+<p>Evaluates a complex polynomial at <code>z</code> for coefficients given explicitly in the code; the macro version of <a href="#LOS-evalpoly-complex">evalpoly-complex</a>.</p>
+<p>The polynomial is <code>c0 + c1*z + c2*z^2 + ...</code>, with coefficients in ascending order of power.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>z</code> (<code>Vec2</code>): the point of evaluation. It can be evaluated several times, so pass a symbol or a literal rather than an expensive expression.</li>
+<li><code>coeffs</code> (<code>Vec2</code>s): the complex coefficients <code>c0</code>, <code>c1</code>, … as separate arguments, not as a collection.</li>
+</ul>
+<p>The arguments must already be complex numbers (<code>Vec2</code>, for example from <code>fastmath.complex/complex</code>); real numbers are not converted and fail at runtime with a <code>ClassCastException</code>. Use <a href="#LOS-evalpoly-complex">evalpoly-complex</a> when they may be real numbers.</p>
+<p>Returns a <code>Vec2</code>. Without coefficients the result is <code>fastmath.complex/ZERO</code>; with a single coefficient it is that coefficient.</p>
+<p>See also <a href="#LOS-evalpoly-complex">evalpoly-complex</a>, <a href="#LOS-makepoly-complex">makepoly-complex</a>, <a href="#LOS-mevalpoly-scalar-complex">mevalpoly-scalar-complex</a>, <a href="#LOS-mevalpoly">mevalpoly</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L134">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-mevalpoly-scalar-complex"></span>
+</section>
+<section id="mevalpoly-scalar-complex-macro" class="level4">
+<h4 class="anchored" data-anchor-id="mevalpoly-scalar-complex-macro">mevalpoly-scalar-complex <sup><sub>MACRO</sub></sup></h4>
+<ul>
+<li><code>(mevalpoly-scalar-complex z &amp; coeffs)</code></li>
+</ul>
+<p>Evaluates a complex polynomial with real coefficients at <code>z</code> for coefficients given explicitly in the code; the macro version of <a href="#LOS-evalpoly-scalar-complex">evalpoly-scalar-complex</a>.</p>
+<p>The polynomial is <code>c0 + c1*z + c2*z^2 + ...</code>, with coefficients in ascending order of power.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>z</code> (<code>Vec2</code>): the point of evaluation. It can be evaluated several times, so pass a symbol or a literal rather than an expensive expression.</li>
+<li><code>coeffs</code> (numbers): the real coefficients <code>c0</code>, <code>c1</code>, … as separate arguments (literals or symbols), not as a collection. Any numeric type is accepted and converted to a double.</li>
+</ul>
+<p>The point <code>z</code> must already be a complex number (<code>Vec2</code>); a real number is not converted and fails at runtime with a <code>ClassCastException</code>. Use <a href="#LOS-evalpoly-scalar-complex">evalpoly-scalar-complex</a> when it may be a real number.</p>
+<p>Returns a <code>Vec2</code>. Without coefficients the result is <code>fastmath.complex/ZERO</code>; with a single coefficient it is that coefficient with a zero imaginary part. Unlike <a href="#LOS-evalpoly-scalar-complex">evalpoly-scalar-complex</a> it works with plain complex arithmetic only, so huge values of <code>z</code> are handled the same way as in <a href="#LOS-mevalpoly-complex">mevalpoly-complex</a>.</p>
+<p>See also <a href="#LOS-evalpoly-scalar-complex">evalpoly-scalar-complex</a>, <a href="#LOS-makepoly-scalar-complex">makepoly-scalar-complex</a>, <a href="#LOS-mevalpoly-complex">mevalpoly-complex</a>, <a href="#LOS-mevalpoly">mevalpoly</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L158">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-mult"></span>
+</section>
+<section id="mult" class="level4">
+<h4 class="anchored" data-anchor-id="mult">mult</h4>
+<ul>
+<li><code>(mult poly)</code></li>
+<li><code>(mult poly1 poly2)</code></li>
+</ul>
+<p>Multiplies polynomials.</p>
+<p>Parameters: <code>poly</code>, <code>poly1</code>, <code>poly2</code> (polynomial objects): from <a href="#LOS-polynomial">polynomial</a> or from <a href="#LOS-ratio-polynomial">ratio-polynomial</a>. Both arguments of the two-argument form must be of the same kind; combining a <code>Polynomial</code> with a <code>PolynomialR</code>, or with anything that is not a polynomial object, throws an <code>IllegalArgumentException</code>.</p>
+<p>Returns the polynomial itself for one argument, otherwise the product as a new polynomial whose nominal degree is the sum of the two degrees (zero coefficients keep the degree). The product of <code>PolynomialR</code> objects is exact; each coefficient of a <code>Polynomial</code> product is a sum of products of double coefficients.</p>
+<p>See also <a href="#LOS-scale">scale</a>, <a href="#LOS-add">add</a>, <a href="#LOS-sub">sub</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L621">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-polynomial"></span>
+</section>
+<section id="polynomial-1" class="level4">
+<h4 class="anchored" data-anchor-id="polynomial-1">polynomial</h4>
+<ul>
+<li><code>(polynomial xs ys)</code></li>
+<li><code>(polynomial coeffs)</code></li>
+</ul>
+<p>Creates a polynomial object with double coefficients, from the coefficients or from points to interpolate.</p>
+<p>The object is a <code>Polynomial</code>: <code>c0 + c1*x + c2*x^2 + ...</code>, with coefficients stored as doubles in ascending order of power. It can be called as a function of one number, and used with <a href="#LOS-add">add</a>, <a href="#LOS-sub">sub</a>, <a href="#LOS-scale">scale</a>, <a href="#LOS-mult">mult</a>, <a href="#LOS-derivative">derivative</a>, <a href="#LOS-evaluate">evaluate</a>, <a href="#LOS-coeffs">coeffs</a> and <a href="#LOS-degree">degree</a>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>coeffs</code> (sequence of numbers): the coefficients <code>c0</code>, <code>c1</code>, … in ascending order of power. Any numeric type is accepted and converted to a double (a ratio to the nearest double). An empty or <code>nil</code> sequence gives the zero polynomial (degree 0, the single coefficient <code>0.0</code>).</li>
+<li><code>xs</code>, <code>ys</code> (sequences of numbers): the abscissae and ordinates of the points. The result is the interpolating polynomial of degree <code>n-1</code> for <code>n</code> points.</li>
+</ul>
+<p>Returns a <code>Polynomial</code>. Its degree is nominal: the number of coefficients minus one, so trailing zero coefficients are kept and no operation removes them. Two polynomials are equal when their coefficient arrays are equal as doubles, compared bit by bit (so <code>0.0</code> and <code>-0.0</code> differ), and they have equal hashes. A <code>Polynomial</code> is never equal to a <code>PolynomialR</code>.</p>
+<p>Interpolation needs at least two points, <code>xs</code> and <code>ys</code> of the same length and distinct <code>xs</code>; otherwise an <code>IllegalArgumentException</code> is thrown. The coefficients are computed in double precision, so the result is ill-conditioned for many points or for points close to each other.</p>
+<p>See also <a href="#LOS-ratio-polynomial">ratio-polynomial</a> (exact rational coefficients), <a href="#LOS-coeffs-%3Epolynomial">coeffs-&gt;polynomial</a>, <a href="#LOS-evalpoly">evalpoly</a>, <a href="#LOS-makepoly">makepoly</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L521">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-ratio-polynomial"></span>
+</section>
+<section id="ratio-polynomial" class="level4">
+<h4 class="anchored" data-anchor-id="ratio-polynomial">ratio-polynomial</h4>
+<ul>
+<li><code>(ratio-polynomial xs ys)</code></li>
+<li><code>(ratio-polynomial coeffs)</code></li>
+</ul>
+<p>Creates a polynomial object with exact rational coefficients, from the coefficients or from points to interpolate.</p>
+<p>The object is a <code>PolynomialR</code>: <code>c0 + c1*x + c2*x^2 + ...</code>, with coefficients stored as ratios (arbitrary precision integers and fractions) in ascending order of power. <a href="#LOS-add">add</a>, <a href="#LOS-sub">sub</a>, <a href="#LOS-scale">scale</a>, <a href="#LOS-mult">mult</a> and <a href="#LOS-derivative">derivative</a> are exact for any degree and order. It can be called as a function of one number and used with <a href="#LOS-evaluate">evaluate</a>, <a href="#LOS-coeffs">coeffs</a> and <a href="#LOS-degree">degree</a>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>coeffs</code> (sequence of numbers): the coefficients <code>c0</code>, <code>c1</code>, … in ascending order of power. Each is converted with <code>rationalize</code>, so a double becomes the exact decimal number it prints as (<code>0.1</code> gives <code>1/10</code>), not its binary value. An empty or <code>nil</code> sequence gives the zero polynomial (degree 0, the single coefficient <code>0</code>). A NaN or infinite coefficient throws an <code>IllegalArgumentException</code>.</li>
+<li><code>xs</code>, <code>ys</code> (sequences of numbers): the abscissae and ordinates of the points. The interpolating polynomial is computed in double precision, as for <a href="#LOS-polynomial">polynomial</a>, and then converted to ratios, so only the operations on the result are exact.</li>
+</ul>
+<p>Returns a <code>PolynomialR</code>. Its degree is nominal: the number of coefficients minus one, and no operation removes trailing zero coefficients. Two polynomials are equal when their coefficients are equal as numbers (<code>1</code> and <code>1N</code> are equal), and they have equal hashes. A <code>PolynomialR</code> is never equal to a <code>Polynomial</code>.</p>
+<p>Calling the object with a finite number returns the exact ratio; with NaN or an infinity it returns a double, as <a href="#LOS-polynomial">polynomial</a> does.</p>
+<p>See also <a href="#LOS-polynomial">polynomial</a>, <a href="#LOS-coeffs-%3Eratio-polynomial">coeffs-&gt;ratio-polynomial</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L543">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-scale"></span>
+</section>
+<section id="scale" class="level4">
+<h4 class="anchored" data-anchor-id="scale">scale</h4>
+<ul>
+<li><code>(scale poly v)</code></li>
+</ul>
+<p>Multiplies a polynomial by a number.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>poly</code> (polynomial object): from <a href="#LOS-polynomial">polynomial</a> or from <a href="#LOS-ratio-polynomial">ratio-polynomial</a>.</li>
+<li><code>v</code> (number): the factor. For a <code>PolynomialR</code> it is converted with <code>rationalize</code> (a double becomes the exact decimal number it prints as), so a NaN or infinite <code>v</code> throws an <code>IllegalArgumentException</code>; for a <code>Polynomial</code> any double is accepted and NaN or infinity propagate into the coefficients.</li>
+</ul>
+<p>Returns a new polynomial of the same kind and the same nominal degree; scaling by zero gives zero coefficients, not a lower degree. The product with a <code>PolynomialR</code> is exact.</p>
+<p>See also <a href="#LOS-mult">mult</a>, <a href="#LOS-add">add</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L608">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-sub"></span>
+</section>
+<section id="sub" class="level4">
+<h4 class="anchored" data-anchor-id="sub">sub</h4>
+<ul>
+<li><code>(sub poly)</code></li>
+<li><code>(sub poly1 poly2)</code></li>
+</ul>
+<p>Subtracts polynomials, or negates a polynomial.</p>
+<p>Parameters: <code>poly</code>, <code>poly1</code>, <code>poly2</code> (polynomial objects): from <a href="#LOS-polynomial">polynomial</a> or from <a href="#LOS-ratio-polynomial">ratio-polynomial</a>. Both arguments of the two-argument form must be of the same kind; combining a <code>Polynomial</code> with a <code>PolynomialR</code>, or with anything that is not a polynomial object, throws an <code>IllegalArgumentException</code>.</p>
+<p>Returns the negated polynomial for one argument, otherwise <code>poly1 - poly2</code> as a new polynomial whose nominal degree is the larger of the two degrees (cancellation of leading coefficients does not lower it, so subtracting a polynomial from itself gives zero coefficients with the same degree). The difference of <code>PolynomialR</code> objects is exact.</p>
+<p>See also <a href="#LOS-add">add</a>, <a href="#LOS-mult">mult</a>, <a href="#LOS-scale">scale</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/polynomials.clj#L596">source</a></small><hr style="margin: 0"></div>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/polynomials.clj">clay/polynomials.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./stats.html" class="pagination-link" aria-label="Statistics">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Statistics</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./special.html" class="pagination-link" aria-label="Special functions">
+        <span class="nav-page-text">Special functions</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

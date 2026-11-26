@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Optimization – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./transform.html" rel="next">
+<link href="./interpolation.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-3201af73cb62a53bfcbe0302d6b6c386.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./optimization.html">Optimization</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./core.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Core</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./vector_matrix.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Vectors and matrices</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./complex_quaternions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Complex numbers and quaternions</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./random.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Random</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./stats.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Statistics</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./polynomials.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Polynomials</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./special.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Special functions</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Calculus</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Interpolation</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./optimization.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Optimization</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Transforms</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Machine Learning</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./easings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Easings</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./fields.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Vector fields</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./efloat.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">EFloat</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#bayesian-optimization" id="toc-bayesian-optimization" class="nav-link active" data-scroll-target="#bayesian-optimization">Bayesian optimization</a></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#fastmath.optimization" id="toc-fastmath.optimization" class="nav-link" data-scroll-target="#fastmath.optimization">fastmath.optimization</a>
+  <ul>
+  <li><a href="#bayesian-optimization-1" id="toc-bayesian-optimization-1" class="nav-link" data-scroll-target="#bayesian-optimization-1">bayesian-optimization</a></li>
+  <li><a href="#linear-optimization" id="toc-linear-optimization" class="nav-link" data-scroll-target="#linear-optimization">linear-optimization</a></li>
+  <li><a href="#maximize" id="toc-maximize" class="nav-link" data-scroll-target="#maximize">maximize</a></li>
+  <li><a href="#maximizer" id="toc-maximizer" class="nav-link" data-scroll-target="#maximizer">maximizer</a></li>
+  <li><a href="#minimize" id="toc-minimize" class="nav-link" data-scroll-target="#minimize">minimize</a></li>
+  <li><a href="#minimizer" id="toc-minimizer" class="nav-link" data-scroll-target="#minimizer">minimizer</a></li>
+  <li><a href="#optimize" id="toc-optimize" class="nav-link" data-scroll-target="#optimize">optimize</a></li>
+  <li><a href="#scan-and-maximize" id="toc-scan-and-maximize" class="nav-link" data-scroll-target="#scan-and-maximize">scan-and-maximize</a></li>
+  <li><a href="#scan-and-minimize" id="toc-scan-and-minimize" class="nav-link" data-scroll-target="#scan-and-minimize">scan-and-minimize</a></li>
+  <li><a href="#scan-and-optimize" id="toc-scan-and-optimize" class="nav-link" data-scroll-target="#scan-and-optimize">scan-and-optimize</a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Optimization</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">ns</span> optimization</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  (<span class="at">:require</span> [fastmath.optimization <span class="at">:as</span> opt]</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>            [fastmath.dev.codox <span class="at">:as</span> codox]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="bayesian-optimization" class="level2">
+<h2 class="anchored" data-anchor-id="bayesian-optimization">Bayesian optimization</h2>
+</section>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="fastmath.optimization" class="level3">
+<h3 class="anchored" data-anchor-id="fastmath.optimization">fastmath.optimization</h3>
+<p>Minimization and maximization of functions with various optimization methods, Bayesian optimization and linear programming.</p>
+<p>Functions are optimized by name of a method: call <a href="#LOS-minimize">minimize</a> or <a href="#LOS-maximize">maximize</a> with the method, the function and an options map. <a href="#LOS-minimizer">minimizer</a> and <a href="#LOS-maximizer">maximizer</a> create a function which runs the optimization for a given initial point, <a href="#LOS-scan-and-minimize">scan-and-minimize</a> and <a href="#LOS-scan-and-maximize">scan-and-maximize</a> scan the search domain first and then run many optimizations in parallel from the best points. <a href="#LOS-bayesian-optimization">bayesian-optimization</a> optimizes expensive functions and <a href="#LOS-linear-optimization">linear-optimization</a> solves linear programs.</p>
+<p>Methods:</p>
+<ul>
+<li><code>:brent</code> - one dimension, local, derivative free (Apache Commons Math).</li>
+<li><code>:bobyqa</code> - box constrained, derivative free, two or more dimensions (Apache Commons Math).</li>
+<li><code>:cmaes</code> - box constrained evolution strategy, derivative free, stochastic (Apache Commons Math).</li>
+<li><code>:sceua</code> - box constrained global search with shuffled complex evolution, derivative free, stochastic, needs many evaluations of the function (see <a href="#LOS-fastmath.optimization.sceua">fastmath.optimization.sceua</a>).</li>
+<li><code>:nelder-mead</code>, <code>:multidirectional-simplex</code>, <code>:powell</code> - unconstrained, derivative free (Apache Commons Math).</li>
+<li><code>:conjugate-gradient</code> (also <code>:non-linear-conjugate-gradient</code>) - unconstrained conjugate gradient, numerical or given gradient (Apache Commons Math).</li>
+<li><code>:lbfgsb</code> - box constrained quasi-Newton L-BFGS-B, numerical or given gradient (see <a href="#LOS-fastmath.optimization.lbfgsb">fastmath.optimization.lbfgsb</a>).</li>
+</ul>
+<p>The functions of the methods are documented in <a href="#LOS-fastmath.optimization.acm">fastmath.optimization.acm</a>, <a href="#LOS-fastmath.optimization.lbfgsb">fastmath.optimization.lbfgsb</a> and <a href="#LOS-fastmath.optimization.sceua">fastmath.optimization.sceua</a>, where all their options are described.</p>
+<p>Options common to all methods:</p>
+<ul>
+<li><code>:bounds</code> - sequence of <code>[lo hi]</code> pairs, one for each dimension (<code>[lo hi]</code> for one dimension). Required by <code>:brent</code>, <code>:bobyqa</code>, <code>:cmaes</code>, <code>:sceua</code> and <code>:lbfgsb</code>, optional for the other methods where they only set the size of the initial simplex or the initial point. Bounds are validated: no NaN, <code>lo &lt;= hi</code>, their number matches the initial point. <code>:brent</code> needs exactly one finite interval with <code>lo &lt; hi</code>, <code>:bobyqa</code> and <code>:cmaes</code> finite bounds, <code>:sceua</code> and the simplex methods finite bounds with <code>lo &lt; hi</code>. Infinite bounds are allowed by <code>:lbfgsb</code> when <code>:initial</code> is given.</li>
+<li><code>:initial</code> - the initial point, default: the middle of the bounds. <code>:sceua</code> has no default: the point joins the initial population when it is given.</li>
+<li><code>:goal</code> - <code>:minimize</code> (default) or <code>:maximize</code>. <a href="#LOS-minimize">minimize</a> and <a href="#LOS-maximize">maximize</a> set it.</li>
+<li><code>:vector-arg?</code> - <code>true</code>: the function receives the point as one sequence, <code>false</code>: as separate arguments. Default: <code>true</code>, but <code>false</code> for <code>:brent</code>, which receives a number. Whichever the form, the point is treated as a sequence of numbers (it can be an array, a vector or a lazy sequence depending on the method).</li>
+<li><code>:gradient</code> - function of the point, always one sequence, returning the gradient of the function as a sequence of numbers. It is the gradient of the function itself, also when maximizing. Used by <code>:lbfgsb</code> and <code>:conjugate-gradient</code> only and ignored by the other methods. Default: finite differences with step <code>:gradient-h</code>.</li>
+<li><code>:max-evals</code>, <code>:max-iters</code> - limits of the numbers of evaluations and iterations. Exceeding a limit throws an exception, except for <code>:lbfgsb</code> (maximum of iterations is not an error, no limit of evaluations), <code>:cmaes</code> and <code>:sceua</code> (maximum of iterations is not an error, maximum of evaluations throws <code>ex-info</code>).</li>
+<li><code>:stats?</code> - return a map with additional information instead of <code>[point value]</code>. The map depends on the method: <code>:point</code>, <code>:value</code>, <code>:evaluations</code> and <code>:iterations</code> for the Apache Commons Math methods and for linear optimization, <code>:point</code>, <code>:value</code>, <code>:iterations</code>, <code>:gradient</code> and <code>:status</code> for <code>:lbfgsb</code>, and <code>:point</code>, <code>:value</code>, <code>:evaluations</code>, <code>:iterations</code>, <code>:status</code> and <code>:complexes</code> for <code>:sceua</code>.</li>
+</ul>
+<p>The result is always <code>[point value]</code>, where <code>value</code> is the value of the function, also when maximizing.</p>
+<p>Unknown methods, goals and option values (for example formulas or line searches) throw <code>ex-info</code> with the allowed values in the exception data.</p>
+<p>Scan and optimize: the <code>scan-and-...</code> functions evaluate the function at <code>:N</code> points of a jittered low discrepancy sequence, start the optimization from the best <code>:n</code> fraction of them in parallel, and return the best result. Optimization runs which fail with an exception are skipped.</p>
+<p>Bayesian optimization: <a href="#LOS-bayesian-optimization">bayesian-optimization</a> can be used for optimizing expensive to evaluate black box functions. Refer to this <a href="http://krasserm.github.io/2018/03/21/bayesian-optimization/">article</a> or this <a href="https://nextjournal.com/a/LKqpdDdxiggRyHhqDG5FH?token=Ss1Qq3MzHWN8ZyEt9UC1ZZ">article</a></p>
+<p>Linear optimization: <a href="#LOS-linear-optimization">linear-optimization</a> solves linear programs with the simplex method.</p>
+<span id="#LOS-bayesian-optimization"></span>
+<section id="bayesian-optimization-1" class="level4">
+<h4 class="anchored" data-anchor-id="bayesian-optimization-1">bayesian-optimization</h4>
+<ul>
+<li><code>(bayesian-optimization f {:keys [warm-up init-points bounds utility-function-type utility-param kernel kscale jitter noise optimizer optimizer-params normalize? vector-arg? rng], :or {kscale 1.0, kernel :matern-52, init-points 3, utility-function-type :ei, jitter 0.25, normalize? true, noise 1.0E-8}})</code></li>
+</ul>
+<p>Maximizes an expensive to evaluate black box function with Bayesian optimization.</p>
+<p>A Gaussian process is fitted to the visited points. In every step the point which maximizes the utility function of the process is evaluated.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>f</code> (function): the function to maximize. It receives the point as one sequence, or as separate arguments when <code>:vector-arg?</code> is <code>false</code>.</li>
+<li><code>opts</code> (map):
+<ul>
+<li><code>:bounds</code> (required) - sequence of <code>[lo hi]</code> pairs, one for each dimension, validated for the <code>:optimizer</code>. Infinite bounds are not allowed.</li>
+<li><code>:vector-arg?</code> - how <code>f</code> receives the point, default: <code>true</code>. The utility function is always optimized with sequences, so any <code>:optimizer</code> works, including <code>:brent</code>.</li>
+<li><code>:warm-up</code> - number of scanned points used to find the maximum of the utility function, default: <code>1000</code> for every dimension.</li>
+<li><code>:init-points</code> - number of initial evaluations before the optimization starts, default: <code>3</code>. The points are selected with a jittered low discrepancy sequence generator (see <a href="#LOS-fastmath.random/jittered-sequence-generator">fastmath.random/jittered-sequence-generator</a>). A sequence of points can be given instead.</li>
+<li><code>:utility-function-type</code> - <code>:ei</code> (default), <code>:ucb</code> or <code>:poi</code>, and their log versions: <code>:log-ei</code>, <code>:log-ucb</code> and <code>:log-poi</code></li>
+<li><code>:utility-param</code> - parameter of the utility function: <code>kappa</code> for <code>:ucb</code> (default: <code>2.576</code>), <code>xi</code> for <code>:ei</code> and <code>:poi</code> (default: <code>0.001</code>).</li>
+<li><code>:kernel</code> - kernel of the Gaussian process, a keyword or a kernel, default: <code>:matern-52</code>, see <a href="#LOS-fastmath.kernel">fastmath.kernel</a>.</li>
+<li><code>:kscale</code> - scaling factor of the kernel, default: <code>1.0</code>.</li>
+<li><code>:jitter</code> - jitter of the sequence generators, default: <code>0.25</code>.</li>
+<li><code>:noise</code> - noise (lambda) of the Gaussian process, default: <code>1.0e-8</code>.</li>
+<li><code>:normalize?</code> - normalize data in the Gaussian process, default: <code>true</code>.</li>
+<li><code>:optimizer</code> - method used to optimize the utility function, default: <code>:cmaes</code> for one dimension and <code>:lbfgsb</code> otherwise. A point found outside of the bounds by a method without constraints is moved to the bounds.</li>
+<li><code>:optimizer-params</code> - options of the optimizer. The scan options and <code>:vector-arg?</code>, <code>:stats?</code>, <code>:take-last-n</code> and <code>:rng</code> are set by the function.</li>
+<li><code>:rng</code> - random number generator (see <a href="#LOS-fastmath.random/rng">fastmath.random/rng</a>) which draws the initial points and, through the scan of the utility function, the scanned points and the generators of the optimizer runs (see <a href="#LOS-scan-and-optimize">scan-and-optimize</a>). Seed it to reproduce a result. Default: a new <code>JDKRandomGenerator</code> for every call. The returned lazy sequence uses the generator when its steps are realized, so realize it from one thread. Throws <code>ex-info</code> for a value which is not a generator.</li>
+</ul></li>
+</ul>
+<p>Returns a lazy sequence of consecutive steps. Every step is a map with:</p>
+<ul>
+<li><code>:x</code> - the best visited point, <code>:y</code> - its value,</li>
+<li><code>:xs</code> - all visited points, <code>:ys</code> - their values,</li>
+<li><code>:gp</code> - the current Gaussian process regression,</li>
+<li><code>:util-fn</code> - the current utility function,</li>
+<li><code>:util-best</code> - the maximum of the utility function, the point evaluated in the step.</li>
+</ul>
+<p>Throws <code>ex-info</code> for invalid bounds and an unknown <code>:utility-function-type</code> or <code>:optimizer</code>, and when the maximum of the utility function cannot be found (all runs of the optimizer failed). The scan of the utility function drops the points where it is not finite (see <a href="#LOS-scan-and-optimize">scan-and-optimize</a>); when it is not finite on any scanned point (for example a Gaussian process with <code>NaN</code> predictions), <code>ex-info</code> is thrown (<code>:type :invalid-input</code>) instead of the scan running forever.</p>
+<p>See also <a href="#LOS-scan-and-maximize">scan-and-maximize</a>, <a href="#LOS-maximize">maximize</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/optimization.clj#L377">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-linear-optimization"></span>
+</section>
+<section id="linear-optimization" class="level4">
+<h4 class="anchored" data-anchor-id="linear-optimization">linear-optimization</h4>
+<ul>
+<li><code>(linear-optimization target constraints)</code></li>
+<li><code>(linear-optimization target constraints {:keys [goal epsilon max-ulps cut-off rule non-negative? max-iters stats?], :or {goal :minimize, epsilon 1.0E-6, max-ulps 10, cut-off 1.0E-10, rule :dantzig, non-negative? false}})</code></li>
+</ul>
+<p>Solves a linear programming problem using the simplex method.</p>
+<p>The objective is a linear function of any number of variables subject to a set of linear equality or inequality constraints. This is a distinct, specialized solver and does not go through <a href="#LOS-minimize">minimize</a>/<a href="#LOS-maximize">maximize</a>/<a href="#LOS-minimizer">minimizer</a>/<a href="#LOS-maximizer">maximizer</a>; use <a href="#LOS-bayesian-optimization">bayesian-optimization</a> or the general optimizers for nonlinear problems.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>target</code> (vector of numbers): coefficients of the objective function with the constant term as the last value. <code>[a1 a2 a3 ... c]</code> represents <code>f(x1,x2,x3,...) = a1*x1 + a2*x2 + a3*x3 + ... + c</code>.</li>
+<li><code>constraints</code> (flat sequence): a concatenation of triplets <code>left R right</code>, each of one of the following forms:
+<ul>
+<li><code>[a1 a2 a3 ...] R n</code> — means <code>a1*x1 + a2*x2 + a3*x3 + ... R n</code>, where <code>n</code> is a number.</li>
+<li><code>[a1 a2 a3 ... ca] R [b1 b2 b3 ... cb]</code> — means <code>a1*x1 + a2*x2 + a3*x3 + ... + ca R b1*x1 + b2*x2 + b3*x3 + ... + cb</code>.</li>
+<li><code>R</code> is the relationship: <code>&lt;=</code>, <code>&gt;=</code> or <code>=</code> (as symbols or keywords), or <code>:leq</code>, <code>:geq</code> or <code>:eq</code>. Nothing else is accepted.</li>
+</ul></li>
+<li><code>options</code> (optional map):
+<ul>
+<li><code>:goal</code> — <code>:minimize</code> (default) or <code>:maximize</code>.</li>
+<li><code>:rule</code> — pivot selection rule, <code>:dantzig</code> (default) or <code>:bland</code>.</li>
+<li><code>:max-iters</code> — maximum number of iterations, default <code>10000</code>. Exceeding it throws an exception.</li>
+<li><code>:non-negative?</code> — when <code>true</code>, restrict all variables to non-negative values, default <code>false</code>.</li>
+<li><code>:epsilon</code> — convergence tolerance, default <code>1.0e-6</code>.</li>
+<li><code>:max-ulps</code> — allowed floating point comparison tolerance expressed in ulps, default <code>10</code>.</li>
+<li><code>:cut-off</code> — pivot elements smaller than this value are treated as zero, default <code>1.0e-10</code>.</li>
+<li><code>:stats?</code> — when <code>true</code>, return a map with the iteration count, default <code>false</code>.</li>
+</ul></li>
+</ul>
+<p>Returns a pair <code>[point value]</code>, where <code>point</code> is a vector of optimal variable values and <code>value</code> is the optimal objective function value. When <code>:stats?</code> is set to <code>true</code>, returns instead a map with <code>:point</code>, <code>:value</code>, <code>:evaluations</code> (always <code>0</code>) and <code>:iterations</code>.</p>
+<p>Every three consecutive values of <code>constraints</code> are treated as one triplet, so the collection must contain a multiple of three elements matching the pattern above. Throws <code>ex-info</code> otherwise, and for an unknown relationship, <code>:goal</code> or <code>:rule</code>. Infeasible and unbounded problems throw the exceptions of Apache Commons Math.</p>
+<p>For example <code>(linear-optimization [-1 4 0] [[-3 1] :&lt;= 6 [-1 -2] :&gt;= -4 [0 1] :&gt;= -3])</code> returns <code>[[9.999999999999995 -3.0] -21.999999999999993]</code>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/optimization.clj#L470">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-maximize"></span>
+</section>
+<section id="maximize" class="level4">
+<h4 class="anchored" data-anchor-id="maximize">maximize</h4>
+<ul>
+<li><code>(maximize method f options)</code></li>
+</ul>
+<p>Maximizes the function <code>f</code> with the given method.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>method</code> (keyword): optimization method, one of <code>:brent</code>, <code>:bobyqa</code>, <code>:cmaes</code>, <code>:sceua</code>, <code>:nelder-mead</code>, <code>:multidirectional-simplex</code>, <code>:powell</code>, <code>:conjugate-gradient</code> and <code>:lbfgsb</code>.</li>
+<li><code>f</code> (function): the function to maximize.</li>
+<li><code>options</code> (map): options of the method, see <a href="#LOS-fastmath.optimization">fastmath.optimization</a>. <code>:goal</code> is overridden.</li>
+</ul>
+<p>Returns <code>[point value]</code>, or a map when <code>:stats?</code> is <code>true</code>. <code>point</code> is a vector (a number for <code>:brent</code>) and <code>value</code> is the value of <code>f</code> at the point.</p>
+<p>Throws <code>ex-info</code> for an unknown method or option value, and for invalid bounds. Exceeding <code>:max-evals</code> or <code>:max-iters</code> throws an exception.</p>
+<p>See also <a href="#LOS-minimize">minimize</a>, <a href="#LOS-maximizer">maximizer</a>, <a href="#LOS-scan-and-maximize">scan-and-maximize</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/optimization.clj#L149">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-maximizer"></span>
+</section>
+<section id="maximizer" class="level4">
+<h4 class="anchored" data-anchor-id="maximizer">maximizer</h4>
+<ul>
+<li><code>(maximizer method f options)</code></li>
+</ul>
+<p>Creates a function which maximizes the function <code>f</code> from a given initial point.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>method</code> (keyword): optimization method, see <a href="#LOS-fastmath.optimization">fastmath.optimization</a>.</li>
+<li><code>f</code> (function): the function to maximize.</li>
+<li><code>options</code> (map): options of the method, see <a href="#LOS-fastmath.optimization">fastmath.optimization</a>. <code>:goal</code> is overridden.</li>
+</ul>
+<p>Returns a function of one argument, the initial point (a sequence of numbers, a number for <code>:brent</code>) or <code>nil</code> for the default one. The initial point replaces <code>:initial</code> of <code>options</code>. The function returns the result of <a href="#LOS-maximize">maximize</a>. The function has no zero-arity.</p>
+<p>Throws <code>ex-info</code> for an unknown method. The other options are validated when the returned function is called.</p>
+<p>See also <a href="#LOS-minimizer">minimizer</a>, <a href="#LOS-maximize">maximize</a>, <a href="#LOS-scan-and-maximize">scan-and-maximize</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/optimization.clj#L96">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-minimize"></span>
+</section>
+<section id="minimize" class="level4">
+<h4 class="anchored" data-anchor-id="minimize">minimize</h4>
+<ul>
+<li><code>(minimize method f options)</code></li>
+</ul>
+<p>Minimizes the function <code>f</code> with the given method.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>method</code> (keyword): optimization method, one of <code>:brent</code>, <code>:bobyqa</code>, <code>:cmaes</code>, <code>:sceua</code>, <code>:nelder-mead</code>, <code>:multidirectional-simplex</code>, <code>:powell</code>, <code>:conjugate-gradient</code> and <code>:lbfgsb</code>.</li>
+<li><code>f</code> (function): the function to minimize.</li>
+<li><code>options</code> (map): options of the method, see <a href="#LOS-fastmath.optimization">fastmath.optimization</a>. <code>:goal</code> is overridden.</li>
+</ul>
+<p>Returns <code>[point value]</code>, or a map when <code>:stats?</code> is <code>true</code>. <code>point</code> is a vector (a number for <code>:brent</code>) and <code>value</code> is the value of <code>f</code> at the point.</p>
+<p>Throws <code>ex-info</code> for an unknown method or option value, and for invalid bounds. Exceeding <code>:max-evals</code> or <code>:max-iters</code> throws an exception.</p>
+<p>See also <a href="#LOS-maximize">maximize</a>, <a href="#LOS-minimizer">minimizer</a>, <a href="#LOS-scan-and-minimize">scan-and-minimize</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/optimization.clj#L132">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-minimizer"></span>
+</section>
+<section id="minimizer" class="level4">
+<h4 class="anchored" data-anchor-id="minimizer">minimizer</h4>
+<ul>
+<li><code>(minimizer method f options)</code></li>
+</ul>
+<p>Creates a function which minimizes the function <code>f</code> from a given initial point.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>method</code> (keyword): optimization method, see <a href="#LOS-fastmath.optimization">fastmath.optimization</a>.</li>
+<li><code>f</code> (function): the function to minimize.</li>
+<li><code>options</code> (map): options of the method, see <a href="#LOS-fastmath.optimization">fastmath.optimization</a>. <code>:goal</code> is overridden.</li>
+</ul>
+<p>Returns a function of one argument, the initial point (a sequence of numbers, a number for <code>:brent</code>) or <code>nil</code> for the default one. The initial point replaces <code>:initial</code> of <code>options</code>. The function returns the result of <a href="#LOS-minimize">minimize</a>. The function has no zero-arity.</p>
+<p>Throws <code>ex-info</code> for an unknown method. The other options are validated when the returned function is called.</p>
+<p>See also <a href="#LOS-maximizer">maximizer</a>, <a href="#LOS-minimize">minimize</a>, <a href="#LOS-scan-and-minimize">scan-and-minimize</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/optimization.clj#L79">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-optimize"></span>
+</section>
+<section id="optimize" class="level4">
+<h4 class="anchored" data-anchor-id="optimize">optimize</h4>
+<ul>
+<li><code>(optimize method f options)</code></li>
+</ul>
+<p>Optimizes the function <code>f</code> with the given method. The goal is taken from the options.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>method</code> (keyword): optimization method, see <a href="#LOS-fastmath.optimization">fastmath.optimization</a>.</li>
+<li><code>f</code> (function): the function to optimize.</li>
+<li><code>options</code> (map): options of the method, see <a href="#LOS-fastmath.optimization">fastmath.optimization</a>. <code>:goal</code> is <code>:minimize</code> (default) or <code>:maximize</code>.</li>
+</ul>
+<p>Returns <code>[point value]</code>, or a map when <code>:stats?</code> is <code>true</code>.</p>
+<p>Throws <code>ex-info</code> for an unknown method, goal or option value, and for invalid bounds.</p>
+<p>See also <a href="#LOS-minimize">minimize</a>, <a href="#LOS-maximize">maximize</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/optimization.clj#L115">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-scan-and-maximize"></span>
+</section>
+<section id="scan-and-maximize" class="level4">
+<h4 class="anchored" data-anchor-id="scan-and-maximize">scan-and-maximize</h4>
+<ul>
+<li><code>(scan-and-maximize method f opts)</code></li>
+</ul>
+<p>Scans the search domain and maximizes the function in parallel from the best scanned points.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>method</code> (keyword): optimization method, see <a href="#LOS-fastmath.optimization">fastmath.optimization</a>.</li>
+<li><code>f</code> (function): the function to maximize.</li>
+<li><code>opts</code> (map): <code>:bounds</code> (required), the options of the method and the scan options <code>:N</code>, <code>:n</code>, <code>:jitter</code>, <code>:parallel?</code>, <code>:rng</code>, <code>:take-last-n</code>, see <a href="#LOS-scan-and-optimize">scan-and-optimize</a>. <code>:goal</code> is overridden.</li>
+</ul>
+<p>Returns the best result of the form of <a href="#LOS-maximize">maximize</a>, or <code>nil</code> when all runs failed. Points where <code>f</code> is not finite are dropped from the scan (fewer than <code>:N</code> points are used when there are not enough finite values), and <code>ex-info</code> is thrown when <code>f</code> is not finite on any scanned point.</p>
+<p>See also <a href="#LOS-scan-and-minimize">scan-and-minimize</a>, <a href="#LOS-scan-and-optimize">scan-and-optimize</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/optimization.clj#L272">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-scan-and-minimize"></span>
+</section>
+<section id="scan-and-minimize" class="level4">
+<h4 class="anchored" data-anchor-id="scan-and-minimize">scan-and-minimize</h4>
+<ul>
+<li><code>(scan-and-minimize method f opts)</code></li>
+</ul>
+<p>Scans the search domain and minimizes the function in parallel from the best scanned points.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>method</code> (keyword): optimization method, see <a href="#LOS-fastmath.optimization">fastmath.optimization</a>.</li>
+<li><code>f</code> (function): the function to minimize.</li>
+<li><code>opts</code> (map): <code>:bounds</code> (required), the options of the method and the scan options <code>:N</code>, <code>:n</code>, <code>:jitter</code>, <code>:parallel?</code>, <code>:rng</code>, <code>:take-last-n</code>, see <a href="#LOS-scan-and-optimize">scan-and-optimize</a>. <code>:goal</code> is overridden.</li>
+</ul>
+<p>Returns the best result of the form of <a href="#LOS-minimize">minimize</a>, or <code>nil</code> when all runs failed. Points where <code>f</code> is not finite are dropped from the scan (fewer than <code>:N</code> points are used when there are not enough finite values), and <code>ex-info</code> is thrown when <code>f</code> is not finite on any scanned point.</p>
+<p>See also <a href="#LOS-scan-and-maximize">scan-and-maximize</a>, <a href="#LOS-scan-and-optimize">scan-and-optimize</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/optimization.clj#L257">source</a></small><hr style="margin: 0"></div>
+<span id="#LOS-scan-and-optimize"></span>
+</section>
+<section id="scan-and-optimize" class="level4">
+<h4 class="anchored" data-anchor-id="scan-and-optimize">scan-and-optimize</h4>
+<ul>
+<li><code>(scan-and-optimize method f {:keys [bounds N n jitter parallel? vector-arg? goal take-last-n stats? rng], :or {parallel? true}, :as opts})</code></li>
+</ul>
+<p>Scans the search domain with a low discrepancy sequence and optimizes the function in parallel from the best scanned points.</p>
+<p>The function is evaluated at <code>:N</code> points of a jittered low discrepancy sequence (see <a href="#LOS-fastmath.random/jittered-sequence-generator">fastmath.random/jittered-sequence-generator</a>). The best of them are the initial points of the optimization with the given method. Use it for cheap functions with many local extrema.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>method</code> (keyword): optimization method, see <a href="#LOS-fastmath.optimization">fastmath.optimization</a>.</li>
+<li><code>f</code> (function): the function to optimize.</li>
+<li><code>opts</code> (map): all options of the method, see <a href="#LOS-fastmath.optimization">fastmath.optimization</a> (<code>:initial</code> is replaced by the scanned points) and:
+<ul>
+<li><code>:bounds</code> (required) - the domain to scan, validated for the method. Infinite bounds are not allowed.</li>
+<li><code>:goal</code> - <code>:minimize</code> (default) or <code>:maximize</code>.</li>
+<li><code>:N</code> - number of scanned points, default: <code>100</code>. At least <code>4.5 + d log2 d</code> points are used for <code>d</code> dimensions.</li>
+<li><code>:n</code> - number of optimization runs: a fraction of <code>:N</code> when not greater than <code>1.0</code> (default: <code>0.05</code>), otherwise the number itself. At least one run is made.</li>
+<li><code>:jitter</code> - jitter of the sequence generator, default: <code>0.25</code>.</li>
+<li><code>:parallel?</code> - run the optimizations in parallel, default: <code>true</code>. The function has to be thread safe.</li>
+<li><code>:vector-arg?</code> - how the function receives the point, see <a href="#LOS-fastmath.optimization">fastmath.optimization</a>.</li>
+<li><code>:rng</code> - random number generator (see <a href="#LOS-fastmath.random/rng">fastmath.random/rng</a>) which draws the scanned points. Every optimization run gets its own <code>:rng</code>, a new generator seeded from this one in the order of the scanned points, so the runs of stochastic methods (<code>:cmaes</code>, …) never share a generator, also in parallel mode. The given generator itself is not passed to the methods. Seed it to reproduce a result, the same seeded generator gives the same result with <code>:parallel?</code> <code>true</code> and <code>false</code>. Default: a new <code>JDKRandomGenerator</code> for every call. Throws <code>ex-info</code> for a value which is not a generator.</li>
+<li><code>:take-last-n</code> - when greater than <code>1</code>, return the best <code>:take-last-n</code> results as a sequence, default: <code>0</code>.</li>
+<li><code>:stats?</code> - return maps with additional information instead of <code>[point value]</code>.</li>
+</ul></li>
+</ul>
+<p>Returns the best result of the form of <a href="#LOS-minimize">minimize</a> (<code>[point value]</code> or a map). With <code>:take-last-n</code> returns a sequence of results sorted from the best one. Returns <code>nil</code> (an empty sequence) when all optimization runs failed.</p>
+<p>Runs which throw an exception, for example when a limit is exceeded, are skipped. Exceptions of the evaluation of the scanned points, an unknown method and invalid bounds or options throw.</p>
+<p>Scanned points where the function is <code>NaN</code> or infinite are dropped, at most <code>1000 N</code> points are tried. When fewer than <code>N</code> points have a finite value, the optimization starts from the found ones. When there is none, <code>ex-info</code> is thrown (<code>:type :invalid-input</code>, <code>:attempts</code> and <code>:N</code> in the data).</p>
+<p>See also <a href="#LOS-scan-and-minimize">scan-and-minimize</a>, <a href="#LOS-scan-and-maximize">scan-and-maximize</a>, <a href="#LOS-minimize">minimize</a>.</p>
+<div style="text-align: right"><small><a href="https://github.com/generateme/fastmath/tree/3.x/src/fastmath/optimization.clj#L201">source</a></small><hr style="margin: 0"></div>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/optimization.clj">clay/optimization.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./interpolation.html" class="pagination-link" aria-label="Interpolation">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Interpolation</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./transform.html" class="pagination-link" aria-label="Transforms">
+        <span class="nav-page-text">Transforms</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
