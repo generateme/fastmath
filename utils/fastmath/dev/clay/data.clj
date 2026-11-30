@@ -218,3 +218,46 @@
         (sort-by second)
         (mapv (fn [[label rms mx]] [label (format fmt rms) (format fmt mx)])))))
 
+(defn- sci ^String [v] (if (number? v) (format "%.3e" (double v)) (str v)))
+
+(defn- scalar-error
+  "The absolute error of `value` against `truth`, `##Inf` for a missing or non-finite value (a failure)."
+  ^double [value ^double truth]
+  (if (and (number? value) (m/valid-double? (double value))) (m/abs (m/- (double value) truth)) ##Inf))
+
+(defn errors-scalar
+  "Rows `[method problem value error evaluations]` of results against scalar truths (an integral, a root, a minimum),
+  sorted by the absolute error, then by the evaluations, for `fastmath.dev.clay.book/table`. `results` - maps
+  `{:method :problem :value :truth :evaluations}`; a `nil` or non-finite `:value` is a failure (error `Inf`, shown as
+  \"failed\"); `:problem` may be omitted (an empty cell)."
+  [results]
+  (->> results
+       (map (fn [{:keys [value truth] :as r}] (assoc r :error (scalar-error value (double truth)))))
+       (sort-by (juxt :error #(or (:evaluations %) Long/MAX_VALUE)))
+       (mapv (fn [{:keys [method problem value error evaluations]}]
+               [method (or problem "") (if (m/inf? error) "failed" (format "%.12g" (double value)))
+                (if (m/inf? error) "" (sci error)) (if evaluations (str evaluations) "")]))))
+
+(defn errors-summary
+  "Rows `[method solved max-error total-evaluations]` of [[errors-scalar]] results grouped by `:method`: the number of
+  problems with an error at most `tolerance` (of all), the largest error of the solved ones and the evaluations of all
+  runs, sorted by the solved count (most first), then by the evaluations."
+  [results tolerance]
+  (->> (group-by :method results)
+       (map (fn [[method rs]]
+              (let [errors (map (fn [{:keys [value truth]}] (scalar-error value (double truth))) rs)
+                    solved (filter #(m/<= (double %) (double tolerance)) errors)]
+                {:method method :solved (count solved) :n (count rs)
+                 :max (if (seq solved) (reduce max solved) ##NaN)
+                 :evaluations (reduce + (keep :evaluations rs))})))
+       (sort-by (juxt (comp - :solved) :evaluations))
+       (mapv (fn [{:keys [method solved n max evaluations]}]
+               [method (str solved " / " n) (if (m/nan? max) "" (sci max)) (str evaluations)]))))
+
+(defn recording
+  "A function calling `f` that records each call: `[g calls]`, `g` - the recording function of one argument, `calls`
+  - an atom with the vector of `[x (f x)]` pairs in call order."
+  [f]
+  (let [calls (atom [])]
+    [(fn [x] (let [y (f x)] (swap! calls conj [x y]) y)) calls]))
+

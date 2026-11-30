@@ -55,7 +55,9 @@
 (export polyroot-ns/polyroot)
 
 #_{:clj-kondo/ignore [:unresolved-symbol]}
-(def ^{:doc "Map from the keyword of the option `:solver` of [[find-root]] to the solver function `(solve f lower upper options)`."}
+(def ^{:doc "Map from the keyword of the option `:solver` of [[find-root]] to the solver function `(solve f lower upper options)`.
+
+  All the solvers take the same options as [[find-root]], so `((solvers :ridders) f lower upper options)` is the same as `(find-root f lower upper (assoc options :solver :ridders))`. The keys are the bracketing methods `:brent`, `:bisection`, `:illinois`, `:pegasus`, `:regula-falsi`, `:ridders`, `:muller`, `:toms748`, the open methods `:secant`, `:muller2` and the derivative methods `:newton`, `:halley`."}
   solvers
   {:brent brent
    :bisection bisection

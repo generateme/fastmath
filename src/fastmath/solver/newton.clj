@@ -1,4 +1,4 @@
-(ns fastmath.solver.newton
+(ns ^:no-doc fastmath.solver.newton
   "Newton's method for a root of a function with a known derivative, safeguarded by the bracket.
 
   The new point is the root of the tangent line, which gives a quadratic convergence near a simple root. Here the step is replaced by a bisection step whenever it would leave the bracket or does not converge fast enough, so the method does not fail on a function with a sign change. The derivative is the option `:df`; without it a central finite difference of order 4 (see [[fastmath.calculus/derivative]]) is used, which costs four evaluations of the function per step."
@@ -26,7 +26,7 @@
 
   Throws `ex-info` for an invalid argument (an option which is not a function included), and for a failed solve: no sign change on the interval (`:status :no-bracket`), `NaN` function values (`:nan`), a non number result of `f` or of a derivative (`:invalid-result`) or the evaluation limit (`:max-evals`). The data of the exception holds the `:status` and a few scalars.
 
-  See also [[fastmath.solver/find-root]], [[fastmath.solver.halley/halley]], [[fastmath.solver.brent/brent]]."
+  See also [[fastmath.solver/find-root]], [[fastmath.solver/halley]], [[fastmath.solver/brent]]."
   ([f lower upper] (newton f lower upper nil))
   ([f lower upper options]
    (c/solve-with-derivatives :newton f lower upper options)))

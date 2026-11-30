@@ -1,4 +1,4 @@
-(ns fastmath.solver.toms748
+(ns ^:no-doc fastmath.solver.toms748
   "Algorithm 748 (TOMS748) of Alefeld, Potra and Shi for a root of a function on an interval with a sign change.
 
   The method encloses the root in a shrinking bracket and uses inverse cubic interpolation (a quadratic step when the values are too close), a double length secant step and, when the bracket does not shrink fast enough, a bisection step. It needs the fewest evaluations of the bracketing methods in this library on smooth functions (convergence order about 1.65 per evaluation) and keeps the guarantees of the bisection."
@@ -163,7 +163,7 @@
 
   Throws `ex-info` for an invalid argument, and for a failed solve: no sign change on the interval (`:status :no-bracket`), `NaN` function values (`:nan`), a non number result (`:invalid-result`) or the evaluation limit (`:max-evals`). The data of the exception holds the `:status` and a few scalars.
 
-  See also [[fastmath.solver/find-root]], [[fastmath.solver.brent/brent]], [[fastmath.solver.bisection/bisection]]."
+  See also [[fastmath.solver/find-root]], [[fastmath.solver/brent]], [[fastmath.solver/bisection]]."
   ([f lower upper] (toms748 f lower upper nil))
   ([f lower upper options]
    (c/solve-bracketed core false f lower upper options)))

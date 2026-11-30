@@ -1,4 +1,4 @@
-(ns fastmath.solver.muller
+(ns ^:no-doc fastmath.solver.muller
   "Muller's method for a root of a function on an interval with a sign change, safeguarded by the bracket.
 
   Muller's method fits a parabola through the last three points and moves to its root, which gives a convergence of order about 1.84 and works for a root of even multiplicity or a pair of close roots where the secant method fails. Here the new point is always inside the bracket: a parabola without a root in the bracket, or a step which does not shrink the bracket fast enough, is replaced by a bisection step."
@@ -78,7 +78,7 @@
 
   Throws `ex-info` for an invalid argument, and for a failed solve: no sign change on the interval (`:status :no-bracket`), `NaN` function values (`:nan`), a non number result (`:invalid-result`) or the evaluation limit (`:max-evals`). The data of the exception holds the `:status` and a few scalars.
 
-  See also [[fastmath.solver/find-root]], [[fastmath.solver.muller2/muller2]], [[fastmath.solver.brent/brent]]."
+  See also [[fastmath.solver/find-root]], [[fastmath.solver/muller2]], [[fastmath.solver/brent]]."
   ([f lower upper] (muller f lower upper nil))
   ([f lower upper options]
    (c/solve-bracketed core true f lower upper options)))

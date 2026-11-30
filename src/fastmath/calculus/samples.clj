@@ -1,4 +1,4 @@
-(ns fastmath.calculus.samples
+(ns ^:no-doc fastmath.calculus.samples
   "Numerical integration of sampled (tabulated) data.
 
   The integrand is not a function but a sequence of samples `ys`, taken either on a uniform grid with a known spacing or at arbitrary abscissae. The integral over the whole sampled range (or its running value at every sample) is computed with the composite trapezoid rule or the composite Simpson rule. The behaviour follows `scipy.integrate.trapezoid`, `simpson`, `cumulative_trapezoid` and `cumulative_simpson`.

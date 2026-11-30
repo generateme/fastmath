@@ -1,4 +1,4 @@
-(ns fastmath.solver.illinois
+(ns ^:no-doc fastmath.solver.illinois
   "The Illinois method for a root of a function on an interval with a sign change.\n\n  A modification of the regula falsi: the value at the retained end of the bracket is halved when the same end would be kept twice, which restores the superlinear convergence (order about 1.44)."
   (:require [fastmath.solver.common :as c]))
 
@@ -23,7 +23,7 @@
 
   Throws `ex-info` for an invalid argument, and for a failed solve: no sign change on the interval (`:status :no-bracket`), `NaN` function values (`:nan`), a non number result (`:invalid-result`) or the evaluation limit (`:max-evals`). The data of the exception holds the `:status` and a few scalars.
 
-  See also [[fastmath.solver/find-root]], [[fastmath.solver.regula-falsi/regula-falsi]], [[fastmath.solver.pegasus/pegasus]], [[fastmath.solver.brent/brent]]."
+  See also [[fastmath.solver/find-root]], [[fastmath.solver/regula-falsi]], [[fastmath.solver/pegasus]], [[fastmath.solver/brent]]."
   ([f lower upper] (illinois f lower upper nil))
   ([f lower upper options]
    (c/solve-bracketed (partial c/false-position :illinois) false f lower upper options)))

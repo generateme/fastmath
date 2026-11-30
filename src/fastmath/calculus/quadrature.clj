@@ -1,4 +1,4 @@
-(ns fastmath.calculus.quadrature
+(ns ^:no-doc fastmath.calculus.quadrature
   (:require [fastmath.core :as m]
             [fastmath.vector :as v]
             [fastmath.calculus.common :as cc]

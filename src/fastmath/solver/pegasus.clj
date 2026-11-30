@@ -1,4 +1,4 @@
-(ns fastmath.solver.pegasus
+(ns ^:no-doc fastmath.solver.pegasus
   "The Pegasus method for a root of a function on an interval with a sign change.\n\n  A modification of the regula falsi: the value at the retained end of the bracket is scaled by the ratio of the last two values, which gives a convergence of order about 1.64."
   (:require [fastmath.solver.common :as c]))
 
@@ -23,7 +23,7 @@
 
   Throws `ex-info` for an invalid argument, and for a failed solve: no sign change on the interval (`:status :no-bracket`), `NaN` function values (`:nan`), a non number result (`:invalid-result`) or the evaluation limit (`:max-evals`). The data of the exception holds the `:status` and a few scalars.
 
-  See also [[fastmath.solver/find-root]], [[fastmath.solver.regula-falsi/regula-falsi]], [[fastmath.solver.illinois/illinois]], [[fastmath.solver.brent/brent]]."
+  See also [[fastmath.solver/find-root]], [[fastmath.solver/regula-falsi]], [[fastmath.solver/illinois]], [[fastmath.solver/brent]]."
   ([f lower upper] (pegasus f lower upper nil))
   ([f lower upper options]
    (c/solve-bracketed (partial c/false-position :pegasus) false f lower upper options)))

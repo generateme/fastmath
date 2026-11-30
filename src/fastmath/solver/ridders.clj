@@ -1,4 +1,4 @@
-(ns fastmath.solver.ridders
+(ns ^:no-doc fastmath.solver.ridders
   "Ridders' method for a root of a function on an interval with a sign change.
 
   Every step evaluates the function at the middle of the bracket and fits an exponential factor to the three values, which gives a quadratic convergence per two evaluations. The new point always stays inside the bracket."
@@ -62,7 +62,7 @@
 
   Throws `ex-info` for an invalid argument, and for a failed solve: no sign change on the interval (`:status :no-bracket`), `NaN` function values (`:nan`), a non number result (`:invalid-result`) or the evaluation limit (`:max-evals`). The data of the exception holds the `:status` and a few scalars.
 
-  See also [[fastmath.solver/find-root]], [[fastmath.solver.brent/brent]], [[fastmath.solver.illinois/illinois]]."
+  See also [[fastmath.solver/find-root]], [[fastmath.solver/brent]], [[fastmath.solver/illinois]]."
   ([f lower upper] (ridders f lower upper nil))
   ([f lower upper options]
    (c/solve-bracketed core false f lower upper options)))

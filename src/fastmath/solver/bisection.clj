@@ -1,4 +1,4 @@
-(ns fastmath.solver.bisection
+(ns ^:no-doc fastmath.solver.bisection
   "The bisection method for a root of a function on an interval with a sign change.
 
   Every step halves the interval, so the number of evaluations is known in advance and the method never fails on a function with a sign change, whatever its shape, jumps included. It is the slowest of the bracketing methods and works on any scale of the root."
@@ -44,7 +44,7 @@
 
   Throws `ex-info` for an invalid argument, and for a failed solve: no sign change on the interval (`:status :no-bracket`), `NaN` function values (`:nan`), a non number result (`:invalid-result`) or the evaluation limit (`:max-evals`). The data of the exception holds the `:status` and a few scalars.
 
-  See also [[fastmath.solver/find-root]], [[fastmath.solver.brent/brent]]."
+  See also [[fastmath.solver/find-root]], [[fastmath.solver/brent]]."
   ([f lower upper] (bisection f lower upper nil))
   ([f lower upper options]
    (c/solve-bracketed core false f lower upper options)))

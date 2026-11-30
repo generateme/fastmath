@@ -1,4 +1,4 @@
-(ns fastmath.solver.common
+(ns ^:no-doc fastmath.solver.common
   "Internal helpers shared by the root finders `fastmath.solver.*`.
 
   The namespace is not part of the public API and may change without notice. It collects what every solver needs, so that each solver namespace contains only its iteration.
@@ -227,12 +227,21 @@
 
 ;; false position family
 
+(defn inside-step
+  "The next point of a bracketing iteration from the interpolated point `xi` and the bracket `[xl, xh]`: `xi` itself when it lies strictly inside the bracket; one tolerance `tol` inside from the nearer end when it is on an end or outside, so that a converged interpolation, whose point is rounded onto an end, still shrinks the bracket to the tolerance in one step (the minimum step of Brent's method); the middle when the bracket is not wider than two tolerances or `xi` is `NaN`."
+  ^double [^double xi ^double xl ^double xh ^double tol]
+  (cond
+    (and (m/> xi xl) (m/< xi xh)) xi
+    (or (m/nan? xi) (m/<= (m/- xh xl) (m/* 2.0 tol))) (m/+ (m/* 0.5 xl) (m/* 0.5 xh))
+    (m/<= xi xl) (m/+ xl tol)
+    :else (m/- xh tol)))
+
 (defn false-position
   "Iteration of the false position family on the bracket of the [[Problem]] `p`; returns the root.
 
   `variant` selects what happens to the retained end of the bracket when the new point has the same sign as the newest one: `:regula-falsi` keeps its value, `:illinois` halves it and `:pegasus` scales it by `f1 / (f1 + f)`.
 
-  The search ends when the bracket is narrower than twice the tolerance, or when the step is within the tolerance and the point is certified (see [[certified?]]). The new point is always strictly inside the bracket, a step which could not move is replaced by the middle."
+  The search ends when the bracket is narrower than twice the tolerance, or when the step is within the tolerance and the point is certified (see [[certified?]]). The new point is always strictly inside the bracket: an interpolated point rounded onto an end moves one tolerance inside (see [[inside-step]]) and, when the previous point was moved so too, it is replaced by the middle."
   ^double [variant ^Problem p]
   (let [^IEvaluator ev (.ev p)
         atol (.atol p)
@@ -241,7 +250,7 @@
         hi (.b p)
         illinois? (identical? variant :illinois)
         pegasus? (identical? variant :pegasus)]
-    (loop [x0 lo f0 (.fa p) x1 hi f1 (.fb p)]
+    (loop [x0 lo f0 (.fa p) x1 hi f1 (.fb p) nudged? false]
       (let [scale (m/max (m/abs f0) (m/abs f1))
             r0 (m// f0 scale)
             r1 (m// f1 scale)
@@ -249,7 +258,12 @@
             xi (m/+ (m/* (m/- 1.0 t) x1) (m/* t x0))
             xl (m/min x0 x1)
             xh (m/max x0 x1)
-            x (if (and (m/> xi xl) (m/< xi xh)) xi (m/+ (m/* 0.5 x0) (m/* 0.5 x1)))
+            inside? (and (m/> xi xl) (m/< xi xh))
+            ;; a point rounded onto an end moves one tolerance inside (see inside-step), but not twice in a row: the
+            ;; second time it is the middle, as before
+            x (double (cond inside? xi
+                            nudged? (m/+ (m/* 0.5 x0) (m/* 0.5 x1))
+                            :else (inside-step xi xl xh (tolerance atol rtol xi))))
             fx (.eval ev x)]
         (if (m/zero? fx)
           x
@@ -263,7 +277,7 @@
             (cond
               (m/<= (m/abs (m/- (m/* 0.5 x) (m/* 0.5 nx0))) tol) x
               (and (m/<= (m/abs (m/- x x1)) tol) (certified? ev x fx p)) x
-              :else (recur nx0 nf0 x fx))))))))
+              :else (recur nx0 nf0 x fx (and (not inside?) (not nudged?))))))))))
 
 ;; Muller
 
@@ -337,8 +351,18 @@
                      (m// fx d1))
                 xn (m/- x dx)
                 slow? (m/> (m/abs (m/* 2.0 fx)) (m/abs (m/* dx-old d1)))
-                use-newton? (and (m/valid-double? dx) (m/> xn na) (m/< xn nb) (not slow?))
-                x2 (if use-newton? xn (m/+ (m/* 0.5 na) (m/* 0.5 nb)))
+                tol-x (tolerance atol rtol x)
+                ;; two tiny steps in a row which did not end the search (a derivative dominated by noise near a
+                ;; multiple root) would crawl: the next step is a bisection
+                tiny-prev? (m/<= (m/abs dx-prev) (m/* 16.0 tol-x))
+                crawling? (and tiny-prev? (m/<= (m/abs dx) (m/* 16.0 tol-x)))
+                ;; a converged step rounded onto the end x of the bracket moves one tolerance inside (see inside-step)
+                converged? (and (m/valid-double? d1) (m/valid-double? dx) (m/<= (m/abs dx) tol-x) (not tiny-prev?))
+                use-newton? (and (m/valid-double? dx) (m/> xn na) (m/< xn nb) (not slow?) (not crawling?))
+                x2 (double (cond
+                             use-newton? xn
+                             converged? (inside-step xn na nb tol-x)
+                             :else (m/+ (m/* 0.5 na) (m/* 0.5 nb))))
                 tol (tolerance atol rtol x2)
                 step (m/- x x2)]
             (if (or (m/<= (m/* 0.5 (m/- nb na)) tol)

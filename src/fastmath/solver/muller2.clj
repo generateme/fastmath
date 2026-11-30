@@ -1,4 +1,4 @@
-(ns fastmath.solver.muller2
+(ns ^:no-doc fastmath.solver.muller2
   "Muller's method for a root of a function on an interval, without a bracket.
 
   The classic Muller iteration: a parabola through the last three points, starting from the ends and the middle of the interval. The bracket is not kept, so the iteration is faster than the bracketing one but can run away: an iterate which leaves the interval, or a step which converged to a point which is not a root, throws. A parabola without real roots moves to its vertex, a flat parabola to a bisection step of the sign change seen so far."
@@ -81,7 +81,7 @@
 
   Throws `ex-info` for an invalid argument, and for a failed solve: no sign change on the interval (`:status :no-bracket`), `NaN` function values (`:nan`), a non number result (`:invalid-result`), the evaluation limit (`:max-evals`) or a runaway iteration (`:diverged`): the iterate leaves the interval, or the step converged to a point which is not a root. The data of the exception holds the `:status` and a few scalars.
 
-  See also [[fastmath.solver/find-root]], [[fastmath.solver.muller/muller]], [[fastmath.solver.secant/secant]]."
+  See also [[fastmath.solver/find-root]], [[fastmath.solver/muller]], [[fastmath.solver/secant]]."
   ([f lower upper] (muller2 f lower upper nil))
   ([f lower upper options]
    (c/solve-bracketed core false f lower upper options)))

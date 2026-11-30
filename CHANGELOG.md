@@ -47,6 +47,8 @@ All notable changes to this project will be documented in this file. This change
 
 ### Fixed
 
+* `fastmath.calculus/integrate` throws `ex-info` for `:min-iters` below 2 of `:simpson` and `:midpoint` (Commons Math returned a wrong result)
+* `fastmath.solver` `:regula-falsi`, `:illinois`, `:pegasus`, `:newton`, `:halley` no longer creep by bisection after the root is found (an interpolated point on an end of the bracket steps one tolerance inside)
 * `fastmath.polynomials` Laguerre, Hermite, Meixner-Pollaczek and Bessel evaluators return the signed infinity at once where the value provably overflows (seconds at a degree near 2^31 before)
 * `fastmath.core/frac` saturated beyond the `long` range (`(frac 1e20)` was `9.08e19`, now `0.0`)
 * log-exp family returns limits at infinities and doesn't overflow: `fastmath.core/logexpm1`, `logaddexp`, `logsumexp` (empty gives `##-Inf`), `smooth-max` (all families; empty gives `##-Inf`, `##Inf` for negative `alpha`, `0.0` for `:p-norm`), `fastmath.vector/logsumexp`, `logmeanexp`, `softmax`, `logsoftmax`
@@ -169,6 +171,7 @@ All notable changes to this project will be documented in this file. This change
 ### Changed
 
 * implementation namespaces `fastmath.interpolation.*` (except `fastmath.interpolation.gp`) are `^:no-doc`; use `fastmath.interpolation`
+* implementation namespaces `fastmath.calculus.*` (except `fastmath.calculus.autodiff`) and `fastmath.solver.*` are `^:no-doc`; use `fastmath.calculus` and `fastmath.solver`
 * [breaking] `fastmath.vector/heading` of any 2d vector (two element sequence, `double` array, `RealVector`) is the signed `atan2(y, x)` as for `Vec2` (was the unsigned angle from `[1 0]`); `relative-angle-between` follows
 * `fastmath.transform/fft`, `ifft` and the `fastmath.signal` coefficient functions (`fft-energy`, `fft-magnitude`, `fft-amplitude`, `fft-power`, `spectrum :domain :frequency`) accept complex numbers in any form `fastmath.complex/ensure-complex` accepts (`[re im]` pairs, Commons Math `Complex`, `double` arrays), converted by the new `fastmath.transform/ensure-complex-vec-with-meta` (keeps the `fft` metadata); [breaking] `ensure-complex` / `ensure-quaternion` validate sequences (exactly 2 / 4 numbers) and arrays and throw for other values (`:reason` in ex-data), `ensure-quaternion` accepts Commons Math `Complex` and `Quaternion`
 * `fastmath.complex` follows the C99 branch cuts and special values: `0^w` is `Infinity+NaN*i` for a negative real part of `w`, `log(0)` has the argument of the signed zeros, `atanh(+-1)` has a zero imaginary part, `asec`, `acsc`, `acot`, `asech`, `acsch`, `acoth` are the inverse functions of the reciprocal (`acot(z) = atan(1/z)`), at zero they take the limit along the real axis (`asec(0) = 0+Inf i`, `acsc(0) = pi/2-Inf i`, `asech(0)`, `acsch(0)` infinite); `fastmath.quaternion/slerp` interpolates on the shortest arc

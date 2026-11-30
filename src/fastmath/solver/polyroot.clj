@@ -1,4 +1,4 @@
-(ns fastmath.solver.polyroot
+(ns ^:no-doc fastmath.solver.polyroot
   "All the complex roots of a polynomial with real or complex coefficients.
 
   The roots are found simultaneously by a modified Laguerre iteration (Aberth's correction for the roots already known is applied to the Laguerre step), started from points on circles whose radii come from the Newton polygon of the coefficients. The iteration of a root ends when the backward error of the root, the relative size of the polynomial value, is within the rounding error. The method follows T. R. Cameron, An effective implementation of a modified Laguerre method for the roots of a polynomial, Numerical Algorithms 82 (2019). The polynomial is evaluated in its reversed form for the roots outside of the unit circle, so large coefficients and roots do not overflow."

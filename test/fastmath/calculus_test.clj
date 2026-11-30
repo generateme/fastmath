@@ -130,10 +130,17 @@
                                     [{:integrator :gauss-legendre :integration-points 0} :integration-points 0]
                                     [{:initdiv 0} :initdiv 0]
                                     [{:points [:a]} :points [:a]]
-                                    [{:integrator :foo} :integrator :foo]]]
+                                    [{:integrator :foo} :integrator :foo]
+                                    [{:integrator :simpson :min-iters 1} :min-iters 1]
+                                    [{:integrator :midpoint :min-iters 1} :min-iters 1]]]
       (let [data (ex-data-of #(sut/integrate exp-minus 0.0 1.0 options))]
         (t/is (= option (:option data)) (pr-str options))
         (t/is (= value (:value data)) (pr-str options)))))
+  (t/testing "one minimal iteration: rejected where Commons Math returns a wrong result, exact elsewhere"
+    (doseq [integrator [:romberg :trapezoid :gauss-legendre]]
+      (t/is (m/delta-eq (/ 1.0 3.0) (sut/integrate (fn [^double x] (* x x)) 0.0 1.0 {:integrator integrator :min-iters 1})
+                        1.0e-6)
+            (str integrator))))
   (t/testing "NaN bounds and two equal infinite bounds"
     (doseq [[lower upper] [[##NaN 1.0] [0.0 ##NaN] [##Inf ##Inf] [##-Inf ##-Inf]]
             integrator [:gauss-kronrod :romberg]]

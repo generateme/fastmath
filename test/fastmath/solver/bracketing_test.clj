@@ -165,3 +165,21 @@
           :let [f (fn [^double x] (- (m/cos x) x))]]
     (t/is (== (solve f 0.0 1.0) (solve f 0.0 1.0)) (str nm " deterministic"))
     (t/is (= [(solve f 0.0 1.0)] (distinct (pmap (fn [_] (solve f 0.0 1.0)) (range 64)))) (str nm " thread safe"))))
+
+(t/deftest converged-interpolation
+  ;; an interpolated (or Newton) point rounded onto an end of the bracket moves one tolerance inside, so the far end
+  ;; does not creep towards the root by bisection (it took 32 evaluations for pegasus, 22 for newton)
+  (let [f (fn [^double x] (- (* x x x) (* 2.0 x) 5.0))
+        df (fn [^double x] (- (* 3.0 x x) 2.0))
+        root 2.0945514815423265]
+    (doseq [[nm info] [[:pegasus (pegasus/pegasus f 2.0 3.0 {:info? true})]
+                       [:illinois (illinois/illinois f 2.0 3.0 {:info? true})]
+                       [:newton (newton/newton f 2.0 3.0 {:df df :info? true})]
+                       [:halley (halley/halley f 2.0 3.0 {:df df :d2f (fn [^double x] (* 6.0 x)) :info? true})]]]
+      (t/is (<= (:evaluations info) 13) (str nm " evaluations " (:evaluations info)))
+      (t/is (<= (err (:root info) root) (* 4.0 m/MACHINE-EPSILON root 2.0)) (str nm " root " (:root info)))))
+  ;; tiny steps of a noisy finite difference derivative near a triple root do not crawl to the evaluation limit
+  (doseq [[nm solve] [[:newton newton/newton] [:halley halley/halley]]]
+    (let [{:keys [root status]} (solve (fn [^double x] (* (m/cos x) (m/cb (- x 1.0)))) -1.1 1.1 {:info? true})]
+      (t/is (= :converged status) (str nm " flat triple root"))
+      (t/is (<= (err root 1.0) 1.0e-10) (str nm " flat triple root " root)))))

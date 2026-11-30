@@ -1,4 +1,4 @@
-(ns fastmath.solver.fixed-point
+(ns ^:no-doc fastmath.solver.fixed-point
   "Fixed point iteration for a solution of `g(x) = x`.
 
   The iteration `x -> g(x)` converges to a fixed point when `g` is a contraction near it, with a linear rate `|g'|`. The optional Steffensen acceleration (Aitken's delta squared process applied to every second step) converges quadratically when the plain iteration converges. Unlike the root finders, the method needs a start and no bracket: it fails with the status `:diverged` when the iterates stop being finite or do not converge within the limit."
@@ -51,7 +51,7 @@
 
   Throws `ex-info` for an invalid argument, and for a failed iteration: iterates which are not finite (`:status :diverged`), `NaN` values of `g` (`:nan`), a non number result (`:invalid-result`) or the evaluation limit (`:max-evals`, which is also the result of a diverging or oscillating iteration). The data of the exception holds the `:status` and a few scalars.
 
-  See also [[fastmath.solver/find-root]], [[fastmath.solver.newton/newton]]."
+  See also [[fastmath.solver/find-root]], [[fastmath.solver/newton]]."
   ([g x0] (fixed-point g x0 nil))
   ([g x0 options]
    (let [{:keys [^double atol ^double rtol ^long max-evals info?]} (c/parse-options options)]

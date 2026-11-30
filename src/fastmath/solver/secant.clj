@@ -1,4 +1,4 @@
-(ns fastmath.solver.secant
+(ns ^:no-doc fastmath.solver.secant
   "The secant method for a root of a function, started from the ends of an interval.
 
   The new point is the root of the line through the last two points. The method has superlinear convergence (order about 1.62) but, unlike the bracketing methods, it does not keep a bracket: the iteration can leave the interval and run away from the root. It is a failure here, never a result: a result outside the interval, a flat step or a point which is not a root throws."
@@ -53,7 +53,7 @@
 
   Throws `ex-info` for an invalid argument, and for a failed solve: no sign change on the interval (`:status :no-bracket`), `NaN` function values (`:nan`), a non number result (`:invalid-result`), the evaluation limit (`:max-evals`) or a runaway iteration (`:diverged`): an iterate is not finite, two consecutive values are equal, or the step converged to a point which is not a root of the interval. The function is evaluated outside the interval when an iterate leaves it, which gives `:nan` when the function is not defined there. The data of the exception holds the `:status` and a few scalars.
 
-  See also [[fastmath.solver/find-root]], [[fastmath.solver.brent/brent]], [[fastmath.solver.illinois/illinois]]."
+  See also [[fastmath.solver/find-root]], [[fastmath.solver/brent]], [[fastmath.solver/illinois]]."
   ([f lower upper] (secant f lower upper nil))
   ([f lower upper options]
    (c/solve-bracketed core false f lower upper options)))

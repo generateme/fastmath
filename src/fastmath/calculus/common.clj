@@ -1,4 +1,4 @@
-(ns fastmath.calculus.common
+(ns ^:no-doc fastmath.calculus.common
   "Shared parts of the integration engines: the max-error queue, the orientation of bounds and the
   substitutions which turn improper integrals into proper ones."
   (:require [fastmath.core :as m]

@@ -1,4 +1,4 @@
-(ns fastmath.solver.brent
+(ns ^:no-doc fastmath.solver.brent
   "Brent's method for a root of a function on an interval with a sign change.
 
   The method combines bisection, the secant method and inverse quadratic interpolation. It always keeps a bracket of the root, converges at least as fast as bisection and usually superlinearly. It is the default method of [[fastmath.solver/find-root]]."
@@ -90,7 +90,7 @@
 
   Throws `ex-info` for an invalid argument, and for a failed solve: no sign change on the interval (`:status :no-bracket`), `NaN` function values (`:nan`), a non number result (`:invalid-result`) or the evaluation limit (`:max-evals`). The data of the exception holds the `:status` and a few scalars.
 
-  See also [[fastmath.solver/find-root]], [[fastmath.solver.bisection/bisection]], [[fastmath.solver.toms748/toms748]]."
+  See also [[fastmath.solver/find-root]], [[fastmath.solver/bisection]], [[fastmath.solver/toms748]]."
   ([f lower upper] (brent f lower upper nil))
   ([f lower upper options]
    (c/solve-bracketed core true f lower upper options)))

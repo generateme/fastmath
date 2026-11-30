@@ -1,4 +1,4 @@
-(ns fastmath.solver.halley
+(ns ^:no-doc fastmath.solver.halley
   "Halley's method for a root of a function with known derivatives, safeguarded by the bracket.
 
   The new point uses the first and the second derivative, which gives a cubic convergence near a simple root. Here the step is replaced by a bisection step whenever it would leave the bracket or does not converge fast enough, so the method does not fail on a function with a sign change. The derivatives are the options `:df` and `:d2f`; without them central finite differences (see [[fastmath.calculus/derivative]]) are used."
@@ -26,7 +26,7 @@
 
   Throws `ex-info` for an invalid argument (an option which is not a function included), and for a failed solve: no sign change on the interval (`:status :no-bracket`), `NaN` function values (`:nan`), a non number result of `f` or of a derivative (`:invalid-result`) or the evaluation limit (`:max-evals`). The data of the exception holds the `:status` and a few scalars.
 
-  See also [[fastmath.solver/find-root]], [[fastmath.solver.newton/newton]], [[fastmath.solver.brent/brent]]."
+  See also [[fastmath.solver/find-root]], [[fastmath.solver/newton]], [[fastmath.solver/brent]]."
   ([f lower upper] (halley f lower upper nil))
   ([f lower upper options]
    (c/solve-with-derivatives :halley f lower upper options)))

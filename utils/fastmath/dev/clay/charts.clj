@@ -46,24 +46,31 @@
 (def ^:private ^:const point-size 4)
 
 (defn- points-chart
-  "Scatter of `[x y]` pairs: small translucent dark-red dots."
-  [points]
-  (chart/scatter {:data (map (fn [[x y]] {:x x :y y}) points) :mapping {:x :x :y :y} :size point-size
-                  :color point-colour}))
+  "Scatter of `[x y]` pairs: small translucent dark-red dots; `size` and `alpha` (0-255) override the default 4 and
+  170, e.g. smaller and fainter dots for thousands of samples."
+  ([points] (points-chart points nil nil))
+  ([points size alpha]
+   (chart/scatter {:data (map (fn [[x y]] {:x x :y y}) points) :mapping {:x :x :y :y} :size (or size point-size)
+                   :color (if alpha (assoc point-colour 3 alpha) point-colour)})))
 
 (defn- y-scales
-  [{:keys [y-domain log-y?]}]
-  (when (or y-domain log-y?)
-    {:y (cond-> {}
-          y-domain (assoc :domain y-domain)
-          log-y? (assoc :kind :log :formatter :power))}))
+  "Position scales of the options `:x-domain`, `:y-domain`, `:log-x?` and `:log-y?` (logarithmic axes), nil when none
+  is given."
+  [{:keys [x-domain y-domain log-x? log-y?]}]
+  (let [axis (fn [domain log?] (cond-> {}
+                                 domain (assoc :domain domain)
+                                 log? (assoc :kind :log :formatter :power)))]
+    (not-empty (cond-> {}
+                 (or y-domain log-y?) (assoc :y (axis y-domain log-y?))
+                 (or x-domain log-x?) (assoc :x (axis x-domain log-x?))))))
 
 (defn functions
   "Curves of functions of one double sampled over `:domain`.
 
   `fs` - a function, or a vector of `[label f]` pairs (a legend shows the labels of two or more curves). Options: `:domain` `[lo hi]`
   (required), `:points` (`[x y]` pairs drawn as dots, e.g. the nodes), `:y-domain` `[lo hi]` (clips the curves),
-  `:residuals` (a function: grey segments from each of `:points` to its value), `:log-y?` (logarithmic y axis),
+  `:residuals` (a function: grey segments from each of `:points` to its value), `:log-y?`, `:log-x?` (logarithmic
+  axes; a logarithmic x needs a positive `:domain`),
   `:title`, `:x`, `:y` (axis labels), `:width` (700), `:height` (400)."
   ([fs] (functions fs {}))
   ([fs {:keys [domain points residuals width height] :or {width 700 height 400} :as options}]
@@ -88,6 +95,14 @@
   [label-format f indices]
   (mapv (fn [i] [(format label-format i) (fn [x] (f i x))]) indices))
 
+(defn- path-charts
+  "Lines through the rows `{:x :y :path}` in data order with markers, dark red, told apart by the dash and the marker
+  shape of `:path` (a field owns the colour scale, so the paths can't be coloured by label)."
+  [path-rows]
+  [(chart/line {:data path-rows :order :data :mapping {:x :x :y :y :dash :path :group :path}
+                :color point-colour :line-width 1.5})
+   (chart/scatter {:data path-rows :mapping {:x :x :y :y :shape :path} :color point-colour :size 7})])
+
 (defn- grid-rows
   [{:keys [xs ys vss]}]
   (for [[x vs] (map vector xs vss) [y v] (map vector ys vs)] {:x x :y y :value v}))
@@ -96,23 +111,39 @@
   "A scalar field over a rectangle coloured by value with a colour bar, antialiased. `source` - a function of a point
   `[x y]` sampled over `:domain` `{:x [lo hi] :y [lo hi]}` (required then), or a grid `{:xs :ys :vss}` (`(get-in vss
   [i j])` - the value at `(xs[i], ys[j])`, drawn bilinear between the nodes). Options: `:points` (`[x y]` pairs drawn
-  as dots, e.g. the nodes), `:colour-domain` `[lo hi]` (fixes the colour scale, e.g. to compare maps), `:diverging?`
+  as dots, e.g. the nodes; `:point-size` and `:point-alpha` (0-255) change the dots, e.g. for many samples), `:paths` (`[label points]` pairs: each sequence of `[x y]` drawn in order as a dark-red
+  line with markers, told apart by dash and marker shape, e.g. the iterates of methods), `:colour-domain` `[lo hi]` (fixes the colour scale, e.g. to compare maps), `:diverging?`
   (blue - white - red with white at 0, for signed errors), `:title`, `:x`, `:y`, `:value` (the colour bar title),
   `:iso?` (equal axis scales, default true), `:width` (500), `:height` (500)."
-  [source {:keys [domain points colour-domain diverging? value iso? width height] :or {iso? true width 500 height 500}
-           :as options}]
-  (let [chart (if (map? source)
+  [source {:keys [domain points point-size point-alpha paths colour-domain diverging? value iso? width height]
+           :or {iso? true width 500 height 500} :as options}]
+  (let [path-rows (for [[label path] paths [x y] path] {:x x :y y :path label})
+        chart (if (map? source)
                 (chart/field {:data (grid-rows source) :mapping {:x :x :y :y :value :value} :antialias true})
                 (chart/field {:f (fn [^Vec2 p] (source [(.x p) (.y p)])) :domain domain :antialias true}))
         colour (cond-> {}
                  colour-domain (assoc :domain colour-domain)
                  diverging? (assoc :range [[33 102 172] [247 247 247] [178 24 43]] :midpoint 0.0)
                  value (assoc :title value))]
-    (render (cond-> {:charts (cond-> [chart] (seq points) (conj (points-chart points)))
-                     :labels (labels options)}
+    (render (cond-> {:charts (cond-> [chart]
+                               (seq path-rows) (into (path-charts path-rows))
+                               (seq points) (conj (points-chart points point-size point-alpha)))
+                     :labels (cond-> (labels options) (seq path-rows) (assoc :dash "" :shape ""))}
               (seq colour) (assoc :scales {:color colour})
               iso? (assoc :aspect :iso))
             width height)))
+
+(defn surface
+  "A function `f` of a point `[x y]` as a shaded 3D surface over `:domain` `{:x [lo hi] :y [lo hi]}` (required),
+  coloured by height. Options: `:z-domain` `[lo hi]` (clips the surface, e.g. near a singularity), `:n` (grid points
+  per axis, default 40), `:view` (cljplot2 view, default azimuth -40, elevation 30), `:title`, `:x`, `:y`, `:z` (axis
+  titles), `:width` (600), `:height` (500)."
+  [f {:keys [domain z-domain n view z width height] :or {n 40 width 600 height 500} :as options}]
+  (render {:charts [(chart/surface {:f (fn [[x y]] (f [x y])) :n n
+                                    :domain (cond-> domain z-domain (assoc :z z-domain))
+                                    :view (or view {:azimuth -40 :elevation 30})})]
+           :labels (cond-> (labels options) z (assoc :z z))}
+          width height))
 
 (defn bubbles
   "Points `[x y value]` as dots sized by the value (a bubble plot of spatial data). Options: `:value` (the legend
@@ -152,7 +183,7 @@
   "Errors of functions against reference functions over `:domain`. `triples` - `[label f g]`, the error of `f`
   against the reference `g`: `|f - g|` (default), or `|f - g| / |g|` with `:relative? true`. On the logarithmic axis
   (`:log-y?` default true) errors are floored at 1e-17 and the `:y-domain` spans the decades of the sampled errors
-  (default), so exact values leave the panel at its lower edge. Other options as [[functions]]; `:y` defaults to the kind of error."
+  (default), so exact values leave the panel at its lower edge. Other options as [[functions]] (`:log-x?` included); `:y` defaults to the kind of error."
   [triples {:keys [domain relative? log-y?] :or {relative? false log-y? true} :as options}]
   (let [error-fn (fn [f g] (fn ^double [^double x]
                              (let [gx (double (g x))
@@ -260,22 +291,26 @@
 (defn panels
   "Facets with shared axes, one per entry of `facets`, titled by its label: `[label f]` (one curve, the method) or
   `[label [[curve-label f] ...]]` (several curves, e.g. random samples; curves of one label share its colour and
-  legend entry), functions of one double sampled over `:domain`. `:truth` (a function) is drawn in every facet. The legend names the curves (\"method\" and \"truth\" for
-  one curve per facet), there is none for a single curve or with `:legend? false`. Options: `:columns` (default 2),
+  legend entry), functions of one double sampled over `:domain`, or over the domain of the facet's label in
+  `:domains` (a map label -> `[lo hi]`; each facet then has its own x and y axes, for unlike functions).
+  `:facet-points` (a map label -> `[x y]` pairs) draws points in one facet only. `:truth` (a function) is drawn in every facet. The legend names the curves (\"method\" and \"truth\" for
+  one curve per facet), there is none for a single curve or with `:legend? false`. Options: `:free-y?` (each facet
+  its own y axis, for unlike functions), `:columns` (default 2),
   `:points` (`[x y]` pairs drawn in every facet), `:residuals?` (grey segments from the points to the first curve of
   the facet), `:y-domain`, `:n` (samples, 300), `:legend?`, `:x`, `:y`, `:width` (default 1000), `:height` (default:
   260 per row, at most 800)."
-  [facets {:keys [domain truth points residuals? y-domain columns n legend? width height]
+  [facets {:keys [domain domains truth points facet-points residuals? y-domain free-y? columns n legend? width height]
            :or {columns 2 n 300 width 1000 legend? true} :as options}]
   (let [facet-labels (mapv first facets)
         columns (m/long-min (long columns) (count facets))
         curves-of (fn [f] (if (vector? f) f [["method" f]]))
-        xs (samples domain n)
+        xs-of (fn [label] (samples (get domains label domain) n))
         curve-rows (for [[label f] facets
+                         :let [xs (xs-of label)]
                          [i [curve g]] (map-indexed vector (cond-> (curves-of f) truth (conj ["truth" truth])))
                          x xs]
                      {:x x :y (g x) :curve curve :series i :method label})
-        point-rows (for [label facet-labels [x y] points] {:x x :y y :method label})
+        point-rows (for [label facet-labels [x y] (concat points (get facet-points label))] {:x x :y y :method label})
         residual-rows (when residuals?
                         (for [[label f] facets
                               :let [g (second (first (curves-of f)))]
@@ -287,9 +322,11 @@
                                residuals? (conj (chart/segment {:data residual-rows :color [150 150 150]
                                                                 :mapping {:x :x :y :y :xend :xend :yend :yend
                                                                           :facet :method}}))
-                               (seq points) (conj (chart/scatter {:data point-rows :size point-size :color point-colour
-                                                                  :mapping {:x :x :y :y :facet :method}})))
-                     :facets {:columns columns}
+                               (seq point-rows) (conj (chart/scatter {:data point-rows :size point-size :color point-colour
+                                                                      :mapping {:x :x :y :y :facet :method}})))
+                     :facets (cond-> {:columns columns}
+                               domains (assoc :scales {:x :free :y :free})
+                               (and free-y? (not domains)) (assoc :scales {:y :free}))
                      :scales (cond-> (facet-order facet-labels) y-domain (assoc :y {:domain y-domain}))
                      :labels (merge {:color ""} (labels options))}
               (or (not legend?) (== 1 curve-count)) (assoc :legend false))
@@ -380,3 +417,50 @@
              :labels (labels options)}
             (long width)
             (long (or height (m/min 800.0 fitted-height))))))
+
+(defn- series-rows
+  [series]
+  (for [[label points] series [x y] points] {:x x :y y :series label}))
+
+(defn- floored
+  "Rows with `:y` raised to `floor` (a logarithmic axis can't show 0 or negative values)."
+  [rows floor]
+  (if floor (map (fn [row] (update row :y (fn [y] (m/max (double floor) (double y))))) rows) rows))
+
+(defn series
+  "Data series as lines with markers, one colour per series: `series` - `[label points]` pairs, `points` - `[x y]` in
+  drawing order (e.g. the error against the number of evaluations of each method). One series has no legend. Options:
+  `:log-x?`, `:log-y?` (logarithmic axes; with `:log-y?` values below `:floor`, default 1e-17, are drawn at it),
+  `:x-domain`, `:y-domain`, `:markers?` (default true), `:title`, `:x`, `:y`, `:width` (700), `:height` (400)."
+  [series {:keys [log-y? floor markers? width height] :or {markers? true width 700 height 400} :as options}]
+  (let [rows (floored (series-rows series) (when log-y? (or floor 1.0e-17)))
+        scales (y-scales options)]
+    (render (cond-> {:charts (cond-> [(chart/line {:data rows :order :data :line-width 1.5
+                                                   :mapping {:x :x :y :y :color :series :group :series}})]
+                               markers? (conj (chart/scatter {:data rows :size 5 :mapping {:x :x :y :y :color :series}})))
+                     :scales (merge {:color {:domain (vec (distinct (map first series)))}} scales)
+                     :labels (assoc (labels options) :color "")}
+              (== 1 (count series)) (assoc :legend false))
+            width height)))
+
+(defn series-panels
+  "Facets with shared axes, one per `[facet-label series]` pair, `series` as in [[series]] (the same labels share a
+  colour across facets). Options as [[series]] plus `:columns` (default 2), `:free-y?` (each facet its own y axis),
+  `:width` (default 1000), `:height` (default: 260 per row, at most 800)."
+  [facets {:keys [log-y? floor markers? columns free-y? width height]
+           :or {markers? true columns 2 width 1000} :as options}]
+  (let [facet-labels (mapv first facets)
+        columns (m/long-min (long columns) (count facets))
+        rows (floored (for [[facet series] facets row (series-rows series)] (assoc row :facet facet))
+                      (when log-y? (or floor 1.0e-17)))
+        series-labels (vec (distinct (map :series rows)))]
+    (render (cond-> {:charts (cond-> [(chart/line {:data rows :order :data :line-width 1.5
+                                                   :mapping {:x :x :y :y :color :series :group :series :facet :facet}})]
+                               markers? (conj (chart/scatter {:data rows :size 5
+                                                              :mapping {:x :x :y :y :color :series :facet :facet}})))
+                     :facets (cond-> {:columns columns} free-y? (assoc :scales {:y :free}))
+                     :scales (merge {:facet {:domain facet-labels} :color {:domain series-labels}} (y-scales options))
+                     :labels (assoc (labels options) :color "")}
+              (== 1 (count series-labels)) (assoc :legend false))
+            (long width)
+            (long (or height (m/long-min 800 (m/long-mult 260 (facet-rows (count facets) columns))))))))

@@ -1,4 +1,4 @@
-(ns fastmath.calculus.finite
+(ns ^:no-doc fastmath.calculus.finite
   "Finite difference derivatives and Richardson extrapolation.
 
   Univariate derivatives of any order and any order of accuracy with central, forward and backward stencils ([[derivative]]), the stencil weights ([[fd-coeffs]], [[fd-coeffs-for-accuracy]]), multivariate derivatives ([[gradient]], [[hessian]], [[hessian-diagonal]], [[jacobian]], [[laplacian]]) and Richardson extrapolation ([[extrapolate]]).

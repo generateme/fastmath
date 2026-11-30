@@ -8,6 +8,8 @@
   * [[vegas]] - multivariate functions: VEGAS and VEGAS+ Monte Carlo integration.
   * [[integrate-samples]] - sampled data: trapezoid and Simpson rules, also cumulative.
 
+  VEGAS samples the box randomly and adapts a grid along each axis, so that more points fall where the integrand is large (importance sampling); VEGAS+ also splits the box into hypercubes and gives more points to those with a larger variance (stratified sampling). The result of each iteration is an estimate with a standard deviation, the iterations are combined into a weighted mean `:result` with the standard deviation `:sd` and checked by the chi-squared per degree of freedom `:chi2-avg` and its `:Q` value: a small `:Q` (below 0.25) means inconsistent iterations and an unreliable error estimate. Monte Carlo errors fall like the inverse square root of the number of evaluations whatever the dimension, so [[vegas]] suits higher dimensions or rough integrands, [[cubature]] smooth integrands in a few dimensions. Reference: Lepage, Adaptive multidimensional integration: VEGAS enhanced, J. Comput. Phys. 439 (2021).
+
   Improper integrals (infinite bounds) are mapped to finite intervals by a substitution. Reversed bounds change the sign of the integral.
 
   Options: a `nil` option is a missing option. Except for [[vegas]], which checks its options, integer options are coerced to `long` and only their ranges are checked, so a fractional value is truncated and a non-number gives a `ClassCastException`.
@@ -145,6 +147,10 @@
   (let [rel (double (or rel BaseAbstractUnivariateIntegrator/DEFAULT_RELATIVE_ACCURACY))
         abs (double (or abs BaseAbstractUnivariateIntegrator/DEFAULT_ABSOLUTE_ACCURACY))
         min-iters (int (or min-iters BaseAbstractUnivariateIntegrator/DEFAULT_MIN_ITERATIONS_COUNT))
+        ;; Commons Math 3.6.1 returns a wrong result without an error for one minimal iteration of these two rules
+        _ (when (and (#{:simpson :midpoint} integrator) (m/< min-iters 2))
+            (throw (ex-info "`:min-iters` of `:simpson` and `:midpoint` has to be at least 2"
+                            {:option :min-iters :value min-iters :expected "an integer >= 2 for :simpson and :midpoint"})))
         max-evals (int (or max-evals commons-max-evals))
         max-iters (int (or max-iters
                            (case integrator
@@ -207,7 +213,7 @@
     - `:abs` - absolute error (default: `1.0e-8` for `:gauss-kronrod`, `1.0e-15` for the other integrators). The default absolute error accepts a result which is smaller than it, e.g. a narrow peak missed by all the quadrature points; see `:peak-guard`.
     - `:max-iters` - maximum number of iterations (default: `64`; `32` for `:romberg`).
     - `:max-evals` - maximum number of evaluations (default: `Integer/MAX_VALUE` for `:gauss-kronrod`, `10000000` for the other integrators, which would otherwise run practically forever for an integral which does not converge).
-    - `:min-iters` - minimum number of iterations (default: `3`); not used by `:gauss-kronrod`. `:max-iters` of the other integrators has to be larger than `:min-iters`.
+    - `:min-iters` - minimum number of iterations (default: `3`); not used by `:gauss-kronrod`, at least `2` for `:simpson` and `:midpoint`. `:max-iters` of the other integrators has to be larger than `:min-iters`.
     - `:integration-points` - for `:gauss-kronrod` the order `n` of the rule (an integer >= 1, `n` Gauss points inside `2n + 1` Kronrod points; default: `7`, which is the 15 point rule), for `:gauss-legendre` the number of points (default: `7`).
     - `:initdiv` - for `:gauss-kronrod`, the number of equal pieces the interval (or each piece between `:points`) is divided in at the start, an integer >= 1 (default: `1`).
     - `:points` - for `:gauss-kronrod`, a sequence of break points inside the interval, in the variable of the integrand also for infinite bounds. The interval is divided at them at the start, which is useful for integrands with a singularity or a kink at a known point. Points outside of the interval are ignored.
@@ -231,7 +237,7 @@
   - an interval of zero length gives `0.0`.
   - the integrand must be finite inside of the interval; the Gauss-Kronrod rule does not evaluate it at the bounds, but the Romberg, trapezoid and Simpson rules do, also at the end points of the substituted infinite interval.
   - slowly decaying integrands of infinite intervals (like `x^-1.5`) do not converge with the trapezoid, midpoint, Simpson and Romberg rules; the evaluation limit stops them.
-  - throws `ex-info` with `{:option :value :expected}` when `:integration-points` or `:initdiv` is less than 1, when `:points` contains a non-number and for an unknown `:integrator`.
+  - throws `ex-info` with `{:option :value :expected}` when `:integration-points` or `:initdiv` is less than 1, when `:min-iters` of `:simpson` or `:midpoint` is less than 2, when `:points` contains a non-number and for an unknown `:integrator`.
   - throws `ex-info` for NaN bounds and for two equal infinite bounds.
 
   See also [[cubature]], [[vegas]], [[integrate-samples]]."
@@ -356,7 +362,7 @@
 
   Higher orders and high accuracies need smaller relative steps and are more sensitive to rounding errors: the attainable relative error grows quickly with `n`.
 
-  See also [[f']], [[gradient]], [[hessian]], [[extrapolate]], [[fastmath.calculus.finite/fd-coeffs-for-accuracy]]."
+  See also [[f']], [[gradient]], [[hessian]], [[extrapolate]]."
   ([f] (derivative f 1))
   ([f ^long n] (derivative f n nil))
   ([f ^long n options] (finite/derivative f n options)))

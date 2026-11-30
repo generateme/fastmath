@@ -1,4 +1,4 @@
-(ns fastmath.solver.closed-form
+(ns ^:no-doc fastmath.solver.closed-form
   "Real roots of polynomials of degree two and three.
 
   [[quadratic]] and [[cubic]] return the real roots as a vector padded with `NaN`: the real roots in ascending order, then `NaN` for each missing one. The coefficients are scaled by powers of two before any product is formed, so the results are correct over the whole range of doubles whenever the roots are representable, and `NaN` or an infinity otherwise. Polynomials of a lower degree (a leading coefficient equal to zero) are solved as such."

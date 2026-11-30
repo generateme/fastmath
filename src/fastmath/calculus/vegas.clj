@@ -1,4 +1,4 @@
-(ns fastmath.calculus.vegas
+(ns ^:no-doc fastmath.calculus.vegas
   (:require [fastmath.core :as m]
             [fastmath.random :as r]
             [fastmath.vector :as v]
