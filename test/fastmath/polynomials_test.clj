@@ -1984,6 +1984,31 @@
   (t/is (Double/isNaN (sut/eval-laguerre-L 6 0.0 ##NaN)))
   (t/is (Double/isNaN (sut/eval-meixner-pollaczek-P 6 ##NaN 1.0 1e100))))
 
+(t/deftest overflow-far-beyond-the-zeros-returns-at-once                  ; T-18
+  ;; the recurrence would take seconds at this degree; the bound of the zeros proves the overflow first
+  (let [n 2147483646
+        timed (fn [f] (let [start (System/nanoTime) v (f)] [v (/ (- (System/nanoTime) start) 1.0e6)]))]
+    (doseq [[label f e] [["L" #(sut/eval-laguerre-L n 1e10) ##Inf]
+                         ["L a=0.5" #(sut/eval-laguerre-L n 0.5 -1e11) ##Inf]
+                         ["L odd" #(sut/eval-laguerre-L (dec n) 1e10) ##-Inf]
+                         ["H" #(sut/eval-hermite-H n -1e6) ##Inf]
+                         ["H odd" #(sut/eval-hermite-H (dec n) -1e6) ##-Inf]
+                         ["He" #(sut/eval-hermite-He n 1e6) ##Inf]
+                         ["MP" #(sut/eval-meixner-pollaczek-P n 0.7 1.1 1e11) ##Inf]
+                         ["MP odd" #(sut/eval-meixner-pollaczek-P (dec n) 0.7 1.1 -1e11) ##-Inf]
+                         ["y" #(sut/eval-bessel-y n -10.0) ##Inf]
+                         ["y odd" #(sut/eval-bessel-y (dec n) -10.0) ##-Inf]
+                         ["y x>=0" #(sut/eval-bessel-y n 0.5) ##Inf]
+                         ["t" #(sut/eval-bessel-t n 1e20) ##Inf]
+                         ["t x>=0" #(sut/eval-bessel-t n 0.5) ##Inf]]]
+      (let [[v ms] (timed f)]
+        (t/is (= e v) label)
+        (t/is (< ms 100.0) (str label " took " ms " ms")))))
+  ;; just below the overflow the recurrence still runs and gives the finite value
+  (t/is (m/valid-double? (sut/eval-hermite-H 150 30.0)))
+  (t/is (m/valid-double? (sut/eval-laguerre-L 150 2000.0)))
+  (t/is (m/valid-double? (sut/eval-bessel-y 100 2.5))))
+
 ;; The references for degrees in the hundreds use 200 digit decimals (see `max-exact-recurrence-degree`).
 
 (def ^:private reference-digits (java.math.MathContext. 200))
@@ -2153,3 +2178,126 @@
     (t/is (Double/isFinite ((fns "C 4 2") 100.0)))
     (t/is (Double/isNaN ((fns "C 4 2") ##NaN)))
     (t/is (m/delta-eq (/ 1.0 (Math/sqrt 2.0)) ((sut/ince-C-radial 0 0 0.5 :trigonometric) 1e300) 1e-15) "p = 0: no growth")))
+
+;; Algebra of polynomial objects: integrate, compose, divide, conversions.
+;; Reference values: `test/resources/polynomials/polynomial_algebra_reference.edn`, exact rational arithmetic from
+;; decimal coefficients, checked against `numpy.polynomial.polynomial` by the generator
+;; `utils/fastmath/dev/generate_polynomial_algebra_reference.py`. `PolynomialR` results must equal them exactly;
+;; `Polynomial` results must be within a few roundoff units of the error scale of each coefficient.
+
+(def ^:private algebra-reference
+  (delay (edn/read-string (slurp (io/resource "polynomials/polynomial_algebra_reference.edn")))))
+
+(t/deftest polynomial-integrate-reference
+  (let [{:keys [polys orders ref]} (:integrate @algebra-reference)]
+    (doseq [[cs row] (map vector polys ref)
+            [order expected] (map vector orders row)
+            :let [exact (mapv ratio expected)
+                  p (attempt sut/integrate (sut/polynomial cs) order)
+                  r (attempt sut/integrate (sut/ratio-polynomial cs) order)]]
+      ;; one rounding per order on top of the input rounding of each coefficient
+      (t/is (and (coefficients-within? (vec (sut/coeffs p)) exact (abs-vec exact) (* 2.0 (inc order)))
+                 (= (+ (count cs) order -1) (sut/degree p)))
+            (str "Polynomial integrate " cs " " order " -> " p))
+      (t/is (and (not (failed? r)) (= exact (vec (sut/coeffs r))) (= (dec (count exact)) (sut/degree r)))
+            (str "PolynomialR integrate " cs " " order " -> " r)))))
+
+(t/deftest polynomial-definite-integral-reference
+  (let [{:keys [polys bounds ref]} (:definite @algebra-reference)]
+    (doseq [[cs row] (map vector polys ref)
+            [[a b] expected] (map vector bounds row)
+            :let [;; the nearest double of the exact ratio (`double` of a ratio is not correctly rounded)
+                  exact (.doubleValue (.divide (BigDecimal. (biginteger (first expected)))
+                                               (BigDecimal. (biginteger (second expected)))
+                                               (java.math.MathContext. 40)))
+                  ;; error scale: the sum of the magnitudes of the terms of F(b) and F(a)
+                  F (abs-vec (sut/coeffs (sut/integrate (sut/polynomial cs))))
+                  scale (reduce + (map-indexed (fn [k c] (* c (+ (Math/pow (m/abs b) k) (Math/pow (m/abs a) k)))) F))
+                  p (attempt sut/integrate (sut/polynomial cs) a b)
+                  r (attempt sut/integrate (sut/ratio-polynomial cs) a b)]]
+      (t/is (and (not (failed? p)) (<= (m/abs (- (double p) exact)) (* 4.0 (inc (count F)) EPS scale)))
+            (str "Polynomial definite " cs " " [a b] " -> " p " vs " exact))
+      ;; exact at the decimal bounds, rounded once
+      (t/is (and (not (failed? r)) (instance? Double r) (<= (m/abs (- (double r) exact)) (Math/ulp exact)))
+            (str "PolynomialR definite " cs " " [a b] " -> " r " vs " exact)))))
+
+(t/deftest polynomial-integrate-properties
+  (let [p (sut/polynomial [0.3 -1.7 2.25 0.125 -4.0])
+        r (sut/ratio-polynomial [0.3 -1.7 2.25 0.125 -4.0])]
+    (t/is (= r (sut/derivative (sut/integrate r 3) 3)) "exact inverse")
+    (t/is (every? true? (map (fn [g e] (<= (m/abs (- g e)) (Math/ulp e)))
+                             (sut/coeffs (sut/derivative (sut/integrate p))) (sut/coeffs p)))
+          "Polynomial: one unit of roundoff per coefficient")
+    (t/is (identical? p (sut/integrate p 0)))
+    (t/is (identical? r (sut/integrate r 0)))
+    (t/is (== 0.0 (sut/integrate p 1.25 1.25)))
+    (t/is (== 0.0 (sut/integrate r 1.25 1.25)))
+    (t/is (== (sut/integrate p -0.5 2.0) (- (sut/integrate p 2.0 -0.5))))
+    (t/is (== (sut/integrate r -0.5 2.0) (- (sut/integrate r 2.0 -0.5))))
+    (t/is (= (sut/polynomial [0.0 0.0]) (sut/integrate (sut/polynomial []))) "zero polynomial integrates to zero coefficients")
+    (t/is (thrown? IllegalArgumentException (sut/integrate p -1)))
+    (t/is (thrown? IllegalArgumentException (sut/integrate [1 2])))
+    (t/is (Double/isNaN (sut/integrate p ##Inf ##Inf)) "floating point arithmetic for infinite bounds")))
+
+(t/deftest polynomial-compose-reference
+  (doseq [{:keys [p q ref]} (:compose @algebra-reference)
+          :let [exact (mapv ratio ref)
+                ;; error scale: the composition of the absolute values
+                scales (mapv double (sut/coeffs (sut/compose (sut/ratio-polynomial (abs-vec p))
+                                                             (sut/ratio-polynomial (abs-vec q)))))
+                c (attempt sut/compose (sut/polynomial p) (sut/polynomial q))
+                cr (attempt sut/compose (sut/ratio-polynomial p) (sut/ratio-polynomial q))]]
+    (t/is (and (coefficients-within? (vec (sut/coeffs c)) exact scales (* 4.0 (count p) (inc (count q))))
+               (= (* (dec (count p)) (dec (count q))) (sut/degree c)))
+          (str "Polynomial compose " p " " q " -> " c))
+    (t/is (and (not (failed? cr)) (= exact (vec (sut/coeffs cr))))
+          (str "PolynomialR compose " p " " q " -> " cr))))
+
+(t/deftest polynomial-compose-properties
+  (let [p (sut/ratio-polynomial [1 -2 0 3/4])
+        q (sut/ratio-polynomial [1/3 5 -1])]
+    (doseq [x [-2 -1/7 0 1/2 3]]
+      (t/is (= (p (q x)) ((sut/compose p q) x)) (str "exact at " x)))
+    (t/is (thrown? IllegalArgumentException (sut/compose p (sut/polynomial [1 2]))))
+    (t/is (thrown? IllegalArgumentException (sut/compose (sut/polynomial [1 2]) nil)))))
+
+(t/deftest polynomial-divide-reference
+  (doseq [{:keys [p d q r]} (:divide @algebra-reference)
+          :let [eq (mapv ratio q)
+                er (mapv ratio r)
+                [pq pr :as dp] (attempt sut/divide (sut/polynomial p) (sut/polynomial d))
+                [rq rr :as dr] (attempt sut/divide (sut/ratio-polynomial p) (sut/ratio-polynomial d))
+                tol (* 1e-12 (reduce max 1.0 (map #(m/abs (double %)) (concat eq er))))]]
+    (t/is (and (not (failed? dr)) (= eq (vec (sut/coeffs rq))) (= er (vec (sut/coeffs rr))))
+          (str "PolynomialR divide " p " " d " -> " dr))
+    ;; long division can amplify the input rounding; the reference is matched to 1e-12 of the largest coefficient
+    (t/is (and (not (failed? dp))
+               (= (count eq) (count (sut/coeffs pq))) (= (count er) (count (sut/coeffs pr)))
+               (every? #(<= % tol) (map #(m/abs (- (double %1) (double %2))) (concat (sut/coeffs pq) (sut/coeffs pr))
+                                        (concat eq er))))
+          (str "Polynomial divide " p " " d " -> " dp))))
+
+(t/deftest polynomial-divide-properties
+  (let [p (sut/ratio-polynomial [5 -3 0 2 1/2])
+        d (sut/ratio-polynomial [1 0 -2])
+        [q r] (sut/divide p d)]
+    (t/is (= p (sut/add (sut/mult q d) (sut/ratio-polynomial (concat (sut/coeffs r) (repeat 3 0))))) "p = q*d + r")
+    (t/is (< (sut/degree r) (sut/degree d))))
+  (t/is (= (sut/divide (sut/polynomial [1 2 3 4]) (sut/polynomial [1 1]))
+           (sut/divide (sut/polynomial [1 2 3 4]) (sut/polynomial [1 1 0 0])))
+        "exact zero leading coefficients of the divisor are dropped")
+  (t/is (thrown? IllegalArgumentException (sut/divide (sut/polynomial [1 2]) (sut/polynomial [0 0]))))
+  (t/is (thrown? IllegalArgumentException (sut/divide (sut/ratio-polynomial [1 2]) (sut/ratio-polynomial []))))
+  (t/is (thrown? IllegalArgumentException (sut/divide (sut/polynomial [1 2]) (sut/ratio-polynomial [1])))))
+
+(t/deftest polynomial-conversions
+  (let [p (sut/polynomial [0.1 -2.5 1e-300 3.0])
+        r (sut/polynomial->ratio-polynomial p)]
+    (t/is (= 3602879701896397/36028797018963968 (first (sut/coeffs r))) "exact binary value, not the decimal")
+    (t/is (= p (sut/ratio-polynomial->polynomial r)) "round trip")
+    (t/is (= (sut/degree p) (sut/degree r)))
+    (t/is (identical? r (sut/polynomial->ratio-polynomial r)))
+    (t/is (identical? p (sut/ratio-polynomial->polynomial p)))
+    (t/is (= (sut/polynomial [1/3 0.5]) (sut/ratio-polynomial->polynomial (sut/ratio-polynomial [1/3 1/2]))))
+    (t/is (thrown? IllegalArgumentException (sut/polynomial->ratio-polynomial (sut/polynomial [1.0 ##NaN]))))
+    (t/is (thrown? IllegalArgumentException (sut/ratio-polynomial->polynomial [1 2])))))

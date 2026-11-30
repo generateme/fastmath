@@ -12,6 +12,7 @@
 
   - [[polynomial]] and [[coeffs->polynomial]] create a polynomial with double coefficients, [[ratio-polynomial]] and [[coeffs->ratio-polynomial]] one with exact rational coefficients,
   - [[add]], [[sub]], [[scale]], [[mult]], [[derivative]] and [[evaluate]] operate on them, [[coeffs]] and [[degree]] describe them. The objects are also functions of `x`.
+  - [[integrate]] (antiderivatives and definite integrals), [[compose]] and [[divide]] (quotient and remainder) complete the algebra; [[polynomial->ratio-polynomial]] and [[ratio-polynomial->polynomial]] convert between the two kinds. The roots are found by [[fastmath.solver/polyroot]].
   - The two kinds cannot be mixed in [[add]], [[sub]] and [[mult]]; this throws an `IllegalArgumentException`. The zero polynomial has degree 0.
 
   Orthogonal polynomials. Chebyshev, Legendre, Gegenbauer, Jacobi, Laguerre, Hermite, Bessel and Meixner-Pollaczek come in three forms: a function `eval-*` for the value at a point, a function `*-ratio` for a [[ratio-polynomial]] with exact rational coefficients, and a function without a suffix for a [[polynomial]] object (for example [[eval-chebyshev-T]], [[chebyshev-T-ratio]], [[chebyshev-T]]). Bernstein has the value and the object only.
@@ -682,6 +683,215 @@
     ;; the exact value of a `PolynomialR` is a ratio: round it once to the nearest double
     (if (ratio? v) (rational->double v) v)))
 
+;; Algebra of polynomial objects: antiderivatives and definite integrals, composition, division with remainder and
+;; conversion between the two kinds. Double coefficients use `m/` arithmetic, exact ones `clojure.core`.
+
+(defn- check-same-kind!
+  "Throws `IllegalArgumentException` unless `p1` and `p2` are both `Polynomial` or both `PolynomialR`."
+  [p1 p2]
+  (when-not (or (and (instance? Polynomial p1) (instance? Polynomial p2))
+                (and (instance? PolynomialR p1) (instance? PolynomialR p2)))
+    (throw-incompatible-polynomials p1 p2)))
+
+(defn- check-polynomial!
+  "Throws `IllegalArgumentException` unless `poly` is a polynomial object."
+  [poly]
+  (when-not (or (instance? Polynomial poly) (instance? PolynomialR poly))
+    (throw (IllegalArgumentException.
+            (str "A polynomial object (from polynomial or from ratio-polynomial) is expected, got "
+                 (if (nil? poly) "nil" (.getSimpleName (class poly))))))))
+
+(defn- antiderivative-double
+  "The antiderivative of `Polynomial` coefficients `cfs` with the constant term 0."
+  ^doubles [^doubles cfs]
+  (let [n (alength cfs)
+        target (double-array (m/inc n))]
+    (dotimes [k n]
+      (Array/aset target (m/inc k) (m// (Array/aget cfs k) (double (m/inc k)))))
+    target))
+
+(defn- divide-double
+  "Long division of `Polynomial`s; `m` is the index of the leading non-zero coefficient of `d`."
+  [^Polynomial p ^Polynomial d ^long m]
+  (let [n (.d p)
+        ^doubles dc (.cfs d)]
+    (if (m/< n m)
+      [(Polynomial. (double-array 1) 0) p]
+      (let [^doubles r (double-array (.cfs p))
+            q (double-array (m/inc (m/- n m)))
+            lead (Array/aget dc m)]
+        (loop [k (m/- n m)]
+          (when-not (m/neg? k)
+            (let [qk (m// (Array/aget r (m/+ m k)) lead)]
+              (Array/aset q k qk)
+              (dotimes [j (m/inc m)]
+                (Array/aset r (m/+ j k) (m/- (Array/aget r (m/+ j k)) (m/* qk (Array/aget dc j)))))
+              (recur (m/dec k)))))
+        [(Polynomial. q (m/- n m))
+         (if (m/zero? m)
+           (Polynomial. (double-array 1) 0)
+           (Polynomial. (java.util.Arrays/copyOf r (int m)) (m/dec m)))]))))
+
+(set! *unchecked-math* false)
+
+(defn- leading-index
+  "The index of the last non-zero coefficient of `poly`, -1 for zero coefficients only."
+  ^long [poly]
+  (let [cfs (vec (prot/coeffs poly))]
+    (loop [i (m/dec (count cfs))]
+      (cond
+        (m/neg? i) -1
+        (zero? (cfs i)) (recur (m/dec i))
+        :else i))))
+
+(defn- antiderivative-ratio
+  "The antiderivative of `PolynomialR` coefficients `cfs` with the constant term 0."
+  [cfs]
+  (into [0] (map-indexed (fn [k c] (/ c (inc k)))) cfs))
+
+(defn- divide-ratio
+  "Long division of `PolynomialR`s; `m` is the index of the leading non-zero coefficient of `d`."
+  [^PolynomialR p ^PolynomialR d ^long m]
+  (let [n (.d p)
+        dc (.cfs d)]
+    (if (< n m)
+      [(PolynomialR. [0] 0) p]
+      (let [lead (dc m)
+            [q r] (loop [k (- n m)
+                         q (vec (repeat (inc (- n m)) 0))
+                         r (.cfs p)]
+                    (if (neg? k)
+                      [q r]
+                      (let [qk (/ (r (+ m k)) lead)]
+                        (recur (dec k)
+                               (assoc q k qk)
+                               (reduce (fn [r j] (update r (+ j k) -' (*' qk (dc j)))) r (range (inc m)))))))]
+        [(PolynomialR. q (- n m))
+         (if (zero? m)
+           (PolynomialR. [0] 0)
+           (PolynomialR. (subvec r 0 m) (dec m)))]))))
+
+(defn- definite-ratio
+  "`F(b) - F(a)` of the `PolynomialR` antiderivative `F`, exact at the decimal values of finite `a` and `b`."
+  ^double [^PolynomialR F a b]
+  (if (and (m/valid-double? (double a)) (m/valid-double? (double b)))
+    (as-double (- (prot/evaluate F b) (prot/evaluate F a)))
+    (let [fb (double (prot/evaluate F b))
+          fa (double (prot/evaluate F a))]
+      (- fb fa))))
+
+(set! *unchecked-math* :warn-on-boxed)
+
+(defn integrate
+  "Returns an antiderivative of a polynomial object, optionally of a higher order, or its definite integral.
+
+  The antiderivative of `c0 + c1*x + ... + cn*x^n` is `c0*x + c1*x^2/2 + ... + cn*x^(n+1)/(n+1)`, with the constant term 0; the antiderivative of order `k` applies this `k` times. The definite integral from `a` to `b` is `F(b) - F(a)` for the antiderivative `F`.
+
+  Parameters:
+
+  - `poly` (polynomial object): from [[polynomial]] or from [[ratio-polynomial]].
+  - `order` (non-negative integer, default 1): the order of the antiderivative. A non-integer is truncated; a negative order throws an `IllegalArgumentException`.
+  - `a`, `b` (numbers): the bounds of the definite integral; `b < a` gives the negated integral from `b` to `a`.
+
+  Returns a polynomial of the same kind for the forms with one and two arguments: `poly` itself for order 0, otherwise a polynomial of the nominal degree `degree + order` whose first `order` coefficients are zero. The antiderivative of a `PolynomialR` is exact; each coefficient of a `Polynomial` antiderivative has one rounding error per order, so `(derivative (integrate p))` returns `p` up to one unit of roundoff per coefficient. The three argument form returns a double: for a `Polynomial` the difference of the two double values of `F`, for a `PolynomialR` the exact difference at the decimal values of `a` and `b`, rounded once (with a NaN or infinite bound the double difference, as [[evaluate]] does). The definite integral over an empty interval (`a` equal to `b`) is `0.0` for finite bounds.
+
+  See also [[derivative]], [[evaluate]], [[fastmath.calculus/integrate]] (numerical integration of any function)."
+  ([poly] (integrate poly 1))
+  ([poly order]
+   (check-polynomial! poly)
+   (let [order (long order)]
+     (cond
+       (m/neg? order) (throw (IllegalArgumentException.
+                              (str "Antiderivative order must not be negative, got " order)))
+       (m/zero? order) poly
+       (instance? Polynomial poly) (let [^doubles target (loop [k order
+                                                                 cfs (.cfs ^Polynomial poly)]
+                                                            (if (m/zero? k)
+                                                              cfs
+                                                              (recur (m/dec k) (antiderivative-double cfs))))]
+                                     (Polynomial. target (m/dec (alength target))))
+       :else (let [target (loop [k order
+                                 cfs (.cfs ^PolynomialR poly)]
+                            (if (m/zero? k)
+                              cfs
+                              (recur (m/dec k) (antiderivative-ratio cfs))))]
+               (PolynomialR. target (m/dec (count target)))))))
+  ([poly a b]
+   (let [F (integrate poly 1)]
+     (if (instance? Polynomial F)
+       (m/- (evaluate F b) (evaluate F a))
+       (definite-ratio F a b)))))
+
+(defn compose
+  "Composes two polynomial objects: returns `p(q(x))`.
+
+  Parameters: `p`, `q` (polynomial objects): from [[polynomial]] or from [[ratio-polynomial]], both of the same kind; combining a `Polynomial` with a `PolynomialR`, or with anything that is not a polynomial object, throws an `IllegalArgumentException`.
+
+  Returns a polynomial of the same kind with the nominal degree `degree(p) * degree(q)`, computed by Horner's scheme `(...(cn*q + c(n-1))*q + ...)*q + c0` with [[mult]] and [[add]]. The composition of `PolynomialR` objects is exact; the coefficients of a `Polynomial` composition carry the rounding errors of these products and sums, which grow with the degrees and the size of the coefficients.
+
+  See also [[mult]], [[evaluate]]."
+  [p q]
+  (check-same-kind! p q)
+  (let [cfs (reverse (prot/coeffs p))
+        constant (if (instance? Polynomial p)
+                   (fn [c] (Polynomial. (double-array [c]) 0))
+                   (fn [c] (PolynomialR. [c] 0)))]
+    (reduce (fn [acc c] (prot/add (prot/mult acc q) (constant c))) (constant (first cfs)) (rest cfs))))
+
+(defn divide
+  "Divides polynomial objects with a remainder: returns `[q r]` with `p = q*d + r`.
+
+  Parameters:
+
+  - `p` (polynomial object): the dividend, from [[polynomial]] or from [[ratio-polynomial]].
+  - `d` (polynomial object): the divisor, of the same kind as `p`; combining a `Polynomial` with a `PolynomialR`, or with anything that is not a polynomial object, throws an `IllegalArgumentException`. Leading coefficients that are exactly zero are dropped first (the degree is nominal, see [[degree]]); a divisor whose coefficients are all zero throws an `IllegalArgumentException`.
+
+  Returns a vector of two polynomials of the same kind as the arguments: the quotient `q` of the nominal degree `degree(p) - k` and the remainder `r` of the nominal degree `k - 1`, where `k` is the degree of `d` without its zero leading coefficients. When `degree(p) < k` the quotient is the zero polynomial and the remainder is `p`; when `d` is a constant (`k = 0`) the remainder is the zero polynomial. The division of `PolynomialR` objects is exact. For a `Polynomial` the long division has rounding errors that grow with the ratio of the coefficients of `p` to the leading coefficient of `d`: the identity `p = q*d + r` holds up to a few units of roundoff relative to the largest products in it.
+
+  See also [[mult]], [[compose]]."
+  [p d]
+  (check-same-kind! p d)
+  (let [m (leading-index d)]
+    (when (m/neg? m)
+      (throw (IllegalArgumentException. "Division by the zero polynomial")))
+    (if (instance? Polynomial p)
+      (divide-double p d m)
+      (divide-ratio p d m))))
+
+(defn polynomial->ratio-polynomial
+  "Converts a polynomial object to a `PolynomialR` with the exact values of its coefficients.
+
+  Parameters: `poly` (polynomial object): from [[polynomial]] or from [[ratio-polynomial]].
+
+  Returns a `PolynomialR` of the same nominal degree. A `PolynomialR` is returned as it is. The coefficients of a `Polynomial` become the exact rational values of the doubles (`0.1` gives `3602879701896397/36028797018963968`), unlike [[ratio-polynomial]], which converts a double to the decimal number it prints as (`1/10`); so converting back with [[ratio-polynomial->polynomial]] gives the same `Polynomial`. A NaN or infinite coefficient, or an argument that is not a polynomial object, throws an `IllegalArgumentException`.
+
+  See also [[ratio-polynomial->polynomial]], [[ratio-polynomial]]."
+  [poly]
+  (check-polynomial! poly)
+  (if (instance? PolynomialR poly)
+    poly
+    (let [^Polynomial poly poly]
+      (PolynomialR. (mapv (fn [^double c]
+                            (when-not (m/valid-double? c)
+                              (throw (IllegalArgumentException. (str "A finite coefficient is expected, got " c))))
+                            (rationalize (BigDecimal. c)))
+                          (.cfs poly))
+                    (.d poly)))))
+
+(defn ratio-polynomial->polynomial
+  "Converts a polynomial object to a `Polynomial` with double coefficients.
+
+  Parameters: `poly` (polynomial object): from [[polynomial]] or from [[ratio-polynomial]].
+
+  Returns a `Polynomial` of the same nominal degree. A `Polynomial` is returned as it is. Each coefficient of a `PolynomialR` becomes the nearest double (a tie going to the even neighbour), the same as `(polynomial (coeffs poly))`. An argument that is not a polynomial object throws an `IllegalArgumentException`.
+
+  See also [[polynomial->ratio-polynomial]], [[polynomial]]."
+  [poly]
+  (check-polynomial! poly)
+  (if (instance? Polynomial poly)
+    poly
+    (polynomial (prot/coeffs poly))))
+
 ;; Orthogonal polynomials
 
 (defn- check-degree!
@@ -752,6 +962,25 @@
              (m/> (m/abs next#) recurrence-scale-limit) (recur (m/inc ~i) (m/scalb ~prev -256)
                                                                (m/scalb next# -256) (m/long-inc shift#))
              :else (recur (m/inc ~i) ~prev next# shift#))))))))
+
+;; Early exit of the long recurrences (Laguerre, Hermite, Meixner-Pollaczek, Bessel). The recurrence runs to the
+;; degree even when the result is far beyond the range of a double (seconds for a degree near 2^31), and an
+;; intermediate value beyond the range proves nothing (Laguerre values rise and fall again). Beyond a bound `R` of
+;; the zeros every factor of `P_n(x) = k_n * prod (x - x_i)` has `|x - x_i| >= |x| - R` and the sign of `x`, so
+;; `|P_n(x)| >= |k_n| * (|x| - R)^n`; when this lower bound is beyond the range the result is the signed infinity of
+;; the leading term without the recurrence. The bounds of the zeros come from Gershgorin's theorem on the Jacobi
+;; matrix of the monic recurrence `p_(k+1) = (x - a_k) p_k - b_k p_(k-1)`: `|x_i| <= max |a_k| + 2 sqrt(max b_k)`,
+;; k < n.
+
+(def ^:private ^:const log-max-double 709.782712893384) ; log(Double/MAX_VALUE)
+
+(defn- beyond-zeros-overflow?
+  "Is `|k_n| * (|x| - zeros-bound)^n`, with `log|k_n|` = `log-leading`, beyond the range of a double? False when
+  `|x|` is not beyond the bound (or any argument is NaN)."
+  [^double log-leading ^long degree ^double zeros-bound ^double x]
+  (let [distance (m/- (m/abs x) zeros-bound)]
+    (and (m/pos? distance)
+         (m/> (m/+ log-leading (m/* degree (m/ln distance))) log-max-double))))
 
 (def ^:private ^:const bernstein-direct-min-magnitude 1.0e-290)
 
@@ -862,6 +1091,8 @@
 
   Returns a double. The result for degree 0 is `1.0` whatever `order` and `x` are. `##NaN` as `x` or as `order` gives `##NaN` for a positive degree. An infinite `x` gives the infinity of the leading term `(-1)^n*x^n/n!`: `##-Inf` for `##Inf` and an odd degree, `##Inf` otherwise, and `##NaN` for a NaN or infinite `order`. The error of the recurrence grows like the square of the degree: relative to the largest value of `L_0 ... L_n` at `x` it is about `(n+1)^2` times the roundoff (roughly 1e-13 at degree 100 close to `x = 0`, much smaller at a low degree), which is larger than for [[eval-chebyshev-T]]. For a negative order of at most -3 and a high degree the intermediate values are far larger than the result and the relative error of the result can be much larger. Unlike evaluating the coefficients from [[laguerre-L]] it does not suffer from the cancellation of the large alternating coefficients. Where the true value is beyond the range of a double the result is the infinity with its sign, for a finite `x` as for an infinite one; an intermediate value that would overflow while the result is representable does not matter.
 
+  The time grows linearly with the degree, except where the value is provably beyond the range of a double (`x` far enough beyond the zeros): then the infinity is returned at once.
+
   See also [[laguerre-L]], [[laguerre-L-ratio]], [[eval-hermite-H]]."
   (^double [^long degree ^double x] (eval-laguerre-L degree 0.0 x))
   (^double [^long degree ^double order ^double x]
@@ -873,6 +1104,13 @@
                   ##NaN
                   (if (and (m/pos? x) (m/odd? degree)) ##-Inf ##Inf))
      (m/== degree 1) (m/- (m/inc order) x)
+     ;; monic recurrence: a_k = 2k + a + 1, b_k = k (k + a), positive for a > -1; k_n = (-1)^n / n!
+     (and (m/> order -1.0)
+          (beyond-zeros-overflow? (m/- (m/log-factorial degree)) degree
+                                  (m/+ (m/+ (m/* 2.0 degree) order -1.0)
+                                       (m/* 2.0 (m/sqrt (m/* (m/dec degree) (m/+ (m/dec degree) order)))))
+                                  x))
+     (overflowed-recurrence-value (m/- (m/inc order) x) degree)
      :else (scaled-recurrence (m/- (m/inc order) x) degree
                               (fn [i pprev prev]
                                 (m// (m/- (m/* (m/+ order (m/- (m/* 2.0 i) 1.0 x)) prev)
@@ -1518,6 +1756,8 @@
 
   Returns a double. The result for degree 0 is `1.0` whatever `x` is. `##NaN` gives `##NaN` for a positive degree. An infinite `x` gives the infinity of the leading term: `##-Inf` for `##-Inf` and an odd degree, `##Inf` otherwise. The error is a few units of roundoff times `n` relative to the value (absolute next to a zero), so this form stays accurate for any degree, unlike evaluating the coefficients from [[hermite-H]]. Where the true value is beyond the range of a double the result is the infinity with its sign, for a finite `x` as for an infinite one; an intermediate value that would overflow while the result is representable does not matter.
 
+  The time grows linearly with the degree, except where the value is provably beyond the range of a double (`x` far enough beyond the zeros): then the infinity is returned at once.
+
   See also [[hermite-H]], [[hermite-H-ratio]], [[eval-hermite-He]], [[eval-laguerre-L]]."
   ^double [^long degree ^double x]
   (check-degree! degree)
@@ -1527,10 +1767,13 @@
     (if (m/inf? x)
       ;; the leading term is 2^n x^n
       (if (and (m/neg? x) (m/odd? degree)) ##-Inf ##Inf)
-      (scaled-recurrence (m/* 2.0 x) degree
+      ;; monic recurrence: a_k = 0, b_k = k/2; k_n = 2^n
+      (if (beyond-zeros-overflow? (m/* degree m/LN2) degree (m/* 2.0 (m/sqrt (m/* 0.5 (m/dec degree)))) x)
+        (overflowed-recurrence-value x degree)
+        (scaled-recurrence (m/* 2.0 x) degree
                          (fn [i pprev prev]
                            (m/* 2.0 (m/- (m/* x prev)
-                                         (m/* (m/dec i) pprev))))))))
+                                         (m/* (m/dec i) pprev)))))))))
 
 (defn hermite-H-ratio
   "Creates the Hermite polynomial `H_n` (physicists' convention) with exact integer coefficients.
@@ -1581,6 +1824,8 @@
 
   Returns a double. The result for degree 0 is `1.0` whatever `x` is. `##NaN` gives `##NaN` for a positive degree. An infinite `x` gives the infinity of the leading term: `##-Inf` for `##-Inf` and an odd degree, `##Inf` otherwise. The error is a few units of roundoff times `n` relative to the value (absolute next to a zero), so this form stays accurate for any degree, unlike evaluating the coefficients from [[hermite-He]]. Where the true value is beyond the range of a double the result is the infinity with its sign, for a finite `x` as for an infinite one; an intermediate value that would overflow while the result is representable does not matter.
 
+  The time grows linearly with the degree, except where the value is provably beyond the range of a double (`x` far enough beyond the zeros): then the infinity is returned at once.
+
   See also [[hermite-He]], [[hermite-He-ratio]], [[eval-hermite-H]]."
   ^double [^long degree ^double x]
   (check-degree! degree)
@@ -1590,10 +1835,13 @@
     (if (m/inf? x)
       ;; the leading term is x^n
       (if (and (m/neg? x) (m/odd? degree)) ##-Inf ##Inf)
-      (scaled-recurrence x degree
-                         (fn [i pprev prev]
-                           (m/- (m/* x prev)
-                                (m/* (m/dec i) pprev)))))))
+      ;; monic recurrence: a_k = 0, b_k = k; k_n = 1
+      (if (beyond-zeros-overflow? 0.0 degree (m/* 2.0 (m/sqrt (m/dec degree))) x)
+        (overflowed-recurrence-value x degree)
+        (scaled-recurrence x degree
+                           (fn [i pprev prev]
+                             (m/- (m/* x prev)
+                                  (m/* (m/dec i) pprev))))))))
 
 (defn hermite-He-ratio
   "Creates the Hermite polynomial `He_n` (probabilists' convention) with exact integer coefficients.
@@ -1893,23 +2141,32 @@
 
   Returns a double. The result for degree 0 is `1.0` whatever `x` is. `##NaN` gives `##NaN` for a positive degree. An infinite `x` gives the infinity of the leading term `x^n`: `##Inf` for `##Inf`, and for `##-Inf` `##-Inf` for an odd degree and `##Inf` for an even one. For `x >= 0` all terms are positive and the three term recurrence is used, with an error of a few units of roundoff times `n` relative to the value. For `x < 0` the terms alternate in sign and the recurrence loses digits (up to the whole value), so the explicit sum is evaluated in decimal arithmetic whose precision is raised until the result settles: the result is the nearest double to about 2^-60, in a few milliseconds at degree 1000. Unlike evaluating the coefficients from [[bessel-y]] it stays accurate for any degree.
 
+  The time grows linearly with the degree, except where the value is provably beyond the range of a double (`x` far enough beyond the zeros): then the infinity is returned at once.
+
   See also [[bessel-y]], [[bessel-y-ratio]], [[eval-bessel-t]]."
   ^double [^long degree ^double x]
   (check-degree! degree)
   (case (int degree)
     0 1.0
     1 (m/inc x)
-    (if (and (m/neg? x) (m/valid-double? x))
-      (adaptive-decimal-value (fn [mc] (bessel-decimal-sum degree false x mc)))
-      (loop [i (long 2)
-             pprev 1.0
-             prev (m/inc x)]
-        (if (m/> i degree)
-          prev
-          ;; y_i = (2i - 1) x y_(i-1) + y_(i-2): the next previous value is `prev`
-          (recur (m/inc i) prev
-                 (m/+ (m/* (m/long-dec (m/long-mult 2 i)) x prev)
-                      pprev)))))))
+    (cond
+      ;; the coefficients c_k grow with k, so the zeros satisfy |x| < 1 + max c_k / c_n = 2 (Cauchy's bound);
+      ;; the leading coefficient is c_n = (2n)! / (n! 2^n)
+      (beyond-zeros-overflow? (m/- (m/log-factorial (m/* 2.0 degree)) (m/log-factorial degree) (m/* degree m/LN2))
+                              degree 2.0 x)
+      (overflowed-recurrence-value x degree)
+      (and (m/neg? x) (m/valid-double? x)) (adaptive-decimal-value (fn [mc] (bessel-decimal-sum degree false x mc)))
+      :else (loop [i (long 2)
+                   pprev 1.0
+                   prev (m/inc x)]
+              (cond
+                (m/> i degree) prev
+                ;; all terms are positive for x >= 0: an infinity stays an infinity
+                (m/inf? prev) prev
+                ;; y_i = (2i - 1) x y_(i-1) + y_(i-2): the next previous value is `prev`
+                :else (recur (m/inc i) prev
+                             (m/+ (m/* (m/long-dec (m/long-mult 2 i)) x prev)
+                                  pprev)))))))
 
 
 (defn bessel-y-ratio
@@ -1960,6 +2217,8 @@
 
   Returns a double. The result for degree 0 is `1.0` whatever `x` is. `##NaN` gives `##NaN` for a positive degree. An infinite `x` gives the infinity of the leading term `x^n`: `##Inf` for `##Inf`, and for `##-Inf` `##-Inf` for an odd degree and `##Inf` for an even one. For `x >= 0` all terms are positive and the three term recurrence is used, with an error of a few units of roundoff times `n` relative to the value. For `x < 0` the terms of the recurrence have opposite signs and it loses digits (up to the whole value), so the explicit sum is evaluated in decimal arithmetic whose precision is raised until the result settles: the result is the nearest double to about 2^-60, in a few milliseconds at degree 1000.
 
+  The time grows linearly with the degree, except where the value is provably beyond the range of a double (`x` far enough beyond the zeros): then the infinity is returned at once.
+
   See also [[bessel-t]], [[bessel-t-ratio]], [[eval-bessel-y]]."
   ^double [^long degree ^double x]
   (check-degree! degree)
@@ -1969,15 +2228,20 @@
     (cond
       ;; the leading term is x^n (the recurrence would add x^2 to a term of the opposite sign)
       (m/inf? x) (if (and (m/neg? x) (m/odd? degree)) ##-Inf ##Inf)
+      ;; monic; the coefficient of x^(n-k) is c_k <= (2n)^(2k), so the zeros satisfy |x| < 2 max c_k^(1/k) <= 8 n^2
+      ;; (Fujiwara's bound)
+      (beyond-zeros-overflow? 0.0 degree (m/* 8.0 (m/sq (double degree))) x) (overflowed-recurrence-value x degree)
       (m/neg? x) (adaptive-decimal-value (fn [mc] (bessel-decimal-sum degree true x mc)))
       :else (loop [i (long 2)
                    pprev 1.0
                    prev (m/inc x)]
-              (if (m/> i degree)
-                prev
-                (recur (m/inc i) prev
-                       (m/+ (m/* (m/long-dec (m/long-mult 2 i)) prev)
-                            (m/* x x pprev))))))))
+              (cond
+                (m/> i degree) prev
+                ;; all terms are positive for x >= 0: an infinity stays an infinity
+                (m/inf? prev) prev
+                :else (recur (m/inc i) prev
+                             (m/+ (m/* (m/long-dec (m/long-mult 2 i)) prev)
+                                  (m/* x x pprev))))))))
 
 (defn bessel-t-ratio
   "Creates the reverse Bessel polynomial `theta_n` with exact integer coefficients.
@@ -2033,6 +2297,8 @@
 
   Returns a double. The result for degree 0 is `1.0` whatever the other arguments are. `##NaN` as `x`, `lambda` or `phi` gives `##NaN` for a positive degree. An infinite `x` gives the infinity of the leading term (its sign follows `sin(phi) * x` and the parity of the degree), the value of the constant when `sin(phi)` is 0, and `##NaN` for a NaN or infinite `lambda` or `phi`. The error of the recurrence grows like the square of the degree relative to the largest value of `P_0 ... P_n` at `x`: at most about 3 times `(n+1)^2` units of roundoff on the reference grid, so a few units at low degrees and about 1e-12 relative at degree 50 for a small `phi`. The sine and cosine of `phi` are accurate also next to their zeros. Where the true value is beyond the range of a double the result is the infinity with its sign, for a finite `x` as for an infinite one; an intermediate value that would overflow while the result is representable does not matter.
 
+  The time grows linearly with the degree, except where the value is provably beyond the range of a double (`x` far enough beyond the zeros): then the infinity is returned at once.
+
   See also [[meixner-pollaczek-P]], [[meixner-pollaczek-P-ratio]], [[eval-hermite-H]]."
   ^double [^long degree ^double lambda ^double phi ^double x]
   (check-degree! degree)
@@ -2049,6 +2315,14 @@
                    ##NaN
                    (if (and (m/neg? (m/* sp x)) (m/odd? degree)) ##-Inf ##Inf))
       (m/== degree 1) (m/* 2.0 (m/+ (m/* lambda cp) (m/* x sp)))
+      ;; monic recurrence: a_k = -(k + l) cot(phi), b_k = k (k + 2l - 1) / (4 sin(phi)^2), positive for l > 0 and
+      ;; 0 < phi < pi; k_n = (2 sin(phi))^n / n!
+      (and (m/pos? lambda) (m/pos? sp)
+           (beyond-zeros-overflow? (m/- (m/* degree (m/ln (m/* 2.0 sp))) (m/log-factorial degree)) degree
+                                   (m/+ (m/* (m/+ (m/dec degree) lambda) (m/abs (m// cp sp)))
+                                        (m// (m/sqrt (m/* (m/dec degree) (m/+ (m/- degree 2.0) (m/* 2.0 lambda)))) sp))
+                                   x))
+      (overflowed-recurrence-value (m/* 2.0 (m/+ (m/* lambda cp) (m/* x sp))) degree)
       :else (let [l2 (m/* 2.0 lambda)]
               ;; the factors (lambda + i - 1) and (i - 2 + 2 lambda) from the small part first
               (scaled-recurrence (m/* 2.0 (m/+ (m/* lambda cp) (m/* x sp))) degree
@@ -2441,7 +2715,14 @@
 (defn ince-C-radial
   "Creates the radial Ince function `C_p^m(xi; e)` as a function of the radial coordinate `xi`.
 
-  It is the series `sum over r of A_r * cosh(k_r*xi)` with the coefficients `A` of [[ince-C-coeffs]]: the solution of the radial equation `R'' - e*sinh(2*xi)*R' - (a - p*e*cosh(2*xi))*R = 0` with the same value of `a` as the angular function [[ince-C]] (the equation for `x = i*xi`). For `e = 0` it is `cosh(m*xi)`. The parameters, the normalization and the errors are those of [[ince-C]]; the normalization is that of the coefficients, not of the integral of the radial function over a period (there is none).
+  It is the series `sum over r of A_r * cosh(k_r*xi)` with the coefficients `A` of [[ince-C-coeffs]]: the solution of the radial equation `R'' - e*sinh(2*xi)*R' - (a - p*e*cosh(2*xi))*R = 0` with the same value of `a` as the angular function [[ince-C]] (the equation for `x = i*xi`). For `e = 0` it is `cosh(m*xi)`. The normalization and the errors are those of [[ince-C]]; the normalization is that of the coefficients, not of the integral of the radial function over a period (there is none).
+
+  Parameters:
+
+  - `p` (non-negative integer): the order.
+  - `m` (integer): the degree, from 0 to `p` with the parity of `p`.
+  - `e` (double): the ellipticity parameter, any finite real number.
+  - `normalization` (keyword, default `:none`): `:none`, `:trigonometric` or `:millers`, the scale of the coefficients as in [[ince-C]].
 
   Returns a function of one double, `xi`, that returns a double. It grows like `exp(p*|xi|)`: where that is beyond the range of a double (`p*|xi|` above about 709) the result is `##Inf` or `##-Inf` with the sign of the exact value, also for an infinite `xi`; a NaN `xi` gives NaN.
 
@@ -2469,7 +2750,14 @@
 (defn ince-S-radial
   "Creates the radial Ince function `S_p^m(xi; e)` as a function of the radial coordinate `xi`.
 
-  It is the series `sum over r of B_r * sinh(k_r*xi)` with the coefficients `B` of [[ince-S-coeffs]]: the solution of the radial equation `R'' - e*sinh(2*xi)*R' - (a - p*e*cosh(2*xi))*R = 0` with the same value of `a` as the angular function [[ince-S]]. For `e = 0` it is `sinh(m*xi)`. The parameters, the normalization and the errors are those of [[ince-S]].
+  It is the series `sum over r of B_r * sinh(k_r*xi)` with the coefficients `B` of [[ince-S-coeffs]]: the solution of the radial equation `R'' - e*sinh(2*xi)*R' - (a - p*e*cosh(2*xi))*R = 0` with the same value of `a` as the angular function [[ince-S]]. For `e = 0` it is `sinh(m*xi)`. The normalization and the errors are those of [[ince-S]].
+
+  Parameters:
+
+  - `p` (positive integer): the order.
+  - `m` (integer): the degree, from 1 to `p` with the parity of `p`.
+  - `e` (double): the ellipticity parameter, any finite real number.
+  - `normalization` (keyword, default `:none`): `:none`, `:trigonometric` or `:millers`, the scale of the coefficients as in [[ince-S]].
 
   Returns a function of one double, `xi`, that returns a double. It grows like `exp(p*|xi|)`: where that is beyond the range of a double (`p*|xi|` above about 709) the result is `##Inf` or `##-Inf` with the sign of the exact value, also for an infinite `xi`; a NaN `xi` gives NaN.
 

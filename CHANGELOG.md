@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file. This change
 
 ### Added
 
+* `fastmath.polynomials/integrate` (antiderivative of any order, definite integral), `compose`, `divide` (quotient and remainder), `polynomial->ratio-polynomial` (exact values of double coefficients), `ratio-polynomial->polynomial`
 * `fastmath.interpolation/loess` returns a `Loess` record: `(f x true)` gives `[fit stderr]` (hat matrix of the local fits, as R `predict.loess(se = TRUE)`), with `:sigma`, `:df`, `:trace`; `fastmath.interpolation/bootstrap` - bootstrap band of any 1D interpolator / smoother (`Bootstrap` record, `(f x level)`; samples from `fastmath.stats.bootstrap`, `:ci` percentile / basic / normal / bc)
 * `fastmath.interpolation/loess` `:degree 2` - local quadratic fits (R `loess` / ggplot2 `geom_smooth` default; equal to R `loess(degree = 2, surface = "direct")` at the nodes, standard errors included)
 * `fastmath.kernel/kernel-density-2d` (and `fastmath.kernel.density/kernel-density-2d+`) - 2d KDE, a product kernel with a bandwidth per axis (any 1d selector, `:scott`, default `:nrd` as `MASS::kde2d`), exact or `:binned?`
@@ -45,6 +46,7 @@ All notable changes to this project will be documented in this file. This change
 
 ### Fixed
 
+* `fastmath.polynomials` Laguerre, Hermite, Meixner-Pollaczek and Bessel evaluators return the signed infinity at once where the value provably overflows (seconds at a degree near 2^31 before)
 * `fastmath.core/frac` saturated beyond the `long` range (`(frac 1e20)` was `9.08e19`, now `0.0`)
 * log-exp family returns limits at infinities and doesn't overflow: `fastmath.core/logexpm1`, `logaddexp`, `logsumexp` (empty gives `##-Inf`), `smooth-max` (all families; empty gives `##-Inf`, `##Inf` for negative `alpha`, `0.0` for `:p-norm`), `fastmath.vector/logsumexp`, `logmeanexp`, `softmax`, `logsoftmax`
 * `fastmath.core/sinpi`, `cospi`, `tanpi`, `cotpi`, `secpi`, `cscpi` reduce the argument exactly: ~1 ulp for any `x`, exact zeros/units at integers and half-integers (were `sin(PI*x)`, no longer inlined)

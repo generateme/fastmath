@@ -37,10 +37,11 @@
                                io.github.cognitect-labs/test-runner {:git/sha "dfb30dd6605cb6c0efc275e1df1736f6e90d4d73"}}
                   :jvm-opts ["-Djdk.attach.allowAttachSelf=true"]
                   :main-opts ["-m" "cognitect.test-runner"]}
-           ;; Clay book (`clay/`, settings in `clay.edn`) into `docs/clay`: `clojure -M:clay [serve [port]]`, see
+           ;; Clay book (`clay/`, settings in `clay.edn`) into `docs/clay`: `clojure -M:clay [serve [port]] [chapter <file>]`, see
            ;; `book.build`; cljplot2 depends on fastmath itself, the exclusion keeps the local sources the only fastmath
            :clay {:extra-paths ["clay"
-                                ;; TEMPORARY until the notebooks are ported to cljplot2: `fastmath.dev.*` helpers
+                                ;; book helpers `fastmath.dev.clay.*`; also, TEMPORARY until the notebooks are ported to cljplot2, the
+                                ;; older `fastmath.dev.*` helpers
                                 "utils"]
                   :extra-deps {org.scicloj/clay {:mvn/version "2.0.24"}
                                cljplot2/cljplot2 {:local/root "../cljplot2"
@@ -51,4 +52,7 @@
                                scicloj/clojisr {:mvn/version "1.1.0"}
                                org.clojure/data.csv {:mvn/version "1.1.0"}}
                   :jvm-opts ["-Djdk.attach.allowAttachSelf=true"]
-                  :main-opts ["-m" "book.build"]}}}
+                  :main-opts ["-m" "book.build"]}
+           ;; scripts and REPLs on the book's classpath, combined after `:clay`: `clojure -M:clay:clay-dev -i script.clj`
+           ;; (an empty `:main-opts` replaces `book.build`)
+           :clay-dev {:main-opts []}}}

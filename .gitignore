@@ -21,6 +21,12 @@ img.png
 .#*
 AGENTS.md
 
+.claude/
+noj.clj
+playground0.clj
+talk-deck/
+some.clj
+
 # Beads / Dolt files (added by bd init)
 .dolt/
 *.db

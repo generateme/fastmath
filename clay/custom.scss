@@ -7,6 +7,34 @@
 
 td { div { p { margin-bottom: 0px; }}}
 
-code {
-    white-space: pre-wrap !important;
+// long lines of code blocks (examples) wrap instead of scrolling; Quarto's `code-overflow: wrap` does not reach
+// Clay's code blocks
+pre.sourceCode > code.sourceCode {
+    white-space: pre-wrap;
+}
+
+
+// reference entries (fastmath.dev.clay.reference)
+h5.reference-entry {
+    margin-top: 1.6rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid $gray-300;
+    code { font-size: 1rem; font-weight: 600; background: none; }
+}
+
+.reference-arglists {
+    margin-bottom: 0.6rem;
+    code { color: $gray-700; }
+}
+
+.reference-source {
+    display: block;
+    text-align: right;
+    font-size: 0.8rem;
+}
+
+// parameter tables and margin notes (fastmath.dev.clay.book)
+.column-margin {
+    font-size: 0.85rem;
+    color: $gray-700;
 }

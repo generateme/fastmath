@@ -3,8 +3,10 @@
   Settings live in `clay.edn`, the chapter order in `chapters.edn` of its `:base-source-path` (`clay/`).
 
   CLI: `clojure -T:build clay` or `clojure -M:clay` (build), `clojure -M:clay serve [port]` (build, then Clay serves
-  `docs/clay` until stopped, default http://localhost:1971/). REPL (with the `:clay` alias): `(make-book!)`,
-  `(make-book! {:show true})`."
+  `docs/clay` until stopped, default http://localhost:1971/), `chapter <file>` after either (only that chapter, a path
+  from `chapters.edn`, e.g. `clojure -M:clay serve 1972 chapter polynomials.clj`; `docs/clay` then holds that chapter
+  only). REPL (with the `:clay` alias): `(make-book!)`, `(make-book! {:show true})`,
+  `(make-book! {:source-path [\"polynomials.clj\"]})`."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [scicloj.clay.v2.api :as clay]))
@@ -36,20 +38,25 @@
        (catch java.io.IOException _ false)))
 
 (defn- parse-args
-  "`{:serve :port}` of the CLI `args`: none (build only), `serve` or `serve <port>` (build, then serve with Clay;
-  `:port` nil - Clay picks the first free port from 1971). Throws `ex-info` for anything else."
+  "`{:serve :port :chapter}` of the CLI `args`: `[serve [port]] [chapter <file>]` - none (build only), `serve` (build,
+  then serve with Clay; `:port` nil - Clay picks the first free port from 1971), `chapter <file>` (only that chapter).
+  Throws `ex-info` for anything else."
   [args]
-  (let [usage "Usage: clojure -M:clay [serve [port]]"
-        [command port & more] args
-        port-number (when port (parse-long port))]
-    (cond
-      (empty? args) {:serve false}
-      (or (not= "serve" command) (seq more)) (throw (ex-info (str "Unknown arguments " (pr-str args) ". " usage)
-                                                             {:key :args :value args}))
-      (nil? port) {:serve true}
-      (and port-number (<= 1 port-number 65535)) {:serve true :port port-number}
-      :else (throw (ex-info (str "Port should be a number 1-65535, got " (pr-str port) ". " usage)
-                            {:key :port :value port})))))
+  (let [usage "Usage: clojure -M:clay [serve [port]] [chapter <file>]"
+        fail! (fn [message data] (throw (ex-info (str message " " usage) data)))
+        [serve-args chapter-args] (split-with (complement #{"chapter"}) args)
+        [command port & more] serve-args
+        port-number (when port (parse-long port))
+        [_ chapter & extra] chapter-args]
+    (when (and (seq chapter-args) (or (nil? chapter) (seq extra)))
+      (fail! (str "Unknown arguments " (pr-str chapter-args) ".") {:key :args :value args}))
+    (when (and (seq serve-args) (or (not= "serve" command) (seq more)))
+      (fail! (str "Unknown arguments " (pr-str serve-args) ".") {:key :args :value args}))
+    (when (and port (not (and port-number (<= 1 port-number 65535))))
+      (fail! (str "Port should be a number 1-65535, got " (pr-str port) ".") {:key :port :value port}))
+    (cond-> {:serve (= "serve" command)}
+      port-number (assoc :port port-number)
+      chapter (assoc :chapter chapter))))
 
 (defn- exit!
   [code message]
@@ -60,12 +67,17 @@
 (defn -main
   "Build the book; with `serve [port]` keep Clay's server running on `docs/clay` until stopped (Ctrl-C)."
   [& args]
-  (let [{:keys [serve port]} (try (parse-args args) (catch clojure.lang.ExceptionInfo e (exit! 1 (ex-message e))))
+  (let [{:keys [serve port chapter]} (try (parse-args args)
+                                           (catch clojure.lang.ExceptionInfo e (exit! 1 (ex-message e))))
         _ (when (and port (not (port-free? port))) ;; fail before the build wipes docs/clay
             (exit! 1 (str "Port " port " is in use.")))
-        chapters (chapters)
+        _ (when (and chapter (not (some #{chapter} (chapters))))
+            (exit! 1 (str "Unknown chapter " (pr-str chapter) ", expected one of " (pr-str (chapters)) ".")))
+        chapters (if chapter [chapter] (chapters))
         ;; Clay rethrows when Quarto fails (e.g. on a notebook that failed to evaluate); its output above names the cause
-        {:keys [info]} (try (make-book! (if serve (cond-> {:show true} port (assoc :port port)) {}))
+        {:keys [info]} (try (make-book! (cond-> {:source-path chapters}
+                                          serve (assoc :show true)
+                                          port (assoc :port port)))
                             (catch Exception e (exit! 1 (str "Clay failed: " (ex-message e)
                                                              ", see the Clay output above."))))
         ;; Clay (checked with 2.0.24) reports a failing notebook of a multi-chapter book only by printing it: `:info`
