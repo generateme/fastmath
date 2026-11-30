@@ -680,12 +680,19 @@ window.Quarto = {
 </section>
 <section id="local-and-global-methods" class="level3">
 <h3 class="anchored" data-anchor-id="local-and-global-methods">Local and global methods</h3>
-<p>A change of one value moves a local method only near the node. The chart shows the change of each interpolant after the value at <span class="math inline">\(x = 4.18\)</span> is raised by 0.5 (the dot):</p>
+<p>A change of one value moves a local method only near the node. Each facet shows the interpolant of the original nodes and the one after the value at <span class="math inline">\(x = 4.18\)</span> is raised by 0.5 (the extra dot):</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> raised-ys </span>(<span class="kw">assoc</span> (<span class="kw">vec</span> ys) <span class="dv">7</span> (<span class="kw">+</span> (<span class="kw">nth</span> ys <span class="dv">7</span>) <span class="fl">0.5</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> local-global </span>[[<span class="st">"linear"</span> interp/linear] [<span class="st">"pchip"</span> interp/pchip] [<span class="st">"akima"</span> interp/akima] [<span class="st">"cubic"</span> interp/cubic]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 <div class="clay-image">
 <p><img src="interpolation.one_d_files/image4.png" class="img-fluid"></p>
+</div>
+<p>The difference of the two, the change of each interpolant. The dots are the changes of the data: 0 at every node except the raised one:</p>
+<div class="clay-image">
+<p><img src="interpolation.one_d_files/image5.png" class="img-fluid"></p>
 </div>
 <p>The changes:</p>
 <ul>
@@ -750,7 +757,7 @@ window.Quarto = {
 </tbody>
 </table>
 <div class="clay-image">
-<p><img src="interpolation.one_d_files/image5.png" class="img-fluid"></p>
+<p><img src="interpolation.one_d_files/image6.png" class="img-fluid"></p>
 </div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
@@ -763,9 +770,9 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>((interp/polynomial [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">5</span>]) <span class="fl">3.0</span>) <span class="co">;; =&gt; 10.000000000000002</span></span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>((interp/neville [<span class="dv">2</span> <span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">5</span> <span class="dv">1</span> <span class="dv">2</span>]) <span class="fl">3.0</span>) <span class="co">;; =&gt; 10.0</span></span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>((interp/divided-difference [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">5</span>]) <span class="fl">3.0</span>) <span class="co">;; =&gt; 10.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>((interp/polynomial [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">5</span>]) <span class="fl">3.0</span>) <span class="co">;; =&gt; 10.000000000000002</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>((interp/neville [<span class="dv">2</span> <span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">5</span> <span class="dv">1</span> <span class="dv">2</span>]) <span class="fl">3.0</span>) <span class="co">;; =&gt; 10.0</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>((interp/divided-difference [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">5</span>]) <span class="fl">3.0</span>) <span class="co">;; =&gt; 10.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -824,7 +831,7 @@ window.Quarto = {
 </tbody>
 </table>
 <div class="clay-image">
-<p><img src="interpolation.one_d_files/image6.png" class="img-fluid"></p>
+<p><img src="interpolation.one_d_files/image7.png" class="img-fluid"></p>
 </div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
@@ -837,9 +844,9 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>((interp/barycentric [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>((interp/barycentric [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>] {<span class="at">:order</span> <span class="dv">3</span>}) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5</span></span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>((interp/polynomial [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>((interp/barycentric [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>((interp/barycentric [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>] {<span class="at">:order</span> <span class="dv">3</span>}) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>((interp/polynomial [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -902,13 +909,13 @@ window.Quarto = {
 </table>
 <p>The knots can also be given. With the averages of three consecutive nodes as the interior knots (de Boor’s choice) the cubic spline differs from the not-a-knot default:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> averaged-knots</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">vec</span> (<span class="kw">concat</span> (<span class="kw">repeat</span> <span class="dv">4</span> (<span class="kw">first</span> xs))</span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>               (<span class="kw">map</span> (<span class="kw">fn</span> [i] (<span class="kw">/</span> (<span class="kw">+</span> (<span class="kw">nth</span> xs i) (<span class="kw">nth</span> xs (<span class="kw">+</span> i <span class="dv">1</span>)) (<span class="kw">nth</span> xs (<span class="kw">+</span> i <span class="dv">2</span>))) <span class="fl">3.0</span>)) (<span class="kw">range</span> <span class="dv">1</span> <span class="dv">11</span>))</span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>               (<span class="kw">repeat</span> <span class="dv">4</span> (<span class="kw">last</span> xs)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> averaged-knots</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">vec</span> (<span class="kw">concat</span> (<span class="kw">repeat</span> <span class="dv">4</span> (<span class="kw">first</span> xs))</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>               (<span class="kw">map</span> (<span class="kw">fn</span> [i] (<span class="kw">/</span> (<span class="kw">+</span> (<span class="kw">nth</span> xs i) (<span class="kw">nth</span> xs (<span class="kw">+</span> i <span class="dv">1</span>)) (<span class="kw">nth</span> xs (<span class="kw">+</span> i <span class="dv">2</span>))) <span class="fl">3.0</span>)) (<span class="kw">range</span> <span class="dv">1</span> <span class="dv">11</span>))</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>               (<span class="kw">repeat</span> <span class="dv">4</span> (<span class="kw">last</span> xs)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
-<p><img src="interpolation.one_d_files/image7.png" class="img-fluid"></p>
+<p><img src="interpolation.one_d_files/image8.png" class="img-fluid"></p>
 </div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
@@ -921,9 +928,9 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>((interp/b-spline [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.3750000000000001</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>((interp/b-spline [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span>] {<span class="at">:degree</span> <span class="dv">1</span>}) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5</span></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>((interp/b-spline [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>] {<span class="at">:degree</span> <span class="dv">2</span>, <span class="at">:knots</span> [<span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="fl">1.5</span> <span class="dv">3</span> <span class="dv">3</span> <span class="dv">3</span>]}) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5000000000000001</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>((interp/b-spline [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.3750000000000001</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>((interp/b-spline [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span>] {<span class="at">:degree</span> <span class="dv">1</span>}) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>((interp/b-spline [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>] {<span class="at">:degree</span> <span class="dv">2</span>, <span class="at">:knots</span> [<span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="fl">1.5</span> <span class="dv">3</span> <span class="dv">3</span> <span class="dv">3</span>]}) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5000000000000001</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -973,10 +980,10 @@ window.Quarto = {
 </tbody>
 </table>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> uniform-xs </span>(<span class="kw">range</span> <span class="fl">0.5</span> <span class="fl">6.75</span> <span class="fl">0.5</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> uniform-xs </span>(<span class="kw">range</span> <span class="fl">0.5</span> <span class="fl">6.75</span> <span class="fl">0.5</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
-<p><img src="interpolation.one_d_files/image8.png" class="img-fluid"></p>
+<p><img src="interpolation.one_d_files/image9.png" class="img-fluid"></p>
 </div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
@@ -989,7 +996,7 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>((interp/sprague [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">9</span> <span class="dv">16</span> <span class="dv">25</span>]) <span class="fl">2.5</span>) <span class="co">;; =&gt; 6.25</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>((interp/sprague [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">9</span> <span class="dv">16</span> <span class="dv">25</span>]) <span class="fl">2.5</span>) <span class="co">;; =&gt; 6.25</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -1011,21 +1018,21 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
 <p>The exact methods on the 1D target:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> methods-1d</span></span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"linear"</span> (interp/linear xs ys)]</span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"cubic"</span> (interp/cubic xs ys)]</span>
-<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"monotone"</span> (interp/monotone xs ys)]</span>
-<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"pchip"</span> (interp/pchip xs ys)]</span>
-<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"akima"</span> (interp/akima xs ys)]</span>
-<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"barycentric d=3"</span> (interp/barycentric xs ys {<span class="at">:order</span> <span class="dv">3</span>})]</span>
-<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"b-spline"</span> (interp/b-spline xs ys)]</span>
-<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"polynomial"</span> (interp/polynomial xs ys)]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="clay-image">
-<p><img src="interpolation.one_d_files/image9.png" class="img-fluid"></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> methods-1d</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"linear"</span> (interp/linear xs ys)]</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"cubic"</span> (interp/cubic xs ys)]</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"monotone"</span> (interp/monotone xs ys)]</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"pchip"</span> (interp/pchip xs ys)]</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"akima"</span> (interp/akima xs ys)]</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"barycentric d=3"</span> (interp/barycentric xs ys {<span class="at">:order</span> <span class="dv">3</span>})]</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"b-spline"</span> (interp/b-spline xs ys)]</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"polynomial"</span> (interp/polynomial xs ys)]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="interpolation.one_d_files/image10.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.one_d_files/image11.png" class="img-fluid"></p>
 </div>
 <p>The errors over <span class="math inline">\([0.5, 6.5]\)</span>:</p>
 <ul>

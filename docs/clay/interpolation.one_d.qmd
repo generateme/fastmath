@@ -256,8 +256,8 @@ outlier, `makima` also keeps the flat parts flat.
 
 ### Local and global methods
 
-A change of one value moves a local method only near the node. The chart shows the change of each interpolant
-after the value at $x = 4.18$ is raised by 0.5 (the dot):
+A change of one value moves a local method only near the node. Each facet shows the interpolant of the original
+nodes and the one after the value at $x = 4.18$ is raised by 0.5 (the extra dot):
 
 
 ::: {.sourceClojure}
@@ -267,8 +267,24 @@ after the value at $x = 4.18$ is raised by 0.5 (the dot):
 :::
 
 
+
+::: {.sourceClojure}
+```clojure
+(def local-global [["linear" interp/linear] ["pchip" interp/pchip] ["akima" interp/akima] ["cubic" interp/cubic]])
+```
+:::
+
+
 ::: {.clay-image}
 ![](interpolation.one_d_files/image4.png)
+:::
+
+
+The difference of the two, the change of each interpolant. The dots are the changes of the data: 0 at every node
+except the raised one:
+
+::: {.clay-image}
+![](interpolation.one_d_files/image5.png)
 :::
 
 
@@ -308,7 +324,7 @@ A high-degree polynomial through equally spaced nodes oscillates near the ends (
 | `ys` | the values $y_i$ | numbers, as many as `xs` |
 
 ::: {.clay-image}
-![](interpolation.one_d_files/image5.png)
+![](interpolation.one_d_files/image6.png)
 :::
 
 
@@ -352,7 +368,7 @@ $d = 0$ is Berrut's interpolant, $d = n$ the interpolating polynomial. Small $d$
 | `:order` | the degree $d$ of the blended polynomials | integer in $[0, n]$, $n + 1$ nodes, default 1 |
 
 ::: {.clay-image}
-![](interpolation.one_d_files/image6.png)
+![](interpolation.one_d_files/image7.png)
 :::
 
 
@@ -408,7 +424,7 @@ choice) the cubic spline differs from the not-a-knot default:
 
 
 ::: {.clay-image}
-![](interpolation.one_d_files/image7.png)
+![](interpolation.one_d_files/image8.png)
 :::
 
 
@@ -451,7 +467,7 @@ each end (the CIE rule used for spectral data). Polynomials up to degree 4 are r
 
 
 ::: {.clay-image}
-![](interpolation.one_d_files/image8.png)
+![](interpolation.one_d_files/image9.png)
 :::
 
 
@@ -493,12 +509,12 @@ The exact methods on the 1D target:
 
 
 ::: {.clay-image}
-![](interpolation.one_d_files/image9.png)
+![](interpolation.one_d_files/image10.png)
 :::
 
 
 ::: {.clay-image}
-![](interpolation.one_d_files/image10.png)
+![](interpolation.one_d_files/image11.png)
 :::
 
 

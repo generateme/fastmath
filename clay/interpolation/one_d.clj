@@ -145,16 +145,25 @@
 
 ;; ### Local and global methods
 
-;; A change of one value moves a local method only near the node. The chart shows the change of each interpolant
-;; after the value at $x = 4.18$ is raised by 0.5 (the dot):
+;; A change of one value moves a local method only near the node. Each facet shows the interpolant of the original
+;; nodes and the one after the value at $x = 4.18$ is raised by 0.5 (the extra dot):
 
 (def raised-ys (assoc (vec ys) 7 (+ (nth ys 7) 0.5)))
 
-(charts/panels (vec (for [[label method] [["linear" interp/linear] ["pchip" interp/pchip]
-                                         ["akima" interp/akima] ["cubic" interp/cubic]]
+(def local-global [["linear" interp/linear] ["pchip" interp/pchip] ["akima" interp/akima] ["cubic" interp/cubic]])
+
+(charts/panels (vec (for [[label method] local-global]
+                     [label [["original" (method xs ys)] ["raised" (method xs raised-ys)]]]))
+               {:domain [0.5 6.5] :points (conj (vec nodes) [(nth xs 7) (nth raised-ys 7)])})
+
+;; The difference of the two, the change of each interpolant. The dots are the changes of the data: 0 at every node
+;; except the raised one:
+
+(charts/panels (vec (for [[label method] local-global
                          :let [f (method xs ys) g (method xs raised-ys)]]
                      [label (fn [x] (- (g x) (f x)))]))
-               {:domain [0.5 6.5] :y-domain [-0.15 0.75] :y "change" :points [[(nth xs 7) 0.5]]})
+               {:domain [0.5 6.5] :y-domain [-0.15 0.75] :y "change"
+                :points (map (fn [x y y-raised] [x (- y-raised y)]) xs ys raised-ys)})
 
 ;; The changes:
 ;;
