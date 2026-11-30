@@ -1,4 +1,4 @@
-(ns fastmath.interpolation.loess
+(ns ^:no-doc fastmath.interpolation.loess
   "LOESS (locally weighted linear or quadratic regression) smoothing followed by cubic spline interpolation of the
   smoothed values."
   (:require [fastmath.core :as m]
@@ -226,6 +226,15 @@
     (if stderr?
       [(double (spline x)) (double (stderr-spline x))]
       (spline x))))
+
+(alter-meta! #'->Loess assoc :doc
+             "Positional constructor of `Loess`, the result of [[loess]] (use it instead): `(f x)` - the fit, `(f x true)` -
+  `[fit stderr]`. Parameters: `spline`, `stderr-spline` - the fit and its standard error as functions of `x`;
+  `sigma` - the residual scale; `df` - the residual degrees of freedom; `trace` - the trace of the hat matrix. None
+  is validated.")
+
+(alter-meta! #'map->Loess assoc :arglists '([m]) :doc
+             "Map constructor of `Loess`, the result of [[loess]] (use it instead); keys as the parameters of [[->Loess]].")
 
 (def ^{:private true :const true :tag 'double} df-tolerance 1.0e-10)
 

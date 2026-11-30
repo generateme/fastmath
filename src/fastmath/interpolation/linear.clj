@@ -1,4 +1,4 @@
-(ns fastmath.interpolation.linear
+(ns ^:no-doc fastmath.interpolation.linear
   (:require [fastmath.core :as m]
             [fastmath.vector :as v]
             [fastmath.interpolation.common :as ic])

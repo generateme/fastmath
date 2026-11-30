@@ -1,12 +1,13 @@
 (ns fastmath.dev.clay.reference
-  "The reference part of a fastmath book chapter: every public var of the chapter namespace with its arglists, its
-  docstring and a link to its source, grouped by the home topics registered by
-  [[fastmath.dev.clay.book/defined-functions]] in chapter order. Public vars without a home topic are listed in a
-  \"Not covered\" warning at the top; a finished chapter has none."
+  "The reference part of a fastmath book page: every var of the page's home topics (see [[fastmath.dev.clay.homes]])
+  with its arglists, its docstring and a link to its source, grouped by topic in page order. The reference of an
+  overview page (a top-level chapter or the first page of a part) starts with a \"Not covered\" warning listing the
+  public vars of its namespaces that no page covers (a finished book has none) and the namespace docstrings."
   (:require [clojure.string :as str]
             [scicloj.kindly.v4.kind :as kind]
             [scicloj.kindly.v4.api :as kindly]
-            [fastmath.dev.clay.book :as book]))
+            [fastmath.dev.clay.book :as book]
+            [fastmath.dev.clay.homes :as homes]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
@@ -16,61 +17,72 @@
   "https://github.com/generateme/fastmath/tree/master/src/")
 
 (defn- link-target
-  "A markdown link for a `[[target]]` of a docstring: an entry of this reference for a public var of `ns-sym`,
-  otherwise the name as code."
-  [ns-sym target]
-  (if (and (not (str/includes? target "/")) (contains? (ns-publics ns-sym) (symbol target)))
-    (str "[`" target "`](#" (book/anchor target) ")")
-    (str "`" target "`")))
+  "A markdown link for a `[[target]]` of a docstring of a var of `ns-sym`: the reference entry of a var with a home
+  topic (unqualified targets are vars of `ns-sym`), otherwise the name as code."
+  [homes from-path ns-sym target]
+  (let [sym (symbol target)
+        qualified (if (namespace sym) sym (symbol (name ns-sym) target))]
+    (if-let [link (homes/href homes qualified from-path)]
+      (str "[`" target "`](" link ")")
+      (str "`" target "`"))))
 
 (defn- docstring->md
   "The docstring as markdown: the two-space indentation of continuation lines removed, `[[x]]` links resolved."
-  [ns-sym doc]
+  [homes from-path ns-sym doc]
   (-> doc
       (str/replace #"\n  " "\n")
-      (str/replace #"\[\[(.+?)\]\]" (fn [[_ target]] (link-target ns-sym target)))))
+      (str/replace #"\[\[(.+?)\]\]" (fn [[_ target]] (link-target homes from-path ns-sym target)))))
 
 (defn- entry
-  [ns-sym sym]
-  (let [v (ns-resolve ns-sym sym)
+  [homes from-path {:keys [sym written]}]
+  (let [ns-sym (symbol (namespace sym))
+        v (resolve sym)
         {:keys [arglists doc file line macro const deprecated]} (meta v)]
-    (str "##### `" sym "`"
+    (str "##### `" written "`"
          (when macro " ^macro^") (when const " ^const^") (when deprecated " ^deprecated^")
-         " {#" (book/anchor sym) " .reference-entry}\n\n"
+         " {#" (homes/anchor sym) " .reference-entry}\n\n"
          (when (string? deprecated) (str "*Deprecated: " deprecated "*\n\n"))
-         (when const (str "`" sym " = " (pr-str (var-get v)) "`\n\n"))
+         (when const (str "`" written " = " (pr-str (var-get v)) "`\n\n"))
          (when arglists
            (str "::: {.reference-arglists}\n"
-                (str/join "\n" (map (fn [args] (str "`" (pr-str (cons sym args)) "`  ")) arglists))
+                (str/join "\n" (map (fn [args] (str "`" (pr-str (cons written args)) "`  ")) arglists))
                 "\n:::\n\n"))
-         (when doc (str (docstring->md ns-sym doc) "\n\n"))
+         (when doc (str (docstring->md homes from-path ns-sym doc) "\n\n"))
          (when (and file line)
            (str "[source](" source-root file "#L" line "){.reference-source}\n")))))
 
 (defn uncovered
-  "Public vars of `ns-sym` without a registered home topic, sorted."
-  [ns-sym]
-  (let [homed (set (mapcat second (book/topics ns-sym)))]
-    (sort (remove homed (keys (ns-publics ns-sym))))))
+  "Public vars of the namespace `ns-sym` without a home topic on any page, sorted."
+  ([ns-sym] (uncovered (homes/homes) ns-sym))
+  ([homes ns-sym]
+   (sort (remove #(homes (symbol (name ns-sym) (name %))) (keys (ns-publics ns-sym))))))
 
 (defn reference
-  "The reference of the current chapter's namespace (see [[fastmath.dev.clay.book/chapter!]]): a \"Not covered\"
-  warning when some public var has no home topic, the namespace docstring, then for each topic a `###` heading and the
-  entries (`#####` headings) of its vars in the order of their \"Defined functions\" callout. Topics and entries form
-  the tree of the table of contents."
+  "The reference of the current page (see [[fastmath.dev.clay.book/chapter!]]): on an overview page a \"Not covered\"
+  warning when some public var of its namespaces has no home topic and the namespace docstrings (under a heading per
+  namespace when there are several), then for each topic a `###` heading and the entries (`#####` headings) of its
+  vars in the order of their \"Defined functions\" callout. Topics and entries form the tree of the table of
+  contents."
   []
-  (let [ns-sym (book/chapter-ns)
-        missing (uncovered ns-sym)]
+  (let [{:keys [path overview? namespaces topics]} (book/current-page)
+        homes (homes/homes)
+        missing (when overview? (mapcat (fn [ns-sym] (map #(symbol (name ns-sym) (name %)) (uncovered homes ns-sym)))
+                                        namespaces))
+        several? (< 1 (count namespaces))]
     (kindly/hide-code
      (kind/md
       (str/join
        "\n\n"
        (concat
         (when (seq missing)
-          [(str "::: {.callout-warning title=\"Not covered\"}\nNo topic of this chapter lists: "
-                (str/join ", " (map #(str "`" % "`") missing)) "\n:::")])
-        (when-let [doc (:doc (meta (the-ns ns-sym)))]
-          [(docstring->md ns-sym doc)])
-        (mapcat (fn [[topic syms]]
-                  (cons (str "### " topic " {.unnumbered}") (map (partial entry ns-sym) syms)))
-                (book/topics ns-sym))))))))
+          [(str "::: {.callout-warning title=\"Not covered\"}\nNo page lists:\n\n"
+                (str/join "\n" (map #(str "- `" % "`") missing)) "\n:::")])
+        (when overview?
+          (mapcat (fn [ns-sym]
+                    (when-let [doc (:doc (meta (the-ns ns-sym)))]
+                      (concat (when several? [(str "### `" ns-sym "` {.unnumbered}")])
+                              [(docstring->md homes path ns-sym doc)])))
+                  namespaces))
+        (mapcat (fn [[topic entries]]
+                  (cons (str "### " topic " {.unnumbered}") (map (partial entry homes path) entries)))
+                topics)))))))

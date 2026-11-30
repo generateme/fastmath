@@ -1,4 +1,4 @@
-(ns fastmath.interpolation.sprague
+(ns ^:no-doc fastmath.interpolation.sprague
   (:require [fastmath.core :as m]
             [fastmath.interpolation.common :as ic]
             [fastmath.polynomials :as poly]

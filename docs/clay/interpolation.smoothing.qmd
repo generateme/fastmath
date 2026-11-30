@@ -1,0 +1,735 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Smoothing and isotonic regression {.unnumbered}
+
+Methods for noisy 1D data: the result follows the data instead of passing through every point. A bootstrap band
+shows the uncertainty of any 1D method.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.interpolation :as interp])
+```
+:::
+
+
+The examples use the noisy sample of the *Overview*: 80 points of $\sin(x) + x/5$ with noise of standard deviation
+0.3.
+
+
+::: {.sourceClojure}
+```clojure
+(def xs (map :x data/noisy-sample))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def ys (map :y data/noisy-sample))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def points (map vector xs ys))
+```
+:::
+
+
+
+## LOESS
+
+::: {.callout-tip title="Defined functions"}
+
+- [`loess`](#ref-fastmath-interpolation--loess)
+:::
+
+`loess` fits at every node a weighted least squares line (or parabola, `:degree 2`) to its $k$ nearest neighbours,
+$k = \lfloor \text{bandwidth} \cdot n \rfloor$, with the tricube weights of the distance $d$ scaled by the largest
+distance in the window $d_{\max}$:
+
+$$w = \left(1 - (d/d_{\max})^3\right)^3$$
+
+Robustness iterations (`:iters`) refit with the weights multiplied by bisquare weights of the residuals, which
+lowers the influence of outliers. A natural cubic spline joins the smoothed values.
+
+The result is a function: `(f x)` returns the fit, `(f x true)` returns `[fit stderr]`, the standard error of the
+fit.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `xs` | the nodes | finite, strictly increasing, at least 2 |
+| `ys` | the values | numbers, as many as `xs` |
+| `:bandwidth` | the fraction of points in each local fit | `(0, 1]`, default 0.3, $k \ge 2$ |
+| `:degree` | the degree of the local fits | 1 (default) or 2 |
+| `:iters` | the number of robustness iterations | non-negative integer, default 2 |
+| `:accuracy` | the robustness iterations stop below this median absolute residual | default `1.0e-12` |
+| `:weights` | observation weights, multiplied into the local weights | non-negative numbers, as many as `xs`, default equal |
+
+The bandwidth sets how local the fit is. A small one follows the noise, a large one flattens the trend:
+
+::: {.clay-image}
+![](interpolation.smoothing_files/image0.png)
+:::
+
+
+`:degree 2` fits parabolas and follows the peaks better at the same bandwidth:
+
+::: {.clay-image}
+![](interpolation.smoothing_files/image1.png)
+:::
+
+
+The robustness iterations lower the influence of outliers. On the sample with outliers (see the *Overview*) the fit
+without them (`:iters 0`) is pulled up. Weights can do the same when the outliers are known: the 8 raised points
+(every 10th, from the 5th) get the weight 0.05, all other points 1.
+
+
+::: {.sourceClojure}
+```clojure
+(def outlier-xs (map :x data/outlier-sample))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def outlier-ys (map :y data/outlier-sample))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def outlier-weights (map-indexed (fn [i _] (if (= 5 (mod i 10)) 0.05 1.0)) data/outlier-sample))
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.smoothing_files/image2.png)
+:::
+
+
+The result is a `Loess` record, a function of `x` with these fields:
+
+
+::: {.sourceClojure}
+```clojure
+(def loess-fit (interp/loess xs ys))
+```
+:::
+
+
+| field | meaning | value |
+|:--|:--|:--|
+| `:sigma` | the residual scale $\hat\sigma$ | 0.3191 |
+| `:df` | the residual degrees of freedom (R's `one.delta`), for t intervals | 72.40 |
+| `:trace` | the trace of the hat matrix, the equivalent number of parameters | 7.04 |
+| `:spline` | the fit as a function of `x`, `(f x)` calls it | a function |
+| `:stderr-spline` | the standard error as a function of `x`, used by `(f x true)` | a function |
+
+The band of two standard errors around the fit, about 95%:
+
+::: {.clay-image}
+![](interpolation.smoothing_files/image3.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(loess-fit 5.0) ;; => 0.3294659268986373
+(loess-fit 5.0 true) ;; => [0.3294659268986373 0.08842046861140491]
+(:sigma loess-fit) ;; => 0.3190814389145964
+((interp/loess xs ys {:degree 2, :iters 0}) 5.0) ;; => 0.08883571601026889
+((interp/loess outlier-xs outlier-ys {:accuracy 1.0E-12}) 5.0) ;; => 0.27466946566786055
+((interp/loess outlier-xs outlier-ys {:accuracy 1.0}) 5.0) ;; => 0.5046690757100706
+```
+:::
+
+
+:::
+
+::: {.callout-warning title="Standard errors inside the data only"}
+`(f x true)` gives `NaN` as the standard error outside `[(first xs), (last xs)]`; the fit itself continues with the end cubics.
+:::
+
+
+## Smoothing spline
+
+::: {.callout-tip title="Defined functions"}
+
+- [`cubic-smoothing`](#ref-fastmath-interpolation--cubic_smoothing)
+:::
+
+`cubic-smoothing` is the cubic spline $s$ minimising
+
+$$\rho \sum_i w_i\,\big(y_i - s(x_i)\big)^2 + (1 - \rho) \int s''(x)^2\,dx$$
+
+$\rho = 1$ is the natural interpolating spline, $\rho = 0$ the least squares line. It equals scipy's
+`make_smoothing_spline` with $\lambda = (1 - \rho)/\rho$. The useful values of $\rho$ depend on the spacing and the
+scale of the data:
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `xs` | the nodes $x_i$ | finite, strictly increasing, at least 2 |
+| `ys` | the values $y_i$ | numbers, as many as `xs` |
+| `:rho` | the weight $\rho$ of the fit against the roughness | `[0, 1]`, default 1 |
+| `:weights` | the weights $w_i$ | positive numbers, as many as `xs`, default equal |
+
+::: {.clay-image}
+![](interpolation.smoothing_files/image4.png)
+:::
+
+
+The weights $w_i$ set how closely the spline follows each point. With the weights of the loess example (0.05 for the
+8 raised points, 1 for the others) the spline ignores the outliers:
+
+::: {.clay-image}
+![](interpolation.smoothing_files/image5.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((interp/cubic-smoothing [0 1 2 3] [0 1 0 1] {:rho 1.0}) 1.5) ;; => 0.4999999999999999
+((interp/cubic-smoothing [0 1 2 3] [0 1 0 1] {:rho 0.5}) 1.5) ;; => 0.5
+((interp/cubic-smoothing [0 1 2 3] [0 1 0 1] {:rho 0.0}) 1.5) ;; => 0.5
+```
+:::
+
+
+:::
+
+
+## Isotonic regression
+
+::: {.callout-tip title="Defined functions"}
+
+- [`pava`](#ref-fastmath-interpolation--pava)
+- [`cir`](#ref-fastmath-interpolation--cir)
+:::
+
+Isotonic regression fits the monotone values $\hat y_i$ closest to the data:
+
+$$\min \sum_i w_i (y_i - \hat y_i)^2 \quad \text{subject to} \quad \hat y_1 \le \hat y_2 \le \dots \le \hat y_n$$
+
+The solution is constant on blocks of neighbouring points. A 1D method (`:method`) then joins the fitted values.
+
+
+* `pava` (pool adjacent violators) keeps every node with its block value.
+* `cir` (centred isotonic regression) shrinks each block to one point at its mean $x$, so a smooth method gives a
+  strictly increasing curve.
+
+The data: 30 points of the increasing trend $50\log(1+x)$ with normal noise (the isotonic sample of the *Overview*).
+The noise makes the data itself not monotone.
+
+
+::: {.sourceClojure}
+```clojure
+(def iso-xs (map :x data/isotonic-sample))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def iso-ys (map :y data/isotonic-sample))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def iso-points (map vector iso-xs iso-ys))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn trend [x] (* 50.0 (Math/log1p x)))
+```
+:::
+
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `xs` | the nodes | numbers in increasing order (the order of the fit) |
+| `ys` | the values $y_i$ | numbers, as many as `xs` |
+| `:order` | the direction | `:asc` (default), `:increasing`, `:non-decreasing`, `:desc`, `:decreasing`, `:non-increasing` |
+| `:weights` | the weights $w_i$ | non-negative numbers, default equal |
+| `:method` | the method joining the fitted values | a 1D method keyword of `interpolation` (default `:linear`) or a function `(fn [xs ys] f)` |
+
+The fits against the trend, the grey segments are the residuals:
+
+
+::: {.sourceClojure}
+```clojure
+(def pava-fit (interp/pava iso-xs iso-ys))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def cir-fit (interp/cir iso-xs iso-ys))
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.smoothing_files/image6.png)
+:::
+
+
+`:method` joins the fitted values: steps with `:step-after`, a smooth monotone curve with `:pchip` (with `cir`,
+whose knots are strictly increasing):
+
+::: {.clay-image}
+![](interpolation.smoothing_files/image7.png)
+:::
+
+
+`:order :desc` fits a decreasing trend, here of the negated data. `:weights` pull the fit towards the heavy points:
+here the 10 points with $x < 30$ get the weight 10, the other 20 points 1:
+
+::: {.clay-image}
+![](interpolation.smoothing_files/image8.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((interp/pava [0 1 2 3] [1 3 2 4]) 1.5) ;; => 2.5
+((interp/pava [0 1 2 3] [1 3 2 4] {:method :step-after}) 1.5) ;; => 2.5
+((interp/cir [0 1 2 3] [1 3 2 4]) 1.5) ;; => 2.5
+((interp/pava [0 1 2 3] [4 2 3 1] {:order :desc}) 1.5) ;; => 2.5
+((interp/pava [0 1 2 3] [1 3 2 4] {:weights [1 10 1 1]}) 1.5) ;; => 2.909090909090909
+```
+:::
+
+
+:::
+
+::: {.callout-warning title="The order of the data"}
+`pava` and `cir` fit the data in the given order and don't sort it: pass `xs` in increasing order.
+:::
+
+
+## Bootstrap band
+
+::: {.callout-tip title="Defined functions"}
+
+- [`bootstrap`](#ref-fastmath-interpolation--bootstrap)
+:::
+
+`bootstrap` fits a 1D method to the data and refits it to resampled data (pairs drawn with replacement). The
+result is a function: `(f x)` returns the fit, `(f x level)` returns `[lo hi]`, a bootstrap confidence interval of
+the refitted values at `x`. Use it for methods without their own error estimate (`loess` and `gp` have one).
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `method` | the method | a 1D method keyword of `interpolation` or a function `(fn [xs ys] f)` |
+| `xs`, `ys` | the data | numbers of equal length, repeated `xs` are averaged |
+| `:samples` | the number of bootstrap samples | default 200 |
+| `:rng` | the random generator | seed it to reproduce the band |
+| `:params` | extra arguments of the method | a vector, e.g. `[{:rho 0.9}]` |
+| `:ci` | the bootstrap interval | `:percentile` (default), `:basic`, `:normal`, `:bc` |
+| `:estimation` | the quantile strategy of the interval | default `:legacy` |
+| `level` | the confidence level of `(f x level)` | `(0, 1)` |
+
+The steps for the motorcycle crash data (head acceleration after an impact):
+
+1. read the dataset,
+2. fit the method to the data, the repeated times averaged,
+3. build the bootstrap with a seeded generator,
+4. draw the band of the 95% intervals.
+
+Read the dataset:
+
+
+::: {.sourceClojure}
+```clojure
+(def mcycle (data/dataset :mcycle))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>times</th><th>accel</th></tr></thead><tbody><tr><td>2.40000</td><td>0</td></tr><tr><td>2.60000</td><td>-1.30000</td></tr><tr><td>3.20000</td><td>-2.70000</td></tr><tr><td>3.60000</td><td>0</td></tr><tr><td>4</td><td>-2.70000</td></tr><tr><td>6.20000</td><td>-2.70000</td></tr><tr><td>6.60000</td><td>-2.70000</td></tr><tr><td>6.80000</td><td>-1.30000</td></tr><tr><td>7.80000</td><td>-2.70000</td></tr><tr><td>8.20000</td><td>-2.70000</td></tr><tr><td>8.80000</td><td>-1.30000</td></tr><tr><td>8.80000</td><td>-2.70000</td></tr><tr><td>9.60000</td><td>-2.70000</td></tr><tr><td>10</td><td>-2.70000</td></tr><tr><td>10.2000</td><td>-5.40000</td></tr><tr><td>10.6000</td><td>-2.70000</td></tr><tr><td>11</td><td>-5.40000</td></tr><tr><td>11.4000</td><td>0</td></tr><tr><td>13.2000</td><td>-2.70000</td></tr><tr><td>13.6000</td><td>-2.70000</td></tr><tr><td>13.8000</td><td>0</td></tr><tr><td>14.6000</td><td>-13.3000</td></tr><tr><td>14.6000</td><td>-5.40000</td></tr><tr><td>14.6000</td><td>-5.40000</td></tr><tr><td>14.6000</td><td>-9.30000</td></tr><tr><td>14.6000</td><td>-16</td></tr><tr><td>14.6000</td><td>-22.8000</td></tr><tr><td>14.8000</td><td>-2.70000</td></tr><tr><td>15.4000</td><td>-22.8000</td></tr><tr><td>15.4000</td><td>-32.1000</td></tr><tr><td>15.4000</td><td>-53.5000</td></tr><tr><td>15.4000</td><td>-54.9000</td></tr><tr><td>15.6000</td><td>-40.2000</td></tr><tr><td>15.6000</td><td>-21.5000</td></tr><tr><td>15.8000</td><td>-21.5000</td></tr><tr><td>15.8000</td><td>-50.8000</td></tr><tr><td>16</td><td>-42.9000</td></tr><tr><td>16</td><td>-26.8000</td></tr><tr><td>16.2000</td><td>-21.5000</td></tr><tr><td>16.2000</td><td>-50.8000</td></tr><tr><td>16.2000</td><td>-61.7000</td></tr><tr><td>16.4000</td><td>-5.40000</td></tr><tr><td>16.4000</td><td>-80.4000</td></tr><tr><td>16.6000</td><td>-59</td></tr><tr><td>16.8000</td><td>-71</td></tr><tr><td>16.8000</td><td>-91.1000</td></tr><tr><td>16.8000</td><td>-77.7000</td></tr><tr><td>17.6000</td><td>-37.5000</td></tr><tr><td>17.6000</td><td>-85.6000</td></tr><tr><td>17.6000</td><td>-123.100</td></tr><tr><td>17.6000</td><td>-101.900</td></tr><tr><td>17.8000</td><td>-99.1000</td></tr><tr><td>17.8000</td><td>-104.400</td></tr><tr><td>18.6000</td><td>-112.500</td></tr><tr><td>18.6000</td><td>-50.8000</td></tr><tr><td>19.2000</td><td>-123.100</td></tr><tr><td>19.4000</td><td>-85.6000</td></tr><tr><td>19.4000</td><td>-72.3000</td></tr><tr><td>19.6000</td><td>-127.200</td></tr><tr><td>20.2000</td><td>-123.100</td></tr><tr><td>20.4000</td><td>-117.900</td></tr><tr><td>21.2000</td><td>-134</td></tr><tr><td>21.4000</td><td>-101.900</td></tr><tr><td>21.8000</td><td>-108.400</td></tr><tr><td>22</td><td>-123.100</td></tr><tr><td>23.2000</td><td>-123.100</td></tr><tr><td>23.4000</td><td>-128.500</td></tr><tr><td>24</td><td>-112.500</td></tr><tr><td>24.2000</td><td>-95.1000</td></tr><tr><td>24.2000</td><td>-81.8000</td></tr><tr><td>24.6000</td><td>-53.5000</td></tr><tr><td>25</td><td>-64.4000</td></tr><tr><td>25</td><td>-57.6000</td></tr><tr><td>25.4000</td><td>-72.3000</td></tr><tr><td>25.4000</td><td>-44.3000</td></tr><tr><td>25.6000</td><td>-26.8000</td></tr><tr><td>26</td><td>-5.40000</td></tr><tr><td>26.2000</td><td>-107.100</td></tr><tr><td>26.2000</td><td>-21.5000</td></tr><tr><td>26.4000</td><td>-65.6000</td></tr><tr><td>27</td><td>-16</td></tr><tr><td>27.2000</td><td>-45.6000</td></tr><tr><td>27.2000</td><td>-24.2000</td></tr><tr><td>27.2000</td><td>9.50000</td></tr><tr><td>27.6000</td><td>4</td></tr><tr><td>28.2000</td><td>12</td></tr><tr><td>28.4000</td><td>-21.5000</td></tr><tr><td>28.4000</td><td>37.5000</td></tr><tr><td>28.6000</td><td>46.9000</td></tr><tr><td>29.4000</td><td>-17.4000</td></tr><tr><td>30.2000</td><td>36.2000</td></tr><tr><td>31</td><td>75</td></tr><tr><td>31.2000</td><td>8.10000</td></tr><tr><td>32</td><td>54.9000</td></tr><tr><td>32</td><td>48.2000</td></tr><tr><td>32.8000</td><td>46.9000</td></tr><tr><td>33.4000</td><td>16</td></tr><tr><td>33.8000</td><td>45.6000</td></tr><tr><td>34.4000</td><td>1.30000</td></tr><tr><td>34.8000</td><td>75</td></tr><tr><td>...</td><td>...</td></tr></tbody></table></div>
+```
+
+
+Data: Simulated motorcycle accident, R MASS package `mcycle` (Silverman 1985); licence: GPL-2 | GPL-3 (MASS). [CSV](clay/data/mcycle.csv).
+
+Average the repeated times and fit the smoothing spline with $\rho = 0.5$ (the times are in milliseconds):
+
+
+::: {.sourceClojure}
+```clojure
+(def mcycle-means (for [[t rows] (sort-by key (group-by :times mcycle))] [t (stats/mean (map :accel rows))]))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def mcycle-spline (interp/cubic-smoothing (map first mcycle-means) (map second mcycle-means) {:rho 0.5}))
+```
+:::
+
+
+Build the bootstrap: 200 samples, seeded:
+
+
+::: {.sourceClojure}
+```clojure
+(def mcycle-band (interp/bootstrap :cubic-smoothing (map :times mcycle) (map :accel mcycle)
+                                   {:params [{:rho 0.5}] :samples 200 :rng (r/rng :mersenne 42)}))
+```
+:::
+
+
+Draw the band:
+
+::: {.clay-image}
+![](interpolation.smoothing_files/image9.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(mcycle-band 20.0) ;; => -115.20867971702947
+(mcycle-band 20.0 0.95) ;; => [-122.22537166190811 -101.72774603835832]
+(mcycle-spline 20.0) ;; => -115.20867971702947
+```
+:::
+
+
+:::
+
+The interval types (`:ci`) differ in the tails of the refitted values, here with 100 samples each:
+
+::: {.clay-image}
+![](interpolation.smoothing_files/image10.png)
+:::
+
+
+`:estimation` chooses the quantile strategy of the interval (see `fastmath.stats/quantile`):
+
+
+::: {.sourceClojure}
+```clojure
+(def band-legacy (interp/bootstrap :cubic-smoothing (map :times mcycle) (map :accel mcycle)
+                                   {:params [{:rho 0.5}] :samples 100 :rng (r/rng :mersenne 42)}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def band-r7 (interp/bootstrap :cubic-smoothing (map :times mcycle) (map :accel mcycle)
+                               {:params [{:rho 0.5}] :samples 100 :estimation :r7 :rng (r/rng :mersenne 42)}))
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(band-legacy 20.0 0.95) ;; => [-122.4929237149553 -99.28040701910979]
+(band-r7 20.0 0.95) ;; => [-121.60417678434226 -102.72992172692722]
+```
+:::
+
+
+:::
+
+::: {.callout-warning title="Repeated x"}
+`loess`, `cubic-smoothing` and the other methods need strictly increasing `xs`; `bootstrap` averages repeated `xs` itself. Average them first when you call a method directly, as for `mcycle-spline` above.
+:::
+
+
+## Comparison
+
+The smoothers on the noisy sample, against its trend $\sin(x) + x/5$:
+
+
+::: {.sourceClojure}
+```clojure
+(def smoothers
+  [["loess" (interp/loess xs ys)]
+   ["loess, degree 2" (interp/loess xs ys {:degree 2 :bandwidth 0.4})]
+   ["cubic-smoothing" (interp/cubic-smoothing xs ys {:rho 0.9})]
+   ["cubic (exact)" (interp/cubic xs ys)]])
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.smoothing_files/image11.png)
+:::
+
+
+::: {.clay-image}
+![](interpolation.smoothing_files/image12.png)
+:::
+
+
+The errors against the trend over the range of the data. The exact cubic spline follows the noise:
+
+| method | L2 error | max error |
+|:--|:--|:--|
+| cubic-smoothing | 3.329e-01 | 2.735e-01 |
+| loess, degree 2 | 3.702e-01 | 3.369e-01 |
+| loess | 6.700e-01 | 3.945e-01 |
+| cubic (exact) | 4.448e+00 | 6.016e+00 |
+
+
+## Reference
+
+### LOESS {.unnumbered}
+
+##### `loess` {#ref-fastmath-interpolation--loess .reference-entry}
+
+::: {.reference-arglists}
+`(loess xs ys)`  
+`(loess xs ys opts)`  
+:::
+
+Creates a 1D LOESS (locally weighted scatterplot smoothing) interpolator.
+
+Smooths the data using a locally weighted linear (or quadratic, `:degree 2`) regression over the `k` nearest
+neighbours of every node with tricube weights, optionally repeated with bisquare robustness weights from residuals
+scaled by 6 times their median, then fits a natural cubic spline through the smoothed points. With `:degree 1` the
+smoothed values equal `statsmodels` `lowess` with `frac` equal to `:bandwidth`, `it` equal to `:iters` and `delta`
+0; with `:degree 2` and `:iters 0` R `loess(degree = 2, family = "gaussian", surface = "direct")` (ggplot2's
+`geom_smooth` default). Useful when the
+data contains noise and strict interpolation through every point is not desired.
+
+Parameters:
+
+
+- `xs` - a sequence of x coordinates; at least 2 finite, strictly increasing values.
+- `ys` - a sequence of y values corresponding to each x.
+- `opts` - (optional) a map of options:
+  - `:bandwidth` - fraction of points used for each local fit, in `(0, 1]` (default: `0.3`); `k = floor(bandwidth * n)` has to be at least 2, so the default needs 7 points. `k = 2` returns the data unchanged.
+  - `:degree` - `1` (local linear, default) or `2` (local quadratic).
+  - `:iters` - number of robustness iterations (default: `2`).
+  - `:accuracy` - the robustness iterations stop when the median absolute residual is below it (default: `1.0e-12`).
+  - `:weights` - a sequence of non-negative observation weights, multiplied into the local weights; when `nil`, all points are weighted equally.
+
+Returns a function `f` (a `Loess` record) such that `(f x)` returns the interpolated `double` value at `x` and
+`(f x true)` returns `[fit stderr]` - the standard error of the fit from the hat matrix of the local fits (as R
+`predict.loess(se = TRUE)`); the record holds `:sigma` (residual scale), `:df` (residual degrees of freedom, R's
+`one.delta`, for t intervals) and `:trace`. See `fastmath.interpolation.loess/loess`.
+Throws `ex-info` for invalid data or options.
+
+See also [`cubic-smoothing`](#ref-fastmath-interpolation--cubic_smoothing), [`cubic`](interpolation.one_d.html#ref-fastmath-interpolation--cubic), [`interpolation`](interpolation.overview.html#ref-fastmath-interpolation--interpolation), [`bootstrap`](#ref-fastmath-interpolation--bootstrap).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L523){.reference-source}
+
+
+### Smoothing spline {.unnumbered}
+
+##### `cubic-smoothing` {#ref-fastmath-interpolation--cubic_smoothing .reference-entry}
+
+::: {.reference-arglists}
+`(cubic-smoothing xs ys)`  
+`(cubic-smoothing xs ys opts)`  
+:::
+
+Creates a 1D smoothing cubic spline (Reinsch).
+
+Fits a cubic spline that balances fidelity to the data against smoothness,
+controlled by the parameter `rho`. Equal to `scipy.interpolate.make_smoothing_spline` with
+`lam = (1 - rho) / rho`. When `rho` is `1.0` the spline is the natural interpolating cubic spline;
+smaller values produce smoother curves that do not pass through every point; `0.0` is accepted and gives
+the least squares straight line. Outside the domain the spline continues linearly with the end tangent.
+
+Parameters:
+
+
+- `xs` - a sequence of x coordinates; at least 2 finite, strictly increasing values.
+- `ys` - a sequence of y values corresponding to each x.
+- `opts` - (optional) a map of options:
+  - `:rho` - smoothing parameter in `[0, 1]`; `1.0` gives exact interpolation (default: `1.0`).
+  - `:weights` - a sequence of positive finite observation weights (scipy's weights are their square roots); when `nil`, all points are weighted equally.
+
+Returns a function `f` such that `(f x)` returns the interpolated `double` value at `x`.
+Throws `ex-info` for invalid data or options.
+
+See also [`loess`](#ref-fastmath-interpolation--loess), [`cubic`](interpolation.one_d.html#ref-fastmath-interpolation--cubic), [`interpolation`](interpolation.overview.html#ref-fastmath-interpolation--interpolation).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L555){.reference-source}
+
+
+### Isotonic regression {.unnumbered}
+
+##### `pava` {#ref-fastmath-interpolation--pava .reference-entry}
+
+::: {.reference-arglists}
+`(pava xs ys)`  
+`(pava xs ys opts)`  
+:::
+
+Creates a 1D isotonic regression interpolator using the Pool-Adjacent-Violators Algorithm (PAVA).
+
+Fits a monotone step function to `ys` by minimising the (optionally weighted) L2 loss subject to
+the constraint that the result is monotone in the direction given by `:order`. The fitted values
+replace the original `ys`, and a 1D interpolator of type `:method` is then built over the same `xs`.
+
+Parameters:
+
+
+- `xs` - a sequence of x coordinates; the data order is the order of the fit, so `xs` should be sorted in ascending order.
+- `ys` - a sequence of response values corresponding to each x.
+- `opts` - (optional) a map of options:
+  - `:order` - monotonicity direction; one of `:asc` / `:increasing` (default), `:desc` / `:decreasing`,
+    `:non-decreasing`, or `:non-increasing`. `:desc` and `:decreasing` are the same. The fitted values
+    do not depend on the weak or strict variant.
+
+  - `:weights` - a sequence of non-negative observation weights; when `nil`, all points are weighted equally.
+  - `:method` - function or keyword of the 1D interpolation method to apply to the isotonic-fitted values (default: `:linear`);
+    any keyword accepted by [`interpolation`](interpolation.overview.html#ref-fastmath-interpolation--interpolation) that takes `[xs ys]` is valid, a function (or any other function-like value) is called with `xs` and the fitted values.
+
+Returns a function `f` such that `(f x)` returns the interpolated `double` value at `x`.
+Throws `ex-info` with the accepted values for an unknown `:order`.
+
+See also [`cir`](#ref-fastmath-interpolation--cir), [`interpolation`](interpolation.overview.html#ref-fastmath-interpolation--interpolation).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L203){.reference-source}
+
+
+##### `cir` {#ref-fastmath-interpolation--cir .reference-entry}
+
+::: {.reference-arglists}
+`(cir xs ys)`  
+`(cir xs ys opts)`  
+:::
+
+Creates a 1D isotonic regression interpolator using Centered Isotonic Regression (CIR).
+
+Unlike PAVA, CIR also adjusts the x coordinates alongside the y values, shrinking each
+constant block to a single representative point. This produces a sparser, centred knot
+set that can yield better-behaved interpolants when combined with smooth methods.
+A 1D interpolator of type `:method` is then built over the reduced `[xs ys]` pair.
+
+Parameters:
+
+
+- `xs` - a sequence of x coordinates; the data order is the order of the fit, so `xs` should be sorted in ascending order.
+- `ys` - a sequence of response values corresponding to each x.
+- `opts` - (optional) a map of options:
+  - `:order` - monotonicity direction; one of `:asc` / `:increasing` (default), `:desc` / `:decreasing`,
+    `:non-decreasing`, or `:non-increasing`. `:desc` and `:decreasing` are the same. `:asc` pools tied
+    neighbouring values into one point, `:non-decreasing` keeps tied values as separate points.
+
+  - `:weights` - a sequence of non-negative observation weights; when `nil`, all points are weighted equally.
+  - `:method` - function or keyword of the 1D interpolation method to apply to the reduced knot set (default: `:linear`);
+    any keyword accepted by [`interpolation`](interpolation.overview.html#ref-fastmath-interpolation--interpolation) that takes `[xs ys]` is valid, a function (or any other function-like value) is called with the reduced `xs` and `ys`.
+
+Returns a function `f` such that `(f x)` returns the interpolated `double` value at `x`.
+Throws `ex-info` with the accepted values for an unknown `:order`.
+
+See also [`pava`](#ref-fastmath-interpolation--pava), [`interpolation`](interpolation.overview.html#ref-fastmath-interpolation--interpolation).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L229){.reference-source}
+
+
+### Bootstrap band {.unnumbered}
+
+##### `bootstrap` {#ref-fastmath-interpolation--bootstrap .reference-entry}
+
+::: {.reference-arglists}
+`(bootstrap method xs ys)`  
+`(bootstrap method xs ys {:keys [params], :as opts})`  
+:::
+
+Bootstrap band of a 1D interpolator or smoother: the method fitted to the data and refitted on resampled data.
+
+Parameters:
+
+
+- `method` - a keyword of [`interpolation`](interpolation.overview.html#ref-fastmath-interpolation--interpolation) (a 1D method without its own error estimate, as `:cubic-smoothing`,
+  `:rbf`, `:shepard`, `:pchip`, `:akima`; [`loess`](#ref-fastmath-interpolation--loess) and [`gp`](interpolation.gp.html#ref-fastmath-interpolation--gp) give standard errors themselves) or a function
+  `(fn [xs ys] f)`.
+
+- `xs` - x coordinates of the data (sorted by x, repeated x averaged).
+- `ys` - y values of the data, as many as `xs`.
+- `opts` - (optional) a map of options:
+  - `:samples` - number of bootstrap samples (default: `200`).
+  - `:rng` - random number generator of the samples; seed it to reproduce the band.
+  - `:params` - a vector of extra arguments of the method, as for [`interpolation`](interpolation.overview.html#ref-fastmath-interpolation--interpolation), e.g. `[{:rho 0.5}]` for
+    `:cubic-smoothing`.
+
+  - `:ci` - the bootstrap interval: `:percentile` (default), `:basic`, `:normal` or `:bc`.
+  - `:estimation` - quantile strategy of the interval (default: `:legacy`).
+
+Samples are drawn by `fastmath.stats.bootstrap/bootstrap`. Returns a `Bootstrap` record: `(f x)` - the fit at
+`x`; `(f x level)` - `[lo hi]`, the `:ci` bootstrap interval of the refitted values at `x` for `level` in (0, 1).
+See `fastmath.interpolation.bootstrap/bootstrap`.
+Throws `ex-info` for an unknown method (`:method`) or invalid input.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L902){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/interpolation/smoothing.clj">clay/interpolation/smoothing.clj</a></small></small></pre></div>
+```

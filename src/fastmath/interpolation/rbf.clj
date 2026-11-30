@@ -1,5 +1,5 @@
 ;; http://shihchinw.github.io/2018/10/data-interpolation-with-radial-basis-functions-rbfs.html
-(ns fastmath.interpolation.rbf
+(ns ^:no-doc fastmath.interpolation.rbf
   "Radial basis function interpolation of scattered data."
   (:require [fastmath.vector :as v]
             [fastmath.kernel :as k]

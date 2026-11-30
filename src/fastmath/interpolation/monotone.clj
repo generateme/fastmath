@@ -1,4 +1,4 @@
-(ns fastmath.interpolation.monotone
+(ns ^:no-doc fastmath.interpolation.monotone
   (:require [fastmath.core :as m]
             [fastmath.interpolation.common :as ic])
   (:import [fastmath.java Array]))

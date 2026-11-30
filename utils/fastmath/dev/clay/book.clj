@@ -1,64 +1,38 @@
 (ns fastmath.dev.clay.book
   "Devices of the fastmath book chapters, one helper per device of the style contract (Obsidian
-  `Topics/Fastmath/Book/Style Contract`): the \"Defined functions\" callout with the registry of home topics, examples,
-  warnings, possible issues, margin notes, tabs and parameter tables. Definitions are plain text of the chapter.
+  `Topics/Fastmath/Book/Style Contract`): the \"Defined functions\" callout, examples, warnings, possible issues,
+  margin notes, tabs, parameter tables and tables. Definitions are plain text of the chapter.
 
-  A chapter starts with [[chapter!]], which names its namespace and clears its registry; each [[defined-functions]]
-  call registers the home topic of its functions, which [[fastmath.dev.clay.reference/reference]] uses to group the
-  reference and to list the public vars no topic covers. Markdown arguments are strings: LaTeX needs doubled
+  A page starts with [[chapter!]], which names its namespaces; each [[defined-functions]] call names the home topic of
+  its functions. [[fastmath.dev.clay.homes]] reads these calls from the page sources (links across pages, coverage),
+  [[fastmath.dev.clay.reference/reference]] groups the page's reference by them. Markdown arguments are strings: LaTeX needs doubled
   backslashes (`\"$\\\\alpha$\"`). Lists in markdown are written as lists, not as sentences joined with commas or
   semicolons."
   (:require [clojure.string :as str]
             [scicloj.kindly.v4.kind :as kind]
-            [scicloj.kindly.v4.api :as kindly]))
+            [scicloj.kindly.v4.api :as kindly]
+            [fastmath.dev.clay.homes :as homes]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
 
-;; registry
+;; pages
 
-(defonce ^:private registry (atom {}))
-
-(def ^:private current-chapter (atom nil))
+(def ^:private started-page (atom nil))
 
 (defn chapter!
-  "Starts a chapter documenting the namespace `ns-sym`: clears its registry of home topics. Returns a hidden value."
-  [ns-sym]
-  (require ns-sym)
-  (reset! current-chapter ns-sym)
-  (swap! registry assoc ns-sym {:topics [] :homes {}})
+  "Starts a page documenting the namespaces `ns-syms` (the first one - the default of unqualified symbols): requires
+  them and records the page (the namespace evaluating this call). Returns a hidden value. Home topics come from the
+  page sources, see [[fastmath.dev.clay.homes]]."
+  [& ns-syms]
+  (run! require ns-syms)
+  (reset! started-page {:ns (ns-name *ns*) :namespaces (vec ns-syms)})
   (kind/hidden nil))
 
-(defn chapter-ns
-  "The namespace of the current chapter; throws when [[chapter!]] was not called."
+(defn current-page
+  "The current page as [[fastmath.dev.clay.homes/page]] reads it; throws when [[chapter!]] was not called."
   []
-  (or @current-chapter (throw (ex-info "No chapter started, call `chapter!` first" {}))))
-
-(defn topics
-  "The registered topics of the namespace `ns-sym` in chapter order: a vector of `[topic [var-symbols]]`."
-  [ns-sym]
-  (get-in @registry [ns-sym :topics]))
-
-(defn anchor
-  "The HTML id of the reference entry of the var named `sym` (a symbol or a string)."
-  [sym]
-  (str "ref-" (munge (name sym))))
-
-(defn- register!
-  [ns-sym topic syms]
-  (let [publics (ns-publics ns-sym)]
-    (doseq [s syms]
-      (when-not (contains? publics s)
-        (throw (ex-info (str "`" s "` is not a public var of " ns-sym) {:topic topic :symbol s})))
-      (when-let [home (get-in @registry [ns-sym :homes s])]
-        (when (not= home topic)
-          (throw (ex-info (str "`" s "` already has the home topic \"" home "\"") {:topic topic :symbol s})))))
-    (swap! registry update ns-sym
-           (fn [{:keys [topics homes]}]
-             {:topics (if (some #(= topic (first %)) topics)
-                        (mapv (fn [[t vs]] (if (= t topic) [t (vec (distinct (concat vs syms)))] [t vs])) topics)
-                        (conj topics [topic (vec syms)]))
-              :homes (into homes (map (fn [s] [s topic])) syms)}))))
+  (homes/page (:ns (or @started-page (throw (ex-info "No chapter started, call `chapter!` first" {}))))))
 
 ;; devices
 
@@ -68,30 +42,40 @@
    (str "::: {.callout-" kind (when extra (str " " extra)) " title=\"" title "\"}\n" body "\n:::")))
 
 (defn- function-links
-  [syms]
-  (str/join "\n" (map (fn [s] (str "- [`" s "`](#" (anchor s) ")")) syms)))
+  [homes from-path entries]
+  (str/join "\n" (map (fn [{:keys [sym written]}] (str "- [`" written "`](" (homes/href homes sym from-path) ")"))
+                      entries)))
 
 (defn defined-functions
-  "The callout \"Defined functions\" of a topic as a list of links to the reference entries; registers `topic` as the
-  home topic of the functions.
+  "The callout \"Defined functions\" of a topic as a list of links to the reference entries; the topic is the home
+  topic of the functions (read from the page source by [[fastmath.dev.clay.homes]]).
 
-  `functions` - a vector of unqualified symbols of the chapter namespace, or, for a long list, a vector of
-  `[group-label symbols]` pairs shown side by side (at most 4 columns). A symbol that is not a public var of the
-  namespace, or that already has another home topic, throws."
+  `functions` - a vector of symbols (unqualified ones of the default namespace of [[chapter!]], or qualified by an
+  alias of the page), or, for a long list, a vector of `[group-label symbols]` pairs shown side by side (at most 4
+  columns). A symbol that is not a public var, or that has another home topic, throws."
   [topic functions]
-  (let [ns-sym (chapter-ns)
-        grouped? (vector? (first functions))
-        syms (if grouped? (vec (mapcat second functions)) functions)]
-    (register! ns-sym topic syms)
+  (let [{:keys [path topics]} (current-page)
+        homes (homes/homes)
+        entries (into {} (map (juxt :written identity)) (second (first (filter #(= topic (first %)) topics))))
+        entry (fn [s]
+                (let [{:keys [sym] :as e} (or (entries s)
+                                              (throw (ex-info (str "`" s "` is not in the page source of \"" topic "\"")
+                                                              {:topic topic :symbol s})))]
+                  (when-not (some-> (find-ns (symbol (namespace sym))) ns-publics (contains? (symbol (name sym))))
+                    (throw (ex-info (str "`" sym "` is not a public var") {:topic topic :symbol sym})))
+                  e))
+        entries-of (fn [syms] (mapv entry syms))
+        grouped? (vector? (first functions))]
     (kindly/hide-code
      (kind/md (callout-md "tip" "Defined functions"
                           (if grouped?
                             (str "::: {layout-ncol=" (min 4 (count functions)) "}\n"
                                  (str/join "\n\n" (map (fn [[label group]]
-                                                         (str "::: {}\n**" label "**\n\n" (function-links group) "\n:::"))
+                                                         (str "::: {}\n**" label "**\n\n"
+                                                              (function-links homes path (entries-of group)) "\n:::"))
                                                        functions))
                                  "\n:::")
-                            (function-links syms)))))))
+                            (function-links homes path (entries-of functions))))))))
 
 (defn printable
   "The value as [[examples]] prints it: a Java array as a sequence of its elements, anything else as it is."
@@ -160,3 +144,14 @@
                    "|" (str/join "|" (repeat (count columns) ":--")) "|\n"
                    (str/join "\n" (map (fn [row] (str "| " (str/join " | " (map (fn [[k]] (get row k "")) columns)) " |"))
                                        rows)))))))
+
+(defn table
+  "A table of markdown cells, code hidden: `header` - the column titles, `rows` - vectors of cells (a string as it is,
+  anything else printed with `str`). For decision tables and error tables; datasets use
+  [[fastmath.dev.clay.data/data-table]]."
+  [header rows]
+  (let [cell (fn [v] (if (string? v) v (str v)))]
+    (kindly/hide-code
+     (kind/md (str "| " (str/join " | " header) " |\n"
+                   "|" (str/join "|" (repeat (count header) ":--")) "|\n"
+                   (str/join "\n" (map (fn [row] (str "| " (str/join " | " (map cell row)) " |")) rows)))))))

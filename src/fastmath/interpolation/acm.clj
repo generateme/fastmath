@@ -1,4 +1,4 @@
-(ns fastmath.interpolation.acm
+(ns ^:no-doc fastmath.interpolation.acm
   (:require [fastmath.core :as m]
             [fastmath.interpolation.common :as ic])
   (:import [org.apache.commons.math3.analysis UnivariateFunction]

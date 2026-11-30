@@ -1,10 +1,10 @@
-(ns fastmath.interpolation.common
+(ns ^:no-doc fastmath.interpolation.common
   (:require [fastmath.core :as m]
             [fastmath.vector :as v]
             [fastmath.matrix :as mat])
   (:import [fastmath.java Array]
            [org.apache.commons.math3.linear LUDecomposition SingularValueDecomposition
-            RealMatrix RealVector SingularMatrixException MatrixUtils]))
+            RealMatrix RealVector SingularMatrixException MatrixUtils DecompositionSolver]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
@@ -122,6 +122,13 @@
     (-> A LUDecomposition. .getSolver (.solve b) v/vec->array seq vec)
     (catch SingularMatrixException _
       (-> A SingularValueDecomposition. .getSolver (.solve b) v/vec->array seq vec))))
+
+(defn lu-or-svd-solver
+  "The solver of the linear systems `A x = b` for the square matrix `A`: of its LU decomposition, of its SVD (minimum
+  norm least squares) when `A` is singular - the same solutions as [[solve-LU-or-SVD]], `A` factorised once."
+  ^DecompositionSolver [^RealMatrix A]
+  (let [lu (.getSolver (LUDecomposition. A))]
+    (if (.isNonSingular lu) lu (.getSolver (SingularValueDecomposition. A)))))
 
 ;; rbf / kriging
 

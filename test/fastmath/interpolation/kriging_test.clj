@@ -13,7 +13,7 @@
 (set! *warn-on-reflection* true)
 
 ;; Reference values: utils/fastmath/dev/generate_kriging_reference.R (gstat::krige with an explicit vgm,
-;; ordinary kriging z ~ 1 and universal kriging z ~ x + y, the measurement error `Err`).
+;; ordinary kriging z ~ 1 and universal kriging z ~ x + y, the measurement error `Err`, the variances `var1.var`).
 (def ^:private reference
   (delay (edn/read-string (slurp (io/resource "interpolation/kriging_reference.edn")))))
 
@@ -56,6 +56,47 @@
                                  (pos? (double err)) (assoc :error (m/sqrt (double err)))))]]
     ;; measured maximum 2.9e-15 over the 14 cases
     (t/is (< (max-err f queries values) 1e-11) (str name))))
+
+(defn- max-rel-var-err
+  "The largest error of the variances `(sq sd)` of `(f q true)` against `expected`: relative to the expected variance,
+  absolute below 1."
+  ^double [f queries expected]
+  (reduce (fn [^double acc [q e]]
+            (let [[_ sd] (f q true)
+                  e (double e)]
+              (m/max acc (m// (m/abs (m/- (m/sq (double sd)) e)) (m/max 1.0 (m/abs e))))))
+          0.0 (map vector queries expected)))
+
+(t/deftest gstat-variances
+  (doseq [{:keys [name drift err xs ys queries variances] :as c} (:cases @reference)
+          :let [f (sut/kriging xs ys (model-of c)
+                               (cond-> {}
+                                 (= drift :linear) (assoc :polynomial-terms linear-terms)
+                                 (pos? (double err)) (assoc :error (m/sqrt (double err)))))]]
+    ;; measured maximum 2.2e-15 over the 14 cases
+    (t/is (< (max-rel-var-err f queries variances) 1e-10) (str name)))
+  (doseq [{:keys [name errors xs ys queries variances] :as c} (:error-sequence @reference)
+          :let [f (sut/kriging xs ys (model-of c) {:error errors})]]
+    (t/is (< (max-rel-var-err f queries variances) 1e-10) (str name)))
+  (t/testing "queries at nodes: the node value and the variance 0"
+    (doseq [{:keys [name xs ys queries values variances] :as c} (:node-queries @reference)
+            :let [f (sut/kriging xs ys (model-of c))]]
+      (t/is (< (max-err f queries values) 1e-12) (str name))
+      (t/is (< (max-rel-var-err f queries variances) 1e-12) (str name))))
+  (t/testing "a repeated node: the minimum norm solution"
+    (doseq [{:keys [name xs ys queries values variances] :as c} (:repeated-node @reference)
+            :let [f (sut/kriging xs ys (model-of c))]]
+      ;; measured 1.5e-14 (variances), the SVD against R's ginv
+      (t/is (< (max-err f queries values) 1e-10) (str name))
+      (t/is (< (max-rel-var-err f queries variances) 1e-10) (str name)))))
+
+(t/deftest stddev-arity
+  (let [{:keys [xs ys queries] :as c} (first (:cases @reference))
+        f (sut/kriging xs ys (model-of c))]
+    (t/testing "(f x) and the value of (f x true) are bit-identical, (f x false) is (f x)"
+      (t/is (= (mapv f queries) (mapv #(first (f % true)) queries) (mapv #(f % false) queries))))
+    (t/testing "no drift: the standard deviation is NaN"
+      (t/is (m/nan? (second ((sut/kriging xs ys (model-of c) {:polynomial-terms nil}) (first queries) true)))))))
 
 (t/deftest gstat-error-per-node
   (doseq [{:keys [name errors xs ys queries values] :as c} (:error-sequence @reference)

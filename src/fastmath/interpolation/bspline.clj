@@ -1,4 +1,4 @@
-(ns fastmath.interpolation.bspline
+(ns ^:no-doc fastmath.interpolation.bspline
   "Interpolating B-spline of arbitrary degree, parametrised in x.
 
   The spline passes through all data points. Default knots are the ones of `scipy.interpolate.make_interp_spline`: not-a-knot for odd degree (de Boor) and midpoints between data points for even degree. The spline is evaluated with de Boor's algorithm, outside the data range the end polynomial is continued."

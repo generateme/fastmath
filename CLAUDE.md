@@ -46,7 +46,7 @@ deps.edn + tools.build (`build.clj`); `project.clj` is a frozen backup. The `-T:
 - **Run a single var:** `clojure -T:build test :var fastmath.core-test/my-test`
 - **Other Clojure version:** add `:aliases '[:1.10]'` (`:1.10`, `:1.11`, `:1.12`, `:1.13`)
 - **Lint (clj-kondo):** `clj-kondo --lint <filename>`
-- **Clay book (into `docs/clay`):** `clojure -T:build clay`; one chapter served for review: `clojure -M:clay serve 1972 chapter polynomials.clj`; scripts on the book classpath: `clojure -M:clay:clay-dev -i script.clj`
+- **Clay book (into `docs/clay`):** `clojure -T:build clay`; chosen chapters or parts served for review: `clojure -M:clay serve 1972 chapter polynomials.clj Interpolation`; scripts on the book classpath: `clojure -M:clay:clay-dev -i script.clj`
 - **Build JAR / install / deploy:** `clojure -T:build jar | install | deploy`
 - **Plain aliases / REPL jack-in:** `clojure -T:build compile-java` first (Java classes in `target/classes`)
 

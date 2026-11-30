@@ -1,4 +1,4 @@
-(ns fastmath.interpolation.ssj
+(ns ^:no-doc fastmath.interpolation.ssj
   (:require [fastmath.core :as m]
             [fastmath.interpolation.common :as ic])
   (:import [fastmath.java Array]

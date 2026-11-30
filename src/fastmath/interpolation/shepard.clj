@@ -1,4 +1,4 @@
-(ns fastmath.interpolation.shepard
+(ns ^:no-doc fastmath.interpolation.shepard
   "Shepard (inverse distance weighting) interpolation of scattered data."
   (:require [fastmath.core :as m]
             [fastmath.interpolation.common :as ic])

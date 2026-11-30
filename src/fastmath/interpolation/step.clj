@@ -1,4 +1,4 @@
-(ns fastmath.interpolation.step
+(ns ^:no-doc fastmath.interpolation.step
   (:require [fastmath.core :as m]
             [fastmath.interpolation.common :as ic])
   (:import [org.apache.commons.math3.analysis.function StepFunction]

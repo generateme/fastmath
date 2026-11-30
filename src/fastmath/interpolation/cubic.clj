@@ -1,5 +1,5 @@
 ;; Numerical recipes p.123
-(ns fastmath.interpolation.cubic
+(ns ^:no-doc fastmath.interpolation.cubic
   (:require [fastmath.core :as m]
             [fastmath.interpolation.common :as ic]
             [fastmath.interpolation.linear :as il])

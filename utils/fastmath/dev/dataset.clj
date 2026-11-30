@@ -1,4 +1,6 @@
 (ns fastmath.dev.dataset
+  "Datasets of the book chapters (stats, random), read from the CSV files of `clay/data` (relative to the repository
+  root, the working directory of the book build)."
   (:require [clojure.java.io :as io]
             [clojure.data.csv :as csv]))
 
@@ -10,7 +12,7 @@
 (defn parse-rows  [header rows]  (map (partial zip header) rows))
 (defn read-csv
   [fname header]
-  (->> (io/resource fname)
+  (->> (io/file "clay/data" fname)
        (slurp)
        (csv/read-csv)
        (rest)

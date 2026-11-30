@@ -316,7 +316,7 @@
 ;; and differ in $p_1$. With $x = \cos\theta$ they are trigonometric. The functions take `degree` and `x` only.
 
 ^:kindly/hide-code
-(def chebyshev-options {:domain [-1 1] :y-domain [-4 4] :x "$x$" :width 600 :height 360})
+(def chebyshev-options {:domain [-1 1] :y-domain [-4 4] :x "$x$"})
 
 (book/tabs 4
            ["First kind $T_n$"
@@ -374,12 +374,11 @@
                   {:name "`order`" :meaning "Gegenbauer $\\alpha$, the weight is $(1-x^2)^{\\alpha-1/2}$. 1 gives $U_n$, $\\tfrac12$ gives $P_n$" :values "any real, default 1" :orthogonal "$\\alpha > -\\tfrac12$, $\\alpha \\neq 0$"}
                   {:name "`alpha`, `beta`" :meaning "Jacobi $\\alpha$, $\\beta$, the exponents of the weight at $x = 1$ and $x = -1$" :values "any real" :orthogonal "$\\alpha, \\beta > -1$"}])
 
-(charts/grid 2
-             [(charts/functions (charts/family "$P_%d$" poly/eval-legendre-P (range 6))
-                                {:domain [-1 1] :title "Legendre $P_n$" :width 440 :height 320})
-              (charts/functions (vec (for [a [0.5 1.0 2.0 3.0]]
-                                       [(str "$\\alpha = " a "$") (fn [x] (poly/eval-gegenbauer-C 4 a x))]))
-                                {:domain [-1 1] :title "Gegenbauer $C_4^{(\\alpha)}$" :width 440 :height 320})])
+(charts/arrange [(charts/functions (charts/family "$P_%d$" poly/eval-legendre-P (range 6))
+                                 {:domain [-1 1] :title "Legendre $P_n$"})
+               (charts/functions (vec (for [a [0.5 1.0 2.0 3.0]]
+                                        [(str "$\\alpha = " a "$") (fn [x] (poly/eval-gegenbauer-C 4 a x))]))
+                                 {:domain [-1 1] :title "Gegenbauer $C_4^{(\\alpha)}$"})] {:columns 2})
 
 (charts/functions (vec (for [[a b] [[0 0] [1 0] [0 1] [2 2] [-0.5 -0.5]]]
                          [(str "$\\alpha=" a ", \\beta=" b "$") (fn [x] (poly/eval-jacobi-P 4 a b x))]))
@@ -413,12 +412,11 @@
 (book/parameters [{:name "`degree`, `x`" :meaning "$n$ and $x$, as for all families" :values "see above"}
                   {:name "`order`" :meaning "$\\alpha$, the exponent of the weight $x^{\\alpha} e^{-x}$. 0 gives the Laguerre polynomials" :values "any real, default 0" :orthogonal "$\\alpha > -1$"}])
 
-(charts/grid 2
-             [(charts/functions (charts/family "$L_%d$" (fn [n x] (poly/eval-laguerre-L n x)) (range 6))
-                                {:domain [0 15] :y-domain [-10 20] :title "$L_n$" :width 440 :height 320})
-              (charts/functions (vec (for [a (range 5)]
-                                       [(str "$\\alpha = " a "$") (fn [x] (poly/eval-laguerre-L 3 a x))]))
-                                {:domain [-1 10] :y-domain [-8 12] :title "$L_3^{(\\alpha)}$" :width 440 :height 320})])
+(charts/arrange [(charts/functions (charts/family "$L_%d$" (fn [n x] (poly/eval-laguerre-L n x)) (range 6))
+                                 {:domain [0 15] :y-domain [-10 20] :title "$L_n$"})
+               (charts/functions (vec (for [a (range 5)]
+                                        [(str "$\\alpha = " a "$") (fn [x] (poly/eval-laguerre-L 3 a x))]))
+                                 {:domain [-1 10] :y-domain [-8 12] :title "$L_3^{(\\alpha)}$"})] {:columns 2})
 
 (book/examples
  (poly/eval-laguerre-L 3 1.5)
@@ -445,11 +443,11 @@
            ["Physicists' $H_n$"
             "$$H_0 = 1,\\quad H_1 = 2x,\\quad H_n = 2x\\,H_{n-1} - 2(n-1)\\,H_{n-2}$$"
             (charts/functions (charts/family "$2^{-%1$d}H_%1$d$" (fn [n x] (m// (poly/eval-hermite-H n x) (m/pow 2.0 n))) (range 6))
-                              {:domain [-3 3] :y-domain [-6 6] :x "$x$" :width 600 :height 360})]
+                              {:domain [-3 3] :y-domain [-6 6] :x "$x$"})]
            ["Probabilists' $He_n$"
             "$$He_0 = 1,\\quad He_1 = x,\\quad He_n = x\\,He_{n-1} - (n-1)\\,He_{n-2}$$"
             (charts/functions (charts/family "$He_%d$" poly/eval-hermite-He (range 6))
-                              {:domain [-4 4] :y-domain [-10 10] :x "$x$" :width 600 :height 360})])
+                              {:domain [-4 4] :y-domain [-10 10] :x "$x$"})])
 
 (book/examples
  (poly/eval-hermite-H 3 0.5)
@@ -506,11 +504,10 @@
 ;;
 ;; The functions take `degree` and `x` only.
 
-(charts/grid 2
-             [(charts/functions (charts/family "$y_%d$" poly/eval-bessel-y (range 5))
-                                {:domain [-1.5 1] :y-domain [-3 6] :title "$y_n$" :width 440 :height 320})
-              (charts/functions (charts/family "$\\theta_%d$" poly/eval-bessel-t (range 5))
-                                {:domain [-6 2] :y-domain [-30 60] :title "$\\theta_n$" :width 440 :height 320})])
+(charts/arrange [(charts/functions (charts/family "$y_%d$" poly/eval-bessel-y (range 5))
+                                 {:domain [-1.5 1] :y-domain [-3 6] :title "$y_n$"})
+               (charts/functions (charts/family "$\\theta_%d$" poly/eval-bessel-t (range 5))
+                                 {:domain [-6 2] :y-domain [-30 60] :title "$\\theta_n$"})] {:columns 2})
 
 (book/examples
  (poly/eval-bessel-y 3 0.5)
@@ -542,6 +539,16 @@
 (charts/functions (charts/family "$P_%d^{(1)}(x;\\pi/3)$" (fn [n x] (poly/eval-meixner-pollaczek-P n 1.0 (/ m/PI 3) x)) (range 5))
                   {:domain [-4 2] :y-domain [-6 6] :x "$x$"})
 
+;; $\lambda$ scales the polynomial and its zeros, $\phi$ skews it (degree 3):
+
+(charts/arrange [(charts/functions (vec (for [l [0.5 1.0 2.0]]
+                                          [(str "$\\lambda = " l "$") (fn [x] (poly/eval-meixner-pollaczek-P 3 l (/ m/PI 2) x))]))
+                                   {:domain [-3 3] :y-domain [-6 6] :title "$P_3^{(\\lambda)}(x; \\pi/2)$"})
+                 (charts/functions (vec (for [[label phi] [["\\pi/4" (/ m/PI 4)] ["\\pi/2" (/ m/PI 2)] ["3\\pi/4" (* 0.75 m/PI)]]]
+                                          [(str "$\\phi = " label "$") (fn [x] (poly/eval-meixner-pollaczek-P 3 1.0 phi x))]))
+                                   {:domain [-3 3] :y-domain [-6 6] :title "$P_3^{(1)}(x; \\phi)$"})]
+                {:columns 2})
+
 (book/examples
  (poly/eval-meixner-pollaczek-P 3 1.0 (/ m/PI 3) 0.5)
  (poly/meixner-pollaczek-P 2 1.0 (/ m/PI 2)))
@@ -568,19 +575,28 @@
                   {:name "`e`" :meaning "$\\varepsilon$, the ellipticity parameter" :values "any finite real"}
                   {:name "`normalization`" :meaning "the scale of the coefficients: `:none` (unit coefficient vector), `:trigonometric` (unit mean square over a period), `:millers` (Ince-Gaussian modes)" :values "keyword, default `:none`"}])
 
-(charts/grid 2
-             [(charts/functions (vec (for [mm [0 2 4 6]]
-                                       [(str "$C_6^" mm "$") (poly/ince-C 6 mm 2.0 :trigonometric)]))
-                                {:domain [0 m/TWO_PI] :title "$C_6^m(x; 2)$" :width 440 :height 320})
-              (charts/functions (vec (for [mm [2 4 6]]
-                                       [(str "$S_6^" mm "$") (poly/ince-S 6 mm 2.0 :trigonometric)]))
-                                {:domain [0 m/TWO_PI] :title "$S_6^m(x; 2)$" :width 440 :height 320})])
+(charts/arrange [(charts/functions (vec (for [mm [0 2 4 6]]
+                                        [(str "$C_6^" mm "$") (poly/ince-C 6 mm 2.0 :trigonometric)]))
+                                 {:domain [0 m/TWO_PI] :title "$C_6^m(x; 2)$"})
+               (charts/functions (vec (for [mm [2 4 6]]
+                                        [(str "$S_6^" mm "$") (poly/ince-S 6 mm 2.0 :trigonometric)]))
+                                 {:domain [0 m/TWO_PI] :title "$S_6^m(x; 2)$"})] {:columns 2})
+
+;; The ellipticity $\varepsilon$ deforms the cosine $\cos(mx)$ of $\varepsilon = 0$:
+
+(charts/functions (vec (for [e [0.0 1.0 5.0 20.0]]
+                         [(str "$\\varepsilon = " e "$") (poly/ince-C 4 2 e :trigonometric)]))
+                  {:domain [0 m/TWO_PI] :title "$C_4^2(x; \\varepsilon)$" :x "$x$"})
+
+;; The normalisations scale the same coefficients differently:
 
 (book/examples
  ((poly/ince-C 4 2 1.5) 0.3)
  ((poly/ince-S 3 1 1.5 :trigonometric) 0.3)
  ((poly/ince-C-radial 4 2 1.5) 0.3)
- (seq (poly/ince-C-coeffs 4 2 1.5 :none)))
+ (seq (poly/ince-C-coeffs 4 2 1.5 :none))
+ (seq (poly/ince-C-coeffs 4 2 1.5 :trigonometric))
+ (seq (poly/ince-C-coeffs 4 2 1.5 :millers)))
 
 ;; ## Use cases
 
@@ -617,12 +633,10 @@
                            (m/sq (field [x y]))))]
     (fn [xy] (/ (m/sq (field xy)) peak))))
 
-(charts/grid 3
-             (for [[p mm] [[2 2] [4 2] [6 4] [7 3] [9 5] [11 5]]
-                   :let [w 10.0 extent 25.0]]
-               (charts/field (ince-gaussian-intensity p mm 4.0 w)
-                             {:domain {:x [(- extent) extent] :y [(- extent) extent]}
-                              :title (format "$IG^e_{%d,%d}$, $\\varepsilon = 4$" p mm) :width 260 :height 240})))
+(charts/field-panels (for [[p mm] [[2 2] [4 2] [6 4] [7 3] [9 5] [11 5]]]
+                       [(format "p = %d, m = %d" p mm) (ince-gaussian-intensity p mm 4.0 10.0)])
+                     {:domain {:x [-25 25] :y [-25 25]} :n 120 :value "intensity"
+                      :title "Even Ince-Gaussian modes $IG^e_{p,m}$, $\\varepsilon = 4$"})
 
 ;; ### Quantum harmonic oscillator
 
@@ -682,7 +696,7 @@
               [0.0 0.0]
               (map-indexed vector points)))))
 
-(charts/curve (bezier control-points) {:t [0 1] :points control-points :width 600 :height 420})
+(charts/curve (bezier control-points) {:t [0 1] :points control-points})
 
 ;; ## Reference
 

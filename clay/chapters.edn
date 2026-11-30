@@ -8,7 +8,7 @@
  "polynomials.clj"
  "special.clj"
  "calculus.clj"
- "interpolation.clj"
+ {:part "Interpolation" :chapters ["interpolation/overview.clj" "interpolation/one_d.clj" "interpolation/smoothing.clj" "interpolation/grid_2d.clj" "interpolation/scattered.clj" "interpolation/variograms.clj" "interpolation/gp.clj"]}
  "optimization.clj"
  "transform.clj"
  "ml.clj"

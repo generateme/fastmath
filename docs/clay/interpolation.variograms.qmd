@@ -1,0 +1,2317 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Variograms and kriging {.unnumbered}
+
+Kriging interpolates spatial data with weights derived from a semivariogram, which measures how the dissimilarity
+of values grows with their distance $h$:
+
+$$\gamma(h) = \tfrac{1}{2}\,\mathrm{E}\big[(Z(x + h) - Z(x))^2\big]$$
+
+`fastmath.kernel.variogram` estimates $\gamma$ from the data (the empirical variogram), provides parametric models
+and fits them. `fastmath.interpolation/kriging` uses a model to interpolate and gives the kriging standard
+deviation.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.kernel.variogram :as vgram]
+         '[fastmath.interpolation :as interp]
+         '[fastmath.distance :as dist]
+         '[fastmath.random :as r])
+```
+:::
+
+
+The topics follow the geostatistical procedure on the Meuse data (heavy metals in the topsoil of a flood plain):
+
+1. look at the data and transform it,
+2. compute the empirical variogram,
+3. choose an estimator,
+4. fit models and compare them,
+5. krige a map with its standard deviation,
+6. check the result on data with a known truth (the volcano).
+
+
+## The Meuse data
+
+Read the dataset:
+
+
+::: {.sourceClojure}
+```clojure
+(def meuse (data/dataset :meuse))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>x</th><th>y</th><th>cadmium</th><th>copper</th><th>lead</th><th>zinc</th><th>elev</th><th>dist</th></tr></thead><tbody><tr><td>181072</td><td>333611</td><td>11.7000</td><td>85</td><td>299</td><td>1022</td><td>7.90900</td><td>0.00135803</td></tr><tr><td>181025</td><td>333558</td><td>8.60000</td><td>81</td><td>277</td><td>1141</td><td>6.98300</td><td>0.0122243</td></tr><tr><td>181165</td><td>333537</td><td>6.50000</td><td>68</td><td>199</td><td>640</td><td>7.80000</td><td>0.103029</td></tr><tr><td>181298</td><td>333484</td><td>2.60000</td><td>81</td><td>116</td><td>257</td><td>7.65500</td><td>0.190094</td></tr><tr><td>181307</td><td>333330</td><td>2.80000</td><td>48</td><td>117</td><td>269</td><td>7.48000</td><td>0.277090</td></tr><tr><td>181390</td><td>333260</td><td>3</td><td>61</td><td>137</td><td>281</td><td>7.79100</td><td>0.364067</td></tr><tr><td>181165</td><td>333370</td><td>3.20000</td><td>31</td><td>132</td><td>346</td><td>8.21700</td><td>0.190094</td></tr><tr><td>181027</td><td>333363</td><td>2.80000</td><td>29</td><td>150</td><td>406</td><td>8.49000</td><td>0.0921516</td></tr><tr><td>181060</td><td>333231</td><td>2.40000</td><td>37</td><td>133</td><td>347</td><td>8.66800</td><td>0.184614</td></tr><tr><td>181232</td><td>333168</td><td>1.60000</td><td>24</td><td>80</td><td>183</td><td>9.04900</td><td>0.309702</td></tr><tr><td>181191</td><td>333115</td><td>1.40000</td><td>25</td><td>86</td><td>189</td><td>9.01500</td><td>0.315116</td></tr><tr><td>181032</td><td>333031</td><td>1.80000</td><td>25</td><td>97</td><td>251</td><td>9.07300</td><td>0.228123</td></tr><tr><td>180874</td><td>333339</td><td>11.2000</td><td>93</td><td>285</td><td>1096</td><td>7.32000</td><td>0</td></tr><tr><td>180969</td><td>333252</td><td>2.50000</td><td>31</td><td>183</td><td>504</td><td>8.81500</td><td>0.113932</td></tr><tr><td>181011</td><td>333161</td><td>2</td><td>27</td><td>130</td><td>326</td><td>8.93700</td><td>0.168336</td></tr><tr><td>180830</td><td>333246</td><td>9.50000</td><td>86</td><td>240</td><td>1032</td><td>7.70200</td><td>0</td></tr><tr><td>180763</td><td>333104</td><td>7</td><td>74</td><td>133</td><td>606</td><td>7.16000</td><td>0.0122243</td></tr><tr><td>180694</td><td>332972</td><td>7.10000</td><td>69</td><td>148</td><td>711</td><td>7.10000</td><td>0.0122243</td></tr><tr><td>180625</td><td>332847</td><td>8.70000</td><td>69</td><td>207</td><td>735</td><td>7.02000</td><td>0</td></tr><tr><td>180555</td><td>332707</td><td>12.9000</td><td>95</td><td>284</td><td>1052</td><td>6.86000</td><td>0</td></tr><tr><td>180642</td><td>332708</td><td>5.50000</td><td>53</td><td>194</td><td>673</td><td>8.90800</td><td>0.0703468</td></tr><tr><td>180704</td><td>332717</td><td>2.80000</td><td>35</td><td>123</td><td>402</td><td>8.99000</td><td>0.0975136</td></tr><tr><td>180704</td><td>332664</td><td>2.90000</td><td>35</td><td>110</td><td>343</td><td>8.83000</td><td>0.113932</td></tr><tr><td>181153</td><td>332925</td><td>1.70000</td><td>24</td><td>85</td><td>218</td><td>9.02000</td><td>0.342321</td></tr><tr><td>181147</td><td>332823</td><td>1.40000</td><td>26</td><td>75</td><td>200</td><td>8.97600</td><td>0.385804</td></tr><tr><td>181167</td><td>332778</td><td>1.50000</td><td>22</td><td>76</td><td>194</td><td>8.97300</td><td>0.429289</td></tr><tr><td>181008</td><td>332777</td><td>1.30000</td><td>27</td><td>73</td><td>207</td><td>8.50700</td><td>0.315116</td></tr><tr><td>180973</td><td>332687</td><td>1.30000</td><td>24</td><td>67</td><td>180</td><td>8.74300</td><td>0.320574</td></tr><tr><td>180916</td><td>332753</td><td>1.80000</td><td>22</td><td>87</td><td>240</td><td>8.97300</td><td>0.249863</td></tr><tr><td>181352</td><td>332946</td><td>1.50000</td><td>21</td><td>65</td><td>180</td><td>9.04300</td><td>0.489064</td></tr><tr><td>181133</td><td>332570</td><td>1.30000</td><td>29</td><td>78</td><td>208</td><td>8.68800</td><td>0.472778</td></tr><tr><td>180878</td><td>332489</td><td>1.30000</td><td>21</td><td>64</td><td>198</td><td>8.72700</td><td>0.287957</td></tr><tr><td>180829</td><td>332450</td><td>2.10000</td><td>27</td><td>77</td><td>250</td><td>8.32800</td><td>0.271622</td></tr><tr><td>180954</td><td>332399</td><td>1.20000</td><td>26</td><td>80</td><td>192</td><td>7.97100</td><td>0.385807</td></tr><tr><td>180956</td><td>332318</td><td>1.60000</td><td>27</td><td>82</td><td>213</td><td>7.80900</td><td>0.418417</td></tr><tr><td>180710</td><td>332330</td><td>3</td><td>32</td><td>97</td><td>321</td><td>6.98600</td><td>0.244474</td></tr><tr><td>180632</td><td>332445</td><td>5.80000</td><td>50</td><td>166</td><td>569</td><td>7.75600</td><td>0.135709</td></tr><tr><td>180530</td><td>332538</td><td>7.90000</td><td>67</td><td>217</td><td>833</td><td>7.78400</td><td>0.0484965</td></tr><tr><td>180478</td><td>332578</td><td>8.10000</td><td>77</td><td>219</td><td>906</td><td>7</td><td>0</td></tr><tr><td>180383</td><td>332476</td><td>14.1000</td><td>108</td><td>405</td><td>1454</td><td>6.92000</td><td>0.00135803</td></tr><tr><td>180494</td><td>332330</td><td>2.40000</td><td>32</td><td>102</td><td>298</td><td>7.51600</td><td>0.135709</td></tr><tr><td>180561</td><td>332193</td><td>1.20000</td><td>21</td><td>48</td><td>167</td><td>8.18000</td><td>0.266220</td></tr><tr><td>180451</td><td>332175</td><td>1.70000</td><td>22</td><td>65</td><td>176</td><td>8.69400</td><td>0.211843</td></tr><tr><td>180410</td><td>332031</td><td>1.30000</td><td>21</td><td>62</td><td>258</td><td>9.28000</td><td>0.320572</td></tr><tr><td>180355</td><td>332299</td><td>4.20000</td><td>51</td><td>281</td><td>746</td><td>7.94000</td><td>0.0812220</td></tr><tr><td>180292</td><td>332157</td><td>4.30000</td><td>50</td><td>294</td><td>746</td><td>6.36000</td><td>0.190086</td></tr><tr><td>180283</td><td>332014</td><td>3.10000</td><td>38</td><td>211</td><td>464</td><td>7.78000</td><td>0.287941</td></tr><tr><td>180282</td><td>331861</td><td>1.70000</td><td>26</td><td>135</td><td>365</td><td>8.18000</td><td>0.423826</td></tr><tr><td>180270</td><td>331707</td><td>1.70000</td><td>24</td><td>112</td><td>282</td><td>9.42000</td><td>0.554289</td></tr><tr><td>180199</td><td>331591</td><td>2.10000</td><td>32</td><td>162</td><td>375</td><td>8.86700</td><td>0.603225</td></tr><tr><td>180135</td><td>331552</td><td>1.70000</td><td>24</td><td>94</td><td>222</td><td>8.29200</td><td>0.614071</td></tr><tr><td>180237</td><td>332351</td><td>8.20000</td><td>47</td><td>191</td><td>812</td><td>8.06000</td><td>0.00135803</td></tr><tr><td>180103</td><td>332297</td><td>17</td><td>128</td><td>405</td><td>1548</td><td>7.98000</td><td>0</td></tr><tr><td>179973</td><td>332255</td><td>12</td><td>117</td><td>654</td><td>1839</td><td>7.90000</td><td>0.00543210</td></tr><tr><td>179826</td><td>332217</td><td>9.40000</td><td>104</td><td>482</td><td>1528</td><td>7.74000</td><td>0.00543210</td></tr><tr><td>179687</td><td>332161</td><td>8.20000</td><td>76</td><td>276</td><td>933</td><td>7.55200</td><td>0.00543210</td></tr><tr><td>179792</td><td>332035</td><td>2.60000</td><td>36</td><td>180</td><td>432</td><td>7.76000</td><td>0.146578</td></tr><tr><td>179902</td><td>332113</td><td>3.50000</td><td>34</td><td>207</td><td>550</td><td>6.74000</td><td>0.135684</td></tr><tr><td>180100</td><td>332213</td><td>10.9000</td><td>90</td><td>541</td><td>1571</td><td>6.68000</td><td>0.0703333</td></tr><tr><td>179604</td><td>332059</td><td>7.30000</td><td>80</td><td>310</td><td>1190</td><td>7.40000</td><td>0.0484831</td></tr><tr><td>179526</td><td>331936</td><td>9.40000</td><td>78</td><td>210</td><td>907</td><td>7.44000</td><td>0.00543210</td></tr><tr><td>179495</td><td>331770</td><td>8.30000</td><td>77</td><td>158</td><td>761</td><td>7.36000</td><td>0.00543210</td></tr><tr><td>179489</td><td>331633</td><td>7</td><td>65</td><td>141</td><td>659</td><td>7.20000</td><td>0.0316663</td></tr><tr><td>179414</td><td>331494</td><td>6.80000</td><td>66</td><td>144</td><td>643</td><td>7.22000</td><td>0.0122243</td></tr><tr><td>179334</td><td>331366</td><td>7.40000</td><td>72</td><td>181</td><td>801</td><td>7.36000</td><td>0.0122243</td></tr><tr><td>179255</td><td>331264</td><td>6.60000</td><td>75</td><td>173</td><td>784</td><td>5.18000</td><td>0.0373395</td></tr><tr><td>179470</td><td>331125</td><td>7.80000</td><td>75</td><td>399</td><td>1060</td><td>5.80000</td><td>0.211846</td></tr><tr><td>179692</td><td>330933</td><td>0.700000</td><td>22</td><td>45</td><td>119</td><td>7.64000</td><td>0.451037</td></tr><tr><td>179852</td><td>330801</td><td>3.40000</td><td>55</td><td>325</td><td>778</td><td>6.32000</td><td>0.575877</td></tr><tr><td>179140</td><td>330955</td><td>3.90000</td><td>47</td><td>268</td><td>703</td><td>5.76000</td><td>0.0756869</td></tr><tr><td>179128</td><td>330867</td><td>3.50000</td><td>46</td><td>252</td><td>676</td><td>6.48000</td><td>0.124810</td></tr><tr><td>179065</td><td>330864</td><td>4.70000</td><td>55</td><td>315</td><td>793</td><td>6.48000</td><td>0.103024</td></tr><tr><td>179007</td><td>330727</td><td>3.90000</td><td>49</td><td>260</td><td>685</td><td>6.32000</td><td>0.157469</td></tr><tr><td>179110</td><td>330758</td><td>3.10000</td><td>39</td><td>237</td><td>593</td><td>6.32000</td><td>0.200976</td></tr><tr><td>179032</td><td>330645</td><td>2.90000</td><td>45</td><td>228</td><td>549</td><td>6.16000</td><td>0.200976</td></tr><tr><td>179095</td><td>330636</td><td>3.90000</td><td>48</td><td>241</td><td>680</td><td>6.56000</td><td>0.266220</td></tr><tr><td>179058</td><td>330510</td><td>2.70000</td><td>36</td><td>201</td><td>539</td><td>6.90000</td><td>0.298835</td></tr><tr><td>178810</td><td>330666</td><td>2.50000</td><td>36</td><td>204</td><td>560</td><td>7.54000</td><td>0.0812247</td></tr><tr><td>178912</td><td>330779</td><td>5.60000</td><td>68</td><td>429</td><td>1136</td><td>6.42000</td><td>0.0703550</td></tr><tr><td>178981</td><td>330924</td><td>9.40000</td><td>88</td><td>462</td><td>1383</td><td>6.28000</td><td>0.0122243</td></tr><tr><td>179076</td><td>331005</td><td>10.8000</td><td>85</td><td>333</td><td>1161</td><td>6.34000</td><td>0</td></tr><tr><td>180151</td><td>330353</td><td>18.1000</td><td>76</td><td>464</td><td>1672</td><td>7.30700</td><td>0.0537723</td></tr><tr><td>179211</td><td>331175</td><td>6.30000</td><td>63</td><td>159</td><td>765</td><td>5.70000</td><td>0.0593662</td></tr><tr><td>181118</td><td>333214</td><td>2.10000</td><td>32</td><td>116</td><td>279</td><td>7.72000</td><td>0.211843</td></tr><tr><td>179474</td><td>331304</td><td>1.80000</td><td>25</td><td>81</td><td>241</td><td>7.93200</td><td>0.124810</td></tr><tr><td>179559</td><td>331423</td><td>2.20000</td><td>27</td><td>131</td><td>317</td><td>7.82000</td><td>0.124810</td></tr><tr><td>179022</td><td>330873</td><td>2.80000</td><td>36</td><td>216</td><td>545</td><td>8.57500</td><td>0.0921516</td></tr><tr><td>178953</td><td>330742</td><td>2.40000</td><td>41</td><td>145</td><td>505</td><td>8.53600</td><td>0.113941</td></tr><tr><td>178875</td><td>330516</td><td>2.60000</td><td>33</td><td>163</td><td>420</td><td>8.50400</td><td>0.179216</td></tr><tr><td>178803</td><td>330349</td><td>1.80000</td><td>27</td><td>129</td><td>332</td><td>8.65900</td><td>0.233596</td></tr><tr><td>179029</td><td>330394</td><td>2</td><td>38</td><td>148</td><td>400</td><td>7.63300</td><td>0.336861</td></tr><tr><td>178605</td><td>330406</td><td>2.70000</td><td>37</td><td>214</td><td>553</td><td>8.53800</td><td>0.0703550</td></tr><tr><td>178701</td><td>330557</td><td>2.70000</td><td>34</td><td>226</td><td>577</td><td>7.68000</td><td>0.0593662</td></tr><tr><td>179547</td><td>330245</td><td>0.900000</td><td>19</td><td>54</td><td>155</td><td>7.56400</td><td>0.255341</td></tr><tr><td>179301</td><td>330179</td><td>0.900000</td><td>22</td><td>70</td><td>224</td><td>7.76000</td><td>0.364067</td></tr><tr><td>179405</td><td>330567</td><td>0.400000</td><td>26</td><td>73</td><td>180</td><td>7.65300</td><td>0.429295</td></tr><tr><td>179462</td><td>330766</td><td>0.800000</td><td>25</td><td>87</td><td>226</td><td>7.95100</td><td>0.380328</td></tr><tr><td>179293</td><td>330797</td><td>0.400000</td><td>22</td><td>76</td><td>186</td><td>8.17600</td><td>0.249874</td></tr><tr><td>179180</td><td>330710</td><td>0.400000</td><td>24</td><td>81</td><td>198</td><td>8.46800</td><td>0.266212</td></tr><tr><td>179206</td><td>330398</td><td>0.400000</td><td>18</td><td>68</td><td>187</td><td>8.41000</td><td>0.451037</td></tr><tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr></tbody></table></div>
+```
+
+
+Data: Heavy metals in the topsoil of the Meuse flood plain, R sp package `meuse` (Rikken & Van Rijn 1993; Burrough & McDonnell 1998); licence: GPL-2 | GPL-3 (sp). [CSV](clay/data/meuse.csv).
+
+Zinc concentrations near the river are high, and the distribution is skewed:
+
+::: {.clay-image}
+![](interpolation.variograms_files/image0.png)
+:::
+
+
+Take the logarithm of zinc, the usual transform for this data, and the coordinates as points:
+
+
+::: {.sourceClojure}
+```clojure
+(def xss (map (juxt :x :y) meuse))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def log-zinc (map #(Math/log (:zinc %)) meuse))
+```
+:::
+
+
+
+## Empirical variogram
+
+::: {.callout-tip title="Defined functions"}
+
+- [`empirical`](#ref-fastmath-kernel-variogram--empirical)
+- [`bounding-box-diagonal`](#ref-fastmath-kernel-variogram--bounding_box_diagonal)
+:::
+
+`empirical` forms all pairs of points, keeps the pairs closer than `:cutoff`, splits them into `:bins` lag bins and
+estimates $\gamma$ in each bin. The classical estimate over the $N(h)$ pairs of a bin is
+
+$$\hat\gamma(h) = \frac{1}{2N(h)} \sum_{(i,j)} (z_i - z_j)^2$$
+
+It returns one map `{:h :gamma :n}` per non-empty bin: the mean lag, the estimate and the number of pairs. The
+default cutoff is a third of the diagonal of the bounding box of the points (`bounding-box-diagonal`).
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `xs` | the points | numbers (1D) or sequences of coordinates |
+| `ys` | the values $z_i$ | finite numbers, as many as `xs` |
+| `:bins` | the number of lag bins | at least 1, default 15 |
+| `:cutoff` | the largest lag of a pair | default: the bounding box diagonal divided by `:diagonal-den` |
+| `:diagonal-den` | the divisor of the diagonal for the default cutoff | default 3.0 |
+| `:estimator` | the estimator of a bin | a keyword (see *Estimators*) or a function `(fn [n diffs])`, default `:classical` |
+| `:quantile` | the level of the `:quantile` estimator | `(0, 1)`, default 0.9 |
+| `:remove-outliers?` | removes outlying values before the pairs are formed | `false` (default), `true` (Tukey's fences), `:mad` |
+| `:distance` | the distance of points | a function of two points, default Euclidean |
+| `dist` | `bounding-box-diagonal`: the distance | a function of two points |
+
+The result is a vector of maps, one per non-empty bin, sorted by the lag:
+
+| key | meaning |
+|:--|:--|
+| `:h` | the mean lag of the pairs of the bin |
+| `:gamma` | the estimate $\hat\gamma(h)$ of the bin |
+| `:n` | the number of pairs $N(h)$ of the bin, the default weight of a fit |
+
+The empirical variogram of log zinc:
+
+
+::: {.sourceClojure}
+```clojure
+(def emp (vgram/empirical xss log-zinc))
+```
+:::
+
+
+| h | gamma | n |
+|:--|:--|:--|
+| 79.3 | 0.1234 | 57 |
+| 163.8 | 0.2163 | 298 |
+| 267.1 | 0.3027 | 419 |
+| 372.6 | 0.4118 | 458 |
+| 478.4 | 0.4629 | 546 |
+| 585.1 | 0.5647 | 533 |
+| 693.0 | 0.5676 | 574 |
+| 796.0 | 0.6206 | 564 |
+| 902.9 | 0.6483 | 588 |
+| 1011.1 | 0.6898 | 545 |
+| 1117.8 | 0.7048 | 499 |
+| 1221.1 | 0.6038 | 477 |
+| 1329.0 | 0.6504 | 453 |
+| 1437.3 | 0.5665 | 457 |
+| 1543.2 | 0.5748 | 415 |
+
+::: {.clay-image}
+![](interpolation.variograms_files/image1.png)
+:::
+
+
+The options of `empirical`, each in its own facet with its own lag axis:
+
+
+* `:bins` and `:cutoff` change the resolution and the reach,
+* `:diagonal-den` sets the default cutoff as a fraction of the diagonal,
+* `:distance` replaces the Euclidean distance of the pairs,
+* `:quantile` sets the level of the `:quantile` estimator.
+
+::: {.clay-image}
+![](interpolation.variograms_files/image2.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(vgram/bounding-box-diagonal dist/euclidean xss) ;; => 4789.867847863864
+(count (vgram/empirical xss log-zinc {:bins 10})) ;; => 10
+(first (vgram/empirical xss log-zinc {:cutoff 1000.0})) ;; => {:n 16, :h 58.85514803228569, :gamma 0.11714729526046516}
+```
+:::
+
+
+:::
+
+
+## Estimators
+
+::: {.callout-tip title="Defined functions"}
+
+- [`matheron-estimator`](#ref-fastmath-kernel-variogram--matheron_estimator)
+- [`cressie-estimator`](#ref-fastmath-kernel-variogram--cressie_estimator)
+- [`dowd-estimator`](#ref-fastmath-kernel-variogram--dowd_estimator)
+- [`->quantile-estimator`](#ref-fastmath-kernel-variogram--__GT_quantile_estimator)
+- [`highly-robust-estimator`](#ref-fastmath-kernel-variogram--highly_robust_estimator)
+- [`robust-m-estimator`](#ref-fastmath-kernel-variogram--robust_m_estimator)
+:::
+
+An estimator takes the number of pairs $N$ of a bin and the differences $d = z_i - z_j$, and returns the variogram
+$2\hat\gamma$ (`empirical` halves it). The robust ones lower the influence of outlying pairs.
+
+
+* `matheron-estimator` (`:classical`, `:matheron`): $2\hat\gamma = \overline{d^2}$, the mean of the squares.
+* `cressie-estimator` (`:cressie`): the mean of $|d|^{1/2}$ raised to the 4th power, corrected for bias:
+
+$$2\hat\gamma = \frac{\left(\overline{|d|^{1/2}}\right)^4}{0.457 + 0.494/N + 0.045/N^2}$$
+
+
+* `dowd-estimator` (`:dowd`): $2\hat\gamma = 2.1981\,\mathrm{median}(|d|)^2$.
+* `->quantile-estimator` (`:quantile` with `:quantile p`): the $p$-quantile of $d^2$ divided by the $p$-quantile of
+  $\chi^2_1$.
+
+* `highly-robust-estimator` (`:genton`, `:highly-robust`): $2\hat\gamma = (2.2191\,Q)^2$, $Q$ a low quantile of the
+  differences $|d_i - d_j|$ of all pairs of differences.
+
+* `robust-m-estimator` (`:m-robust`): a biweight M-estimate of the location of $|d|^{1/2}$, raised to the 4th power,
+  with Cressie's correction.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `n` | the number of pairs $N$ of the bin | positive integer |
+| `diffs` | the differences $d$ of the values of the pairs | numbers |
+| `p` | `->quantile-estimator`: the level | `(0, 1)` |
+
+::: {.clay-image}
+![](interpolation.variograms_files/image3.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(vgram/matheron-estimator 4 [1.0 -1.0 2.0 0.0]) ;; => 1.5
+(vgram/cressie-estimator 4 [1.0 -1.0 2.0 0.0]) ;; => 0.9099582864158666
+(vgram/dowd-estimator 4 [1.0 -1.0 2.0 0.0]) ;; => 2.198109338317728
+((vgram/->quantile-estimator 0.5) 4 [1.0 -1.0 2.0 0.0]) ;; => 2.198109338317728
+```
+:::
+
+
+:::
+
+
+## Outliers
+
+::: {.callout-tip title="Defined functions"}
+
+- [`maybe-remove-outliers`](#ref-fastmath-kernel-variogram--maybe_remove_outliers)
+- [`remove-outliers-fence`](#ref-fastmath-kernel-variogram--remove_outliers_fence)
+- [`remove-outliers-mad`](#ref-fastmath-kernel-variogram--remove_outliers_mad)
+:::
+
+`empirical` with `:remove-outliers?` drops points with outlying values before it forms the pairs. The functions take
+the points as `[id x y]` triples and their values `ys`:
+
+
+* `remove-outliers-fence` keeps the values within Tukey's fences $[Q_1 - 1.5\,\mathrm{IQR},\ Q_3 + 1.5\,\mathrm{IQR}]$,
+* `remove-outliers-mad` keeps the values within a multiple of the median absolute deviation from the median,
+* `maybe-remove-outliers` dispatches on the option: `:mad`, another truthy value (fences) or none.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `combined` | the points | a sequence of `[id x y]` triples |
+| `ys` | the values `y` of the triples | numbers |
+| `remove-outliers?` | the filter | `:mad`, a truthy value (fences), `false` or `nil` (none) |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(vgram/remove-outliers-fence [[0 0 1.0] [1 1 1.2] [2 2 0.9] [3 3 9.0]] [1.0 1.2 0.9 9.0]) ;; => ([0 0 1.0] [1 1 1.2] [2 2 0.9] [3 3 9.0])
+(vgram/maybe-remove-outliers [[0 0 1.0] [1 1 1.2] [2 2 0.9] [3 3 9.0]] [1.0 1.2 0.9 9.0] false) ;; => [[0 0 1.0] [1 1 1.2] [2 2 0.9] [3 3 9.0]]
+(count (vgram/empirical xss (map :zinc meuse) {:remove-outliers? true})) ;; => 15
+```
+:::
+
+
+:::
+
+
+## Models
+
+::: {.callout-tip title="Defined functions"}
+::: {layout-ncol=4}
+::: {}
+**Hard sill**
+
+
+- [`spherical`](#ref-fastmath-kernel-variogram--spherical)
+- [`circular`](#ref-fastmath-kernel-variogram--circular)
+- [`linear`](#ref-fastmath-kernel-variogram--linear)
+- [`cubic`](#ref-fastmath-kernel-variogram--cubic)
+- [`pentaspherical`](#ref-fastmath-kernel-variogram--pentaspherical)
+- [`tpower`](#ref-fastmath-kernel-variogram--tpower)
+:::
+
+::: {}
+**Asymptotic sill**
+
+
+- [`exponential`](#ref-fastmath-kernel-variogram--exponential)
+- [`gaussian`](#ref-fastmath-kernel-variogram--gaussian)
+- [`expower`](#ref-fastmath-kernel-variogram--expower)
+- [`cauchy`](#ref-fastmath-kernel-variogram--cauchy)
+- [`rational`](#ref-fastmath-kernel-variogram--rational)
+- [`hole`](#ref-fastmath-kernel-variogram--hole)
+:::
+
+::: {}
+**Unbounded**
+
+
+- [`power`](#ref-fastmath-kernel-variogram--power)
+:::
+
+::: {}
+**Shape order**
+
+
+- [`matern`](#ref-fastmath-kernel-variogram--matern)
+- [`->matern`](#ref-fastmath-kernel-variogram--__GT_matern)
+- [`bessel`](#ref-fastmath-kernel-variogram--bessel)
+- [`->bessel`](#ref-fastmath-kernel-variogram--__GT_bessel)
+- [`hyperspherical`](#ref-fastmath-kernel-variogram--hyperspherical)
+- [`->hyperspherical`](#ref-fastmath-kernel-variogram--__GT_hyperspherical)
+- [`superspherical`](#ref-fastmath-kernel-variogram--superspherical)
+- [`->superspherical`](#ref-fastmath-kernel-variogram--__GT_superspherical)
+- [`tplstable`](#ref-fastmath-kernel-variogram--tplstable)
+- [`->tplstable`](#ref-fastmath-kernel-variogram--__GT_tplstable)
+:::
+:::
+:::
+
+A model is built from a map of parameters and returns $\gamma$ as a function of the lag. With the nugget $c_0$, the
+partial sill $c$ and the range $a$, $\gamma(0) = 0$ and for $h > 0$, e.g.:
+
+$$\text{spherical: } \gamma(h) = c_0 + c\left(\tfrac{3}{2}\tfrac{h}{a} - \tfrac{1}{2}\left(\tfrac{h}{a}\right)^3\right) \text{ for } h \le a, \quad c_0 + c \text{ beyond}$$
+
+$$\text{exponential: } \gamma(h) = c_0 + c\left(1 - e^{-h/a}\right)$$
+
+$$\text{gaussian: } \gamma(h) = c_0 + c\left(1 - e^{-(h/a)^2}\right)$$
+
+The families:
+
+
+* hard sill: reach $c_0 + c$ at $h = a$,
+* asymptotic sill: approach $c_0 + c$, `hole` oscillates around it,
+* unbounded: `power`, $c_0 + c\,(h/a)^\beta$, $0 < \beta \le 2$,
+* shape order: a family member chosen by `:order` (`:H` for `tplstable`); `->matern` etc. take the order and return
+  the constructor.
+
+The formula of every model is in its reference entry.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:nugget` | the nugget $c_0$, the jump at $0^+$ | non-negative |
+| `:psill` | the partial sill $c$ | non-negative |
+| `:range` | the range $a$ | positive |
+| `:beta` | the shape exponent of `power`, `expower`, `cauchy`, `rational`, `tpower`, `tplstable` | positive, model-specific bounds |
+| `:order`, `order` | the order of `matern`, `bessel`, `hyperspherical`, `superspherical` | positive, default 1 (`hyperspherical` 2) |
+| `:H`, `H` | the Hurst exponent of `tplstable` | `(0, 1]`, default 0.5 |
+
+
+::: {.sourceClojure}
+```clojure
+(def model-params {:nugget 0.1 :psill 1.0 :range 1.0 :beta 1.5})
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.variograms_files/image4.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((vgram/spherical {:nugget 0.1, :psill 1.0, :range 2.0}) 0.0) ;; => 0.0
+((vgram/spherical {:nugget 0.1, :psill 1.0, :range 2.0}) 1.0) ;; => 0.7875
+((vgram/spherical {:nugget 0.1, :psill 1.0, :range 2.0}) 5.0) ;; => 1.1
+(((vgram/->matern 2.5) {:nugget 0.0, :psill 1.0, :range 1.0}) 1.0) ;; => 0.4760058911681795
+((vgram/matern {:nugget 0.0, :psill 1.0, :range 1.0, :order 2.5}) 1.0) ;; => 0.4760058911681795
+```
+:::
+
+
+:::
+
+::: {.callout-warning title="The range of `exponential`"}
+The `:range` of `exponential` (and of the other asymptotic models) is a scale, the gstat convention: the structured part reaches 95% of the sill at about `3 * range`. Compare fitted ranges of different models with this in mind.
+:::
+
+
+## Fitting
+
+::: {.callout-tip title="Defined functions"}
+
+- [`fit`](#ref-fastmath-kernel-variogram--fit)
+- [`fit-params`](#ref-fastmath-kernel-variogram--fit_params)
+:::
+
+`fit-params` fits a model to an empirical variogram by weighted least squares (L-BFGS-B from several starting
+points): it minimises $\sum_k w_k\,\ell\big(\hat\gamma(h_k), \gamma(h_k)\big)$ over the bins $k$, by default with
+$\ell$ the squared difference and $w_k = N(h_k)$. It returns `:semivariogram` (the fitted model), `:params`,
+`:weights`, `:loss` and `:semivariogram-creator`. `fit` returns only the fitted model.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `empirical-variogram` | the bins `{:h :gamma :n}` | the result of `empirical` |
+| `semivariogram-model` | the model | a model keyword (`:spherical`, `:matern`, ...) or an RBF kernel (wrapped by `rbf->variogram`) |
+| `:estimation` | the loss $\ell$ | `:sq` (default), `:abs`, `:soft`, `:huber`, `:cauchy`, `:atan` |
+| `:weights` | the weights $w_k$ | `:n` (default), `:nh`, `:nh+`, `:nhh`, `:nhh+`, `:nexp`, `:nsqrt`, `:ngg`, `:ngg2`, `nil` (equal), a sequence or a function of $h$ |
+| `:defaults` | parameters fixed at the given values | a map of `:nugget`, `:psill`, `:range`, `:beta` |
+| `:parameter` | the order (`:H` of `tplstable`) of a shape-order model | positive |
+| `:bounds` | the search bounds | a map of `[lo hi]` per parameter, default: nugget up to 5 times the smallest gamma, psill up to 5 times the largest, range up to the largest lag |
+| `:rng` | the generator of the starting points | seed it to reproduce the fit |
+| `:N` | the number of starting points | default 100, more for wide bounds |
+
+Fit four models to the empirical variogram of log zinc:
+
+
+::: {.sourceClojure}
+```clojure
+(def fits (into {} (for [model [:spherical :exponential :gaussian :matern]]
+                     [model (vgram/fit-params emp model {:rng (r/rng :mersenne 1)})])))
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.variograms_files/image5.png)
+:::
+
+
+| model | nugget | psill | range | loss |
+|:--|:--|:--|:--|:--|
+| spherical | 0.0651 | 0.5712 | 911.4 | 9.237 |
+| exponential | 0.0000 | 0.6625 | 355.7 | 14.918 |
+| gaussian | 0.1514 | 0.4851 | 444.4 | 9.711 |
+| matern | 0.0126 | 0.6337 | 308.5 | 11.802 |
+
+The options of the fit, each against the default (the spherical model):
+
+
+* `:weights` - `:n` weights the bins by their pairs, `nil` equally, `:nhh` favours the short lags,
+* `:estimation` - a robust loss (`:cauchy`) lowers the influence of outlying bins (this variogram has none: the fit
+  is the default one),
+
+* `:defaults` - a fixed nugget,
+* `:bounds` - a range capped at 500 m, which binds,
+* `:parameter` - the smoothness order of `matern`.
+
+
+::: {.sourceClojure}
+```clojure
+(def option-fits
+  [["default" (vgram/fit-params emp :spherical {:rng (r/rng :mersenne 1)})]
+   [":weights nil" (vgram/fit-params emp :spherical {:weights nil :rng (r/rng :mersenne 1)})]
+   [":weights :nhh" (vgram/fit-params emp :spherical {:weights :nhh :rng (r/rng :mersenne 1)})]
+   [":estimation :cauchy" (vgram/fit-params emp :spherical {:estimation :cauchy :rng (r/rng :mersenne 1)})]
+   [":defaults nugget 0" (vgram/fit-params emp :spherical {:defaults {:nugget 0.0} :rng (r/rng :mersenne 1)})]
+   [":bounds range up to 500" (vgram/fit-params emp :spherical {:bounds {:range [1.0 500.0]} :rng (r/rng :mersenne 1)})]])
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.variograms_files/image6.png)
+:::
+
+
+| options | nugget | psill | range |
+|:--|:--|:--|:--|
+| default | 0.0651 | 0.5712 | 911.4 |
+| :weights nil | 0.0535 | 0.5793 | 890.7 |
+| :weights :nhh | 0.0511 | 0.5908 | 899.3 |
+| :estimation :cauchy | 0.0651 | 0.5712 | 911.4 |
+| :defaults nugget 0 | 0.0000 | 0.6334 | 847.7 |
+| :bounds range up to 500 | 0.0000 | 0.5878 | 500.0 |
+
+::: {.clay-image}
+![](interpolation.variograms_files/image7.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(:params (vgram/fit-params emp :spherical {:defaults {:nugget 0.05}, :rng (r/rng :mersenne 1)})) ;; => {:nugget 0.05, :psill 0.5857539629545503, :range 896.6255032328414}
+((vgram/fit emp :spherical {:rng (r/rng :mersenne 1)}) 500.0) ;; => 0.4879845155948207
+(:loss (vgram/fit-params emp :spherical {:N 20, :rng (r/rng :mersenne 1)})) ;; => 9.23731856717145
+```
+:::
+
+
+:::
+
+::: {.callout-warning title="Bounds bind"}
+A fitted parameter at its search bound (e.g. a range at the largest lag) means the model doesn't fit the data well; widen `:bounds` or choose another model.
+:::
+
+
+## Conversions
+
+::: {.callout-tip title="Defined functions"}
+
+- [`rbf->variogram`](#ref-fastmath-kernel-variogram--rbf__GT_variogram)
+- [`variogram->covariance`](#ref-fastmath-kernel-variogram--variogram__GT_covariance)
+:::
+
+
+* `rbf->variogram` turns an RBF kernel $\varphi$ with $\varphi(0) = 1$, decaying to 0, into a model constructor:
+  $\gamma(h) = c_0 + c\,(1 - \varphi(h/a))$.
+
+* `variogram->covariance` turns a model into the covariance $C(h) = \sigma^2 - \gamma(h)$, $\sigma^2$ the total sill
+  $c_0 + c$.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `kernel` | the RBF kernel $\varphi$ | a function of a double, `1.0` at 0, decaying to 0 (`fastmath.kernel/rbf`) |
+| `semivariogram` | the model $\gamma$ | a function of the lag, 0 at 0 |
+| `sill` | the total sill $\sigma^2$ | finite, non-negative |
+
+
+::: {.sourceClojure}
+```clojure
+(def wendland ((vgram/rbf->variogram (k/rbf :wendland {:s 2 :k 1})) {:nugget 0.0 :psill 1.0 :range 1.0}))
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.variograms_files/image8.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((vgram/variogram->covariance (vgram/spherical {:nugget 0.1, :psill 1.0, :range 2.0}) 1.1) 1.0) ;; => 0.3125000000000001
+(((vgram/rbf->variogram (k/rbf :gaussian)) {:nugget 0.0, :psill 1.0, :range 2.0}) 1.0) ;; => 0.22119921692859512
+((vgram/gaussian {:nugget 0.0, :psill 1.0, :range 2.0}) 1.0) ;; => 0.22119921692859512
+```
+:::
+
+
+:::
+
+
+## Kriging
+
+::: {.callout-tip title="Defined functions"}
+
+- [`interp/kriging`](#ref-fastmath-interpolation--kriging)
+:::
+
+`kriging` estimates the value at $x$ as a weighted sum of the data, $\hat z(x) = \sum_i \lambda_i z_i$, with the
+weights solving the system of the variogram $\gamma_{ij} = \gamma(d(x_i, x_j))$, $\gamma_{i0} = \gamma(d(x_i, x))$
+and the drift functions $p_j$ (ordinary kriging: a constant):
+
+$$\sum_j \lambda_j \gamma_{ij} + \sum_k \mu_k p_k(x_i) = \gamma_{i0}, \qquad \sum_j \lambda_j p_k(x_j) = p_k(x)$$
+
+The kriging variance is $\sigma^2(x) = \sum_i \lambda_i \gamma_{i0} + \sum_k \mu_k p_k(x)$, zero at a node.
+`(f x)` returns $\hat z(x)$, `(f x true)` returns `[value sd]` with $\mathrm{sd} = \sigma(x)$. A measurement error
+(`:error`) smooths the data: the value at a node is no longer the data.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `xss` | the points $x_i$ | numbers (1D) or sequences of coordinates |
+| `ys` | the values $z_i$ | numbers, as many as `xss` |
+| `variogram` | the model $\gamma$ | a function of the lag; `nil` fits a gaussian model to the data |
+| `:polynomial-terms` | the drift basis $p_k$ | a function of a point, default `(constantly [1.0])`, `nil` removes it (no `sd` then) |
+| `:error` | the standard deviation of the measurement error | a number or one per point, default 0 |
+| `:distance` | the distance $d$ | a function of two points, default Euclidean |
+| `:rng`, `:N` | the generator and the number of starting points of the default fit | used only when `variogram` is `nil` |
+
+Krige log zinc with the fitted spherical model:
+
+
+::: {.sourceClojure}
+```clojure
+(def spherical-fit (:semivariogram (:spherical fits)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def zinc-kriging (interp/kriging xss log-zinc spherical-fit))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def meuse-domain {:x [178500 181600] :y [329600 333700]})
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.variograms_files/image9.png)
+:::
+
+
+::: {.clay-image}
+![](interpolation.variograms_files/image10.png)
+:::
+
+
+The standard deviation is zero at the points and grows with the distance from them, up to about the square root of
+the sill away from the data.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(zinc-kriging [179500 331500]) ;; => 5.7436934273389335
+(zinc-kriging [179500 331500] true) ;; => [5.7436934273389335 0.380084616142333]
+(zinc-kriging (first xss) true) ;; => [6.929516770763649 0.0]
+((interp/kriging xss log-zinc spherical-fit {:error 0.2}) (first xss) true) ;; => [6.892266138342128 0.18344374516408465]
+(first log-zinc) ;; => 6.92951677076365
+((interp/kriging xss log-zinc spherical-fit {:polynomial-terms nil}) [179500 331500] true) ;; => [5.744372282039979 ##NaN]
+```
+:::
+
+
+:::
+
+Universal kriging with a linear drift in the coordinates, and kriging with another distance:
+
+
+::: {.sourceClojure}
+```clojure
+(def zinc-universal (interp/kriging xss log-zinc spherical-fit {:polynomial-terms (fn [[x y]] [1.0 x y])}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(zinc-universal [179500 331500] true)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[5.741633457587017 0.3800852374202718]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+((interp/kriging xss log-zinc spherical-fit {:distance dist/manhattan}) [179500 331500] true)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[6.065742845702226 0.3866955915145834]
+
+```
+:::
+
+
+Without a variogram `kriging` fits a gaussian model to the empirical variogram of the data. `:rng` and `:N` control
+that fit; check it before use:
+
+
+::: {.sourceClojure}
+```clojure
+((interp/kriging xss log-zinc nil {:rng (r/rng :mersenne 1)}) [179500 331500] true)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[5.829406874933278 0.4195514081675352]
+
+```
+:::
+
+
+
+### Kriging in 1D
+
+The 1D target of the *Overview* with an exponential model. The band of two standard deviations closes at the nodes and
+opens between them. With a measurement error (`:error`) the result smooths and the band no longer closes:
+
+
+::: {.sourceClojure}
+```clojure
+(def xs-1d data/target-1d-xs)
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def ys-1d (map data/target-1d xs-1d))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def model-1d (vgram/exponential {:nugget 0.0 :psill 0.5 :range 1.0}))
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.variograms_files/image11.png)
+:::
+
+
+
+## Comparison
+
+The volcano gives a known truth. Krige the 200 random nodes (see the *Overview*) with models fitted to their
+empirical variogram, and compare with the full grid:
+
+
+::: {.sourceClojure}
+```clojure
+(def volcano-xss (map (juxt :x :y) @data/volcano-sample))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def volcano-heights (map :height @data/volcano-sample))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def volcano-emp (vgram/empirical volcano-xss volcano-heights))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def volcano-models
+  (into [] (for [model [:spherical :exponential :gaussian]]
+             [(name model) (vgram/fit volcano-emp model {:rng (r/rng :mersenne 1)})])))
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.variograms_files/image12.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def volcano-krigings (mapv (fn [[label model]] [label (interp/kriging volcano-xss volcano-heights model)]) volcano-models))
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.variograms_files/image13.png)
+:::
+
+
+The errors at the 87 × 61 nodes, and the share of the errors within two kriging standard deviations. The best fit
+to the empirical variogram (gaussian) is not the best interpolant:
+
+| model | RMS error | max error | within 2 sd |
+|:--|:--|:--|:--|
+| exponential | 2.71 | 15.58 | 98.2% |
+| spherical | 2.89 | 17.05 | 98.3% |
+| gaussian | 5.19 | 22.32 | 94.1% |
+
+
+## Reference
+
+### Empirical variogram {.unnumbered}
+
+##### `empirical` {#ref-fastmath-kernel-variogram--empirical .reference-entry}
+
+::: {.reference-arglists}
+`(empirical xs ys)`  
+`(empirical xs ys params)`  
+:::
+
+Computes the empirical (experimental) semivariogram from spatial data.
+
+All pairs of spatial locations are formed, filtered by the cutoff distance, and grouped
+into lag bins. For each bin, a chosen estimator computes the gamma value, the classical one is
+half the average squared difference between the paired observations. The result is the primary
+input to [`fit`](#ref-fastmath-kernel-variogram--fit) and [`fit-params`](#ref-fastmath-kernel-variogram--fit_params) for fitting a parametric semivariogram model.
+
+The bins divide the interval `(0, dmax]` into `:bins` equal parts, where `dmax` is the largest distance among the pairs kept by the cutoff (not the cutoff). A bin includes its right edge and excludes the left one. This is the same as the explicit `boundaries` of the gstat `variogram` function with the same edges; the classical estimator then equals gstat (counts, mean lags and gamma), but the default bins of gstat (the cutoff divided by 15) are different.
+
+Parameters:
+
+
+- `xs` (sequence): spatial positions of observations; each element may be a scalar or
+  a vector depending on the dimensionality of the data
+
+- `ys` (sequence): observed values at positions `xs`; must have the same length as `xs`
+- `params` (map, optional): configuration map with the following keys (a `nil` value is the same as a missing key):
+    - `:bins` (long): number of lag bins; controls the resolution of the semivariogram;
+      defaults to `15`; must be at least `1`
+
+    - `:cutoff` (double): maximum lag distance to include; pairs beyond this distance are
+      excluded; defaults to the bounding box diagonal divided by `:diagonal-den`
+
+    - `:diagonal-den` (double): divisor applied to the bounding box diagonal to derive
+      the default cutoff; defaults to `3.0`; ignored when `:cutoff` is provided explicitly
+
+    - `:estimator` (keyword or function): the estimator used to compute gamma per bin;
+      defaults to `:classical`; built-in options are:
+
+        - `:classical` / `:matheron` - Matheron classical estimator ([`matheron-estimator`](#ref-fastmath-kernel-variogram--matheron_estimator))
+        - `:cressie` - Cressie robust estimator ([`cressie-estimator`](#ref-fastmath-kernel-variogram--cressie_estimator))
+        - `:genton` / `:highly-robust` - Genton highly robust estimator ([`highly-robust-estimator`](#ref-fastmath-kernel-variogram--highly_robust_estimator))
+        - `:dowd` - Dowd estimator ([`dowd-estimator`](#ref-fastmath-kernel-variogram--dowd_estimator))
+        - `:quantile` - Armstrong and Delfiner quantile estimator at level `:quantile` ([`->quantile-estimator`](#ref-fastmath-kernel-variogram--__GT_quantile_estimator))
+        - `:m-robust` - Gunst and Hartfield robust M-estimator ([`robust-m-estimator`](#ref-fastmath-kernel-variogram--robust_m_estimator))
+        - a custom `(fn [^long n diffs])` where `n` is the number of pairs in the bin and `diffs` is a
+          sequence of pairwise differences; it returns the estimate of the variogram (twice the semivariance)
+
+    - `:quantile` (double): quantile level used by the `:quantile` estimator;
+      must be in `(0.0, 1.0)`; defaults to `0.9`
+
+    - `:remove-outliers?`: whether to remove outliers from the raw data before binning;
+      defaults to `false`; accepted values are:
+
+        - `false` - no outlier removal
+        - `true` - Tukey's fences criterion (IQR-based, k=1.5) via [`remove-outliers-fence`](#ref-fastmath-kernel-variogram--remove_outliers_fence)
+        - `:mad` - median absolute deviation criterion via [`remove-outliers-mad`](#ref-fastmath-kernel-variogram--remove_outliers_mad)
+      the outliers are searched in the values `ys`, not in the pair differences, see [`maybe-remove-outliers`](#ref-fastmath-kernel-variogram--maybe_remove_outliers)
+
+    - `:distance` (function): a binary distance function `(fn [x1 x2])` applied to
+      elements of `xs`; defaults to `fastmath.distance/euclidean`
+
+Returns a vector of maps sorted by ascending lag `h`, one per non-empty bin, each containing:
+
+- `:n` (long): number of point pairs in the bin (not the number of points)
+- `:h` (double): mean lag distance of pairs in the bin
+- `:gamma` (double): estimated semivariance for the bin
+
+Pairs of points at distance zero (duplicated locations) are dropped, as pairs with `NaN` distance. A bin whose estimate is not finite, although all the differences of its pairs are finite, is dropped: the robust estimators [`highly-robust-estimator`](#ref-fastmath-kernel-variogram--highly_robust_estimator) and [`robust-m-estimator`](#ref-fastmath-kernel-variogram--robust_m_estimator) are not defined for a bin with a single pair. A `NaN` in `ys` is not dropped: it gives a `NaN` gamma (which [`fit-params`](#ref-fastmath-kernel-variogram--fit_params) rejects).
+
+Throws `ex-info` (with `:type :invalid-input` and the key `:property`) when `xs` and `ys` have different lengths, there are fewer than two points, `:bins` is below `1`, the estimator is unknown, no pair is left within the cutoff (all the points at one location, the cutoff too small, too many outliers removed) or no bin has a finite estimate.
+
+See also [`fit`](#ref-fastmath-kernel-variogram--fit), [`fit-params`](#ref-fastmath-kernel-variogram--fit_params), [`bounding-box-diagonal`](#ref-fastmath-kernel-variogram--bounding_box_diagonal),
+[`matheron-estimator`](#ref-fastmath-kernel-variogram--matheron_estimator), [`cressie-estimator`](#ref-fastmath-kernel-variogram--cressie_estimator), [`highly-robust-estimator`](#ref-fastmath-kernel-variogram--highly_robust_estimator),
+[`dowd-estimator`](#ref-fastmath-kernel-variogram--dowd_estimator), [`->quantile-estimator`](#ref-fastmath-kernel-variogram--__GT_quantile_estimator), [`robust-m-estimator`](#ref-fastmath-kernel-variogram--robust_m_estimator).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1397){.reference-source}
+
+
+##### `bounding-box-diagonal` {#ref-fastmath-kernel-variogram--bounding_box_diagonal .reference-entry}
+
+::: {.reference-arglists}
+`(bounding-box-diagonal dist xs)`  
+:::
+
+Length of the diagonal of bounding box of spatial points.
+
+Parameters:
+
+
+- `dist` (function): a binary distance function `(fn [x1 x2])`
+- `xs` (sequence): the points, scalars or vectors; at least one point
+
+Returns the distance between the points made of the minimum and the maximum coordinates. It is `0.0` for a single point.
+
+See also [`empirical`](#ref-fastmath-kernel-variogram--empirical).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1298){.reference-source}
+
+
+### Estimators {.unnumbered}
+
+##### `matheron-estimator` {#ref-fastmath-kernel-variogram--matheron_estimator .reference-entry}
+
+::: {.reference-arglists}
+`(matheron-estimator _ diffs)`  
+:::
+
+Matheron (classical) empirical semivariogram estimator.
+
+Parameters:
+
+
+- `n` (long): number of pairs in the bin (not used)
+- `diffs` (sequence of doubles): differences of the values of the pairs in the bin
+
+Returns the mean of the squared differences, the estimate of the variogram (twice the semivariance; [`empirical`](#ref-fastmath-kernel-variogram--empirical) halves it). `NaN` for an empty `diffs`.
+
+See also [`empirical`](#ref-fastmath-kernel-variogram--empirical), [`cressie-estimator`](#ref-fastmath-kernel-variogram--cressie_estimator), [`dowd-estimator`](#ref-fastmath-kernel-variogram--dowd_estimator).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1163){.reference-source}
+
+
+##### `cressie-estimator` {#ref-fastmath-kernel-variogram--cressie_estimator .reference-entry}
+
+::: {.reference-arglists}
+`(cressie-estimator n diffs)`  
+:::
+
+Cressie and Hawkins (robust) empirical semivariogram estimator.
+
+The estimate of the variogram is `(mean(sqrt(abs(d))))^4 / (0.457 + 0.494 / N + 0.045 / N^2)`, where `d` are the differences of the pair values and `N` is the number of pairs. The constant is the one of Hawkins and Cressie (1984), which removes the bias of the fourth power for the Gaussian data; it is the one of scikit-gstat. The gstat and geoR packages omit the last term `0.045 / N^2`: their value is larger by 4.5% for `N` equal 1 and by 7.4e-4 for `N` equal 11 (the difference vanishes for large bins).
+
+Parameters:
+
+
+- `n` (long): number of pairs in the bin
+- `diffs` (sequence of doubles): differences of the values of the pairs in the bin
+
+Returns the estimate of the variogram (twice the semivariance; [`empirical`](#ref-fastmath-kernel-variogram--empirical) halves it).
+
+See also [`empirical`](#ref-fastmath-kernel-variogram--empirical), [`matheron-estimator`](#ref-fastmath-kernel-variogram--matheron_estimator), [`highly-robust-estimator`](#ref-fastmath-kernel-variogram--highly_robust_estimator), [`dowd-estimator`](#ref-fastmath-kernel-variogram--dowd_estimator).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1177){.reference-source}
+
+
+##### `dowd-estimator` {#ref-fastmath-kernel-variogram--dowd_estimator .reference-entry}
+
+::: {.reference-arglists}
+`(dowd-estimator _ diffs)`  
+:::
+
+Dowd's empirical semivariogram estimator.
+
+The estimate of the variogram is `2.198109... * (median(abs(d)))^2`, where `d` are the differences of the pair values (Dowd 1984); the constant is the reciprocal of the median of the chi-squared distribution with one degree of freedom, so the estimate is consistent for Gaussian data. For an even number of pairs the median of the absolute differences is averaged before squaring; this is not the same as the median of the squared differences, which is what the quantile estimator [`->quantile-estimator`](#ref-fastmath-kernel-variogram--__GT_quantile_estimator) with `p` equal `0.5` computes.
+
+Parameters:
+
+
+- `n` (long): number of pairs in the bin (not used)
+- `diffs` (sequence of doubles): differences of the values of the pairs in the bin
+
+Returns the estimate of the variogram (twice the semivariance; [`empirical`](#ref-fastmath-kernel-variogram--empirical) halves it). `NaN` for an empty `diffs`.
+
+See also [`empirical`](#ref-fastmath-kernel-variogram--empirical), [`->quantile-estimator`](#ref-fastmath-kernel-variogram--__GT_quantile_estimator), [`cressie-estimator`](#ref-fastmath-kernel-variogram--cressie_estimator), [`matheron-estimator`](#ref-fastmath-kernel-variogram--matheron_estimator).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1219){.reference-source}
+
+
+##### `->quantile-estimator` {#ref-fastmath-kernel-variogram--__GT_quantile_estimator .reference-entry}
+
+::: {.reference-arglists}
+`(->quantile-estimator p)`  
+:::
+
+Creates a quantile (Armstrong and Delfiner) empirical semivariogram estimator for given `p`.
+
+The estimate of the variogram is the `p`-quantile of the squared differences divided by the `p`-quantile of the chi-squared distribution with one degree of freedom.
+
+Parameters:
+
+
+- `p` (double): the quantile level, must be in `(0.0, 1.0)`
+
+Returns a function `(fn [n diffs])` (the arguments are the number of pairs in the bin, not used, and the differences of the pair values) which returns the estimate of the variogram (twice the semivariance; [`empirical`](#ref-fastmath-kernel-variogram--empirical) halves it). Throws `ex-info` for `p` outside `(0.0, 1.0)`.
+
+See also [`empirical`](#ref-fastmath-kernel-variogram--empirical), [`dowd-estimator`](#ref-fastmath-kernel-variogram--dowd_estimator).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1235){.reference-source}
+
+
+##### `highly-robust-estimator` {#ref-fastmath-kernel-variogram--highly_robust_estimator .reference-entry}
+
+::: {.reference-arglists}
+`(highly-robust-estimator n diffs)`  
+:::
+
+Genton's highly robust empirical semivariogram estimator.
+
+The estimate of the variogram is `(2.2191 * Q)^2`, where `Q` is the quantile of the absolute differences `|d_i - d_j|` (`i < j`) of all pairs of the differences in the bin, at the level `k / C(N, 2)` with `k = C(floor(N / 2) + 1, 2)` and `N` the number of pairs. The quantile is the interpolated sample quantile of `fastmath.stats/quantile`, not the exact k-th order statistic of the original estimator, so the result differs slightly from it (relative differences of a few percent for small bins, e.g. 4.8e-2 in the research data).
+
+Parameters:
+
+
+- `n` (long): number of pairs in the bin
+- `diffs` (sequence of doubles): differences of the values of the pairs in the bin
+
+Returns the estimate of the variogram (twice the semivariance; [`empirical`](#ref-fastmath-kernel-variogram--empirical) halves it). The estimator is not defined for a bin with a single pair (`N` equal 1: no pair of pairs) and returns `NaN` there; [`empirical`](#ref-fastmath-kernel-variogram--empirical) drops such bins. The cost is quadratic in the size of a bin.
+
+See also [`empirical`](#ref-fastmath-kernel-variogram--empirical), [`cressie-estimator`](#ref-fastmath-kernel-variogram--cressie_estimator), [`dowd-estimator`](#ref-fastmath-kernel-variogram--dowd_estimator), [`robust-m-estimator`](#ref-fastmath-kernel-variogram--robust_m_estimator).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1196){.reference-source}
+
+
+##### `robust-m-estimator` {#ref-fastmath-kernel-variogram--robust_m_estimator .reference-entry}
+
+::: {.reference-arglists}
+`(robust-m-estimator n diffs)`  
+:::
+
+Robust M-estimator (Gunst and Hartfield) for empirical semivariogram.
+
+A biweight (Tukey) M-estimate of location of the square roots of the absolute differences, raised to the fourth power and divided by the Hawkins and Cressie constant `0.457 + 0.494 / N + 0.045 / N^2` (see [`cressie-estimator`](#ref-fastmath-kernel-variogram--cressie_estimator)).
+
+Parameters:
+
+
+- `n` (long): number of pairs in the bin
+- `diffs` (sequence of doubles): differences of the values of the pairs in the bin
+
+Returns the estimate of the variogram (twice the semivariance; [`empirical`](#ref-fastmath-kernel-variogram--empirical) halves it). The scale of the estimator is the median absolute deviation, which is `0.0` (the result is `NaN`) for a bin with a single pair or with identical absolute differences; [`empirical`](#ref-fastmath-kernel-variogram--empirical) drops such bins. The implementation is checked only against an independent re-implementation, not against a reference package.
+
+See also [`empirical`](#ref-fastmath-kernel-variogram--empirical), [`cressie-estimator`](#ref-fastmath-kernel-variogram--cressie_estimator), [`highly-robust-estimator`](#ref-fastmath-kernel-variogram--highly_robust_estimator).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1275){.reference-source}
+
+
+### Outliers {.unnumbered}
+
+##### `maybe-remove-outliers` {#ref-fastmath-kernel-variogram--maybe_remove_outliers .reference-entry}
+
+::: {.reference-arglists}
+`(maybe-remove-outliers combined ys remove-outliers?)`  
+:::
+
+Optionally removes outliers from the points before the pairs are formed in [`empirical`](#ref-fastmath-kernel-variogram--empirical).
+
+The outliers are detected in the observed values of the points, not in the differences of the values of the pairs.
+
+Parameters:
+
+
+- `combined` (sequence of `[id x y]` triples): the points
+- `ys` (sequence of doubles): the values `y` of the triples
+- `remove-outliers?`: `:mad` for [`remove-outliers-mad`](#ref-fastmath-kernel-variogram--remove_outliers_mad), any other truthy value for [`remove-outliers-fence`](#ref-fastmath-kernel-variogram--remove_outliers_fence), `false` or `nil` to keep all the points
+
+Returns the sequence of the kept triples.
+
+See also [`empirical`](#ref-fastmath-kernel-variogram--empirical), [`remove-outliers-fence`](#ref-fastmath-kernel-variogram--remove_outliers_fence), [`remove-outliers-mad`](#ref-fastmath-kernel-variogram--remove_outliers_mad).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1348){.reference-source}
+
+
+##### `remove-outliers-fence` {#ref-fastmath-kernel-variogram--remove_outliers_fence .reference-entry}
+
+::: {.reference-arglists}
+`(remove-outliers-fence combined ys)`  
+:::
+
+Removes outliers using Tukey's fences (`k`=1.5).
+
+Parameters:
+
+
+- `combined` (sequence of `[id x y]` triples): the points, as built by [`empirical`](#ref-fastmath-kernel-variogram--empirical)
+- `ys` (sequence of doubles): the values `y` of the triples
+
+Returns the triples with the value between `Q1 - 1.5 * IQR` and `Q3 + 1.5 * IQR` of `ys` (inclusive).
+
+See also [`maybe-remove-outliers`](#ref-fastmath-kernel-variogram--maybe_remove_outliers), [`remove-outliers-mad`](#ref-fastmath-kernel-variogram--remove_outliers_mad).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1314){.reference-source}
+
+
+##### `remove-outliers-mad` {#ref-fastmath-kernel-variogram--remove_outliers_mad .reference-entry}
+
+::: {.reference-arglists}
+`(remove-outliers-mad combined ys)`  
+:::
+
+Removes outliers using median absolute deviation.
+
+Parameters:
+
+
+- `combined` (sequence of `[id x y]` triples): the points, as built by [`empirical`](#ref-fastmath-kernel-variogram--empirical)
+- `ys` (sequence of doubles): the values `y` of the triples
+
+Returns the triples for which the modified z-score `|y - median| / (MAD / 0.6745)` is at most `3.0`. When the median absolute deviation is `0.0` all values different from the median are removed.
+
+See also [`maybe-remove-outliers`](#ref-fastmath-kernel-variogram--maybe_remove_outliers), [`remove-outliers-fence`](#ref-fastmath-kernel-variogram--remove_outliers_fence).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1332){.reference-source}
+
+
+### Models {.unnumbered}
+
+##### `spherical` {#ref-fastmath-kernel-variogram--spherical .reference-entry}
+
+::: {.reference-arglists}
+`(spherical {:keys [nugget psill range]})`  
+:::
+
+Spherical semivariogram model.
+
+The formula is:
+
+- `x = 0`: `0.0`
+- `x <= range`: `nugget + psill * (1.5 * (x / range) - 0.5 * (x / range)^3)`
+- `x > range`: `nugget + psill`
+
+Parameters:
+
+
+- `params` (map): a map of model parameters with the following keys:
+    - `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+      variation or measurement error; must be non-negative
+
+    - `:psill` (double): the partial sill; the structured spatial variance above the nugget;
+      must be non-negative
+
+    - `:range` (double): the range at which the sill is reached exactly; must be positive
+
+Returns a function `(fn ^double [^double x])` that computes the semivariance for a given
+lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`linear`](#ref-fastmath-kernel-variogram--linear), [`cubic`](#ref-fastmath-kernel-variogram--cubic), [`pentaspherical`](#ref-fastmath-kernel-variogram--pentaspherical), [`circular`](#ref-fastmath-kernel-variogram--circular), [`gaussian`](#ref-fastmath-kernel-variogram--gaussian).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L286){.reference-source}
+
+
+##### `circular` {#ref-fastmath-kernel-variogram--circular .reference-entry}
+
+::: {.reference-arglists}
+`(circular {:keys [nugget psill range]})`  
+:::
+
+Circular semivariogram model.
+
+The formula is:
+
+- `x = 0`: `0.0`
+- `x <= range`: `nugget + psill * (2/pi) * ((x/range) * sqrt(1 - (x/range)^2) + arcsin(x/range))`
+- `x > range`: `nugget + psill`
+
+Parameters:
+
+
+- `params` (map): a map of model parameters with the following keys:
+    - `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+      variation or measurement error; must be non-negative
+
+    - `:psill` (double): the partial sill; the structured spatial variance above the nugget;
+      must be non-negative
+
+    - `:range` (double): the range at which the sill is reached exactly; must be positive
+
+Returns a function `(fn ^double [^double x])` that computes the semivariance for a given
+lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`spherical`](#ref-fastmath-kernel-variogram--spherical), [`pentaspherical`](#ref-fastmath-kernel-variogram--pentaspherical), [`cubic`](#ref-fastmath-kernel-variogram--cubic), [`linear`](#ref-fastmath-kernel-variogram--linear).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L401){.reference-source}
+
+
+##### `linear` {#ref-fastmath-kernel-variogram--linear .reference-entry}
+
+::: {.reference-arglists}
+`(linear {:keys [nugget psill range]})`  
+:::
+
+Linear semivariogram model.
+
+The formula is:
+
+- `x = 0`: `0.0`
+- `x <= range`: `nugget + psill * (x / range)`
+- `x > range`: `nugget + psill`
+
+Parameters:
+
+
+- `params` (map): a map of model parameters with the following keys:
+    - `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+      variation or measurement error; must be non-negative
+
+    - `:psill` (double): the partial sill; the structured spatial variance above the nugget;
+      must be non-negative
+
+    - `:range` (double): the range at which the sill is reached exactly; must be positive
+
+Returns a function `(fn ^double [^double x])` that computes the semivariance for a given
+lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`spherical`](#ref-fastmath-kernel-variogram--spherical), [`power`](#ref-fastmath-kernel-variogram--power), [`tpower`](#ref-fastmath-kernel-variogram--tpower), [`circular`](#ref-fastmath-kernel-variogram--circular).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L437){.reference-source}
+
+
+##### `cubic` {#ref-fastmath-kernel-variogram--cubic .reference-entry}
+
+::: {.reference-arglists}
+`(cubic {:keys [nugget psill range]})`  
+:::
+
+Cubic semivariogram model.
+
+The formula is:
+
+- `x = 0`: `0.0`
+- `x <= range`: `nugget + psill * (7*(x/range)^2 - 8.75*(x/range)^3 + 3.5*(x/range)^5 - 0.75*(x/range)^7)`
+- `x > range`: `nugget + psill`
+
+Parameters:
+
+
+- `params` (map): a map of model parameters with the following keys:
+    - `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+      variation or measurement error; must be non-negative
+
+    - `:psill` (double): the partial sill; the structured spatial variance above the nugget;
+      must be non-negative
+
+    - `:range` (double): the range at which the sill is reached exactly; must be positive
+
+Returns a function `(fn ^double [^double x])` that computes the semivariance for a given
+lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`spherical`](#ref-fastmath-kernel-variogram--spherical), [`pentaspherical`](#ref-fastmath-kernel-variogram--pentaspherical), [`gaussian`](#ref-fastmath-kernel-variogram--gaussian), [`circular`](#ref-fastmath-kernel-variogram--circular).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L322){.reference-source}
+
+
+##### `pentaspherical` {#ref-fastmath-kernel-variogram--pentaspherical .reference-entry}
+
+::: {.reference-arglists}
+`(pentaspherical {:keys [nugget psill range]})`  
+:::
+
+Pentaspherical semivariogram model.
+
+The formula is:
+
+- `x = 0`: `0.0`
+- `x <= range`: `nugget + psill * (1.875*(x/range) - 1.25*(x/range)^3 + 0.375*(x/range)^5)`
+- `x > range`: `nugget + psill`
+
+Parameters:
+
+
+- `params` (map): a map of model parameters with the following keys:
+    - `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+      variation or measurement error; must be non-negative
+
+    - `:psill` (double): the partial sill; the structured spatial variance above the nugget;
+      must be non-negative
+
+    - `:range` (double): the range at which the sill is reached exactly; must be positive
+
+Returns a function `(fn ^double [^double x])` that computes the semivariance for a given
+lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`spherical`](#ref-fastmath-kernel-variogram--spherical), [`cubic`](#ref-fastmath-kernel-variogram--cubic), [`circular`](#ref-fastmath-kernel-variogram--circular), [`linear`](#ref-fastmath-kernel-variogram--linear).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L363){.reference-source}
+
+
+##### `tpower` {#ref-fastmath-kernel-variogram--tpower .reference-entry}
+
+::: {.reference-arglists}
+`(tpower {:keys [nugget psill range beta]})`  
+:::
+
+Truncated power semivariogram model.
+
+The formula is:
+
+- `x = 0`: `0.0`
+- `x <= range`: `nugget + psill * (1 - (1 - x / range)^beta)`
+- `x > range`: `nugget + psill`
+
+Parameters:
+
+
+- `params` (map): a map of model parameters with the following keys:
+    - `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+      variation or measurement error; must be non-negative
+
+    - `:psill` (double): the partial sill; the structured spatial variance above the nugget;
+      must be non-negative
+
+    - `:range` (double): the range at which the sill is reached exactly; must be positive
+    - `:beta` (double): the power exponent controlling the shape of the rise within the
+      range; must be positive; `1.0` gives a linear rise
+
+Returns a function `(fn ^double [^double x])` that computes the semivariance for a given
+lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`power`](#ref-fastmath-kernel-variogram--power), [`linear`](#ref-fastmath-kernel-variogram--linear), [`spherical`](#ref-fastmath-kernel-variogram--spherical), [`expower`](#ref-fastmath-kernel-variogram--expower).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L470){.reference-source}
+
+
+##### `exponential` {#ref-fastmath-kernel-variogram--exponential .reference-entry}
+
+::: {.reference-arglists}
+`(exponential {:keys [nugget psill range]})`  
+:::
+
+Exponential semivariogram model.
+
+The formula is: `nugget + psill * (1 - exp(-x / range))`
+
+`range` is the scale of the exponential (the gstat `Exp` range), not the practical range: the structured part reaches 95% of `psill` at about `3 * range` (exactly `1 - exp(-3)` = 0.9502 of it at `3 * range`) and never reaches the sill.
+
+Parameters:
+
+
+- `params` (map): a map of model parameters with the following keys:
+    - `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+      variation or measurement error; must be non-negative
+
+    - `:psill` (double): the partial sill; the maximum contribution of the structured
+      spatial variance above the nugget; must be non-negative
+
+    - `:range` (double): the scale parameter controlling how fast the semivariance
+      rises towards the sill (the sill is approached asymptotically); must be positive
+
+Returns a function `(fn ^double [^double x])` that computes the semivariance for a given
+lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`gaussian`](#ref-fastmath-kernel-variogram--gaussian), [`spherical`](#ref-fastmath-kernel-variogram--spherical), [`power`](#ref-fastmath-kernel-variogram--power), [`expower`](#ref-fastmath-kernel-variogram--expower), [`hole`](#ref-fastmath-kernel-variogram--hole).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L152){.reference-source}
+
+
+##### `gaussian` {#ref-fastmath-kernel-variogram--gaussian .reference-entry}
+
+::: {.reference-arglists}
+`(gaussian {:keys [nugget psill range]})`  
+:::
+
+Gaussian semivariogram model.
+
+The formula is: `nugget + psill * (1 - exp(-(x / range)^2))`
+
+Parameters:
+
+
+- `params` (map): a map of model parameters with the following keys:
+    - `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+      variation or measurement error; must be non-negative
+
+    - `:psill` (double): the partial sill; the maximum contribution of the structured
+      spatial variance above the nugget; must be non-negative
+
+    - `:range` (double): the range parameter controlling the horizontal scale; must be positive
+
+Returns a function `(fn ^double [^double x])` that computes the semivariance for a given
+lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`exponential`](#ref-fastmath-kernel-variogram--exponential), [`expower`](#ref-fastmath-kernel-variogram--expower), [`spherical`](#ref-fastmath-kernel-variogram--spherical), [`cubic`](#ref-fastmath-kernel-variogram--cubic).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L220){.reference-source}
+
+
+##### `expower` {#ref-fastmath-kernel-variogram--expower .reference-entry}
+
+::: {.reference-arglists}
+`(expower {:keys [nugget psill range beta]})`  
+:::
+
+Exponential-power (stable) semivariogram model.
+
+The formula is: `nugget + psill * (1 - exp(-(x / range)^beta))`
+
+Parameters:
+
+
+- `params` (map): a map of model parameters with the following keys:
+    - `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+      variation or measurement error; must be non-negative
+
+    - `:psill` (double): the partial sill; the maximum contribution of the structured
+      spatial variance above the nugget; must be non-negative
+
+    - `:range` (double): the range parameter controlling the horizontal scale; must be positive
+    - `:beta` (double): the power exponent controlling the curvature near the origin;
+      must be in `(0.0, 2.0]` (the valid range of the model); `1.0` is [`exponential`](#ref-fastmath-kernel-variogram--exponential), `2.0` is [`gaussian`](#ref-fastmath-kernel-variogram--gaussian)
+
+Returns a function `(fn ^double [^double x])` that computes the semivariance for a given
+lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`exponential`](#ref-fastmath-kernel-variogram--exponential), [`gaussian`](#ref-fastmath-kernel-variogram--gaussian), [`power`](#ref-fastmath-kernel-variogram--power), [`cauchy`](#ref-fastmath-kernel-variogram--cauchy).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L186){.reference-source}
+
+
+##### `cauchy` {#ref-fastmath-kernel-variogram--cauchy .reference-entry}
+
+::: {.reference-arglists}
+`(cauchy {:keys [nugget psill range beta]})`  
+:::
+
+Generalized Cauchy semivariogram model.
+
+The formula is: `nugget + psill * (1 - (1 + (x / range)^2)^(-beta))`
+
+Parameters:
+
+
+- `params` (map): a map of model parameters with the following keys:
+    - `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+      variation or measurement error; must be non-negative
+
+    - `:psill` (double): the partial sill; the maximum contribution of the structured
+      spatial variance above the nugget; must be non-negative
+
+    - `:range` (double): the range parameter controlling the horizontal scale; must be positive
+    - `:beta` (double): the decay exponent controlling the rate of convergence to the sill
+      and the heaviness of the correlation tail; must be positive for a valid model
+
+Returns a function `(fn ^double [^double x])` that computes the semivariance for a given
+lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`rational`](#ref-fastmath-kernel-variogram--rational), [`gaussian`](#ref-fastmath-kernel-variogram--gaussian), [`exponential`](#ref-fastmath-kernel-variogram--exponential), [`matern`](#ref-fastmath-kernel-variogram--matern).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L542){.reference-source}
+
+
+##### `rational` {#ref-fastmath-kernel-variogram--rational .reference-entry}
+
+::: {.reference-arglists}
+`(rational {:keys [nugget psill range beta]})`  
+:::
+
+Rational quadratic semivariogram model.
+
+The formula is: `nugget + psill * (1 - (1 + (x / range)^2 / beta)^(-beta))`
+
+Parameters:
+
+
+- `params` (map): a map of model parameters with the following keys:
+    - `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+      variation or measurement error; must be non-negative
+
+    - `:psill` (double): the partial sill; the maximum contribution of the structured
+      spatial variance above the nugget; must be non-negative
+
+    - `:range` (double): the range parameter controlling the horizontal scale; must be positive
+    - `:beta` (double): the shape exponent controlling curvature and convergence rate;
+      must be positive; values below `EPSILON` are treated as `EPSILON`
+
+Returns a function `(fn ^double [^double x])` that computes the semivariance for a given
+lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`cauchy`](#ref-fastmath-kernel-variogram--cauchy), [`gaussian`](#ref-fastmath-kernel-variogram--gaussian), [`expower`](#ref-fastmath-kernel-variogram--expower), [`power`](#ref-fastmath-kernel-variogram--power).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L252){.reference-source}
+
+
+##### `hole` {#ref-fastmath-kernel-variogram--hole .reference-entry}
+
+::: {.reference-arglists}
+`(hole {:keys [nugget psill range]})`  
+:::
+
+Hole effect semivariogram model.
+
+The formula is: `nugget + psill * (1 - sinc(x / range))`
+
+where `sinc(t) = sin(pi * t) / (pi * t)` is the normalised sinc, with `sinc(0) = 1`. The model equals the gstat `Wav` model (the gstat `Hol` model uses the unnormalised sinc, so it corresponds to `range / pi` here). The semivariance oscillates around the sill and tends to `nugget + psill` for an infinite lag.
+
+Parameters:
+
+
+- `params` (map): a map of model parameters with the following keys:
+    - `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+      variation or measurement error; must be non-negative
+
+    - `:psill` (double): the partial sill; the amplitude of the oscillation around the sill;
+      must be non-negative
+
+    - `:range` (double): the scale parameter controlling the period of oscillation (the
+      semivariance reaches the sill for the first time at `range`); must be positive
+
+Returns a function `(fn ^double [^double x])` that computes the semivariance for a given
+lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`exponential`](#ref-fastmath-kernel-variogram--exponential), [`cauchy`](#ref-fastmath-kernel-variogram--cauchy), [`bessel`](#ref-fastmath-kernel-variogram--bessel).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L507){.reference-source}
+
+
+##### `power` {#ref-fastmath-kernel-variogram--power .reference-entry}
+
+::: {.reference-arglists}
+`(power {:keys [nugget psill range beta]})`  
+:::
+
+Power semivariogram model.
+
+The formula is: `nugget + psill * (x / range)^beta`
+
+Parameters:
+
+
+- `params` (map): a map of model parameters with the following keys:
+    - `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+      variation or measurement error; must be non-negative
+
+    - `:psill` (double): the partial sill; the scaling coefficient for the power term;
+      must be non-negative
+
+    - `:range` (double): the range parameter controlling the horizontal scale of the
+      power curve; must be positive
+
+    - `:beta` (double): the power exponent controlling the rate of growth; must be in
+      `(0.0, 2.0]`, the only interval where the model is conditionally negative definite (a valid
+      semivariogram); `2.0` is the parabola, `1.0` the linear model without a sill
+
+Returns a function `(fn ^double [^double x])` that computes the semivariance for a given
+lag distance `x`. Returns `0.0` when `x` is zero. The model has no sill: it grows without bound (`Infinity` for an infinite lag).
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range (including `:beta` outside `(0.0, 2.0]`), throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`exponential`](#ref-fastmath-kernel-variogram--exponential), [`gaussian`](#ref-fastmath-kernel-variogram--gaussian), [`spherical`](#ref-fastmath-kernel-variogram--spherical), [`expower`](#ref-fastmath-kernel-variogram--expower), [`tpower`](#ref-fastmath-kernel-variogram--tpower).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L119){.reference-source}
+
+
+##### `matern` {#ref-fastmath-kernel-variogram--matern .reference-entry}
+
+::: {.reference-arglists}
+`(matern params)`  
+:::
+
+Matérn semivariogram model.
+
+A convenience wrapper around [`->matern`](#ref-fastmath-kernel-variogram--__GT_matern) that reads the smoothness order directly from
+the `params` map. When `:order` is not provided, defaults to `1.0`.
+
+Parameters:
+
+
+- `params` (map): a map of model parameters with the following keys:
+    - `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+      variation or measurement error; must be non-negative
+
+    - `:psill` (double): the partial sill; the maximum contribution of the structured
+      spatial variance above the nugget; must be non-negative
+
+    - `:range` (double): the range parameter controlling the horizontal scale; must be positive
+    - `:order` (double, optional): the smoothness order; must be positive; defaults to `1.0`;
+      `0.5` is equivalent to the [`exponential`](#ref-fastmath-kernel-variogram--exponential) model; large values approach the [`gaussian`](#ref-fastmath-kernel-variogram--gaussian) model
+      with the range `range * sqrt(2)`, not with `range`
+
+Returns a function `(fn ^double [^double x])` that computes the semivariance for a given
+lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`->matern`](#ref-fastmath-kernel-variogram--__GT_matern), [`bessel`](#ref-fastmath-kernel-variogram--bessel), [`gaussian`](#ref-fastmath-kernel-variogram--gaussian), [`exponential`](#ref-fastmath-kernel-variogram--exponential).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L769){.reference-source}
+
+
+##### `->matern` {#ref-fastmath-kernel-variogram--__GT_matern .reference-entry}
+
+::: {.reference-arglists}
+`(->matern)`  
+`(->matern order)`  
+:::
+
+Creates a Matérn semivariogram model constructor for a given smoothness `order`.
+
+The formula is: `nugget + psill * (1 - C(order) * (sqrt(2*order) * x / range)^order * K_order(sqrt(2*order) * x / range))`
+
+where `C(order) = 2^(1-order) / Γ(order)` is a normalisation constant ensuring the
+kernel equals `1.0` at the origin, `Γ` is the gamma function and `K_order` is the
+modified Bessel function of the second kind of the given order.
+
+The scale is `sqrt(2 * order) * x / range`, so `range` is the length scale of the textbook form (Rasmussen and Williams), which differs from the gstat `Mat` and `Ste` ranges. `order = 0.5` is [`exponential`](#ref-fastmath-kernel-variogram--exponential) with the same `range`. The limit of large `order` is a Gaussian model with the length scale `range`, that is [`gaussian`](#ref-fastmath-kernel-variogram--gaussian) with the range `range * sqrt(2)` (`exp(-(x / range)^2 / 2)` is `exp(-(x / (range * sqrt 2))^2)`).
+
+The product of the power and the Bessel function is evaluated without overflow: for `order >= 20` the factor is computed from a series (small lags) or a log-domain uniform expansion, so the semivariance is finite for any order and lag and tends to `nugget` for tiny lags. For orders below 20 a product which is not finite (lags below about `1e-30`) is replaced by its limit, so the semivariance is `nugget`.
+
+Parameters:
+
+
+- `order` (double, optional): the smoothness order of the Matérn model; must be positive;
+  defaults to `1.0`
+
+Returns a semivariogram model constructor `(fn [params])` that accepts a map with:
+
+- `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+  variation or measurement error; must be non-negative
+
+- `:psill` (double): the partial sill; the maximum contribution of the structured
+  spatial variance above the nugget; must be non-negative
+
+- `:range` (double): the range parameter controlling the horizontal scale; must be positive
+
+The constructor itself returns a function `(fn ^double [^double x])` that computes the
+semivariance for a given lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`matern`](#ref-fastmath-kernel-variogram--matern), [`->bessel`](#ref-fastmath-kernel-variogram--__GT_bessel), [`gaussian`](#ref-fastmath-kernel-variogram--gaussian), [`exponential`](#ref-fastmath-kernel-variogram--exponential).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L725){.reference-source}
+
+
+##### `bessel` {#ref-fastmath-kernel-variogram--bessel .reference-entry}
+
+::: {.reference-arglists}
+`(bessel params)`  
+:::
+
+BesselJ semivariogram model.
+
+A convenience wrapper around [`->bessel`](#ref-fastmath-kernel-variogram--__GT_bessel) that reads the Bessel function order directly
+from the `params` map. When `:order` is not provided, defaults to `1.0`.
+
+Parameters:
+
+
+- `params` (map): a map of model parameters with the following keys:
+    - `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+      variation or measurement error; must be non-negative
+
+    - `:psill` (double): the partial sill; the amplitude of the oscillation; must be non-negative
+    - `:range` (double): the scale parameter controlling the period of oscillation; must be positive
+    - `:order` (double, optional): the order of the Bessel function of the first kind;
+      must be non-negative; defaults to `1.0`
+
+Returns a function `(fn ^double [^double x])` that computes the semivariance for a given
+lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`->bessel`](#ref-fastmath-kernel-variogram--__GT_bessel), [`matern`](#ref-fastmath-kernel-variogram--matern), [`hole`](#ref-fastmath-kernel-variogram--hole).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L700){.reference-source}
+
+
+##### `->bessel` {#ref-fastmath-kernel-variogram--__GT_bessel .reference-entry}
+
+::: {.reference-arglists}
+`(->bessel)`  
+`(->bessel order)`  
+:::
+
+Creates a BesselJ semivariogram model constructor for a given Bessel function `order`.
+
+The formula is: `nugget + psill * (1 - Γ(order+1) * (2 * range / x)^order * J_order(x / range))`
+
+where `Γ` is the gamma function and `J_order` is the Bessel function of the first kind. The factor
+`Γ(order+1) * (2 / d)^order * J_order(d)`, `d = x / range`, tends to `1.0` at the origin and is evaluated
+as a series for small lags (`d^2 < 4 * (order + 1)`), so the semivariance is finite for any order and lag (no
+`0 * Infinity`): it tends to `nugget` for tiny lags, also for orders far above 100. The semivariance
+oscillates around `nugget + psill` and tends to this value for an infinite lag.
+
+Parameters:
+
+
+- `order` (double, optional): the order of the Bessel function of the first kind;
+  must be non-negative; defaults to `1.0`, the same default as [`bessel`](#ref-fastmath-kernel-variogram--bessel) (and the order used by
+  [`fit-params`](#ref-fastmath-kernel-variogram--fit_params) for `:bessel` when `:parameter` is not given)
+
+Returns a semivariogram model constructor `(fn [params])` that accepts a map with:
+
+- `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+  variation or measurement error; must be non-negative
+
+- `:psill` (double): the partial sill; the amplitude of the oscillation; must be non-negative
+- `:range` (double): the scale parameter controlling the period of oscillation; must be positive
+
+The constructor itself returns a function `(fn ^double [^double x])` that computes the
+semivariance for a given lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`bessel`](#ref-fastmath-kernel-variogram--bessel), [`->matern`](#ref-fastmath-kernel-variogram--__GT_matern), [`hole`](#ref-fastmath-kernel-variogram--hole).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L659){.reference-source}
+
+
+##### `hyperspherical` {#ref-fastmath-kernel-variogram--hyperspherical .reference-entry}
+
+::: {.reference-arglists}
+`(hyperspherical params)`  
+:::
+
+Hyperspherical semivariogram model.
+
+Parameters:
+
+
+- `params` (map): a map of model parameters with the following keys:
+    - `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+      variation or measurement error; must be non-negative
+
+    - `:psill` (double): the partial sill; the structured spatial variance above the nugget;
+      must be non-negative
+
+    - `:range` (double): the range at which the sill is reached exactly; must be positive
+    - `:order` (double, optional): the sphere dimension; must be a positive real number;
+      defaults to `2.0`; `2.0` is equivalent to [`circular`](#ref-fastmath-kernel-variogram--circular), `3.0` to [`spherical`](#ref-fastmath-kernel-variogram--spherical)
+
+Returns a function `(fn ^double [^double x])` that computes the semivariance for a given
+lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`->hyperspherical`](#ref-fastmath-kernel-variogram--__GT_hyperspherical), [`superspherical`](#ref-fastmath-kernel-variogram--superspherical), [`spherical`](#ref-fastmath-kernel-variogram--spherical), [`circular`](#ref-fastmath-kernel-variogram--circular).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L846){.reference-source}
+
+
+##### `->hyperspherical` {#ref-fastmath-kernel-variogram--__GT_hyperspherical .reference-entry}
+
+::: {.reference-arglists}
+`(->hyperspherical)`  
+`(->hyperspherical order)`  
+:::
+
+Creates a hyperspherical semivariogram model constructor for a given sphere dimension `order`.
+
+The formula is:
+
+- `x = 0`: `0.0`
+- `x <= range`: `nugget + psill * (h * 2F1(0.5, d, 1.5, h^2) / 2F1(0.5, d, 1.5, 1.0))`
+- `x > range`: `nugget + psill`
+
+where `h = x / range`, `d = -0.5 * (order - 1)` and `2F1` is the Gauss hypergeometric function.
+The denominator `2F1(0.5, d, 1.5, 1.0)` is a normalisation constant ensuring the model
+reaches exactly `psill` at `range`.
+
+Accuracy (measured against 100-digit mpmath, `fastmath.special/hypergeometric-2F1` terminating and half-integer cases): the absolute error is below `3e-14` for the dimensions up to 121 (odd and even).
+
+Parameters:
+
+
+- `order` (double, optional): the sphere dimension; must be a positive real number;
+  `2.0` recovers [`circular`](#ref-fastmath-kernel-variogram--circular), `3.0` recovers [`spherical`](#ref-fastmath-kernel-variogram--spherical); defaults to `2.0`
+
+Returns a semivariogram model constructor `(fn [params])` that accepts a map with:
+
+- `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+  variation or measurement error; must be non-negative
+
+- `:psill` (double): the partial sill; the structured spatial variance above the nugget;
+  must be non-negative
+
+- `:range` (double): the range at which the sill is reached exactly; must be positive
+
+The constructor itself returns a function `(fn ^double [^double x])` that computes the
+semivariance for a given lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`hyperspherical`](#ref-fastmath-kernel-variogram--hyperspherical), [`->superspherical`](#ref-fastmath-kernel-variogram--__GT_superspherical), [`spherical`](#ref-fastmath-kernel-variogram--spherical), [`circular`](#ref-fastmath-kernel-variogram--circular).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L797){.reference-source}
+
+
+##### `superspherical` {#ref-fastmath-kernel-variogram--superspherical .reference-entry}
+
+::: {.reference-arglists}
+`(superspherical params)`  
+:::
+
+Superspherical semivariogram model.
+
+A convenience wrapper around [`->superspherical`](#ref-fastmath-kernel-variogram--__GT_superspherical) that reads the shape order directly
+from the `params` map. When `:order` is not provided, defaults to `1.0`, which is
+equivalent to the standard [`spherical`](#ref-fastmath-kernel-variogram--spherical) model. Setting `:order` to `0.0` recovers
+[`linear`](#ref-fastmath-kernel-variogram--linear) and `0.5` recovers [`circular`](#ref-fastmath-kernel-variogram--circular).
+
+Parameters:
+
+
+- `params` (map): a map of model parameters with the following keys:
+    - `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+      variation or measurement error; must be non-negative
+
+    - `:psill` (double): the partial sill; the structured spatial variance above the nugget;
+      must be non-negative
+
+    - `:range` (double): the range at which the sill is reached exactly; must be positive
+    - `:order` (double, optional): the shape order; must be non-negative; defaults to `1.0`;
+      `0.0` is equivalent to [`linear`](#ref-fastmath-kernel-variogram--linear), `0.5` to [`circular`](#ref-fastmath-kernel-variogram--circular), `1.0` to [`spherical`](#ref-fastmath-kernel-variogram--spherical)
+
+Returns a function `(fn ^double [^double x])` that computes the semivariance for a given
+lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`->superspherical`](#ref-fastmath-kernel-variogram--__GT_superspherical), [`hyperspherical`](#ref-fastmath-kernel-variogram--hyperspherical), [`spherical`](#ref-fastmath-kernel-variogram--spherical), [`circular`](#ref-fastmath-kernel-variogram--circular), [`linear`](#ref-fastmath-kernel-variogram--linear).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L927){.reference-source}
+
+
+##### `->superspherical` {#ref-fastmath-kernel-variogram--__GT_superspherical .reference-entry}
+
+::: {.reference-arglists}
+`(->superspherical)`  
+`(->superspherical order)`  
+:::
+
+Creates a superspherical semivariogram model constructor for a given `order`.
+
+The superspherical model is a bounded semivariogram from the same family as
+[`->hyperspherical`](#ref-fastmath-kernel-variogram--__GT_hyperspherical), using the Gauss hypergeometric function `2F1` with `d = -order`
+instead of `d = -0.5 * (order - 1)`. It is a compact reparametrisation of the
+hyperspherical family: superspherical `order` corresponds to hyperspherical dimension
+`2 * order + 1`. Notable special cases are `order = 0.0`, which recovers the [`linear`](#ref-fastmath-kernel-variogram--linear)
+model, `order = 0.5`, which recovers the [`circular`](#ref-fastmath-kernel-variogram--circular) model, and `order = 1.0` (default),
+which recovers the standard [`spherical`](#ref-fastmath-kernel-variogram--spherical) model. Like all members of the spherical family,
+it reaches the sill (`nugget + psill`) exactly at `range` and remains constant beyond it.
+
+The formula is:
+
+- `x = 0`: `0.0`
+- `x <= range`: `nugget + psill * (h * 2F1(0.5, -order, 1.5, h^2) / 2F1(0.5, -order, 1.5, 1.0))`
+- `x > range`: `nugget + psill`
+
+where `h = x / range` and `2F1` is the Gauss hypergeometric function.
+The denominator `2F1(0.5, -order, 1.5, 1.0)` is a normalisation constant ensuring the
+model reaches exactly `psill` at `range`.
+
+Accuracy (measured against 100-digit mpmath): the absolute error is below `6e-14` for the orders up to 90 (integer and half-integer).
+
+Parameters:
+
+
+- `order` (double, optional): the shape order; must be non-negative; `0.0` gives [`linear`](#ref-fastmath-kernel-variogram--linear),
+  `0.5` gives [`circular`](#ref-fastmath-kernel-variogram--circular), `1.0` gives [`spherical`](#ref-fastmath-kernel-variogram--spherical); defaults to `1.0`
+
+Returns a semivariogram model constructor `(fn [params])` that accepts a map with:
+
+- `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+  variation or measurement error; must be non-negative
+
+- `:psill` (double): the partial sill; the structured spatial variance above the nugget;
+  must be non-negative
+
+- `:range` (double): the range at which the sill is reached exactly; must be positive
+
+The constructor itself returns a function `(fn ^double [^double x])` that computes the
+semivariance for a given lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`superspherical`](#ref-fastmath-kernel-variogram--superspherical), [`->hyperspherical`](#ref-fastmath-kernel-variogram--__GT_hyperspherical), [`spherical`](#ref-fastmath-kernel-variogram--spherical), [`circular`](#ref-fastmath-kernel-variogram--circular), [`linear`](#ref-fastmath-kernel-variogram--linear).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L869){.reference-source}
+
+
+##### `tplstable` {#ref-fastmath-kernel-variogram--tplstable .reference-entry}
+
+::: {.reference-arglists}
+`(tplstable params)`  
+:::
+
+Truncated-Power-Law (TPL) Stable semivariogram model.
+
+A convenience wrapper around [`->tplstable`](#ref-fastmath-kernel-variogram--__GT_tplstable) that reads the Hurst exponent directly
+from the `params` map via the `:H` key. When `:H` is not provided, defaults to `0.5`.
+
+Parameters:
+
+
+- `params` (map): a map of model parameters with the following keys:
+    - `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+      variation or measurement error; must be non-negative
+
+    - `:psill` (double): the partial sill; the maximum contribution of the structured
+      spatial variance above the nugget; must be non-negative
+
+    - `:range` (double): the scale parameter controlling the horizontal extent; must be positive
+    - `:beta` (double): the power exponent controlling the short-range growth rate;
+      must be in `(0.0, 2.0]` for a valid conditionally negative-definite model
+
+    - `:H` (double, optional): the Hurst exponent controlling long-range dependence;
+      must be in `(0.0, 1.0)`; defaults to `0.5`
+
+Returns a function `(fn ^double [^double x])` that computes the semivariance for a given
+lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`->tplstable`](#ref-fastmath-kernel-variogram--__GT_tplstable), [`power`](#ref-fastmath-kernel-variogram--power), [`expower`](#ref-fastmath-kernel-variogram--expower), [`matern`](#ref-fastmath-kernel-variogram--matern).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1010){.reference-source}
+
+
+##### `->tplstable` {#ref-fastmath-kernel-variogram--__GT_tplstable .reference-entry}
+
+::: {.reference-arglists}
+`(->tplstable)`  
+`(->tplstable H)`  
+:::
+
+Creates a Truncated-Power-Law (TPL) Stable semivariogram model constructor for a given Hurst exponent `H`.
+
+The TPL Stable model is a bounded (asymptotic) semivariogram that captures both
+short-range power-law growth and long-range correlation decay. The Hurst exponent `H`
+controls the fractal dimension and long-range dependence of the underlying spatial
+process; values closer to `1.0` indicate stronger long-range persistence, while values
+closer to `0.0` indicate stronger short-range variability. The `beta` parameter (provided
+at construction time via `params`) shapes the power-law growth rate similarly to [`power`](#ref-fastmath-kernel-variogram--power)
+and [`expower`](#ref-fastmath-kernel-variogram--expower). The semivariance asymptotically approaches the sill (`nugget + psill`)
+as lag distance increases.
+
+The formula is: `nugget + psill * (1 - Ha * E_{1+Ha}(h^beta))`
+
+where `h = x / range`, `Ha = 2H / beta` and `E_n` is the generalised exponential integral.
+The factor `Ha * E_{1+Ha}(0) = 1` ensures the semivariance is `0.0` at the origin.
+
+Parameters:
+
+
+- `H` (double, optional): the Hurst exponent controlling long-range dependence;
+  must be in `(0.0, 1.0)`; defaults to `0.5`
+
+Returns a semivariogram model constructor `(fn [params])` that accepts a map with:
+
+- `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+  variation or measurement error; must be non-negative
+
+- `:psill` (double): the partial sill; the maximum contribution of the structured
+  spatial variance above the nugget; must be non-negative
+
+- `:range` (double): the scale parameter controlling the horizontal extent; must be positive
+- `:beta` (double): the power exponent controlling the short-range growth rate;
+  must be in `(0.0, 2.0]` for a valid conditionally negative-definite model
+
+The constructor itself returns a function `(fn ^double [^double x])` that computes the
+semivariance for a given lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`tplstable`](#ref-fastmath-kernel-variogram--tplstable), [`power`](#ref-fastmath-kernel-variogram--power), [`expower`](#ref-fastmath-kernel-variogram--expower), [`matern`](#ref-fastmath-kernel-variogram--matern).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L955){.reference-source}
+
+
+### Fitting {.unnumbered}
+
+##### `fit` {#ref-fastmath-kernel-variogram--fit .reference-entry}
+
+::: {.reference-arglists}
+`(fit empirical-variogram semivariogram-model)`  
+`(fit empirical-variogram semivariogram-model parameters)`  
+:::
+
+Fits a parametric semivariogram model to an empirical semivariogram and returns the fitted model function.
+
+A convenience wrapper around [`fit-params`](#ref-fastmath-kernel-variogram--fit_params) that returns only the fitted semivariogram
+function. Use [`fit-params`](#ref-fastmath-kernel-variogram--fit_params) directly when access to the fitted parameters, weights, or
+loss value is needed for diagnostics.
+
+Parameters:
+
+
+- `empirical-variogram` (sequence of maps): empirical semivariogram data as returned by
+  [`empirical`](#ref-fastmath-kernel-variogram--empirical); each map must contain `:h`, `:gamma` and `:n` keys
+
+- `semivariogram-model` (keyword or function): the parametric model to fit; accepted values are:
+    - a keyword naming a built-in model: `:linear`, `:spherical`, `:circular`,
+      `:cubic`, `:pentaspherical`, `:gaussian`, `:exponential`, `:hole`, `:power`,
+      `:tpower`, `:expower`, `:cauchy`, `:rational`, `:bessel`, `:matern`,
+      `:hyperspherical`, `:superspherical`, `:tplstable`
+
+    - an RBF kernel function, automatically wrapped via [`rbf->variogram`](#ref-fastmath-kernel-variogram--rbf__GT_variogram); a function is always taken as a kernel, so a model constructor such as [`gaussian`](#ref-fastmath-kernel-variogram--gaussian) is not accepted (use `:gaussian`)
+- `parameters` (map, optional): configuration map; all keys are described in full in
+  [`fit-params`](#ref-fastmath-kernel-variogram--fit_params); the most commonly used keys are:
+
+    - `:estimation` (keyword): loss function; `:sq` least squares (default), `:abs`,
+      `:soft`, `:huber`, `:cauchy`, `:atan`
+
+    - `:weights`: per-bin weighting scheme; defaults to `:n` (number of pairs); accepts
+      `:n`, `:nh`, `:nh+`, `:nhh`, `:nhh+`, `:nexp`, `:nsqrt`, `:ngg`, `:ngg2`,
+      a sequence of explicit weights, or a function `(fn ^double [^double h])`
+
+    - `:defaults` (map): fixed parameter values excluded from optimisation; keys are a
+      subset of `:nugget`, `:psill`, `:range`, `:beta`
+
+    - `:parameter` (double): order for `:bessel` (default `1.0`), `:matern`, `:hyperspherical`,
+      `:superspherical`; Hurst exponent `H` for `:tplstable`
+
+    - `:bounds` (map): overrides for default parameter search bounds; keys are a subset
+      of `:nugget`, `:psill`, `:range`, `:beta`, each mapping to a `[lo hi]` vector; the default
+      bounds bind often (see the trade-off in [`fit-params`](#ref-fastmath-kernel-variogram--fit_params))
+
+    - `:rng`, `:N`: random number generator and number of the scanned starting points; a seeded
+      generator makes the fit reproducible
+
+Returns the fitted semivariogram function `(fn ^double [^double x])`.
+
+Throws `ex-info` for invalid input, see [`fit-params`](#ref-fastmath-kernel-variogram--fit_params).
+
+See also [`fit-params`](#ref-fastmath-kernel-variogram--fit_params), [`empirical`](#ref-fastmath-kernel-variogram--empirical), [`rbf->variogram`](#ref-fastmath-kernel-variogram--rbf__GT_variogram).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1778){.reference-source}
+
+
+##### `fit-params` {#ref-fastmath-kernel-variogram--fit_params .reference-entry}
+
+::: {.reference-arglists}
+`(fit-params empirical-semivariogram semivariogram-model)`  
+`(fit-params empirical-semivariogram semivariogram-model params)`  
+:::
+
+Fits a parametric semivariogram model to an empirical semivariogram and returns a detailed result map.
+
+Minimises a weighted loss between the model predictions and the empirical gamma values
+using L-BFGS-B numerical optimisation with jitter-based multi-start via
+`fastmath.optimization/scan-and-minimize`. Parameters fixed via `:defaults` are excluded
+from the optimisation. When all parameters are fixed, no optimisation is performed.
+Returns a richer result than [`fit`](#ref-fastmath-kernel-variogram--fit), including the fitted parameters, weights, and final
+loss value. Useful for model diagnostics and manual inspection of the fit quality.
+
+Parameters:
+
+
+- `empirical-semivariogram` (sequence of maps): empirical semivariogram data as returned
+  by [`empirical`](#ref-fastmath-kernel-variogram--empirical); each map must contain `:h`, `:gamma` and `:n` keys, all finite
+
+- `semivariogram-model` (keyword or function): the parametric model to fit; accepted values are:
+    - a keyword naming a built-in model: `:linear`, `:spherical`, `:circular`,
+      `:cubic`, `:pentaspherical`, `:gaussian`, `:exponential`, `:hole`, `:power`,
+      `:tpower`, `:expower`, `:cauchy`, `:rational`, `:bessel`, `:matern`,
+      `:hyperspherical`, `:superspherical`, `:tplstable`
+
+    - an RBF kernel function (any function is taken as a kernel), which is automatically wrapped via [`rbf->variogram`](#ref-fastmath-kernel-variogram--rbf__GT_variogram); a model constructor such as [`gaussian`](#ref-fastmath-kernel-variogram--gaussian) is a function too, but it is not a kernel and is not accepted: use its keyword
+- `params` (map, optional): configuration map with the following keys (a `nil` value is the same as a missing key, except for `:weights` where `nil` means the uniform weights):
+    - `:estimation` (keyword): loss function used during fitting; defaults to `:sq`:
+        - `:sq` - squared difference (weighted least squares, default)
+        - `:abs` - absolute difference
+        - `:soft` - soft L1 (pseudo-Huber)
+        - `:huber` - Huber loss
+        - `:cauchy` - Cauchy/Lorentzian loss
+        - `:atan` - arctangent loss
+    - `:weights`: weighting scheme applied to the per-bin loss terms; defaults to `:n`:
+        - `nil` - uniform weights (all `1.0`)
+        - `:n` - number of pairs in each bin (default)
+        - `:nh` - N divided by lag `h`
+        - `:nh+` - N divided by scaled lag `h+` where `h+ = (h+1)/(hmax+1)`
+        - `:nhh` - N divided by squared lag `h^2`
+        - `:nhh+` - N divided by squared scaled lag `h+^2`
+        - `:nexp` - N divided by `exp(1/h+)`
+        - `:nsqrt` - N divided by `sqrt(h+)`
+        - `:ngg` - Cressie weights: N divided by squared model gamma; recomputed from the
+          fitted model after optimisation
+
+        - `:ngg2` - N times empirical gamma divided by cubed model gamma; recomputed
+          from the fitted model after optimisation. The loss is degenerate for the models of the power family (`:power`, `:tpower`, `:tplstable`): the weights grow without bound when the model goes to zero, and the optimum collapses (range at the lower bound, beta far from the data), do not use it for them
+
+        - a sequence of explicit per-bin weights (finite numbers, one for every bin)
+        - a function `(fn ^double [^double h])` returning a scale per bin; the final
+          weight is N divided by the absolute value of the function result
+
+    - `:defaults` (map): fixed parameter values excluded from optimisation; keys are a
+      subset of `:nugget`, `:psill`, `:range`, `:beta`; fitting is performed only for
+      the remaining parameters. When all parameters are provided, no optimisation runs.
+
+    - `:parameter` (double): the order or shape parameter passed to model constructors
+      that support it; used as the `order` argument for `:bessel`, `:matern`,
+      `:hyperspherical`, `:superspherical`, and as `H` for `:tplstable`; when it is not given the
+      default of the constructor is used: `1.0` for `:bessel` (the same as [`bessel`](#ref-fastmath-kernel-variogram--bessel)), `1.0` for `:matern`,
+      `2.0` for `:hyperspherical`, `1.0` for `:superspherical` and `0.5` for `:tplstable`
+
+    - `:bounds` (map): overrides for the default parameter search bounds; keys are a
+      subset of `:nugget`, `:psill`, `:range`, `:beta`, each mapping to a `[lo hi]`
+      vector; default bounds are:
+
+        - `:nugget` - `[0.0, 5 * min-gamma]`, where `min-gamma` is the smallest non-zero gamma
+        - `:psill` - `[0.0, 5 * max-gamma]`
+        - `:range` - `[EPSILON, max-h]`, where `max-h` is the largest lag of the empirical semivariogram
+        - `:beta` - the valid interval of the model: `[EPSILON, 2.0]` for `:power`, `:expower` and `:tplstable`,
+          `[EPSILON, 30.0]` for `:tpower`, `:rational` and `:cauchy`; a model checks its parameters when it is built, so
+          a `:beta` bound outside the valid interval makes the evaluation throw
+      The default bounds bind often: the range is capped by the largest lag and the nugget by the smallest gamma,
+      so when the true range is beyond the data the fit stops at the bound (the fitted range equals `max-h`). Wider
+      bounds (for example `{:range [1e-10 (* 10 max-h)]}`) improve the fit of most models, in the research data the loss dropped
+      by up to 195% for single bins and the median change was negligible, but they degrade `:linear`, whose loss is
+      flat in the range direction (about 2.5 times the optimal loss), and extremely wide bounds degrade every model because
+      the same number of scanned points covers a much larger box (increase `:N` then)
+
+    - `:rng`: random number generator (see `fastmath.random/rng`) drawing the scanned starting points of the
+      optimisation, passed to `fastmath.optimization/scan-and-minimize`. Seed it to reproduce the result: two fits with equal
+      seeded generators in the same state give bitwise equal parameters. The generator is consumed by the fit. When it is not given a new
+      random generator is used for every call and the fitted parameters vary from run to run (below `1e-6` for most models, more
+      for `:hole`, `:bessel` and `:linear`, which have flat or multimodal losses)
+
+    - `:N` (long): number of scanned starting points of the optimisation, passed to
+      `fastmath.optimization/scan-and-minimize` (its default is `100`); increase it for wide bounds or many parameters
+
+Returns a map containing:
+
+- `:semivariogram` (function): the fitted semivariogram `(fn ^double [^double x])`
+- `:semivariogram-creator` (function): the model constructor used to build the semivariogram
+- `:params` (map): all model parameters, both fitted and fixed via `:defaults`
+- `:weights` (sequence): final per-bin weights used to compute the loss
+- `:loss` (double): the final weighted loss value after fitting
+
+Throws `ex-info` (with `:type :invalid-input` and the key `:property`) for an empty empirical semivariogram, a non-finite `:h`, `:gamma` or `:n`
+(a `NaN` in the observations reaches the fit this way), an empirical semivariogram with only zero gamma, an unknown model keyword, `:estimation` or
+`:weights` keyword (the message lists the accepted values), explicit weights of a wrong length or unknown keys in `:defaults` and `:bounds`. A model which
+rejects its parameters throws `ex-info` as well (see [`exponential`](#ref-fastmath-kernel-variogram--exponential)). Throws `ex-info` with `:type :fit-failed` when all the optimisation runs fail.
+
+See also [`fit`](#ref-fastmath-kernel-variogram--fit), [`empirical`](#ref-fastmath-kernel-variogram--empirical), [`rbf->variogram`](#ref-fastmath-kernel-variogram--rbf__GT_variogram), [`variogram->covariance`](#ref-fastmath-kernel-variogram--variogram__GT_covariance).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1586){.reference-source}
+
+
+### Conversions {.unnumbered}
+
+##### `rbf->variogram` {#ref-fastmath-kernel-variogram--rbf__GT_variogram .reference-entry}
+
+::: {.reference-arglists}
+`(rbf->variogram kernel)`  
+:::
+
+Builds a semivariogram model constructor from a Radial Basis Function (RBF) kernel.
+
+Converts any RBF kernel from `fastmath.kernel.rbf` into a semivariogram model by
+treating the kernel as the correlation function: semivariance equals
+`nugget + psill * (1 - kernel(x / range))`. For this transformation to produce a valid
+semivariogram, the kernel must satisfy two conditions: it must equal `1.0` at the origin
+and decay to `0.0` at infinity. The kernel is evaluated at `x / range`, so the `range` of the model
+multiplies the `scale` of the RBF kernel: the kernel with `:scale` 2 and the `range` 3 gives the same
+model as the kernel with `:scale` 1 and the `range` 6 (for the gaussian kernel it is [`gaussian`](#ref-fastmath-kernel-variogram--gaussian) with
+the range 6).
+
+The formula is: `nugget + psill * (1 - kernel(x / range))`
+
+Suitable kernels from `fastmath.kernel.rbf` (value `1.0` at zero, decaying to `0.0`):
+
+
+- `:gaussian` - smooth Gaussian decay
+- `:matern` - Matérn family; differentiability controlled by order
+- `:truncated-power` - compactly supported power kernel
+- `:wendland` - compactly supported, C^(2k) smooth
+- `:gneiting` - compactly supported Gneiting family
+- `:wu` - compactly supported Wu family
+- `:whittaker` - Whittaker family, normalised to `1.0` at zero
+- `:poisson` - Bessel J family; oscillates around `0.0`, use with care; the kernel has to be normalised to `1.0` at zero (for dimensions above 2 it is only after the normalisation of the kernel in `fastmath.kernel.rbf`)
+
+Unsuitable kernels (do not satisfy the required conditions):
+
+
+- `:thin-plate` / `:thin-plate-splines` - grows without bound
+- `:linear` - zero at origin, grows without bound
+- `:radial-powers` - zero or infinite at origin depending on exponent
+- `:generalized-multiquadratic` - not normalised to `+1.0` at zero
+- `:shifted-surface-splines` - grows with distance for positive exponent
+
+Parameters:
+
+
+- `kernel` (function): an RBF kernel function `(fn ^double [^double x])` returning `1.0`
+  at `x = 0` and decaying to `0.0` as `x` increases; typically constructed via
+  `fastmath.kernel.rbf` functions. The value of the kernel at zero is not used (the semivariance
+  at lag zero is `0.0`), so a kernel which is not `1.0` at zero gives a model which is not continuous
+  as the lag goes to zero from `nugget`.
+
+Returns a semivariogram model constructor `(fn [params])` that accepts a map with:
+
+- `:nugget` (double): the nugget effect; the y-intercept representing micro-scale
+  variation or measurement error; must be non-negative
+
+- `:psill` (double): the partial sill; the maximum contribution of the structured
+  spatial variance above the nugget; must be non-negative
+
+- `:range` (double): the horizontal scale, multiplies the RBF `scale`; must be positive
+
+The constructor itself returns a function `(fn ^double [^double x])` that computes the
+semivariance for a given lag distance `x`. Returns `0.0` when `x` is zero.
+
+The parameters are checked once, when the model is built (not at every evaluation): a missing, non-numeric or non-finite parameter, or a value outside the stated range, throws `ex-info` with `:type :invalid-input` and the keys `:model`, `:property`, `:value` and `:expected` in the data. The lag `x` is expected to be non-negative; `NaN` gives `NaN`.
+
+See also [`exponential`](#ref-fastmath-kernel-variogram--exponential), [`gaussian`](#ref-fastmath-kernel-variogram--gaussian), [`matern`](#ref-fastmath-kernel-variogram--matern), [`fit-params`](#ref-fastmath-kernel-variogram--fit_params).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1038){.reference-source}
+
+
+##### `variogram->covariance` {#ref-fastmath-kernel-variogram--variogram__GT_covariance .reference-entry}
+
+::: {.reference-arglists}
+`(variogram->covariance semivariogram sill)`  
+:::
+
+Converts a semivariogram function to the covariance function with the given total sill.
+
+The covariance is `C(x) = sill - gamma(x)`, the relation of a second order stationary process. The total sill is the variance of the process, `nugget + psill` of the models of this namespace: then `C(0)` equals the variance, `C(x)` tends to `psill` (the nugget is lost) for a tiny positive lag and `C(x) = 0` beyond the `range` of the bounded models.
+
+Parameters:
+
+
+- `semivariogram` (function): a semivariogram `(fn ^double [^double x])`, for example a model of this namespace built from a parameter map or the result of [`fit`](#ref-fastmath-kernel-variogram--fit); it should return `0.0` at lag zero, which all the models do
+- `sill` (double): the total sill (the variance), it must be finite and non-negative; use `(+ nugget psill)` of the parameters of the model, or from the result of [`fit-params`](#ref-fastmath-kernel-variogram--fit_params) `(let [{:keys [nugget psill]} (:params result)] (+ nugget psill))`
+
+Returns a function `(fn ^double [^double x])` computing `sill - gamma(x)`; `NaN` gives `NaN`.
+
+Corner cases: for the models without a sill (see [`power`](#ref-fastmath-kernel-variogram--power)) the covariance is negative from some lag and is not a covariance of a stationary process; an unbounded semivariogram makes only sense as the generalised covariance. Throws `ex-info` with `:type :invalid-input` and the key `:property` equal `:sill` for a `sill` which is not a finite non-negative number, and with the property `:semivariogram` when the first argument is not a function.
+
+See also [`fit-params`](#ref-fastmath-kernel-variogram--fit_params), [`exponential`](#ref-fastmath-kernel-variogram--exponential), [`spherical`](#ref-fastmath-kernel-variogram--spherical), [`gaussian`](#ref-fastmath-kernel-variogram--gaussian).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1104){.reference-source}
+
+
+### Kriging {.unnumbered}
+
+##### `interp/kriging` {#ref-fastmath-interpolation--kriging .reference-entry}
+
+::: {.reference-arglists}
+`(interp/kriging xss ys)`  
+`(interp/kriging xss ys variogram)`  
+`(interp/kriging xss ys variogram opts)`  
+:::
+
+Creates a multivariate Kriging interpolator, ordinary by default and universal with `:polynomial-terms`.
+
+Solves the kriging system built from a semivariogram. The variogram has to be valid: zero at lag zero (a nugget is the limit at lag 0+) and conditionally negative definite. If none is supplied, the empirical variogram of the data is estimated and a gaussian model fitted to it by random search (use `:rng` to make it reproducible, `fastmath.kernel.variogram` to check or fit a model yourself).
+
+Parameters:
+
+
+- `xss` - a sequence of input points (at least two when the variogram is estimated); numbers (1D) or sequences of coordinates.
+- `ys` - a sequence of output values corresponding to each point in `xss`.
+- `variogram` - (optional) a semivariogram function `lag -> double`; estimated and fitted when `nil`.
+- `opts` - (optional) a map of options:
+  - `:error` - standard deviation of the measurement error, a number or one per node (default: `0.0`); `error^2` is subtracted from the diagonal of the variogram matrix (the gstat `Err` is this variance), so the result smooths the data.
+  - `:distance` - a two-argument distance function (default: the Euclidean distance); also used by the estimation of the default variogram.
+  - `:polynomial-terms` - a function `x -> seq` returning the drift basis (default: `(constantly [1.0])`; `nil` removes the drift).
+  - `:rng`, `:N` - random number generator and number of starting points of the default variogram fit.
+
+Repeated nodes give the mean of their values (silent SVD fallback).
+
+Returns a function `f` of a query point: `(f x)` returns the value as a `double`, `(f x true)` returns `[value sd]` - the kriging standard deviation (the kriging variance, gstat `var1.var`, is `sd^2`; `NaN` without drift terms). Throws `ex-info` for different lengths, too few points, an invalid `:error` (also a sequence of a wrong length) or a wrong query dimension.
+
+See also [`rbf`](interpolation.scattered.html#ref-fastmath-interpolation--rbf), [`gp`](interpolation.gp.html#ref-fastmath-interpolation--gp), [`interpolation`](interpolation.overview.html#ref-fastmath-interpolation--interpolation).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L767){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/interpolation/variograms.clj">clay/interpolation/variograms.clj</a></small></small></pre></div>
+```

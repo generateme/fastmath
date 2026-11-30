@@ -38,3 +38,10 @@ h5.reference-entry {
     font-size: 0.85rem;
     color: $gray-700;
 }
+
+// data tables (`fastmath.dev.clay.data/data-table`): small type, tight cells, about 8 rows visible, sticky header
+.data-table { width: fit-content; max-width: 100%; max-height: 15rem; overflow: auto; margin: 0 0 1rem 0; }
+.data-table .table-responsive { overflow: visible; }
+.data-table table { font-size: 0.75rem; width: auto; margin: 0; }
+.data-table th, .data-table td { padding: 0.1rem 0.45rem !important; white-space: nowrap; }
+.data-table thead th { position: sticky; top: 0; background: var(--bs-body-bg, #fff); }

@@ -1,5 +1,5 @@
 ;; Numerical Recipes
-(ns fastmath.interpolation.kriging
+(ns ^:no-doc fastmath.interpolation.kriging
   "Kriging interpolation of scattered data."
   (:require [fastmath.vector :as v]
             [fastmath.distance :as d]
@@ -7,7 +7,7 @@
             [fastmath.kernel.variogram :as vgram]
             [fastmath.interpolation.common :as ic])
   (:import [fastmath.java Array]
-           [org.apache.commons.math3.linear MatrixUtils]))
+           [org.apache.commons.math3.linear ArrayRealVector DecompositionSolver MatrixUtils]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
@@ -94,6 +94,14 @@
           (Array/aset row i (m/- (Array/aget row i) (Array/aget ^doubles errs i))))))
     (MatrixUtils/createRealMatrix ^"[[D" arr)))
 
+(defn- kriging-sd
+  "The kriging standard deviation at the query `q`: `sqrt(b^T z)` for `b = [gamma(d(x_i, q)); p(q)]` and the solution
+  `z` of the kriging system `A z = b` (`solver`), the variance clamped at 0 (rounding)."
+  [^DecompositionSolver solver ysize pts variogram dist pq q]
+  (let [b (double-array (concat (map (fn [pt] (double (variogram (dist pt q)))) (take ysize pts)) pq))
+        z (.toArray (.solve solver (ArrayRealVector. b false)))]
+    (m/sqrt (m/max 0.0 (v/dot b z)))))
+
 (defn kriging
   "Creates the kriging interpolator of scattered data, ordinary or universal.
 
@@ -111,9 +119,9 @@
       - `:rng` (random number generator, default: a new unseeded generator for every call): the generator which draws the starting points of the variogram fit; it is used only when `variogram` is `nil`. Pass a seeded generator (see [[fastmath.random/rng]]) to get the same interpolator on every construction; the generator is consumed
       - `:N` (long, default: `100`): the number of the starting points scanned by the fit of the default variogram, increase it for a hard fit; used only when `variogram` is `nil`
 
-  Returns a function of a query point (a number for one dimensional data, a sequence of numbers otherwise) returning a double. It does not return the kriging variance.
+  Returns a function `f` of a query point (a number for one dimensional data, a sequence of numbers otherwise): `(f x)` returns the value as a double, `(f x true)` returns `[value sd]`, where `sd` is the kriging standard deviation (the kriging variance is `sd^2`, the gstat `var1.var`: `b^T A^-1 b` for the kriging matrix `A` and `b = [gamma(d(x_i, x)); p(x)]`, zero at a node without `:error`). The factorisation of the system is kept, a standard deviation costs `O(n^2)`. Without drift terms `sd` is `NaN`.
 
-  Repeated nodes make the system singular: the minimum norm solution of the SVD is used silently, and the value at a repeated node is the mean of the values there (gstat gives `NA`). The default variogram is the best gaussian model for the binned estimate and is only a starting point: a visual check of the variogram or an explicit model fitted with `fastmath.kernel.variogram/fit` is recommended.
+  Repeated nodes make the system singular: the minimum norm solution of the SVD is used silently (also for `sd`), and the value at a repeated node is the mean of the values there (gstat gives `NA`). The default variogram is the best gaussian model for the binned estimate and is only a starting point: a visual check of the variogram or an explicit model fitted with `fastmath.kernel.variogram/fit` is recommended.
 
   Throws `ex-info` (with `:type :invalid-input`, `:method :kriging` and the key `:property`) when `xss` and `ys` have different lengths (`:length-mismatch`), there are too few nodes (`:too-few-points`) or `:error` is not a finite number or a sequence of finite numbers with one entry per node (`:error`). The estimation of the default variogram can throw its own `ex-info`, for example when all the nodes are at one location.
 
@@ -141,19 +149,27 @@
          V (v-matrix pts variogram dist error)
          [V ys] (if polynomial-terms (ic/pi-matrix-ys xss V ys polynomial-terms) [V ys])
          ysv (v/vec->RealVector ys)
-         w (ic/solve-LU-or-SVD V ysv)
+         solver (ic/lu-or-svd-solver V)
+         w (-> solver (.solve ysv) v/vec->array seq vec)
          ^doubles ws (m/seq->double-array (take ysize w))
-         c (when polynomial-terms (vec (drop ysize w)))]
-     (fn ^double [x]
-       (let [q (->query x)
-             s (double
-                (loop [i (long 0)
-                       sum 0.0]
-                  (if (m/< i ysize)
-                    (recur (m/inc i)
-                           (m/+ sum (m/* (Array/aget ws i)
-                                         (double (variogram (dist (pts i) q))))))
-                    sum)))]
-         (if c
-           (m/+ s (v/dot c (polynomial-terms x)))
-           s))))))
+         c (when polynomial-terms (vec (drop ysize w)))
+         value (fn ^double [x q]
+                 (let [s (double
+                          (loop [i (long 0)
+                                 sum 0.0]
+                            (if (m/< i ysize)
+                              (recur (m/inc i)
+                                     (m/+ sum (m/* (Array/aget ws i)
+                                                   (double (variogram (dist (pts i) q))))))
+                              sum)))]
+                   (if c
+                     (m/+ s (v/dot c (polynomial-terms x)))
+                     s)))]
+     (fn
+       (^double [x] (value x (->query x)))
+       ([x stddev?]
+        (let [q (->query x)
+              v (value x q)]
+          (if-not stddev?
+            v
+            [v (if c (kriging-sd solver ysize pts variogram dist (polynomial-terms x) q) ##NaN)])))))))

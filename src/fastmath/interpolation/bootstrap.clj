@@ -1,4 +1,4 @@
-(ns fastmath.interpolation.bootstrap
+(ns ^:no-doc fastmath.interpolation.bootstrap
   "Bootstrap bands of one dimensional interpolators and smoothers: the fit refitted on bootstrap samples of the data
   pairs (drawn by [[fastmath.stats.bootstrap/bootstrap]]); the band at a point - a bootstrap confidence interval
   ([[fastmath.stats.bootstrap]] `ci-*`) of the refitted values there."
@@ -38,6 +38,16 @@
         [t0 t0]
         (let [[lo hi] (interval {:t0 t0 :ts (mapv #(double (% x)) fits)} (m/- 1.0 (double level)) estimation)]
           [(double lo) (double hi)])))))
+
+(alter-meta! #'->Bootstrap assoc :doc
+             "Positional constructor of `Bootstrap`, the result of [[bootstrap]] (use it instead): `(f x)` - the fit,
+  `(f x level)` - `[lo hi]`. Parameters: `fit` - the fit to the data; `fits` - the refitted functions; `failed` - the
+  number of samples whose fit failed; `interval` - a function of [[intervals]]; `estimation` - the quantile strategy.
+  None is validated.")
+
+(alter-meta! #'map->Bootstrap assoc :arglists '([m]) :doc
+             "Map constructor of `Bootstrap`, the result of [[bootstrap]] (use it instead); keys as the parameters of
+  [[->Bootstrap]].")
 
 (defn- prepared
   "`[xs ys]` of the pairs `[x y]`, sorted by x, with the mean y of repeated x."

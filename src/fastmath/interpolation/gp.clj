@@ -92,6 +92,20 @@
       (predict-all this xs stddev?)
       (predict this xs stddev?))))
 
+(alter-meta! #'->GaussianProcess assoc :doc
+             "Positional constructor of `GaussianProcess`, the model of [[gaussian-process]] (use it instead). The record is a
+  function: `(f x)` - the posterior mean at a point `x`, `(f x true)` - `[mean sd]`; a sequence of points gives a
+  sequence of results (see [[predict]], [[predict-all]]).
+
+  Parameters: `kscale`, `kernel`, `noise` - the model; `xss`, `ys` - the training points and the (normalised)
+  values; `ymean`, `ystddev` - the normalisation; `chol` - the Cholesky decomposition of the covariance matrix; `w` -
+  its solution for `ys`; `n` - the number of points; `L` - the log marginal likelihood; `dim` - the dimension. None is
+  validated.")
+
+(alter-meta! #'map->GaussianProcess assoc :arglists '([m]) :doc
+             "Map constructor of `GaussianProcess`, the model of [[gaussian-process]] (use it instead); keys as the parameters
+  of [[->GaussianProcess]], none validated.")
+
 (def ^{:const true :private true :tag 'double} LOG2PI (m/log m/TWO_PI))
 
 (defn- log-det

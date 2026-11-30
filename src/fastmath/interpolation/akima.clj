@@ -1,4 +1,4 @@
-(ns fastmath.interpolation.akima
+(ns ^:no-doc fastmath.interpolation.akima
   "Akima and modified Akima (makima) piecewise cubic interpolation of one dimensional data."
   (:require [fastmath.core :as m]
             [fastmath.interpolation.common :as ic])

@@ -1,4 +1,4 @@
-(ns fastmath.interpolation.bicubic
+(ns ^:no-doc fastmath.interpolation.bicubic
   "Bicubic Hermite interpolation on a rectilinear grid.
 
   Every grid cell is a C1 bicubic patch defined by the values, the first partial derivatives and the mixed derivative at its four corners. The derivatives are estimated from the grid values by finite differences."

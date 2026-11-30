@@ -1,4 +1,4 @@
-(ns fastmath.interpolation.microsphere
+(ns ^:no-doc fastmath.interpolation.microsphere
   "Microsphere projection interpolation of scattered data (Apache Commons Math)."
   (:require [fastmath.core :as m]
             [fastmath.random :as r]

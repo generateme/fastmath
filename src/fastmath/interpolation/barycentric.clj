@@ -1,5 +1,5 @@
 ;; Numerical recipes, p. 128
-(ns fastmath.interpolation.barycentric
+(ns ^:no-doc fastmath.interpolation.barycentric
   (:require [fastmath.core :as m]
             [fastmath.interpolation.common :as ic])
   (:import [fastmath.java Array]))

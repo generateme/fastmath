@@ -48,7 +48,7 @@
   - [[microsphere-projection]] - microsphere projection
   - [[shepard]] - inverse distance weighting
   - [[rbf]] - radial basis function with optional regularisation and polynomial drift
-  - [[kriging]] - Kriging with variogram; supports universal Kriging drift
+  - [[kriging]] - Kriging with variogram; supports universal Kriging drift; kriging standard deviation
   - [[gp]] - Gaussian process posterior mean
 
   Extrapolation:
@@ -79,7 +79,30 @@
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
 
-(defmulti interpolation (fn [interpolation-name & _] interpolation-name))
+(defmulti interpolation
+  "Creates an interpolator of the method named by the keyword `interpolation-name`, with the arguments of the method's
+  function of this namespace.
+
+  Parameters:
+
+  - `interpolation-name` - the method:
+    - 1D, `[xs ys]` or `[xs ys opts]`: `:linear`, `:cubic`, `:monotone`, `:pchip`, `:akima`, `:sprague`, `:neville`,
+      `:divided-difference`, `:polynomial`, `:barycentric`, `:b-spline`, `:step-before`, `:step-after`, `:step`
+      (`opts` only for the methods whose function takes them)
+    - 1D smoothing, `[xs ys]` or `[xs ys opts]`: `:loess`, `:cubic-smoothing`
+    - 1D isotonic, `[xs ys]` or `[xs ys opts]`: `:pava`, `:cir`
+    - 2D grid, `[xs ys vss]`: `:bilinear`, `:bicubic`, `:cubic-2d`
+    - scattered, `[xss ys]` or `[xss ys opts]`: `:microsphere-projection`, `:shepard`
+    - scattered with a kernel or a variogram, `[xss ys]`, `[xss ys kernel]` or `[xss ys kernel opts]`: `:rbf`,
+      `:kriging` (a variogram), `:gp`
+  - `args` - the arguments of the method, as above.
+
+  Returns the interpolator of the method's function (e.g. `(interpolation :cubic xs ys)` is `(cubic xs ys)`).
+  Throws `IllegalArgumentException` for an unknown method, `ex-info` as the method's function.
+
+  See also `(keys (methods interpolation))` for all names, [[extrapolation]], [[bootstrap]]."
+  {:arglists '([interpolation-name & args])}
+  (fn [interpolation-name & _] interpolation-name))
 
 ;; 1d
 
@@ -757,9 +780,9 @@
     - `:polynomial-terms` - a function `x -> seq` returning the drift basis (default: `(constantly [1.0])`; `nil` removes the drift).
     - `:rng`, `:N` - random number generator and number of starting points of the default variogram fit.
 
-  Repeated nodes give the mean of their values (silent SVD fallback). The kriging variance is not available.
+  Repeated nodes give the mean of their values (silent SVD fallback).
 
-  Returns a function `f` of a query point returning a `double`. Throws `ex-info` for different lengths, too few points, an invalid `:error` (also a sequence of a wrong length) or a wrong query dimension.
+  Returns a function `f` of a query point: `(f x)` returns the value as a `double`, `(f x true)` returns `[value sd]` - the kriging standard deviation (the kriging variance, gstat `var1.var`, is `sd^2`; `NaN` without drift terms). Throws `ex-info` for different lengths, too few points, an invalid `:error` (also a sequence of a wrong length) or a wrong query dimension.
 
   See also [[rbf]], [[gp]], [[interpolation]]."
   ([xss ys] (kriging/kriging xss ys))
@@ -879,13 +902,20 @@
 (defn bootstrap
   "Bootstrap band of a 1D interpolator or smoother: the method fitted to the data and refitted on resampled data.
 
+  Parameters:
+
   - `method` - a keyword of [[interpolation]] (a 1D method without its own error estimate, as `:cubic-smoothing`,
     `:rbf`, `:shepard`, `:pchip`, `:akima`; [[loess]] and [[gp]] give standard errors themselves) or a function
-    `(fn [xs ys] f)`
-  - `xs`, `ys` - the data, of equal length (sorted by x, repeated x averaged)
-  - `opts` - `:samples` (default 200), `:rng` (seed it to reproduce the band), `:params` (a vector of extra
-    arguments of the method, as for [[interpolation]], e.g. `[{:rho 0.5}]` for `:cubic-smoothing`), `:ci` (`:percentile` - default,
-    `:basic`, `:normal`, `:bc`) and `:estimation` (quantile strategy, default `:legacy`)
+    `(fn [xs ys] f)`.
+  - `xs` - x coordinates of the data (sorted by x, repeated x averaged).
+  - `ys` - y values of the data, as many as `xs`.
+  - `opts` - (optional) a map of options:
+    - `:samples` - number of bootstrap samples (default: `200`).
+    - `:rng` - random number generator of the samples; seed it to reproduce the band.
+    - `:params` - a vector of extra arguments of the method, as for [[interpolation]], e.g. `[{:rho 0.5}]` for
+      `:cubic-smoothing`.
+    - `:ci` - the bootstrap interval: `:percentile` (default), `:basic`, `:normal` or `:bc`.
+    - `:estimation` - quantile strategy of the interval (default: `:legacy`).
 
   Samples are drawn by [[fastmath.stats.bootstrap/bootstrap]]. Returns a `Bootstrap` record: `(f x)` - the fit at
   `x`; `(f x level)` - `[lo hi]`, the `:ci` bootstrap interval of the refitted values at `x` for `level` in (0, 1).

@@ -1,15 +1,18 @@
 format:
   html:
     toc: true
+    toc-location: right
     toc-depth: 5
     theme: [cosmo, ../../clay/custom.scss]
-    toc-location: right
     anchor-sections: true
     reference-location: margin
     fontsize: 1.0em
-  revealjs: {theme: solarized, navigation-mode: vertical, transition: slide, background-transition: fade, incremental: true}
 project: {type: book}
 book:
-  chapters: [index.qmd, polynomials.qmd]
+  chapters:
+  - index.qmd
+  - polynomials.qmd
+  - part: Interpolation
+    chapters: [interpolation.overview.qmd, interpolation.one_d.qmd, interpolation.smoothing.qmd, interpolation.grid_2d.qmd, interpolation.scattered.qmd, interpolation.variograms.qmd, interpolation.gp.qmd]
   favicon: clay/resources/favicon.png
   title: Fastmath documentation

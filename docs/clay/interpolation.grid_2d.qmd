@@ -1,0 +1,347 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# 2D grids {.unnumbered}
+
+Methods for values on a rectangular grid: the nodes are all pairs $(x_i, y_j)$ of two increasing axes, which may be
+irregularly spaced. Each constructor takes `xs`, `ys` and the values `vss` and returns a function called as
+`(f x y)` or `(f [x y])`.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.interpolation :as interp])
+```
+:::
+
+
+The examples use every 6th node of the volcano grid (15 × 11 nodes, see the *Overview*) and compare the result
+with the full grid (87 × 61 nodes):
+
+
+::: {.sourceClojure}
+```clojure
+(def thinned @data/volcano-thinned)
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def full @data/volcano-grid)
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def domain {:x [10 850] :y [10 610]})
+```
+:::
+
+
+::: {.callout-warning title="The shape of `vss`"}
+`vss` has a row for each value of `xs` and a value for each value of `ys` in a row: `(get-in vss [i j])` is the value at $(x_i, y_j)$. A matrix printed with the rows along $y$ needs a transpose.
+:::
+
+
+## Bilinear
+
+::: {.callout-tip title="Defined functions"}
+
+- [`bilinear`](#ref-fastmath-interpolation--bilinear)
+:::
+
+`bilinear` blends the four corners of the cell $[x_i, x_{i+1}] \times [y_j, y_{j+1}]$ with the local coordinates
+$t = (x - x_i)/(x_{i+1} - x_i)$ and $u = (y - y_j)/(y_{j+1} - y_j)$:
+
+$$f(x, y) = (1-t)(1-u)\,v_{i,j} + t(1-u)\,v_{i+1,j} + (1-t)u\,v_{i,j+1} + tu\,v_{i+1,j+1}$$
+
+The surface is continuous with creases along the grid lines. Outside the grid the border cells continue.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `xs` | the grid coordinates $x_i$ | finite, strictly increasing, at least 2 |
+| `ys` | the grid coordinates $y_j$ | finite, strictly increasing, at least 2 |
+| `vss` | the values $v_{i,j}$ | `(count xs)` rows of `(count ys)` numbers |
+
+
+::: {.sourceClojure}
+```clojure
+(def bilinear (interp/bilinear (:xs thinned) (:ys thinned) (:vss thinned)))
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.grid_2d_files/image0.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((interp/bilinear [0 1] [0 1] [[0 1] [2 3]]) 0.5 0.5) ;; => 1.5
+((interp/bilinear [0 1] [0 1] [[0 1] [2 3]]) [0.25 0.75]) ;; => 1.25
+((interp/bilinear [0 1] [0 1] [[0 1] [2 3]]) 2.0 0.0) ;; => 4.0
+```
+:::
+
+
+:::
+
+
+## Bicubic
+
+::: {.callout-tip title="Defined functions"}
+
+- [`bicubic`](#ref-fastmath-interpolation--bicubic)
+:::
+
+`bicubic` fits in each cell the bicubic polynomial
+
+$$f(x, y) = \sum_{p=0}^{3} \sum_{q=0}^{3} a_{pq}\, t^p u^q$$
+
+matching the values and the derivatives $f_x$, $f_y$, $f_{xy}$ at the four corners. The derivatives are finite
+differences of the neighbouring nodes (central inside, one-sided at the border). The surface is $C^1$ and reproduces
+$a + bx + cy + dxy$ exactly.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `xs` | the grid coordinates $x_i$ | finite, strictly increasing, at least 2 |
+| `ys` | the grid coordinates $y_j$ | finite, strictly increasing, at least 2 |
+| `vss` | the values $v_{i,j}$ | `(count xs)` rows of `(count ys)` numbers |
+
+
+::: {.sourceClojure}
+```clojure
+(def bicubic (interp/bicubic (:xs thinned) (:ys thinned) (:vss thinned)))
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.grid_2d_files/image1.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((interp/bicubic [0 1 2] [0 1 2] [[0 1 4] [1 2 5] [4 5 8]]) 0.5 0.5) ;; => 0.5
+((interp/bicubic [0 1] [0 1] [[0 1] [2 3]]) 0.5 0.5) ;; => 1.5
+```
+:::
+
+
+:::
+
+
+## Cubic 2D
+
+::: {.callout-tip title="Defined functions"}
+
+- [`cubic-2d`](#ref-fastmath-interpolation--cubic_2d)
+:::
+
+`cubic-2d` is the tensor product of natural cubic splines: a spline along $y$ through each row of `vss` gives the
+values at $y$, a spline along $x$ through these values gives $f(x, y)$. The surface is $C^2$ and passes through
+all nodes. The end cubics continue outside the grid.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `xs` | the grid coordinates $x_i$ | finite, strictly increasing, at least 2 |
+| `ys` | the grid coordinates $y_j$ | finite, strictly increasing, at least 2 |
+| `vss` | the values $v_{i,j}$ | `(count xs)` rows of `(count ys)` numbers |
+
+
+::: {.sourceClojure}
+```clojure
+(def cubic-2d (interp/cubic-2d (:xs thinned) (:ys thinned) (:vss thinned)))
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.grid_2d_files/image2.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((interp/cubic-2d [0 1 2] [0 1 2] [[0 1 4] [1 2 5] [4 5 8]]) 0.5 0.5) ;; => 0.625
+((interp/interpolation :cubic-2d [0 1 2] [0 1 2] [[0 1 4] [1 2 5] [4 5 8]]) [0.5 0.5]) ;; => 0.625
+```
+:::
+
+
+:::
+
+
+## Comparison
+
+The three methods against the full grid, at its 85 × 61 nodes inside the thinned grid. The error is the signed
+difference $f(x, y) - v$ of the interpolated and the true height (m) at each node, on one colour scale (blue: below
+the truth, red: above):
+
+
+::: {.sourceClojure}
+```clojure
+(def methods-2d [["bilinear" bilinear] ["bicubic" bicubic] ["cubic-2d" cubic-2d]])
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.grid_2d_files/image3.png)
+:::
+
+
+The RMS error $\sqrt{\overline{(f - v)^2}}$ and the largest $|f - v|$ (m):
+
+
+* `bilinear` cuts the crater rim and lifts the crater floor between the nodes,
+* the smooth surfaces have smaller errors, spread over the slopes.
+
+| method | RMS error | max error |
+|:--|:--|:--|
+| cubic-2d | 1.53 | 6.61 |
+| bicubic | 1.61 | 7.55 |
+| bilinear | 2.18 | 10.50 |
+
+
+## Reference
+
+### Bilinear {.unnumbered}
+
+##### `bilinear` {#ref-fastmath-interpolation--bilinear .reference-entry}
+
+::: {.reference-arglists}
+`(bilinear xs ys vss)`  
+:::
+
+Creates a 2D bilinear grid interpolator.
+
+Linearly interpolates within each rectangular cell of a regular or irregular
+grid. Given a query point `(x, y)`, it locates the enclosing grid cell and
+blends the four corner values using bilinear weights. Equal to scipy `RegularGridInterpolator` with the
+linear method. Outside the grid the nearest border cell is continued linearly.
+
+Parameters:
+
+
+- `xs` - a sequence of x grid coordinates; at least 2 finite, strictly increasing values.
+- `ys` - a sequence of y grid coordinates; at least 2 finite, strictly increasing values.
+- `vss` - a 2D sequence of values; `(get-in vss [i j])` is the value at `(xs[i], ys[j])`; `(count xs)` rows of `(count ys)` values.
+
+Returns a function `f` accepting either `(f x y)` or `(f [x y])` that returns
+the interpolated `double` value at `(x, y)`.
+Throws `ex-info` for invalid axes or a wrong shape of `vss`.
+
+See also [`bicubic`](#ref-fastmath-interpolation--bicubic), [`cubic-2d`](#ref-fastmath-interpolation--cubic_2d), [`interpolation`](interpolation.overview.html#ref-fastmath-interpolation--interpolation).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L629){.reference-source}
+
+
+### Bicubic {.unnumbered}
+
+##### `bicubic` {#ref-fastmath-interpolation--bicubic .reference-entry}
+
+::: {.reference-arglists}
+`(bicubic xs ys vss)`  
+:::
+
+Creates a 2D bicubic Hermite grid interpolator.
+
+Fits a bicubic Hermite patch within each rectangular cell of the grid; the surface is C1 and
+reproduces `a + b x + c y + d x y` exactly. The derivatives at the nodes are central differences between
+the neighbours at interior nodes (as in Apache Commons Math), second order one-sided three point
+differences at boundary nodes, the secant for an axis with two nodes (a 2x2 grid is bilinear).
+Outside the grid the nearest border patch is continued.
+
+Parameters:
+
+
+- `xs` - a sequence of x grid coordinates; at least 2 finite, strictly increasing values.
+- `ys` - a sequence of y grid coordinates; at least 2 finite, strictly increasing values.
+- `vss` - a 2D sequence of values; `(get-in vss [i j])` is the value at `(xs[i], ys[j])`; `(count xs)` rows of `(count ys)` values.
+
+Returns a function `f` accepting either `(f x y)` or `(f [x y])` that returns
+the interpolated `double` value at `(x, y)`.
+Throws `ex-info` for invalid axes or a wrong shape of `vss`.
+
+See also [`bilinear`](#ref-fastmath-interpolation--bilinear), [`cubic-2d`](#ref-fastmath-interpolation--cubic_2d), [`interpolation`](interpolation.overview.html#ref-fastmath-interpolation--interpolation).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L651){.reference-source}
+
+
+### Cubic 2D {.unnumbered}
+
+##### `cubic-2d` {#ref-fastmath-interpolation--cubic_2d .reference-entry}
+
+::: {.reference-arglists}
+`(cubic-2d xs ys vss)`  
+:::
+
+Creates a 2D cubic spline grid interpolator.
+
+Applies 1D natural cubic splines first along each row (the `ys` axis) and then
+along the `xs` axis, giving a smooth (C2) surface that passes through all grid points. It is a
+natural tensor-product spline, not the not-a-knot spline of scipy `RectBivariateSpline`. The surface
+continues outside the grid with the end cubics.
+
+Parameters:
+
+
+- `xs` - a sequence of x grid coordinates; at least 2 finite, strictly increasing values.
+- `ys` - a sequence of y grid coordinates; at least 2 finite, strictly increasing values.
+- `vss` - a 2D sequence of values; `(get-in vss [i j])` is the value at `(xs[i], ys[j])`; `(count xs)` rows of `(count ys)` values.
+
+Returns a function `f` accepting either `(f x y)` or `(f [x y])` that returns
+the interpolated `double` value at `(x, y)`.
+Throws `ex-info` for invalid axes or a wrong shape of `vss`.
+
+See also [`bilinear`](#ref-fastmath-interpolation--bilinear), [`bicubic`](#ref-fastmath-interpolation--bicubic), [`interpolation`](interpolation.overview.html#ref-fastmath-interpolation--interpolation).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L674){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/interpolation/grid_2d.clj">clay/interpolation/grid_2d.clj</a></small></small></pre></div>
+```
