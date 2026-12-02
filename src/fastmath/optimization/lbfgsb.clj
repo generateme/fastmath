@@ -5,7 +5,7 @@
 
   The single optimizer function is [[lbfgsb]]. The algorithm settings (memory size, tolerances, line search) are built by [[parameters]] from the same options map.
 
-  Bounds are always required and are validated before the optimization starts (see [[fastmath.optimization.common/normalize-bounds]]). Infinite bounds are allowed when the initial point is given. The objective function is never evaluated outside of the bounds, also when the gradient is approximated numerically. A non-finite objective value or gradient stops the optimization with an exception."
+  Bounds are always required and are validated before the optimization starts. Infinite bounds are allowed when the initial point is given. The objective function is never evaluated outside of the bounds, also when the gradient is approximated numerically. A non-finite objective value or gradient stops the optimization with an exception."
   (:require [fastmath.core :as m]
             [fastmath.vector :as v]
             [fastmath.optimization.common :as common])

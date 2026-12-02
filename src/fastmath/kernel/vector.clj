@@ -1,4 +1,4 @@
-(ns fastmath.kernel.vector
+(ns ^:no-doc fastmath.kernel.vector
   "Vector kernels: functions of two vectors (or two numbers) returning a double.
 
   A vector kernel measures similarity (or, for the conditionally positive definite ones, a negated dissimilarity) of two points. Every constructor takes an optional map of parameters, returns a function `(fn [x y] ...)` and accepts one dimensional input as plain numbers as well as vectors. Constructors which use a distance take a `:distance` key, a function of two points returning a double (default: [[fastmath.vector/dist]], euclidean).

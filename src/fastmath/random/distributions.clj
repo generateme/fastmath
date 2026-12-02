@@ -1048,7 +1048,7 @@
   Parameters (a map):
 
   - `data`: sequence of numbers
-  - `kde`: kernel density estimation method, see `fastmath.kernel.density/kernel-density+`
+  - `kde`: kernel density estimation method, see `fastmath.kernel/kernel-density`
   - `bandwidth`: bandwidth of the estimate, `nil` selects the default one
   - `steps` (long): number of subintervals of the numerical integration of the density, from which `cdf` and `icdf` are interpolated
   - `interpolator`: interpolation of the integrated density, see `integrate-pdf`

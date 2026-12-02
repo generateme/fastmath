@@ -1,0 +1,2831 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Kernel density estimation – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./kernels.windows.html" rel="next">
+<link href="./kernels.vector.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-390a396b3f73b84e2e3dca8825b9b0df.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./kernels.overview.html">Kernels</a></li><li class="breadcrumb-item"><a href="./kernels.density.html">Kernel density estimation</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Fastmath documentation</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Kernels</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Kernels</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.rbf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Radial basis functions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.vector.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Vector kernels</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.density.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Kernel density estimation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.windows.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Windows</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#estimating-a-density" id="toc-estimating-a-density" class="nav-link active" data-scroll-target="#estimating-a-density">Estimating a density</a></li>
+  <li><a href="#kernels" id="toc-kernels" class="nav-link" data-scroll-target="#kernels">Kernels</a></li>
+  <li><a href="#bandwidth" id="toc-bandwidth" class="nav-link" data-scroll-target="#bandwidth">Bandwidth</a></li>
+  <li><a href="#binned-estimation" id="toc-binned-estimation" class="nav-link" data-scroll-target="#binned-estimation">Binned estimation</a></li>
+  <li><a href="#confidence-intervals" id="toc-confidence-intervals" class="nav-link" data-scroll-target="#confidence-intervals">Confidence intervals</a></li>
+  <li><a href="#two-dimensions" id="toc-two-dimensions" class="nav-link" data-scroll-target="#two-dimensions">Two dimensions</a></li>
+  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a></li>
+  <li><a href="#use-cases" id="toc-use-cases" class="nav-link" data-scroll-target="#use-cases">Use cases</a>
+  <ul>
+  <li><a href="#the-groups-of-galaxies" id="toc-the-groups-of-galaxies" class="nav-link" data-scroll-target="#the-groups-of-galaxies">The groups of galaxies</a></li>
+  <li><a href="#a-probability-without-a-model" id="toc-a-probability-without-a-model" class="nav-link" data-scroll-target="#a-probability-without-a-model">A probability without a model</a></li>
+  </ul></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#estimating-a-density-1" id="toc-estimating-a-density-1" class="nav-link" data-scroll-target="#estimating-a-density-1">Estimating a density</a>
+  <ul>
+  <li><a href="#ref-fastmath-kernel--kernel_density" id="toc-ref-fastmath-kernel--kernel_density" class="nav-link" data-scroll-target="#ref-fastmath-kernel--kernel_density"><code>kernel-density</code></a></li>
+  </ul></li>
+  <li><a href="#kernels-1" id="toc-kernels-1" class="nav-link" data-scroll-target="#kernels-1">Kernels</a>
+  <ul>
+  <li><a href="#ref-fastmath-kernel--kde_data" id="toc-ref-fastmath-kernel--kde_data" class="nav-link" data-scroll-target="#ref-fastmath-kernel--kde_data"><code>kde-data</code></a></li>
+  </ul></li>
+  <li><a href="#bandwidth-1" id="toc-bandwidth-1" class="nav-link" data-scroll-target="#bandwidth-1">Bandwidth</a>
+  <ul>
+  <li><a href="#ref-fastmath-kernel--bandwidth" id="toc-ref-fastmath-kernel--bandwidth" class="nav-link" data-scroll-target="#ref-fastmath-kernel--bandwidth"><code>bandwidth</code></a></li>
+  </ul></li>
+  <li><a href="#confidence-intervals-1" id="toc-confidence-intervals-1" class="nav-link" data-scroll-target="#confidence-intervals-1">Confidence intervals</a>
+  <ul>
+  <li><a href="#ref-fastmath-kernel--kernel_density_ci" id="toc-ref-fastmath-kernel--kernel_density_ci" class="nav-link" data-scroll-target="#ref-fastmath-kernel--kernel_density_ci"><code>kernel-density-ci</code></a></li>
+  </ul></li>
+  <li><a href="#two-dimensions-1" id="toc-two-dimensions-1" class="nav-link" data-scroll-target="#two-dimensions-1">Two dimensions</a>
+  <ul>
+  <li><a href="#ref-fastmath-kernel--kernel_density_2d" id="toc-ref-fastmath-kernel--kernel_density_2d" class="nav-link" data-scroll-target="#ref-fastmath-kernel--kernel_density_2d"><code>kernel-density-2d</code></a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./kernels.overview.html">Kernels</a></li><li class="breadcrumb-item"><a href="./kernels.density.html">Kernel density estimation</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Kernel density estimation</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<p>A kernel density estimate (KDE) is a smooth estimate of the probability density of a sample, a continuous replacement of the histogram. Use it to see the shape of a distribution (modes, skewness, tails), to compute probabilities and quantiles without a parametric model, or as a smooth density in simulations (<code>fastmath.random</code> builds the distribution <code>:continuous-distribution</code> from it).</p>
+<p>For a sample <span class="math inline">\(x_1, \dots, x_n\)</span>, a kernel <span class="math inline">\(K\)</span> (a symmetric density) and a bandwidth <span class="math inline">\(h &gt; 0\)</span>:</p>
+<p><span class="math display">\[\hat f(x) = \frac{1}{n h} \sum_{i=1}^n K\left(\frac{x - x_i}{h}\right)\]</span></p>
+<p>The bandwidth decides the result much more than the kernel.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.kernel <span class="at">:as</span> k])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The examples use the eruption times of the Old Faithful geyser, a bimodal sample:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> faithful </span>(data/dataset <span class="at">:faithful</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="data-table">
+<div class="table-responsive">
+<table class="table table-hover clay-table caption-top">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">eruptions</th>
+<th data-quarto-table-cell-role="th">waiting</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>3.60000</td>
+<td>79</td>
+</tr>
+<tr class="even">
+<td>1.80000</td>
+<td>54</td>
+</tr>
+<tr class="odd">
+<td>3.33300</td>
+<td>74</td>
+</tr>
+<tr class="even">
+<td>2.28300</td>
+<td>62</td>
+</tr>
+<tr class="odd">
+<td>4.53300</td>
+<td>85</td>
+</tr>
+<tr class="even">
+<td>2.88300</td>
+<td>55</td>
+</tr>
+<tr class="odd">
+<td>4.70000</td>
+<td>88</td>
+</tr>
+<tr class="even">
+<td>3.60000</td>
+<td>85</td>
+</tr>
+<tr class="odd">
+<td>1.95000</td>
+<td>51</td>
+</tr>
+<tr class="even">
+<td>4.35000</td>
+<td>85</td>
+</tr>
+<tr class="odd">
+<td>1.83300</td>
+<td>54</td>
+</tr>
+<tr class="even">
+<td>3.91700</td>
+<td>84</td>
+</tr>
+<tr class="odd">
+<td>4.20000</td>
+<td>78</td>
+</tr>
+<tr class="even">
+<td>1.75000</td>
+<td>47</td>
+</tr>
+<tr class="odd">
+<td>4.70000</td>
+<td>83</td>
+</tr>
+<tr class="even">
+<td>2.16700</td>
+<td>52</td>
+</tr>
+<tr class="odd">
+<td>1.75000</td>
+<td>62</td>
+</tr>
+<tr class="even">
+<td>4.80000</td>
+<td>84</td>
+</tr>
+<tr class="odd">
+<td>1.60000</td>
+<td>52</td>
+</tr>
+<tr class="even">
+<td>4.25000</td>
+<td>79</td>
+</tr>
+<tr class="odd">
+<td>1.80000</td>
+<td>51</td>
+</tr>
+<tr class="even">
+<td>1.75000</td>
+<td>47</td>
+</tr>
+<tr class="odd">
+<td>3.45000</td>
+<td>78</td>
+</tr>
+<tr class="even">
+<td>3.06700</td>
+<td>69</td>
+</tr>
+<tr class="odd">
+<td>4.53300</td>
+<td>74</td>
+</tr>
+<tr class="even">
+<td>3.60000</td>
+<td>83</td>
+</tr>
+<tr class="odd">
+<td>1.96700</td>
+<td>55</td>
+</tr>
+<tr class="even">
+<td>4.08300</td>
+<td>76</td>
+</tr>
+<tr class="odd">
+<td>3.85000</td>
+<td>78</td>
+</tr>
+<tr class="even">
+<td>4.43300</td>
+<td>79</td>
+</tr>
+<tr class="odd">
+<td>4.30000</td>
+<td>73</td>
+</tr>
+<tr class="even">
+<td>4.46700</td>
+<td>77</td>
+</tr>
+<tr class="odd">
+<td>3.36700</td>
+<td>66</td>
+</tr>
+<tr class="even">
+<td>4.03300</td>
+<td>80</td>
+</tr>
+<tr class="odd">
+<td>3.83300</td>
+<td>74</td>
+</tr>
+<tr class="even">
+<td>2.01700</td>
+<td>52</td>
+</tr>
+<tr class="odd">
+<td>1.86700</td>
+<td>48</td>
+</tr>
+<tr class="even">
+<td>4.83300</td>
+<td>80</td>
+</tr>
+<tr class="odd">
+<td>1.83300</td>
+<td>59</td>
+</tr>
+<tr class="even">
+<td>4.78300</td>
+<td>90</td>
+</tr>
+<tr class="odd">
+<td>4.35000</td>
+<td>80</td>
+</tr>
+<tr class="even">
+<td>1.88300</td>
+<td>58</td>
+</tr>
+<tr class="odd">
+<td>4.56700</td>
+<td>84</td>
+</tr>
+<tr class="even">
+<td>1.75000</td>
+<td>58</td>
+</tr>
+<tr class="odd">
+<td>4.53300</td>
+<td>73</td>
+</tr>
+<tr class="even">
+<td>3.31700</td>
+<td>83</td>
+</tr>
+<tr class="odd">
+<td>3.83300</td>
+<td>64</td>
+</tr>
+<tr class="even">
+<td>2.10000</td>
+<td>53</td>
+</tr>
+<tr class="odd">
+<td>4.63300</td>
+<td>82</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>59</td>
+</tr>
+<tr class="odd">
+<td>4.80000</td>
+<td>75</td>
+</tr>
+<tr class="even">
+<td>4.71600</td>
+<td>90</td>
+</tr>
+<tr class="odd">
+<td>1.83300</td>
+<td>54</td>
+</tr>
+<tr class="even">
+<td>4.83300</td>
+<td>80</td>
+</tr>
+<tr class="odd">
+<td>1.73300</td>
+<td>54</td>
+</tr>
+<tr class="even">
+<td>4.88300</td>
+<td>83</td>
+</tr>
+<tr class="odd">
+<td>3.71700</td>
+<td>71</td>
+</tr>
+<tr class="even">
+<td>1.66700</td>
+<td>64</td>
+</tr>
+<tr class="odd">
+<td>4.56700</td>
+<td>77</td>
+</tr>
+<tr class="even">
+<td>4.31700</td>
+<td>81</td>
+</tr>
+<tr class="odd">
+<td>2.23300</td>
+<td>59</td>
+</tr>
+<tr class="even">
+<td>4.50000</td>
+<td>84</td>
+</tr>
+<tr class="odd">
+<td>1.75000</td>
+<td>48</td>
+</tr>
+<tr class="even">
+<td>4.80000</td>
+<td>82</td>
+</tr>
+<tr class="odd">
+<td>1.81700</td>
+<td>60</td>
+</tr>
+<tr class="even">
+<td>4.40000</td>
+<td>92</td>
+</tr>
+<tr class="odd">
+<td>4.16700</td>
+<td>78</td>
+</tr>
+<tr class="even">
+<td>4.70000</td>
+<td>78</td>
+</tr>
+<tr class="odd">
+<td>2.06700</td>
+<td>65</td>
+</tr>
+<tr class="even">
+<td>4.70000</td>
+<td>73</td>
+</tr>
+<tr class="odd">
+<td>4.03300</td>
+<td>82</td>
+</tr>
+<tr class="even">
+<td>1.96700</td>
+<td>56</td>
+</tr>
+<tr class="odd">
+<td>4.50000</td>
+<td>79</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>71</td>
+</tr>
+<tr class="odd">
+<td>1.98300</td>
+<td>62</td>
+</tr>
+<tr class="even">
+<td>5.06700</td>
+<td>76</td>
+</tr>
+<tr class="odd">
+<td>2.01700</td>
+<td>60</td>
+</tr>
+<tr class="even">
+<td>4.56700</td>
+<td>78</td>
+</tr>
+<tr class="odd">
+<td>3.88300</td>
+<td>76</td>
+</tr>
+<tr class="even">
+<td>3.60000</td>
+<td>83</td>
+</tr>
+<tr class="odd">
+<td>4.13300</td>
+<td>75</td>
+</tr>
+<tr class="even">
+<td>4.33300</td>
+<td>82</td>
+</tr>
+<tr class="odd">
+<td>4.10000</td>
+<td>70</td>
+</tr>
+<tr class="even">
+<td>2.63300</td>
+<td>65</td>
+</tr>
+<tr class="odd">
+<td>4.06700</td>
+<td>73</td>
+</tr>
+<tr class="even">
+<td>4.93300</td>
+<td>88</td>
+</tr>
+<tr class="odd">
+<td>3.95000</td>
+<td>76</td>
+</tr>
+<tr class="even">
+<td>4.51700</td>
+<td>80</td>
+</tr>
+<tr class="odd">
+<td>2.16700</td>
+<td>48</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>86</td>
+</tr>
+<tr class="odd">
+<td>2.20000</td>
+<td>60</td>
+</tr>
+<tr class="even">
+<td>4.33300</td>
+<td>90</td>
+</tr>
+<tr class="odd">
+<td>1.86700</td>
+<td>50</td>
+</tr>
+<tr class="even">
+<td>4.81700</td>
+<td>78</td>
+</tr>
+<tr class="odd">
+<td>1.83300</td>
+<td>63</td>
+</tr>
+<tr class="even">
+<td>4.30000</td>
+<td>72</td>
+</tr>
+<tr class="odd">
+<td>4.66700</td>
+<td>84</td>
+</tr>
+<tr class="even">
+<td>3.75000</td>
+<td>75</td>
+</tr>
+<tr class="odd">
+<td>1.86700</td>
+<td>51</td>
+</tr>
+<tr class="even">
+<td>4.90000</td>
+<td>82</td>
+</tr>
+<tr class="odd">
+<td>...</td>
+<td>...</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Data: Old Faithful geyser eruptions, R datasets package <code>faithful</code> (Hardle 1991; Azzalini &amp; Bowman 1990); licence: Part of R (GPL-2 | GPL-3). <a href="clay/data/faithful.csv">CSV</a>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> eruptions </span>(<span class="kw">map</span> <span class="at">:eruptions</span> faithful))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="estimating-a-density" class="level2">
+<h2 class="anchored" data-anchor-id="estimating-a-density">Estimating a density</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-kernel--kernel_density"><code>kernel-density</code></a></li>
+</ul>
+</div>
+</div>
+<p><code>kernel-density</code> returns the estimate <span class="math inline">\(\hat f\)</span> as a function of one double. The evaluation is exact: every data point within the radius of the kernel contributes.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>kernel</code></td>
+<td style="text-align: left;">the kernel <span class="math inline">\(K\)</span></td>
+<td style="text-align: left;">a keyword of <code>(:kde kernel-list)</code> or a function of a double</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>data</code></td>
+<td style="text-align: left;">the sample <span class="math inline">\(x_i\)</span></td>
+<td style="text-align: left;">a non-empty sequence of finite numbers</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>bandwidth</code></td>
+<td style="text-align: left;">the bandwidth <span class="math inline">\(h\)</span>, or the parameters</td>
+<td style="text-align: left;">a number, a selector keyword (see <em>Bandwidth</em>) or a map; default <code>:nrd</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:bandwidth</code></td>
+<td style="text-align: left;">the bandwidth <span class="math inline">\(h\)</span> in the map</td>
+<td style="text-align: left;">a number or a selector keyword</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:bandwidth-options</code></td>
+<td style="text-align: left;">the options of the selector</td>
+<td style="text-align: left;">a map, see <code>bandwidth</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:binned?</code></td>
+<td style="text-align: left;">evaluation on a binned sample (see <em>Binned estimation</em>)</td>
+<td style="text-align: left;"><code>false</code> (default), <code>true</code>, a positive number</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:radius</code>, <code>:extent</code></td>
+<td style="text-align: left;">for a custom kernel: the distance beyond which it is not evaluated, and beyond which the density is zero</td>
+<td style="text-align: left;">positive doubles, default <code>##Inf</code> and 5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>info?</code></td>
+<td style="text-align: left;">return a map with the details</td>
+<td style="text-align: left;"><code>false</code> (default), <code>true</code></td>
+</tr>
+</tbody>
+</table>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> faithful-kde </span>(k/kernel-density <span class="at">:epanechnikov</span> eruptions <span class="at">:nrd-adjust</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="kernels.density_files/image0.png" class="img-fluid"></p>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(faithful-kde <span class="fl">2.0</span>) <span class="co">;; =&gt; 0.2777553263161271</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>(faithful-kde <span class="fl">3.0</span>) <span class="co">;; =&gt; 0.08052711764362061</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>((k/kernel-density <span class="at">:gaussian</span> eruptions) <span class="fl">3.0</span>) <span class="co">;; =&gt; 0.0816135865871493</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>((k/kernel-density <span class="at">:gaussian</span> eruptions <span class="fl">0.2</span>) <span class="fl">3.0</span>) <span class="co">;; =&gt; 0.03731454639472731</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>((k/kernel-density <span class="at">:gaussian</span> eruptions {<span class="at">:bandwidth</span> <span class="fl">0.2</span>}) <span class="fl">3.0</span>) <span class="co">;; =&gt; 0.03731454639472731</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>With <code>info? true</code> the result is a map:</p>
+<ul>
+<li><code>:kde</code> is the density function.</li>
+<li><code>:factor</code> is the normalising factor <span class="math inline">\(1/(nh)\)</span>.</li>
+<li><code>:h</code> is the bandwidth used.</li>
+<li><code>:mn</code>, <code>:mx</code> are the ends of the support: the data range extended by <span class="math inline">\(1.01\, h\)</span> times the extent of the kernel.</li>
+</ul>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">dissoc</span> (k/kernel-density <span class="at">:epanechnikov</span> eruptions <span class="at">:nrd-adjust</span> <span class="va">true</span>) <span class="at">:kde</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:factor</span> <span class="fl">0.004211849496244357</span>,</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:h</span> <span class="fl">0.8728874551461413</span>,</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:mn</span> <span class="fl">0.7183836703023974</span>,</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:mx</span> <span class="fl">5.981616329697602</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The procedure:</p>
+<ol type="1">
+<li>Choose a kernel, the Epanechnikov kernel is the most efficient and cheap.</li>
+<li>Choose a bandwidth selector: <code>:sj</code> for multimodal data, <code>:nrd</code> for a quick unimodal look.</li>
+<li>Check the estimate against a histogram or the data.</li>
+</ol>
+</section>
+<section id="kernels" class="level2">
+<h2 class="anchored" data-anchor-id="kernels">Kernels</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-kernel--kde_data"><code>kde-data</code></a></li>
+</ul>
+</div>
+</div>
+<p>The kernels are symmetric densities in a standard form: the compact ones live on <span class="math inline">\([-1, 1]\)</span>, <code>:gaussian</code> is the standard normal density. <code>kde-data</code> holds each kernel function under <code>:kernel</code> with its constants:</p>
+<ul>
+<li><code>:k2</code> is the roughness <span class="math inline">\(\int K^2\)</span>, which enters the variance of the estimate.</li>
+<li><code>:x2k</code> is the second moment <span class="math inline">\(\int x^2 K\)</span>, which enters the bias.</li>
+<li><code>:delta0</code> is the canonical bandwidth <span class="math inline">\(k_2^{1/5} x_{2k}^{-2/5}\)</span>.</li>
+<li><code>:nrd-scale</code> is <code>:delta0</code> relative to the Gaussian kernel, the factor of <code>:nrd-adjust</code>.</li>
+<li><code>:efficiency</code> is <span class="math inline">\(k_2 \sqrt{x_{2k}}\)</span>, smaller is better.</li>
+<li><code>:radius</code> is the distance beyond which the kernel is not evaluated.</li>
+<li><code>:extent</code> is the distance beyond which the estimate is zero.</li>
+</ul>
+<div class="clay-image">
+<p><img src="kernels.density_files/image1.png" class="img-fluid"></p>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">kernel</th>
+<th style="text-align: left;">k2</th>
+<th style="text-align: left;">x2k</th>
+<th style="text-align: left;">efficiency</th>
+<th style="text-align: left;">nrd-scale</th>
+<th style="text-align: left;">radius</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>:cauchy</code></td>
+<td style="text-align: left;">0.3183</td>
+<td style="text-align: left;">Infinity</td>
+<td style="text-align: left;">Infinity</td>
+<td style="text-align: left;">0.0000</td>
+<td style="text-align: left;">Infinity</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:cosine</code></td>
+<td style="text-align: left;">0.6169</td>
+<td style="text-align: left;">0.1894</td>
+<td style="text-align: left;">0.2685</td>
+<td style="text-align: left;">2.2750</td>
+<td style="text-align: left;">1.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:epanechnikov</code></td>
+<td style="text-align: left;">0.6000</td>
+<td style="text-align: left;">0.2000</td>
+<td style="text-align: left;">0.2683</td>
+<td style="text-align: left;">2.2138</td>
+<td style="text-align: left;">1.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:gaussian</code></td>
+<td style="text-align: left;">0.2821</td>
+<td style="text-align: left;">1.0000</td>
+<td style="text-align: left;">0.2821</td>
+<td style="text-align: left;">1.0000</td>
+<td style="text-align: left;">6.65</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:laplace</code></td>
+<td style="text-align: left;">0.2500</td>
+<td style="text-align: left;">2.0000</td>
+<td style="text-align: left;">0.3536</td>
+<td style="text-align: left;">0.7398</td>
+<td style="text-align: left;">22.4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:logistic</code></td>
+<td style="text-align: left;">0.1667</td>
+<td style="text-align: left;">3.2899</td>
+<td style="text-align: left;">0.3023</td>
+<td style="text-align: left;">0.5590</td>
+<td style="text-align: left;">23.1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:quartic</code></td>
+<td style="text-align: left;">0.7143</td>
+<td style="text-align: left;">0.1429</td>
+<td style="text-align: left;">0.2700</td>
+<td style="text-align: left;">2.6226</td>
+<td style="text-align: left;">1.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:sigmoid</code></td>
+<td style="text-align: left;">0.2026</td>
+<td style="text-align: left;">2.4674</td>
+<td style="text-align: left;">0.3183</td>
+<td style="text-align: left;">0.6522</td>
+<td style="text-align: left;">22.6</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:silverman</code></td>
+<td style="text-align: left;">0.2652</td>
+<td style="text-align: left;">0.0000</td>
+<td style="text-align: left;">0.0000</td>
+<td style="text-align: left;">Infinity</td>
+<td style="text-align: left;">29.7</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:triangular</code></td>
+<td style="text-align: left;">0.6667</td>
+<td style="text-align: left;">0.1667</td>
+<td style="text-align: left;">0.2722</td>
+<td style="text-align: left;">2.4320</td>
+<td style="text-align: left;">1.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:tricube</code></td>
+<td style="text-align: left;">0.7085</td>
+<td style="text-align: left;">0.1440</td>
+<td style="text-align: left;">0.2689</td>
+<td style="text-align: left;">2.6098</td>
+<td style="text-align: left;">1.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:triweight</code></td>
+<td style="text-align: left;">0.8159</td>
+<td style="text-align: left;">0.1111</td>
+<td style="text-align: left;">0.2720</td>
+<td style="text-align: left;">2.9781</td>
+<td style="text-align: left;">1.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:uniform</code></td>
+<td style="text-align: left;">0.5000</td>
+<td style="text-align: left;">0.3333</td>
+<td style="text-align: left;">0.2887</td>
+<td style="text-align: left;">1.7401</td>
+<td style="text-align: left;">1.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:wigner</code></td>
+<td style="text-align: left;">0.5404</td>
+<td style="text-align: left;">0.2500</td>
+<td style="text-align: left;">0.2702</td>
+<td style="text-align: left;">1.9828</td>
+<td style="text-align: left;">1.0</td>
+</tr>
+</tbody>
+</table>
+<p>The kernel changes the estimate little once the bandwidths are comparable. <code>:nrd-adjust</code> scales the normal reference bandwidth by <code>:nrd-scale</code>, so these four estimates are nearly the same:</p>
+<div class="clay-image">
+<p><img src="kernels.density_files/image2.png" class="img-fluid"></p>
+</div>
+<p>A custom kernel is a function of a double. Without <code>:radius</code> it is evaluated at every data point:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> biweight-like </span>[x] (<span class="kw">if</span> (<span class="kw">&lt;</span> (m/abs x) <span class="fl">1.0</span>) (<span class="kw">*</span> <span class="fl">0.9375</span> (m/sq (<span class="kw">-</span> <span class="fl">1.0</span> (<span class="kw">*</span> x x)))) <span class="fl">0.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>((k/kernel-density biweight-like eruptions <span class="fl">0.3</span>) <span class="fl">3.0</span>) <span class="co">;; =&gt; 0.0312549641459014</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>((k/kernel-density biweight-like eruptions {<span class="at">:bandwidth</span> <span class="fl">0.3</span>, <span class="at">:radius</span> <span class="fl">1.0</span>, <span class="at">:extent</span> <span class="fl">1.0</span>}) <span class="fl">3.0</span>) <span class="co">;; =&gt; 0.0312549641459014</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>((k/kernel-density <span class="at">:quartic</span> eruptions <span class="fl">0.3</span>) <span class="fl">3.0</span>) <span class="co">;; =&gt; 0.031254964145901405</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="bandwidth" class="level2">
+<h2 class="anchored" data-anchor-id="bandwidth">Bandwidth</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-kernel--bandwidth"><code>bandwidth</code></a></li>
+</ul>
+</div>
+</div>
+<p><code>bandwidth</code> estimates <span class="math inline">\(h\)</span> from the data. The density functions call it for a selector keyword. Too small a bandwidth makes the estimate noisy, too large merges the modes:</p>
+<div class="clay-image">
+<p><img src="kernels.density_files/image3.png" class="img-fluid"></p>
+</div>
+<p>The selectors:</p>
+<ul>
+<li><p><code>:nrd</code>, the normal reference rule, optimal for normal data; it oversmooths multimodal data.</p></li>
+<li><p><code>:nrd0</code>, Silverman’s rule of thumb, 0.9 instead of 1.06.</p></li>
+<li><p><code>:nrd-adjust</code>, <code>:nrd</code> scaled to the kernel by <code>:nrd-scale</code>.</p></li>
+<li><p><code>:sj</code>, the Sheather-Jones plug-in (solve-the-equation), as <code>bw.SJ</code> in R: the recommended selector for multimodal or skewed data.</p></li>
+<li><p><code>:sj-dpi</code>, the direct plug-in variant.</p></li>
+<li><p><code>:lscv</code>, least squares cross-validation, minimises an estimate of the integrated squared error.</p></li>
+<li><p><code>:lcv</code>, likelihood cross-validation, maximises the leave-one-out likelihood.</p></li>
+<li><p><code>:rlcv</code>, robust likelihood cross-validation (Wu, 2019), less sensitive to outliers.</p></li>
+</ul>
+<p>The rules are, with <span class="math inline">\(s = \min(\text{sd}, \text{IQR}/1.34)\)</span>:</p>
+<p><span class="math display">\[h_{\text{nrd}} = 1.06\, s\, n^{-1/5}, \qquad h_{\text{nrd0}} = 0.9\, s\, n^{-1/5}\]</span></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>kernel</code></td>
+<td style="text-align: left;">the kernel</td>
+<td style="text-align: left;">a keyword or a function (not for <code>:nrd-adjust</code>, <code>:sj</code>, <code>:sj-dpi</code>)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>data</code></td>
+<td style="text-align: left;">the sample</td>
+<td style="text-align: left;">finite numbers, at least 2 for a selector</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>h</code></td>
+<td style="text-align: left;">a bandwidth or a selector</td>
+<td style="text-align: left;">a number (returned as it is), a selector keyword, <code>nil</code> (<code>:nrd</code>)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:info?</code></td>
+<td style="text-align: left;">return a map</td>
+<td style="text-align: left;"><code>false</code> (default), <code>true</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:bounds</code></td>
+<td style="text-align: left;">the cross-validation search interval, factors of <span class="math inline">\(s\)</span></td>
+<td style="text-align: left;"><code>[lo hi]</code>, default <code>[0.01 5.0]</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:grid</code></td>
+<td style="text-align: left;">the number of log-spaced bandwidths searched first</td>
+<td style="text-align: left;">at least 3, default 60 (30 above 5000 points)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:bins</code></td>
+<td style="text-align: left;">the bins of <code>:sj</code>, <code>:sj-dpi</code></td>
+<td style="text-align: left;">an integer in [2, 10000], default 1000</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:rlcv-form</code></td>
+<td style="text-align: left;">the bias term of <code>:rlcv</code></td>
+<td style="text-align: left;"><code>:printed</code> (default, as in the paper), <code>:continuous</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:radius</code>, <code>:extent</code></td>
+<td style="text-align: left;">for a custom kernel, as in <code>kernel-density</code></td>
+<td style="text-align: left;">positive doubles</td>
+</tr>
+</tbody>
+</table>
+<p>The selectors on the eruption times, Gaussian kernel:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> selectors </span>[<span class="at">:nrd</span> <span class="at">:nrd0</span> <span class="at">:nrd-adjust</span> <span class="at">:sj</span> <span class="at">:sj-dpi</span> <span class="at">:lscv</span> <span class="at">:lcv</span> <span class="at">:rlcv</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">selector</th>
+<th style="text-align: left;">h</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>:nrd</code></td>
+<td style="text-align: left;">0.3943</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:nrd0</code></td>
+<td style="text-align: left;">0.3348</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:nrd-adjust</code></td>
+<td style="text-align: left;">0.3943</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:sj</code></td>
+<td style="text-align: left;">0.1400</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:sj-dpi</code></td>
+<td style="text-align: left;">0.1653</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:lscv</code></td>
+<td style="text-align: left;">0.0039</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:lcv</code></td>
+<td style="text-align: left;">0.1027</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:rlcv</code></td>
+<td style="text-align: left;">0.1031</td>
+</tr>
+</tbody>
+</table>
+<div class="clay-image">
+<p><img src="kernels.density_files/image4.png" class="img-fluid"></p>
+</div>
+<p>The options of the selectors:</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(k/bandwidth <span class="at">:gaussian</span> eruptions <span class="at">:sj</span>) <span class="co">;; =&gt; 0.14004353589438365</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>(k/bandwidth <span class="at">:gaussian</span> eruptions <span class="at">:sj</span> {<span class="at">:bins</span> <span class="dv">200</span>}) <span class="co">;; =&gt; 0.14044557435112692</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>(k/bandwidth <span class="at">:gaussian</span> eruptions <span class="at">:rlcv</span>) <span class="co">;; =&gt; 0.10309278442004309</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>(k/bandwidth <span class="at">:gaussian</span> eruptions <span class="at">:rlcv</span> {<span class="at">:rlcv-form</span> <span class="at">:continuous</span>}) <span class="co">;; =&gt; 0.10387473992301875</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>(k/bandwidth <span class="at">:gaussian</span> eruptions <span class="at">:lcv</span> {<span class="at">:grid</span> <span class="dv">10</span>}) <span class="co">;; =&gt; 0.1026789122377306</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>(k/bandwidth <span class="at">:gaussian</span> eruptions <span class="fl">0.25</span>) <span class="co">;; =&gt; 0.25</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>(k/bandwidth biweight-like eruptions <span class="at">:lcv</span> {<span class="at">:radius</span> <span class="fl">1.0</span>, <span class="at">:extent</span> <span class="fl">1.0</span>}) <span class="co">;; =&gt; 0.2965343253588801</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>With <code>:info? true</code> the result is a map:</p>
+<ul>
+<li><code>:h</code> is the bandwidth.</li>
+<li><code>:value</code> is the criterion at <code>:h</code> in standardised units, <code>##NaN</code> for the rules.</li>
+<li><code>:at-bound?</code> is <code>true</code> when <code>:h</code> is at an end of the search interval.</li>
+<li><code>:status</code> is <code>:closed-form</code> (the rules and plug-ins), <code>:ok</code> or <code>:degenerate</code> (no finite criterion).</li>
+</ul>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(k/bandwidth <span class="at">:gaussian</span> eruptions <span class="at">:lcv</span> {<span class="at">:info</span>? <span class="va">true</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:h</span> <span class="fl">0.10267891597924587</span>,</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:value</span> -<span class="fl">0.8633325411908251</span>,</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:at-bound</span>? <span class="va">false</span>,</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:status</span> <span class="at">:ok</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-important callout-titled" title="Possible issue: least squares cross-validation on rounded data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Possible issue: least squares cross-validation on rounded data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The eruption times are rounded to a few digits and contain ties. <code>:lscv</code> then prefers a vanishing bandwidth: the result is at the lower end of the search interval, as <code>:at-bound?</code> shows. Check <code>:at-bound?</code>, then either keep the search away from 0 with <code>:bounds</code> (the second call finds an interior minimum) or use <code>:sj</code> or a likelihood selector.</p>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:h</span> <span class="fl">0.0039429295170197755</span>,</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:value</span> -<span class="fl">0.973488787104724</span>,</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:at-bound</span>? <span class="va">true</span>,</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:status</span> <span class="at">:ok</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:h</span> <span class="fl">0.10262665615232965</span>,</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:value</span> -<span class="fl">0.4890408338161569</span>,</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:at-bound</span>? <span class="va">false</span>,</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:status</span> <span class="at">:ok</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="binned-estimation" class="level2">
+<h2 class="anchored" data-anchor-id="binned-estimation">Binned estimation</h2>
+<p>For large samples <code>:binned? true</code> replaces the data by counts on a regular grid with the spacing <span class="math inline">\(h/5\)</span> (a number instead of <code>true</code> is the divisor of <span class="math inline">\(h\)</span>). The cost no longer grows with the sample size, the result changes a little:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> large-sample </span>(problems/marron-wand-sample <span class="at">:claw</span> <span class="dv">100000</span> <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> exact-claw </span>(k/kernel-density <span class="at">:gaussian</span> large-sample <span class="fl">0.05</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(exact-claw <span class="fl">0.0</span>) <span class="co">;; =&gt; 0.5551665352824705</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>((k/kernel-density <span class="at">:gaussian</span> large-sample {<span class="at">:bandwidth</span> <span class="fl">0.05</span>, <span class="at">:binned</span>? <span class="va">true</span>}) <span class="fl">0.0</span>) <span class="co">;; =&gt; 0.5549455091973228</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>((k/kernel-density <span class="at">:gaussian</span> large-sample {<span class="at">:bandwidth</span> <span class="fl">0.05</span>, <span class="at">:binned</span>? <span class="dv">2</span>}) <span class="fl">0.0</span>) <span class="co">;; =&gt; 0.5536888252582993</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>((k/kernel-density <span class="at">:gaussian</span> large-sample {<span class="at">:bandwidth</span> <span class="fl">0.05</span>, <span class="at">:binned</span>? <span class="dv">20</span>}) <span class="fl">0.0</span>) <span class="co">;; =&gt; 0.5551523367338098</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>The difference from the exact estimate of 100000 points of the claw density, for two divisors:</p>
+<div class="clay-image">
+<p><img src="kernels.density_files/image5.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="confidence-intervals" class="level2">
+<h2 class="anchored" data-anchor-id="confidence-intervals">Confidence intervals</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-kernel--kernel_density_ci"><code>kernel-density-ci</code></a></li>
+</ul>
+</div>
+</div>
+<p><code>kernel-density-ci</code> returns the estimate with a pointwise confidence interval from the asymptotic normal approximation of the variance:</p>
+<p><span class="math display">\[\hat f(x) \pm z_{1-\alpha/2} \sqrt{\frac{k_2\, \hat f(x)}{n h}}\]</span></p>
+<p>The bias of the estimate is ignored, so the interval covers the expected estimate, not the true density. The result is a function returning <code>[fx lower upper]</code>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>kernel</code></td>
+<td style="text-align: left;">the kernel</td>
+<td style="text-align: left;">a keyword of <code>(:kde kernel-list)</code> (the roughness <span class="math inline">\(k_2\)</span> is needed)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>data</code></td>
+<td style="text-align: left;">the sample</td>
+<td style="text-align: left;">as <code>kernel-density</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>bandwidth-or-params</code></td>
+<td style="text-align: left;">the bandwidth or the map of <code>kernel-density</code></td>
+<td style="text-align: left;">as <code>kernel-density</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:alpha</code></td>
+<td style="text-align: left;">one minus the coverage</td>
+<td style="text-align: left;">a number in (0, 1), default 0.05</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> faithful-ci </span>(k/kernel-density-ci <span class="at">:epanechnikov</span> eruptions <span class="at">:sj</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> faithful-ci-50 </span>(k/kernel-density-ci <span class="at">:epanechnikov</span> eruptions {<span class="at">:bandwidth</span> <span class="at">:sj</span> <span class="at">:alpha</span> <span class="fl">0.5</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="kernels.density_files/image6.png" class="img-fluid"></p>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(faithful-ci <span class="fl">3.0</span>) <span class="co">;; =&gt; [0.029266868556236062 9.838186498627478E-4 0.05754991846260937]</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>(faithful-ci<span class="dv">-50</span> <span class="fl">3.0</span>) <span class="co">;; =&gt; [0.029266868556236062 0.01953371661231921 0.039000020500152915]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-important callout-titled" title="Possible issue: the lower bound below zero">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Possible issue: the lower bound below zero
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The interval is symmetric, so it goes below zero where the estimate is small compared with its standard error, in the tails and for a small sample. The lower bound is not clipped. The 82 velocities of galaxies (km/s), Gaussian kernel, <code>:sj</code>:</p>
+<div class="clay-image">
+<p><img src="kernels.density_files/image7.png" class="img-fluid"></p>
+</div>
+<p>Data: Velocities of 82 galaxies in the Corona Borealis region, R MASS package <code>galaxies</code> (Roeder 1990; Postman, Huchra &amp; Geller 1986); licence: GPL-2 | GPL-3 (MASS). <a href="clay/data/galaxies.csv">CSV</a>.</p>
+<p>Clip the lower bound at 0 when it is reported:</p>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">5.49582376577369E-7</span> -<span class="fl">2.8112022484874683E-6</span> <span class="fl">3.910367001642207E-6</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="two-dimensions" class="level2">
+<h2 class="anchored" data-anchor-id="two-dimensions">Two dimensions</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-kernel--kernel_density_2d"><code>kernel-density-2d</code></a></li>
+</ul>
+</div>
+</div>
+<p><code>kernel-density-2d</code> estimates the density of points <span class="math inline">\((x_i, y_i)\)</span> with a product kernel and one bandwidth per axis:</p>
+<p><span class="math display">\[\hat f(x, y) = \frac{1}{n h_x h_y} \sum_i K\left(\frac{x - x_i}{h_x}\right) K\left(\frac{y - y_i}{h_y}\right)\]</span></p>
+<p>The default <code>:nrd</code> on both axes is the default of <code>MASS::kde2d</code> in R.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>kernel</code></td>
+<td style="text-align: left;">the kernel <span class="math inline">\(K\)</span> on both axes</td>
+<td style="text-align: left;">a keyword or a function of a double</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>xs</code>, <code>ys</code></td>
+<td style="text-align: left;">the coordinates</td>
+<td style="text-align: left;">finite numbers, the same count</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>bandwidth</code></td>
+<td style="text-align: left;">the bandwidths</td>
+<td style="text-align: left;">a specification for both axes, a pair <code>[hx hy]</code> or a map</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">specification</td>
+<td style="text-align: left;">one bandwidth</td>
+<td style="text-align: left;">a number, <code>:scott</code> (<span class="math inline">\(\text{sd}\, n^{-1/6}\)</span>) or a selector of <code>bandwidth</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:bandwidth-options</code>, <code>:binned?</code>, <code>:radius</code>, <code>:extent</code></td>
+<td style="text-align: left;">as <code>kernel-density</code>, per axis</td>
+<td style="text-align: left;">as <code>kernel-density</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>info?</code></td>
+<td style="text-align: left;">return a map</td>
+<td style="text-align: left;"><code>false</code> (default), <code>true</code></td>
+</tr>
+</tbody>
+</table>
+<p>The eruption time against the waiting time to the next eruption:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> waiting </span>(<span class="kw">map</span> <span class="at">:waiting</span> faithful))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> faithful-2d </span>(k/kernel-density<span class="dv">-2</span>d <span class="at">:gaussian</span> eruptions waiting))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="kernels.density_files/image8.png" class="img-fluid"></p>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(faithful<span class="dv">-2</span>d <span class="fl">2.0</span> <span class="fl">55.0</span>) <span class="co">;; =&gt; 0.01572311456405393</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>((k/kernel-density<span class="dv">-2</span>d <span class="at">:gaussian</span> eruptions waiting <span class="at">:scott</span>) <span class="fl">2.0</span> <span class="fl">55.0</span>) <span class="co">;; =&gt; 0.013597623030167635</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>((k/kernel-density<span class="dv">-2</span>d <span class="at">:gaussian</span> eruptions waiting [<span class="fl">0.3</span> <span class="fl">5.0</span>]) <span class="fl">2.0</span> <span class="fl">55.0</span>) <span class="co">;; =&gt; 0.018668310921202733</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>((k/kernel-density<span class="dv">-2</span>d <span class="at">:gaussian</span> eruptions waiting [<span class="at">:sj</span> <span class="at">:nrd</span>]) <span class="fl">2.0</span> <span class="fl">55.0</span>) <span class="co">;; =&gt; 0.026619986383557323</span></span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>((k/kernel-density<span class="dv">-2</span>d <span class="at">:gaussian</span> eruptions waiting {<span class="at">:bandwidth</span> <span class="at">:nrd</span>, <span class="at">:binned</span>? <span class="va">true</span>}) <span class="fl">2.0</span> <span class="fl">55.0</span>) <span class="co">;; =&gt; 0.015666941545908714</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>With <code>info? true</code> the map has the keys of the 1D map, with pairs:</p>
+<ul>
+<li><code>:kde</code> is the density function of <code>x</code> and <code>y</code>.</li>
+<li><code>:factor</code> is <span class="math inline">\(1/(n h_x h_y)\)</span>.</li>
+<li><code>:h</code> is <code>[hx hy]</code>.</li>
+<li><code>:mn</code>, <code>:mx</code> are the corners <code>[x y]</code> of the support.</li>
+</ul>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">dissoc</span> (k/kernel-density<span class="dv">-2</span>d <span class="at">:gaussian</span> eruptions waiting <span class="at">:nrd</span> <span class="va">true</span>) <span class="at">:kde</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:factor</span> <span class="fl">0.0019853707676002726</span>,</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:h</span> [<span class="fl">0.39429295170197737</span> <span class="fl">4.696458175882138</span>],</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:mn</span> [-<span class="fl">1.0482686101063314</span> <span class="fl">11.456238661687618</span>],</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:mx</span> [<span class="fl">7.748268610106331</span> <span class="fl">127.54376133831238</span>]}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="comparison" class="level2">
+<h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
+<p>The selectors on seven normal mixtures of Marron and Wand (1992), from a smooth Gaussian to the claw. Each selector estimates every density from 10 samples of 200 points, with the Gaussian kernel. The error is the integrated squared error <span class="math inline">\(\int (\hat f - f)^2\)</span> over <span class="math inline">\([-3, 3]\)</span>, averaged over the samples.</p>
+<div class="clay-image">
+<p><img src="kernels.density_files/image9.png" class="img-fluid"></p>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> comparison-selectors </span>[<span class="at">:nrd</span> <span class="at">:nrd0</span> <span class="at">:sj</span> <span class="at">:sj-dpi</span> <span class="at">:lscv</span> <span class="at">:lcv</span> <span class="at">:rlcv</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="va">#'kernels.density/ise</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> mean-ise</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">into</span> {} (<span class="kw">for</span> [id problems/marron-wand-ids</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>                 <span class="at">:let</span> [samples (<span class="kw">map</span> (<span class="kw">fn</span> [seed] (problems/marron-wand-sample id <span class="dv">200</span> seed)) (<span class="kw">range</span> <span class="dv">1</span> <span class="dv">11</span>))</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>                       truth (problems/marron-wand-pdf id)]</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>                 s comparison-selectors]</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>             [[id s] (stats/mean (<span class="kw">map</span> (<span class="kw">fn</span> [xs] (ise (k/kernel-density <span class="at">:gaussian</span> xs s) truth)) samples))])))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>One sample of each density with its estimates:</p>
+<div class="clay-image">
+<p><img src="kernels.density_files/image10.png" class="img-fluid"></p>
+</div>
+<p>The mean integrated squared errors, the smallest of each row in bold:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">density</th>
+<th style="text-align: left;">nrd</th>
+<th style="text-align: left;">nrd0</th>
+<th style="text-align: left;">sj</th>
+<th style="text-align: left;">sj-dpi</th>
+<th style="text-align: left;">lscv</th>
+<th style="text-align: left;">lcv</th>
+<th style="text-align: left;">rlcv</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">#1 gaussian</td>
+<td style="text-align: left;"><strong>3.65e-03</strong></td>
+<td style="text-align: left;">4.02e-03</td>
+<td style="text-align: left;">4.61e-03</td>
+<td style="text-align: left;">4.19e-03</td>
+<td style="text-align: left;">8.15e-03</td>
+<td style="text-align: left;">6.38e-03</td>
+<td style="text-align: left;">6.92e-03</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">#2 skewed</td>
+<td style="text-align: left;"><strong>4.98e-03</strong></td>
+<td style="text-align: left;">5.55e-03</td>
+<td style="text-align: left;">6.20e-03</td>
+<td style="text-align: left;">5.62e-03</td>
+<td style="text-align: left;">1.14e-02</td>
+<td style="text-align: left;">5.06e-03</td>
+<td style="text-align: left;">5.31e-03</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">#3 strongly skewed</td>
+<td style="text-align: left;">1.20e-01</td>
+<td style="text-align: left;">1.04e-01</td>
+<td style="text-align: left;">4.38e-02</td>
+<td style="text-align: left;">5.92e-02</td>
+<td style="text-align: left;"><strong>3.25e-02</strong></td>
+<td style="text-align: left;">4.23e-02</td>
+<td style="text-align: left;">3.42e-02</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">#4 kurtotic</td>
+<td style="text-align: left;">9.95e-02</td>
+<td style="text-align: left;">8.22e-02</td>
+<td style="text-align: left;"><strong>3.54e-02</strong></td>
+<td style="text-align: left;">4.96e-02</td>
+<td style="text-align: left;">3.66e-02</td>
+<td style="text-align: left;">7.95e-02</td>
+<td style="text-align: left;">4.97e-02</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">#6 bimodal</td>
+<td style="text-align: left;">6.00e-03</td>
+<td style="text-align: left;"><strong>5.32e-03</strong></td>
+<td style="text-align: left;">5.44e-03</td>
+<td style="text-align: left;">5.38e-03</td>
+<td style="text-align: left;">6.50e-03</td>
+<td style="text-align: left;">7.19e-03</td>
+<td style="text-align: left;">5.99e-03</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">#8 asymmetric bimodal</td>
+<td style="text-align: left;">8.37e-03</td>
+<td style="text-align: left;">7.25e-03</td>
+<td style="text-align: left;"><strong>6.84e-03</strong></td>
+<td style="text-align: left;">7.01e-03</td>
+<td style="text-align: left;">7.03e-03</td>
+<td style="text-align: left;">7.44e-03</td>
+<td style="text-align: left;">7.28e-03</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">#10 claw</td>
+<td style="text-align: left;">5.06e-02</td>
+<td style="text-align: left;">4.93e-02</td>
+<td style="text-align: left;">4.93e-02</td>
+<td style="text-align: left;">4.97e-02</td>
+<td style="text-align: left;">2.77e-02</td>
+<td style="text-align: left;">3.93e-02</td>
+<td style="text-align: left;"><strong>2.46e-02</strong></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="use-cases" class="level2">
+<h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
+<section id="the-groups-of-galaxies" class="level4">
+<h4 class="anchored" data-anchor-id="the-groups-of-galaxies">The groups of galaxies</h4>
+<p>The velocities of galaxies cluster around a few values, each a group of galaxies at a similar distance. The modes of the density count the groups. The procedure:</p>
+<ol type="1">
+<li>Estimate the density with a selector for multimodal data.</li>
+<li>Find the zeros of its derivative.</li>
+<li>Keep the maxima.</li>
+</ol>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> velocities </span>(<span class="kw">map</span> <span class="at">:velocity</span> (data/dataset <span class="at">:galaxies</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="data-table">
+<div class="table-responsive">
+<table class="table table-hover clay-table caption-top">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">velocity</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>9172</td>
+</tr>
+<tr class="even">
+<td>9350</td>
+</tr>
+<tr class="odd">
+<td>9483</td>
+</tr>
+<tr class="even">
+<td>9558</td>
+</tr>
+<tr class="odd">
+<td>9775</td>
+</tr>
+<tr class="even">
+<td>10227</td>
+</tr>
+<tr class="odd">
+<td>10406</td>
+</tr>
+<tr class="even">
+<td>16084</td>
+</tr>
+<tr class="odd">
+<td>16170</td>
+</tr>
+<tr class="even">
+<td>18419</td>
+</tr>
+<tr class="odd">
+<td>18552</td>
+</tr>
+<tr class="even">
+<td>18600</td>
+</tr>
+<tr class="odd">
+<td>18927</td>
+</tr>
+<tr class="even">
+<td>19052</td>
+</tr>
+<tr class="odd">
+<td>19070</td>
+</tr>
+<tr class="even">
+<td>19330</td>
+</tr>
+<tr class="odd">
+<td>19343</td>
+</tr>
+<tr class="even">
+<td>19349</td>
+</tr>
+<tr class="odd">
+<td>19440</td>
+</tr>
+<tr class="even">
+<td>19473</td>
+</tr>
+<tr class="odd">
+<td>19529</td>
+</tr>
+<tr class="even">
+<td>19541</td>
+</tr>
+<tr class="odd">
+<td>19547</td>
+</tr>
+<tr class="even">
+<td>19663</td>
+</tr>
+<tr class="odd">
+<td>19846</td>
+</tr>
+<tr class="even">
+<td>19856</td>
+</tr>
+<tr class="odd">
+<td>19863</td>
+</tr>
+<tr class="even">
+<td>19914</td>
+</tr>
+<tr class="odd">
+<td>19918</td>
+</tr>
+<tr class="even">
+<td>19973</td>
+</tr>
+<tr class="odd">
+<td>19989</td>
+</tr>
+<tr class="even">
+<td>20166</td>
+</tr>
+<tr class="odd">
+<td>20175</td>
+</tr>
+<tr class="even">
+<td>20179</td>
+</tr>
+<tr class="odd">
+<td>20196</td>
+</tr>
+<tr class="even">
+<td>20215</td>
+</tr>
+<tr class="odd">
+<td>20221</td>
+</tr>
+<tr class="even">
+<td>20415</td>
+</tr>
+<tr class="odd">
+<td>20629</td>
+</tr>
+<tr class="even">
+<td>20795</td>
+</tr>
+<tr class="odd">
+<td>20821</td>
+</tr>
+<tr class="even">
+<td>20846</td>
+</tr>
+<tr class="odd">
+<td>20875</td>
+</tr>
+<tr class="even">
+<td>20986</td>
+</tr>
+<tr class="odd">
+<td>21137</td>
+</tr>
+<tr class="even">
+<td>21492</td>
+</tr>
+<tr class="odd">
+<td>21701</td>
+</tr>
+<tr class="even">
+<td>21814</td>
+</tr>
+<tr class="odd">
+<td>21921</td>
+</tr>
+<tr class="even">
+<td>21960</td>
+</tr>
+<tr class="odd">
+<td>22185</td>
+</tr>
+<tr class="even">
+<td>22209</td>
+</tr>
+<tr class="odd">
+<td>22242</td>
+</tr>
+<tr class="even">
+<td>22249</td>
+</tr>
+<tr class="odd">
+<td>22314</td>
+</tr>
+<tr class="even">
+<td>22374</td>
+</tr>
+<tr class="odd">
+<td>22495</td>
+</tr>
+<tr class="even">
+<td>22746</td>
+</tr>
+<tr class="odd">
+<td>22747</td>
+</tr>
+<tr class="even">
+<td>22888</td>
+</tr>
+<tr class="odd">
+<td>22914</td>
+</tr>
+<tr class="even">
+<td>23206</td>
+</tr>
+<tr class="odd">
+<td>23241</td>
+</tr>
+<tr class="even">
+<td>23263</td>
+</tr>
+<tr class="odd">
+<td>23484</td>
+</tr>
+<tr class="even">
+<td>23538</td>
+</tr>
+<tr class="odd">
+<td>23542</td>
+</tr>
+<tr class="even">
+<td>23666</td>
+</tr>
+<tr class="odd">
+<td>23706</td>
+</tr>
+<tr class="even">
+<td>23711</td>
+</tr>
+<tr class="odd">
+<td>24129</td>
+</tr>
+<tr class="even">
+<td>24285</td>
+</tr>
+<tr class="odd">
+<td>24289</td>
+</tr>
+<tr class="even">
+<td>24366</td>
+</tr>
+<tr class="odd">
+<td>24717</td>
+</tr>
+<tr class="even">
+<td>24990</td>
+</tr>
+<tr class="odd">
+<td>25633</td>
+</tr>
+<tr class="even">
+<td>26690</td>
+</tr>
+<tr class="odd">
+<td>26995</td>
+</tr>
+<tr class="even">
+<td>32065</td>
+</tr>
+<tr class="odd">
+<td>32789</td>
+</tr>
+<tr class="even">
+<td>34279</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Data: Velocities of 82 galaxies in the Corona Borealis region, R MASS package <code>galaxies</code> (Roeder 1990; Postman, Huchra &amp; Geller 1986); licence: GPL-2 | GPL-3 (MASS). <a href="clay/data/galaxies.csv">CSV</a>.</p>
+<p>The density, with the Sheather-Jones bandwidth:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> galaxies-kde </span>(k/kernel-density <span class="at">:gaussian</span> velocities <span class="at">:sj</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The zeros of the derivative over the range of the data:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> galaxies-d </span>(calc/derivative galaxies-kde))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> stationary </span>(solver/find-roots galaxies-d <span class="fl">8000.0</span> <span class="fl">36000.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The maxima are the stationary points where the second derivative is negative:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> modes </span>(<span class="kw">filter</span> (<span class="kw">fn</span> [x] (<span class="kw">neg?</span> ((calc/derivative galaxies-kde <span class="dv">2</span>) x))) stationary))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>modes</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">9650.791516022675</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a> <span class="fl">16131.084621757847</span></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a> <span class="fl">19888.3834552458</span></span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a> <span class="fl">22615.605166702204</span></span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a> <span class="fl">26590.27157329617</span></span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a> <span class="fl">32455.015616495883</span></span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a> <span class="fl">34086.978856996226</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="kernels.density_files/image11.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="a-probability-without-a-model" class="level4">
+<h4 class="anchored" data-anchor-id="a-probability-without-a-model">A probability without a model</h4>
+<p>The share of US cities with more than 50 inches of rain a year: the integral of the density from 50 on.</p>
+<ol type="1">
+<li>Estimate the density.</li>
+<li>Integrate it over the support from 50 on (<code>:info? true</code> gives the support).</li>
+</ol>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> precip </span>(data/dataset <span class="at">:precip</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="data-table">
+<div class="table-responsive">
+<table class="table table-hover clay-table caption-top">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">city</th>
+<th data-quarto-table-cell-role="th">precipitation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Mobile</td>
+<td>67</td>
+</tr>
+<tr class="even">
+<td>Juneau</td>
+<td>54.7000</td>
+</tr>
+<tr class="odd">
+<td>Phoenix</td>
+<td>7</td>
+</tr>
+<tr class="even">
+<td>Little Rock</td>
+<td>48.5000</td>
+</tr>
+<tr class="odd">
+<td>Los Angeles</td>
+<td>14</td>
+</tr>
+<tr class="even">
+<td>Sacramento</td>
+<td>17.2000</td>
+</tr>
+<tr class="odd">
+<td>San Francisco</td>
+<td>20.7000</td>
+</tr>
+<tr class="even">
+<td>Denver</td>
+<td>13</td>
+</tr>
+<tr class="odd">
+<td>Hartford</td>
+<td>43.4000</td>
+</tr>
+<tr class="even">
+<td>Wilmington</td>
+<td>40.2000</td>
+</tr>
+<tr class="odd">
+<td>Washington</td>
+<td>38.9000</td>
+</tr>
+<tr class="even">
+<td>Jacksonville</td>
+<td>54.5000</td>
+</tr>
+<tr class="odd">
+<td>Miami</td>
+<td>59.8000</td>
+</tr>
+<tr class="even">
+<td>Atlanta</td>
+<td>48.3000</td>
+</tr>
+<tr class="odd">
+<td>Honolulu</td>
+<td>22.9000</td>
+</tr>
+<tr class="even">
+<td>Boise</td>
+<td>11.5000</td>
+</tr>
+<tr class="odd">
+<td>Chicago</td>
+<td>34.4000</td>
+</tr>
+<tr class="even">
+<td>Peoria</td>
+<td>35.1000</td>
+</tr>
+<tr class="odd">
+<td>Indianapolis</td>
+<td>38.7000</td>
+</tr>
+<tr class="even">
+<td>Des Moines</td>
+<td>30.8000</td>
+</tr>
+<tr class="odd">
+<td>Wichita</td>
+<td>30.6000</td>
+</tr>
+<tr class="even">
+<td>Louisville</td>
+<td>43.1000</td>
+</tr>
+<tr class="odd">
+<td>New Orleans</td>
+<td>56.8000</td>
+</tr>
+<tr class="even">
+<td>Portland</td>
+<td>40.8000</td>
+</tr>
+<tr class="odd">
+<td>Baltimore</td>
+<td>41.8000</td>
+</tr>
+<tr class="even">
+<td>Boston</td>
+<td>42.5000</td>
+</tr>
+<tr class="odd">
+<td>Detroit</td>
+<td>31</td>
+</tr>
+<tr class="even">
+<td>Sault Ste. Marie</td>
+<td>31.7000</td>
+</tr>
+<tr class="odd">
+<td>Duluth</td>
+<td>30.2000</td>
+</tr>
+<tr class="even">
+<td>Minneapolis/St Paul</td>
+<td>25.9000</td>
+</tr>
+<tr class="odd">
+<td>Jackson</td>
+<td>49.2000</td>
+</tr>
+<tr class="even">
+<td>Kansas City</td>
+<td>37</td>
+</tr>
+<tr class="odd">
+<td>St Louis</td>
+<td>35.9000</td>
+</tr>
+<tr class="even">
+<td>Great Falls</td>
+<td>15</td>
+</tr>
+<tr class="odd">
+<td>Omaha</td>
+<td>30.2000</td>
+</tr>
+<tr class="even">
+<td>Reno</td>
+<td>7.20000</td>
+</tr>
+<tr class="odd">
+<td>Concord</td>
+<td>36.2000</td>
+</tr>
+<tr class="even">
+<td>Atlantic City</td>
+<td>45.5000</td>
+</tr>
+<tr class="odd">
+<td>Albuquerque</td>
+<td>7.80000</td>
+</tr>
+<tr class="even">
+<td>Albany</td>
+<td>33.4000</td>
+</tr>
+<tr class="odd">
+<td>Buffalo</td>
+<td>36.1000</td>
+</tr>
+<tr class="even">
+<td>New York</td>
+<td>40.2000</td>
+</tr>
+<tr class="odd">
+<td>Charlotte</td>
+<td>42.7000</td>
+</tr>
+<tr class="even">
+<td>Raleigh</td>
+<td>42.5000</td>
+</tr>
+<tr class="odd">
+<td>Bismark</td>
+<td>16.2000</td>
+</tr>
+<tr class="even">
+<td>Cincinnati</td>
+<td>39</td>
+</tr>
+<tr class="odd">
+<td>Cleveland</td>
+<td>35</td>
+</tr>
+<tr class="even">
+<td>Columbus</td>
+<td>37</td>
+</tr>
+<tr class="odd">
+<td>Oklahoma City</td>
+<td>31.4000</td>
+</tr>
+<tr class="even">
+<td>Portland</td>
+<td>37.6000</td>
+</tr>
+<tr class="odd">
+<td>Philadelphia</td>
+<td>39.9000</td>
+</tr>
+<tr class="even">
+<td>Pittsburg</td>
+<td>36.2000</td>
+</tr>
+<tr class="odd">
+<td>Providence</td>
+<td>42.8000</td>
+</tr>
+<tr class="even">
+<td>Columbia</td>
+<td>46.4000</td>
+</tr>
+<tr class="odd">
+<td>Sioux Falls</td>
+<td>24.7000</td>
+</tr>
+<tr class="even">
+<td>Memphis</td>
+<td>49.1000</td>
+</tr>
+<tr class="odd">
+<td>Nashville</td>
+<td>46</td>
+</tr>
+<tr class="even">
+<td>Dallas</td>
+<td>35.9000</td>
+</tr>
+<tr class="odd">
+<td>El Paso</td>
+<td>7.80000</td>
+</tr>
+<tr class="even">
+<td>Houston</td>
+<td>48.2000</td>
+</tr>
+<tr class="odd">
+<td>Salt Lake City</td>
+<td>15.2000</td>
+</tr>
+<tr class="even">
+<td>Burlington</td>
+<td>32.5000</td>
+</tr>
+<tr class="odd">
+<td>Norfolk</td>
+<td>44.7000</td>
+</tr>
+<tr class="even">
+<td>Richmond</td>
+<td>42.6000</td>
+</tr>
+<tr class="odd">
+<td>Seattle Tacoma</td>
+<td>38.8000</td>
+</tr>
+<tr class="even">
+<td>Spokane</td>
+<td>17.4000</td>
+</tr>
+<tr class="odd">
+<td>Charleston</td>
+<td>40.8000</td>
+</tr>
+<tr class="even">
+<td>Milwaukee</td>
+<td>29.1000</td>
+</tr>
+<tr class="odd">
+<td>Cheyenne</td>
+<td>14.6000</td>
+</tr>
+<tr class="even">
+<td>San Juan</td>
+<td>59.2000</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Data: Average yearly precipitation of US cities, R datasets package <code>precip</code> (U.S. Statistical Abstract 1975); licence: Part of R (GPL-2 | GPL-3). <a href="clay/data/precip.csv">CSV</a>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> precip-kde </span>(k/kernel-density <span class="at">:epanechnikov</span> (<span class="kw">map</span> <span class="at">:precipitation</span> precip) <span class="at">:sj</span> <span class="va">true</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>(calc/integrate (<span class="at">:kde</span> precip-kde) <span class="fl">50.0</span> (<span class="at">:mx</span> precip-kde))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.12004902983764662</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The share in the data:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">/</span> (<span class="kw">count</span> (<span class="kw">filter</span> (<span class="kw">fn</span> [{<span class="at">:keys</span> [precipitation]}] (<span class="kw">&gt;</span> precipitation <span class="fl">50.0</span>)) precip)) (<span class="kw">double</span> (<span class="kw">count</span> precip)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.08571428571428572</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="estimating-a-density-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="estimating-a-density-1">Estimating a density</h3>
+<section id="ref-fastmath-kernel--kernel_density" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-kernel--kernel_density"><code>kernel-density</code></h5>
+<div class="reference-arglists">
+<p><code>(kernel-density kernel data)</code><br>
+<code>(kernel-density kernel data bandwidth)</code><br>
+<code>(kernel-density kernel data bandwidth info?)</code></p>
+</div>
+<p>Returns a 1d kernel density estimation (KDE) for <code>data</code>.</p>
+<p>A kernel density estimate is a smoothed histogram: it places a scaled copy of <code>kernel</code> at every data point and sums the contributions, weighted by a bandwidth that controls how much each point spreads out. The evaluation is exact: every data point within the radius of the kernel contributes (all points for <code>:cauchy</code> and for a custom kernel without <code>:radius</code>).</p>
+<p>Parameters:</p>
+<ul>
+<li><code>kernel</code> - a keyword naming a kernel registered in <a href="kernels.overview.html#ref-fastmath-kernel--kernel_list"><code>kernel-list</code></a> under <code>:kde</code>, or a custom kernel function accepting and returning a <code>double</code>.</li>
+<li><code>data</code> - a sequence of numbers to estimate the density from (finite, not empty).</li>
+<li><code>bandwidth</code> (optional) - a number or a keyword of a selector (used as the bandwidth <code>h</code>), or a map <code>params</code>:
+<ul>
+<li><code>:bandwidth</code> - the bandwidth <code>h</code>, a number or one of the keywords accepted by <a href="#ref-fastmath-kernel--bandwidth"><code>bandwidth</code></a> (<code>:nrd</code>, <code>:nrd0</code>, <code>:nrd-adjust</code>, <code>:sj</code>, <code>:sj-dpi</code>, <code>:rlcv</code>, <code>:lcv</code>, <code>:lscv</code>). Default: <code>:nrd</code>.</li>
+<li><code>:bandwidth-options</code> - a map of the options of <a href="#ref-fastmath-kernel--bandwidth"><code>bandwidth</code></a> (<code>:bounds</code>, <code>:grid</code>, <code>:bins</code>, <code>:rlcv-form</code>).</li>
+<li><code>:binned?</code> - <code>false</code> (default) for the exact sum. <code>true</code> or a number: the data are replaced by a linear binning on a regular grid with the spacing <code>h / divisor</code> (<code>5</code> for <code>true</code>, the number otherwise); a finite number greater than 0.</li>
+<li><code>:radius</code>, <code>:extent</code> - for a custom kernel: the distance beyond which the kernel is ignored (default <code>##Inf</code>) and beyond which the density is zero for the support <code>:mn</code>, <code>:mx</code> (default <code>5.0</code>).</li>
+</ul></li>
+<li><code>info?</code> (optional, default <code>false</code>) - when <code>true</code>, returns the estimator together with its fitting details instead of the bare function.</li>
+</ul>
+<p>Returns a function of a single <code>double</code> returning the density estimate at that point. When <code>info?</code> is <code>true</code>, returns a map instead:</p>
+<ul>
+<li><code>:kde</code> - the density function described above.</li>
+<li><code>:factor</code> - the normalizing factor, equal to <code>1/(n*h)</code>.</li>
+<li><code>:h</code> - the bandwidth actually used.</li>
+<li><code>:mn</code> and <code>:mx</code> - the support of the estimator (data range expanded by <code>1.01 * h * extent</code> of the kernel).</li>
+</ul>
+<p>Throws <code>ex-info</code> (<code>:type :invalid-input</code>) for invalid input.</p>
+<p>See also <a href="#ref-fastmath-kernel--bandwidth"><code>bandwidth</code></a> (bandwidth estimation alone), <a href="#ref-fastmath-kernel--kernel_density_ci"><code>kernel-density-ci</code></a> (density with confidence intervals).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L436" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="kernels-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="kernels-1">Kernels</h3>
+<section id="ref-fastmath-kernel--kde_data" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-kernel--kde_data"><code>kde-data</code></h5>
+<p>Constants of the kernels of the density estimation, a map from the kernel keyword (the <code>:kde</code> names of <a href="kernels.overview.html#ref-fastmath-kernel--kernel_list"><code>kernel-list</code></a>) to a map with:</p>
+<ul>
+<li><code>:kernel</code> - the kernel function <code>K(x)</code>, a standard form: the compact kernels have the support <code>[-1, 1]</code>, <code>:gaussian</code> is the standard normal density</li>
+<li><code>:k2</code> - the roughness, the integral of <code>K(x)^2</code></li>
+<li><code>:x2k</code> - the second moment, the integral of <code>x^2 K(x)</code>; <code>0.0</code> for <code>:silverman</code> and <code>##Inf</code> for <code>:cauchy</code></li>
+<li><code>:delta0</code> - the canonical bandwidth <code>k2^0.2 x2k^-0.4</code>; <code>##Inf</code> for <code>:silverman</code> and <code>0.0</code> for <code>:cauchy</code> mean undefined</li>
+<li><code>:nrd-scale</code> - <code>:delta0</code> relative to the gaussian kernel, the factor of the <code>:nrd-adjust</code> bandwidth</li>
+<li><code>:efficiency</code> - the efficiency constant <code>k2 sqrt(x2k)</code>, smaller is better (the epanechnikov kernel has the minimum)</li>
+<li><code>:radius</code> - the distance from a data point beyond which the kernel is not evaluated: <code>1.0</code> for the compact kernels, the distance where <code>abs(K) &lt; 1.0e-10</code> for the others, <code>##Inf</code> for <code>:cauchy</code></li>
+<li><code>:extent</code> - the distance beyond which the density is treated as zero when the support of the estimate is inferred; <code>:radius</code> except <code>:cauchy</code> (<code>1000.0</code>)</li>
+</ul>
+<p>See also <a href="#ref-fastmath-kernel--kernel_density"><code>kernel-density</code></a>, <a href="#ref-fastmath-kernel--bandwidth"><code>bandwidth</code></a>, <a href="#ref-fastmath-kernel--kernel_density_ci"><code>kernel-density-ci</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L726" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="bandwidth-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="bandwidth-1">Bandwidth</h3>
+<section id="ref-fastmath-kernel--bandwidth" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-kernel--bandwidth"><code>bandwidth</code></h5>
+<div class="reference-arglists">
+<p><code>(bandwidth kernel data h)</code><br>
+<code>(bandwidth kernel data h opts)</code></p>
+</div>
+<p>Estimates the 1d kernel density bandwidth (<code>h</code>) for <code>data</code>.</p>
+<p>The bandwidth controls how much each data point is spread out by the kernel; smaller values follow the data more closely (risking overfitting/noise), larger values produce a smoother, more biased estimate.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>kernel</code> - a keyword naming a kernel registered in <a href="kernels.overview.html#ref-fastmath-kernel--kernel_list"><code>kernel-list</code></a> under <code>:kde</code>, or a kernel function (the selectors <code>:nrd-adjust</code>, <code>:sj</code> and <code>:sj-dpi</code> need a registered kernel).</li>
+<li><code>data</code> - a sequence of numbers to estimate the bandwidth from.</li>
+<li><code>h</code> - a number (returned as it is) or the keyword of a selector (<code>nil</code> means <code>:nrd</code>):
+<ul>
+<li><code>:nrd</code> - the normal reference rule <code>1.06 * s * n^-0.2</code>, <code>s = min(sd, IQR / 1.34)</code> with the type 7 quantiles of R.</li>
+<li><code>:nrd0</code> - Silverman’s rule of thumb <code>0.9 * s * n^-0.2</code>.</li>
+<li><code>:nrd-adjust</code> - <code>:nrd</code> multiplied by the canonical bandwidth factor of the kernel; not supported for <code>:silverman</code>, <code>:cauchy</code> and custom kernels.</li>
+<li><code>:sj</code>, <code>:sj-dpi</code> - the Sheather-Jones solve-the-equation and direct plug-in selectors (<code>bw.SJ</code> of R) scaled to the kernel.</li>
+<li><code>:lscv</code> - least squares cross-validation.</li>
+<li><code>:lcv</code> - likelihood cross-validation.</li>
+<li><code>:rlcv</code> - robust likelihood cross-validation (Wu, 2019).</li>
+</ul></li>
+<li><code>opts</code> (optional map):
+<ul>
+<li><code>:info?</code> - when <code>true</code>, return a map instead of the number. Default: <code>false</code>.</li>
+<li><code>:bounds</code> - the cross validation search interval, a pair <code>[lo hi]</code> of factors of the rule of thumb <code>s</code>. Default: <code>[0.01 5.0]</code>.</li>
+<li><code>:grid</code> - the number of log spaced points of the first search stage, at least 3. Default: <code>60</code>, <code>30</code> for more than 5000 points.</li>
+<li><code>:bins</code> - the number of bins of <code>:sj</code> and <code>:sj-dpi</code>, an integer in <code>[2, 10000]</code>. Default: <code>1000</code>.</li>
+<li><code>:rlcv-form</code> - the bias term of <code>:rlcv</code>: <code>:printed</code> (the formula of Wu 2019) or <code>:continuous</code> (without the jump at the threshold). Default: <code>:printed</code>.</li>
+<li><code>:radius</code>, <code>:extent</code> - for a custom kernel function: the distance beyond which the kernel is ignored (default <code>##Inf</code>) and beyond which the density is treated as zero (default <code>5.0</code>).</li>
+</ul></li>
+</ul>
+<p>The cross validation selectors standardise the data, search the criterion on a log grid of bandwidths, refine the best point with Brent’s method and cost <code>O(n^2)</code> kernel evaluations per bandwidth (about 0.5 s for 1000 points).</p>
+<p>Returns the estimated bandwidth as a <code>double</code>. With <code>:info?</code> returns a map with <code>:h</code>, <code>:value</code> (the criterion at <code>h</code> in standardised units, <code>##NaN</code> for the closed form selectors), <code>:at-bound?</code> (<code>true</code> when <code>h</code> is at an end of the search interval) and <code>:status</code> (<code>:closed-form</code>, <code>:ok</code> or <code>:degenerate</code>).</p>
+<p>Throws <code>ex-info</code> (<code>:type :invalid-input</code>) for invalid data (empty, not finite, a single point for the selectors), an unknown kernel or selector and invalid options.</p>
+<p>See also <a href="#ref-fastmath-kernel--kernel_density"><code>kernel-density</code></a>, <a href="#ref-fastmath-kernel--kernel_density_ci"><code>kernel-density-ci</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L394" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="confidence-intervals-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="confidence-intervals-1">Confidence intervals</h3>
+<section id="ref-fastmath-kernel--kernel_density_ci" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-kernel--kernel_density_ci"><code>kernel-density-ci</code></h5>
+<div class="reference-arglists">
+<p><code>(kernel-density-ci kernel data)</code><br>
+<code>(kernel-density-ci kernel data bandwidth-or-params)</code></p>
+</div>
+<p>Returns a 1d KDE for <code>data</code> that also reports pointwise asymptotic confidence intervals.</p>
+<p>Uses the asymptotic normal approximation of the kde variance (see section 6.1.5 of http://sfb649.wiwi.hu-berlin.de/fedc_homepage/xplore/tutorials/xlghtmlnode33.html): for a density estimate <code>f(x)</code> obtained with normalizing factor <code>1/(n*h)</code>, the variance is approximated as <code>k2 * f(x) / (n*h)</code>, where <code>k2</code> is the kernel roughness (integral of the squared kernel), and confidence bounds are derived from the normal quantile at the requested <code>alpha</code>. The bias of the estimate is ignored and the lower bound is not clipped at zero.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>kernel</code> - a keyword naming a kernel registered in <a href="kernels.overview.html#ref-fastmath-kernel--kernel_list"><code>kernel-list</code></a> under <code>:kde</code> (a custom kernel function is not accepted, since its roughness constant <code>k2</code> must be looked up).</li>
+<li><code>data</code> - a sequence of numbers to estimate the density from.</li>
+<li><code>bandwidth-or-params</code> (optional) - a number or a keyword of a selector (the bandwidth), or a map with the same keys as <a href="#ref-fastmath-kernel--kernel_density"><code>kernel-density</code></a> plus:
+<ul>
+<li><code>:alpha</code> - the confidence level parameter, a number in <code>(0, 1)</code>, the resulting interval has coverage <code>1 - alpha</code>. Default: <code>0.05</code>.</li>
+</ul></li>
+</ul>
+<p>Returns a function of a single <code>double</code> <code>x</code> returning a 3-element vector <code>[fx lower upper]</code>, where <code>fx</code> is the estimated density at <code>x</code>, and <code>lower</code>/<code>upper</code> are the corresponding confidence bounds.</p>
+<p>Throws <code>ex-info</code> (<code>:type :invalid-input</code>) when <code>kernel</code> is not one of the kernels registered under <code>:kde</code>, for <code>alpha</code> outside of <code>(0, 1)</code> and for invalid input of <a href="#ref-fastmath-kernel--kernel_density"><code>kernel-density</code></a>.</p>
+<p>See also <a href="#ref-fastmath-kernel--kernel_density"><code>kernel-density</code></a>, <a href="#ref-fastmath-kernel--bandwidth"><code>bandwidth</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L469" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="two-dimensions-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="two-dimensions-1">Two dimensions</h3>
+<section id="ref-fastmath-kernel--kernel_density_2d" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-kernel--kernel_density_2d"><code>kernel-density-2d</code></h5>
+<div class="reference-arglists">
+<p><code>(kernel-density-2d kernel xs ys)</code><br>
+<code>(kernel-density-2d kernel xs ys bandwidth)</code><br>
+<code>(kernel-density-2d kernel xs ys bandwidth info?)</code></p>
+</div>
+<p>Returns a 2d kernel density estimation (KDE) for the points <code>(xs_i, ys_i)</code>.</p>
+<p>The estimate places a product kernel <code>K((x - x_i) / hx) K((y - y_i) / hy)</code> at every point, with one bandwidth per axis (no rotation), and sums the contributions: <code>f(x, y) = 1/(n hx hy) * sum ...</code>. The evaluation is exact (every point within the radius of the kernel on both axes contributes) unless <code>:binned?</code> is set.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>kernel</code> - a keyword naming a kernel registered in <a href="kernels.overview.html#ref-fastmath-kernel--kernel_list"><code>kernel-list</code></a> under <code>:kde</code> (used on both axes), or a custom kernel function accepting and returning a <code>double</code>.</li>
+<li><code>xs</code>, <code>ys</code> - sequences of numbers of the same length, the coordinates of the points (finite, not empty).</li>
+<li><code>bandwidth</code> (optional) - a bandwidth specification used for both axes, a pair <code>[hx hy]</code> of them, or a map <code>params</code>:
+<ul>
+<li><code>:bandwidth</code> - a specification or a pair. A specification is a number, <code>:scott</code> (Scott’s rule of a 2d sample, <code>sd * n^(-1/6)</code> of the axis) or a selector of <a href="#ref-fastmath-kernel--bandwidth"><code>bandwidth</code></a> applied to that axis alone (<code>:nrd</code>, <code>:nrd0</code>, <code>:nrd-adjust</code>, <code>:sj</code>, <code>:sj-dpi</code>, <code>:rlcv</code>, <code>:lcv</code>, <code>:lscv</code>). Default: <code>:nrd</code> on both axes - the default of <code>MASS::kde2d</code> in R.</li>
+<li><code>:bandwidth-options</code> - a map of the options of <a href="#ref-fastmath-kernel--bandwidth"><code>bandwidth</code></a>.</li>
+<li><code>:binned?</code> - <code>false</code> (default) for the exact sum; <code>true</code> or a number: a 2d linear binning of the points on a grid with the spacing <code>h / divisor</code> per axis (<code>5</code> for <code>true</code>).</li>
+<li><code>:radius</code>, <code>:extent</code> - for a custom kernel: the distance (in bandwidths) beyond which the kernel is ignored (default <code>##Inf</code>) and beyond which the density is zero for the support (default <code>5.0</code>).</li>
+</ul></li>
+<li><code>info?</code> (optional, default <code>false</code>) - when <code>true</code>, returns the estimator together with its fitting details.</li>
+</ul>
+<p>Returns a function of two doubles <code>x</code>, <code>y</code> returning the density estimate. When <code>info?</code> is <code>true</code>, returns a map:</p>
+<ul>
+<li><code>:kde</code> - the density function.</li>
+<li><code>:factor</code> - the normalizing factor <code>1/(n hx hy)</code>.</li>
+<li><code>:h</code> - the bandwidths used, <code>[hx hy]</code>.</li>
+<li><code>:mn</code>, <code>:mx</code> - the corners <code>[x y]</code> of the support (the range of the points extended by <code>1.01 * h * extent</code> per axis).</li>
+</ul>
+<p>Throws <code>ex-info</code> (<code>:type :invalid-input</code>) for invalid input: empty or non finite coordinates, <code>xs</code> and <code>ys</code> of different lengths, an unknown kernel or selector, a selector on a single point, an invalid bandwidth or <code>:binned?</code>.</p>
+<p>See also <a href="#ref-fastmath-kernel--kernel_density"><code>kernel-density</code></a> (1d), <a href="#ref-fastmath-kernel--bandwidth"><code>bandwidth</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L497" class="reference-source">source</a></p>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/kernels/density.clj">clay/kernels/density.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./kernels.vector.html" class="pagination-link" aria-label="Vector kernels">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Vector kernels</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./kernels.windows.html" class="pagination-link" aria-label="Windows">
+        <span class="nav-page-text">Windows</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

@@ -1,4 +1,4 @@
-(ns fastmath.kernel.density
+(ns ^:no-doc fastmath.kernel.density
   "Kernel density estimation: kernel functions, bandwidth selectors and the one and two dimensional density estimators.
 
   A kernel density estimate of the sample `x_1 ... x_n` is `f(x) = 1/(n h) * sum K((x - x_i) / h)` for a kernel `K` (a symmetric probability density) and a bandwidth `h > 0`.

@@ -362,3 +362,37 @@
       (is (= 4 (alength ^doubles (k/window f 4))))
       (is (= [1.0 2.0 3.0] (vec (k/window f 3 {:symmetric? false}))))
       (is (thrown? clojure.lang.ExceptionInfo (k/window (fn [_ _] (double-array 3)) 4))))))
+
+(def ^:private index-windows
+  #{:dolph-chebyshev :ultraspherical :saramaki :legendre :shayesteh-kashtiban
+    :kaiser-bessel-derived :vorbis :cosine :mottaghi-kashtiban-shayesteh})
+
+(deftest window-function-test
+  (testing "every continuous model window: the function sampled and divided by its value at 0 is the window"
+    (let [opts {:tukey {:alpha 0.3} :kaiser {:beta 7.0} :taylor {:level -70 :n 6} :b-spline {:order 5}
+                :blackman-harris-family {:coeffs [0.4 0.5 0.1]} :general-gaussian {:p 2.0 :sig 0.2}
+                :triangular {:shift 0} :parzen {:discrete? false} :rectangular05 {:normalize? true}}]
+      (doseq [nm (:window k/kernel-list)
+              :when (not (index-windows nm))
+              :let [o (opts nm)
+                    f (k/window-function nm o)
+                    f0 (double (f 0.0))
+                    w (k/window nm 33 o)]]
+        (is (every? true? (map (fn [^double x ^double c] (close? (/ (double (f x)) f0) c 1.0e-12))
+                               (m/slice-range -0.5 0.5 33) w))
+            (str nm)))))
+  (testing "the raw function has the integral 1 and is 0 outside of [-0.5, 0.5]"
+    (doseq [nm [:hann :tukey :kaiser :welch :b-spline]
+            :let [f (k/window-function nm)]]
+      (is (close? 1.0 (m/* (/ 1.0 4000) (reduce + (map f (m/slice-range -0.499875 0.499875 4000)))) 1.0e-6) (str nm))
+      (is (zero? (double (f 0.6))) (str nm))))
+  (testing "the windows defined on the index, an unknown name and an invalid parameter throw ex-info"
+    (doseq [nm index-windows]
+      (is (= :invalid-input (:type (ex-data (ex-of #(k/window-function nm))))) (str nm)))
+    (is (= :invalid-input (:type (ex-data (ex-of #(k/window-function :no-such-window))))))
+    (is (= :invalid-input (:type (ex-data (ex-of #(k/window-function :tukey {:alpha -1.0}))))))
+    (is (= :invalid-input (:type (ex-data (ex-of #(k/window-function :taylor {:level 0.0})))))))
+  (testing "the re-exported helpers"
+    (is (= (k/window :hann 9) ((k/continuous->window-fn (k/window-function :hann)) 9)))
+    (is (= [0.25 0.5 0.75 1.0] (vec ((k/discrete->window-fn (fn [n] (range 1 (inc n)))) 4))))
+    (is (identical? k/kde-data @(requiring-resolve 'fastmath.kernel.density/kde-data)))))

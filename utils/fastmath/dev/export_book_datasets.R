@@ -1,6 +1,6 @@
 # Exports the R datasets of the fastmath book into clay/data (CSV with a header row), see clay/data/datasets.edn.
 # Run from the repository root: Rscript utils/fastmath/dev/export_book_datasets.R
-# Needs the R packages sp and MASS.
+# Needs the R packages sp and MASS (datasets is part of R).
 
 out <- function(df, file) write.csv(df, file.path("clay/data", file), row.names = FALSE)
 
@@ -17,3 +17,12 @@ out(meuse[, c("x", "y", "cadmium", "copper", "lead", "zinc", "elev", "dist")], "
 
 # mcycle: 133 accelerations of a simulated motorcycle crash
 out(MASS::mcycle, "mcycle.csv")
+
+# faithful: 272 eruptions of Old Faithful geyser, eruption time and waiting time to the next eruption (min)
+out(datasets::faithful, "faithful.csv")
+
+# galaxies: 82 velocities (km/s) of galaxies in the Corona Borealis region
+out(data.frame(velocity = as.vector(MASS::galaxies)), "galaxies.csv")
+
+# precip: average yearly precipitation (inches) of 70 US cities
+out(data.frame(city = names(datasets::precip), precipitation = as.vector(datasets::precip)), "precip.csv")

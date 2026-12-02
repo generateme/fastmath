@@ -1,4 +1,4 @@
-(ns fastmath.kernel.window
+(ns ^:no-doc fastmath.kernel.window
   "Tapering window functions for spectral analysis, filter design and signal processing.
 
   Every window is a function `(window N)` or `(window N options)` which returns a sequence of `N` doubles; `(window)` returns `256` samples. `N` must be an integer valued number `>= 0`; anything else throws `ex-info` (`:type :invalid-input`, `:function`, `:property`, `:value`, `:expected`). `N = 0` returns `()` and `N = 1` returns `(1.0)` for every window (with the default `:normalize?`). Most windows are registered by name in `fastmath.kernel/window`, which also handles the periodic variant.
@@ -70,6 +70,13 @@
         (long d)
         (invalid-input! function :N "must be an integer >= 0" N "integer >= 0")))
     (invalid-input! function :N "must be an integer >= 0" N "integer >= 0")))
+
+(declare ^:private continuous-functions)
+
+(defn- continuous-function
+  "The continuous function on `[-0.5, 0.5]` of the window `function` for the parameters in `opts`, validated."
+  [function opts]
+  ((continuous-functions function) opts))
 
 (def ^:private open-positive [0.0 false ##Inf false])
 (def ^:private non-negative [0.0 true ##Inf false])
@@ -327,7 +334,7 @@
   ([] (rectangular05 256))
   ([N] (rectangular05 N nil))
   ([N opts]
-   (continuous-window :rectangular05 rectangular05-continuous N (window-mode :rectangular05 opts false))))
+   (continuous-window :rectangular05 (continuous-function :rectangular05 opts) N (window-mode :rectangular05 opts false))))
 
 ;;
 
@@ -357,7 +364,7 @@
   ([] (rectangular 256))
   ([N] (rectangular N nil))
   ([N opts]
-   (continuous-window :rectangular rectangular-continuous N (window-mode :rectangular opts true))))
+   (continuous-window :rectangular (continuous-function :rectangular opts) N (window-mode :rectangular opts true))))
 
 ;;
 
@@ -508,8 +515,7 @@
   ([] (b-spline 256))
   ([N] (b-spline N nil))
   ([N opts]
-   (let [order (int-param :b-spline opts :order 3 [1.0 true 1000.0 true])]
-     (continuous-window :b-spline (->b-spline order) N (window-mode :b-spline opts true)))))
+   (continuous-window :b-spline (continuous-function :b-spline opts) N (window-mode :b-spline opts true))))
 
 ;;
 
@@ -537,7 +543,7 @@
   ([] (welch 256))
   ([N] (welch N nil))
   ([N opts]
-   (continuous-window :welch welch-continuous N (window-mode :welch opts true))))
+   (continuous-window :welch (continuous-function :welch opts) N (window-mode :welch opts true))))
 
 ;;
 
@@ -576,7 +582,7 @@
   ([] (connes 256))
   ([N] (connes N nil))
   ([N opts]
-   (continuous-window :connes (->connes (param :connes opts :alpha 1.0 open-positive)) N (window-mode :connes opts true))))
+   (continuous-window :connes (continuous-function :connes opts) N (window-mode :connes opts true))))
 
 ;;
 
@@ -608,9 +614,7 @@
   ([] (parzen-algebraic 256))
   ([N] (parzen-algebraic N nil))
   ([N opts]
-   (let [gamma (param :parzen-algebraic opts :gamma 1.0 [0.0 false 1.0 true])
-         u (param :parzen-algebraic opts :u 3.0 open-positive)]
-     (continuous-window :parzen-algebraic (->parzen-algebraic gamma u) N (window-mode :parzen-algebraic opts true)))))
+   (continuous-window :parzen-algebraic (continuous-function :parzen-algebraic opts) N (window-mode :parzen-algebraic opts true))))
 
 ;;
 
@@ -647,8 +651,7 @@
   ([] (singla-singh 256))
   ([N] (singla-singh N nil))
   ([N opts]
-   (let [order (int-param :singla-singh opts :order 1 [0.0 true 1000.0 true])]
-     (continuous-window :singla-singh (->singla-singh order) N (window-mode :singla-singh opts true)))))
+   (continuous-window :singla-singh (continuous-function :singla-singh opts) N (window-mode :singla-singh opts true))))
 
 ;;
 
@@ -685,7 +688,7 @@
   ([] (sinc 256))
   ([N] (sinc N nil))
   ([N opts]
-   (continuous-window :sinc sinc-continuous N (window-mode :sinc opts true))))
+   (continuous-window :sinc (continuous-function :sinc opts) N (window-mode :sinc opts true))))
 
 (defn fejer
   "Fejer window `A sinc(2x)^2`, the square of the sinc lobe.
@@ -706,7 +709,7 @@
   ([] (fejer 256))
   ([N] (fejer N nil))
   ([N opts]
-   (continuous-window :fejer fejer-continuous N (window-mode :fejer opts true))))
+   (continuous-window :fejer (continuous-function :fejer opts) N (window-mode :fejer opts true))))
 
 (defn de-la-vallee-poussin
   "De la Vallee-Poussin window `A sinc(2x)^4`, the fourth power of the sinc lobe.
@@ -727,7 +730,7 @@
   ([] (de-la-vallee-poussin 256))
   ([N] (de-la-vallee-poussin N nil))
   ([N opts]
-   (continuous-window :de-la-vallee-poussin de-la-vallee-poussin-continuous N (window-mode :de-la-vallee-poussin opts true))))
+   (continuous-window :de-la-vallee-poussin (continuous-function :de-la-vallee-poussin opts) N (window-mode :de-la-vallee-poussin opts true))))
 
 (defn ->lanczos
   "Returns the Lanczos window function `A sinc(2x)^L` (integral `1`) for `L >= 0`."
@@ -756,7 +759,7 @@
   ([] (lanczos 256))
   ([N] (lanczos N nil))
   ([N opts]
-   (continuous-window :lanczos (->lanczos (param :lanczos opts :L 3.0 non-negative)) N (window-mode :lanczos opts true))))
+   (continuous-window :lanczos (continuous-function :lanczos opts) N (window-mode :lanczos opts true))))
 
 ;; 
 
@@ -784,7 +787,7 @@
   ([] (hamming 256))
   ([N] (hamming N nil))
   ([N opts]
-   (continuous-window :hamming hamming-continuous N (window-mode :hamming opts true))))
+   (continuous-window :hamming (continuous-function :hamming opts) N (window-mode :hamming opts true))))
 
 (defn hamming-exact-continuous
   "Hamming window with the exact coefficients, continuous function `A (1 + 0.84 cos(2 pi x))`, that is `25/46 + 21/46 cos(2 pi x)` scaled to the integral `1`."
@@ -810,7 +813,7 @@
   ([] (hamming-exact 256))
   ([N] (hamming-exact N nil))
   ([N opts]
-   (continuous-window :hamming-exact hamming-exact-continuous N (window-mode :hamming-exact opts true))))
+   (continuous-window :hamming-exact (continuous-function :hamming-exact opts) N (window-mode :hamming-exact opts true))))
 
 ;;
 
@@ -838,7 +841,7 @@
   ([] (hann 256))
   ([N] (hann N nil))
   ([N opts]
-   (continuous-window :hann hann-continuous N (window-mode :hann opts true))))
+   (continuous-window :hann (continuous-function :hann opts) N (window-mode :hann opts true))))
 
 ;;
 
@@ -869,7 +872,7 @@
   ([] (raised-cosine 256))
   ([N] (raised-cosine N nil))
   ([N opts]
-   (continuous-window :raised-cosine (->raised-cosine (param :raised-cosine opts :alpha 0.5 [0.5 true 1.0 true])) N (window-mode :raised-cosine opts true))))
+   (continuous-window :raised-cosine (continuous-function :raised-cosine opts) N (window-mode :raised-cosine opts true))))
 
 ;; 
 
@@ -907,7 +910,7 @@
   ([] (webster-hamming 256))
   ([N] (webster-hamming N nil))
   ([N opts]
-   (continuous-window :webster-hamming (->webster-hamming (param :webster-hamming opts :v 1.0 [-0.5 false 1000.0 true])) N (window-mode :webster-hamming opts true))))
+   (continuous-window :webster-hamming (continuous-function :webster-hamming opts) N (window-mode :webster-hamming opts true))))
 
 ;;
 
@@ -938,7 +941,7 @@
   ([] (power-of-cosine 256))
   ([N] (power-of-cosine N nil))
   ([N opts]
-   (continuous-window :power-of-cosine (->power-of-cosine (param :power-of-cosine opts :m 1.0 [0.0 true 1000.0 true])) N (window-mode :power-of-cosine opts true))))
+   (continuous-window :power-of-cosine (continuous-function :power-of-cosine opts) N (window-mode :power-of-cosine opts true))))
 
 ;;
 
@@ -972,9 +975,7 @@
   ([] (raised-power-of-cosine 256))
   ([N] (raised-power-of-cosine N nil))
   ([N opts]
-   (let [alpha (param :raised-power-of-cosine opts :alpha 0.05 [0.0 true 1.0 true])
-         m (param :raised-power-of-cosine opts :m 1.0 [0.0 true 1000.0 true])]
-     (continuous-window :raised-power-of-cosine (->raised-power-of-cosine m alpha) N (window-mode :raised-power-of-cosine opts true)))))
+   (continuous-window :raised-power-of-cosine (continuous-function :raised-power-of-cosine opts) N (window-mode :raised-power-of-cosine opts true))))
 
 ;;
 
@@ -1010,9 +1011,7 @@
   ([] (parzen-cosine 256))
   ([N] (parzen-cosine N nil))
   ([N opts]
-   (let [gamma (param :parzen-cosine opts :gamma 1.0 [0.0 true 1.0 true])
-         m (param :parzen-cosine opts :m 2.0 open-positive)]
-     (continuous-window :parzen-cosine (->parzen-cosine m gamma) N (window-mode :parzen-cosine opts true)))))
+   (continuous-window :parzen-cosine (continuous-function :parzen-cosine opts) N (window-mode :parzen-cosine opts true))))
 
 ;;
 
@@ -1043,7 +1042,7 @@
   ([] (bohman 256))
   ([N] (bohman N nil))
   ([N opts]
-   (continuous-window :bohman bohman-continuous N (window-mode :bohman opts true))))
+   (continuous-window :bohman (continuous-function :bohman opts) N (window-mode :bohman opts true))))
 
 ;;
 
@@ -1080,7 +1079,7 @@
   ([] (trapezoid 256))
   ([N] (trapezoid N nil))
   ([N opts]
-   (continuous-window :trapezoid (->trapezoid (param :trapezoid opts :alpha 0.25 [0.0 true 0.5 true])) N (window-mode :trapezoid opts true))))
+   (continuous-window :trapezoid (continuous-function :trapezoid opts) N (window-mode :trapezoid opts true))))
 
 ;;
 
@@ -1122,7 +1121,7 @@
   ([] (tukey 256))
   ([N] (tukey N nil))
   ([N opts]
-   (continuous-window :tukey (->tukey (param :tukey opts :alpha 0.5 non-negative)) N (window-mode :tukey opts true))))
+   (continuous-window :tukey (continuous-function :tukey opts) N (window-mode :tukey opts true))))
 
 ;;
 
@@ -1151,7 +1150,7 @@
   ([] (bartlett-hann 256))
   ([N] (bartlett-hann N nil))
   ([N opts]
-   (continuous-window :bartlett-hann bartlett-hann-continuous N (window-mode :bartlett-hann opts true))))
+   (continuous-window :bartlett-hann (continuous-function :bartlett-hann opts) N (window-mode :bartlett-hann opts true))))
 
 ;;
 
@@ -1182,7 +1181,7 @@
   ([] (blackman 256))
   ([N] (blackman N nil))
   ([N opts]
-   (continuous-window :blackman blackman-continuous N (window-mode :blackman opts true))))
+   (continuous-window :blackman (continuous-function :blackman opts) N (window-mode :blackman opts true))))
 
 
 (defn blackman-exact-continuous
@@ -1211,7 +1210,7 @@
   ([] (blackman-exact 256))
   ([N] (blackman-exact N nil))
   ([N opts]
-   (continuous-window :blackman-exact blackman-exact-continuous N (window-mode :blackman-exact opts true))))
+   (continuous-window :blackman-exact (continuous-function :blackman-exact opts) N (window-mode :blackman-exact opts true))))
 
 
 (defn ->blackman-harris
@@ -1254,17 +1253,7 @@
   ([] (blackman-harris-family 256))
   ([N] (blackman-harris-family N nil))
   ([N opts]
-   (let [coeffs (let [c (get opts :coeffs)]
-                  (cond
-                    (nil? c) [0.5 0.5]
-                    (and (or (sequential? c) (and (some? c) (.isArray (class c))))
-                         (seq c)
-                         (every? (fn [a] (and (number? a) (m/valid-double? (double a)))) c)
-                         (m/pos? (double (first c)))) c
-                    :else (invalid-input! :blackman-harris-family :coeffs
-                                          "must be a non-empty sequence of finite numbers with a positive first element"
-                                          c "non-empty sequence of finite numbers, first element > 0")))]
-     (continuous-window :blackman-harris-family (->blackman-harris coeffs false) N (window-mode :blackman-harris-family opts true)))))
+   (continuous-window :blackman-harris-family (continuous-function :blackman-harris-family opts) N (window-mode :blackman-harris-family opts true))))
 
 (defmacro make-blackman-harris
   "Macro which expands to the clipped or unclipped sum of cosines `A (a0 + a1 cos(2 pi x) + a2 cos(4 pi x) + ...)` with literal coefficients, `A = 1 / a0`.
@@ -1339,7 +1328,7 @@
   ([] (blackman-harris 256))
   ([N] (blackman-harris N nil))
   ([N opts]
-   (continuous-window :blackman-harris blackman-harris-continuous N (window-mode :blackman-harris opts true))))
+   (continuous-window :blackman-harris (continuous-function :blackman-harris opts) N (window-mode :blackman-harris opts true))))
 
 (defn blackman-harris-61db
   "Blackman-Harris three-term window (Harris 1978), named -61 dB after the rounded sidelobe level of the paper.
@@ -1360,7 +1349,7 @@
   ([] (blackman-harris-61db 256))
   ([N] (blackman-harris-61db N nil))
   ([N opts]
-   (continuous-window :blackman-harris-61db blackman-harris-61db-continuous N (window-mode :blackman-harris-61db opts true))))
+   (continuous-window :blackman-harris-61db (continuous-function :blackman-harris-61db opts) N (window-mode :blackman-harris-61db opts true))))
 
 (defn blackman-harris-67db
   "Blackman-Harris three-term window (Harris 1978), named -67 dB after the rounded sidelobe level of the paper.
@@ -1381,7 +1370,7 @@
   ([] (blackman-harris-67db 256))
   ([N] (blackman-harris-67db N nil))
   ([N opts]
-   (continuous-window :blackman-harris-67db blackman-harris-67db-continuous N (window-mode :blackman-harris-67db opts true))))
+   (continuous-window :blackman-harris-67db (continuous-function :blackman-harris-67db opts) N (window-mode :blackman-harris-67db opts true))))
 
 (defn blackman-harris-74db
   "Blackman-Harris four-term window (Harris 1978), named -74 dB after the rounded sidelobe level of the paper.
@@ -1402,7 +1391,7 @@
   ([] (blackman-harris-74db 256))
   ([N] (blackman-harris-74db N nil))
   ([N opts]
-   (continuous-window :blackman-harris-74db blackman-harris-74db-continuous N (window-mode :blackman-harris-74db opts true))))
+   (continuous-window :blackman-harris-74db (continuous-function :blackman-harris-74db opts) N (window-mode :blackman-harris-74db opts true))))
 
 (defn blackman-harris-92db
   "Blackman-Harris four-term window (Harris 1978) with the sidelobe level of -92 dB.
@@ -1423,7 +1412,7 @@
   ([] (blackman-harris-92db 256))
   ([N] (blackman-harris-92db N nil))
   ([N opts]
-   (continuous-window :blackman-harris-92db blackman-harris-92db-continuous N (window-mode :blackman-harris-92db opts true))))
+   (continuous-window :blackman-harris-92db (continuous-function :blackman-harris-92db opts) N (window-mode :blackman-harris-92db opts true))))
 
 (defn nutall-3-1st
   "Nuttall three-term window with continuous first derivative (Nuttall 1981; Heinzel et al. 2002: Nuttall3a).
@@ -1444,7 +1433,7 @@
   ([] (nutall-3-1st 256))
   ([N] (nutall-3-1st N nil))
   ([N opts]
-   (continuous-window :nutall-3-1st nutall-3-1st-continuous N (window-mode :nutall-3-1st opts true))))
+   (continuous-window :nutall-3-1st (continuous-function :nutall-3-1st opts) N (window-mode :nutall-3-1st opts true))))
 
 (defn nutall-3-3rd
   "Nuttall three-term window with continuous third derivative (Nuttall 1981; Heinzel et al. 2002: Nuttall3).
@@ -1465,7 +1454,7 @@
   ([] (nutall-3-3rd 256))
   ([N] (nutall-3-3rd N nil))
   ([N opts]
-   (continuous-window :nutall-3-3rd nutall-3-3rd-continuous N (window-mode :nutall-3-3rd opts true))))
+   (continuous-window :nutall-3-3rd (continuous-function :nutall-3-3rd opts) N (window-mode :nutall-3-3rd opts true))))
 
 (defn blackman-nutall
   "Blackman-Nuttall four-term window (Nuttall 1981; Heinzel et al. 2002: Nuttall4c).
@@ -1486,7 +1475,7 @@
   ([] (blackman-nutall 256))
   ([N] (blackman-nutall N nil))
   ([N opts]
-   (continuous-window :blackman-nutall blackman-nutall-continuous N (window-mode :blackman-nutall opts true))))
+   (continuous-window :blackman-nutall (continuous-function :blackman-nutall opts) N (window-mode :blackman-nutall opts true))))
 
 (defn nutall-1st
   "Nuttall four-term window with continuous first derivative (Nuttall 1981; Heinzel et al. 2002: Nuttall4b).
@@ -1507,7 +1496,7 @@
   ([] (nutall-1st 256))
   ([N] (nutall-1st N nil))
   ([N opts]
-   (continuous-window :nutall-1st nutall-1st-continuous N (window-mode :nutall-1st opts true))))
+   (continuous-window :nutall-1st (continuous-function :nutall-1st opts) N (window-mode :nutall-1st opts true))))
 
 (defn nutall-3rd
   "Nuttall four-term window with continuous third derivative (Nuttall 1981; Heinzel et al. 2002: Nuttall4a).
@@ -1528,7 +1517,7 @@
   ([] (nutall-3rd 256))
   ([N] (nutall-3rd N nil))
   ([N opts]
-   (continuous-window :nutall-3rd nutall-3rd-continuous N (window-mode :nutall-3rd opts true))))
+   (continuous-window :nutall-3rd (continuous-function :nutall-3rd opts) N (window-mode :nutall-3rd opts true))))
 
 (defn nutall-5th
   "Nuttall four-term window with continuous fifth derivative (Nuttall 1981; Heinzel et al. 2002: Nuttall4).
@@ -1549,7 +1538,7 @@
   ([] (nutall-5th 256))
   ([N] (nutall-5th N nil))
   ([N opts]
-   (continuous-window :nutall-5th nutall-5th-continuous N (window-mode :nutall-5th opts true))))
+   (continuous-window :nutall-5th (continuous-function :nutall-5th opts) N (window-mode :nutall-5th opts true))))
 
 (defn mottaghi-kashtiban-shayesteh
   "Mottaghi-Kashtiban-Shayesteh window: a four-term cosine sum whose coefficients depend on the window length.
@@ -1605,7 +1594,7 @@
   ([] (exponential 256))
   ([N] (exponential N nil))
   ([N opts]
-   (continuous-window :exponential (->exponential (param :exponential opts :alpha 1.0 open-positive)) N (window-mode :exponential opts true))))
+   (continuous-window :exponential (continuous-function :exponential opts) N (window-mode :exponential opts true))))
 
 ;;
 
@@ -1639,7 +1628,7 @@
   ([] (hanning-poisson 256))
   ([N] (hanning-poisson N nil))
   ([N opts]
-   (continuous-window :hanning-poisson (->hanning-poisson (param :hanning-poisson opts :alpha 1.0 open-positive)) N (window-mode :hanning-poisson opts true))))
+   (continuous-window :hanning-poisson (continuous-function :hanning-poisson opts) N (window-mode :hanning-poisson opts true))))
 
 ;;
 
@@ -1672,7 +1661,7 @@
   ([] (gaussian 256))
   ([N] (gaussian N nil))
   ([N opts]
-   (continuous-window :gaussian (->gaussian (param :gaussian opts :alpha 1.0 open-positive)) N (window-mode :gaussian opts true))))
+   (continuous-window :gaussian (continuous-function :gaussian opts) N (window-mode :gaussian opts true))))
 
 ;; generalized gaussian
 
@@ -1724,9 +1713,7 @@
   ([] (general-gaussian 256))
   ([N] (general-gaussian N nil))
   ([N opts]
-   (let [p (param :general-gaussian opts :p 1.5 [0.0 false 1000.0 true])
-         sig (param :general-gaussian opts :sig 0.25 open-positive)]
-     (continuous-window :general-gaussian (->general-gaussian p sig) N (window-mode :general-gaussian opts true)))))
+   (continuous-window :general-gaussian (continuous-function :general-gaussian opts) N (window-mode :general-gaussian opts true))))
 
 ;;
 
@@ -1762,9 +1749,7 @@
   ([] (parzen-exponential 256))
   ([N] (parzen-exponential N nil))
   ([N opts]
-   (let [alpha (param :parzen-exponential opts :alpha 1.0 open-positive)
-         r (param :parzen-exponential opts :r 1.0 open-positive)]
-     (continuous-window :parzen-exponential (->parzen-exponential alpha r) N (window-mode :parzen-exponential opts true)))))
+   (continuous-window :parzen-exponential (continuous-function :parzen-exponential opts) N (window-mode :parzen-exponential opts true))))
 
 ;;
 
@@ -1864,15 +1849,7 @@
   ([] (taylor 256))
   ([N] (taylor N nil))
   ([N opts]
-   (let [level (param :taylor opts :level -50.0 level-interval)
-         n (int-param :taylor opts :n 4 [2.0 true 400.0 true])
-         f (->taylor level n)
-         f0 (double (f 0.0))]
-     (when-not (m/> f0 0.0)
-       (invalid-input! :taylor :level
-                       "too small, the window has a non-positive value in the middle"
-                       (get opts :level) "level large enough for a positive window middle"))
-     (continuous-window :taylor f N (window-mode :taylor opts true)))))
+   (continuous-window :taylor (continuous-function :taylor opts) N (window-mode :taylor opts true))))
 
 ;;
 
@@ -1903,7 +1880,7 @@
   ([] (cauchy 256))
   ([N] (cauchy N nil))
   ([N opts]
-   (continuous-window :cauchy (->cauchy (param :cauchy opts :alpha 1.0 open-positive)) N (window-mode :cauchy opts true))))
+   (continuous-window :cauchy (continuous-function :cauchy opts) N (window-mode :cauchy opts true))))
 
 ;;
 
@@ -1939,9 +1916,7 @@
   ([] (parzen-geometric 256))
   ([N] (parzen-geometric N nil))
   ([N opts]
-   (let [alpha (param :parzen-geometric opts :alpha 1.0 open-positive)
-         r (param :parzen-geometric opts :r 1.0 open-positive)]
-     (continuous-window :parzen-geometric (->parzen-geometric alpha r) N (window-mode :parzen-geometric opts true)))))
+   (continuous-window :parzen-geometric (continuous-function :parzen-geometric opts) N (window-mode :parzen-geometric opts true))))
 
 ;;
 
@@ -1974,7 +1949,7 @@
   ([] (kaiser-bessel 256))
   ([N] (kaiser-bessel N nil))
   ([N opts]
-   (continuous-window :kaiser-bessel (->kaiser-bessel (param :kaiser-bessel opts :alpha 1.0 open-positive)) N (window-mode :kaiser-bessel opts true))))
+   (continuous-window :kaiser-bessel (continuous-function :kaiser-bessel opts) N (window-mode :kaiser-bessel opts true))))
 
 (defn ->kaiser
   "Returns the Kaiser window function `A I0(beta sqrt(1 - 4x^2))` (integral `1`), `beta >= 0`; the same function as [[->kaiser-bessel]] with `alpha = beta / pi`, `beta = 0` is the rectangular window function."
@@ -2003,7 +1978,7 @@
   ([] (kaiser 256))
   ([N] (kaiser N nil))
   ([N opts]
-   (continuous-window :kaiser (->kaiser (param :kaiser opts :beta m/PI [0.0 true 1.0e300 true])) N (window-mode :kaiser opts true))))
+   (continuous-window :kaiser (continuous-function :kaiser opts) N (window-mode :kaiser opts true))))
 
 ;;
 
@@ -2041,7 +2016,7 @@
   ([] (cosh 256))
   ([N] (cosh N nil))
   ([N opts]
-   (continuous-window :cosh (->cosh (param :cosh opts :alpha 2.0 open-positive)) N (window-mode :cosh opts true))))
+   (continuous-window :cosh (continuous-function :cosh opts) N (window-mode :cosh opts true))))
 
 ;;
 
@@ -2078,7 +2053,7 @@
   ([] (avci-nacaroglu 256))
   ([N] (avci-nacaroglu N nil))
   ([N opts]
-   (continuous-window :avci-nacaroglu (->avci-nacaroglu (param :avci-nacaroglu opts :alpha 2.0 open-positive)) N (window-mode :avci-nacaroglu opts true))))
+   (continuous-window :avci-nacaroglu (continuous-function :avci-nacaroglu opts) N (window-mode :avci-nacaroglu opts true))))
 
 ;;
 
@@ -2125,7 +2100,7 @@
   ([] (knab 256))
   ([N] (knab N nil))
   ([N opts]
-   (continuous-window :knab (->knab (param :knab opts :alpha 2.0 open-positive)) N (window-mode :knab opts true))))
+   (continuous-window :knab (continuous-function :knab opts) N (window-mode :knab opts true))))
 
 ;;
 
@@ -2268,7 +2243,7 @@
   ([] (bessel-I1 256))
   ([N] (bessel-I1 N nil))
   ([N opts]
-   (continuous-window :bessel-I1 (->bessel-I1 (param :bessel-I1 opts :alpha 2.0 open-positive)) N (window-mode :bessel-I1 opts true))))
+   (continuous-window :bessel-I1 (continuous-function :bessel-I1 opts) N (window-mode :bessel-I1 opts true))))
 
 ;;
 
@@ -2440,7 +2415,7 @@
   ([] (flat-top 256))
   ([N] (flat-top N nil))
   ([N opts]
-   (continuous-window :flat-top flat-top-continuous N (window-mode :flat-top opts true))))
+   (continuous-window :flat-top (continuous-function :flat-top opts) N (window-mode :flat-top opts true))))
 
 (defn flat-top-3-continuous
   "Flat-top window FTNI, continuous function `A (0.2810639 + 0.5208972 cos(2 pi x) + 0.1980399 cos(4 pi x))` (integral `1`); it has negative values."
@@ -2465,7 +2440,7 @@
   ([] (flat-top-3 256))
   ([N] (flat-top-3 N nil))
   ([N opts]
-   (continuous-window :flat-top-3 flat-top-3-continuous N (window-mode :flat-top-3 opts true))))
+   (continuous-window :flat-top-3 (continuous-function :flat-top-3 opts) N (window-mode :flat-top-3 opts true))))
 
 ;; flat-top windows of Heinzel, Ruediger and Schilling (2002), sections D.2 and D.3, and of Gade and Herlufsen (1987).
 ;; The sets are sums of cosines in the centered form with positive magnitudes (the report has alternating signs
@@ -2493,7 +2468,7 @@
   ([] (flat-top-hp 256))
   ([N] (flat-top-hp N nil))
   ([N opts]
-   (continuous-window :flat-top-hp flat-top-hp-continuous N (window-mode :flat-top-hp opts true))))
+   (continuous-window :flat-top-hp (continuous-function :flat-top-hp opts) N (window-mode :flat-top-hp opts true))))
 
 (defn flat-top-srs-continuous
   "Flat-top SRS window (FTSRS), continuous function `A (1 + 1.93 cos(2 pi x) + 1.29 cos(4 pi x) + 0.388 cos(6 pi x) + 0.028 cos(8 pi x))` with the integral `1`; it has negative values."
@@ -2517,7 +2492,7 @@
   ([] (flat-top-srs 256))
   ([N] (flat-top-srs N nil))
   ([N opts]
-   (continuous-window :flat-top-srs flat-top-srs-continuous N (window-mode :flat-top-srs opts true))))
+   (continuous-window :flat-top-srs (continuous-function :flat-top-srs opts) N (window-mode :flat-top-srs opts true))))
 
 (defn flat-top-bk-continuous
   "Flat-top BK window, continuous function `A (1 + 1.93 cos(2 pi x) + 1.29 cos(4 pi x) + 0.388 cos(6 pi x) + 0.0322 cos(8 pi x))` with the integral `1`; it has negative values."
@@ -2541,7 +2516,7 @@
   ([] (flat-top-bk 256))
   ([N] (flat-top-bk N nil))
   ([N opts]
-   (continuous-window :flat-top-bk flat-top-bk-continuous N (window-mode :flat-top-bk opts true))))
+   (continuous-window :flat-top-bk (continuous-function :flat-top-bk opts) N (window-mode :flat-top-bk opts true))))
 
 (defn hft70-continuous
   "HFT70 flat-top window, continuous function `A (1 + 1.90796 cos(2 pi x) + 1.07349 cos(4 pi x) + 0.18199 cos(6 pi x))` with the integral `1`; it has negative values."
@@ -2565,7 +2540,7 @@
   ([] (hft70 256))
   ([N] (hft70 N nil))
   ([N opts]
-   (continuous-window :hft70 hft70-continuous N (window-mode :hft70 opts true))))
+   (continuous-window :hft70 (continuous-function :hft70 opts) N (window-mode :hft70 opts true))))
 
 (defn hft95-continuous
   "HFT95 flat-top window, continuous function `A (1 + 1.9383379 cos(2 pi x) + 1.3045202 cos(4 pi x) + 0.402827 cos(6 pi x) + 0.0350665 cos(8 pi x))` with the integral `1`; it has negative values."
@@ -2589,7 +2564,7 @@
   ([] (hft95 256))
   ([N] (hft95 N nil))
   ([N opts]
-   (continuous-window :hft95 hft95-continuous N (window-mode :hft95 opts true))))
+   (continuous-window :hft95 (continuous-function :hft95 opts) N (window-mode :hft95 opts true))))
 
 (defn hft90d-continuous
   "HFT90D flat-top window, continuous function `A (1 + 1.942604 cos(2 pi x) + 1.340318 cos(4 pi x) + 0.440811 cos(6 pi x) + 0.043097 cos(8 pi x))` with the integral `1`; it has negative values and is zero at both ends."
@@ -2613,7 +2588,7 @@
   ([] (hft90d 256))
   ([N] (hft90d N nil))
   ([N opts]
-   (continuous-window :hft90d hft90d-continuous N (window-mode :hft90d opts true))))
+   (continuous-window :hft90d (continuous-function :hft90d opts) N (window-mode :hft90d opts true))))
 
 (defn hft116d-continuous
   "HFT116D flat-top window, continuous function `A (1 + 1.9575375 cos(2 pi x) + 1.4780705 cos(4 pi x) + 0.6367431 cos(6 pi x) + 0.1228389 cos(8 pi x) + 0.0066288 cos(10 pi x))` with the integral `1`; it has negative values and is zero at both ends."
@@ -2637,7 +2612,7 @@
   ([] (hft116d 256))
   ([N] (hft116d N nil))
   ([N opts]
-   (continuous-window :hft116d hft116d-continuous N (window-mode :hft116d opts true))))
+   (continuous-window :hft116d (continuous-function :hft116d opts) N (window-mode :hft116d opts true))))
 
 (defn hft144d-continuous
   "HFT144D flat-top window, continuous function `A (1 + a1 cos(2 pi x) + ... + a6 cos(12 pi x))` with the integral `1` (coefficients see [[hft144d]]); it has negative values and is zero at both ends."
@@ -2661,7 +2636,7 @@
   ([] (hft144d 256))
   ([N] (hft144d N nil))
   ([N opts]
-   (continuous-window :hft144d hft144d-continuous N (window-mode :hft144d opts true))))
+   (continuous-window :hft144d (continuous-function :hft144d opts) N (window-mode :hft144d opts true))))
 
 (defn hft169d-continuous
   "HFT169D flat-top window, continuous function `A (1 + a1 cos(2 pi x) + ... + a7 cos(14 pi x))` with the integral `1` (coefficients see [[hft169d]]); it has negative values and is zero at both ends."
@@ -2687,7 +2662,7 @@
   ([] (hft169d 256))
   ([N] (hft169d N nil))
   ([N opts]
-   (continuous-window :hft169d hft169d-continuous N (window-mode :hft169d opts true))))
+   (continuous-window :hft169d (continuous-function :hft169d opts) N (window-mode :hft169d opts true))))
 
 (defn hft196d-continuous
   "HFT196D flat-top window, continuous function `A (1 + a1 cos(2 pi x) + ... + a8 cos(16 pi x))` with the integral `1` (coefficients see [[hft196d]]); it has negative values and is zero at both ends."
@@ -2711,7 +2686,7 @@
   ([] (hft196d 256))
   ([N] (hft196d N nil))
   ([N opts]
-   (continuous-window :hft196d hft196d-continuous N (window-mode :hft196d opts true))))
+   (continuous-window :hft196d (continuous-function :hft196d opts) N (window-mode :hft196d opts true))))
 
 (defn hft223d-continuous
   "HFT223D flat-top window, continuous function `A (1 + a1 cos(2 pi x) + ... + a9 cos(18 pi x))` with the integral `1` (coefficients see [[hft223d]]); it has negative values and is zero at both ends."
@@ -2735,7 +2710,7 @@
   ([] (hft223d 256))
   ([N] (hft223d N nil))
   ([N opts]
-   (continuous-window :hft223d hft223d-continuous N (window-mode :hft223d opts true))))
+   (continuous-window :hft223d (continuous-function :hft223d opts) N (window-mode :hft223d opts true))))
 
 (defn hft248d-continuous
   "HFT248D flat-top window, continuous function `A (1 + a1 cos(2 pi x) + ... + a10 cos(20 pi x))` with the integral `1` (coefficients see [[hft248d]]); it has negative values and is zero at both ends."
@@ -2759,7 +2734,7 @@
   ([] (hft248d 256))
   ([N] (hft248d N nil))
   ([N opts]
-   (continuous-window :hft248d hft248d-continuous N (window-mode :hft248d opts true))))
+   (continuous-window :hft248d (continuous-function :hft248d opts) N (window-mode :hft248d opts true))))
 
 ;;
 
@@ -2800,3 +2775,146 @@
     ([N] (custom-discrete-window N nil))
     ([N opts]
      (discrete-window :custom-discrete-window discrete-window-fn N (window-mode :custom-discrete-window opts true) :LInf))))
+
+;;
+
+(def ^:private continuous-functions
+  "Map of the continuous model windows: name -> function of `opts` returning the continuous window function (the parameters validated as by the window)."
+  {:rectangular05 (constantly rectangular05-continuous)
+   :rectangular (constantly rectangular-continuous)
+   :b-spline (fn [opts]
+     (let [order (int-param :b-spline opts :order 3 [1.0 true 1000.0 true])]
+       (->b-spline order)))
+   :welch (constantly welch-continuous)
+   :connes (fn [opts] (->connes (param :connes opts :alpha 1.0 open-positive)))
+   :parzen-algebraic (fn [opts]
+     (let [gamma (param :parzen-algebraic opts :gamma 1.0 [0.0 false 1.0 true])
+           u (param :parzen-algebraic opts :u 3.0 open-positive)]
+       (->parzen-algebraic gamma u)))
+   :singla-singh (fn [opts]
+     (let [order (int-param :singla-singh opts :order 1 [0.0 true 1000.0 true])]
+       (->singla-singh order)))
+   :sinc (constantly sinc-continuous)
+   :fejer (constantly fejer-continuous)
+   :de-la-vallee-poussin (constantly de-la-vallee-poussin-continuous)
+   :lanczos (fn [opts] (->lanczos (param :lanczos opts :L 3.0 non-negative)))
+   :hamming (constantly hamming-continuous)
+   :hamming-exact (constantly hamming-exact-continuous)
+   :hann (constantly hann-continuous)
+   :raised-cosine (fn [opts] (->raised-cosine (param :raised-cosine opts :alpha 0.5 [0.5 true 1.0 true])))
+   :webster-hamming (fn [opts] (->webster-hamming (param :webster-hamming opts :v 1.0 [-0.5 false 1000.0 true])))
+   :power-of-cosine (fn [opts] (->power-of-cosine (param :power-of-cosine opts :m 1.0 [0.0 true 1000.0 true])))
+   :raised-power-of-cosine (fn [opts]
+     (let [alpha (param :raised-power-of-cosine opts :alpha 0.05 [0.0 true 1.0 true])
+           m (param :raised-power-of-cosine opts :m 1.0 [0.0 true 1000.0 true])]
+       (->raised-power-of-cosine m alpha)))
+   :parzen-cosine (fn [opts]
+     (let [gamma (param :parzen-cosine opts :gamma 1.0 [0.0 true 1.0 true])
+           m (param :parzen-cosine opts :m 2.0 open-positive)]
+       (->parzen-cosine m gamma)))
+   :bohman (constantly bohman-continuous)
+   :trapezoid (fn [opts] (->trapezoid (param :trapezoid opts :alpha 0.25 [0.0 true 0.5 true])))
+   :tukey (fn [opts] (->tukey (param :tukey opts :alpha 0.5 non-negative)))
+   :bartlett-hann (constantly bartlett-hann-continuous)
+   :blackman (constantly blackman-continuous)
+   :blackman-exact (constantly blackman-exact-continuous)
+   :blackman-harris-family (fn [opts]
+     (let [coeffs (let [c (get opts :coeffs)]
+                    (cond
+                      (nil? c) [0.5 0.5]
+                      (and (or (sequential? c) (and (some? c) (.isArray (class c))))
+                           (seq c)
+                           (every? (fn [a] (and (number? a) (m/valid-double? (double a)))) c)
+                           (m/pos? (double (first c)))) c
+                      :else (invalid-input! :blackman-harris-family :coeffs
+                                            "must be a non-empty sequence of finite numbers with a positive first element"
+                                            c "non-empty sequence of finite numbers, first element > 0")))]
+       (->blackman-harris coeffs false)))
+   :blackman-harris (constantly blackman-harris-continuous)
+   :blackman-harris-61db (constantly blackman-harris-61db-continuous)
+   :blackman-harris-67db (constantly blackman-harris-67db-continuous)
+   :blackman-harris-74db (constantly blackman-harris-74db-continuous)
+   :blackman-harris-92db (constantly blackman-harris-92db-continuous)
+   :nutall-3-1st (constantly nutall-3-1st-continuous)
+   :nutall-3-3rd (constantly nutall-3-3rd-continuous)
+   :blackman-nutall (constantly blackman-nutall-continuous)
+   :nutall-1st (constantly nutall-1st-continuous)
+   :nutall-3rd (constantly nutall-3rd-continuous)
+   :nutall-5th (constantly nutall-5th-continuous)
+   :exponential (fn [opts] (->exponential (param :exponential opts :alpha 1.0 open-positive)))
+   :hanning-poisson (fn [opts] (->hanning-poisson (param :hanning-poisson opts :alpha 1.0 open-positive)))
+   :gaussian (fn [opts] (->gaussian (param :gaussian opts :alpha 1.0 open-positive)))
+   :general-gaussian (fn [opts]
+     (let [p (param :general-gaussian opts :p 1.5 [0.0 false 1000.0 true])
+           sig (param :general-gaussian opts :sig 0.25 open-positive)]
+       (->general-gaussian p sig)))
+   :parzen-exponential (fn [opts]
+     (let [alpha (param :parzen-exponential opts :alpha 1.0 open-positive)
+           r (param :parzen-exponential opts :r 1.0 open-positive)]
+       (->parzen-exponential alpha r)))
+   :cauchy (fn [opts] (->cauchy (param :cauchy opts :alpha 1.0 open-positive)))
+   :parzen-geometric (fn [opts]
+     (let [alpha (param :parzen-geometric opts :alpha 1.0 open-positive)
+           r (param :parzen-geometric opts :r 1.0 open-positive)]
+       (->parzen-geometric alpha r)))
+   :kaiser-bessel (fn [opts] (->kaiser-bessel (param :kaiser-bessel opts :alpha 1.0 open-positive)))
+   :kaiser (fn [opts] (->kaiser (param :kaiser opts :beta m/PI [0.0 true 1.0e300 true])))
+   :cosh (fn [opts] (->cosh (param :cosh opts :alpha 2.0 open-positive)))
+   :avci-nacaroglu (fn [opts] (->avci-nacaroglu (param :avci-nacaroglu opts :alpha 2.0 open-positive)))
+   :knab (fn [opts] (->knab (param :knab opts :alpha 2.0 open-positive)))
+   :flat-top (constantly flat-top-continuous)
+   :flat-top-3 (constantly flat-top-3-continuous)
+   :flat-top-hp (constantly flat-top-hp-continuous)
+   :flat-top-srs (constantly flat-top-srs-continuous)
+   :flat-top-bk (constantly flat-top-bk-continuous)
+   :hft70 (constantly hft70-continuous)
+   :hft95 (constantly hft95-continuous)
+   :hft90d (constantly hft90d-continuous)
+   :hft116d (constantly hft116d-continuous)
+   :hft144d (constantly hft144d-continuous)
+   :hft169d (constantly hft169d-continuous)
+   :hft196d (constantly hft196d-continuous)
+   :hft223d (constantly hft223d-continuous)
+   :hft248d (constantly hft248d-continuous)
+   :bessel-I1 (fn [opts] (->bessel-I1 (param :bessel-I1 opts :alpha 2.0 open-positive)))
+   :triangular (constantly triangular-continuous)
+   :parzen (constantly parzen-continuous)
+   :taylor (fn [opts]
+     (let [level (param :taylor opts :level -50.0 level-interval)
+           n (int-param :taylor opts :n 4 [2.0 true 400.0 true])
+           f (->taylor level n)]
+       (when-not (m/> (double (f 0.0)) 0.0)
+         (invalid-input! :taylor :level
+                         "too small, the window has a non-positive value in the middle"
+                         (get opts :level) "level large enough for a positive window middle"))
+       f))})
+
+(def ^:private index-windows
+  "Windows defined on the index (or with coefficients depending on `N`), without a continuous function."
+  #{:dolph-chebyshev :ultraspherical :saramaki :legendre :shayesteh-kashtiban
+    :kaiser-bessel-derived :vorbis :cosine :mottaghi-kashtiban-shayesteh})
+
+(defn window-function
+  "Returns the continuous function of a window, a function of one double defined on `[-0.5, 0.5]` and `0` outside.
+
+  The window coefficients of a continuous model window are this function sampled at `N` evenly spaced points from `-0.5` to `0.5`. Use it to evaluate a window at any point, to taper a signal of irregular sampling or to build a new window with [[continuous->window-fn]].
+
+  Parameters:
+
+  - `window-name` - a keyword of a continuous model window registered in `fastmath.kernel/kernel-list` under `:window`
+  - `opts` (optional map) - the shape parameters of the window (`:alpha`, `:order`, `:level`, ...), with the same defaults and domains as the window; `:normalize?` and `:symmetric?` are ignored
+
+  Returns the raw function, the integral over `[-0.5, 0.5]` is `1`. `(sample-window (window-function k opts) N (:normalize? opts))` gives the coefficients of the window `k`. For `:triangular` it is the Bartlett triangle (the window with `:shift 0`) and for `:parzen` the cubic B-spline (the window with `:discrete? false`).
+
+  Throws `ex-info` (`:type :invalid-input`) for a window defined on the index (`:dolph-chebyshev`, `:ultraspherical`, `:saramaki`, `:legendre`, `:shayesteh-kashtiban`, `:kaiser-bessel-derived`, `:vorbis`, `:cosine`, `:mottaghi-kashtiban-shayesteh`), an unknown name and an invalid parameter.
+
+  See also [[sample-window]], [[continuous->window-fn]]."
+  ([window-name] (window-function window-name nil))
+  ([window-name opts]
+   (if-let [make (continuous-functions window-name)]
+     (make opts)
+     (invalid-input! :window-function :window-name
+                     (if (index-windows window-name)
+                       "the window is defined on the index, it has no continuous function"
+                       "unknown window")
+                     window-name "a keyword of a continuous model window"))))

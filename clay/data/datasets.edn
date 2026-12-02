@@ -43,4 +43,25 @@
           :source "R MASS package `mcycle` (Silverman 1985)"
           :licence "GPL-2 | GPL-3 (MASS)"
           :via "utils/fastmath/dev/export_book_datasets.R: MASS::mcycle"
-          :notes "133 rows: `times` (ms after impact), `accel` (head acceleration, g)."}}
+          :notes "133 rows: `times` (ms after impact), `accel` (head acceleration, g)."}
+ :faithful {:file "faithful.csv"
+            :format :csv
+            :title "Old Faithful geyser eruptions"
+            :source "R datasets package `faithful` (Hardle 1991; Azzalini & Bowman 1990)"
+            :licence "Part of R (GPL-2 | GPL-3)"
+            :via "utils/fastmath/dev/export_book_datasets.R: datasets::faithful"
+            :notes "272 rows: `eruptions` (eruption time, min), `waiting` (time to the next eruption, min)."}
+ :galaxies {:file "galaxies.csv"
+            :format :csv
+            :title "Velocities of 82 galaxies in the Corona Borealis region"
+            :source "R MASS package `galaxies` (Roeder 1990; Postman, Huchra & Geller 1986)"
+            :licence "GPL-2 | GPL-3 (MASS)"
+            :via "utils/fastmath/dev/export_book_datasets.R: MASS::galaxies"
+            :notes "82 rows: `velocity` (km/s)."}
+ :precip {:file "precip.csv"
+          :format :csv
+          :title "Average yearly precipitation of US cities"
+          :source "R datasets package `precip` (U.S. Statistical Abstract 1975)"
+          :licence "Part of R (GPL-2 | GPL-3)"
+          :via "utils/fastmath/dev/export_book_datasets.R: datasets::precip"
+          :notes "70 rows: `city`, `precipitation` (inches per year)."}}

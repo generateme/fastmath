@@ -1,0 +1,676 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Kernels {.unnumbered}
+
+`fastmath.kernel` creates kernels: functions which measure how close two things are. Use them as weights
+(smoothing, interpolation), as similarities or covariances (kernel methods, Gaussian processes), to estimate a
+density from a sample, and to taper a signal before a Fourier transform.
+
+The pages of this part:
+
+
+* **Overview** (this page): choosing a kernel, the registry, the conversion of a radial function to a vector
+  kernel, the combinators.
+
+* **Radial basis functions**: functions of a distance, `rbf`.
+* **Vector kernels**: functions of two points, `kernel`.
+* **Kernel density estimation**: densities from samples, bandwidth selection, confidence intervals, 2D.
+* **Windows**: tapering windows and their spectra.
+
+Semivariograms, the kernels of kriging, are in `fastmath.kernel.variogram`, on the page *Variograms and kriging*
+of the Interpolation part.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.kernel :as k])
+```
+:::
+
+
+
+## Choosing a kernel
+
+The kind of the arguments decides the family:
+
+
+* **A distance** $r$, a function `(f r)`: `rbf` (*Radial basis functions*).
+  * Scattered data interpolation (`fastmath.interpolation/rbf`) uses it.
+  * `rbf->kernel` turns it into a vector kernel.
+* **Two points** $x$, $y$, a function `(f x y)`: `kernel` (*Vector kernels*).
+  * Gaussian processes, kriging and kernel methods use it as a similarity or a covariance.
+  * The combinators build new kernels from it.
+* **A sample**, a density `(f x)`: `kernel-density`, `kernel-density-ci`, `kernel-density-2d`
+  (*Kernel density estimation*).
+
+* **A number of samples** $N$, a sequence of coefficients: `window` (*Windows*).
+
+The families are created by a keyword with an optional map of parameters, and return Clojure functions.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((k/rbf :gaussian) 1.0) ;; => 0.36787944117144233
+((k/kernel :gaussian) [0 0] [1 1]) ;; => 0.3678794411714423
+((k/kernel-density :gaussian [1 2 3]) 2.0) ;; => 0.3306228347622146
+(k/window :hann 5) ;; => (0.0 0.5 1.0 0.5 0.0)
+```
+:::
+
+
+:::
+
+
+## The registry
+
+::: {.callout-tip title="Defined functions"}
+
+- [`kernel-list`](#ref-fastmath-kernel--kernel_list)
+:::
+
+`kernel-list` maps each family to the sorted names it accepts. Use it to find a name or to loop over a family.
+
+
+* `:rbf` lists the names of `rbf`.
+* `:vector` lists the names of `kernel`.
+* `:kde` lists the kernels of the density estimation.
+* `:window` lists the names of `window`.
+
+The number of names in each family:
+
+
+::: {.sourceClojure}
+```clojure
+(update-vals k/kernel-list count)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:vector 36, :rbf 42, :kde 14, :window 76}
+
+```
+:::
+
+
+The names of the density kernels:
+
+
+::: {.sourceClojure}
+```clojure
+(:kde k/kernel-list)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(:cauchy
+ :cosine
+ :epanechnikov
+ :gaussian
+ :laplace
+ :logistic
+ :quartic
+ :sigmoid
+ :silverman
+ :triangular
+ :tricube
+ :triweight
+ :uniform
+ :wigner)
+
+```
+:::
+
+
+
+#### Presets
+
+A preset is a name which fixes some parameters of a family, for example `:matern-32` is `:matern` with
+`:order 3`. The other parameters stay free.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((k/kernel :matern-32) [0] [1]) ;; => 0.2978207679296316
+((k/kernel :matern {:order 3}) [0] [1]) ;; => 0.2978207679296316
+((k/kernel :matern-32 {:theta 2.0}) [0] [1]) ;; => 0.6537026942121125
+```
+:::
+
+
+:::
+
+::: {.callout-warning title="Parameters are maps"}
+A number in place of the map, for example `(rbf :gaussian 2.0)`, throws `ex-info`; write `{:scale 2.0}`. A value which conflicts with a preset, for example `(kernel :matern-32 {:order 5})`, throws too. An unknown name throws `IllegalArgumentException` for `rbf` and `kernel` and `ex-info` for the densities and the windows.
+:::
+
+
+::: {.sourceClojure}
+```clojure
+(try (k/kernel :matern-32 {:order 5})
+     (catch clojure.lang.ExceptionInfo e (ex-message e)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+"(kernel :matern-32) fixes :order to 3, conflicting value given: 5"
+
+```
+:::
+
+
+
+## From a radial function to a vector kernel
+
+::: {.callout-tip title="Defined functions"}
+
+- [`rbf->kernel`](#ref-fastmath-kernel--rbf__GT_kernel)
+:::
+
+A radial basis function depends on a distance only. `rbf->kernel` composes it with a distance of two points, so
+it can be used wherever a vector kernel is expected:
+
+$$K(x, y) = \varphi(d(x, y))$$
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `rbf-kernel` | the radial function $\varphi$ | a function of one double, e.g. from `rbf` |
+| `distance` | the distance $d$ | a function of two points (default: euclidean, `fastmath.vector/dist`) |
+
+The Gaussian RBF $e^{-(r/s)^2}$ with the scale $s = \sqrt{2}$ is the Gaussian vector kernel
+$e^{-d^2/(2\sigma^2)}$ with $\sigma = 1$:
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((k/rbf->kernel (k/rbf :gaussian {:scale m/SQRT2})) [0 0] [1 1]) ;; => 0.36787944117144233
+((k/kernel :gaussian) [0 0] [1 1]) ;; => 0.3678794411714423
+((k/rbf->kernel (k/rbf :gaussian {:scale m/SQRT2}) v/dist-abs) [0 0] [1 1]) ;; => 0.13533528323661276
+```
+:::
+
+
+:::
+
+The last call measures the distance in the manhattan metric, $d = 2$ instead of $\sqrt{2}$.
+
+
+## Combinators
+
+::: {.callout-tip title="Defined functions"}
+
+- [`sum`](#ref-fastmath-kernel--sum)
+- [`product`](#ref-fastmath-kernel--product)
+- [`mult`](#ref-fastmath-kernel--mult)
+- [`wmean`](#ref-fastmath-kernel--wmean)
+- [`scale`](#ref-fastmath-kernel--scale)
+- [`exp`](#ref-fastmath-kernel--exp)
+:::
+
+Combinators build a new kernel from the values of other kernels, for example a covariance with a trend and a
+periodic part. Each takes kernels, functions `(f x y)`, and returns a kernel:
+
+$$(k_1 + k_2 + \dots)(x, y) = k_1(x, y) + k_2(x, y) + \dots \quad \texttt{sum}$$
+$$(k_1 k_2 \cdots)(x, y) = k_1(x, y)\, k_2(x, y) \cdots \quad \texttt{product},\ \texttt{mult}$$
+$$\frac{\sum_i w_i k_i(x, y)}{\sum_i w_i} \quad \texttt{wmean}$$
+$$c\, k(x, y) \quad \texttt{scale}$$
+$$e^{t\, k(x, y)} \quad \texttt{exp}$$
+
+The sum, the product, the weighted mean with non-negative weights, the scaling with $c \ge 0$ and the exponential
+with $t \ge 0$ of positive definite kernels are positive definite.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `k1`, `ks`, `kernels` | the kernels to combine | functions of two arguments returning a double, at least one |
+| `weights` | the weights $w_i$ of `wmean` | finite numbers, one per kernel, non-zero sum (default: all 1) |
+| `factor` | the multiplier $c$ of `scale` | a double |
+| `t` | the multiplier inside the exponential of `exp` | a double (default 1) |
+
+The slices $k(x, 0)$ of a Gaussian, a periodic kernel and their combinations. The product is a locally periodic
+kernel: periodic near 0, decaying further away.
+
+
+::: {.sourceClojure}
+```clojure
+(def gaussian-2 (k/kernel :gaussian {:sigma 2.0}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def periodic (k/kernel :periodic {:periodicity 1.5}))
+```
+:::
+
+
+::: {.clay-image}
+![](kernels.overview_files/image0.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((k/sum gaussian-2 periodic) 1.0 0.0) ;; => 1.1056270627330251
+((k/product gaussian-2 periodic) 1.0 0.0) ;; => 0.19691167520419403
+((k/mult gaussian-2 periodic) 1.0 0.0) ;; => 0.19691167520419403
+((k/wmean [gaussian-2 periodic] [1 3]) 1.0 0.0) ;; => 0.38797184575747123
+((k/scale gaussian-2 0.5) 1.0 0.0) ;; => 0.4412484512922977
+((k/exp gaussian-2) 1.0 0.0) ;; => 2.416927009788601
+((k/exp gaussian-2 2.0) 1.0 0.0) ;; => 5.841536170645665
+```
+:::
+
+
+:::
+
+::: {.callout-warning title="Checked arguments"}
+`sum`, `product` and `wmean` throw `ex-info` when an argument is not a function. `wmean` also throws when the numbers of kernels and weights differ, or the weights are not finite or sum to zero.
+:::
+
+
+## Comparison
+
+The Gaussian bell $e^{-x^2/2}$ in the four families, each in its own parametrisation:
+
+
+* `rbf :gaussian` is $e^{-(r/s)^2}$, so $s = \sqrt{2}$.
+* `kernel :gaussian` is $e^{-d^2/(2\sigma^2)}$, so $\sigma = 1$.
+* the density kernel `:gaussian` is the standard normal density, divided here by its value at 0.
+* `window-function :gaussian` is defined on $[-\tfrac{1}{2}, \tfrac{1}{2}]$ with $e^{-2\alpha^2 u^2}$; on
+  $[-3, 3]$, $u = x/6$, so $\alpha = 3$, divided by its value at 0.
+
+
+::: {.sourceClojure}
+```clojure
+(def bell (fn [x] (m/exp (* -0.5 x x))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def gaussians
+  (let [rbf (k/rbf :gaussian {:scale m/SQRT2})
+        kernel (k/kernel :gaussian)
+        density (get-in k/kde-data [:gaussian :kernel])
+        window (k/window-function :gaussian {:alpha 3.0})]
+    [["rbf" rbf]
+     ["kernel" (fn [x] (kernel x 0.0))]
+     ["density" (fn [x] (/ (density x) (density 0.0)))]
+     ["window" (fn [x] (/ (window (/ x 6.0)) (window 0.0)))]]))
+```
+:::
+
+
+::: {.clay-image}
+![](kernels.overview_files/image1.png)
+:::
+
+
+The differences from $e^{-x^2/2}$ are rounding errors:
+
+::: {.clay-image}
+![](kernels.overview_files/image2.png)
+:::
+
+
+| family | max abs error on [-3, 3] |
+|:--|:--|
+| rbf | 2.2e-16 |
+| kernel | 0.0e+00 |
+| density | 1.1e-16 |
+| window | 2.2e-16 |
+
+
+## Use cases
+
+
+#### Kernel regression
+
+The Nadaraya-Watson estimator smooths noisy data with a kernel: the estimate at $x$ is the mean of the
+observations $y_i$ weighted by $k(x, x_i)$:
+
+$$\hat f(x) = \frac{\sum_i k(x, x_i)\, y_i}{\sum_i k(x, x_i)}$$
+
+The procedure:
+
+1. Take the data, the head accelerations of a simulated motorcycle crash.
+2. Create a kernel. Its scale is the bandwidth of the smoother.
+3. Write the estimator.
+4. Compare two bandwidths.
+
+The data:
+
+
+::: {.sourceClojure}
+```clojure
+(def mcycle (data/dataset :mcycle))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>times</th><th>accel</th></tr></thead><tbody><tr><td>2.40000</td><td>0</td></tr><tr><td>2.60000</td><td>-1.30000</td></tr><tr><td>3.20000</td><td>-2.70000</td></tr><tr><td>3.60000</td><td>0</td></tr><tr><td>4</td><td>-2.70000</td></tr><tr><td>6.20000</td><td>-2.70000</td></tr><tr><td>6.60000</td><td>-2.70000</td></tr><tr><td>6.80000</td><td>-1.30000</td></tr><tr><td>7.80000</td><td>-2.70000</td></tr><tr><td>8.20000</td><td>-2.70000</td></tr><tr><td>8.80000</td><td>-1.30000</td></tr><tr><td>8.80000</td><td>-2.70000</td></tr><tr><td>9.60000</td><td>-2.70000</td></tr><tr><td>10</td><td>-2.70000</td></tr><tr><td>10.2000</td><td>-5.40000</td></tr><tr><td>10.6000</td><td>-2.70000</td></tr><tr><td>11</td><td>-5.40000</td></tr><tr><td>11.4000</td><td>0</td></tr><tr><td>13.2000</td><td>-2.70000</td></tr><tr><td>13.6000</td><td>-2.70000</td></tr><tr><td>13.8000</td><td>0</td></tr><tr><td>14.6000</td><td>-13.3000</td></tr><tr><td>14.6000</td><td>-5.40000</td></tr><tr><td>14.6000</td><td>-5.40000</td></tr><tr><td>14.6000</td><td>-9.30000</td></tr><tr><td>14.6000</td><td>-16</td></tr><tr><td>14.6000</td><td>-22.8000</td></tr><tr><td>14.8000</td><td>-2.70000</td></tr><tr><td>15.4000</td><td>-22.8000</td></tr><tr><td>15.4000</td><td>-32.1000</td></tr><tr><td>15.4000</td><td>-53.5000</td></tr><tr><td>15.4000</td><td>-54.9000</td></tr><tr><td>15.6000</td><td>-40.2000</td></tr><tr><td>15.6000</td><td>-21.5000</td></tr><tr><td>15.8000</td><td>-21.5000</td></tr><tr><td>15.8000</td><td>-50.8000</td></tr><tr><td>16</td><td>-42.9000</td></tr><tr><td>16</td><td>-26.8000</td></tr><tr><td>16.2000</td><td>-21.5000</td></tr><tr><td>16.2000</td><td>-50.8000</td></tr><tr><td>16.2000</td><td>-61.7000</td></tr><tr><td>16.4000</td><td>-5.40000</td></tr><tr><td>16.4000</td><td>-80.4000</td></tr><tr><td>16.6000</td><td>-59</td></tr><tr><td>16.8000</td><td>-71</td></tr><tr><td>16.8000</td><td>-91.1000</td></tr><tr><td>16.8000</td><td>-77.7000</td></tr><tr><td>17.6000</td><td>-37.5000</td></tr><tr><td>17.6000</td><td>-85.6000</td></tr><tr><td>17.6000</td><td>-123.100</td></tr><tr><td>17.6000</td><td>-101.900</td></tr><tr><td>17.8000</td><td>-99.1000</td></tr><tr><td>17.8000</td><td>-104.400</td></tr><tr><td>18.6000</td><td>-112.500</td></tr><tr><td>18.6000</td><td>-50.8000</td></tr><tr><td>19.2000</td><td>-123.100</td></tr><tr><td>19.4000</td><td>-85.6000</td></tr><tr><td>19.4000</td><td>-72.3000</td></tr><tr><td>19.6000</td><td>-127.200</td></tr><tr><td>20.2000</td><td>-123.100</td></tr><tr><td>20.4000</td><td>-117.900</td></tr><tr><td>21.2000</td><td>-134</td></tr><tr><td>21.4000</td><td>-101.900</td></tr><tr><td>21.8000</td><td>-108.400</td></tr><tr><td>22</td><td>-123.100</td></tr><tr><td>23.2000</td><td>-123.100</td></tr><tr><td>23.4000</td><td>-128.500</td></tr><tr><td>24</td><td>-112.500</td></tr><tr><td>24.2000</td><td>-95.1000</td></tr><tr><td>24.2000</td><td>-81.8000</td></tr><tr><td>24.6000</td><td>-53.5000</td></tr><tr><td>25</td><td>-64.4000</td></tr><tr><td>25</td><td>-57.6000</td></tr><tr><td>25.4000</td><td>-72.3000</td></tr><tr><td>25.4000</td><td>-44.3000</td></tr><tr><td>25.6000</td><td>-26.8000</td></tr><tr><td>26</td><td>-5.40000</td></tr><tr><td>26.2000</td><td>-107.100</td></tr><tr><td>26.2000</td><td>-21.5000</td></tr><tr><td>26.4000</td><td>-65.6000</td></tr><tr><td>27</td><td>-16</td></tr><tr><td>27.2000</td><td>-45.6000</td></tr><tr><td>27.2000</td><td>-24.2000</td></tr><tr><td>27.2000</td><td>9.50000</td></tr><tr><td>27.6000</td><td>4</td></tr><tr><td>28.2000</td><td>12</td></tr><tr><td>28.4000</td><td>-21.5000</td></tr><tr><td>28.4000</td><td>37.5000</td></tr><tr><td>28.6000</td><td>46.9000</td></tr><tr><td>29.4000</td><td>-17.4000</td></tr><tr><td>30.2000</td><td>36.2000</td></tr><tr><td>31</td><td>75</td></tr><tr><td>31.2000</td><td>8.10000</td></tr><tr><td>32</td><td>54.9000</td></tr><tr><td>32</td><td>48.2000</td></tr><tr><td>32.8000</td><td>46.9000</td></tr><tr><td>33.4000</td><td>16</td></tr><tr><td>33.8000</td><td>45.6000</td></tr><tr><td>34.4000</td><td>1.30000</td></tr><tr><td>34.8000</td><td>75</td></tr><tr><td>...</td><td>...</td></tr></tbody></table></div>
+```
+
+
+Data: Simulated motorcycle accident, R MASS package `mcycle` (Silverman 1985); licence: GPL-2 | GPL-3 (MASS). [CSV](clay/data/mcycle.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def times (map :times mcycle))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def accel (map :accel mcycle))
+```
+:::
+
+
+The kernels, Gaussians with two bandwidths:
+
+
+::: {.sourceClojure}
+```clojure
+(def narrow (k/kernel :gaussian {:sigma 1.0}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def wide (k/kernel :gaussian {:sigma 4.0}))
+```
+:::
+
+
+The estimator, a function of the kernel:
+
+
+::: {.sourceClojure}
+```clojure
+(defn nadaraya-watson [kernel xs ys]
+  (fn [x]
+    (let [ws (map (fn [xi] (kernel x xi)) xs)]
+      (/ (reduce + (map * ws ys)) (reduce + ws)))))
+```
+:::
+
+
+The narrow kernel follows the oscillation and the noise, the wide one flattens the peaks:
+
+::: {.clay-image}
+![](kernels.overview_files/image3.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+((nadaraya-watson narrow times accel) 20.0)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+-106.69294740071322
+
+```
+:::
+
+
+
+## Reference
+
+Kernel functions: radial basis functions, vector kernels, kernel density estimation and tapering windows.
+
+A kernel is a function which measures closeness: of a point to a center (a radial basis function), of two points (a vector kernel), of data points to an evaluation point (a density kernel) or of a sample to the middle of a window. Every family is created by name, [`kernel-list`](#ref-fastmath-kernel--kernel_list) lists the registered names.
+
+
+- Radial basis functions (`double -> double` of the distance): [`rbf`](kernels.rbf.html#ref-fastmath-kernel--rbf), converted to a vector kernel by [`rbf->kernel`](#ref-fastmath-kernel--rbf__GT_kernel). Used by scattered data interpolation (`fastmath.interpolation`).
+- Vector kernels (`(x, y) -> double`, positive definite, conditionally positive definite or neither): [`kernel`](kernels.vector.html#ref-fastmath-kernel--kernel). Used by Gaussian processes, kriging and kernel methods. Combinators: [`sum`](#ref-fastmath-kernel--sum), [`product`](#ref-fastmath-kernel--product) (alias [`mult`](#ref-fastmath-kernel--mult)), [`wmean`](#ref-fastmath-kernel--wmean), [`scale`](#ref-fastmath-kernel--scale), [`exp`](#ref-fastmath-kernel--exp).
+- Kernel density estimation: [`kernel-density`](kernels.density.html#ref-fastmath-kernel--kernel_density) (1d), [`kernel-density-ci`](kernels.density.html#ref-fastmath-kernel--kernel_density_ci) (with pointwise confidence intervals), [`kernel-density-2d`](kernels.density.html#ref-fastmath-kernel--kernel_density_2d) (product kernel), [`bandwidth`](kernels.density.html#ref-fastmath-kernel--bandwidth) (rules of thumb, plug-in and cross validation selectors); the kernel constants are in [`kde-data`](kernels.density.html#ref-fastmath-kernel--kde_data).
+- Tapering windows for spectral analysis and filter design: [`window`](kernels.windows.html#ref-fastmath-kernel--window) (coefficients), [`window-function`](kernels.windows.html#ref-fastmath-kernel--window_function) (the continuous function), [`continuous->window-fn`](kernels.windows.html#ref-fastmath-kernel--continuous__GT_window_fn) and [`discrete->window-fn`](kernels.windows.html#ref-fastmath-kernel--discrete__GT_window_fn) (custom windows).
+
+Semivariograms are in `fastmath.kernel.variogram`.
+
+### The registry {.unnumbered}
+
+##### `kernel-list` {#ref-fastmath-kernel--kernel_list .reference-entry}
+
+Map of the names of the available kernels, each value is a sorted sequence of keywords.
+
+Keys:
+
+
+- `:vector` - names accepted by [`kernel`](kernels.vector.html#ref-fastmath-kernel--kernel) (vector kernels and their presets)
+- `:rbf` - names accepted by [`rbf`](kernels.rbf.html#ref-fastmath-kernel--rbf) (radial basis functions and their presets)
+- `:kde` - names accepted by [`kernel-density`](kernels.density.html#ref-fastmath-kernel--kernel_density), [`kernel-density-ci`](kernels.density.html#ref-fastmath-kernel--kernel_density_ci) and [`bandwidth`](kernels.density.html#ref-fastmath-kernel--bandwidth)
+- `:window` - names accepted by [`window`](kernels.windows.html#ref-fastmath-kernel--window) (tapering windows)
+
+The lists are built when the namespace is loaded; a kernel registered later with `defmethod` is not included.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L697){.reference-source}
+
+
+### From a radial function to a vector kernel {.unnumbered}
+
+##### `rbf->kernel` {#ref-fastmath-kernel--rbf__GT_kernel .reference-entry}
+
+::: {.reference-arglists}
+`(rbf->kernel rbf-kernel)`  
+`(rbf->kernel rbf-kernel distance)`  
+:::
+
+Converts a radial basis function into a vector kernel using a distance function.
+
+Parameters:
+
+
+- `rbf-kernel` - a function of one double (the distance), for example created by [`rbf`](kernels.rbf.html#ref-fastmath-kernel--rbf)
+- `distance` (optional) - distance function of two points (default: euclidean)
+
+Returns a function `(fn [x y])` which applies `rbf-kernel` to the distance of `x` and `y`.
+
+See also [`rbf`](kernels.rbf.html#ref-fastmath-kernel--rbf), [`kernel`](kernels.vector.html#ref-fastmath-kernel--kernel).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L713){.reference-source}
+
+
+### Combinators {.unnumbered}
+
+##### `sum` {#ref-fastmath-kernel--sum .reference-entry}
+
+::: {.reference-arglists}
+`(sum k1)`  
+`(sum k1 k2)`  
+`(sum k1 k2 & ks)`  
+:::
+
+Kernel wrapper. Creates the kernel which is the sum of the values of the given kernels.
+
+Parameters:
+
+
+- `k1`, `ks` - one or more kernels, functions of two arguments returning a double
+
+Returns a function `(fn [x y])` returning `k1(x, y) + k2(x, y) + ...` as a double, summed from left to right. With one kernel the kernel itself is returned. The sum of positive definite kernels is positive definite.
+
+Throws `ex-info` when an argument is not a function.
+
+See also [`product`](#ref-fastmath-kernel--product), [`wmean`](#ref-fastmath-kernel--wmean), [`scale`](#ref-fastmath-kernel--scale).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L307){.reference-source}
+
+
+##### `product` {#ref-fastmath-kernel--product .reference-entry}
+
+::: {.reference-arglists}
+`(product k1)`  
+`(product k1 k2)`  
+`(product k1 k2 & ks)`  
+:::
+
+Kernel wrapper. Creates the kernel which is the product of the values of the given kernels.
+
+Parameters:
+
+
+- `k1`, `ks` - one or more kernels, functions of two arguments returning a double
+
+Returns a function `(fn [x y])` returning `k1(x, y) * k2(x, y) * ...` as a double, multiplied from left to right. With one kernel the kernel itself is returned. The product of positive definite kernels is positive definite.
+
+Throws `ex-info` when an argument is not a function.
+
+See also [`mult`](#ref-fastmath-kernel--mult) (the same function), [`sum`](#ref-fastmath-kernel--sum), [`wmean`](#ref-fastmath-kernel--wmean), [`scale`](#ref-fastmath-kernel--scale).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L328){.reference-source}
+
+
+##### `mult` {#ref-fastmath-kernel--mult .reference-entry}
+
+::: {.reference-arglists}
+`(mult k1 & ks)`  
+:::
+
+Kernel wrapper. Multiplies one or more kernels, the alias of [`product`](#ref-fastmath-kernel--product) kept for compatibility.
+
+Parameters:
+
+
+- `k1`, `ks` - one or more kernels, functions of two arguments returning a double
+
+Returns a function `(fn [x y])` returning the product of the values of the kernels as a double. With one kernel the kernel itself is returned.
+
+See also [`product`](#ref-fastmath-kernel--product), [`sum`](#ref-fastmath-kernel--sum).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L349){.reference-source}
+
+
+##### `wmean` {#ref-fastmath-kernel--wmean .reference-entry}
+
+::: {.reference-arglists}
+`(wmean kernels)`  
+`(wmean kernels weights)`  
+:::
+
+Kernel wrapper. Creates the weighted mean of the values of the given kernels: `sum(w_i k_i(x, y)) / sum(w_i)`.
+
+Parameters:
+
+
+- `kernels` - a sequence of one or more kernels, functions of two arguments returning a double
+- `weights` (optional) - a sequence of numbers of the same length as `kernels` (default: all `1.0`, the arithmetic mean); the weights are normalised by their sum, so only their ratios matter
+
+Returns a function `(fn [x y])` returning the weighted mean as a double. For non-negative weights with a positive sum the mean of positive definite kernels is positive definite.
+
+Throws `ex-info` when `kernels` is empty, holds a value which is not a function, the number of weights differs from the number of kernels, a weight is not finite or the weights sum to zero.
+
+See also [`sum`](#ref-fastmath-kernel--sum), [`product`](#ref-fastmath-kernel--product), [`scale`](#ref-fastmath-kernel--scale).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L362){.reference-source}
+
+
+##### `scale` {#ref-fastmath-kernel--scale .reference-entry}
+
+::: {.reference-arglists}
+`(scale k factor)`  
+:::
+
+Kernel wrapper. Creates the kernel `factor k(x, y)` of the kernel `k`.
+
+Parameters:
+
+
+- `k` - a kernel, a function of two arguments returning a double
+- `factor` - multiplier of the kernel value
+
+Returns a function `(fn [x y])` returning a double. A positive definite kernel stays positive definite for `factor >= 0`.
+
+See also [`exp`](#ref-fastmath-kernel--exp), [`sum`](#ref-fastmath-kernel--sum), [`product`](#ref-fastmath-kernel--product).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L293){.reference-source}
+
+
+##### `exp` {#ref-fastmath-kernel--exp .reference-entry}
+
+::: {.reference-arglists}
+`(exp k)`  
+`(exp k t)`  
+:::
+
+Kernel wrapper. Creates the kernel `exp(t k(x, y))` of the kernel `k`.
+
+Parameters:
+
+
+- `k` - a kernel, a function of two arguments returning a double
+- `t` (optional) - multiplier of the kernel value inside the exponential (default: `1.0`)
+
+Returns a function `(fn [x y])` returning a double. The exponential of a positive definite kernel with `t >= 0` is positive definite.
+
+See also [`scale`](#ref-fastmath-kernel--scale), [`sum`](#ref-fastmath-kernel--sum), [`product`](#ref-fastmath-kernel--product).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L278){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/kernels/overview.clj">clay/kernels/overview.clj</a></small></small></pre></div>
+```

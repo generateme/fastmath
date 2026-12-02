@@ -1,0 +1,1010 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Kernel density estimation {.unnumbered}
+
+A kernel density estimate (KDE) is a smooth estimate of the probability density of a sample, a continuous
+replacement of the histogram. Use it to see the shape of a distribution (modes, skewness, tails), to compute
+probabilities and quantiles without a parametric model, or as a smooth density in simulations
+(`fastmath.random` builds the distribution `:continuous-distribution` from it).
+
+For a sample $x_1, \dots, x_n$, a kernel $K$ (a symmetric density) and a bandwidth $h > 0$:
+
+$$\hat f(x) = \frac{1}{n h} \sum_{i=1}^n K\left(\frac{x - x_i}{h}\right)$$
+
+The bandwidth decides the result much more than the kernel.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.kernel :as k])
+```
+:::
+
+
+The examples use the eruption times of the Old Faithful geyser, a bimodal sample:
+
+
+::: {.sourceClojure}
+```clojure
+(def faithful (data/dataset :faithful))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>eruptions</th><th>waiting</th></tr></thead><tbody><tr><td>3.60000</td><td>79</td></tr><tr><td>1.80000</td><td>54</td></tr><tr><td>3.33300</td><td>74</td></tr><tr><td>2.28300</td><td>62</td></tr><tr><td>4.53300</td><td>85</td></tr><tr><td>2.88300</td><td>55</td></tr><tr><td>4.70000</td><td>88</td></tr><tr><td>3.60000</td><td>85</td></tr><tr><td>1.95000</td><td>51</td></tr><tr><td>4.35000</td><td>85</td></tr><tr><td>1.83300</td><td>54</td></tr><tr><td>3.91700</td><td>84</td></tr><tr><td>4.20000</td><td>78</td></tr><tr><td>1.75000</td><td>47</td></tr><tr><td>4.70000</td><td>83</td></tr><tr><td>2.16700</td><td>52</td></tr><tr><td>1.75000</td><td>62</td></tr><tr><td>4.80000</td><td>84</td></tr><tr><td>1.60000</td><td>52</td></tr><tr><td>4.25000</td><td>79</td></tr><tr><td>1.80000</td><td>51</td></tr><tr><td>1.75000</td><td>47</td></tr><tr><td>3.45000</td><td>78</td></tr><tr><td>3.06700</td><td>69</td></tr><tr><td>4.53300</td><td>74</td></tr><tr><td>3.60000</td><td>83</td></tr><tr><td>1.96700</td><td>55</td></tr><tr><td>4.08300</td><td>76</td></tr><tr><td>3.85000</td><td>78</td></tr><tr><td>4.43300</td><td>79</td></tr><tr><td>4.30000</td><td>73</td></tr><tr><td>4.46700</td><td>77</td></tr><tr><td>3.36700</td><td>66</td></tr><tr><td>4.03300</td><td>80</td></tr><tr><td>3.83300</td><td>74</td></tr><tr><td>2.01700</td><td>52</td></tr><tr><td>1.86700</td><td>48</td></tr><tr><td>4.83300</td><td>80</td></tr><tr><td>1.83300</td><td>59</td></tr><tr><td>4.78300</td><td>90</td></tr><tr><td>4.35000</td><td>80</td></tr><tr><td>1.88300</td><td>58</td></tr><tr><td>4.56700</td><td>84</td></tr><tr><td>1.75000</td><td>58</td></tr><tr><td>4.53300</td><td>73</td></tr><tr><td>3.31700</td><td>83</td></tr><tr><td>3.83300</td><td>64</td></tr><tr><td>2.10000</td><td>53</td></tr><tr><td>4.63300</td><td>82</td></tr><tr><td>2</td><td>59</td></tr><tr><td>4.80000</td><td>75</td></tr><tr><td>4.71600</td><td>90</td></tr><tr><td>1.83300</td><td>54</td></tr><tr><td>4.83300</td><td>80</td></tr><tr><td>1.73300</td><td>54</td></tr><tr><td>4.88300</td><td>83</td></tr><tr><td>3.71700</td><td>71</td></tr><tr><td>1.66700</td><td>64</td></tr><tr><td>4.56700</td><td>77</td></tr><tr><td>4.31700</td><td>81</td></tr><tr><td>2.23300</td><td>59</td></tr><tr><td>4.50000</td><td>84</td></tr><tr><td>1.75000</td><td>48</td></tr><tr><td>4.80000</td><td>82</td></tr><tr><td>1.81700</td><td>60</td></tr><tr><td>4.40000</td><td>92</td></tr><tr><td>4.16700</td><td>78</td></tr><tr><td>4.70000</td><td>78</td></tr><tr><td>2.06700</td><td>65</td></tr><tr><td>4.70000</td><td>73</td></tr><tr><td>4.03300</td><td>82</td></tr><tr><td>1.96700</td><td>56</td></tr><tr><td>4.50000</td><td>79</td></tr><tr><td>4</td><td>71</td></tr><tr><td>1.98300</td><td>62</td></tr><tr><td>5.06700</td><td>76</td></tr><tr><td>2.01700</td><td>60</td></tr><tr><td>4.56700</td><td>78</td></tr><tr><td>3.88300</td><td>76</td></tr><tr><td>3.60000</td><td>83</td></tr><tr><td>4.13300</td><td>75</td></tr><tr><td>4.33300</td><td>82</td></tr><tr><td>4.10000</td><td>70</td></tr><tr><td>2.63300</td><td>65</td></tr><tr><td>4.06700</td><td>73</td></tr><tr><td>4.93300</td><td>88</td></tr><tr><td>3.95000</td><td>76</td></tr><tr><td>4.51700</td><td>80</td></tr><tr><td>2.16700</td><td>48</td></tr><tr><td>4</td><td>86</td></tr><tr><td>2.20000</td><td>60</td></tr><tr><td>4.33300</td><td>90</td></tr><tr><td>1.86700</td><td>50</td></tr><tr><td>4.81700</td><td>78</td></tr><tr><td>1.83300</td><td>63</td></tr><tr><td>4.30000</td><td>72</td></tr><tr><td>4.66700</td><td>84</td></tr><tr><td>3.75000</td><td>75</td></tr><tr><td>1.86700</td><td>51</td></tr><tr><td>4.90000</td><td>82</td></tr><tr><td>...</td><td>...</td></tr></tbody></table></div>
+```
+
+
+Data: Old Faithful geyser eruptions, R datasets package `faithful` (Hardle 1991; Azzalini & Bowman 1990); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/faithful.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def eruptions (map :eruptions faithful))
+```
+:::
+
+
+
+## Estimating a density
+
+::: {.callout-tip title="Defined functions"}
+
+- [`kernel-density`](#ref-fastmath-kernel--kernel_density)
+:::
+
+`kernel-density` returns the estimate $\hat f$ as a function of one double. The evaluation is exact: every data
+point within the radius of the kernel contributes.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `kernel` | the kernel $K$ | a keyword of `(:kde kernel-list)` or a function of a double |
+| `data` | the sample $x_i$ | a non-empty sequence of finite numbers |
+| `bandwidth` | the bandwidth $h$, or the parameters | a number, a selector keyword (see *Bandwidth*) or a map; default `:nrd` |
+| `:bandwidth` | the bandwidth $h$ in the map | a number or a selector keyword |
+| `:bandwidth-options` | the options of the selector | a map, see `bandwidth` |
+| `:binned?` | evaluation on a binned sample (see *Binned estimation*) | `false` (default), `true`, a positive number |
+| `:radius`, `:extent` | for a custom kernel: the distance beyond which it is not evaluated, and beyond which the density is zero | positive doubles, default `##Inf` and 5 |
+| `info?` | return a map with the details | `false` (default), `true` |
+
+
+::: {.sourceClojure}
+```clojure
+(def faithful-kde (k/kernel-density :epanechnikov eruptions :nrd-adjust))
+```
+:::
+
+
+::: {.clay-image}
+![](kernels.density_files/image0.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(faithful-kde 2.0) ;; => 0.2777553263161271
+(faithful-kde 3.0) ;; => 0.08052711764362061
+((k/kernel-density :gaussian eruptions) 3.0) ;; => 0.0816135865871493
+((k/kernel-density :gaussian eruptions 0.2) 3.0) ;; => 0.03731454639472731
+((k/kernel-density :gaussian eruptions {:bandwidth 0.2}) 3.0) ;; => 0.03731454639472731
+```
+:::
+
+
+:::
+
+With `info? true` the result is a map:
+
+
+* `:kde` is the density function.
+* `:factor` is the normalising factor $1/(nh)$.
+* `:h` is the bandwidth used.
+* `:mn`, `:mx` are the ends of the support: the data range extended by $1.01\, h$ times the extent of the kernel.
+
+
+::: {.sourceClojure}
+```clojure
+(dissoc (k/kernel-density :epanechnikov eruptions :nrd-adjust true) :kde)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:factor 0.004211849496244357,
+ :h 0.8728874551461413,
+ :mn 0.7183836703023974,
+ :mx 5.981616329697602}
+
+```
+:::
+
+
+The procedure:
+
+1. Choose a kernel, the Epanechnikov kernel is the most efficient and cheap.
+2. Choose a bandwidth selector: `:sj` for multimodal data, `:nrd` for a quick unimodal look.
+3. Check the estimate against a histogram or the data.
+
+
+## Kernels
+
+::: {.callout-tip title="Defined functions"}
+
+- [`kde-data`](#ref-fastmath-kernel--kde_data)
+:::
+
+The kernels are symmetric densities in a standard form: the compact ones live on $[-1, 1]$, `:gaussian` is the
+standard normal density. `kde-data` holds each kernel function under `:kernel` with its constants:
+
+
+* `:k2` is the roughness $\int K^2$, which enters the variance of the estimate.
+* `:x2k` is the second moment $\int x^2 K$, which enters the bias.
+* `:delta0` is the canonical bandwidth $k_2^{1/5} x_{2k}^{-2/5}$.
+* `:nrd-scale` is `:delta0` relative to the Gaussian kernel, the factor of `:nrd-adjust`.
+* `:efficiency` is $k_2 \sqrt{x_{2k}}$, smaller is better.
+* `:radius` is the distance beyond which the kernel is not evaluated.
+* `:extent` is the distance beyond which the estimate is zero.
+
+::: {.clay-image}
+![](kernels.density_files/image1.png)
+:::
+
+
+| kernel | k2 | x2k | efficiency | nrd-scale | radius |
+|:--|:--|:--|:--|:--|:--|
+| `:cauchy` | 0.3183 | Infinity | Infinity | 0.0000 | Infinity |
+| `:cosine` | 0.6169 | 0.1894 | 0.2685 | 2.2750 | 1.0 |
+| `:epanechnikov` | 0.6000 | 0.2000 | 0.2683 | 2.2138 | 1.0 |
+| `:gaussian` | 0.2821 | 1.0000 | 0.2821 | 1.0000 | 6.65 |
+| `:laplace` | 0.2500 | 2.0000 | 0.3536 | 0.7398 | 22.4 |
+| `:logistic` | 0.1667 | 3.2899 | 0.3023 | 0.5590 | 23.1 |
+| `:quartic` | 0.7143 | 0.1429 | 0.2700 | 2.6226 | 1.0 |
+| `:sigmoid` | 0.2026 | 2.4674 | 0.3183 | 0.6522 | 22.6 |
+| `:silverman` | 0.2652 | 0.0000 | 0.0000 | Infinity | 29.7 |
+| `:triangular` | 0.6667 | 0.1667 | 0.2722 | 2.4320 | 1.0 |
+| `:tricube` | 0.7085 | 0.1440 | 0.2689 | 2.6098 | 1.0 |
+| `:triweight` | 0.8159 | 0.1111 | 0.2720 | 2.9781 | 1.0 |
+| `:uniform` | 0.5000 | 0.3333 | 0.2887 | 1.7401 | 1.0 |
+| `:wigner` | 0.5404 | 0.2500 | 0.2702 | 1.9828 | 1.0 |
+
+The kernel changes the estimate little once the bandwidths are comparable. `:nrd-adjust` scales the normal
+reference bandwidth by `:nrd-scale`, so these four estimates are nearly the same:
+
+::: {.clay-image}
+![](kernels.density_files/image2.png)
+:::
+
+
+A custom kernel is a function of a double. Without `:radius` it is evaluated at every data point:
+
+
+::: {.sourceClojure}
+```clojure
+(defn biweight-like [x] (if (< (m/abs x) 1.0) (* 0.9375 (m/sq (- 1.0 (* x x)))) 0.0))
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((k/kernel-density biweight-like eruptions 0.3) 3.0) ;; => 0.0312549641459014
+((k/kernel-density biweight-like eruptions {:bandwidth 0.3, :radius 1.0, :extent 1.0}) 3.0) ;; => 0.0312549641459014
+((k/kernel-density :quartic eruptions 0.3) 3.0) ;; => 0.031254964145901405
+```
+:::
+
+
+:::
+
+
+## Bandwidth
+
+::: {.callout-tip title="Defined functions"}
+
+- [`bandwidth`](#ref-fastmath-kernel--bandwidth)
+:::
+
+`bandwidth` estimates $h$ from the data. The density functions call it for a selector keyword. Too small a
+bandwidth makes the estimate noisy, too large merges the modes:
+
+::: {.clay-image}
+![](kernels.density_files/image3.png)
+:::
+
+
+The selectors:
+
+
+* `:nrd`, the normal reference rule, optimal for normal data; it oversmooths multimodal data.
+* `:nrd0`, Silverman's rule of thumb, 0.9 instead of 1.06.
+* `:nrd-adjust`, `:nrd` scaled to the kernel by `:nrd-scale`.
+* `:sj`, the Sheather-Jones plug-in (solve-the-equation), as `bw.SJ` in R: the recommended selector for
+  multimodal or skewed data.
+
+* `:sj-dpi`, the direct plug-in variant.
+* `:lscv`, least squares cross-validation, minimises an estimate of the integrated squared error.
+* `:lcv`, likelihood cross-validation, maximises the leave-one-out likelihood.
+* `:rlcv`, robust likelihood cross-validation (Wu, 2019), less sensitive to outliers.
+
+The rules are, with $s = \min(\text{sd}, \text{IQR}/1.34)$:
+
+$$h_{\text{nrd}} = 1.06\, s\, n^{-1/5}, \qquad h_{\text{nrd0}} = 0.9\, s\, n^{-1/5}$$
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `kernel` | the kernel | a keyword or a function (not for `:nrd-adjust`, `:sj`, `:sj-dpi`) |
+| `data` | the sample | finite numbers, at least 2 for a selector |
+| `h` | a bandwidth or a selector | a number (returned as it is), a selector keyword, `nil` (`:nrd`) |
+| `:info?` | return a map | `false` (default), `true` |
+| `:bounds` | the cross-validation search interval, factors of $s$ | `[lo hi]`, default `[0.01 5.0]` |
+| `:grid` | the number of log-spaced bandwidths searched first | at least 3, default 60 (30 above 5000 points) |
+| `:bins` | the bins of `:sj`, `:sj-dpi` | an integer in [2, 10000], default 1000 |
+| `:rlcv-form` | the bias term of `:rlcv` | `:printed` (default, as in the paper), `:continuous` |
+| `:radius`, `:extent` | for a custom kernel, as in `kernel-density` | positive doubles |
+
+The selectors on the eruption times, Gaussian kernel:
+
+
+::: {.sourceClojure}
+```clojure
+(def selectors [:nrd :nrd0 :nrd-adjust :sj :sj-dpi :lscv :lcv :rlcv])
+```
+:::
+
+
+| selector | h |
+|:--|:--|
+| `:nrd` | 0.3943 |
+| `:nrd0` | 0.3348 |
+| `:nrd-adjust` | 0.3943 |
+| `:sj` | 0.1400 |
+| `:sj-dpi` | 0.1653 |
+| `:lscv` | 0.0039 |
+| `:lcv` | 0.1027 |
+| `:rlcv` | 0.1031 |
+
+::: {.clay-image}
+![](kernels.density_files/image4.png)
+:::
+
+
+The options of the selectors:
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(k/bandwidth :gaussian eruptions :sj) ;; => 0.14004353589438365
+(k/bandwidth :gaussian eruptions :sj {:bins 200}) ;; => 0.14044557435112692
+(k/bandwidth :gaussian eruptions :rlcv) ;; => 0.10309278442004309
+(k/bandwidth :gaussian eruptions :rlcv {:rlcv-form :continuous}) ;; => 0.10387473992301875
+(k/bandwidth :gaussian eruptions :lcv {:grid 10}) ;; => 0.1026789122377306
+(k/bandwidth :gaussian eruptions 0.25) ;; => 0.25
+(k/bandwidth biweight-like eruptions :lcv {:radius 1.0, :extent 1.0}) ;; => 0.2965343253588801
+```
+:::
+
+
+:::
+
+With `:info? true` the result is a map:
+
+
+* `:h` is the bandwidth.
+* `:value` is the criterion at `:h` in standardised units, `##NaN` for the rules.
+* `:at-bound?` is `true` when `:h` is at an end of the search interval.
+* `:status` is `:closed-form` (the rules and plug-ins), `:ok` or `:degenerate` (no finite criterion).
+
+
+::: {.sourceClojure}
+```clojure
+(k/bandwidth :gaussian eruptions :lcv {:info? true})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:h 0.10267891597924587,
+ :value -0.8633325411908251,
+ :at-bound? false,
+ :status :ok}
+
+```
+:::
+
+
+::: {.callout-important title="Possible issue: least squares cross-validation on rounded data"}
+
+The eruption times are rounded to a few digits and contain ties. `:lscv` then prefers a vanishing bandwidth: the result is at the lower end of the search interval, as `:at-bound?` shows. Check `:at-bound?`, then either keep the search away from 0 with `:bounds` (the second call finds an interior minimum) or use `:sj` or a likelihood selector.
+
+
+::: {.printedClojure}
+```clojure
+{:h 0.0039429295170197755,
+ :value -0.973488787104724,
+ :at-bound? true,
+ :status :ok}
+
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:h 0.10262665615232965,
+ :value -0.4890408338161569,
+ :at-bound? false,
+ :status :ok}
+
+```
+:::
+
+
+:::
+
+
+## Binned estimation
+
+For large samples `:binned? true` replaces the data by counts on a regular grid with the spacing $h/5$ (a number
+instead of `true` is the divisor of $h$). The cost no longer grows with the sample size, the result changes a
+little:
+
+
+::: {.sourceClojure}
+```clojure
+(def large-sample (problems/marron-wand-sample :claw 100000 1))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def exact-claw (k/kernel-density :gaussian large-sample 0.05))
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(exact-claw 0.0) ;; => 0.5551665352824705
+((k/kernel-density :gaussian large-sample {:bandwidth 0.05, :binned? true}) 0.0) ;; => 0.5549455091973228
+((k/kernel-density :gaussian large-sample {:bandwidth 0.05, :binned? 2}) 0.0) ;; => 0.5536888252582993
+((k/kernel-density :gaussian large-sample {:bandwidth 0.05, :binned? 20}) 0.0) ;; => 0.5551523367338098
+```
+:::
+
+
+:::
+
+The difference from the exact estimate of 100000 points of the claw density, for two divisors:
+
+::: {.clay-image}
+![](kernels.density_files/image5.png)
+:::
+
+
+
+## Confidence intervals
+
+::: {.callout-tip title="Defined functions"}
+
+- [`kernel-density-ci`](#ref-fastmath-kernel--kernel_density_ci)
+:::
+
+`kernel-density-ci` returns the estimate with a pointwise confidence interval from the asymptotic normal
+approximation of the variance:
+
+$$\hat f(x) \pm z_{1-\alpha/2} \sqrt{\frac{k_2\, \hat f(x)}{n h}}$$
+
+The bias of the estimate is ignored, so the interval covers the expected estimate, not the true density. The
+result is a function returning `[fx lower upper]`.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `kernel` | the kernel | a keyword of `(:kde kernel-list)` (the roughness $k_2$ is needed) |
+| `data` | the sample | as `kernel-density` |
+| `bandwidth-or-params` | the bandwidth or the map of `kernel-density` | as `kernel-density` |
+| `:alpha` | one minus the coverage | a number in (0, 1), default 0.05 |
+
+
+::: {.sourceClojure}
+```clojure
+(def faithful-ci (k/kernel-density-ci :epanechnikov eruptions :sj))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def faithful-ci-50 (k/kernel-density-ci :epanechnikov eruptions {:bandwidth :sj :alpha 0.5}))
+```
+:::
+
+
+::: {.clay-image}
+![](kernels.density_files/image6.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(faithful-ci 3.0) ;; => [0.029266868556236062 9.838186498627478E-4 0.05754991846260937]
+(faithful-ci-50 3.0) ;; => [0.029266868556236062 0.01953371661231921 0.039000020500152915]
+```
+:::
+
+
+:::
+
+::: {.callout-important title="Possible issue: the lower bound below zero"}
+
+The interval is symmetric, so it goes below zero where the estimate is small compared with its standard error, in the tails and for a small sample. The lower bound is not clipped. The 82 velocities of galaxies (km/s), Gaussian kernel, `:sj`:
+
+::: {.clay-image}
+![](kernels.density_files/image7.png)
+:::
+
+
+Data: Velocities of 82 galaxies in the Corona Borealis region, R MASS package `galaxies` (Roeder 1990; Postman, Huchra & Geller 1986); licence: GPL-2 | GPL-3 (MASS). [CSV](clay/data/galaxies.csv).
+
+Clip the lower bound at 0 when it is reported:
+
+
+::: {.printedClojure}
+```clojure
+[5.49582376577369E-7 -2.8112022484874683E-6 3.910367001642207E-6]
+
+```
+:::
+
+
+:::
+
+
+## Two dimensions
+
+::: {.callout-tip title="Defined functions"}
+
+- [`kernel-density-2d`](#ref-fastmath-kernel--kernel_density_2d)
+:::
+
+`kernel-density-2d` estimates the density of points $(x_i, y_i)$ with a product kernel and one bandwidth per axis:
+
+$$\hat f(x, y) = \frac{1}{n h_x h_y} \sum_i K\left(\frac{x - x_i}{h_x}\right) K\left(\frac{y - y_i}{h_y}\right)$$
+
+The default `:nrd` on both axes is the default of `MASS::kde2d` in R.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `kernel` | the kernel $K$ on both axes | a keyword or a function of a double |
+| `xs`, `ys` | the coordinates | finite numbers, the same count |
+| `bandwidth` | the bandwidths | a specification for both axes, a pair `[hx hy]` or a map |
+| specification | one bandwidth | a number, `:scott` ($\text{sd}\, n^{-1/6}$) or a selector of `bandwidth` |
+| `:bandwidth-options`, `:binned?`, `:radius`, `:extent` | as `kernel-density`, per axis | as `kernel-density` |
+| `info?` | return a map | `false` (default), `true` |
+
+The eruption time against the waiting time to the next eruption:
+
+
+::: {.sourceClojure}
+```clojure
+(def waiting (map :waiting faithful))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def faithful-2d (k/kernel-density-2d :gaussian eruptions waiting))
+```
+:::
+
+
+::: {.clay-image}
+![](kernels.density_files/image8.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(faithful-2d 2.0 55.0) ;; => 0.01572311456405393
+((k/kernel-density-2d :gaussian eruptions waiting :scott) 2.0 55.0) ;; => 0.013597623030167635
+((k/kernel-density-2d :gaussian eruptions waiting [0.3 5.0]) 2.0 55.0) ;; => 0.018668310921202733
+((k/kernel-density-2d :gaussian eruptions waiting [:sj :nrd]) 2.0 55.0) ;; => 0.026619986383557323
+((k/kernel-density-2d :gaussian eruptions waiting {:bandwidth :nrd, :binned? true}) 2.0 55.0) ;; => 0.015666941545908714
+```
+:::
+
+
+:::
+
+With `info? true` the map has the keys of the 1D map, with pairs:
+
+
+* `:kde` is the density function of `x` and `y`.
+* `:factor` is $1/(n h_x h_y)$.
+* `:h` is `[hx hy]`.
+* `:mn`, `:mx` are the corners `[x y]` of the support.
+
+
+::: {.sourceClojure}
+```clojure
+(dissoc (k/kernel-density-2d :gaussian eruptions waiting :nrd true) :kde)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:factor 0.0019853707676002726,
+ :h [0.39429295170197737 4.696458175882138],
+ :mn [-1.0482686101063314 11.456238661687618],
+ :mx [7.748268610106331 127.54376133831238]}
+
+```
+:::
+
+
+
+## Comparison
+
+The selectors on seven normal mixtures of Marron and Wand (1992), from a smooth Gaussian to the claw. Each
+selector estimates every density from 10 samples of 200 points, with the Gaussian kernel. The error is the
+integrated squared error $\int (\hat f - f)^2$ over $[-3, 3]$, averaged over the samples.
+
+::: {.clay-image}
+![](kernels.density_files/image9.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def comparison-selectors [:nrd :nrd0 :sj :sj-dpi :lscv :lcv :rlcv])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#'kernels.density/ise
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def mean-ise
+  (into {} (for [id problems/marron-wand-ids
+                 :let [samples (map (fn [seed] (problems/marron-wand-sample id 200 seed)) (range 1 11))
+                       truth (problems/marron-wand-pdf id)]
+                 s comparison-selectors]
+             [[id s] (stats/mean (map (fn [xs] (ise (k/kernel-density :gaussian xs s) truth)) samples))])))
+```
+:::
+
+
+One sample of each density with its estimates:
+
+::: {.clay-image}
+![](kernels.density_files/image10.png)
+:::
+
+
+The mean integrated squared errors, the smallest of each row in bold:
+
+| density | nrd | nrd0 | sj | sj-dpi | lscv | lcv | rlcv |
+|:--|:--|:--|:--|:--|:--|:--|:--|
+| #1 gaussian | **3.65e-03** | 4.02e-03 | 4.61e-03 | 4.19e-03 | 8.15e-03 | 6.38e-03 | 6.92e-03 |
+| #2 skewed | **4.98e-03** | 5.55e-03 | 6.20e-03 | 5.62e-03 | 1.14e-02 | 5.06e-03 | 5.31e-03 |
+| #3 strongly skewed | 1.20e-01 | 1.04e-01 | 4.38e-02 | 5.92e-02 | **3.25e-02** | 4.23e-02 | 3.42e-02 |
+| #4 kurtotic | 9.95e-02 | 8.22e-02 | **3.54e-02** | 4.96e-02 | 3.66e-02 | 7.95e-02 | 4.97e-02 |
+| #6 bimodal | 6.00e-03 | **5.32e-03** | 5.44e-03 | 5.38e-03 | 6.50e-03 | 7.19e-03 | 5.99e-03 |
+| #8 asymmetric bimodal | 8.37e-03 | 7.25e-03 | **6.84e-03** | 7.01e-03 | 7.03e-03 | 7.44e-03 | 7.28e-03 |
+| #10 claw | 5.06e-02 | 4.93e-02 | 4.93e-02 | 4.97e-02 | 2.77e-02 | 3.93e-02 | **2.46e-02** |
+
+
+## Use cases
+
+
+#### The groups of galaxies
+
+The velocities of galaxies cluster around a few values, each a group of galaxies at a similar distance. The modes
+of the density count the groups. The procedure:
+
+1. Estimate the density with a selector for multimodal data.
+2. Find the zeros of its derivative.
+3. Keep the maxima.
+
+
+::: {.sourceClojure}
+```clojure
+(def velocities (map :velocity (data/dataset :galaxies)))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>velocity</th></tr></thead><tbody><tr><td>9172</td></tr><tr><td>9350</td></tr><tr><td>9483</td></tr><tr><td>9558</td></tr><tr><td>9775</td></tr><tr><td>10227</td></tr><tr><td>10406</td></tr><tr><td>16084</td></tr><tr><td>16170</td></tr><tr><td>18419</td></tr><tr><td>18552</td></tr><tr><td>18600</td></tr><tr><td>18927</td></tr><tr><td>19052</td></tr><tr><td>19070</td></tr><tr><td>19330</td></tr><tr><td>19343</td></tr><tr><td>19349</td></tr><tr><td>19440</td></tr><tr><td>19473</td></tr><tr><td>19529</td></tr><tr><td>19541</td></tr><tr><td>19547</td></tr><tr><td>19663</td></tr><tr><td>19846</td></tr><tr><td>19856</td></tr><tr><td>19863</td></tr><tr><td>19914</td></tr><tr><td>19918</td></tr><tr><td>19973</td></tr><tr><td>19989</td></tr><tr><td>20166</td></tr><tr><td>20175</td></tr><tr><td>20179</td></tr><tr><td>20196</td></tr><tr><td>20215</td></tr><tr><td>20221</td></tr><tr><td>20415</td></tr><tr><td>20629</td></tr><tr><td>20795</td></tr><tr><td>20821</td></tr><tr><td>20846</td></tr><tr><td>20875</td></tr><tr><td>20986</td></tr><tr><td>21137</td></tr><tr><td>21492</td></tr><tr><td>21701</td></tr><tr><td>21814</td></tr><tr><td>21921</td></tr><tr><td>21960</td></tr><tr><td>22185</td></tr><tr><td>22209</td></tr><tr><td>22242</td></tr><tr><td>22249</td></tr><tr><td>22314</td></tr><tr><td>22374</td></tr><tr><td>22495</td></tr><tr><td>22746</td></tr><tr><td>22747</td></tr><tr><td>22888</td></tr><tr><td>22914</td></tr><tr><td>23206</td></tr><tr><td>23241</td></tr><tr><td>23263</td></tr><tr><td>23484</td></tr><tr><td>23538</td></tr><tr><td>23542</td></tr><tr><td>23666</td></tr><tr><td>23706</td></tr><tr><td>23711</td></tr><tr><td>24129</td></tr><tr><td>24285</td></tr><tr><td>24289</td></tr><tr><td>24366</td></tr><tr><td>24717</td></tr><tr><td>24990</td></tr><tr><td>25633</td></tr><tr><td>26690</td></tr><tr><td>26995</td></tr><tr><td>32065</td></tr><tr><td>32789</td></tr><tr><td>34279</td></tr></tbody></table></div>
+```
+
+
+Data: Velocities of 82 galaxies in the Corona Borealis region, R MASS package `galaxies` (Roeder 1990; Postman, Huchra & Geller 1986); licence: GPL-2 | GPL-3 (MASS). [CSV](clay/data/galaxies.csv).
+
+The density, with the Sheather-Jones bandwidth:
+
+
+::: {.sourceClojure}
+```clojure
+(def galaxies-kde (k/kernel-density :gaussian velocities :sj))
+```
+:::
+
+
+The zeros of the derivative over the range of the data:
+
+
+::: {.sourceClojure}
+```clojure
+(def galaxies-d (calc/derivative galaxies-kde))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def stationary (solver/find-roots galaxies-d 8000.0 36000.0))
+```
+:::
+
+
+The maxima are the stationary points where the second derivative is negative:
+
+
+::: {.sourceClojure}
+```clojure
+(def modes (filter (fn [x] (neg? ((calc/derivative galaxies-kde 2) x))) stationary))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+modes
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(9650.791516022675
+ 16131.084621757847
+ 19888.3834552458
+ 22615.605166702204
+ 26590.27157329617
+ 32455.015616495883
+ 34086.978856996226)
+
+```
+:::
+
+
+::: {.clay-image}
+![](kernels.density_files/image11.png)
+:::
+
+
+
+#### A probability without a model
+
+The share of US cities with more than 50 inches of rain a year: the integral of the density from 50 on.
+
+1. Estimate the density.
+2. Integrate it over the support from 50 on (`:info? true` gives the support).
+
+
+::: {.sourceClojure}
+```clojure
+(def precip (data/dataset :precip))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>city</th><th>precipitation</th></tr></thead><tbody><tr><td>Mobile</td><td>67</td></tr><tr><td>Juneau</td><td>54.7000</td></tr><tr><td>Phoenix</td><td>7</td></tr><tr><td>Little Rock</td><td>48.5000</td></tr><tr><td>Los Angeles</td><td>14</td></tr><tr><td>Sacramento</td><td>17.2000</td></tr><tr><td>San Francisco</td><td>20.7000</td></tr><tr><td>Denver</td><td>13</td></tr><tr><td>Hartford</td><td>43.4000</td></tr><tr><td>Wilmington</td><td>40.2000</td></tr><tr><td>Washington</td><td>38.9000</td></tr><tr><td>Jacksonville</td><td>54.5000</td></tr><tr><td>Miami</td><td>59.8000</td></tr><tr><td>Atlanta</td><td>48.3000</td></tr><tr><td>Honolulu</td><td>22.9000</td></tr><tr><td>Boise</td><td>11.5000</td></tr><tr><td>Chicago</td><td>34.4000</td></tr><tr><td>Peoria</td><td>35.1000</td></tr><tr><td>Indianapolis</td><td>38.7000</td></tr><tr><td>Des Moines</td><td>30.8000</td></tr><tr><td>Wichita</td><td>30.6000</td></tr><tr><td>Louisville</td><td>43.1000</td></tr><tr><td>New Orleans</td><td>56.8000</td></tr><tr><td>Portland</td><td>40.8000</td></tr><tr><td>Baltimore</td><td>41.8000</td></tr><tr><td>Boston</td><td>42.5000</td></tr><tr><td>Detroit</td><td>31</td></tr><tr><td>Sault Ste. Marie</td><td>31.7000</td></tr><tr><td>Duluth</td><td>30.2000</td></tr><tr><td>Minneapolis/St Paul</td><td>25.9000</td></tr><tr><td>Jackson</td><td>49.2000</td></tr><tr><td>Kansas City</td><td>37</td></tr><tr><td>St Louis</td><td>35.9000</td></tr><tr><td>Great Falls</td><td>15</td></tr><tr><td>Omaha</td><td>30.2000</td></tr><tr><td>Reno</td><td>7.20000</td></tr><tr><td>Concord</td><td>36.2000</td></tr><tr><td>Atlantic City</td><td>45.5000</td></tr><tr><td>Albuquerque</td><td>7.80000</td></tr><tr><td>Albany</td><td>33.4000</td></tr><tr><td>Buffalo</td><td>36.1000</td></tr><tr><td>New York</td><td>40.2000</td></tr><tr><td>Charlotte</td><td>42.7000</td></tr><tr><td>Raleigh</td><td>42.5000</td></tr><tr><td>Bismark</td><td>16.2000</td></tr><tr><td>Cincinnati</td><td>39</td></tr><tr><td>Cleveland</td><td>35</td></tr><tr><td>Columbus</td><td>37</td></tr><tr><td>Oklahoma City</td><td>31.4000</td></tr><tr><td>Portland</td><td>37.6000</td></tr><tr><td>Philadelphia</td><td>39.9000</td></tr><tr><td>Pittsburg</td><td>36.2000</td></tr><tr><td>Providence</td><td>42.8000</td></tr><tr><td>Columbia</td><td>46.4000</td></tr><tr><td>Sioux Falls</td><td>24.7000</td></tr><tr><td>Memphis</td><td>49.1000</td></tr><tr><td>Nashville</td><td>46</td></tr><tr><td>Dallas</td><td>35.9000</td></tr><tr><td>El Paso</td><td>7.80000</td></tr><tr><td>Houston</td><td>48.2000</td></tr><tr><td>Salt Lake City</td><td>15.2000</td></tr><tr><td>Burlington</td><td>32.5000</td></tr><tr><td>Norfolk</td><td>44.7000</td></tr><tr><td>Richmond</td><td>42.6000</td></tr><tr><td>Seattle Tacoma</td><td>38.8000</td></tr><tr><td>Spokane</td><td>17.4000</td></tr><tr><td>Charleston</td><td>40.8000</td></tr><tr><td>Milwaukee</td><td>29.1000</td></tr><tr><td>Cheyenne</td><td>14.6000</td></tr><tr><td>San Juan</td><td>59.2000</td></tr></tbody></table></div>
+```
+
+
+Data: Average yearly precipitation of US cities, R datasets package `precip` (U.S. Statistical Abstract 1975); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/precip.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def precip-kde (k/kernel-density :epanechnikov (map :precipitation precip) :sj true))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(calc/integrate (:kde precip-kde) 50.0 (:mx precip-kde))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.12004902983764662
+
+```
+:::
+
+
+The share in the data:
+
+
+::: {.sourceClojure}
+```clojure
+(/ (count (filter (fn [{:keys [precipitation]}] (> precipitation 50.0)) precip)) (double (count precip)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.08571428571428572
+
+```
+:::
+
+
+
+## Reference
+
+### Estimating a density {.unnumbered}
+
+##### `kernel-density` {#ref-fastmath-kernel--kernel_density .reference-entry}
+
+::: {.reference-arglists}
+`(kernel-density kernel data)`  
+`(kernel-density kernel data bandwidth)`  
+`(kernel-density kernel data bandwidth info?)`  
+:::
+
+Returns a 1d kernel density estimation (KDE) for `data`.
+
+A kernel density estimate is a smoothed histogram: it places a scaled copy of `kernel` at every data point and sums the contributions, weighted by a bandwidth that controls how much each point spreads out. The evaluation is exact: every data point within the radius of the kernel contributes (all points for `:cauchy` and for a custom kernel without `:radius`).
+
+Parameters:
+
+
+- `kernel` - a keyword naming a kernel registered in [`kernel-list`](kernels.overview.html#ref-fastmath-kernel--kernel_list) under `:kde`, or a custom kernel function accepting and returning a `double`.
+- `data` - a sequence of numbers to estimate the density from (finite, not empty).
+- `bandwidth` (optional) - a number or a keyword of a selector (used as the bandwidth `h`), or a map `params`:
+    - `:bandwidth` - the bandwidth `h`, a number or one of the keywords accepted by [`bandwidth`](#ref-fastmath-kernel--bandwidth) (`:nrd`, `:nrd0`, `:nrd-adjust`, `:sj`, `:sj-dpi`, `:rlcv`, `:lcv`, `:lscv`). Default: `:nrd`.
+    - `:bandwidth-options` - a map of the options of [`bandwidth`](#ref-fastmath-kernel--bandwidth) (`:bounds`, `:grid`, `:bins`, `:rlcv-form`).
+    - `:binned?` - `false` (default) for the exact sum. `true` or a number: the data are replaced by a linear binning on a regular grid with the spacing `h / divisor` (`5` for `true`, the number otherwise); a finite number greater than 0.
+    - `:radius`, `:extent` - for a custom kernel: the distance beyond which the kernel is ignored (default `##Inf`) and beyond which the density is zero for the support `:mn`, `:mx` (default `5.0`).
+- `info?` (optional, default `false`) - when `true`, returns the estimator together with its fitting details instead of the bare function.
+
+Returns a function of a single `double` returning the density estimate at that point. When `info?` is `true`, returns a map instead:
+
+
+- `:kde` - the density function described above.
+- `:factor` - the normalizing factor, equal to `1/(n*h)`.
+- `:h` - the bandwidth actually used.
+- `:mn` and `:mx` - the support of the estimator (data range expanded by `1.01 * h * extent` of the kernel).
+
+Throws `ex-info` (`:type :invalid-input`) for invalid input.
+
+See also [`bandwidth`](#ref-fastmath-kernel--bandwidth) (bandwidth estimation alone), [`kernel-density-ci`](#ref-fastmath-kernel--kernel_density_ci) (density with confidence intervals).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L436){.reference-source}
+
+
+### Kernels {.unnumbered}
+
+##### `kde-data` {#ref-fastmath-kernel--kde_data .reference-entry}
+
+Constants of the kernels of the density estimation, a map from the kernel keyword (the `:kde` names of [`kernel-list`](kernels.overview.html#ref-fastmath-kernel--kernel_list)) to a map with:
+
+
+- `:kernel` - the kernel function `K(x)`, a standard form: the compact kernels have the support `[-1, 1]`, `:gaussian` is the standard normal density
+- `:k2` - the roughness, the integral of `K(x)^2`
+- `:x2k` - the second moment, the integral of `x^2 K(x)`; `0.0` for `:silverman` and `##Inf` for `:cauchy`
+- `:delta0` - the canonical bandwidth `k2^0.2 x2k^-0.4`; `##Inf` for `:silverman` and `0.0` for `:cauchy` mean undefined
+- `:nrd-scale` - `:delta0` relative to the gaussian kernel, the factor of the `:nrd-adjust` bandwidth
+- `:efficiency` - the efficiency constant `k2 sqrt(x2k)`, smaller is better (the epanechnikov kernel has the minimum)
+- `:radius` - the distance from a data point beyond which the kernel is not evaluated: `1.0` for the compact kernels, the distance where `abs(K) < 1.0e-10` for the others, `##Inf` for `:cauchy`
+- `:extent` - the distance beyond which the density is treated as zero when the support of the estimate is inferred; `:radius` except `:cauchy` (`1000.0`)
+
+See also [`kernel-density`](#ref-fastmath-kernel--kernel_density), [`bandwidth`](#ref-fastmath-kernel--bandwidth), [`kernel-density-ci`](#ref-fastmath-kernel--kernel_density_ci).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L726){.reference-source}
+
+
+### Bandwidth {.unnumbered}
+
+##### `bandwidth` {#ref-fastmath-kernel--bandwidth .reference-entry}
+
+::: {.reference-arglists}
+`(bandwidth kernel data h)`  
+`(bandwidth kernel data h opts)`  
+:::
+
+Estimates the 1d kernel density bandwidth (`h`) for `data`.
+
+The bandwidth controls how much each data point is spread out by the kernel; smaller values follow the data more closely (risking overfitting/noise), larger values produce a smoother, more biased estimate.
+
+Parameters:
+
+
+- `kernel` - a keyword naming a kernel registered in [`kernel-list`](kernels.overview.html#ref-fastmath-kernel--kernel_list) under `:kde`, or a kernel function (the selectors `:nrd-adjust`, `:sj` and `:sj-dpi` need a registered kernel).
+- `data` - a sequence of numbers to estimate the bandwidth from.
+- `h` - a number (returned as it is) or the keyword of a selector (`nil` means `:nrd`):
+    - `:nrd` - the normal reference rule `1.06 * s * n^-0.2`, `s = min(sd, IQR / 1.34)` with the type 7 quantiles of R.
+    - `:nrd0` - Silverman's rule of thumb `0.9 * s * n^-0.2`.
+    - `:nrd-adjust` - `:nrd` multiplied by the canonical bandwidth factor of the kernel; not supported for `:silverman`, `:cauchy` and custom kernels.
+    - `:sj`, `:sj-dpi` - the Sheather-Jones solve-the-equation and direct plug-in selectors (`bw.SJ` of R) scaled to the kernel.
+    - `:lscv` - least squares cross-validation.
+    - `:lcv` - likelihood cross-validation.
+    - `:rlcv` - robust likelihood cross-validation (Wu, 2019).
+- `opts` (optional map):
+    - `:info?` - when `true`, return a map instead of the number. Default: `false`.
+    - `:bounds` - the cross validation search interval, a pair `[lo hi]` of factors of the rule of thumb `s`. Default: `[0.01 5.0]`.
+    - `:grid` - the number of log spaced points of the first search stage, at least 3. Default: `60`, `30` for more than 5000 points.
+    - `:bins` - the number of bins of `:sj` and `:sj-dpi`, an integer in `[2, 10000]`. Default: `1000`.
+    - `:rlcv-form` - the bias term of `:rlcv`: `:printed` (the formula of Wu 2019) or `:continuous` (without the jump at the threshold). Default: `:printed`.
+    - `:radius`, `:extent` - for a custom kernel function: the distance beyond which the kernel is ignored (default `##Inf`) and beyond which the density is treated as zero (default `5.0`).
+
+The cross validation selectors standardise the data, search the criterion on a log grid of bandwidths, refine the best point with Brent's method and cost `O(n^2)` kernel evaluations per bandwidth (about 0.5 s for 1000 points).
+
+Returns the estimated bandwidth as a `double`. With `:info?` returns a map with `:h`, `:value` (the criterion at `h` in standardised units, `##NaN` for the closed form selectors), `:at-bound?` (`true` when `h` is at an end of the search interval) and `:status` (`:closed-form`, `:ok` or `:degenerate`).
+
+Throws `ex-info` (`:type :invalid-input`) for invalid data (empty, not finite, a single point for the selectors), an unknown kernel or selector and invalid options.
+
+See also [`kernel-density`](#ref-fastmath-kernel--kernel_density), [`kernel-density-ci`](#ref-fastmath-kernel--kernel_density_ci).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L394){.reference-source}
+
+
+### Confidence intervals {.unnumbered}
+
+##### `kernel-density-ci` {#ref-fastmath-kernel--kernel_density_ci .reference-entry}
+
+::: {.reference-arglists}
+`(kernel-density-ci kernel data)`  
+`(kernel-density-ci kernel data bandwidth-or-params)`  
+:::
+
+Returns a 1d KDE for `data` that also reports pointwise asymptotic confidence intervals.
+
+Uses the asymptotic normal approximation of the kde variance (see section 6.1.5 of http://sfb649.wiwi.hu-berlin.de/fedc_homepage/xplore/tutorials/xlghtmlnode33.html): for a density estimate `f(x)` obtained with normalizing factor `1/(n*h)`, the variance is approximated as `k2 * f(x) / (n*h)`, where `k2` is the kernel roughness (integral of the squared kernel), and confidence bounds are derived from the normal quantile at the requested `alpha`. The bias of the estimate is ignored and the lower bound is not clipped at zero.
+
+Parameters:
+
+
+- `kernel` - a keyword naming a kernel registered in [`kernel-list`](kernels.overview.html#ref-fastmath-kernel--kernel_list) under `:kde` (a custom kernel function is not accepted, since its roughness constant `k2` must be looked up).
+- `data` - a sequence of numbers to estimate the density from.
+- `bandwidth-or-params` (optional) - a number or a keyword of a selector (the bandwidth), or a map with the same keys as [`kernel-density`](#ref-fastmath-kernel--kernel_density) plus:
+    - `:alpha` - the confidence level parameter, a number in `(0, 1)`, the resulting interval has coverage `1 - alpha`. Default: `0.05`.
+
+Returns a function of a single `double` `x` returning a 3-element vector `[fx lower upper]`, where `fx` is the estimated density at `x`, and `lower`/`upper` are the corresponding confidence bounds.
+
+Throws `ex-info` (`:type :invalid-input`) when `kernel` is not one of the kernels registered under `:kde`, for `alpha` outside of `(0, 1)` and for invalid input of [`kernel-density`](#ref-fastmath-kernel--kernel_density).
+
+See also [`kernel-density`](#ref-fastmath-kernel--kernel_density), [`bandwidth`](#ref-fastmath-kernel--bandwidth).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L469){.reference-source}
+
+
+### Two dimensions {.unnumbered}
+
+##### `kernel-density-2d` {#ref-fastmath-kernel--kernel_density_2d .reference-entry}
+
+::: {.reference-arglists}
+`(kernel-density-2d kernel xs ys)`  
+`(kernel-density-2d kernel xs ys bandwidth)`  
+`(kernel-density-2d kernel xs ys bandwidth info?)`  
+:::
+
+Returns a 2d kernel density estimation (KDE) for the points `(xs_i, ys_i)`.
+
+The estimate places a product kernel `K((x - x_i) / hx) K((y - y_i) / hy)` at every point, with one bandwidth per axis (no rotation), and sums the contributions: `f(x, y) = 1/(n hx hy) * sum ...`. The evaluation is exact (every point within the radius of the kernel on both axes contributes) unless `:binned?` is set.
+
+Parameters:
+
+
+- `kernel` - a keyword naming a kernel registered in [`kernel-list`](kernels.overview.html#ref-fastmath-kernel--kernel_list) under `:kde` (used on both axes), or a custom kernel function accepting and returning a `double`.
+- `xs`, `ys` - sequences of numbers of the same length, the coordinates of the points (finite, not empty).
+- `bandwidth` (optional) - a bandwidth specification used for both axes, a pair `[hx hy]` of them, or a map `params`:
+    - `:bandwidth` - a specification or a pair. A specification is a number, `:scott` (Scott's rule of a 2d sample, `sd * n^(-1/6)` of the axis) or a selector of [`bandwidth`](#ref-fastmath-kernel--bandwidth) applied to that axis alone (`:nrd`, `:nrd0`, `:nrd-adjust`, `:sj`, `:sj-dpi`, `:rlcv`, `:lcv`, `:lscv`). Default: `:nrd` on both axes - the default of `MASS::kde2d` in R.
+    - `:bandwidth-options` - a map of the options of [`bandwidth`](#ref-fastmath-kernel--bandwidth).
+    - `:binned?` - `false` (default) for the exact sum; `true` or a number: a 2d linear binning of the points on a grid with the spacing `h / divisor` per axis (`5` for `true`).
+    - `:radius`, `:extent` - for a custom kernel: the distance (in bandwidths) beyond which the kernel is ignored (default `##Inf`) and beyond which the density is zero for the support (default `5.0`).
+- `info?` (optional, default `false`) - when `true`, returns the estimator together with its fitting details.
+
+Returns a function of two doubles `x`, `y` returning the density estimate. When `info?` is `true`, returns a map:
+
+
+- `:kde` - the density function.
+- `:factor` - the normalizing factor `1/(n hx hy)`.
+- `:h` - the bandwidths used, `[hx hy]`.
+- `:mn`, `:mx` - the corners `[x y]` of the support (the range of the points extended by `1.01 * h * extent` per axis).
+
+Throws `ex-info` (`:type :invalid-input`) for invalid input: empty or non finite coordinates, `xs` and `ys` of different lengths, an unknown kernel or selector, a selector on a single point, an invalid bandwidth or `:binned?`.
+
+See also [`kernel-density`](#ref-fastmath-kernel--kernel_density) (1d), [`bandwidth`](#ref-fastmath-kernel--bandwidth).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L497){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/kernels/density.clj">clay/kernels/density.clj</a></small></small></pre></div>
+```

@@ -11,11 +11,7 @@ project: {type: book}
 book:
   chapters:
   - index.qmd
-  - polynomials.qmd
-  - part: Calculus
-    chapters: [calculus.overview.qmd, calculus.integration.qmd, calculus.multidimensional.qmd, calculus.derivatives.qmd]
-  - root_finding.qmd
-  - part: Interpolation
-    chapters: [interpolation.overview.qmd, interpolation.one_d.qmd, interpolation.smoothing.qmd, interpolation.grid_2d.qmd, interpolation.scattered.qmd, interpolation.variograms.qmd, interpolation.gp.qmd]
+  - part: Kernels
+    chapters: [kernels.overview.qmd, kernels.rbf.qmd, kernels.vector.qmd, kernels.density.qmd, kernels.windows.qmd]
   favicon: clay/resources/favicon.png
   title: Fastmath documentation

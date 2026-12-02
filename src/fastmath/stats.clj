@@ -1280,7 +1280,7 @@
   * `:kde`: Estimates the mode(s) by finding the original data points in `vs`
     with the highest estimated probability density, based on Kernel Density
     Estimation (KDE). Accepts KDE options in `opts` like `:kernel`, `:bandwidth`,
-    etc. (passed to `fastmath.kernel.density/kernel-density`).
+    etc. (passed to [[fastmath.kernel/kernel-density]]).
   * `:default` (or when `method` is omitted): Finds the exact value(s) that occur
     most frequently in `vs`. Suitable for discrete data.
 
@@ -1332,7 +1332,7 @@
   * `:kde`: Estimates the mode by finding the original data point in `vs`
     with the highest estimated probability density, based on Kernel Density
     Estimation (KDE). Accepts KDE options in `opts` like `:kernel`, `:bandwidth`,
-    etc. (passed to `fastmath.kernel.density/kernel-density`).
+    etc. (passed to [[fastmath.kernel/kernel-density]]).
   * `:default` (or when `method` is omitted): Finds the exact value that occurs
     most frequently in `vs`. Suitable for discrete data.
 
@@ -3629,7 +3629,7 @@
   - `group1` (seq of numbers): The first sample.
   - `group2` (seq of numbers): The second sample.
   - `opts` (map, optional): Options map for KDE and integration:
-    - `:kde` (keyword, default `:gaussian`): The kernel function to use for KDE. See `fastmath.kernel.density/kernel-density+` for options.
+    - `:kde` (keyword, default `:gaussian`): The kernel function to use for KDE. See [[fastmath.kernel/kernel-density]] for the kernels.
     - `:bandwidth` (double, optional): The bandwidth for KDE. If omitted, it is automatically estimated.
     - `:min-iterations` (long, default 3): Minimum number of iterations for Romberg integration.
     - `:steps` (long, default 500): Number of steps (subintervals) for numerical integration over the relevant range.

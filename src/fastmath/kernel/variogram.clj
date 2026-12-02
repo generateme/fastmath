@@ -24,7 +24,7 @@
     `->matern` / `matern`, `->hyperspherical` / `hyperspherical`,
     `->superspherical` / `superspherical`, `->tplstable` / `tplstable`
   - RBF-based model: `rbf->variogram` wraps any suitable RBF kernel from
-    `fastmath.kernel.rbf` into a semivariogram constructor
+    [[fastmath.kernel/rbf]] into a semivariogram constructor
 
   Empirical semivariogram:
 
@@ -1038,7 +1038,7 @@
 (defn rbf->variogram
   "Builds a semivariogram model constructor from a Radial Basis Function (RBF) kernel.
 
-  Converts any RBF kernel from `fastmath.kernel.rbf` into a semivariogram model by
+  Converts any RBF kernel from [[fastmath.kernel/rbf]] into a semivariogram model by
   treating the kernel as the correlation function: semivariance equals
   `nugget + psill * (1 - kernel(x / range))`. For this transformation to produce a valid
   semivariogram, the kernel must satisfy two conditions: it must equal `1.0` at the origin
@@ -1049,7 +1049,7 @@
 
   The formula is: `nugget + psill * (1 - kernel(x / range))`
 
-  Suitable kernels from `fastmath.kernel.rbf` (value `1.0` at zero, decaying to `0.0`):
+  Suitable kernels from [[fastmath.kernel/rbf]] (value `1.0` at zero, decaying to `0.0`):
 
   - `:gaussian` - smooth Gaussian decay
   - `:matern` - Matérn family; differentiability controlled by order
@@ -1058,7 +1058,7 @@
   - `:gneiting` - compactly supported Gneiting family
   - `:wu` - compactly supported Wu family
   - `:whittaker` - Whittaker family, normalised to `1.0` at zero
-  - `:poisson` - Bessel J family; oscillates around `0.0`, use with care; the kernel has to be normalised to `1.0` at zero (for dimensions above 2 it is only after the normalisation of the kernel in `fastmath.kernel.rbf`)
+  - `:poisson` - Bessel J family; oscillates around `0.0`, use with care; the kernel has to be normalised to `1.0` at zero (for dimensions above 2 it is only after the normalisation of the kernel in [[fastmath.kernel/rbf]])
 
   Unsuitable kernels (do not satisfy the required conditions):
 
@@ -1072,7 +1072,7 @@
 
   - `kernel` (function): an RBF kernel function `(fn ^double [^double x])` returning `1.0`
     at `x = 0` and decaying to `0.0` as `x` increases; typically constructed via
-    `fastmath.kernel.rbf` functions. The value of the kernel at zero is not used (the semivariance
+    `fastmath.kernel/rbf`. The value of the kernel at zero is not used (the semivariance
     at lag zero is `0.0`), so a kernel which is not `1.0` at zero gives a model which is not continuous
     as the lag goes to zero from `nugget`.
 

@@ -1,0 +1,1307 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Windows {.unnumbered}
+
+A window (taper) is a sequence of $N$ coefficients which fade towards the ends. Multiplying a signal by a window
+before a Fourier transform reduces the spectral leakage: the spreading of a strong frequency into its neighbours,
+which hides weak frequencies. Windows also shape FIR filters (the windowed sinc) and smooth the edges of a signal.
+
+A window trades two properties of its spectrum:
+
+
+* the width of the main lobe, which limits the resolution of two close frequencies;
+* the level of the sidelobes, which limits the dynamic range: how weak a frequency can be seen next to a strong
+  one.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.kernel :as k])
+```
+:::
+
+
+
+## Creating a window
+
+::: {.callout-tip title="Defined functions"}
+
+- [`window`](#ref-fastmath-kernel--window)
+:::
+
+`window` returns $N$ coefficients of a window chosen by a keyword. Most windows are a continuous function on
+$[-\tfrac{1}{2}, \tfrac{1}{2}]$ sampled at $N$ evenly spaced points including both ends; the others are defined on
+the index $n = 0, \dots, N-1$.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `window-name` | the window | a keyword of `(:window kernel-list)` or a function `(fn [N options])` returning $N$ numbers |
+| `N` | the number of coefficients | an integer $\ge 0$, default 256 |
+| `:symmetric?` | a symmetric window (filter design) or a periodic one (spectral analysis) | `true` (default), `false` |
+| `:normalize?` | the scale of the coefficients | `true` (default for most windows: the value at the middle is 1), `false` (the raw function, integral 1), `:LInf`, `:L1`, `:L2`, `:N`, a non-zero number |
+| shape options | the parameters of a window (`:alpha`, `:level`, ...) | see the families below |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(k/window :hann 5) ;; => (0.0 0.5 1.0 0.5 0.0)
+(k/window :hann 5 {:symmetric? false}) ;; => (0.0 0.34549150281252633 0.9045084971874737 0.9045084971874737 0.3454915028125262)
+(k/window :hann 4) ;; => (0.0 0.75 0.7500000000000002 0.0)
+(k/window :hann 5 {:normalize? false}) ;; => (0.0 1.0 2.0 1.0 0.0)
+(k/window :hann 5 {:normalize? :L1}) ;; => (0.0 0.25 0.5 0.25 0.0)
+(k/window :hann 5 {:normalize? :L2}) ;; => (0.0 0.4082482904638631 0.8164965809277261 0.4082482904638631 0.0)
+(k/window :hann 5 {:normalize? :N}) ;; => (0.0 1.25 2.5 1.25 0.0)
+(k/window :hann 5 {:normalize? 2.0}) ;; => (0.0 0.5 1.0 0.5 0.0)
+(k/window :tukey 7 {:alpha 0.5}) ;; => (0.0 0.7499999999999998 1.0 1.0 1.0 0.7499999999999998 0.0)
+```
+:::
+
+
+:::
+
+The periodic window of $N$ coefficients is the symmetric window of $N + 1$ coefficients without the last one: its
+DFT has exact zeros at the bins, which suits the FFT. For an even $N$ the middle falls between two samples, so the
+largest coefficient is below 1 with the default `:normalize?` (`:LInf` makes it exactly 1).
+
+::: {.callout-warning title="Windows with their own scale"}
+`:rectangular05`, `:kaiser-bessel-derived`, `:vorbis` and `:cosine` keep their own scale by default (`:normalize? false`): `:kaiser-bessel-derived` and `:vorbis` are power complementary (the squares of the two halves sum to 1), as needed by the MDCT.
+:::
+
+All registered names:
+
+
+::: {.sourceClojure}
+```clojure
+(:window k/kernel-list)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(:avci-nacaroglu
+ :b-spline
+ :bartlett-hann
+ :bessel-I1
+ :blackman
+ :blackman-exact
+ :blackman-harris
+ :blackman-harris-61db
+ :blackman-harris-67db
+ :blackman-harris-74db
+ :blackman-harris-92db
+ :blackman-harris-family
+ :blackman-nutall
+ :bohman
+ :cauchy
+ :connes
+ :cosh
+ :cosine
+ :de-la-vallee-poussin
+ :dolph-chebyshev
+ :exponential
+ :fejer
+ :flat-top
+ :flat-top-3
+ :flat-top-bk
+ :flat-top-hp
+ :flat-top-srs
+ :gaussian
+ :general-gaussian
+ :hamming
+ :hamming-exact
+ :hann
+ :hanning-poisson
+ :hft116d
+ :hft144d
+ :hft169d
+ :hft196d
+ :hft223d
+ :hft248d
+ :hft70
+ :hft90d
+ :hft95
+ :kaiser
+ :kaiser-bessel
+ :kaiser-bessel-derived
+ :knab
+ :lanczos
+ :legendre
+ :mottaghi-kashtiban-shayesteh
+ :nutall-1st
+ :nutall-3-1st
+ :nutall-3-3rd
+ :nutall-3rd
+ :nutall-5th
+ :parzen
+ :parzen-algebraic
+ :parzen-cosine
+ :parzen-exponential
+ :parzen-geometric
+ :power-of-cosine
+ :raised-cosine
+ :raised-power-of-cosine
+ :rectangular
+ :rectangular05
+ :saramaki
+ :shayesteh-kashtiban
+ :sinc
+ :singla-singh
+ :taylor
+ :trapezoid
+ :triangular
+ :tukey
+ :ultraspherical
+ :vorbis
+ :webster-hamming
+ :welch)
+
+```
+:::
+
+
+
+## The continuous function
+
+::: {.callout-tip title="Defined functions"}
+
+- [`window-function`](#ref-fastmath-kernel--window_function)
+:::
+
+`window-function` returns the continuous function of a window, defined on $[-\tfrac{1}{2}, \tfrac{1}{2}]$ with the
+integral 1. Use it to evaluate the window anywhere, for example at irregular sample positions.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `window-name` | the window | a keyword of a continuous model window |
+| `opts` | the shape options of the window | as `window`, `:normalize?` and `:symmetric?` are ignored |
+
+The Kaiser function and its 9 coefficients, divided by the value at 0 (the default `:normalize?`):
+
+
+::: {.sourceClojure}
+```clojure
+(def kaiser-function (k/window-function :kaiser {:beta 8.0}))
+```
+:::
+
+
+::: {.clay-image}
+![](kernels.windows_files/image0.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(kaiser-function 0.0) ;; => 2.2949087679675637
+(kaiser-function 0.25) ;; => 0.8467587362719398
+(kaiser-function 0.7) ;; => 0.0
+((k/window-function :tukey {:alpha 0.3}) 0.45) ;; => 0.2941176470588232
+```
+:::
+
+
+:::
+
+::: {.callout-warning title="Windows defined on the index"}
+`:dolph-chebyshev`, `:ultraspherical`, `:saramaki`, `:legendre`, `:shayesteh-kashtiban`, `:kaiser-bessel-derived`, `:vorbis`, `:cosine` and `:mottaghi-kashtiban-shayesteh` have no continuous function: `window-function` throws `ex-info`. For `:triangular` and `:parzen` it returns the continuous variant (`:shift 0`, `:discrete? false`).
+:::
+
+
+::: {.sourceClojure}
+```clojure
+(try (k/window-function :dolph-chebyshev)
+     (catch clojure.lang.ExceptionInfo e (ex-message e)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+"window window-function, window-name: the window is defined on the index, it has no continuous function"
+
+```
+:::
+
+
+
+## Custom windows
+
+::: {.callout-tip title="Defined functions"}
+
+- [`continuous->window-fn`](#ref-fastmath-kernel--continuous__GT_window_fn)
+- [`discrete->window-fn`](#ref-fastmath-kernel--discrete__GT_window_fn)
+:::
+
+A custom window is a function `(fn [N options])` returning $N$ numbers, accepted by `window` in place of a keyword.
+Two helpers build one with the options `:normalize?` (and, through `window`, `:symmetric?`):
+
+
+* `continuous->window-fn` samples a function of one double on $[-\tfrac{1}{2}, \tfrac{1}{2}]$.
+* `discrete->window-fn` wraps a function of $N$ returning the coefficients.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `continuous-window-fn` | a function on $[-\tfrac{1}{2}, \tfrac{1}{2}]$ | a function of a double |
+| `discrete-window-fn` | the coefficients of $N$ samples | a function of a long $N \ge 2$ returning $N$ numbers |
+
+
+::: {.sourceClojure}
+```clojure
+(def cosine-squared (k/continuous->window-fn (fn [u] (m/sq (m/cos (* m/PI u))))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def ramp (k/discrete->window-fn (fn [n] (map (fn [i] (- (/ n 2.0) (m/abs (- i (/ (dec n) 2.0))))) (range n)))))
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(k/window cosine-squared 5) ;; => (3.749399456654644E-33 0.5000000000000001 1.0 0.5000000000000001 3.749399456654644E-33)
+(k/window :hann 5) ;; => (0.0 0.5 1.0 0.5 0.0)
+(k/window ramp 5) ;; => (0.2 0.6000000000000001 1.0 0.6000000000000001 0.2)
+(k/window ramp 5 {:normalize? false}) ;; => (0.5 1.5 2.5 1.5 0.5)
+(k/window ramp 6 {:symmetric? false}) ;; => (0.14285714285714285 0.42857142857142855 0.7142857142857142 1.0 0.7142857142857142 0.42857142857142855)
+(k/window (fn [n _] (repeat n 1.0)) 3) ;; => (1.0 1.0 1.0)
+```
+:::
+
+
+:::
+
+
+## Spectral response
+
+The spectrum of a window shows the main lobe and the sidelobes. It is the DFT of the window padded with zeros to
+$M \gg N$ samples, in decibels relative to the value at frequency 0. The frequency is measured in bins, units of
+$1/N$ of the sampling rate. The procedure:
+
+1. Pad the coefficients with zeros to $M$ samples.
+2. Take the magnitude of the FFT.
+3. Convert it to decibels, $20 \log_{10}(|W_k|/|W_0|)$, at the frequency $k N / M$ bins.
+
+
+::: {.sourceClojure}
+```clojure
+(defn response [w M]
+  (let [n (count w)
+        spectrum (t/fft (concat w (repeat (- M n) 0.0)))
+        a0 (cplx/abs (first spectrum))]
+    (map-indexed (fn [i z] [(/ (* i n) (double M))
+                            (max -320.0 (* 20.0 (m/log10 (/ (cplx/abs z) a0))))])
+                 spectrum)))
+```
+:::
+
+
+Two numbers summarise the response:
+
+
+* The peak sidelobe level (PSL) is the highest point beyond the first null, in dB. A spectrum without nulls has no
+  sidelobes (`nil`).
+
+* The equivalent noise bandwidth (ENBW) is the width of the rectangle with the same power as the main lobe, in
+  bins: it measures the resolution, 1 for the rectangular window.
+
+$$\text{ENBW} = \frac{N \sum_n w_n^2}{\left(\sum_n w_n\right)^2}$$
+
+
+::: {.sourceClojure}
+```clojure
+(defn metrics [w]
+  (let [ys (mapv second (response w 65536))
+        first-null (first (filter (fn [i] (and (< (ys i) -20.0) (<= (ys i) (ys (inc i)))))
+                                  (range 1 (dec (count ys)))))
+        n (count w)]
+    {:psl (when first-null (apply max (subvec ys first-null)))
+     :enbw (/ (* n (reduce + (map * w w))) (m/sq (reduce + w)))}))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#'kernels.windows/psl-cell
+
+```
+:::
+
+
+The Hann window, 65 coefficients:
+
+::: {.clay-image}
+![](kernels.windows_files/image1.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(metrics (k/window :hann 1025))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:psl -31.467626478524792, :enbw 1.5014648437499991}
+
+```
+:::
+
+
+
+#### Checked against Harris
+
+The metrics of 1025 coefficients against the table of Harris (1978). The rows agree within the rounding of the
+table.
+
+
+::: {.sourceClojure}
+```clojure
+(def harris
+  [[:rectangular nil -13 1.00] [:triangular {:shift 0} -27 1.33] [:hann nil -32 1.50] [:hamming nil -43 1.36]
+   [:blackman nil -58 1.73] [:blackman-harris-92db nil -92 2.00] [:welch nil -21 1.20] [:bohman nil -46 1.79]
+   [:parzen nil -53 1.92] [:sinc nil -26 1.30] [:tukey {:alpha 0.25} -14 1.10] [:tukey {:alpha 0.5} -15 1.22]
+   [:tukey {:alpha 0.75} -19 1.36] [:exponential {:alpha 2} -19 1.30] [:kaiser-bessel {:alpha 2} -46 1.50]
+   [:kaiser-bessel {:alpha 2.5} -57 1.65] [:kaiser-bessel {:alpha 3} -69 1.80]
+   [:kaiser-bessel {:alpha 3.5} -82 1.93] [:dolph-chebyshev {:level -50} -50 1.39]])
+```
+:::
+
+
+| window | options | PSL (dB) | Harris PSL | ENBW (bins) | Harris ENBW |
+|:--|:--|:--|:--|:--|:--|
+| `:rectangular` |  | -13.3 | -13 | 1.00 | 1.00 |
+| `:triangular` | `{:shift 0}` | -26.5 | -27 | 1.33 | 1.33 |
+| `:hann` |  | -31.5 | -32 | 1.50 | 1.50 |
+| `:hamming` |  | -42.7 | -43 | 1.36 | 1.36 |
+| `:blackman` |  | -58.1 | -58 | 1.73 | 1.73 |
+| `:blackman-harris-92db` |  | -92.0 | -92 | 2.01 | 2.00 |
+| `:welch` |  | -21.3 | -21 | 1.20 | 1.20 |
+| `:bohman` |  | -46.0 | -46 | 1.79 | 1.79 |
+| `:parzen` |  | -53.0 | -53 | 1.92 | 1.92 |
+| `:sinc` |  | -26.4 | -26 | 1.30 | 1.30 |
+| `:tukey` | `{:alpha 0.25}` | -13.6 | -14 | 1.10 | 1.10 |
+| `:tukey` | `{:alpha 0.5}` | -15.1 | -15 | 1.22 | 1.22 |
+| `:tukey` | `{:alpha 0.75}` | -19.4 | -19 | 1.36 | 1.36 |
+| `:exponential` | `{:alpha 2}` | -19.2 | -19 | 1.31 | 1.30 |
+| `:kaiser-bessel` | `{:alpha 2}` | -45.9 | -46 | 1.50 | 1.50 |
+| `:kaiser-bessel` | `{:alpha 2.5}` | -57.5 | -57 | 1.65 | 1.65 |
+| `:kaiser-bessel` | `{:alpha 3}` | -69.6 | -69 | 1.80 | 1.80 |
+| `:kaiser-bessel` | `{:alpha 3.5}` | -82.0 | -82 | 1.93 | 1.93 |
+| `:dolph-chebyshev` | `{:level -50}` | -50.0 | -50 | 1.40 | 1.39 |
+
+
+## Families
+
+
+::: {.printedClojure}
+```clojure
+#'kernels.windows/shape-facets
+
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#'kernels.windows/response-facets
+
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#'kernels.windows/shapes
+
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#'kernels.windows/spectra
+
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#'kernels.windows/metrics-table
+
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#'kernels.windows/sweeps
+
+```
+:::
+
+
+Each family below shows the shapes of its windows with the default options (129 coefficients), their spectra in
+the same order, the metrics of 1025 coefficients and the effect of the shape options. The formulas are written on
+$u \in [-\tfrac{1}{2}, \tfrac{1}{2}]$ without the normalising constant.
+
+
+## Rectangular and polynomial windows
+
+Piecewise polynomial windows: the rectangle (narrowest main lobe, highest sidelobes), the triangle (Bartlett),
+the flat top with tapers (trapezoid, Tukey), the parabola (Welch) and the B-splines (the Parzen window is the
+cubic one):
+
+$$1 - |2u| \quad \texttt{:triangular}\ (\text{shift } 0)$$
+$$1 - (2u)^2 \quad \texttt{:welch}$$
+$$1 - \gamma |2u|^{u_0} \quad \texttt{:parzen-algebraic}$$
+$$(1 - (2u)^2)^\alpha \quad \texttt{:connes}$$
+
+
+::: {.sourceClojure}
+```clojure
+(def rectangular-family
+  [["rectangular" :rectangular nil] ["rectangular05" :rectangular05 nil] ["triangular" :triangular nil]
+   ["trapezoid" :trapezoid nil] ["tukey" :tukey nil] ["welch" :welch nil] ["parzen" :parzen nil]
+   ["b-spline" :b-spline nil] ["parzen-algebraic" :parzen-algebraic nil] ["singla-singh" :singla-singh nil]
+   ["connes" :connes nil]])
+```
+:::
+
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:shift` | `:triangular`: 0 is the Bartlett window (zero ends), 2 is scipy `triang` | an integer $\ge 0$, default 2 |
+| `:discrete?` | `:parzen`: the discrete definition (scipy) or the sampled cubic B-spline | default `true` |
+| `:order` | `:b-spline`: the order (degree + 1); `:singla-singh`: the order | an integer, default 3 (`:b-spline`), 1 |
+| `:alpha` | `:trapezoid`, `:tukey`: the tapered fraction; `:connes`: the exponent | default 0.25, 0.5, 1 |
+| `:gamma`, `:u` | `:parzen-algebraic`: the depth $\gamma$ and the exponent $u_0$ | $0 < \gamma \le 1$, default 1 and 3 |
+
+::: {.clay-image}
+![](kernels.windows_files/image2.png)
+:::
+
+
+::: {.clay-image}
+![](kernels.windows_files/image3.png)
+:::
+
+
+| window | options | PSL (dB) | ENBW (bins) |
+|:--|:--|:--|:--|
+| `:rectangular` |  | -13.3 | 1.000 |
+| `:rectangular05` |  | -13.3 | 1.000 |
+| `:triangular` |  | -26.5 | 1.332 |
+| `:trapezoid` |  | -16.6 | 1.186 |
+| `:tukey` |  | -15.1 | 1.223 |
+| `:welch` |  | -21.3 | 1.201 |
+| `:parzen` |  | -53.0 | 1.917 |
+| `:b-spline` |  | -39.8 | 1.652 |
+| `:parzen-algebraic` |  | -17.7 | 1.144 |
+| `:singla-singh` |  | -33.1 | 1.487 |
+| `:connes` |  | -27.7 | 1.430 |
+
+::: {.clay-image}
+![](kernels.windows_files/image4.png)
+:::
+
+
+
+## Sinc windows
+
+The sinc (Lanczos, Riemann) window is the main lobe of the sinc function, the Fejér window its square, the
+de la Vallée-Poussin window the square of the triangle convolved; `:lanczos` is the sinc of $L$ lobes:
+
+$$\frac{\sin(2\pi u)}{2\pi u} \quad \texttt{:sinc}$$
+$$\operatorname{sinc}(2uL)\ \text{on its central lobes} \quad \texttt{:lanczos}$$
+
+
+::: {.sourceClojure}
+```clojure
+(def sinc-family
+  [["sinc" :sinc nil] ["fejer" :fejer nil] ["de-la-vallee-poussin" :de-la-vallee-poussin nil]
+   ["lanczos" :lanczos nil] ["lanczos L 1" :lanczos {:L 1.0}]])
+```
+:::
+
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:L` | `:lanczos`: the number of lobes; 1 is the Lanczos window of scipy | a double $\ge 0$, default 3 |
+
+::: {.clay-image}
+![](kernels.windows_files/image5.png)
+:::
+
+
+::: {.clay-image}
+![](kernels.windows_files/image6.png)
+:::
+
+
+| window | options | PSL (dB) | ENBW (bins) |
+|:--|:--|:--|:--|
+| `:sinc` |  | -26.4 | 1.300 |
+| `:fejer` |  | -39.6 | 1.633 |
+| `:de-la-vallee-poussin` |  | -68.0 | 2.172 |
+| `:lanczos` |  | -53.3 | 1.919 |
+| `:lanczos` | `{:L 1.0}` | -26.4 | 1.300 |
+
+::: {.clay-image}
+![](kernels.windows_files/image7.png)
+:::
+
+
+
+## Cosine windows
+
+Raised cosines and powers of the cosine. The Hann window has zero ends and sidelobes falling fast, the Hamming
+window lower first sidelobes and a pedestal:
+
+$$\cos^2(\pi u) \quad \texttt{:hann}$$
+$$\alpha + (1 - \alpha)\cos(2\pi u) \quad \texttt{:raised-cosine}\ (\alpha = 0.54 \text{ is Hamming})$$
+$$\cos^m(\pi u) \quad \texttt{:power-of-cosine}$$
+$$(1 - |2u|)\cos(2\pi u) + \frac{\sin(2\pi|u|)}{\pi} \quad \texttt{:bohman}$$
+
+
+::: {.sourceClojure}
+```clojure
+(def cosine-family
+  [["cosine" :cosine nil] ["hann" :hann nil] ["hamming" :hamming nil] ["hamming-exact" :hamming-exact nil]
+   ["raised-cosine" :raised-cosine nil] ["webster-hamming" :webster-hamming nil]
+   ["power-of-cosine" :power-of-cosine nil] ["raised-power-of-cosine" :raised-power-of-cosine nil]
+   ["parzen-cosine" :parzen-cosine nil] ["bohman" :bohman nil] ["bartlett-hann" :bartlett-hann nil]
+   ["vorbis" :vorbis nil]])
+```
+:::
+
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:alpha` | `:raised-cosine`: the pedestal $\alpha$; `:raised-power-of-cosine`: the pedestal | $[0.5, 1]$, default 0.5; $[0, 1]$, default 0.05 |
+| `:v` | `:webster-hamming`: the shape | $v > -0.5$, default 1 |
+| `:m` | `:power-of-cosine`, `:raised-power-of-cosine`, `:parzen-cosine`: the exponent | $\ge 0$, default 1 (2 for `:parzen-cosine`) |
+| `:gamma` | `:parzen-cosine`: the depth | $[0, 1]$, default 1 |
+
+::: {.clay-image}
+![](kernels.windows_files/image8.png)
+:::
+
+
+::: {.clay-image}
+![](kernels.windows_files/image9.png)
+:::
+
+
+| window | options | PSL (dB) | ENBW (bins) |
+|:--|:--|:--|:--|
+| `:cosine` |  | -23.0 | 1.234 |
+| `:hann` |  | -31.5 | 1.501 |
+| `:hamming` |  | -42.7 | 1.364 |
+| `:hamming-exact` |  | -41.7 | 1.354 |
+| `:raised-cosine` |  | -31.5 | 1.501 |
+| `:webster-hamming` |  | -53.9 | 1.575 |
+| `:power-of-cosine` |  | -23.0 | 1.235 |
+| `:raised-power-of-cosine` |  | -23.0 | 1.200 |
+| `:parzen-cosine` |  | -17.8 | 1.257 |
+| `:bohman` |  | -46.0 | 1.787 |
+| `:bartlett-hann` |  | -35.9 | 1.457 |
+| `:vorbis` |  | -20.6 | 1.379 |
+
+::: {.clay-image}
+![](kernels.windows_files/image10.png)
+:::
+
+
+
+## Sums of cosines
+
+Sums of cosine terms with coefficients chosen for low sidelobes (Blackman, Harris, Nuttall). More terms give lower
+sidelobes and a wider main lobe:
+
+$$a_0 + a_1 \cos(2\pi u) + a_2 \cos(4\pi u) + a_3 \cos(6\pi u) + \dots$$
+
+`:blackman-harris-family` takes the coefficients $a_k$ (scipy `general_cosine`). `:blackman-harris` is the Nuttall
+three-term minimum sidelobe window; the window called Blackman-Harris by scipy is `:blackman-harris-92db`.
+
+
+::: {.sourceClojure}
+```clojure
+(def cosine-sum-family
+  [["blackman" :blackman nil] ["blackman-exact" :blackman-exact nil] ["blackman-harris" :blackman-harris nil]
+   ["blackman-harris-61db" :blackman-harris-61db nil] ["blackman-harris-67db" :blackman-harris-67db nil]
+   ["blackman-harris-74db" :blackman-harris-74db nil] ["blackman-harris-92db" :blackman-harris-92db nil]
+   ["blackman-nutall" :blackman-nutall nil] ["nutall-3-1st" :nutall-3-1st nil] ["nutall-3-3rd" :nutall-3-3rd nil]
+   ["nutall-1st" :nutall-1st nil] ["nutall-3rd" :nutall-3rd nil] ["nutall-5th" :nutall-5th nil]
+   ["mottaghi-kashtiban-shayesteh" :mottaghi-kashtiban-shayesteh nil]
+   ["blackman-harris-family" :blackman-harris-family nil]])
+```
+:::
+
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:coeffs` | `:blackman-harris-family`: the amplitudes $a_0, a_1, \dots$ | finite numbers, $a_0 > 0$, default `[0.5 0.5]` (Hann) |
+
+::: {.clay-image}
+![](kernels.windows_files/image11.png)
+:::
+
+
+::: {.clay-image}
+![](kernels.windows_files/image12.png)
+:::
+
+
+| window | options | PSL (dB) | ENBW (bins) |
+|:--|:--|:--|:--|
+| `:blackman` |  | -58.1 | 1.728 |
+| `:blackman-exact` |  | -68.2 | 1.695 |
+| `:blackman-harris` |  | -71.1 | 1.705 |
+| `:blackman-harris-61db` |  | -62.1 | 1.612 |
+| `:blackman-harris-67db` |  | -70.5 | 1.710 |
+| `:blackman-harris-74db` |  | -74.3 | 1.796 |
+| `:blackman-harris-92db` |  | -92.0 | 2.006 |
+| `:blackman-nutall` |  | -98.2 | 1.978 |
+| `:nutall-3-1st` |  | -64.2 | 1.774 |
+| `:nutall-3-3rd` |  | -46.7 | 1.946 |
+| `:nutall-1st` |  | -93.3 | 2.023 |
+| `:nutall-3rd` |  | -82.6 | 2.127 |
+| `:nutall-5th` |  | -61.0 | 2.312 |
+| `:mottaghi-kashtiban-shayesteh` |  | -44.4 | 1.369 |
+| `:blackman-harris-family` |  | -31.5 | 1.501 |
+
+::: {.clay-image}
+![](kernels.windows_files/image13.png)
+:::
+
+
+
+## Flat-top windows
+
+Flat-top windows measure the amplitude of a sinusoid accurately wherever it falls between two bins: their main
+lobe is flat over a bin, at the price of a wide main lobe. They have negative coefficients. The HFT windows of
+Heinzel et al. reach very low sidelobes (the number in the name is the level in dB).
+
+
+::: {.sourceClojure}
+```clojure
+(def flat-top-family
+  [["flat-top" :flat-top nil] ["flat-top-3" :flat-top-3 nil] ["flat-top-hp" :flat-top-hp nil]
+   ["flat-top-srs" :flat-top-srs nil] ["flat-top-bk" :flat-top-bk nil] ["hft70" :hft70 nil] ["hft90d" :hft90d nil]
+   ["hft95" :hft95 nil] ["hft116d" :hft116d nil] ["hft144d" :hft144d nil] ["hft169d" :hft169d nil]
+   ["hft196d" :hft196d nil] ["hft223d" :hft223d nil] ["hft248d" :hft248d nil]])
+```
+:::
+
+
+The flat-top windows have only the common options.
+
+::: {.clay-image}
+![](kernels.windows_files/image14.png)
+:::
+
+
+::: {.clay-image}
+![](kernels.windows_files/image15.png)
+:::
+
+
+| window | options | PSL (dB) | ENBW (bins) |
+|:--|:--|:--|:--|
+| `:flat-top` |  | -93.0 | 3.774 |
+| `:flat-top-3` |  | -44.4 | 2.969 |
+| `:flat-top-hp` |  | -70.0 | 3.431 |
+| `:flat-top-srs` |  | -76.6 | 3.774 |
+| `:flat-top-bk` |  | -68.3 | 3.774 |
+| `:hft70` |  | -70.1 | 3.416 |
+| `:hft90d` |  | -90.2 | 3.887 |
+| `:hft95` |  | -95.0 | 3.815 |
+| `:hft116d` |  | -116.8 | 4.223 |
+| `:hft144d` |  | -144.0 | 4.543 |
+| `:hft169d` |  | -169.5 | 4.839 |
+| `:hft196d` |  | -196.2 | 5.118 |
+| `:hft223d` |  | -223.0 | 5.394 |
+| `:hft248d` |  | -248.4 | 5.657 |
+
+The amplitude error of a sinusoid between two bins, the scalloping loss, is the drop of the response at half a
+bin:
+
+| window | loss at 0.5 bin (dB) |
+|:--|:--|
+| `:rectangular` | -3.9309 |
+| `:hann` | -1.4236 |
+| `:blackman-harris-92db` | -0.8256 |
+| `:flat-top` | -0.0098 |
+| `:hft95` | -0.0039 |
+| `:hft248d` | -0.0009 |
+
+
+## Kaiser windows
+
+Approximations of the discrete prolate spheroidal sequence, the window with the most energy in the main lobe. The
+Kaiser window is the standard choice: one parameter sets the trade-off between the main lobe and the sidelobes:
+
+$$I_0\left(\beta\sqrt{1 - (2u)^2}\right) \quad \texttt{:kaiser}, \quad \beta = \pi\alpha \ \texttt{:kaiser-bessel}$$
+
+`:kaiser-bessel-derived` is the power complementary window of the MDCT (AAC), built from the Kaiser window.
+
+
+::: {.sourceClojure}
+```clojure
+(def kaiser-family
+  [["kaiser" :kaiser nil] ["kaiser-bessel" :kaiser-bessel nil] ["kaiser-bessel-derived" :kaiser-bessel-derived nil]
+   ["cosh" :cosh nil] ["avci-nacaroglu" :avci-nacaroglu nil] ["knab" :knab nil] ["bessel-I1" :bessel-I1 nil]])
+```
+:::
+
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:beta` | `:kaiser`: the shape $\beta$ | $\ge 0$, default $\pi$ (0 is rectangular) |
+| `:alpha` | the shape, $\alpha = \beta/\pi$ for `:kaiser-bessel` and `:kaiser-bessel-derived` | $> 0$, default 1 (2 for `:cosh`, `:avci-nacaroglu`, `:knab`, `:bessel-I1`) |
+
+::: {.clay-image}
+![](kernels.windows_files/image16.png)
+:::
+
+
+::: {.clay-image}
+![](kernels.windows_files/image17.png)
+:::
+
+
+| window | options | PSL (dB) | ENBW (bins) |
+|:--|:--|:--|:--|
+| `:kaiser` |  | -24.6 | 1.152 |
+| `:kaiser-bessel` |  | -24.6 | 1.152 |
+| `:kaiser-bessel-derived` |  | -23.5 | 1.199 |
+| `:cosh` |  | -45.7 | 1.563 |
+| `:avci-nacaroglu` |  | -45.7 | 1.563 |
+| `:knab` |  | -45.5 | 1.437 |
+| `:bessel-I1` |  | -43.0 | 1.382 |
+
+::: {.clay-image}
+![](kernels.windows_files/image18.png)
+:::
+
+
+The parameter $\beta$ of the Kaiser window lowers the sidelobes and widens the main lobe:
+
+| beta | PSL (dB) | ENBW (bins) |
+|:--|:--|:--|
+| 0 | -13.3 | 1.000 |
+| 2 | -18.4 | 1.047 |
+| 4 | -30.0 | 1.248 |
+| 6 | -43.8 | 1.468 |
+| 8 | -58.6 | 1.667 |
+| 10 | -74.1 | 1.847 |
+| 12 | -89.9 | 2.011 |
+
+
+## Exponential windows
+
+Gaussians and other exponential shapes. The Gaussian window has a Gaussian spectrum apart from the truncation:
+
+$$e^{-2\alpha^2 u^2} \quad \texttt{:gaussian}$$
+$$e^{-\frac{1}{2}|u/\sigma|^{2p}} \quad \texttt{:general-gaussian}$$
+$$e^{-2\alpha|u|} \quad \texttt{:exponential}$$
+$$\frac{1}{1 + (2\alpha u)^2} \quad \texttt{:cauchy}$$
+
+
+::: {.sourceClojure}
+```clojure
+(def exponential-family
+  [["gaussian" :gaussian nil] ["general-gaussian" :general-gaussian nil] ["exponential" :exponential nil]
+   ["hanning-poisson" :hanning-poisson nil] ["cauchy" :cauchy nil] ["parzen-exponential" :parzen-exponential nil]
+   ["parzen-geometric" :parzen-geometric nil]])
+```
+:::
+
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:alpha` | the decay: standard deviations to the end for `:gaussian` | $> 0$, default 1 |
+| `:p`, `:sig` | `:general-gaussian`: the shape $p$ and the standard deviation $\sigma$ as a fraction of the length | default 1.5 and 0.25 |
+| `:r` | `:parzen-exponential`, `:parzen-geometric`: the exponent | $> 0$, default 1 |
+
+::: {.clay-image}
+![](kernels.windows_files/image19.png)
+:::
+
+
+::: {.clay-image}
+![](kernels.windows_files/image20.png)
+:::
+
+
+| window | options | PSL (dB) | ENBW (bins) |
+|:--|:--|:--|:--|
+| `:gaussian` |  | -16.5 | 1.020 |
+| `:general-gaussian` |  | -24.8 | 1.419 |
+| `:exponential` |  | -20.1 | 1.082 |
+| `:hanning-poisson` |  | no sidelobes | 1.735 |
+| `:cauchy` |  | -19.0 | 1.042 |
+| `:parzen-exponential` |  | -20.1 | 1.082 |
+| `:parzen-geometric` |  | -18.9 | 1.041 |
+
+::: {.clay-image}
+![](kernels.windows_files/image21.png)
+:::
+
+
+
+## Sidelobe level design
+
+Windows designed for a target sidelobe level. The Dolph-Chebyshev window makes all sidelobes equal to the level
+(the narrowest main lobe for that level); Taylor keeps the first $n - 1$ sidelobes near the level and lets the rest
+decay; the ultraspherical, Saramäki and Legendre windows are related designs of Doerry's catalogue.
+
+
+::: {.sourceClojure}
+```clojure
+(def design-family
+  [["dolph-chebyshev" :dolph-chebyshev nil] ["ultraspherical" :ultraspherical nil] ["saramaki" :saramaki nil]
+   ["legendre" :legendre nil] ["taylor" :taylor nil] ["shayesteh-kashtiban" :shayesteh-kashtiban nil]])
+```
+:::
+
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:level` | the sidelobe level in dB: achieved by `:dolph-chebyshev`, a design parameter of the others | a finite number, default -50 |
+| `:n` | `:taylor`: the number of nearly constant sidelobes | an integer in [2, 400], default 4 |
+| `:alpha` | `:ultraspherical`: the shape | default 2 |
+
+::: {.clay-image}
+![](kernels.windows_files/image22.png)
+:::
+
+
+::: {.clay-image}
+![](kernels.windows_files/image23.png)
+:::
+
+
+| window | options | PSL (dB) | ENBW (bins) |
+|:--|:--|:--|:--|
+| `:dolph-chebyshev` |  | -50.0 | 1.397 |
+| `:ultraspherical` |  | -47.1 | 1.644 |
+| `:saramaki` |  | -47.1 | 1.514 |
+| `:legendre` |  | -53.1 | 1.519 |
+| `:taylor` |  | -44.7 | 1.384 |
+| `:shayesteh-kashtiban` |  | -47.9 | 1.376 |
+
+The sidelobe level of `:dolph-chebyshev` and the Taylor sidelobes:
+
+::: {.clay-image}
+![](kernels.windows_files/image24.png)
+:::
+
+
+
+## Comparison
+
+Every window with the default options, 1025 coefficients: the resolution (ENBW) against the dynamic range (PSL).
+A good window lies low and to the left; flat-top windows lie to the right.
+
+
+::: {.sourceClojure}
+```clojure
+(def all-metrics
+  (for [nm (:window k/kernel-list)] (assoc (metrics (k/window nm 1025)) :window nm)))
+```
+:::
+
+
+::: {.clay-image}
+![](kernels.windows_files/image25.png)
+:::
+
+
+| window | PSL (dB) | ENBW (bins) |
+|:--|:--|:--|
+| `:hanning-poisson` | no sidelobes | 1.735 |
+| `:hft248d` | -248.4 | 5.657 |
+| `:hft223d` | -223.0 | 5.394 |
+| `:hft196d` | -196.2 | 5.118 |
+| `:hft169d` | -169.5 | 4.839 |
+| `:hft144d` | -144.0 | 4.543 |
+| `:hft116d` | -116.8 | 4.223 |
+| `:blackman-nutall` | -98.2 | 1.978 |
+| `:hft95` | -95.0 | 3.815 |
+| `:nutall-1st` | -93.3 | 2.023 |
+| `:flat-top` | -93.0 | 3.774 |
+| `:blackman-harris-92db` | -92.0 | 2.006 |
+| `:hft90d` | -90.2 | 3.887 |
+| `:nutall-3rd` | -82.6 | 2.127 |
+| `:flat-top-srs` | -76.6 | 3.774 |
+| `:blackman-harris-74db` | -74.3 | 1.796 |
+| `:blackman-harris` | -71.1 | 1.705 |
+| `:blackman-harris-67db` | -70.5 | 1.710 |
+| `:hft70` | -70.1 | 3.416 |
+| `:flat-top-hp` | -70.0 | 3.431 |
+| `:flat-top-bk` | -68.3 | 3.774 |
+| `:blackman-exact` | -68.2 | 1.695 |
+| `:de-la-vallee-poussin` | -68.0 | 2.172 |
+| `:nutall-3-1st` | -64.2 | 1.774 |
+| `:blackman-harris-61db` | -62.1 | 1.612 |
+| `:nutall-5th` | -61.0 | 2.312 |
+| `:blackman` | -58.1 | 1.728 |
+| `:webster-hamming` | -53.9 | 1.575 |
+| `:lanczos` | -53.3 | 1.919 |
+| `:legendre` | -53.1 | 1.519 |
+| `:parzen` | -53.0 | 1.917 |
+| `:dolph-chebyshev` | -50.0 | 1.397 |
+| `:shayesteh-kashtiban` | -47.9 | 1.376 |
+| `:saramaki` | -47.1 | 1.514 |
+| `:ultraspherical` | -47.1 | 1.644 |
+| `:nutall-3-3rd` | -46.7 | 1.946 |
+| `:bohman` | -46.0 | 1.787 |
+| `:cosh` | -45.7 | 1.563 |
+| `:avci-nacaroglu` | -45.7 | 1.563 |
+| `:knab` | -45.5 | 1.437 |
+| `:taylor` | -44.7 | 1.384 |
+| `:mottaghi-kashtiban-shayesteh` | -44.4 | 1.369 |
+| `:flat-top-3` | -44.4 | 2.969 |
+| `:bessel-I1` | -43.0 | 1.382 |
+| `:hamming` | -42.7 | 1.364 |
+| `:hamming-exact` | -41.7 | 1.354 |
+| `:b-spline` | -39.8 | 1.652 |
+| `:fejer` | -39.6 | 1.633 |
+| `:bartlett-hann` | -35.9 | 1.457 |
+| `:singla-singh` | -33.1 | 1.487 |
+| `:blackman-harris-family` | -31.5 | 1.501 |
+| `:hann` | -31.5 | 1.501 |
+| `:raised-cosine` | -31.5 | 1.501 |
+| `:connes` | -27.7 | 1.430 |
+| `:triangular` | -26.5 | 1.332 |
+| `:sinc` | -26.4 | 1.300 |
+| `:general-gaussian` | -24.8 | 1.419 |
+| `:kaiser` | -24.6 | 1.152 |
+| `:kaiser-bessel` | -24.6 | 1.152 |
+| `:kaiser-bessel-derived` | -23.5 | 1.199 |
+| `:cosine` | -23.0 | 1.234 |
+| `:power-of-cosine` | -23.0 | 1.235 |
+| `:raised-power-of-cosine` | -23.0 | 1.200 |
+| `:welch` | -21.3 | 1.201 |
+| `:vorbis` | -20.6 | 1.379 |
+| `:exponential` | -20.1 | 1.082 |
+| `:parzen-exponential` | -20.1 | 1.082 |
+| `:cauchy` | -19.0 | 1.042 |
+| `:parzen-geometric` | -18.9 | 1.041 |
+| `:parzen-cosine` | -17.8 | 1.257 |
+| `:parzen-algebraic` | -17.7 | 1.144 |
+| `:trapezoid` | -16.6 | 1.186 |
+| `:gaussian` | -16.5 | 1.020 |
+| `:tukey` | -15.1 | 1.223 |
+| `:rectangular05` | -13.3 | 1.000 |
+| `:rectangular` | -13.3 | 1.000 |
+
+
+## Use cases
+
+
+#### A weak tone next to a strong one
+
+A signal holds a strong sinusoid and a weak one with the amplitude $3 \cdot 10^{-4}$ (about $-70$ dB), 8 bins away. Leakage of the rectangular window
+buries the weak tone; a low-sidelobe window shows it. The procedure:
+
+1. Make the signal.
+2. Multiply it by a periodic window.
+3. Take the FFT and convert it to dB.
+
+
+::: {.sourceClojure}
+```clojure
+(def n 512)
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def signal (for [i (range n)]
+              (+ (m/sin (* m/TWO_PI 50.3 (/ i n)))
+                 (* 3.0e-4 (m/sin (* m/TWO_PI 58.3 (/ i n)))))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn spectrum-db [nm]
+  (let [w (k/window nm n {:symmetric? false})
+        a (map cplx/abs (t/fft (map * signal w)))
+        top (apply max a)]
+    (map-indexed (fn [i v] [i (max -160.0 (* 20.0 (m/log10 (/ v top))))]) a)))
+```
+:::
+
+
+::: {.clay-image}
+![](kernels.windows_files/image26.png)
+:::
+
+
+The weak tone at bin 58 appears as a peak only with the Blackman-Harris window.
+
+
+#### A low-pass FIR filter
+
+The windowed sinc method designs a low-pass filter with the cut-off $f_c$ (a fraction of the sampling rate): the
+ideal impulse response $2 f_c \operatorname{sinc}(2 f_c (n - M))$, truncated to $2M + 1$ taps and multiplied by a
+window. The window sets the stopband attenuation.
+
+1. Compute the ideal impulse response.
+2. Multiply it by a symmetric window.
+3. Check the frequency response.
+
+
+::: {.sourceClojure}
+```clojure
+(defn lowpass [fc taps nm opts]
+  (let [half (quot taps 2)
+        ideal (for [i (range taps)
+                    :let [x (- i half)]]
+                (if (zero? x) (* 2.0 fc) (/ (m/sin (* m/TWO_PI fc x)) (* m/PI x))))]
+    (map * ideal (k/window nm taps opts))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn frequency-response [h]
+  (let [M 4096]
+    (map-indexed (fn [i z] [(/ i (double M)) (max -160.0 (* 20.0 (m/log10 (cplx/abs z))))])
+                 (t/fft (concat h (repeat (- M (count h)) 0.0))))))
+```
+:::
+
+
+::: {.clay-image}
+![](kernels.windows_files/image27.png)
+:::
+
+
+The Kaiser window has the lowest stopband and the widest transition. The highest gain of each filter in the
+stopband, from $0.15$ on, in dB:
+
+
+::: {.sourceClojure}
+```clojure
+(for [[label nm opts] [["rectangular" :rectangular nil] ["hamming" :hamming nil] ["kaiser beta 8" :kaiser {:beta 8.0}]]]
+  [label (apply max (map second (filter (fn [[f]] (<= 0.15 f 0.5)) (frequency-response (lowpass 0.1 51 nm opts)))))])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(["rectangular" -31.46313610750545]
+ ["hamming" -61.58786574260385]
+ ["kaiser beta 8" -74.51916927874808])
+
+```
+:::
+
+
+
+## Reference
+
+### Creating a window {.unnumbered}
+
+##### `window` {#ref-fastmath-kernel--window .reference-entry}
+
+::: {.reference-arglists}
+`(window window-name)`  
+`(window window-name N)`  
+`(window window-name N options)`  
+:::
+
+Returns tapering window coefficients, `N` numbers shaped to fade toward the edges.
+
+Windows (also called taper functions) are used to reduce spectral leakage before a Fourier transform, to design FIR filters, or to smooth signal edges. Most windows are a continuous function on `[-0.5, 0.5]`, see [`window-function`](#ref-fastmath-kernel--window_function), sampled at `N` evenly spaced points including both ends; the remaining ones are defined on the index.
+
+Parameters:
+
+
+- `window-name` - a keyword naming one of the windows registered in [`kernel-list`](kernels.overview.html#ref-fastmath-kernel--kernel_list) under `:window`, or a custom function `(fn [N options] ...)` returning a sequence of exactly `N` coefficients.
+- `N` - the number of samples, an integer `>= 0` (default: `256`). `N = 0` gives `()` and `N = 1` gives `(1.0)` for the default `:normalize?` (the symmetric and the periodic window).
+- `options` (optional map), common to every window:
+    - `:symmetric?` - `true` (default) for a symmetric window (suitable for FIR filter design), `false` for a periodic window (suitable for spectral analysis / FFT-based methods). A periodic window of size `N` is obtained by sampling a symmetric window of size `N+1` and dropping the last coefficient. `nil` is the default.
+    - `:normalize?` - controls the scale of the window. `true` (the default for most windows) divides by the value of the window function at the middle (continuous model windows: for an even `N` the maximum is below `1.0`, as in scipy) or by the maximum (windows defined on the index), so that the maximum is `1.0`; `false` leaves the raw values (the integral of the continuous function over the window is `1.0` and the mean of the Doerry discrete windows is `1.0`); `:LInf` (alias `:Linf`) divides by the maximum absolute value, `:L1` by the sum of absolute values, `:L2` by the euclidean length, `:N` gives the `:L1` result multiplied by `N` and a finite non-zero number is the divisor. `nil` is the default of the window, any other value throws. The default is `false` for `:rectangular05`, `:kaiser-bessel-derived`, `:vorbis` and `:cosine`.
+
+Some windows accept additional `options` keys; a value out of the domain of the parameter or a `NaN` throws `ex-info`, `nil` is the default:
+
+
+- `:triangular` - `:shift` (long, default `2`).
+- `:parzen` - `:discrete?` (default `true`).
+- `:b-spline` - `:order` (long, default `3`).
+- `:connes`, `:exponential`, `:hanning-poisson`, `:gaussian`, `:cauchy`, `:kaiser-bessel`, `:kaiser-bessel-derived` - `:alpha` shape parameter (default `1.0`).
+- `:kaiser` - `:beta` shape parameter of the Kaiser window (default `pi`, which is `:kaiser-bessel` with `:alpha 1.0`).
+- `:general-gaussian` - `:p` shape (default `1.5`), `:sig` standard deviation relative to the window length (default `0.25`).
+- `:parzen-algebraic` - `:gamma` (default `1.0`), `:u` (default `3.0`).
+- `:singla-singh` - `:order` (default `1.0`).
+- `:lanczos` - `:L` (double, default `3.0`; `1.0` is the window of scipy).
+- `:raised-cosine` - `:alpha` (default `0.5`).
+- `:webster-hamming` - `:v` (default `1.0`).
+- `:power-of-cosine` - `:m` (default `1.0`).
+- `:raised-power-of-cosine` - `:alpha` (default `0.05`), `:m` (default `1.0`).
+- `:parzen-cosine` - `:gamma` (default `1.0`), `:m` (default `2.0`).
+- `:trapezoid` - `:alpha` (default `0.25`).
+- `:tukey` - `:alpha` (default `0.5`).
+- `:blackman-harris-family` - `:coeffs` vector of the amplitudes of the cosine terms (default `[0.5 0.5]`); the window is not clipped at zero, so a negative lobe is kept.
+- `:parzen-exponential`, `:parzen-geometric` - `:alpha` (default `1.0`), `:r` (default `1.0`).
+- `:dolph-chebyshev`, `:saramaki`, `:legendre` - `:level` target sidelobe attenuation in dB (default `-50.0`).
+- `:taylor` - `:level` (default `-50.0`), `:n` number of nearly constant-level sidelobes, a long (default `4`).
+- `:cosh`, `:avci-nacaroglu`, `:knab`, `:bessel-I1` - `:alpha` shape parameter (default `2.0`).
+- `:ultraspherical` - `:level` (default `-50.0`), `:alpha` (default `2.0`).
+
+The remaining registered windows only accept the common options: `:rectangular`, `:welch`, `:sinc`, `:fejer`, `:de-la-vallee-poussin`, `:hamming`, `:hamming-exact`, `:hann`, `:bohman`, `:bartlett-hann`, `:cosine`, `:vorbis`, `:blackman` and `:blackman-exact`, the `:blackman-harris*`, `:nutall-*`, `:blackman-nutall` and `:mottaghi-kashtiban-shayesteh`, `:shayesteh-kashtiban`, and the flat-top windows `:flat-top`, `:flat-top-3`, `:flat-top-hp`, `:flat-top-srs`, `:flat-top-bk` (Octave flattopwin), `:hft70`, `:hft90d`, `:hft95`, `:hft116d`, `:hft144d`, `:hft169d`, `:hft196d`, `:hft223d`, `:hft248d`.
+
+Returns a sequence of `N` `double` window coefficients.
+
+Throws `ex-info` (`:type :invalid-input`) when `window-name` is neither a registered keyword (the message lists the valid keys) nor a function, when `N` is not an integer `>= 0`, when a custom window function does not return `N` coefficients, and for an invalid option value.
+
+See also [`kernel-list`](kernels.overview.html#ref-fastmath-kernel--kernel_list) for the full, up-to-date list of registered window names.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L635){.reference-source}
+
+
+### The continuous function {.unnumbered}
+
+##### `window-function` {#ref-fastmath-kernel--window_function .reference-entry}
+
+::: {.reference-arglists}
+`(window-function window-name)`  
+`(window-function window-name opts)`  
+:::
+
+Returns the continuous function of a window, a function of one double defined on `[-0.5, 0.5]` and `0` outside.
+
+The coefficients of a continuous model window are this function sampled at `N` evenly spaced points from `-0.5` to `0.5`. Use it to evaluate a window at any point, for example to taper samples at irregular positions, or to derive a new window with [`continuous->window-fn`](#ref-fastmath-kernel--continuous__GT_window_fn).
+
+Parameters:
+
+
+- `window-name` - a keyword of a window registered in [`kernel-list`](kernels.overview.html#ref-fastmath-kernel--kernel_list) under `:window`
+- `opts` (optional map) - the shape parameters of the window (`:alpha`, `:order`, `:level`, ...), with the same defaults and domains as in [`window`](#ref-fastmath-kernel--window); `:normalize?` and `:symmetric?` are ignored
+
+Returns the raw function, its integral over `[-0.5, 0.5]` is `1`. Normalised by its value at `0`, it gives the samples of [`window`](#ref-fastmath-kernel--window) with the default `:normalize?`. For `:triangular` it is the Bartlett triangle (the window with `:shift 0`) and for `:parzen` the cubic B-spline (the window with `:discrete? false`).
+
+Throws `ex-info` (`:type :invalid-input`) for a window defined on the index (`:dolph-chebyshev`, `:ultraspherical`, `:saramaki`, `:legendre`, `:shayesteh-kashtiban`, `:kaiser-bessel-derived`, `:vorbis`, `:cosine`, `:mottaghi-kashtiban-shayesteh`), an unknown name and an invalid parameter.
+
+See also [`window`](#ref-fastmath-kernel--window), [`continuous->window-fn`](#ref-fastmath-kernel--continuous__GT_window_fn).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L740){.reference-source}
+
+
+### Custom windows {.unnumbered}
+
+##### `continuous->window-fn` {#ref-fastmath-kernel--continuous__GT_window_fn .reference-entry}
+
+::: {.reference-arglists}
+`(continuous->window-fn continuous-window-fn)`  
+:::
+
+Converts a continuous function on `[-0.5, 0.5]` to a window function which can be passed to [`window`](#ref-fastmath-kernel--window).
+
+Parameters:
+
+
+- `continuous-window-fn` - a function of one double, defined on `[-0.5, 0.5]`
+
+Returns a function `(fn [] [N] [N options])` returning `N` samples (default `256`) of the function at evenly spaced points from `-0.5` to `0.5`, both ends included. The option `:normalize?` (default `true`) divides by the value at `0`; `false` keeps the raw samples; `:LInf`, `:L1`, `:L2`, `:N` and a finite non-zero number are accepted as in [`window`](#ref-fastmath-kernel--window). `N = 0` returns `()` and `N = 1` returns `(1.0)`.
+
+Throws `ex-info` (`:type :invalid-input`) for an invalid `N` or `:normalize?` and, for `:normalize? true`, when the value at `0` is zero or not finite.
+
+See also [`discrete->window-fn`](#ref-fastmath-kernel--discrete__GT_window_fn), [`window-function`](#ref-fastmath-kernel--window_function), [`window`](#ref-fastmath-kernel--window).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L757){.reference-source}
+
+
+##### `discrete->window-fn` {#ref-fastmath-kernel--discrete__GT_window_fn .reference-entry}
+
+::: {.reference-arglists}
+`(discrete->window-fn discrete-window-fn)`  
+:::
+
+Converts a function of the window length to a window function which can be passed to [`window`](#ref-fastmath-kernel--window).
+
+Parameters:
+
+
+- `discrete-window-fn` - a function of `N` (a long `>= 2`) returning a sequence of `N` numbers, the window coefficients
+
+Returns a function `(fn [] [N] [N options])` (`N` defaults to `256`). The option `:normalize?` (default `true`) divides by the largest absolute value; `false` returns the coefficients as they are; `:L1`, `:L2`, `:N` and a finite non-zero number are accepted as in [`window`](#ref-fastmath-kernel--window). `N = 0` returns `()` and `N = 1` returns `(1.0)` without calling `discrete-window-fn`.
+
+Throws `ex-info` (`:type :invalid-input`) for an invalid `N` or `:normalize?`.
+
+See also [`continuous->window-fn`](#ref-fastmath-kernel--continuous__GT_window_fn), [`window`](#ref-fastmath-kernel--window).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L771){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/kernels/windows.clj">clay/kernels/windows.clj</a></small></small></pre></div>
+```

@@ -3443,13 +3443,13 @@ Below is the full list of supported `:key`s, grouped by kind. For each: its acce
 (defn continuous-distribution
   "Creates a continuous distribution object estimated from a sample of `data` using kernel density estimation (KDE).
 
-  Rather than assuming a parametric family, this builds a smooth, nonparametric estimate of the underlying density from `data` using a chosen kernel and bandwidth (see `fastmath.kernel.density`), then numerically integrates it to obtain matching `cdf` and `icdf` functions. It is useful for approximating an unknown continuous distribution directly from observations, offering a smoother alternative to [[empirical]].
+  Rather than assuming a parametric family, this builds a smooth, nonparametric estimate of the underlying density from `data` using a chosen kernel and bandwidth (see [[fastmath.kernel/kernel-density]]), then numerically integrates it to obtain matching `cdf` and `icdf` functions. It is useful for approximating an unknown continuous distribution directly from observations, offering a smoother alternative to [[empirical]].
 
   Parameters (single, optional map):
 
   - `data` (sequence of doubles): sample used to estimate the density. Default: `[-1 0 1]`.
-  - `kde` (keyword or function): kernel used for the density estimation, either a keyword naming a kernel (eg. `:epanechnikov`, `:gaussian`) or a custom kernel function; see [[fastmath.kernel.density/kernel-density]]. Default: `:epanechnikov`.
-  - `bandwidth` (double or keyword): bandwidth used by the kernel density estimator; either a fixed positive number or one of `:nrd`, `:nrd0`, `:nrd-adjust`, `:sj`, `:sj-dpi`, `:rlcv`, `:lcv`, `:lscv` to infer it from `data` (see [[fastmath.kernel.density/bandwidth]]; the cross validation selectors are slow for a large `data`). Default: `:nrd`.
+  - `kde` (keyword or function): kernel used for the density estimation, either a keyword naming a kernel (eg. `:epanechnikov`, `:gaussian`) or a custom kernel function; see [[fastmath.kernel/kernel-density]]. Default: `:epanechnikov`.
+  - `bandwidth` (double or keyword): bandwidth used by the kernel density estimator; either a fixed positive number or one of `:nrd`, `:nrd0`, `:nrd-adjust`, `:sj`, `:sj-dpi`, `:rlcv`, `:lcv`, `:lscv` to infer it from `data` (see [[fastmath.kernel/bandwidth]]; the cross validation selectors are slow for a large `data`). Default: `:nrd`.
   - `steps` (long): number of subintervals used when numerically integrating the density into a `cdf`/`icdf` pair, see `fastmath.random.distributions/integrate-pdf`. Default: `5000`.
   - `interpolator` (keyword or function): interpolation method used between the integrated `cdf`/`icdf` points; one of `:linear`, `:cubic`, `:monotone`, or a custom function. Default: `:monotone`. The `:cubic` interpolator needs enough `steps`: with 100 steps its `icdf` is garbage (`icdf(0.001)` is `5.1e8` and `icdf(0.999)` is `1.3e9` for 1000 standard normal observations), with 1000 steps it is fine for that sample but not for a tiny one (`icdf(0.001)` is `-59.9` for the 5 observations `[1 2 3 4 8]`), the default 5000 is fine for both; `:monotone` and `:linear` stay sensible with 100 steps.
   - `rng`: random number generator used for sampling. Default: a freshly created generator.

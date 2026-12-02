@@ -1,5 +1,5 @@
 ;; Radial Basis Functions
-(ns fastmath.kernel.rbf
+(ns ^:no-doc fastmath.kernel.rbf
   "Radial basis function (RBF) families.
 
   Every family is a constructor which takes a map of parameters and returns a function `r -> double` of the distance `r` (a negative `r` is treated as `abs(r)` unless stated otherwise). Constructors are called with a map, with `nil` or without arguments; parameters which are not optional have no default and a missing (or non-numeric, or non-finite) one throws `ex-info` with `:type :invalid-input`, `:family` (the family keyword) and `:property` (the missing key).

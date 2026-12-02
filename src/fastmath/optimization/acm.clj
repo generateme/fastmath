@@ -14,7 +14,7 @@
 
   Common options of all optimizers:
 
-  - `:bounds` - sequence of `[lo hi]` pairs, one for each dimension. What is required and what is allowed depends on the optimizer, see [[fastmath.optimization.common/normalize-bounds]].
+  - `:bounds` - sequence of `[lo hi]` pairs, one for each dimension. What is required and what is allowed depends on the optimizer, every bound needs `lo < hi`; an infinite bound is allowed only where the optimizer supports it.
   - `:initial` - the initial point, default: the middle of the bounds.
   - `:goal` - `:minimize` (default) or `:maximize`.
   - `:vector-arg?` - when `true`, the objective receives the point as one sequence (a `double[]`), when `false` as separate arguments. Default: `true`, only [[brent]] defaults to `false` and receives a number.

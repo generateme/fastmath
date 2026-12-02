@@ -1,0 +1,808 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Radial basis functions {.unnumbered}
+
+A radial basis function (RBF) $\varphi(r)$ is a function of the distance $r$ from a centre. Sums of shifted copies
+$\sum_i w_i \varphi(\lVert x - x_i \rVert)$ interpolate scattered data in any dimension (`fastmath.interpolation/rbf`),
+and $\varphi(d(x, y))$ is a vector kernel (`rbf->kernel`) or the correlation of a variogram
+(`fastmath.kernel.variogram/rbf->variogram`).
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.kernel :as k])
+```
+:::
+
+
+
+## Creating an RBF
+
+::: {.callout-tip title="Defined functions"}
+
+- [`rbf`](#ref-fastmath-kernel--rbf)
+:::
+
+`rbf` returns the function $\varphi$ of a family, chosen by a keyword. Every family takes `:scale` $s$: the
+function sees $\rho = r/s$, so a larger scale widens a decaying function (or the support of a compact one).
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `k` | the family or a preset | a keyword of `(:rbf kernel-list)` |
+| `params` | the parameters of the family | a map or `nil`, see the families below |
+| `:scale` | the length scale $s$, $\rho = r/s$ | a positive double, default 1 |
+
+The function takes a double, the distance (a negative value is treated as its absolute value), and returns a
+double.
+
+::: {.clay-image}
+![](kernels.rbf_files/image0.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((k/rbf :gaussian) 1.0) ;; => 0.36787944117144233
+((k/rbf :gaussian {:scale 2.0}) 1.0) ;; => 0.7788007830714049
+((k/rbf :gaussian) -1.0) ;; => 0.36787944117144233
+((k/rbf :matern-c2) 1.0) ;; => 0.7357588823428847
+```
+:::
+
+
+:::
+
+
+#### Choosing a family
+
+The families differ in three properties:
+
+
+* **Support.** A compactly supported function is zero from $r = s$ on: the interpolation matrix is sparse and a node
+  influences only its neighbourhood. A global one couples all nodes.
+
+* **Definiteness.** A positive definite function gives a solvable interpolation system without extra terms in the
+  dimensions where it holds. A conditionally positive definite function of order $m$ needs a polynomial drift of
+  degree $m - 1$ (the option `:polynomial-terms` of `interpolation/rbf`).
+
+* **Smoothness.** The interpolant inherits the smoothness of $\varphi$: compare the Matérn orders or the Wendland
+  smoothness.
+
+| family | support | definiteness | parameters |
+|:--|:--|:--|:--|
+| `:gaussian` | global | positive definite in every dimension | `:scale` |
+| `:matern` | global | positive definite in every dimension | `:order` |
+| `:generalized-multiquadratic` | global | positive definite for $\beta < 0$, conditionally of order $\lceil\beta\rceil$ for $\beta > 0$ | `:beta`, `:negate?` |
+| `:gaussians-laguerre` | global, oscillating | positive definite in $\mathbb{R}^d$, $d \le$ `:dimension` | `:dimension`, `:degree` |
+| `:poisson` | global, oscillating | positive definite in $\mathbb{R}^s$, $s \le d$ | `:d` |
+| `:whittaker` | global | positive definite in $\mathbb{R}^d$, $d \le 2k - 3$ | `:alpha`, `:k`, `:beta` |
+| `:linear` | global | conditionally negative definite of order 1 | `:scale` |
+| `:radial-powers` | global | conditionally of order $\lceil\beta/2\rceil$ | `:beta`, `:negate?` |
+| `:thin-plate-splines` | global | conditionally of order $\beta + 1$ (integer $\beta$) | `:beta`, `:negate?` |
+| `:shifted-surface-splines` | global | conditionally of order $\lceil t\rceil$ (odd $s$) or $t + 1$ (even $s$) | `:s`, `:beta` |
+| `:truncated-power` | compact | positive definite in $\mathbb{R}^d$, $d \le 2k - 1$ | `:k` |
+| `:wendland` | compact | positive definite in $\mathbb{R}^d$, $d \le s$ | `:s`, `:k` |
+| `:wu` | compact | positive definite in $\mathbb{R}^d$, $d \le 2k + 1$ | `:l`, `:k` |
+| `:gneiting` | compact, oscillating | positive definite in $\mathbb{R}^s$ iff $l \ge (s + 5)/2$ | `:s`, `:l` |
+
+All registered names, families and presets:
+
+
+::: {.sourceClojure}
+```clojure
+(:rbf k/kernel-list)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(:gaussian
+ :gaussians-laguerre
+ :gaussians-laguerre-11
+ :gaussians-laguerre-12
+ :gaussians-laguerre-21
+ :gaussians-laguerre-22
+ :generalized-multiquadratic
+ :gneiting
+ :inverse-multiquadratic
+ :linear
+ :matern
+ :matern-c0
+ :matern-c2
+ :matern-c4
+ :multiquadratic
+ :poisson
+ :poisson-2
+ :poisson-3
+ :poisson-4
+ :radial-powers
+ :radial-powers-3
+ :shifted-surface-splines
+ :thin-plate
+ :thin-plate-splines
+ :truncated-power
+ :truncated-power-1
+ :truncated-power-2
+ :truncated-power-3
+ :truncated-power-half
+ :truncated-power-third
+ :wendland
+ :whittaker
+ :wu
+ :wu-10
+ :wu-11
+ :wu-20
+ :wu-21
+ :wu-22
+ :wu-30
+ :wu-31
+ :wu-32
+ :wu-33)
+
+```
+:::
+
+
+::: {.callout-warning title="Presets fix parameters"}
+A preset such as `:matern-c2` is its family with some parameters fixed (`:order 3`). `:scale` and the other parameters stay free. A conflicting value throws `ex-info`, a missing required parameter of a family throws `ex-info` naming the key.
+:::
+
+
+::: {.sourceClojure}
+```clojure
+(try (k/rbf :wendland {:s 3})
+     (catch clojure.lang.ExceptionInfo e (ex-message e)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+"rbf wendland, k: required parameter is missing or is not a number"
+
+```
+:::
+
+
+
+## Gaussian and linear
+
+The Gaussian is smooth and positive definite in every dimension. The linear function is the distance itself, the
+simplest conditionally (negative) definite function:
+
+$$\varphi(r) = e^{-\rho^2} \quad \texttt{:gaussian}$$
+$$\varphi(r) = |\rho| \quad \texttt{:linear}$$
+
+::: {.clay-image}
+![](kernels.rbf_files/image1.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((k/rbf :gaussian) 0.5) ;; => 0.7788007830714049
+((k/rbf :linear) 0.5) ;; => 0.5
+((k/rbf :linear {:scale 2.0}) 0.5) ;; => 0.25
+```
+:::
+
+
+:::
+
+
+## Matérn
+
+The Matérn functions decay exponentially and are $\lceil \nu \rceil - 1$ times differentiable at 0, so the order
+controls the smoothness of the interpolant. With $\nu = $ `order`$/2$ for an odd `order`:
+
+$$\varphi(r) = \frac{2^{1-\nu}}{\Gamma(\nu)} \rho^\nu K_\nu(\rho)$$
+
+The orders 1, 3 and 5 are $e^{-\rho}$, $(1 + \rho)e^{-\rho}$ and $(1 + \rho + \rho^2/3)e^{-\rho}$, the presets
+`:matern-c0`, `:matern-c2` and `:matern-c4`.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:order` | twice the smoothness $\nu$ | an odd positive integer, required |
+
+::: {.clay-image}
+![](kernels.rbf_files/image2.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((k/rbf :matern {:order 3}) 1.0) ;; => 0.7357588823428847
+((k/rbf :matern-c2) 1.0) ;; => 0.7357588823428847
+```
+:::
+
+
+:::
+
+
+## Generalized multiquadratic
+
+Powers of $1 + \rho^2$: the multiquadric ($\beta = 1/2$) and the inverse multiquadric ($\beta = -1/2$) are classic
+choices for scattered data:
+
+$$\varphi(r) = \pm (1 + \rho^2)^\beta$$
+
+The sign makes the conditionally positive definite form for $\beta > 0$. The presets `:multiquadratic` and
+`:inverse-multiquadratic` fix $\beta = \pm 1/2$ with the positive sign.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:beta` | the exponent $\beta$ | a double, required |
+| `:negate?` | the sign | `:auto` (default, $(-1)^{\lceil\beta\rceil}$ for $\beta > 0$, $+1$ otherwise), `true` ($-1$), `false` ($+1$) |
+
+::: {.clay-image}
+![](kernels.rbf_files/image3.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((k/rbf :generalized-multiquadratic {:beta 0.5}) 1.0) ;; => -1.4142135623730951
+((k/rbf :generalized-multiquadratic {:beta 0.5, :negate? false}) 1.0) ;; => 1.4142135623730951
+((k/rbf :multiquadratic) 1.0) ;; => 1.4142135623730951
+((k/rbf :inverse-multiquadratic) 1.0) ;; => 0.7071067811865476
+```
+:::
+
+
+:::
+
+
+## Gaussians-Laguerre
+
+A Gaussian times a generalized Laguerre polynomial, positive definite up to a given dimension. It oscillates and
+reaches higher approximation orders than the Gaussian:
+
+$$\varphi(r) = e^{-\rho^2} L_n^{(d/2)}(\rho^2)$$
+
+The value at 0 is $\binom{n + d/2}{n}$, not 1. The presets `:gaussians-laguerre-11`, `-12`, `-21` and `-22` fix
+the dimension and the degree.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:dimension` | the dimension $d$, the order $d/2$ of the polynomial | a positive double, required |
+| `:degree` | the degree $n$ of the polynomial | a non-negative integer, required |
+
+::: {.clay-image}
+![](kernels.rbf_files/image4.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((k/rbf :gaussians-laguerre-11) 0.0) ;; => 1.5
+((k/rbf :gaussians-laguerre {:dimension 1, :degree 1}) 0.5) ;; => 0.9735009788392561
+```
+:::
+
+
+:::
+
+
+## Poisson
+
+Normalised Bessel functions, the Fourier transforms of the uniform measure on a sphere. They oscillate and decay
+slowly. With $p = d/2 - 1$:
+
+$$\varphi(r) = 2^p\, \Gamma(p + 1) \frac{J_p(\rho)}{\rho^p}$$
+
+$d = 1$ is $\cos\rho$, $d = 3$ is $\sin(\rho)/\rho$. The presets `:poisson-2`, `-3` and `-4` fix $d$.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:d` | the dimension $d$ | a double $\ge 1$, required |
+
+::: {.clay-image}
+![](kernels.rbf_files/image5.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((k/rbf :poisson {:d 3}) m/PI) ;; => 3.8981718325193755E-17
+((k/rbf :poisson-3) 1.0) ;; => 0.8414709848078965
+```
+:::
+
+
+:::
+
+
+## Whittaker
+
+A positive mixture of truncated powers, with an algebraic tail $\rho^{-(\alpha+1)}$:
+
+$$\varphi(r) = \frac{W(\rho)}{W(0)}, \qquad W(\rho) = \int_0^\infty (1 - \rho t)_+^{k-1}\, t^\alpha e^{-\beta t}\, dt$$
+
+Closed forms exist for $\alpha \in \{0, 1\}$ with $k \in \{2, 3\}$, other values use numerical integration.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:alpha` | the power weight $t^\alpha$ | a double $> -1$, required |
+| `:k` | the order of the truncated powers | a positive double, required |
+| `:beta` | the rate of the exponential weight | a positive double, required |
+
+::: {.clay-image}
+![](kernels.rbf_files/image6.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((k/rbf :whittaker {:alpha 0, :k 2, :beta 1}) 1.0) ;; => 0.36787944117144245
+((k/rbf :whittaker {:alpha 0.5, :k 2, :beta 1}) 1.0) ;; => 0.201310873346609
+```
+:::
+
+
+:::
+
+
+## Radial powers and thin plate splines
+
+The polyharmonic splines. They grow with the distance, have no shape parameter (the scale only multiplies the
+result for an integer exponent) and need a polynomial drift. The cubic $r^3$ and the thin plate spline
+$r^2 \log r$ are the usual choices in 1D and 2D:
+
+$$\varphi(r) = \pm \rho^\beta \quad \texttt{:radial-powers}$$
+$$\varphi(r) = \pm \rho^{2\beta} \log\rho \quad \texttt{:thin-plate-splines}$$
+
+The presets `:radial-powers-3` ($\beta = 3$) and `:thin-plate` ($\beta = 1$) use the positive sign.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:beta` | the exponent $\beta$ | a double, required (positive for the thin plate splines) |
+| `:negate?` | the sign | `:auto` (default: $(-1)^{\lceil\beta/2\rceil}$ for the powers, $(-1)^{\lceil\beta\rceil + 1}$ for the thin plate splines), `true`, `false` |
+
+::: {.clay-image}
+![](kernels.rbf_files/image7.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((k/rbf :radial-powers {:beta 3}) 2.0) ;; => 8.0
+((k/rbf :radial-powers-3) 2.0) ;; => 8.0
+((k/rbf :thin-plate) 2.0) ;; => 2.772588722239781
+((k/rbf :thin-plate-splines {:beta 2}) 2.0) ;; => -11.090354888959125
+```
+:::
+
+
+:::
+
+
+## Shifted surface splines
+
+Smooth versions of the polyharmonic splines, without the singular derivatives at 0. With $t = \beta - s/2$:
+
+$$\varphi(r) = (-1)^{\lceil t\rceil} (1 + \rho^2)^t \quad \text{odd } s$$
+$$\varphi(r) = (-1)^{1 + t} (1 + \rho^2)^t \log\sqrt{1 + \rho^2} \quad \text{even } s$$
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:s` | the space dimension $s$ | a positive integer, required |
+| `:beta` | the exponent $\beta$ | $\beta > s/2$, an integer for an even $s$, required |
+
+::: {.clay-image}
+![](kernels.rbf_files/image8.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((k/rbf :shifted-surface-splines {:s 3, :beta 2.5}) 1.0) ;; => -2.0
+((k/rbf :shifted-surface-splines {:s 2, :beta 2}) 1.0) ;; => 0.6931471805599453
+```
+:::
+
+
+:::
+
+
+## Truncated power
+
+The simplest compactly supported function, zero from $r = s$ on:
+
+$$\varphi(r) = (1 - \rho)_+^k$$
+
+The presets `:truncated-power-1`, `-2`, `-3`, `-half` and `-third` fix $k$.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:k` | the exponent $k$ | a double, required |
+
+::: {.clay-image}
+![](kernels.rbf_files/image9.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((k/rbf :truncated-power {:k 2}) 0.5) ;; => 0.25
+((k/rbf :truncated-power-2) 1.2) ;; => 0.0
+```
+:::
+
+
+:::
+
+
+## Wendland
+
+Compactly supported polynomials of minimal degree for a given smoothness $2k$ and dimension $s$: the usual choice
+when the interpolation matrix should be sparse. With $l = \lfloor s/2\rfloor + k + 1$ and
+$I f(\rho) = \int_\rho^1 t f(t)\, dt$:
+
+$$\varphi(r) \propto I^k (1 - \rho)_+^l$$
+
+For example $k = 1$, $s = 3$ is $(1-\rho)_+^4 (4\rho + 1)$.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:s` | the space dimension $s$ (only $\lfloor s/2\rfloor$ matters) | a double $\ge 1$, required |
+| `:k` | the smoothness, $\varphi \in C^{2k}$ | an integer from 0 to 4, required |
+
+::: {.clay-image}
+![](kernels.rbf_files/image10.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((k/rbf :wendland {:s 3, :k 1}) 0.5) ;; => 0.1875
+((k/rbf :wendland {:s 3, :k 1, :scale 2.0}) 1.0) ;; => 0.1875
+```
+:::
+
+
+:::
+
+
+## Wu
+
+Compactly supported functions from the convolution of $(1 - t^2)_+^l$ with itself, differentiated $k$ times by
+$D f = -f'/\rho$:
+
+$$\varphi(r) \propto D^k \psi_l(\rho)$$
+
+The presets `:wu-10` to `:wu-33` are the closed forms for $l \le 3$, $k \le l$; other values use numerical
+integration and differentiation.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:l` | the exponent $l$ of the convolved function | a double $\ge 0$, required |
+| `:k` | the number of derivatives $D$ | an integer $\ge 0$, required |
+
+::: {.clay-image}
+![](kernels.rbf_files/image11.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((k/rbf :wu {:l 2, :k 1}) 0.5) ;; => 0.240234375
+((k/rbf :wu-21) 0.5) ;; => 0.240234375
+```
+:::
+
+
+:::
+
+
+## Gneiting
+
+An oscillating compactly supported function, the turning bands operator applied to a Wendland function. The
+negative lobe models a hole effect:
+
+$$\varphi(r) = (1 - \rho)_+^l \left(1 + l\rho - \frac{(l + 1)(l + s + 2)}{s} \rho^2\right)$$
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:s` | the space dimension $s$ | a positive double, required |
+| `:l` | the exponent $l$, positive definite for $l \ge (s+5)/2$ | a double, required |
+
+::: {.clay-image}
+![](kernels.rbf_files/image12.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((k/rbf :gneiting {:s 2, :l 3.5}) 0.5) ;; => -0.12982038560846773
+```
+:::
+
+
+:::
+
+
+## Comparison
+
+One representative of each family interpolates Runge's function $1/(1+25x^2)$ from 15 equally spaced nodes on
+$[-1, 1]$, a node spacing of $1/7$. The conditionally positive definite functions get the drift $[1, x]$ or
+$[1, x, x^2]$. The scales are two node spacings for the global functions and four for the compact ones.
+
+
+::: {.sourceClojure}
+```clojure
+(def nodes (m/slice-range -1.0 1.0 15))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def values (map data/runge nodes))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def drift-1 {:polynomial-terms (fn [x] [1.0 x])})
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def drift-2 {:polynomial-terms (fn [x] [1.0 x (* x x)])})
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def interpolants
+  [["gaussian 0.3" (interp/rbf nodes values (k/rbf :gaussian {:scale 0.3}))]
+   ["matern-c2 0.2" (interp/rbf nodes values (k/rbf :matern-c2 {:scale 0.2}))]
+   ["multiquadratic 0.3" (interp/rbf nodes values (k/rbf :multiquadratic {:scale 0.3}) drift-1)]
+   ["inverse multiquadratic 0.3" (interp/rbf nodes values (k/rbf :inverse-multiquadratic {:scale 0.3}))]
+   ["linear" (interp/rbf nodes values (k/rbf :linear) drift-1)]
+   ["cubic" (interp/rbf nodes values (k/rbf :radial-powers-3) drift-2)]
+   ["thin plate" (interp/rbf nodes values (k/rbf :thin-plate) drift-2)]
+   ["wendland s 3, k 1, 0.6" (interp/rbf nodes values (k/rbf :wendland {:s 3 :k 1 :scale 0.6}))]
+   ["wu-21 0.6" (interp/rbf nodes values (k/rbf :wu-21 {:scale 0.6}))]])
+```
+:::
+
+
+::: {.clay-image}
+![](kernels.rbf_files/image13.png)
+:::
+
+
+The errors against Runge's function:
+
+::: {.clay-image}
+![](kernels.rbf_files/image14.png)
+:::
+
+
+| function | L2 error | max error |
+|:--|:--|:--|
+| cubic | 1.071e-03 | 2.483e-03 |
+| wendland s 3, k 1, 0.6 | 1.669e-03 | 3.209e-03 |
+| matern-c2 0.2 | 1.762e-03 | 3.788e-03 |
+| wu-21 0.6 | 2.220e-03 | 4.221e-03 |
+| inverse multiquadratic 0.3 | 4.083e-03 | 7.539e-03 |
+| multiquadratic 0.3 | 4.900e-03 | 8.804e-03 |
+| thin plate | 6.264e-03 | 1.298e-02 |
+| gaussian 0.3 | 1.174e-02 | 1.770e-02 |
+| linear | 2.595e-02 | 5.976e-02 |
+
+
+## Use cases
+
+
+#### A surface from scattered points with a compact kernel
+
+A compactly supported function couples only near nodes. Its support radius trades the smoothness of the surface
+for locality. The procedure:
+
+1. Take scattered points and values, here 100 random points of Franke's function on the unit square.
+2. Choose a compact function and two support radii.
+3. Interpolate.
+4. Measure the error on a grid.
+
+The points and the values:
+
+
+::: {.sourceClojure}
+```clojure
+(def xss (map (juxt :x :y) data/franke-sample))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def zs (map :z data/franke-sample))
+```
+:::
+
+
+The Wendland function for the plane, $C^2$ smooth, with two support radii:
+
+
+::: {.sourceClojure}
+```clojure
+(def wendland-small (k/rbf :wendland {:s 2 :k 1 :scale 0.2}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def wendland-large (k/rbf :wendland {:s 2 :k 1 :scale 0.6}))
+```
+:::
+
+
+The interpolants:
+
+
+::: {.sourceClojure}
+```clojure
+(def surfaces [["support 0.2" (interp/rbf xss zs wendland-small)]
+               ["support 0.6" (interp/rbf xss zs wendland-large)]])
+```
+:::
+
+
+::: {.clay-image}
+![](kernels.rbf_files/image15.png)
+:::
+
+
+The small support leaves dips between the nodes, the large one is smooth. The errors at the nodes of a 51 × 51
+grid:
+
+
+::: {.sourceClojure}
+```clojure
+(def franke-grid (let [g (vec (m/slice-range 0.0 1.0 51))]
+                   {:xs g :ys g :vss (mapv (fn [x] (mapv (fn [y] (data/franke [x y])) g)) g)}))
+```
+:::
+
+
+| support | RMS error | max error |
+|:--|:--|:--|
+| support 0.6 | 0.0101 | 0.0846 |
+| support 0.2 | 0.1659 | 0.6193 |
+
+
+## Reference
+
+### Creating an RBF {.unnumbered}
+
+##### `rbf` {#ref-fastmath-kernel--rbf .reference-entry}
+
+Creates a radial basis function (RBF) kernel, a `double->double` function of the radius (distance from a center).
+
+RBFs are commonly used as the basis for scattered-data interpolation and approximation (the formulas are in the Kernels part of the book).
+
+Parameters:
+
+
+- `k` - a keyword selecting the kernel family or one of its parameter presets (dispatch value).
+- `params` (optional map) - kernel-specific parameters, always including `:scale` (default `1.0`), which rescales the input radius before evaluating the kernel (i.e. the kernel receives `x/scale`). When called with no `params` (or with `nil`), default parameter values are used, where defined.
+
+Available `k` values, grouped by family (each preset fixes some of the family's parameters, but `:scale` still applies):
+
+
+- `:linear`, `:gaussian` - no extra parameters besides `:scale`.
+- `:truncated-power` - needs `:k` exponent; presets `:truncated-power-1`, `:truncated-power-2`, `:truncated-power-3`, `:truncated-power-half`, `:truncated-power-third` fix `:k` to `1`, `2`, `3`, `0.5` and `1/3` respectively.
+- `:gaussians-laguerre` - needs `:dimension` and `:degree`; presets `:gaussians-laguerre-11`, `-12`, `-21`, `-22` fix `dimension`/`degree` to `1`/`1`, `1`/`2`, `2`/`1`, `2`/`2`.
+- `:poisson` - needs `:d` (at least `1`), the kernel is normalised to `1` at `0`; presets `:poisson-2`, `:poisson-3`, `:poisson-4` fix `:d` to `2`, `3`, `4`.
+- `:matern` - needs odd `:order` (i.e. `order/2` such as `1/2`, `3/2`, `5/2`); presets `:matern-c0`, `:matern-c2`, `:matern-c4` fix `:order` to `1`, `3`, `5`.
+- `:generalized-multiquadratic` - needs `:beta` exponent and optional `:negate?` (`true`, `false` or `:auto`, default `:auto`: the sign is `(-1)^ceil(beta)` for positive `beta`, `+1` otherwise); presets `:multiquadratic` and `:inverse-multiquadratic` fix `:beta` to `0.5` and `-0.5` with `:negate?` `false`.
+- `:radial-powers` - needs `:beta` and optional `:negate?`; preset `:radial-powers-3` fixes `:beta` to `3.0` with `:negate?` `false`.
+- `:thin-plate-splines` - needs `:beta` (greater than `0`) and optional `:negate?` (`:auto` gives `(-1)^(ceil(beta) + 1)`, valid for integer `beta`); preset `:thin-plate` fixes `:beta` to `1.0` with `:negate?` `false`.
+- `:shifted-surface-splines` - needs `:s` (positive integer) and `:beta` (greater than half of `s`, an integer for even `s`).
+- `:wendland` - needs `:s` (dimension, at least `1`) and `:k` (integer from `0` to `4`); the degree is `floor(s/2) + k + 1`.
+- `:gneiting` - needs `:s` and `:l`.
+- `:wu` - needs `:l` (at least `0`) and `:k` (integer, at least `0`); presets `:wu-10` through `:wu-33` fix `:l` to `1`, `2` or `3` and `:k` from `0` up to `l`. Combinations outside the presets fall back to numerical integration/differentiation and may be less stable.
+- `:whittaker` - needs `:alpha`, `:k` and `:beta`; closed-form expressions exist for `alpha` `0` or `1` combined with `k` `2` or `3`, other combinations use numerical integration.
+
+Returns a function of a single `double` (the radius) returning a `double`.
+
+Corner cases and exceptions:
+
+
+- `params` must be a map or `nil`. A number (for example `(rbf :gaussian 2.0)`) or any other value throws `ex-info` with `:type :invalid-input`, the message names the keyword and the received value. Use `{:scale 2.0}` instead.
+- A preset keyword (for example `:matern-c2`) fixes some parameters. A `params` map holding a conflicting value for a fixed key (`(rbf :matern-c2 {:order 5})`) throws `ex-info` (`:type :invalid-input`, with `:option`, `:value` and `:expected`); the same value (`{:order 3}`, `{:order 3.0}`) or other keys are accepted.
+- A missing required parameter throws `ex-info` naming the key.
+- Throws `IllegalArgumentException` when `k` is not a registered kernel name.
+
+See also [`kernel-list`](kernels.overview.html#ref-fastmath-kernel--kernel_list) for the full, up-to-date list of registered RBF names, [`kernel`](kernels.vector.html#ref-fastmath-kernel--kernel) for vector (non-radial) kernels.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L70){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/kernels/rbf.clj">clay/kernels/rbf.clj</a></small></small></pre></div>
+```

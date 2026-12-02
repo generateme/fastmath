@@ -1,5 +1,5 @@
 (ns fastmath.dev.clay.problems
-  "Problems with known answers for the Comparison topics of the book: integrals, roots.
+  "Problems with known answers for the Comparison topics of the book: integrals, roots, densities.
 
   Closed forms are written here; [[check-truths]] compares them with the values of `clay/data/truths.edn`, computed at
   40 digits by `utils/fastmath/dev/generate_book_truths.py` (mpmath), where every closed form is also checked against a
@@ -13,10 +13,13 @@
     schemes, Experimental Mathematics 14 (2005), and classical integrals with closed forms.
   - roots: G. E. Alefeld, F. A. Potra, Y. Shi, Algorithm 748: enclosing zeros of continuous functions, ACM TOMS 21
     (1995), Table 1, as transcribed in Roots.jl (MIT License, Copyright (c) 2013 John C. Travers).
-  - the random walk integral: the GSL manual, Monte Carlo integration, examples."
+  - the random walk integral: the GSL manual, Monte Carlo integration, examples.
+  - densities: J. S. Marron, M. P. Wand, Exact mean integrated squared error, The Annals of Statistics 20(2) (1992),
+    Table 1, normal mixtures #1-#15 (a subset)."
   (:require [clojure.edn :as edn]
             [fastmath.core :as m]
             [fastmath.complex :as cplx]
+            [fastmath.random :as r]
             [fastmath.special :as special]))
 
 (set! *unchecked-math* :warn-on-boxed)
@@ -259,3 +262,50 @@
                :let [t (truth id) diff (m// (m/abs (m/- (double closed) t)) (m/max 1.0e-300 (m/abs t)))]
                :when (m/> diff 1.0e-14)]
            [id closed t diff]))))
+
+;; Marron-Wand normal mixtures
+
+(def ^:private marron-wand-components
+  "Components `[weight mu sd]` of the Marron-Wand densities."
+  {:gaussian [[1.0 0.0 1.0]]
+   :skewed [[0.2 0.0 1.0] [0.2 0.5 (m// 2.0 3.0)] [0.6 (m// 13.0 12.0) (m// 5.0 9.0)]]
+   :strongly-skewed (vec (for [l (range 8) :let [l (long l)]]
+                           [0.125 (m/* 3.0 (m/dec (m/pow (m// 2.0 3.0) l))) (m/pow (m// 2.0 3.0) l)]))
+   :kurtotic [[(m// 2.0 3.0) 0.0 1.0] [(m// 1.0 3.0) 0.0 0.1]]
+   :bimodal [[0.5 -1.0 (m// 2.0 3.0)] [0.5 1.0 (m// 2.0 3.0)]]
+   :asymmetric-bimodal [[0.75 0.0 1.0] [0.25 1.5 (m// 1.0 3.0)]]
+   :claw (vec (cons [0.5 0.0 1.0] (for [l (range 5) :let [l (long l)]] [0.1 (m/dec (m/* 0.5 l)) 0.1])))})
+
+(def marron-wand-ids
+  "The Marron-Wand densities of the book in the order of the paper: #1, #2, #3, #4, #6, #8, #10."
+  [:gaussian :skewed :strongly-skewed :kurtotic :bimodal :asymmetric-bimodal :claw])
+
+(def marron-wand-labels
+  {:gaussian "#1 gaussian" :skewed "#2 skewed" :strongly-skewed "#3 strongly skewed" :kurtotic "#4 kurtotic"
+   :bimodal "#6 bimodal" :asymmetric-bimodal "#8 asymmetric bimodal" :claw "#10 claw"})
+
+(defn marron-wand
+  "The Marron-Wand density `id` (see [[marron-wand-ids]]) as a `fastmath.random` mixture of normal distributions; the
+  random generators are seeded with `seed` (default 1), so samples are reproducible."
+  ([id] (marron-wand id 1))
+  ([id seed]
+   (let [cs (or (marron-wand-components id) (throw (ex-info (str "No Marron-Wand density " id) {:id id})))
+         rng (r/rng :mersenne seed)]
+     (r/distribution :mixture {:distrs (mapv (fn [[_ mu sd]] (r/distribution :normal {:mu mu :sd sd :rng rng})) cs)
+                               :weights (mapv first cs)
+                               :rng rng}))))
+
+(defn marron-wand-pdf
+  "The density function of the Marron-Wand density `id`, the closed form sum of the normal densities."
+  [id]
+  (let [cs (marron-wand-components id)]
+    (fn ^double [^double x]
+      (reduce (fn [^double acc [w mu sd]]
+                (let [z (m// (m/- x (double mu)) (double sd))]
+                  (m/+ acc (m// (m/* (double w) (m/exp (m/* -0.5 z z))) (m/* (double sd) m/SQRT2PI)))))
+              0.0 cs))))
+
+(defn marron-wand-sample
+  "`n` points drawn from the Marron-Wand density `id` with the generator seeded by `seed`."
+  [id ^long n seed]
+  (vec (r/->seq (marron-wand id seed) n)))

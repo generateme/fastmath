@@ -1,10 +1,14 @@
 (ns fastmath.kernel
-  "Various kernel functions.
+  "Kernel functions: radial basis functions, vector kernels, kernel density estimation and tapering windows.
 
-  * RBF (double -> double functions)
-  * vector kernels (vector x vector -> double function; may be positive definite, conditional positive definite, positive semi-definite, mercer)
-  * density estimation
-  * some kernel operations"
+  A kernel is a function which measures closeness: of a point to a center (a radial basis function), of two points (a vector kernel), of data points to an evaluation point (a density kernel) or of a sample to the middle of a window. Every family is created by name, [[kernel-list]] lists the registered names.
+
+  - Radial basis functions (`double -> double` of the distance): [[rbf]], converted to a vector kernel by [[rbf->kernel]]. Used by scattered data interpolation (`fastmath.interpolation`).
+  - Vector kernels (`(x, y) -> double`, positive definite, conditionally positive definite or neither): [[kernel]]. Used by Gaussian processes, kriging and kernel methods. Combinators: [[sum]], [[product]] (alias [[mult]]), [[wmean]], [[scale]], [[exp]].
+  - Kernel density estimation: [[kernel-density]] (1d), [[kernel-density-ci]] (with pointwise confidence intervals), [[kernel-density-2d]] (product kernel), [[bandwidth]] (rules of thumb, plug-in and cross validation selectors); the kernel constants are in [[kde-data]].
+  - Tapering windows for spectral analysis and filter design: [[window]] (coefficients), [[window-function]] (the continuous function), [[continuous->window-fn]] and [[discrete->window-fn]] (custom windows).
+
+  Semivariograms are in `fastmath.kernel.variogram`."
   (:require [fastmath.core :as m]
             [fastmath.kernel.rbf :as rbf]
             [fastmath.kernel.vector :as vk]
@@ -66,7 +70,7 @@
 (defmulti rbf
   "Creates a radial basis function (RBF) kernel, a `double->double` function of the radius (distance from a center).
 
-  RBFs are commonly used as the basis for scattered-data interpolation and approximation (see `fastmath.kernel.rbf` for the underlying implementations and formulas).
+  RBFs are commonly used as the basis for scattered-data interpolation and approximation (the formulas are in the Kernels part of the book).
 
   Parameters:
 
@@ -95,7 +99,7 @@
 
   - `params` must be a map or `nil`. A number (for example `(rbf :gaussian 2.0)`) or any other value throws `ex-info` with `:type :invalid-input`, the message names the keyword and the received value. Use `{:scale 2.0}` instead.
   - A preset keyword (for example `:matern-c2`) fixes some parameters. A `params` map holding a conflicting value for a fixed key (`(rbf :matern-c2 {:order 5})`) throws `ex-info` (`:type :invalid-input`, with `:option`, `:value` and `:expected`); the same value (`{:order 3}`, `{:order 3.0}`) or other keys are accepted.
-  - A missing required parameter throws `ex-info` from the kernel constructor in `fastmath.kernel.rbf`, naming the key.
+  - A missing required parameter throws `ex-info` naming the key.
   - Throws `IllegalArgumentException` when `k` is not a registered kernel name.
 
   See also [[kernel-list]] for the full, up-to-date list of registered RBF names, [[kernel]] for vector (non-radial) kernels."
@@ -404,9 +408,17 @@
       - `:lscv` - least squares cross-validation.
       - `:lcv` - likelihood cross-validation.
       - `:rlcv` - robust likelihood cross-validation (Wu, 2019).
-  - `opts` (optional map): `:info?` (return a map with `:h`, `:value`, `:at-bound?` and `:status`), `:bounds`, `:grid`, `:bins`, `:rlcv-form`, `:radius`, `:extent`; see [[fastmath.kernel.density/bandwidth]] for the algorithms, the search interval of the cross validation and the defaults.
+  - `opts` (optional map):
+      - `:info?` - when `true`, return a map instead of the number. Default: `false`.
+      - `:bounds` - the cross validation search interval, a pair `[lo hi]` of factors of the rule of thumb `s`. Default: `[0.01 5.0]`.
+      - `:grid` - the number of log spaced points of the first search stage, at least 3. Default: `60`, `30` for more than 5000 points.
+      - `:bins` - the number of bins of `:sj` and `:sj-dpi`, an integer in `[2, 10000]`. Default: `1000`.
+      - `:rlcv-form` - the bias term of `:rlcv`: `:printed` (the formula of Wu 2019) or `:continuous` (without the jump at the threshold). Default: `:printed`.
+      - `:radius`, `:extent` - for a custom kernel function: the distance beyond which the kernel is ignored (default `##Inf`) and beyond which the density is treated as zero (default `5.0`).
 
-  Returns the estimated bandwidth as a `double` (a map with `:info?`).
+  The cross validation selectors standardise the data, search the criterion on a log grid of bandwidths, refine the best point with Brent's method and cost `O(n^2)` kernel evaluations per bandwidth (about 0.5 s for 1000 points).
+
+  Returns the estimated bandwidth as a `double`. With `:info?` returns a map with `:h`, `:value` (the criterion at `h` in standardised units, `##NaN` for the closed form selectors), `:at-bound?` (`true` when `h` is at an end of the search interval) and `:status` (`:closed-form`, `:ok` or `:degenerate`).
 
   Throws `ex-info` (`:type :invalid-input`) for invalid data (empty, not finite, a single point for the selectors), an unknown kernel or selector and invalid options.
 
@@ -623,7 +635,7 @@
 (defn window
   "Returns tapering window coefficients, `N` numbers shaped to fade toward the edges.
 
-  Windows (also called taper functions) are used to reduce spectral leakage before a Fourier transform, to design FIR filters, or to smooth signal edges. The windows, their formulas, the scale and the equivalents in scipy and Octave are documented in [[fastmath.kernel.window]].
+  Windows (also called taper functions) are used to reduce spectral leakage before a Fourier transform, to design FIR filters, or to smooth signal edges. Most windows are a continuous function on `[-0.5, 0.5]`, see [[window-function]], sampled at `N` evenly spaced points including both ends; the remaining ones are defined on the index.
 
   Parameters:
 
@@ -631,9 +643,9 @@
   - `N` - the number of samples, an integer `>= 0` (default: `256`). `N = 0` gives `()` and `N = 1` gives `(1.0)` for the default `:normalize?` (the symmetric and the periodic window).
   - `options` (optional map), common to every window:
       - `:symmetric?` - `true` (default) for a symmetric window (suitable for FIR filter design), `false` for a periodic window (suitable for spectral analysis / FFT-based methods). A periodic window of size `N` is obtained by sampling a symmetric window of size `N+1` and dropping the last coefficient. `nil` is the default.
-      - `:normalize?` - controls the scale of the window. `true` (the default for most windows) divides by the value of the window function at the middle (continuous model windows: for an even `N` the maximum is below `1.0`, as in scipy) or by the maximum (windows defined on the index), so that the maximum is `1.0`; `false` leaves the raw values (the integral of the continuous function over the window is `1.0` and the mean of the Doerry discrete windows is `1.0`); other values are `:LInf` (alias `:Linf`), `:L1`, `:L2`, `:N` and a finite non-zero number to divide by, see [[fastmath.kernel.window/normalize-coefficients]]. `nil` is the default of the window, any other value throws. The default is `false` for `:rectangular05`, `:kaiser-bessel-derived`, `:vorbis` and `:cosine`.
+      - `:normalize?` - controls the scale of the window. `true` (the default for most windows) divides by the value of the window function at the middle (continuous model windows: for an even `N` the maximum is below `1.0`, as in scipy) or by the maximum (windows defined on the index), so that the maximum is `1.0`; `false` leaves the raw values (the integral of the continuous function over the window is `1.0` and the mean of the Doerry discrete windows is `1.0`); `:LInf` (alias `:Linf`) divides by the maximum absolute value, `:L1` by the sum of absolute values, `:L2` by the euclidean length, `:N` gives the `:L1` result multiplied by `N` and a finite non-zero number is the divisor. `nil` is the default of the window, any other value throws. The default is `false` for `:rectangular05`, `:kaiser-bessel-derived`, `:vorbis` and `:cosine`.
 
-  Some windows accept additional `options` keys; a value out of the documented range (given in [[fastmath.kernel.window]]) or a `NaN` throws `ex-info`, `nil` is the default:
+  Some windows accept additional `options` keys; a value out of the domain of the parameter or a `NaN` throws `ex-info`, `nil` is the default:
 
   - `:triangular` - `:shift` (long, default `2`).
   - `:parzen` - `:discrete?` (default `true`).
@@ -698,7 +710,7 @@
    :kde (sort (keys dens/kde-data))
    :window (sort (keys windows))})
 
-(def ^{:doc "Converts a radial basis function into a vector kernel using a distance function; the function of `fastmath.kernel.vector`.
+(def ^{:doc "Converts a radial basis function into a vector kernel using a distance function.
 
   Parameters:
 
@@ -711,3 +723,61 @@
        :arglists '([rbf-kernel] [rbf-kernel distance])}
   rbf->kernel vk/rbf->kernel)
 
+(def ^{:doc "Constants of the kernels of the density estimation, a map from the kernel keyword (the `:kde` names of [[kernel-list]]) to a map with:
+
+  - `:kernel` - the kernel function `K(x)`, a standard form: the compact kernels have the support `[-1, 1]`, `:gaussian` is the standard normal density
+  - `:k2` - the roughness, the integral of `K(x)^2`
+  - `:x2k` - the second moment, the integral of `x^2 K(x)`; `0.0` for `:silverman` and `##Inf` for `:cauchy`
+  - `:delta0` - the canonical bandwidth `k2^0.2 x2k^-0.4`; `##Inf` for `:silverman` and `0.0` for `:cauchy` mean undefined
+  - `:nrd-scale` - `:delta0` relative to the gaussian kernel, the factor of the `:nrd-adjust` bandwidth
+  - `:efficiency` - the efficiency constant `k2 sqrt(x2k)`, smaller is better (the epanechnikov kernel has the minimum)
+  - `:radius` - the distance from a data point beyond which the kernel is not evaluated: `1.0` for the compact kernels, the distance where `abs(K) < 1.0e-10` for the others, `##Inf` for `:cauchy`
+  - `:extent` - the distance beyond which the density is treated as zero when the support of the estimate is inferred; `:radius` except `:cauchy` (`1000.0`)
+
+  See also [[kernel-density]], [[bandwidth]], [[kernel-density-ci]]."}
+  kde-data dens/kde-data)
+
+(def ^{:doc "Returns the continuous function of a window, a function of one double defined on `[-0.5, 0.5]` and `0` outside.
+
+  The coefficients of a continuous model window are this function sampled at `N` evenly spaced points from `-0.5` to `0.5`. Use it to evaluate a window at any point, for example to taper samples at irregular positions, or to derive a new window with [[continuous->window-fn]].
+
+  Parameters:
+
+  - `window-name` - a keyword of a window registered in [[kernel-list]] under `:window`
+  - `opts` (optional map) - the shape parameters of the window (`:alpha`, `:order`, `:level`, ...), with the same defaults and domains as in [[window]]; `:normalize?` and `:symmetric?` are ignored
+
+  Returns the raw function, its integral over `[-0.5, 0.5]` is `1`. Normalised by its value at `0`, it gives the samples of [[window]] with the default `:normalize?`. For `:triangular` it is the Bartlett triangle (the window with `:shift 0`) and for `:parzen` the cubic B-spline (the window with `:discrete? false`).
+
+  Throws `ex-info` (`:type :invalid-input`) for a window defined on the index (`:dolph-chebyshev`, `:ultraspherical`, `:saramaki`, `:legendre`, `:shayesteh-kashtiban`, `:kaiser-bessel-derived`, `:vorbis`, `:cosine`, `:mottaghi-kashtiban-shayesteh`), an unknown name and an invalid parameter.
+
+  See also [[window]], [[continuous->window-fn]]."
+       :arglists '([window-name] [window-name opts])}
+  window-function win/window-function)
+
+(def ^{:doc "Converts a continuous function on `[-0.5, 0.5]` to a window function which can be passed to [[window]].
+
+  Parameters:
+
+  - `continuous-window-fn` - a function of one double, defined on `[-0.5, 0.5]`
+
+  Returns a function `(fn [] [N] [N options])` returning `N` samples (default `256`) of the function at evenly spaced points from `-0.5` to `0.5`, both ends included. The option `:normalize?` (default `true`) divides by the value at `0`; `false` keeps the raw samples; `:LInf`, `:L1`, `:L2`, `:N` and a finite non-zero number are accepted as in [[window]]. `N = 0` returns `()` and `N = 1` returns `(1.0)`.
+
+  Throws `ex-info` (`:type :invalid-input`) for an invalid `N` or `:normalize?` and, for `:normalize? true`, when the value at `0` is zero or not finite.
+
+  See also [[discrete->window-fn]], [[window-function]], [[window]]."
+       :arglists '([continuous-window-fn])}
+  continuous->window-fn win/continuous->window-fn)
+
+(def ^{:doc "Converts a function of the window length to a window function which can be passed to [[window]].
+
+  Parameters:
+
+  - `discrete-window-fn` - a function of `N` (a long `>= 2`) returning a sequence of `N` numbers, the window coefficients
+
+  Returns a function `(fn [] [N] [N options])` (`N` defaults to `256`). The option `:normalize?` (default `true`) divides by the largest absolute value; `false` returns the coefficients as they are; `:L1`, `:L2`, `:N` and a finite non-zero number are accepted as in [[window]]. `N = 0` returns `()` and `N = 1` returns `(1.0)` without calling `discrete-window-fn`.
+
+  Throws `ex-info` (`:type :invalid-input`) for an invalid `N` or `:normalize?`.
+
+  See also [[continuous->window-fn]], [[window]]."
+       :arglists '([discrete-window-fn])}
+  discrete->window-fn win/discrete->window-fn)
