@@ -1,0 +1,834 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Integration {.unnumbered}
+
+Definite integrals $\int_a^b f(x)\,dx$ of functions of one variable, and integrals of sampled data. Use them when
+the antiderivative is unknown or has no closed form: probabilities and moments of densities, areas, arc lengths,
+averages, normalising constants.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.calculus :as calc])
+```
+:::
+
+
+
+## Univariate integration
+
+::: {.callout-tip title="Defined functions"}
+
+- [`integrate`](#ref-fastmath-calculus--integrate)
+:::
+
+`integrate` is the entry point for every univariate integral. It evaluates $f$ at chosen points and sums the
+weighted values. The option `:integrator` selects the rule:
+
+$$\int_a^b f(x)\,dx \approx \sum_{i} w_i\, f(x_i)$$
+
+The default `:gauss-kronrod` rule is adaptive: it refines the points where the error is large and estimates its
+own error. The other five rules come from Apache Commons Math and refine everywhere (see *Integrators* below). Every
+rule stops when its error measure meets the tolerance
+
+$$E \le \max(\text{rel}\,|I|, \text{abs})$$
+
+or when a limit of iterations or evaluations is reached. An infinite bound is replaced by a finite one with a
+substitution, for $[a, \infty)$ and $(-\infty, \infty)$:
+
+$$x = a + \frac{t}{1 - t},\ t \in [0, 1) \qquad\qquad x = \frac{t}{1 - t^2},\ t \in (-1, 1)$$
+
+Reversed bounds change the sign of the result.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `f` | the integrand | a function of a double returning a double, finite inside the interval |
+| `lower`, `upper` | the bounds $a$, $b$ | numbers, `##-Inf`, `##Inf` (default `0.0`, `1.0`) |
+| `:integrator` | the rule | `:gauss-kronrod` (default), `:gauss-legendre`, `:romberg`, `:simpson`, `:midpoint`, `:trapezoid`, or an Apache Commons Math `UnivariateIntegrator` |
+| `:rel` | relative tolerance | default `1e-8` (Gauss-Kronrod), `1e-6` (the others) |
+| `:abs` | absolute tolerance | default `1e-8` (Gauss-Kronrod), `1e-15` (the others) |
+| `:max-iters` | limit of iterations | integer, default 64 (32 for Romberg) |
+| `:max-evals` | limit of calls of `f` | integer, default `Integer/MAX_VALUE` (Gauss-Kronrod), $10^7$ (the others) |
+| `:info?` | return a map with the details instead of the value | `false` (default), `true` |
+
+The options of single integrators are described in *Integrators*.
+
+`integrate` returns the integral as a double. With `:info? true` it returns a map:
+
+
+* `:result` - the value of the integral,
+* `:error` - the error estimate (Gauss-Kronrod only),
+* `:iterations` - the number of iterations (divisions for Gauss-Kronrod, refinements for the others),
+* `:evaluations` - the number of calls of `f`,
+* `:subdivisions` - the final number of intervals (Gauss-Kronrod only),
+* `:integrator` - the integrator (the Commons Math rules only),
+* `:fail?` - `false`, or `:max-iters` or `:max-evals` when that limit stopped the computation.
+
+A reached limit is not an exception. Gauss-Kronrod then returns its best estimate, the other rules `NaN`.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(calc/integrate m/sin 0.0 m/PI) ;; => 2.0
+(calc/integrate m/sin m/PI 0.0) ;; => -2.0
+(calc/integrate (fn [x] (/ (m/sqrt x))) 0.0 1.0) ;; => 1.9999999891094182
+(calc/integrate (fn [x] (m/exp (- (* x x)))) ##-Inf ##Inf) ;; => 1.7724538509055137
+(calc/integrate m/sin 0.0 m/PI {:integrator :romberg}) ;; => 2.000000000001321
+(calc/integrate m/sin 0.0 m/PI {:rel 0.001, :abs 0.0}) ;; => 2.0
+```
+:::
+
+
+:::
+
+
+#### The details of an integral
+
+A procedure to check a result:
+
+1. Integrate with `:info? true`.
+2. Check `:fail?`: a reached limit means the result did not converge.
+3. Compare `:error` with the required accuracy.
+4. When the result is not good enough, raise the limits or change the rule.
+
+The integral of $e^{-x^2}$ over the real line, $\sqrt{\pi} \approx 1.7724538509$:
+
+
+::: {.sourceClojure}
+```clojure
+(calc/integrate (fn [x] (m/exp (- (* x x)))) ##-Inf ##Inf {:info? true})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:result 1.7724538509055137,
+ :error 6.429636592954233E-9,
+ :evaluations 225,
+ :iterations 8,
+ :subdivisions 8,
+ :fail? false}
+
+```
+:::
+
+
+The same integral with Romberg's rule, which reports no error estimate:
+
+
+::: {.sourceClojure}
+```clojure
+(calc/integrate (fn [x] (m/exp (- (* x x)))) ##-Inf ##Inf {:integrator :romberg :info? true})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:result 1.7724538508395031,
+ :iterations 10,
+ :evaluations 513,
+ :integrator :romberg,
+ :fail? false}
+
+```
+:::
+
+
+
+#### Limits
+
+`:max-iters` limits the iterations, `:max-evals` the calls of $f$. The singular $1/\sqrt{x}$ needs more than 5
+divisions of the Gauss-Kronrod rule. The slowly converging $x^{-0.9}$ exhausts 1000 evaluations of Romberg's rule:
+
+
+::: {.sourceClojure}
+```clojure
+(calc/integrate (fn [x] (/ (m/sqrt x))) 0.0 1.0 {:max-iters 5 :info? true})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:result 1.9885803973921226,
+ :error 0.017612487206016852,
+ :evaluations 135,
+ :iterations 5,
+ :subdivisions 5,
+ :fail? :max-iters}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(calc/integrate (fn [x] (m/pow x -0.9)) 0.0 1.0 {:integrator :romberg :max-evals 1000 :info? true})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:result ##NaN,
+ :iterations 10,
+ :evaluations 1000,
+ :integrator :romberg,
+ :fail? :max-evals}
+
+```
+:::
+
+
+
+## Integrators
+
+The six rules of `:integrator`, each with its own options. The adaptive Gauss-Kronrod rule is the default and the
+most reliable. The others suit smooth integrands on finite intervals.
+
+
+### Gauss-Kronrod
+
+The adaptive Gauss-Kronrod rule (a port of QuadGK.jl) handles singularities at the ends, infinite bounds, kinks and
+peaks. Its rule of order $n$ evaluates $f$ at $2n + 1$ points of an interval:
+
+
+* the $n$ Gauss points give the Gauss rule $G_n$, exact for polynomials of degree $2n - 1$,
+* all the points give the Kronrod rule $K_{2n+1}$, exact up to degree $3n + 1$.
+
+The difference is the error estimate of the interval:
+
+$$E = |K_{2n+1} - G_n|$$
+
+The interval with the largest error is divided in two until the sum of the errors meets the tolerance. The points
+never include the ends, so an integrand infinite at an end is accepted.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:integration-points` | the order $n$ of the rule, $2n + 1$ points | integer $\ge 1$, default 7 (the 15-point rule) |
+| `:initdiv` | equal pieces of the interval at the start | integer $\ge 1$, default 1 |
+| `:points` | break points inside the interval, divided at the start | sequence of numbers in the variable of the integrand, outside points ignored |
+| `:peak-guard` | default `:abs` 0: accept only a relative error | `false` (default), `true` |
+
+
+#### Order of the rule
+
+A higher order needs fewer divisions on smooth integrands. The evaluations and errors of $\int_0^1 e^x dx$ at the
+tolerance $10^{-14}$:
+
+| `:integration-points` | evaluations | error |
+|:--|:--|:--|
+| 1 | 381 | 0.0e+00 |
+| 2 | 155 | 8.9e-16 |
+| 3 | 35 | 4.4e-16 |
+| 7 | 15 | 2.2e-16 |
+| 15 | 31 | 0.0e+00 |
+
+
+#### Break points and initial division
+
+A kink or a jump at a known point slows the rule, which has to locate it by halving. `:points` divides the interval
+at given points at the start, `:initdiv` into equal pieces. The kink of $|x - 1/e|$ on $[0, 1]$, with the exact
+integral $\frac{1}{2}\left(e^{-2} + (1 - e^{-1})^2\right)$:
+
+
+::: {.sourceClojure}
+```clojure
+(def kink (fn [x] (m/abs (- x (/ m/E)))))
+```
+:::
+
+
+| options | result | evaluations |
+|:--|:--|:--|
+| {} | 0.267455858677304 | 225 |
+| {:points [0.36787944117144233]} | 0.267455842065170 | 30 |
+| {:initdiv 10} | 0.267455844226373 | 330 |
+
+With the break point both pieces are polynomials and one application of the rule on each is exact. Equal pieces help
+only when a division falls on the kink. Here ten pieces cost more than none.
+
+
+#### Missed peaks
+
+::: {.callout-important title="Possible issue: a peak between the first points"}
+
+The first 15 points on $[0, 10]$ miss the narrow peak $e^{-((x - 7.3)/0.01)^2}$, whose integral is $0.01\sqrt{\pi} \approx 0.0177$. The estimate is almost zero, below the default absolute tolerance $10^{-8}$, so it is accepted. `:peak-guard` sets the absolute tolerance to 0: the rule divides until the relative error is met and finds the peak. A break point or an initial division near the peak works too. An integral equal to 0 is not accepted with `:peak-guard` before `:max-iters` is reached.
+
+| options | result | evaluations |
+|:--|:--|:--|
+| {} | 3.626700000e-319 | 15 |
+| {:peak-guard true} | 0.01772453851 | 375 |
+| {:initdiv 20} | 0.01772453851 | 450 |
+| {:points [7.3]} | 0.01772453851 | 480 |
+
+:::
+
+
+### Gauss-Legendre
+
+`:gauss-legendre` applies the $n$-point Gauss-Legendre rule (`:integration-points`, default 7) to $2^k$ equal
+pieces, doubling them until two successive estimates agree:
+
+$$\int_{-1}^{1} f(x)\,dx \approx \sum_{i=1}^{n} w_i\, f(x_i)$$
+
+($x_i$ - the roots of the Legendre polynomial $P_n$). It is exact for polynomials of degree $2n - 1$ and does not
+evaluate the ends.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:integration-points` | the number of points $n$ | integer $\ge 1$, default 7 |
+| `:min-iters` | minimum of refinements | integer, default 3, below `:max-iters` |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(calc/integrate m/exp 0.0 1.0 {:integrator :gauss-legendre}) ;; => 1.718281828459045
+(calc/integrate m/exp 0.0 1.0 {:integrator :gauss-legendre, :integration-points 3}) ;; => 1.7182818282514005
+(calc/integrate m/exp 0.0 1.0 {:integrator :gauss-legendre, :min-iters 5}) ;; => 1.7182818284590446
+```
+:::
+
+
+:::
+
+
+### Romberg
+
+`:romberg` computes the trapezoid rule $T(h)$ with the steps $h, h/2, h/4, \dots$ and extrapolates them to
+$h \to 0$, eliminating the error terms $h^2, h^4, \dots$ one by one:
+
+$$R_{k,j} = R_{k,j-1} + \frac{R_{k,j-1} - R_{k-1,j-1}}{4^j - 1}$$
+
+It converges fast on smooth periodic or analytic integrands and evaluates the ends.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:min-iters` | minimum of refinements | integer, default 3, below `:max-iters` (default 32) |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(calc/integrate m/exp 0.0 1.0 {:integrator :romberg}) ;; => 1.7182818287945303
+(calc/integrate m/exp 0.0 1.0 {:integrator :romberg, :min-iters 6}) ;; => 1.718281828459045
+```
+:::
+
+
+:::
+
+
+#### Oscillating integrands
+
+::: {.callout-important title="Possible issue: agreement by chance"}
+
+The first estimates of the Romberg and Simpson rules use 9 and 35 equally spaced points. On $\cos 200x$ over $[0, 1]$ these coarse estimates agree by chance, both rules stop and report success with a wrong result. The truth is $\sin 200/200 \approx -0.00437$. The adaptive Gauss-Kronrod rule divides until its error estimate is small, `:min-iters` forces the classical rules to refine further.
+
+| integrator | options | result | evaluations | `:fail?` |
+|:--|:--|:--|:--|:--|
+| romberg | {} | 0.822368 | 9 | false |
+| simpson | {} | 0.822368 | 35 | false |
+| romberg | {:min-iters 10} | -0.004366 | 2049 | false |
+| gauss-kronrod | {} | -0.004366 | 945 | false |
+
+:::
+
+
+### Simpson, trapezoid and midpoint
+
+The composite Newton-Cotes rules on $m$ equal steps $h$, refined until two successive estimates agree:
+
+
+* `:trapezoid` joins the points with segments and halves the step,
+* `:simpson` fits parabolas through three consecutive points and halves the step,
+* `:midpoint` takes the value in the middle of each step and divides the step by three.
+
+$$T = h\left(\tfrac{1}{2}f_0 + f_1 + \dots + f_{m-1} + \tfrac{1}{2}f_m\right) \qquad S = \frac{h}{3}\left(f_0 + 4f_1 + 2f_2 + 4f_3 + \dots + f_m\right)$$
+
+Their errors fall like $h^2$ (trapezoid, midpoint) and $h^4$ (Simpson) on smooth integrands. The trapezoid and
+Simpson rules evaluate the ends.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:min-iters` | minimum of refinements | integer, default 3, at least 2 for `:simpson` and `:midpoint`, below `:max-iters` |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(calc/integrate m/exp 0.0 1.0 {:integrator :trapezoid}) ;; => 1.7182823746860927
+(calc/integrate m/exp 0.0 1.0 {:integrator :simpson}) ;; => 1.718281837561772
+(calc/integrate m/exp 0.0 1.0 {:integrator :simpson, :min-iters 6}) ;; => 1.718281837561772
+(calc/integrate m/exp 0.0 1.0 {:integrator :midpoint}) ;; => 1.718280223092894
+```
+:::
+
+
+:::
+
+
+### A custom integrator
+
+An instance of a Commons Math `UnivariateIntegrator` keeps its own tolerances and iteration limits. Only
+`:max-evals` and `:info?` are used:
+
+
+::: {.sourceClojure}
+```clojure
+(calc/integrate m/sin 0.0 m/PI {:integrator (SimpsonIntegrator. 1.0e-10 1.0e-10 3 30)})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+2.000000000000977
+
+```
+:::
+
+
+
+### Convergence
+
+The error against the number of evaluations, for tolerances `:rel` from $10^{-2}$ to $10^{-12}$ (with `:abs 0` and
+at most $10^6$ evaluations), on four integrands:
+
+
+* a smooth integrand,
+* a singular derivative at an end,
+* an infinite interval,
+* an oscillating integrand.
+
+::: {.clay-image}
+![](calculus.integration_files/image0.png)
+:::
+
+
+The panels show:
+
+
+* Gauss-Kronrod and Gauss-Legendre reach the rounding level on the smooth integrand with a few dozen evaluations.
+* The singular derivative of $\sqrt{1-t^2}$ at 1 slows every rule. The adaptive Gauss-Kronrod rule refines only
+  near the end and stays the cheapest.
+
+* Romberg and Simpson stop on $\cos 200x$ with a wrong value at loose tolerances (see *Oscillating integrands*).
+
+
+## Integration of samples
+
+::: {.callout-tip title="Defined functions"}
+
+- [`integrate-samples`](#ref-fastmath-calculus--integrate_samples)
+:::
+
+`integrate-samples` integrates values $y_i$ known only at points $x_i$: measurements, the output of a simulation, a
+tabulated function. It gives the total integral or the running integral at every sample. The composite trapezoid
+rule joins the samples with segments, the composite Simpson rule fits a parabola through every three consecutive
+samples:
+
+$$\int_{x_0}^{x_n} y\,dx \approx \sum_{i=0}^{n-1} \frac{x_{i+1} - x_i}{2}\,(y_i + y_{i+1})$$
+
+$$\int_{x_0}^{x_2} y\,dx \approx \frac{h}{3}\,(y_0 + 4y_1 + y_2), \qquad h = x_1 - x_0 = x_2 - x_1$$
+
+The second form is for equal spacing. Unequal spacing and an even number of samples have corrected weights. The
+results are those of scipy's `trapezoid`, `simpson`, `cumulative_trapezoid` and `cumulative_simpson`.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `ys` | the samples $y_i$ | a sequence or `double[]` of numbers |
+| `x-or-dx` | the points $x_i$, or their equal spacing | a sequence of numbers as long as `ys`, or a number (default `1.0`) |
+| `:method` | the rule | `:trapezoid` (default), `:simpson` |
+| `:cumulative?` | return the running integral | `false` (default), `true` |
+
+It returns the integral as a double, or with `:cumulative? true` a vector as long as `ys`: the integral from the
+first sample to each sample, starting with 0.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(calc/integrate-samples [0 1 4 9 16]) ;; => 22.0
+(calc/integrate-samples [0 1 4 9 16] 1.0 {:method :simpson}) ;; => 21.333333333333332
+(calc/integrate-samples [0 1 4 9 16] [0 1 2 3 4] {:cumulative? true}) ;; => [0.0 0.5 3.0 9.5 22.0]
+(calc/integrate-samples [0 1 4 9 16] 0.5 {:method :simpson, :cumulative? true}) ;; => [0.0 0.16666666666666666 1.3333333333333333 4.5 10.666666666666666]
+```
+:::
+
+
+:::
+
+The samples above are $x^2$ at $0, 1, \dots, 4$. The Simpson rule is exact for this quadratic (the integral is
+$64/3$), the trapezoid rule overestimates it.
+
+
+#### A running integral
+
+The running integral of $\cos x$ sampled at 9 irregular points (joined by segments), against $\sin x$:
+
+
+::: {.sourceClojure}
+```clojure
+(def sample-xs [0.0 0.3 0.9 1.4 2.2 2.8 3.5 4.4 5.0])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def sample-ys (map m/cos sample-xs))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>x</th><th>y</th></tr></thead><tbody><tr><td>0</td><td>1.00000</td></tr><tr><td>0.300000</td><td>0.95534</td></tr><tr><td>0.900000</td><td>0.62161</td></tr><tr><td>1.40000</td><td>0.16997</td></tr><tr><td>2.20000</td><td>-0.58850</td></tr><tr><td>2.80000</td><td>-0.94222</td></tr><tr><td>3.50000</td><td>-0.93646</td></tr><tr><td>4.40000</td><td>-0.30733</td></tr><tr><td>5</td><td>0.28366</td></tr></tbody></table></div>
+```
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn cumulative-points
+  [method]
+  (map vector sample-xs (calc/integrate-samples sample-ys sample-xs {:method method :cumulative? true})))
+```
+:::
+
+
+::: {.clay-image}
+![](calculus.integration_files/image1.png)
+:::
+
+
+
+## Comparison
+
+The six integrators with their default options (and at most $10^6$ evaluations) on univariate integrals with closed
+forms:
+
+
+* smooth integrands,
+* singularities at an end (`endpoint`),
+* infinite intervals,
+* an oscillating integrand.
+
+Most of the integrals are from the test set of Bailey, Jeyabalan and Li (2005).
+
+| id | integral | kind |
+|:--|:--|:--|
+| t-log1p | $\int_0^1 t\log(1+t)\,dt = \frac{1}{4}$ | smooth |
+| t2-atan | $\int_0^1 t^2\arctan t\,dt = \frac{\pi - 2 + 2\log 2}{12}$ | smooth |
+| exp-cos | $\int_0^{\pi/2} e^t\cos t\,dt = \frac{e^{\pi/2} - 1}{2}$ | smooth |
+| atan-sqrt | $\int_0^1 \frac{\arctan\sqrt{2+t^2}}{(1+t^2)\sqrt{2+t^2}}\,dt = \frac{5\pi^2}{96}$ | smooth |
+| sqrt-log | $\int_0^1 \sqrt{t}\log t\,dt = -\frac{4}{9}$ | endpoint |
+| quarter-circle | $\int_0^1 \sqrt{1-t^2}\,dt = \frac{\pi}{4}$ | endpoint |
+| sqrt-ratio | $\int_0^1 \frac{\sqrt{t}}{\sqrt{1-t^2}}\,dt = \frac{2\sqrt{\pi}\,\Gamma(3/4)}{\Gamma(1/4)}$ | endpoint |
+| log-squared | $\int_0^1 \log^2 t\,dt = 2$ | endpoint |
+| log-cos | $\int_0^{\pi/2} \log\cos t\,dt = -\frac{\pi\log 2}{2}$ | endpoint |
+| sqrt-tan | $\int_0^{\pi/2} \sqrt{\tan t}\,dt = \frac{\pi\sqrt{2}}{2}$ | endpoint |
+| log1m-over-x | $\int_0^1 \frac{\log(1-x)}{x}\,dx = -\frac{\pi^2}{6}$ | endpoint |
+| lorentz | $\int_0^\infty \frac{dt}{1+t^2} = \frac{\pi}{2}$ | infinite |
+| exp-over-sqrt | $\int_0^\infty \frac{e^{-t}}{\sqrt{t}}\,dt = \sqrt{\pi}$ | infinite |
+| half-gaussian | $\int_0^\infty e^{-t^2/2}\,dt = \sqrt{\pi/2}$ | infinite |
+| damped-cos | $\int_0^\infty e^{-t}\cos t\,dt = \frac{1}{2}$ | infinite |
+| exp-difference | $\int_0^\infty \frac{e^{-x^2} - e^{-x}}{x}\,dx = \frac{\gamma}{2}$ | infinite |
+| cos-200 | $\int_0^1 \cos 200x\,dx = \frac{\sin 200}{200}$ | oscillatory |
+| runge | $\int_{-1}^1 \frac{dx}{1+25x^2} = \frac{2\arctan 5}{5}$ | smooth |
+
+The integrands, each on the interval given in its title (the singular ends and the infinite intervals are cut):
+
+::: {.clay-image}
+![](calculus.integration_files/image2.png)
+:::
+
+
+The integrators sorted by the number of integrals with an error at most $10^{-6}$, then by the evaluations of all
+runs:
+
+| integrator | solved | largest error of the solved | evaluations |
+|:--|:--|:--|:--|
+| gauss-kronrod | 18 / 18 | 1.832e-08 | 9120 |
+| gauss-legendre | 10 / 18 | 7.812e-08 | 3425411 |
+| trapezoid | 10 / 18 | 3.965e-07 | 8150026 |
+| romberg | 9 / 18 | 3.699e-07 | 8005154 |
+| simpson | 9 / 18 | 1.548e-07 | 8008974 |
+| midpoint | 2 / 18 | 6.974e-07 | 16655360 |
+
+The absolute error of each integral ("failed": `NaN`, a reached limit):
+
+| id | gauss-kronrod | gauss-legendre | trapezoid | romberg | simpson | midpoint |
+|:--|:--|:--|:--|:--|:--|:--|
+| t-log1p | 0.0e+00 | 0.0e+00 | 2.4e-08 | 2.2e-10 | 1.3e-08 | failed |
+| t2-atan | 2.8e-17 | 0.0e+00 | 4.1e-08 | 1.5e-09 | 1.8e-09 | failed |
+| exp-cos | 2.2e-16 | 4.4e-16 | 2.8e-07 | 1.5e-10 | 1.5e-08 | failed |
+| atan-sqrt | 1.1e-16 | 1.1e-16 | 1.1e-07 | 9.5e-12 | 4.1e-09 | 2.7e-07 |
+| sqrt-log | 2.9e-10 | 8.6e-06 | failed | failed | failed | failed |
+| quarter-circle | 2.1e-10 | 6.7e-06 | 4.0e-07 | 3.7e-07 | 1.5e-07 | 7.0e-07 |
+| sqrt-ratio | 7.0e-09 | failed | failed | failed | failed | failed |
+| log-squared | 2.5e-09 | 5.4e-05 | failed | failed | failed | failed |
+| log-cos | 1.3e-09 | 2.7e-05 | failed | failed | failed | failed |
+| sqrt-tan | 1.8e-08 | failed | failed | failed | failed | failed |
+| log1m-over-x | 1.6e-09 | 4.1e-05 | failed | failed | failed | failed |
+| lorentz | 0.0e+00 | 1.8e-13 | 3.2e-07 | 2.2e-11 | 1.2e-09 | failed |
+| exp-over-sqrt | 7.7e-09 | failed | failed | failed | failed | failed |
+| half-gaussian | 0.0e+00 | 1.0e-08 | 1.6e-07 | 8.5e-09 | 2.5e-10 | failed |
+| damped-cos | 0.0e+00 | 6.1e-08 | 7.9e-08 | 3.9e-11 | 2.6e-12 | failed |
+| exp-difference | 2.1e-14 | 7.8e-08 | failed | failed | failed | failed |
+| cos-200 | 3.2e-16 | 7.3e-15 | 8.5e-10 | 8.3e-01 | 8.3e-01 | failed |
+| runge | 0.0e+00 | 4.7e-08 | 4.7e-08 | 9.1e-11 | 5.2e-10 | failed |
+
+The results:
+
+
+* Gauss-Kronrod solves every integral with a few hundred to two thousand evaluations.
+* The rules which evaluate the ends fail at the endpoint singularities and on the infinite intervals with singular
+  integrands.
+
+* Gauss-Legendre does not evaluate the ends and gives four to five digits there.
+* `:midpoint` needs more than $10^6$ evaluations for most integrals.
+
+
+## Use cases
+
+
+#### Moments of a density
+
+The density $p(x) \propto x^2 e^{-x}$ on $[0, \infty)$ is known up to its normalising constant $Z$. The procedure:
+
+1. Integrate the unnormalised density to get $Z$ (here $\Gamma(3) = 2$).
+2. Divide to get the density $p$.
+3. Integrate $x\,p(x)$ for the mean and $x^2 p(x)$ for the second moment, which gives the variance (here 3 and 3).
+
+
+::: {.sourceClojure}
+```clojure
+(def unnormalised (fn [x] (* x x (m/exp (- x)))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def Z (calc/integrate unnormalised 0.0 ##Inf))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn density [x] (/ (unnormalised x) Z))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def mean (calc/integrate (fn [x] (* x (density x))) 0.0 ##Inf))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def variance (- (calc/integrate (fn [x] (* x x (density x))) 0.0 ##Inf) (* mean mean)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[Z mean variance]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[2.0000000000000204 2.9999999999999694 3.0000000000000604]
+
+```
+:::
+
+
+
+#### Arc length
+
+The length of a curve $y = g(x)$ over $[a, b]$ is $\int_a^b \sqrt{1 + g'(x)^2}\,dx$. For $g = \sin$ over
+$[0, \pi]$, with the derivative $\cos$, the length is $3.820197789\dots$:
+
+
+::: {.sourceClojure}
+```clojure
+(calc/integrate (fn [x] (m/sqrt (inc (m/sq (m/cos x))))) 0.0 m/PI)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+3.820197789027713
+
+```
+:::
+
+
+
+## Reference
+
+### Univariate integration {.unnumbered}
+
+##### `integrate` {#ref-fastmath-calculus--integrate .reference-entry}
+
+::: {.reference-arglists}
+`(integrate f)`  
+`(integrate f lower upper)`  
+`(integrate f lower upper options)`  
+:::
+
+Integrates a univariate function on an interval.
+
+The default integrator is the adaptive Gauss-Kronrod quadrature: the interval with the largest error estimate is divided in two until the total error is small enough (a port of QuadGK.jl). The other integrators come from Apache Commons Math. Improper integrals (infinite bounds) are mapped to a finite interval by a substitution.
+
+Parameters:
+
+
+- `f` (function): double -> double.
+- `lower`, `upper` (numbers): bounds, finite or infinite (default: `0.0` and `1.0`). Reversed bounds change the sign of the result, also for infinite bounds.
+- `options` (map, optional):
+  - `:integrator` - `:gauss-kronrod` (default), `:gauss-legendre`, `:romberg`, `:simpson`, `:midpoint`, `:trapezoid`, or an instance of `org.apache.commons.math3.analysis.integration.UnivariateIntegrator`, which keeps its own tolerances and limits (only `:max-evals` and `:info?` are used).
+  - `:rel` - relative error (default: `1.0e-8` for `:gauss-kronrod`, `1.0e-6` for the other integrators).
+  - `:abs` - absolute error (default: `1.0e-8` for `:gauss-kronrod`, `1.0e-15` for the other integrators). The default absolute error accepts a result which is smaller than it, e.g. a narrow peak missed by all the quadrature points; see `:peak-guard`.
+  - `:max-iters` - maximum number of iterations (default: `64`; `32` for `:romberg`).
+  - `:max-evals` - maximum number of evaluations (default: `Integer/MAX_VALUE` for `:gauss-kronrod`, `10000000` for the other integrators, which would otherwise run practically forever for an integral which does not converge).
+  - `:min-iters` - minimum number of iterations (default: `3`); not used by `:gauss-kronrod`, at least `2` for `:simpson` and `:midpoint`. `:max-iters` of the other integrators has to be larger than `:min-iters`.
+  - `:integration-points` - for `:gauss-kronrod` the order `n` of the rule (an integer >= 1, `n` Gauss points inside `2n + 1` Kronrod points; default: `7`, which is the 15 point rule), for `:gauss-legendre` the number of points (default: `7`).
+  - `:initdiv` - for `:gauss-kronrod`, the number of equal pieces the interval (or each piece between `:points`) is divided in at the start, an integer >= 1 (default: `1`).
+  - `:points` - for `:gauss-kronrod`, a sequence of break points inside the interval, in the variable of the integrand also for infinite bounds. The interval is divided at them at the start, which is useful for integrands with a singularity or a kink at a known point. Points outside of the interval are ignored.
+  - `:peak-guard` - for `:gauss-kronrod`, when true the default `:abs` is `0.0`, so that the result is accepted only when the relative error is met (default: `false`). It finds peaks which the first quadrature points miss, but an integral equal to `0` is not accepted before `:max-iters` is reached.
+  - `:info?` - return the full information instead of the result (default: `false`).
+
+Returns the integral as a double. With `:info?` returns a map:
+
+
+- `:result` - the value of the integral.
+- `:error` - estimate of the error (`:gauss-kronrod` only).
+- `:iterations` - number of iterations.
+- `:evaluations` - number of calls of `f`.
+- `:subdivisions` - final number of intervals (`:gauss-kronrod` only).
+- `:integrator` - the integrator (the other integrators only).
+- `:fail?` - `false` when converged, `:max-iters` or `:max-evals` when a limit was reached without convergence.
+
+A limit reached without convergence is reported in `:fail?`, but the results differ: `:gauss-kronrod` returns the best estimate found, the other integrators return `NaN` as the result.
+
+Corner cases:
+
+
+- an interval of zero length gives `0.0`.
+- the integrand must be finite inside of the interval; the Gauss-Kronrod rule does not evaluate it at the bounds, but the Romberg, trapezoid and Simpson rules do, also at the end points of the substituted infinite interval.
+- slowly decaying integrands of infinite intervals (like `x^-1.5`) do not converge with the trapezoid, midpoint, Simpson and Romberg rules; the evaluation limit stops them.
+- throws `ex-info` with `{:option :value :expected}` when `:integration-points` or `:initdiv` is less than 1, when `:min-iters` of `:simpson` or `:midpoint` is less than 2, when `:points` contains a non-number and for an unknown `:integrator`.
+- throws `ex-info` for NaN bounds and for two equal infinite bounds.
+
+See also [`cubature`](calculus.multidimensional.html#ref-fastmath-calculus--cubature), [`vegas`](calculus.multidimensional.html#ref-fastmath-calculus--vegas), [`integrate-samples`](#ref-fastmath-calculus--integrate_samples).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus.clj#L201){.reference-source}
+
+
+### Integration of samples {.unnumbered}
+
+##### `integrate-samples` {#ref-fastmath-calculus--integrate_samples .reference-entry}
+
+::: {.reference-arglists}
+`(integrate-samples ys)`  
+`(integrate-samples ys x-or-dx)`  
+`(integrate-samples ys x-or-dx options)`  
+:::
+
+Integrates sampled data with the composite trapezoid or Simpson rule.
+
+The samples `ys` are taken either at equally spaced points with a known spacing, or at arbitrary (not necessarily uniform) abscissae. The result is the integral over the whole sampled range, or, in the cumulative mode, the running integral at every sample. The results match `scipy.integrate.trapezoid`, `simpson`, `cumulative_trapezoid` and `cumulative_simpson` (the last two with `initial=0`).
+
+Parameters:
+
+
+- `ys` (sequence or `double[]` of numbers): the samples.
+- `x-or-dx` (optional): either a sequence or `double[]` of abscissae, of the same length as `ys`, or a number `dx` being the spacing between consecutive samples. Defaults to the spacing `1.0` (also when `nil`). A negative or zero spacing is allowed and is used as is, as a decreasing `x`.
+- `options` (optional map):
+  - `:method` (`:trapezoid` or `:simpson`, default `:trapezoid`): the quadrature rule.
+  - `:cumulative?` (boolean, default `false`): when true the running integral is returned instead of the total.
+
+Returns a `double` when `:cumulative?` is false. Otherwise returns a vector of doubles of the same length as `ys`, where the first element is `0.0` and the i-th element is the integral from the first to the i-th sample.
+
+The trapezoid rule is exact for linear data. The Simpson rule fits a parabola through each three consecutive samples; the total is exact for polynomials up to degree 3 on a uniform grid with an odd number of samples, and up to degree 2 otherwise. For an even number of samples the last interval is treated with the three-point correction of Cartwright, so any number of samples is handled. The cumulative Simpson integral is computed over every interval from the parabola through the nearest three samples. Simpson with fewer than 3 samples is the trapezoid rule.
+
+Corner cases:
+
+
+- no samples: returns `0.0`, or `[]` in the cumulative mode.
+- one sample: returns `0.0`, or `[0.0]` in the cumulative mode.
+- zero spacings in `x` are not rejected: the trapezoid rule gives zero for such an interval, the total Simpson rule treats the undefined terms as zero, the cumulative Simpson rule gives NaN or infinite values.
+- throws `ex-info` with `:ys-count` and `:x-count` in the ex-data when `x-or-dx` is a sequence of a different length than `ys`.
+- throws `ex-info` with `:option`, `:value` and `:expected` in the ex-data for an unknown `:method`, and for `ys` or `x-or-dx` which are neither numbers nor sequences as required.
+
+See also [`integrate`](#ref-fastmath-calculus--integrate) (integration of functions).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus.clj#L257){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/calculus/integration.clj">clay/calculus/integration.clj</a></small></small></pre></div>
+```

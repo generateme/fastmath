@@ -1,0 +1,728 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Multidimensional integration {.unnumbered}
+
+Integrals of a function of several variables over a box $[a_1, b_1] \times \dots \times [a_d, b_d]$: probabilities
+of regions, volumes, expected values of functions of several random variables, averages over a domain. Two methods
+are available:
+
+
+* `cubature` is deterministic and adaptive, accurate for smooth integrands in a few dimensions,
+* `vegas` is a Monte Carlo method with a statistical error, for many dimensions or rough integrands.
+
+Both take the integrand as a function of one argument, the point, and the bounds as sequences.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.calculus :as calc]
+         '[fastmath.random :as r])
+```
+:::
+
+
+The examples integrate a crescent-shaped function over $[-\pi, \pi]^2$:
+
+$$f(x, y) = e^{-2(\cos y - x^2/2)^2 - \cos(x + 1)}$$
+
+
+::: {.sourceClojure}
+```clojure
+(defn crescent [[x y]] (m/exp (- (* -2.0 (m/sq (- (m/cos y) (/ (* x x) 2.0)))) (m/cos (inc x)))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def box-lower [(- m/PI) (- m/PI)])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def box-upper [m/PI m/PI])
+```
+:::
+
+
+::: {.clay-image}
+![](calculus.multidimensional_files/image0.png)
+:::
+
+
+Its integral, computed with high precision, is:
+
+
+::: {.sourceClojure}
+```clojure
+(problems/truth :crescent-2d)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+8.527752265858334
+
+```
+:::
+
+
+
+## Cubature
+
+::: {.callout-tip title="Defined functions"}
+
+- [`cubature`](#ref-fastmath-calculus--cubature)
+:::
+
+`cubature` (a port of HCubature.jl) integrates a smooth function over a box to a requested accuracy. It applies the
+Genz-Malik rule of degree 7 to a box: $2^d + 2d^2 + 2d + 1$ points, exact for polynomials of degree 7, with an
+embedded rule of degree 5 for the error estimate. The box with the largest error is divided in two along the axis
+with the largest fourth difference of $f$, until
+
+$$E \le \max(\text{rel}\,|I|, \text{abs})$$
+
+The number of points of one box grows like $2^d$, so the method suits a few dimensions, up to about 7. Infinite
+bounds are substituted as in `integrate`. A one-dimensional box goes to the Gauss-Kronrod rule of `integrate`.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `f` | the integrand | a function of a vector of doubles returning a double |
+| `lower`, `upper` | the bounds $a_i$, $b_i$ | sequences of numbers or infinities of equal length; a reversed dimension changes the sign |
+| `:initdiv` | equal pieces of each dimension at the start | integer $\ge 1$, default 2 |
+| `:max-evals` | limit of calls of `f` | integer, default `Integer/MAX_VALUE` |
+| `:max-iters` | limit of rounds (applications of the rule), the first included | integer, default 64 |
+| `:rel` | relative tolerance | default `1e-7` |
+| `:abs` | absolute tolerance | default `1e-7` |
+| `:info?` | return a map with the details instead of the value | `false` (default), `true` |
+
+`cubature` returns the integral as a double, the best estimate when a limit stopped it. With `:info? true` it
+returns a map:
+
+
+* `:result` - the value of the integral,
+* `:error` - the error estimate,
+* `:iterations` - the number of rounds,
+* `:evaluations` - the number of calls of `f`,
+* `:subdivisions` - the final number of boxes,
+* `:fail?` - `false`, or `:max-iters` or `:max-evals` when that limit stopped the computation.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(calc/cubature crescent box-lower box-upper) ;; => 8.527807437043393
+(calc/cubature (fn [[x y]] (* x y)) [0 0] [1 1]) ;; => 0.25
+(calc/cubature (fn [[x y]] (* x y)) [1 0] [0 1]) ;; => -0.25
+```
+:::
+
+
+:::
+
+
+#### Limits and options
+
+The default 64 rounds are not enough for the relative tolerance $10^{-7}$ on the crescent. The first run ends with
+`:fail? :max-iters`. The options change the accuracy and the cost:
+
+| options | result | error estimate | evaluations | boxes | `:fail?` |
+|:--|:--|:--|:--|:--|:--|
+| {} | 8.527807437 | 6.8e-03 | 2210 | 67 | :max-iters |
+| {:max-iters 2000} | 8.527752260 | 8.5e-07 | 43656 | 1286 | false |
+| {:rel 0.001} | 8.527813380 | 8.4e-03 | 2108 | 64 | false |
+| {:initdiv 8} | 8.527761007 | 8.4e-04 | 3230 | 127 | :max-iters |
+| {:max-iters 10} | 8.588524371 | 5.7e-01 | 374 | 13 | :max-iters |
+| {:max-evals 500} | 8.556519534 | 3.3e-01 | 476 | 16 | :max-evals |
+| {:abs 0.001, :rel 0.0, :max-iters 2000} | 8.527748648 | 9.8e-04 | 3842 | 115 | false |
+
+
+#### Infinite bounds
+
+A bivariate normal density with the means $(-1, 1)$ integrates to 1 over the plane:
+
+
+::: {.sourceClojure}
+```clojure
+(calc/cubature (fn [[x y]] (/ (m/exp (* -0.5 (+ (m/sq (inc x)) (m/sq (dec y))))) m/TWO_PI))
+               [##-Inf ##-Inf] [##Inf ##Inf])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+1.0001138288778884
+
+```
+:::
+
+
+
+#### Convergence
+
+The error against the evaluations for tolerances `:rel` from $10^{-2}$ to $10^{-10}$ (with `:abs 0`, no limit of
+rounds, at most $2\cdot 10^5$ evaluations) on the Genz integrands over $[0, 1]^2$ (see *Comparison*):
+
+
+* the oscillatory and corner-peak integrands converge fastest,
+* the sharp product peak, the kink (continuous) and the jump (discontinuous) need 10 to 100 times more evaluations
+  for the same error, because the boxes have to shrink around the peak and the lines where $f$ is not smooth.
+
+::: {.clay-image}
+![](calculus.multidimensional_files/image1.png)
+:::
+
+
+
+## VEGAS
+
+::: {.callout-tip title="Defined functions"}
+
+- [`vegas`](#ref-fastmath-calculus--vegas)
+:::
+
+`vegas` estimates an integral from random samples, so its cost does not grow exponentially with the dimension. It
+returns the estimate with its standard deviation. The plain Monte Carlo estimate with $N$ samples $x_k$ drawn from
+a density $p$ is
+
+$$I \approx \frac{1}{N}\sum_{k=1}^{N} \frac{f(x_k)}{p(x_k)}$$
+
+with the variance
+
+$$\sigma^2 \approx \frac{1}{N}\left(\frac{1}{N}\sum_{k=1}^{N}\frac{f(x_k)^2}{p(x_k)^2} - I^2\right)$$
+
+The variance is smallest when $p$ follows $|f|$. VEGAS adapts $p$ to $f$ in two ways:
+
+
+* importance sampling: $p$ is a product of one-dimensional densities, each piecewise constant on a grid of
+  `:nintervals` intervals, and the grid moves after every iteration towards the regions of large $|f|$ (`:alpha`
+  sets the speed),
+
+* stratified sampling (VEGAS+): the box is divided into hypercubes, `:nstrats` per dimension, and each gets a
+  number of samples proportional to its variance (`:beta` damps the changes).
+
+The estimates $I_j \pm \sigma_j$ of the iterations are combined with the weights $1/\sigma_j^2$:
+
+$$I = \sigma^2 \sum_j \frac{I_j}{\sigma_j^2}, \qquad \frac{1}{\sigma^2} = \sum_j \frac{1}{\sigma_j^2}$$
+
+Their consistency is measured by
+
+$$\chi^2 = \sum_j \frac{(I_j - I)^2}{\sigma_j^2}$$
+
+$\chi^2$ per degree of freedom about 1 and its probability $Q$ above 0.25 mean consistent iterations. The error
+falls like $1/\sqrt{N}$ in any dimension. The method is from Lepage (2021).
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `f` | the integrand | a function of a point (a reused `double[]` for finite bounds, a vector otherwise) returning a finite double |
+| `lower`, `upper` | the bounds $a_i$, $b_i$ | sequences of numbers or infinities of equal length |
+| `:max-iters` | iterations after the warmup | integer $\ge 1$, default 10 |
+| `:nevals` | samples per iteration | integer $\ge 2$, default 10000 |
+| `:nintervals` | grid intervals per dimension | integer $\ge 1$, default 1000 |
+| `:nstrats` | strata per dimension | a number or a sequence cycled over the dimensions, default from `:nevals`; 1 is the original VEGAS |
+| `:warmup` | iterations which only adapt the grid | integer $\ge 0$, default 0 |
+| `:alpha` | speed of the grid adaptation | number $\ge 0$, default 0.5 (VEGAS+), 1.5 (VEGAS) |
+| `:beta` | damping of the stratification | number $\ge 0$, default 0.75 |
+| `:rel` | relative accuracy of $\sigma$ | default `5e-4` |
+| `:abs` | absolute accuracy of $\sigma$ | default `5e-4` |
+| `:random-sequence` | source of the samples | `:uniform` (default), low discrepancy `:r2`, `:sobol`, `:halton` |
+| `:jitter` | jitter of a low-discrepancy sequence | default 0.75 |
+| `:rng` | random number generator, seed it to reproduce a result | `fastmath.random/rng`, default a new generator per call |
+| `:info?` | return a map with the details instead of the value | `false` (default), `true` |
+| `:record-data?` | store the samples and the grid of every iteration (with `:info?`) | `false` (default), `true` |
+
+The iterations stop when $\sigma \le \max(\text{rel}\,|I|, \text{abs})$, or after `:max-iters` iterations. `vegas`
+returns the estimate as a double. With `:info? true` it returns a map:
+
+
+* `:result` - the estimate $I$,
+* `:sd` - its standard deviation $\sigma$,
+* `:iterations` - the number of iterations, without the warmup,
+* `:evaluations` - the number of calls of `f`, with the warmup,
+* `:nintervals` - the size of the grid,
+* `:nstrats` - the strata per dimension,
+* `:nhcubes` - the number of hypercubes,
+* `:chi2-avg` - $\chi^2$ per degree of freedom,
+* `:dof` - the degrees of freedom, the iterations minus one,
+* `:Q` - the probability of $\chi^2$, `NaN` after one iteration,
+* `:data`, `:hcubes` - the recorded samples and grids, with `:record-data?`.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(calc/vegas crescent box-lower box-upper {:rng (r/rng :mersenne 1)}) ;; => 8.526014741261452
+(calc/vegas crescent box-lower box-upper {:rng (r/rng :mersenne 1)}) ;; => 8.526014741261452
+(calc/vegas crescent box-lower box-upper {:rng (r/rng :mersenne 2)}) ;; => 8.527423797219708
+```
+:::
+
+
+:::
+
+The same seed gives the same estimate. The map of one run:
+
+
+::: {.sourceClojure}
+```clojure
+(calc/vegas crescent box-lower box-upper {:rng (r/rng :mersenne 1) :info? true})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:nintervals 1000,
+ :dof 3,
+ :nhcubes 2500,
+ :Q 0.7407737809354937,
+ :nstrats (50 50),
+ :chi2-avg 0.4170368309440899,
+ :result 8.526014741261452,
+ :iterations 4,
+ :evaluations 57228,
+ :sd 0.0034191540338186473}
+
+```
+:::
+
+
+
+#### Adaptation
+
+The samples of the iterations 1, 3 and 10 (5000 samples each, a grid of 20 intervals), for the original VEGAS
+(`:nstrats 1`, top row) and VEGAS+ with 10 strata per dimension (bottom row). The grid of VEGAS concentrates the
+samples in the rectangles where $f$ is large and leaves the rest almost empty. The strata of VEGAS+ keep a share of
+samples in every hypercube and follow the crescent more closely.
+
+::: {.clay-image}
+![](calculus.multidimensional_files/image2.png)
+:::
+
+
+
+#### Options
+
+Each row changes one option of the default run (seeded generators):
+
+| options | result | error | sd | iterations | evaluations | Q |
+|:--|:--|:--|:--|:--|:--|:--|
+| default | 8.524094 | 3.7e-03 | 3.4e-03 | 4 | 57216 | 0.58 |
+| :nstrats 1 (VEGAS) | 8.510069 | 1.8e-02 | 1.8e-02 | 10 | 100020 | 0.99 |
+| :nstrats 5 | 8.521694 | 6.1e-03 | 1.3e-02 | 10 | 100387 | 0.98 |
+| :alpha 1.5 | 8.526555 | 1.2e-03 | 3.8e-03 | 6 | 84494 | 0.11 |
+| :alpha 0 | 8.523246 | 4.5e-03 | 4.2e-03 | 3 | 43419 | 0.90 |
+| :beta 0 | 8.525583 | 2.2e-03 | 3.8e-03 | 4 | 60000 | 0.03 |
+| :warmup 5 | 8.529283 | 1.5e-03 | 3.5e-03 | 2 | 98735 | 0.22 |
+| :nevals 1000 | 8.540603 | 1.3e-02 | 3.9e-02 | 10 | 13483 | 0.08 |
+| :nintervals 10 | 8.528460 | 7.1e-04 | 3.7e-03 | 4 | 57132 | 0.59 |
+| :max-iters 3, :rel 0, :abs 0 | 8.527100 | 6.5e-04 | 4.4e-03 | 3 | 43261 | 0.67 |
+| :rel 1e-5, :abs 0 | 8.526041 | 1.7e-03 | 1.7e-03 | 10 | 140131 | 0.47 |
+| :random-sequence :sobol | 8.528935 | 1.2e-03 | 3.3e-03 | 4 | 57226 | 0.99 |
+| :random-sequence :halton | 8.527693 | 6.0e-05 | 4.2e-03 | 3 | 43263 | 1.00 |
+| :random-sequence :r2 | 8.528539 | 7.9e-04 | 4.2e-03 | 3 | 43272 | 0.98 |
+| :random-sequence :r2, :jitter 0 | 8.527553 | 2.0e-04 | 4.2e-03 | 3 | 43286 | 0.92 |
+
+The table shows:
+
+
+* the default run stops after 4 iterations, when $\sigma$ meets the accuracy $5 \cdot 10^{-4}$ relative to the
+  result,
+
+* the error is mostly below $\sigma$, as expected of a statistical error,
+* the original VEGAS and few samples per iteration (`:nevals 1000`) give the largest $\sigma$,
+* the accuracy `:rel 1e-5` is not reached in 10 iterations,
+* the low-discrepancy sequences cover the box more evenly than random samples and give smaller errors for the same
+  $\sigma$.
+
+
+#### Many dimensions
+
+The error of Monte Carlo integration does not depend on the dimension. The integral of $e^{-\|v\|^2}$ over
+$[-1, 3]^{16}$ has the closed form
+
+$$\left[\frac{\sqrt{\pi}}{2}(\operatorname{erf} 1 + \operatorname{erf} 3)\right]^{16}$$
+
+
+::: {.sourceClojure}
+```clojure
+(problems/truth :exp-norm-16d)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+2558.072872474917
+
+```
+:::
+
+
+The first round of `cubature` alone would need about $4 \cdot 10^9$ evaluations ($2^{16}$ boxes, each with
+$2^{16} + 2\cdot 16^2 + 2\cdot 16 + 1$ points). Strata in every dimension would give too many hypercubes, so
+`:nstrats` is a cycled sequence:
+
+
+::: {.sourceClojure}
+```clojure
+(calc/vegas (fn [v] (m/exp (- (reduce + (map m/sq v))))) (repeat 16 -1.0) (repeat 16 3.0)
+            {:nstrats [4 1 2 1] :beta 0.5 :rng (r/rng :mersenne 5) :info? true})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:nintervals 1000,
+ :dof 9,
+ :nhcubes 4096,
+ :Q 4.9461731995524856E-5,
+ :nstrats (4 1 2 1 4 1 2 1 4 1 2 1 4 1 2 1),
+ :chi2-avg 3.9397512199604794,
+ :result 2513.090508860384,
+ :iterations 10,
+ :evaluations 167643,
+ :sd 19.73628600494919}
+
+```
+:::
+
+
+
+#### Missed peaks
+
+::: {.callout-important title="Possible issue: the default absolute accuracy"}
+
+A narrow peak $e^{-10^4\|x - 0.3\|^2}$ in $[0, 1]^4$ has the integral $(\sqrt{\pi}/100)^4 \approx 9.87 \cdot 10^{-8}$. The first 10000 samples miss it. The estimate and its $\sigma$ are tiny, below the default absolute accuracy $5 \cdot 10^{-4}$, so the run stops after one iteration. With a zero absolute accuracy the run goes on and the grid finds the peak, but the early iterations which missed it stay in the weighted mean. The result is still 20% low and `:Q` is 0, the sign of inconsistent iterations. Warmup iterations adapt the grid without entering the result. `cubature` misses the peak in the same way with its default `:abs`.
+
+| method | options | result | sd or error | iterations | Q |
+|:--|:--|:--|:--|:--|:--|
+| vegas | {} | 8.854e-11 | 8.4e-11 | 1 | NaN |
+| vegas | {:abs 0.0, :max-iters 50} | 7.852e-08 | 3.8e-11 | 31 | 0.00 |
+| vegas | {:abs 0.0, :warmup 10} | 9.872e-08 | 9.0e-11 | 10 | 0.27 |
+| cubature | {} | 1.497e-41 | 3.6e-41 | 1 |  |
+| cubature | {:abs 0.0, :max-evals 2000000} | 9.578e-08 | 4.2e-09 | 64 |  |
+
+:::
+
+
+## Comparison
+
+`cubature`, `vegas` and the original VEGAS (`:nstrats 1`) with their default options on integrals with known values:
+
+
+* the Genz integrands over $[0, 1]^2$ ($a = 5$, $u = (0.3, 0.6)$) and $[0, 1]^3$ ($a = 3$, $u = (0.3, 0.6, 0.45)$),
+* the crescent above,
+* $e^{-\|v\|^2}$ over $[-1, 3]^2$,
+* the random walk integral of the GSL manual, singular at four corners of the box:
+
+$$\frac{1}{\pi^3}\int_{[0,\pi]^3} \frac{dx\,dy\,dz}{1 - \cos x\cos y\cos z} = \frac{\Gamma(1/4)^4}{4\pi^3}$$
+
+The Genz integrands over $[0, 1]^2$, each with its own colour scale:
+
+::: {.clay-image}
+![](calculus.multidimensional_files/image3.png)
+:::
+
+
+The random walk integrand grows without bound towards four corners of the box, where $\cos x \cos y \cos z = 1$:
+$(0, 0, 0)$, $(\pi, \pi, 0)$, $(\pi, 0, \pi)$ and $(0, \pi, \pi)$. Its slice at $z = 0.3$ shows two of the peaks:
+
+::: {.clay-image}
+![](calculus.multidimensional_files/image4.png)
+:::
+
+
+The methods sorted by the number of integrals with an error at most $10^{-4}$:
+
+| method | error at most 1e-4 | largest error of these | evaluations |
+|:--|:--|:--|:--|
+| cubature | 12 / 15 | 5.760e-05 | 47764 |
+| vegas | 4 / 15 | 8.844e-05 | 564695 |
+| vegas, :nstrats 1 | 2 / 15 | 2.812e-05 | 1000200 |
+
+The errors and the evaluations of each integral:
+
+| integral | cubature error | evaluations | vegas error | evaluations | vegas, :nstrats 1 error | evaluations |
+|:--|:--|:--|:--|:--|:--|:--|
+| oscillatory 2D | 1.1e-11 | 2210 | 3.2e-04 | 15000 | 1.5e-03 | 100020 |
+| product-peak 2D | 7.0e-07 | 2210 | 5.1e-02 | 15000 | 5.2e-02 | 80016 |
+| corner-peak 2D | 1.5e-11 | 1802 | 2.3e-06 | 15000 | 3.8e-04 | 10002 |
+| gaussian 2D | 5.9e-10 | 2210 | 8.8e-05 | 15000 | 5.8e-04 | 30006 |
+| continuous 2D | 1.7e-06 | 2210 | 1.4e-05 | 15000 | 3.4e-04 | 30006 |
+| discontinuous 2D | 1.6e-04 | 2210 | 5.0e-04 | 84839 | 6.7e-03 | 90018 |
+| oscillatory 3D | 1.6e-08 | 4422 | 3.7e-04 | 39767 | 4.6e-04 | 100020 |
+| product-peak 3D | 9.8e-06 | 4422 | 1.3e-03 | 39786 | 4.7e-02 | 90018 |
+| corner-peak 3D | 1.8e-08 | 3960 | 1.8e-05 | 13182 | 2.8e-05 | 10002 |
+| gaussian 3D | 1.5e-07 | 4422 | 1.5e-04 | 13182 | 2.3e-05 | 40008 |
+| continuous 3D | 5.8e-05 | 4422 | 1.2e-04 | 13182 | 1.5e-04 | 30006 |
+| discontinuous 3D | 1.2e-03 | 4422 | 2.1e-03 | 80561 | 2.1e-02 | 100020 |
+| crescent 2D | 5.5e-05 | 2210 | 4.1e-03 | 57269 | 5.4e-03 | 100020 |
+| exp-norm 2D | 3.5e-09 | 2210 | 2.2e-03 | 15000 | 6.5e-04 | 90018 |
+| GSL walk 3D | 1.6e-03 | 4422 | 1.7e-04 | 132927 | 2.2e-02 | 100020 |
+
+The results:
+
+
+* `cubature` stops at its 64 rounds on most integrals. It is still far more accurate than `vegas` on the smooth
+  ones ($10^{-6}$ to $10^{-11}$) with a few thousand evaluations.
+
+* The jump (discontinuous) and the singular random walk integrand leave `cubature` at $10^{-3}$.
+* `vegas` reaches its statistical accuracy with $10^4$ to $10^5$ samples. It is the better method only for the
+  singular integrand.
+
+* The original VEGAS, without strata, is less accurate than VEGAS+ on most integrals.
+
+
+## Use cases
+
+
+#### The probability of a region
+
+The probability that two independent standard normal variables satisfy $x^2 + y^2 \le 1$ (inside the unit disk) is
+$1 - e^{-1/2} \approx 0.3935$. The procedure:
+
+1. Write the integrand: the joint density times the indicator of the region.
+2. Integrate it over a box containing the region.
+3. Compare the methods. The indicator jumps on the circle: `vegas` is not affected, `cubature` reaches its limit of
+   rounds with an error of about $2 \cdot 10^{-3}$.
+
+
+::: {.sourceClojure}
+```clojure
+(defn in-disk-density [[x y]]
+  (if (<= (+ (* x x) (* y y)) 1.0) (/ (m/exp (* -0.5 (+ (* x x) (* y y)))) m/TWO_PI) 0.0))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(calc/vegas in-disk-density [-1 -1] [1 1] {:rng (r/rng :mersenne 8) :info? true})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:nintervals 1000,
+ :dof 0,
+ :nhcubes 2500,
+ :Q ##NaN,
+ :nstrats (50 50),
+ :chi2-avg ##NaN,
+ :result 0.3933709615828816,
+ :iterations 1,
+ :evaluations 15000,
+ :sd 3.160465908701744E-4}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(calc/cubature in-disk-density [-1 -1] [1 1] {:info? true})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:result 0.39155519757696106,
+ :error 0.008065273015536362,
+ :evaluations 2210,
+ :iterations 64,
+ :subdivisions 67,
+ :fail? :max-iters}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(- 1.0 (m/exp -0.5))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.3934693402873666
+
+```
+:::
+
+
+
+## Reference
+
+### Cubature {.unnumbered}
+
+##### `cubature` {#ref-fastmath-calculus--cubature .reference-entry}
+
+::: {.reference-arglists}
+`(cubature f lower upper)`  
+`(cubature f lower upper options)`  
+:::
+
+Adaptive cubature of a multivariate function on a box.
+
+The Genz-Malik degree 7 rule is applied to the box with the largest error estimate, which is then divided in two along the dimension with the largest fourth difference (h-adaptive cubature, a port of HCubature.jl). A one-dimensional integral is computed by the Gauss-Kronrod rule of [`integrate`](calculus.integration.html#ref-fastmath-calculus--integrate). Improper integrals (infinite bounds) are handled by a substitution.
+
+Parameters:
+
+
+- `f` (function): the integrand, a function of a vector of doubles returning a double.
+- `lower`, `upper` (sequences of numbers): bounds of the box, one per dimension, of the same length (one or more dimensions). A dimension with `lower` above `upper` is reversed: the result changes the sign for each reversed dimension. When `lower` equals `upper` in any dimension the integral is `0.0`.
+- `options` (map, optional):
+  - `:initdiv` - number of the equal pieces each dimension is divided in at the start, an integer >= 1 (default: `2`).
+  - `:max-evals` - maximum number of evaluations of `f`, never exceeded after the first round (default: `Integer/MAX_VALUE`).
+  - `:max-iters` - maximum number of rounds (evaluations of the rule), including the first one (default: `64`).
+  - `:rel` - relative error (default: `1.0e-7`).
+  - `:abs` - absolute error (default: `1.0e-7`).
+  - `:info?` - return the full information instead of the result (default: `false`).
+
+The calculation stops when the error estimate `E` of the result `I` satisfies `E <= max(rel * |I|, abs)`, otherwise when `:max-iters` or `:max-evals` would be exceeded by the next division.
+
+Returns the estimate of the integral as a double; when a limit stopped the calculation it is the best estimate found. With `:info?` returns a map:
+
+
+- `:result` - the estimate of the integral.
+- `:error` - the estimate of the error.
+- `:iterations` - number of rounds.
+- `:evaluations` - number of evaluations of `f`, equal to the number of calls.
+- `:subdivisions` - final number of boxes.
+- `:fail?` - `false` when converged, `:max-iters` or `:max-evals` when the limit was reached without convergence.
+
+Corner cases:
+
+
+- an integrand with `NaN` values never converges and ends with a limit.
+- a limit is checked after the convergence: a result which converged in the last allowed round has `:fail?` `false`. When the first round alone uses more than `:max-evals`, its result is returned with `:fail?` `:max-evals`.
+- throws `ex-info` with `{:option :value :expected}` when `:initdiv` is less than 1.
+- throws `ex-info` for empty bounds, for bounds of different lengths, for NaN bounds and for two equal infinite bounds in any dimension.
+
+See also [`vegas`](#ref-fastmath-calculus--vegas), [`integrate`](calculus.integration.html#ref-fastmath-calculus--integrate).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus.clj#L95){.reference-source}
+
+
+### VEGAS {.unnumbered}
+
+##### `vegas` {#ref-fastmath-calculus--vegas .reference-entry}
+
+::: {.reference-arglists}
+`(vegas f lower upper)`  
+`(vegas f lower upper options)`  
+:::
+
+VEGAS and VEGAS+ Monte Carlo integration of a multivariate function on a box.
+
+The algorithm adapts an importance sampling grid in each dimension (VEGAS) and, with stratified sampling, the number of samples in each hypercube (VEGAS+). The results of the iterations are combined with weights equal to the inverse of their variances. Improper integrals (infinite bounds) are handled by a substitution. The estimate is random: seed `:rng` to reproduce it.
+
+Parameters:
+
+
+- `f` (function): the integrand, a function of a point returning a double. It receives a `double[]` when all the bounds are finite, which is reused for the next call, so it is valid only during the call. When any bound is infinite it receives a vector. Use `nth`, `aget` or destructuring to read the coordinates.
+- `lower`, `upper` (sequences of numbers): bounds of the box, one per dimension, of the same length (one or more dimensions). A dimension with `lower` above `upper` is reversed: the result changes the sign for each reversed dimension. When `lower` equals `upper` in any dimension the integral is `0.0`.
+- `options` (map, optional):
+  - `:max-iters` - maximum number of iterations, not counting the warmup, an integer >= 1 (default: `10`).
+  - `:nevals` - number of evaluations per iteration, an integer >= 2 (default: `10000`).
+  - `:nintervals` - number of grid intervals per dimension, an integer >= 1 (default: `1000`). The actual size is the smallest multiple of the numbers of strata which is not below it.
+  - `:nstrats` - number of strata per dimension, a number or a sequence cycled over the dimensions (default: calculated from `:nevals`). Use `1` for the original VEGAS.
+  - `:warmup` - number of the initial iterations which only train the grid and the allocation and are not used for the result, an integer >= 0 (default: `0`).
+  - `:alpha` - grid refinement parameter, a number >= 0 (default: `0.5`, slow, for VEGAS+; `1.5`, moderate, when there is one stratum per dimension, i.e. for the original VEGAS with `:nstrats 1`).
+  - `:beta` - damping of the stratification adaptation, a number >= 0 (default: `0.75`).
+  - `:rel` - relative accuracy, a number >= 0 (default: `5.0e-4`).
+  - `:abs` - absolute accuracy, a number >= 0 (default: `5.0e-4`).
+  - `:random-sequence` - source of the samples: `:uniform` (default) or a low-discrepancy sequence `:r2`, `:sobol` or `:halton`.
+  - `:jitter` - jittering factor of a low-discrepancy sequence (default: `0.75`).
+  - `:rng` - random number generator (see `fastmath.random/rng`) which draws the samples, or the jitter of the low-discrepancy sequences. Seed it to reproduce a result. Default: a new `JDKRandomGenerator` for every call; the shared default generator is not used. The generator is used from one thread.
+  - `:info?` - return the full information instead of the result (default: `false`).
+  - `:record-data?` - store samples, numbers of strata, grid `:x` and `:dx` and the hypercubes in the result; requires `:info?` (default: `false`).
+
+The iterations stop when the standard deviation `sd` of the combined result `I` satisfies `sd <= max(rel * |I|, abs)` or when `:max-iters` iterations were done.
+
+Returns the estimate of the integral as a double. With `:info?` returns a map:
+
+
+- `:result` - the estimate of the integral.
+- `:sd` - standard deviation of the estimate.
+- `:iterations` - number of iterations, not counting the warmup.
+- `:evaluations` - number of calls of `f`, including the warmup.
+- `:nintervals` - actual size of the grid.
+- `:nstrats` - number of strata per dimension.
+- `:nhcubes` - number of hypercubes.
+- `:chi2-avg` - chi squared of the iterations per degree of freedom, about `1` for consistent iterations.
+- `:dof` - degrees of freedom, the number of iterations minus one.
+- `:Q` - goodness of fit of the iterations: close to `1` is very good, below `0.25` is very poor.
+- `:data` and `:hcubes` - recorded data, only with `:record-data?`.
+
+Corner cases:
+
+
+- after a single iteration `:dof` is `0` and `:chi2-avg` and `:Q` are `NaN`.
+- for a constant integrand the variances are zero: `:sd` is about zero and `:chi2-avg` and `:Q` are not meaningful.
+- an equal `lower` and `upper` in any dimension returns `0.0` (with `:info?` a map with zero `:sd`, `:iterations` and `:evaluations`).
+- throws `ex-info` with `{:option :value :expected}` for an invalid option value (unknown options are ignored), and with `{:rng value}` for an `:rng` which is not a generator.
+- throws `ex-info` with `{:x point :value v}` when `f` returns `NaN` or an infinite value.
+- throws `ex-info` for empty bounds, for bounds of different lengths, for NaN bounds and for two equal infinite bounds in any dimension.
+
+See also [`cubature`](#ref-fastmath-calculus--cubature), [`integrate`](calculus.integration.html#ref-fastmath-calculus--integrate).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus.clj#L41){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/calculus/multidimensional.clj">clay/calculus/multidimensional.clj</a></small></small></pre></div>
+```

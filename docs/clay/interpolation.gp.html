@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Gaussian processes – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./interpolation.variograms.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-390a396b3f73b84e2e3dca8825b9b0df.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./interpolation.overview.html">Interpolation</a></li><li class="breadcrumb-item"><a href="./interpolation.gp.html">Gaussian processes</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Fastmath documentation</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./polynomials.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Polynomials</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Calculus</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Calculus</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.integration.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Integration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.multidimensional.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Multidimensional integration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.derivatives.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Derivatives</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./root_finding.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Root finding</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Kernels</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Kernels</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.rbf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Radial basis functions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.vector.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Vector kernels</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.density.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Kernel density estimation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.windows.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Windows</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Interpolation</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Interpolation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.one_d.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1D interpolation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.smoothing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Smoothing and isotonic regression</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.grid_2d.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2D grids</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.scattered.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Scattered data</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.variograms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Variograms and kriging</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.gp.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Gaussian processes</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#creating-a-process" id="toc-creating-a-process" class="nav-link active" data-scroll-target="#creating-a-process">Creating a process</a></li>
+  <li><a href="#prediction" id="toc-prediction" class="nav-link" data-scroll-target="#prediction">Prediction</a></li>
+  <li><a href="#interpolator" id="toc-interpolator" class="nav-link" data-scroll-target="#interpolator">Interpolator</a></li>
+  <li><a href="#log-marginal-likelihood" id="toc-log-marginal-likelihood" class="nav-link" data-scroll-target="#log-marginal-likelihood">Log marginal likelihood</a></li>
+  <li><a href="#prior-samples" id="toc-prior-samples" class="nav-link" data-scroll-target="#prior-samples">Prior samples</a></li>
+  <li><a href="#posterior-samples" id="toc-posterior-samples" class="nav-link" data-scroll-target="#posterior-samples">Posterior samples</a></li>
+  <li><a href="#noise-and-kernels" id="toc-noise-and-kernels" class="nav-link" data-scroll-target="#noise-and-kernels">Noise and kernels</a></li>
+  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#creating-a-process-1" id="toc-creating-a-process-1" class="nav-link" data-scroll-target="#creating-a-process-1">Creating a process</a>
+  <ul>
+  <li><a href="#ref-fastmath-interpolation-gp--gaussian_process" id="toc-ref-fastmath-interpolation-gp--gaussian_process" class="nav-link" data-scroll-target="#ref-fastmath-interpolation-gp--gaussian_process"><code>gaussian-process</code></a></li>
+  <li><a href="#ref-fastmath-interpolation-gp--__GT_GaussianProcess" id="toc-ref-fastmath-interpolation-gp--__GT_GaussianProcess" class="nav-link" data-scroll-target="#ref-fastmath-interpolation-gp--__GT_GaussianProcess"><code>-&gt;GaussianProcess</code></a></li>
+  <li><a href="#ref-fastmath-interpolation-gp--map__GT_GaussianProcess" id="toc-ref-fastmath-interpolation-gp--map__GT_GaussianProcess" class="nav-link" data-scroll-target="#ref-fastmath-interpolation-gp--map__GT_GaussianProcess"><code>map-&gt;GaussianProcess</code></a></li>
+  </ul></li>
+  <li><a href="#prediction-1" id="toc-prediction-1" class="nav-link" data-scroll-target="#prediction-1">Prediction</a>
+  <ul>
+  <li><a href="#ref-fastmath-interpolation-gp--predict" id="toc-ref-fastmath-interpolation-gp--predict" class="nav-link" data-scroll-target="#ref-fastmath-interpolation-gp--predict"><code>predict</code></a></li>
+  <li><a href="#ref-fastmath-interpolation-gp--predict_all" id="toc-ref-fastmath-interpolation-gp--predict_all" class="nav-link" data-scroll-target="#ref-fastmath-interpolation-gp--predict_all"><code>predict-all</code></a></li>
+  </ul></li>
+  <li><a href="#interpolator-1" id="toc-interpolator-1" class="nav-link" data-scroll-target="#interpolator-1">Interpolator</a>
+  <ul>
+  <li><a href="#ref-fastmath-interpolation-gp--gp" id="toc-ref-fastmath-interpolation-gp--gp" class="nav-link" data-scroll-target="#ref-fastmath-interpolation-gp--gp"><code>gp/gp</code></a></li>
+  <li><a href="#ref-fastmath-interpolation--gp" id="toc-ref-fastmath-interpolation--gp" class="nav-link" data-scroll-target="#ref-fastmath-interpolation--gp"><code>interp/gp</code></a></li>
+  </ul></li>
+  <li><a href="#log-marginal-likelihood-1" id="toc-log-marginal-likelihood-1" class="nav-link" data-scroll-target="#log-marginal-likelihood-1">Log marginal likelihood</a>
+  <ul>
+  <li><a href="#ref-fastmath-interpolation-gp--L" id="toc-ref-fastmath-interpolation-gp--L" class="nav-link" data-scroll-target="#ref-fastmath-interpolation-gp--L"><code>L</code></a></li>
+  </ul></li>
+  <li><a href="#prior-samples-1" id="toc-prior-samples-1" class="nav-link" data-scroll-target="#prior-samples-1">Prior samples</a>
+  <ul>
+  <li><a href="#ref-fastmath-interpolation-gp--prior_samples" id="toc-ref-fastmath-interpolation-gp--prior_samples" class="nav-link" data-scroll-target="#ref-fastmath-interpolation-gp--prior_samples"><code>prior-samples</code></a></li>
+  </ul></li>
+  <li><a href="#posterior-samples-1" id="toc-posterior-samples-1" class="nav-link" data-scroll-target="#posterior-samples-1">Posterior samples</a>
+  <ul>
+  <li><a href="#ref-fastmath-interpolation-gp--posterior_samples" id="toc-ref-fastmath-interpolation-gp--posterior_samples" class="nav-link" data-scroll-target="#ref-fastmath-interpolation-gp--posterior_samples"><code>posterior-samples</code></a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./interpolation.overview.html">Interpolation</a></li><li class="breadcrumb-item"><a href="./interpolation.gp.html">Gaussian processes</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Gaussian processes</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<p>A Gaussian process is a distribution of random functions: the values at any points are jointly normal, with the covariance given by a kernel, <span class="math inline">\(\mathrm{Cov}(f(x), f(x')) = s\,k(x, x')\)</span>. <code>fastmath.interpolation.gp</code> takes a zero mean process, observes the data with a normal noise of variance <span class="math inline">\(\sigma_n^2\)</span>, <span class="math inline">\(y_i = f(x_i) + \varepsilon_i\)</span>, and gives the posterior: its mean (the interpolant), its standard deviation and random functions drawn from it. The kernel and its parameters are fixed: nothing is optimised.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.interpolation.gp <span class="at">:as</span> gp]</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>         '[fastmath.kernel <span class="at">:as</span> k])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The examples follow the article <a href="https://nextjournal.com/generateme/gaussian-processes">Practical introduction to Gaussian Processes</a> (written for fastmath 1.x) in the current API. Four points, two of them almost at one place:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> xs </span>[<span class="dv">0</span> <span class="dv">1</span> -<span class="dv">2</span> -<span class="fl">2.001</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> ys </span>[-<span class="dv">2</span> <span class="dv">3</span> <span class="fl">0.5</span> -<span class="fl">0.6</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> points </span>(<span class="kw">map</span> <span class="kw">vector</span> xs ys))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="creating-a-process" class="level2">
+<h2 class="anchored" data-anchor-id="creating-a-process">Creating a process</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-interpolation-gp--gaussian_process"><code>gaussian-process</code></a></li>
+<li><a href="#ref-fastmath-interpolation-gp--__GT_GaussianProcess"><code>-&gt;GaussianProcess</code></a></li>
+<li><a href="#ref-fastmath-interpolation-gp--map__GT_GaussianProcess"><code>map-&gt;GaussianProcess</code></a></li>
+</ul>
+</div>
+</div>
+<p><code>gaussian-process</code> builds the model: the covariance matrix <span class="math inline">\(K_{ij} = s\,k(x_i, x_j) + \sigma_n^2 \delta_{ij}\)</span> of the data, its Cholesky decomposition and the weights <span class="math inline">\(K^{-1}y\)</span>. The model is a function: <code>(model x)</code> is the posterior mean, <code>(model x true)</code> is <code>[mean sd]</code>, and a sequence of points gives a sequence of results. <code>-&gt;GaussianProcess</code> and <code>map-&gt;GaussianProcess</code> are the record constructors, use <code>gaussian-process</code> instead.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>xss</code></td>
+<td style="text-align: left;">the points <span class="math inline">\(x_i\)</span></td>
+<td style="text-align: left;">at least one, numbers (1D) or sequences of coordinates of one dimension</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>ys</code></td>
+<td style="text-align: left;">the values <span class="math inline">\(y_i\)</span></td>
+<td style="text-align: left;">numbers, as many as <code>xss</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:kernel</code></td>
+<td style="text-align: left;">the kernel <span class="math inline">\(k\)</span> of two points</td>
+<td style="text-align: left;">a function, default <code>(k/kernel :gaussian)</code> (sigma 1)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:kscale</code></td>
+<td style="text-align: left;">the signal variance <span class="math inline">\(s\)</span></td>
+<td style="text-align: left;">positive, default 1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:noise</code></td>
+<td style="text-align: left;">the noise variance <span class="math inline">\(\sigma_n^2\)</span>, in the units of the normalised values</td>
+<td style="text-align: left;">non-negative, default <code>1.0e-8</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:normalize?</code></td>
+<td style="text-align: left;">shift <code>ys</code> to mean 0 and scale to standard deviation 1 before the fit</td>
+<td style="text-align: left;">boolean, default <code>false</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:L?</code></td>
+<td style="text-align: left;">compute the log marginal likelihood now</td>
+<td style="text-align: left;">boolean, default <code>true</code></td>
+</tr>
+</tbody>
+</table>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> gp1 </span>(gp/gaussian-process xs ys))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> gp2 </span>(gp/gaussian-process xs ys {<span class="at">:kernel</span> (k/kernel <span class="at">:gaussian</span> {<span class="at">:sigma</span> <span class="fl">0.8</span>}) <span class="at">:noise</span> <span class="fl">0.01</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(gp1 <span class="fl">1.5</span>) <span class="co">;; =&gt; 80.22423477066195</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>(gp1 <span class="fl">1.5</span> <span class="va">true</span>) <span class="co">;; =&gt; #vec2 [80.22423477066195, 0.38125854029968576]</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>(gp2 <span class="fl">1.5</span>) <span class="co">;; =&gt; 3.285609086610066</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>(gp2 [[<span class="dv">0</span>] [<span class="dv">1</span>]]) <span class="co">;; =&gt; (-1.9579673376609419 2.9512469910078916)</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>(<span class="at">:noise</span> gp2) <span class="co">;; =&gt; 0.01</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.gp_files/image0.png" class="img-fluid"></p>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="One point or many">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>One point or many
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The model treats a sequence of sequences as many points and anything else as one point. For 1D data <code>[0 1]</code> is one point of dimension 2 (and throws): write <code>[[0] [1]]</code> or use <code>predict-all</code>.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Close points need noise">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Close points need noise
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Two points closer than the kernel’s scale make the covariance matrix nearly singular. With the default <code>:noise</code> of <code>1.0e-8</code> the process passes through both values at <span class="math inline">\(x = -2\)</span> and <span class="math inline">\(x = -2.001\)</span> with a steep swing between them; a larger <code>:noise</code> averages them. A matrix which is not positive definite throws <code>ex-info</code> asking for more <code>:noise</code>.</p>
+</div>
+</div>
+</section>
+<section id="prediction" class="level2">
+<h2 class="anchored" data-anchor-id="prediction">Prediction</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-interpolation-gp--predict"><code>predict</code></a></li>
+<li><a href="#ref-fastmath-interpolation-gp--predict_all"><code>predict-all</code></a></li>
+</ul>
+</div>
+</div>
+<p>With the vector <span class="math inline">\(k_* = (s\,k(x, x_i))_i\)</span> the posterior mean and variance at <span class="math inline">\(x\)</span> are</p>
+<p><span class="math display">\[\mu(x) = k_*^T K^{-1} y\]</span></p>
+<p><span class="math display">\[\sigma^2(x) = s\,k(x, x) - k_*^T K^{-1} k_*\]</span></p>
+<p><code>predict</code> gives them for one point, <code>predict-all</code> for a sequence of points. The standard deviation is the one of the latent function <span class="math inline">\(f\)</span> (without the noise).</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>gp-object</code></td>
+<td style="text-align: left;">the model</td>
+<td style="text-align: left;">a <code>GaussianProcess</code> from <code>gaussian-process</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>xval</code>, <code>xvals</code></td>
+<td style="text-align: left;">a point, a sequence of points</td>
+<td style="text-align: left;">numbers (1D) or sequences of coordinates</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>stddev?</code></td>
+<td style="text-align: left;">also return the standard deviation</td>
+<td style="text-align: left;">boolean, default <code>false</code></td>
+</tr>
+</tbody>
+</table>
+<p>The band of 95% around the mean (<span class="math inline">\(\pm 1.96\sigma\)</span>), for three points of the article:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sd-xs </span>[-<span class="dv">5</span> <span class="dv">1</span> <span class="dv">2</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sd-ys </span>[<span class="dv">17</span> <span class="dv">10</span> <span class="dv">12</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.gp_files/image1.png" class="img-fluid"></p>
+</div>
+<p>Without normalisation the mean falls to zero away from the data, the prior mean. With <code>:normalize? true</code> it returns to the mean of <code>ys</code>, and the band is wider, in the units of the data.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(gp/predict gp1 <span class="fl">0.5</span>) <span class="co">;; =&gt; -70.39392697589938</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>(gp/predict gp1 <span class="fl">0.5</span> <span class="va">true</span>) <span class="co">;; =&gt; #vec2 [-70.39392697589938, 0.15902194390674793]</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>(gp/predict-all gp1 [<span class="fl">0.5</span> <span class="fl">1.5</span>]) <span class="co">;; =&gt; (-70.39392697589938 80.22423477066195)</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>(gp/predict-all gp1 [<span class="fl">0.5</span> <span class="fl">1.5</span>] <span class="va">true</span>) <span class="co">;; =&gt; ([-70.39392697589938 0.15902194390674793] [80.22423477066195 0.38125854029968576])</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="interpolator" class="level2">
+<h2 class="anchored" data-anchor-id="interpolator">Interpolator</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-interpolation-gp--gp"><code>gp/gp</code></a></li>
+<li><a href="#ref-fastmath-interpolation--gp"><code>interp/gp</code></a></li>
+</ul>
+</div>
+</div>
+<p><code>gp</code> (in both namespaces) returns the posterior mean as a plain function, with the kernel as a positional argument, for use with the other interpolators. <code>(interp/interpolation :gp xss ys kernel opts)</code> is the same.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>xss</code>, <code>ys</code></td>
+<td style="text-align: left;">the data</td>
+<td style="text-align: left;">as <code>gaussian-process</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>kernel</code></td>
+<td style="text-align: left;">the kernel <span class="math inline">\(k\)</span></td>
+<td style="text-align: left;">a function, default <code>(k/kernel :gaussian)</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>opts</code></td>
+<td style="text-align: left;"><code>:kscale</code>, <code>:noise</code>, <code>:normalize?</code></td>
+<td style="text-align: left;">as <code>gaussian-process</code></td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>((gp/gp xs ys) <span class="fl">1.5</span>) <span class="co">;; =&gt; 80.22423477066195</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>((interp/gp xs ys (k/kernel <span class="at">:gaussian</span> {<span class="at">:sigma</span> <span class="fl">0.8</span>}) {<span class="at">:noise</span> <span class="fl">0.01</span>}) <span class="fl">1.5</span>) <span class="co">;; =&gt; 3.285609086610066</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>((interp/interpolation <span class="at">:gp</span> xs ys) <span class="fl">1.5</span>) <span class="co">;; =&gt; 80.22423477066195</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="log-marginal-likelihood" class="level2">
+<h2 class="anchored" data-anchor-id="log-marginal-likelihood">Log marginal likelihood</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-interpolation-gp--L"><code>L</code></a></li>
+</ul>
+</div>
+</div>
+<p><code>L</code> is the log of the probability of the data under the model:</p>
+<p><span class="math display">\[L = -\tfrac{1}{2}\left(y^T K^{-1} y + \log\det K + n \log 2\pi\right)\]</span></p>
+<p>A higher <span class="math inline">\(L\)</span> means the kernel explains the data better; compare models by it.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>gp-object</code></td>
+<td style="text-align: left;">the model</td>
+<td style="text-align: left;">a <code>GaussianProcess</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>ys</code>, <code>w</code>, <code>chol</code>, <code>n</code></td>
+<td style="text-align: left;">the long form: the values, <span class="math inline">\(K^{-1}y\)</span>, the Cholesky decomposition of <span class="math inline">\(K\)</span>, the number of points</td>
+<td style="text-align: left;">internal</td>
+</tr>
+</tbody>
+</table>
+<p>The kernel scale for the noisy sample of the <em>Overview</em>, normalised, with the noise 0.1:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">sigma</th>
+<th style="text-align: left;">L</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">0.1</td>
+<td style="text-align: left;">-86.19</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">0.3</td>
+<td style="text-align: left;">-68.16</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">-54.24</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">3.0</td>
+<td style="text-align: left;">-94.81</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">10.0</td>
+<td style="text-align: left;">-257.92</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(gp/L gp1) <span class="co">;; =&gt; -661439.6435133853</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>(gp/L gp2) <span class="co">;; =&gt; -43.39195541851098</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>(<span class="at">:L</span> (gp/gaussian-process xs ys {<span class="at">:L</span>? <span class="va">false</span>})) <span class="co">;; =&gt; ##NaN</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>(gp/L (gp/gaussian-process xs ys {<span class="at">:L</span>? <span class="va">false</span>})) <span class="co">;; =&gt; -661439.6435133853</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="prior-samples" class="level2">
+<h2 class="anchored" data-anchor-id="prior-samples">Prior samples</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-interpolation-gp--prior_samples"><code>prior-samples</code></a></li>
+</ul>
+</div>
+</div>
+<p><code>prior-samples</code> draws the values of a random function of the prior at the given points: a normal vector with the covariance <span class="math inline">\(s\,k(x_i, x_j) + \sigma_n^2\delta_{ij}\)</span> (and the mean of <code>ys</code> with <code>:normalize?</code>). The data is not used. The kernel decides the shape of the functions. Between the sampled points the charts join the values with <code>interp/linear</code>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>gp-object</code></td>
+<td style="text-align: left;">the model</td>
+<td style="text-align: left;">a <code>GaussianProcess</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>xvals</code></td>
+<td style="text-align: left;">the points</td>
+<td style="text-align: left;">numbers (1D) or sequences of coordinates</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>rng</code></td>
+<td style="text-align: left;">the random generator</td>
+<td style="text-align: left;">default a new unseeded one, seed it to reproduce</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> grid </span>(<span class="kw">range</span> -<span class="dv">3</span> <span class="fl">3.05</span> <span class="fl">0.05</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.gp_files/image2.png" class="img-fluid"></p>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(gp/prior-samples gp1 [<span class="fl">0.0</span> <span class="fl">0.5</span> <span class="fl">1.0</span>] (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)) <span class="co">;; =&gt; (1.2186469409753766 1.10264129668047 0.4547539400697315)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="posterior-samples" class="level2">
+<h2 class="anchored" data-anchor-id="posterior-samples">Posterior samples</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-interpolation-gp--posterior_samples"><code>posterior-samples</code></a></li>
+</ul>
+</div>
+</div>
+<p><code>posterior-samples</code> draws random functions of the posterior at the given points: a normal vector with the posterior mean and covariance. The draws pass close to the data and spread where the data is missing, around the mean.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>gp-object</code></td>
+<td style="text-align: left;">the model</td>
+<td style="text-align: left;">a <code>GaussianProcess</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>xvals</code></td>
+<td style="text-align: left;">the points</td>
+<td style="text-align: left;">numbers (1D) or sequences of coordinates</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>stddev?</code></td>
+<td style="text-align: left;">return <code>[value sd]</code> pairs</td>
+<td style="text-align: left;">boolean, default <code>false</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>rng</code></td>
+<td style="text-align: left;">the random generator</td>
+<td style="text-align: left;">default a new unseeded one, seed it to reproduce</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> post-xs </span>[-<span class="dv">4</span> -<span class="dv">1</span> <span class="dv">2</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> post-ys </span>[-<span class="dv">5</span> -<span class="dv">1</span> <span class="dv">2</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> grid-5 </span>(<span class="kw">range</span> -<span class="dv">5</span> <span class="fl">5.05</span> <span class="fl">0.05</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.gp_files/image3.png" class="img-fluid"></p>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(gp/posterior-samples (gp/gaussian-process post-xs post-ys) [-<span class="fl">1.0</span> <span class="fl">0.0</span>] <span class="va">false</span> (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)) <span class="co">;; =&gt; (-0.9999138863778232 -1.1020815315937822)</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>(gp/posterior-samples (gp/gaussian-process post-xs post-ys) [-<span class="fl">1.0</span> <span class="fl">0.0</span>] <span class="va">true</span> (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)) <span class="co">;; =&gt; ([-0.9999138863778232 9.99999980307919E-5] [-1.1020815315937822 0.7845638615050212])</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="The order of the arguments">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>The order of the arguments
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><code>rng</code> is the fourth argument of <code>posterior-samples</code>: pass <code>stddev?</code> (e.g.&nbsp;<code>false</code>) before it.</p>
+</div>
+</div>
+</section>
+<section id="noise-and-kernels" class="level2">
+<h2 class="anchored" data-anchor-id="noise-and-kernels">Noise and kernels</h2>
+<p>The noise variance trades the fit for the smoothness. 30 seeded random points of <span class="math inline">\(e^x - 5\cos 3x\)</span> with a standard normal noise, as in the article:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> toy </span>[x] (<span class="kw">-</span> (m/exp x) (<span class="kw">*</span> <span class="fl">5.0</span> (m/cos (<span class="kw">*</span> <span class="fl">3.0</span> x)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> toy-data </span>(<span class="kw">let</span> [rng (r/rng <span class="at">:mersenne</span> <span class="dv">3</span>)]</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>                (<span class="kw">vec</span> (<span class="kw">sort-by</span> <span class="kw">first</span> (<span class="kw">for</span> [_ (<span class="kw">range</span> <span class="dv">30</span>) <span class="at">:let</span> [x (r/drandom rng -<span class="fl">3.0</span> <span class="fl">3.0</span>)]]</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>                                      [x (<span class="kw">+</span> (toy x) (r/grandom rng))])))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="data-table">
+<div class="table-responsive">
+<table class="table table-hover clay-table caption-top">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">x</th>
+<th data-quarto-table-cell-role="th">y</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>-2.99018</td>
+<td>4.45299</td>
+</tr>
+<tr class="even">
+<td>-2.97166</td>
+<td>5.56352</td>
+</tr>
+<tr class="odd">
+<td>-2.91983</td>
+<td>3.71109</td>
+</tr>
+<tr class="even">
+<td>-2.78213</td>
+<td>3.28980</td>
+</tr>
+<tr class="odd">
+<td>-2.42164</td>
+<td>-3.04706</td>
+</tr>
+<tr class="even">
+<td>-2.25879</td>
+<td>-2.47037</td>
+</tr>
+<tr class="odd">
+<td>-2.07651</td>
+<td>-6.83758</td>
+</tr>
+<tr class="even">
+<td>-1.89502</td>
+<td>-3.52041</td>
+</tr>
+<tr class="odd">
+<td>-1.83032</td>
+<td>-3.69867</td>
+</tr>
+<tr class="even">
+<td>-1.75902</td>
+<td>-1.93509</td>
+</tr>
+<tr class="odd">
+<td>-1.69410</td>
+<td>0.594600</td>
+</tr>
+<tr class="even">
+<td>-1.64228</td>
+<td>-0.264487</td>
+</tr>
+<tr class="odd">
+<td>-1.54114</td>
+<td>-0.152498</td>
+</tr>
+<tr class="even">
+<td>-1.53847</td>
+<td>0.677264</td>
+</tr>
+<tr class="odd">
+<td>-1.35177</td>
+<td>4.55255</td>
+</tr>
+<tr class="even">
+<td>-1.18424</td>
+<td>5.53418</td>
+</tr>
+<tr class="odd">
+<td>-1.01562</td>
+<td>5.79901</td>
+</tr>
+<tr class="even">
+<td>-0.969845</td>
+<td>4.75311</td>
+</tr>
+<tr class="odd">
+<td>-0.954659</td>
+<td>6.55687</td>
+</tr>
+<tr class="even">
+<td>0.362170</td>
+<td>0.440049</td>
+</tr>
+<tr class="odd">
+<td>0.468077</td>
+<td>0.0975722</td>
+</tr>
+<tr class="even">
+<td>1.49395</td>
+<td>6.36181</td>
+</tr>
+<tr class="odd">
+<td>1.64465</td>
+<td>3.64263</td>
+</tr>
+<tr class="even">
+<td>1.67445</td>
+<td>3.64878</td>
+</tr>
+<tr class="odd">
+<td>2.31095</td>
+<td>4.56385</td>
+</tr>
+<tr class="even">
+<td>2.48823</td>
+<td>11.6656</td>
+</tr>
+<tr class="odd">
+<td>2.54693</td>
+<td>12.0728</td>
+</tr>
+<tr class="even">
+<td>2.58273</td>
+<td>12.6999</td>
+</tr>
+<tr class="odd">
+<td>2.64350</td>
+<td>12.3729</td>
+</tr>
+<tr class="even">
+<td>2.99892</td>
+<td>23.9128</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.gp_files/image4.png" class="img-fluid"></p>
+</div>
+<p><code>:kscale</code> is the signal variance <span class="math inline">\(s\)</span>. Against a fixed noise it sets how much the process trusts the data: a small one pulls the mean towards zero (the prior mean), a large one follows the points. Here without normalisation, so the scale of the data matters:</p>
+<div class="clay-image">
+<p><img src="interpolation.gp_files/image5.png" class="img-fluid"></p>
+</div>
+<p>The kernel decides the shape of the interpolant (see <code>fastmath.kernel/kernel</code>):</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> toy-kernels </span>[[<span class="st">"gaussian"</span> (k/kernel <span class="at">:gaussian</span> {<span class="at">:sigma</span> <span class="fl">0.5</span>})]</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>                  [<span class="st">"matern 3/2"</span> (k/kernel <span class="at">:matern-32</span>)]</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>                  [<span class="st">"cauchy"</span> (k/kernel <span class="at">:cauchy</span>)]</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>                  [<span class="st">"periodic"</span> (k/kernel <span class="at">:periodic</span> {<span class="at">:sigma</span> <span class="fl">1.0</span> <span class="at">:periodicity</span> <span class="fl">2.1</span>})]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.gp_files/image6.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="comparison" class="level2">
+<h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
+<p>The methods with an error estimate on the noisy sample of the <em>Overview</em>, against its trend <span class="math inline">\(\sin(x) + x/5\)</span>: a Gaussian process, kriging with a measurement error, and the smoothers of <em>Smoothing</em>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> nx </span>(<span class="kw">map</span> <span class="at">:x</span> data/noisy-sample))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> ny </span>(<span class="kw">map</span> <span class="at">:y</span> data/noisy-sample))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> noisy-gp </span>(gp/gaussian-process nx ny {<span class="at">:kernel</span> (k/kernel <span class="at">:gaussian</span> {<span class="at">:sigma</span> <span class="fl">1.0</span>}) <span class="at">:noise</span> <span class="fl">0.1</span> <span class="at">:normalize</span>? <span class="va">true</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> noisy-kriging </span>(interp/kriging nx ny (vgram/gaussian {<span class="at">:nugget</span> <span class="fl">0.0</span> <span class="at">:psill</span> <span class="fl">1.0</span> <span class="at">:range</span> <span class="fl">1.5</span>}) {<span class="at">:error</span> <span class="fl">0.3</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> smoothers</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"gp"</span> noisy-gp]</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"kriging, error 0.3"</span> noisy-kriging]</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"loess"</span> (interp/loess nx ny)]</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"cubic-smoothing"</span> (interp/cubic-smoothing nx ny {<span class="at">:rho</span> <span class="fl">0.9</span>})]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.gp_files/image7.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.gp_files/image8.png" class="img-fluid"></p>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">method</th>
+<th style="text-align: left;">L2 error</th>
+<th style="text-align: left;">max error</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">cubic-smoothing</td>
+<td style="text-align: left;">3.329e-01</td>
+<td style="text-align: left;">2.735e-01</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">kriging, error 0.3</td>
+<td style="text-align: left;">3.622e-01</td>
+<td style="text-align: left;">2.258e-01</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">gp</td>
+<td style="text-align: left;">3.663e-01</td>
+<td style="text-align: left;">2.237e-01</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">loess</td>
+<td style="text-align: left;">6.700e-01</td>
+<td style="text-align: left;">3.945e-01</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="creating-a-process-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="creating-a-process-1">Creating a process</h3>
+<section id="ref-fastmath-interpolation-gp--gaussian_process" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-interpolation-gp--gaussian_process"><code>gaussian-process</code></h5>
+<div class="reference-arglists">
+<p><code>(gaussian-process xss ys)</code><br>
+<code>(gaussian-process xss ys opts)</code></p>
+</div>
+<p>Creates a Gaussian process model from the training data.</p>
+<p>The posterior is the one of a zero mean Gaussian process with the covariance <code>kscale * kernel(x, x')</code>, observed with an independent noise of the variance <code>noise</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xss</code> (sequence): the training points, at least one; numbers for one dimensional data or sequences of numbers (vectors, <code>Vec2</code>, …) of an equal dimension</li>
+<li><code>ys</code> (sequence of numbers): the values at the points, as many as points</li>
+<li><code>opts</code> (map, optional; a <code>nil</code> value is the same as a missing key):
+<ul>
+<li><code>:kernel</code> (function, default: <code>(fastmath.kernel/kernel :gaussian)</code>, sigma <code>1.0</code>): a covariance kernel <code>(fn [x1 x2])</code> of two points given as vectors, see <a href="kernels.vector.html#ref-fastmath-kernel--kernel"><code>fastmath.kernel/kernel</code></a>; its own parameters (for example <code>:sigma</code>) set the length scale</li>
+<li><code>:kscale</code> (double, default: <code>1.0</code>): a positive multiplier of the kernel, the signal variance</li>
+<li><code>:noise</code> (double, default: <code>1.0e-8</code>): a variance added to the diagonal of the covariance matrix of the training values, in the units of the normalised values (so relative to the signal variance <code>kscale</code> when <code>:normalize?</code> is true), finite and not negative. It is the <code>alpha</code> of the scikit-learn <code>GaussianProcessRegressor</code>. A small value (<code>1.0e-8</code>) keeps the matrix numerically positive definite; a larger one smooths the data (the model then does not pass through the points)</li>
+<li><code>:normalize?</code> (boolean, default: <code>false</code>): shift the values to the zero mean and scale them to the unit sample standard deviation (with <code>n - 1</code>, scikit-learn <code>normalize_y</code> uses <code>n</code>) before the fit, predictions are mapped back. A constant <code>ys</code> (or a single point) uses the standard deviation <code>1</code>: the predictions equal the constant, the standard deviation comes from the kernel only</li>
+<li><code>:L?</code> (boolean, default: <code>true</code>): compute the log marginal likelihood <a href="#ref-fastmath-interpolation-gp--L"><code>L</code></a> now and store it in the model; <code>false</code> skips it (<code>NaN</code> is stored, <a href="#ref-fastmath-interpolation-gp--L"><code>L</code></a> computes it on demand). <a href="#ref-fastmath-interpolation-gp--gp"><code>gp</code></a> uses <code>false</code></li>
+</ul></li>
+</ul>
+<p>Returns a <code>GaussianProcess</code> record, which is also a function: <code>(gp-object x)</code> or <code>(gp-object x true)</code> calls <a href="#ref-fastmath-interpolation-gp--predict"><code>predict</code></a> for one point and <a href="#ref-fastmath-interpolation-gp--predict_all"><code>predict-all</code></a> for a sequence of points.</p>
+<p>Throws <code>ex-info</code> (with <code>:type :invalid-input</code>, <code>:method :gp</code> and the key <code>:property</code>) when <code>xss</code> and <code>ys</code> have different lengths (<code>:length-mismatch</code>), there are no points (<code>:too-few-points</code>), the training points have different dimensions (<code>:dimension-mismatch</code>), <code>:kscale</code> or <code>:noise</code> is out of range (<code>:kscale</code>, <code>:noise</code>), or the covariance matrix is not positive definite (<code>:not-positive-definite</code>: repeated points with a tiny <code>:noise</code>; increase it).</p>
+<p>See also <a href="#ref-fastmath-interpolation-gp--gp"><code>gp</code></a>, <a href="#ref-fastmath-interpolation-gp--predict"><code>predict</code></a>, <a href="#ref-fastmath-interpolation-gp--predict_all"><code>predict-all</code></a>, <a href="#ref-fastmath-interpolation-gp--L"><code>L</code></a>, <a href="#ref-fastmath-interpolation-gp--posterior_samples"><code>posterior-samples</code></a>, <a href="#ref-fastmath-interpolation--gp"><code>fastmath.interpolation/gp</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation/gp.clj#L168" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-interpolation-gp--__GT_GaussianProcess" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-interpolation-gp--__GT_GaussianProcess"><code>-&gt;GaussianProcess</code></h5>
+<div class="reference-arglists">
+<p><code>(-&gt;GaussianProcess kscale kernel noise xss ys ymean ystddev chol w n L dim)</code></p>
+</div>
+<p>Positional constructor of <code>GaussianProcess</code>, the model of <a href="#ref-fastmath-interpolation-gp--gaussian_process"><code>gaussian-process</code></a> (use it instead). The record is a function: <code>(f x)</code> - the posterior mean at a point <code>x</code>, <code>(f x true)</code> - <code>[mean sd]</code>; a sequence of points gives a sequence of results (see <a href="#ref-fastmath-interpolation-gp--predict"><code>predict</code></a>, <a href="#ref-fastmath-interpolation-gp--predict_all"><code>predict-all</code></a>).</p>
+<p>Parameters: <code>kscale</code>, <code>kernel</code>, <code>noise</code> - the model; <code>xss</code>, <code>ys</code> - the training points and the (normalised) values; <code>ymean</code>, <code>ystddev</code> - the normalisation; <code>chol</code> - the Cholesky decomposition of the covariance matrix; <code>w</code> - its solution for <code>ys</code>; <code>n</code> - the number of points; <code>L</code> - the log marginal likelihood; <code>dim</code> - the dimension. None is validated.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation/gp.clj#L81" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-interpolation-gp--map__GT_GaussianProcess" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-interpolation-gp--map__GT_GaussianProcess"><code>map-&gt;GaussianProcess</code></h5>
+<div class="reference-arglists">
+<p><code>(map-&gt;GaussianProcess m)</code></p>
+</div>
+<p>Map constructor of <code>GaussianProcess</code>, the model of <a href="#ref-fastmath-interpolation-gp--gaussian_process"><code>gaussian-process</code></a> (use it instead); keys as the parameters of <a href="#ref-fastmath-interpolation-gp--__GT_GaussianProcess"><code>-&gt;GaussianProcess</code></a>, none validated.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation/gp.clj#L81" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="prediction-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="prediction-1">Prediction</h3>
+<section id="ref-fastmath-interpolation-gp--predict" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-interpolation-gp--predict"><code>predict</code></h5>
+<div class="reference-arglists">
+<p><code>(predict gp-object xval)</code><br>
+<code>(predict gp-object xval stddev?)</code></p>
+</div>
+<p>Computes the posterior mean (and optionally the standard deviation) of a Gaussian process at one point.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>gp-object</code> (<code>GaussianProcess</code>): a model created by <a href="#ref-fastmath-interpolation-gp--gaussian_process"><code>gaussian-process</code></a></li>
+<li><code>xval</code> (number or sequence of numbers): the query point, a number for one dimensional data; its dimension has to be the dimension of the training points</li>
+<li><code>stddev?</code> (boolean, default: <code>false</code>): also return the standard deviation</li>
+</ul>
+<p>Returns the mean as a double, or, when <code>stddev?</code> is true, a <code>Vec2</code> of the mean and the standard deviation of the latent function (it does not include <code>:noise</code>; it is <code>0.0</code> up to the rounding at a training point for a small noise, the prior <code>sqrt(kscale)</code> times the standard deviation of <code>ys</code> far from the data). Both are in the original units of <code>ys</code> (also with <code>:normalize? true</code>). A tiny negative variance, a rounding artefact, gives the standard deviation <code>0.0</code>.</p>
+<p>Throws <code>ex-info</code> with <code>:property :dimension-mismatch</code> when the dimension of <code>xval</code> differs from the training dimension.</p>
+<p>See also <a href="#ref-fastmath-interpolation-gp--predict_all"><code>predict-all</code></a>, <a href="#ref-fastmath-interpolation-gp--gaussian_process"><code>gaussian-process</code></a>, <a href="#ref-fastmath-interpolation-gp--posterior_samples"><code>posterior-samples</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation/gp.clj#L243" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-interpolation-gp--predict_all" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-interpolation-gp--predict_all"><code>predict-all</code></h5>
+<div class="reference-arglists">
+<p><code>(predict-all gp-object xvals)</code><br>
+<code>(predict-all gp-object xvals stddev?)</code></p>
+</div>
+<p>Computes the posterior mean (and optionally the standard deviation) of a Gaussian process at many points.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>gp-object</code> (<code>GaussianProcess</code>): a model created by <a href="#ref-fastmath-interpolation-gp--gaussian_process"><code>gaussian-process</code></a></li>
+<li><code>xvals</code> (sequence): the query points (numbers for one dimensional data, sequences of numbers otherwise); their dimension has to be the dimension of the training points</li>
+<li><code>stddev?</code> (boolean, default: <code>false</code>): also return the standard deviations</li>
+</ul>
+<p>Returns a sequence of the means (doubles), or, when <code>stddev?</code> is true, a sequence of vectors <code>[mean standard-deviation]</code> in the original units of <code>ys</code>, the same values as <a href="#ref-fastmath-interpolation-gp--predict"><code>predict</code></a> gives for each point (a tiny negative variance, a rounding artefact, gives the standard deviation <code>0.0</code>, never <code>NaN</code>).</p>
+<p>Throws <code>ex-info</code> with <code>:property :dimension-mismatch</code> when a point has a different dimension than the training points.</p>
+<p>See also <a href="#ref-fastmath-interpolation-gp--predict"><code>predict</code></a>, <a href="#ref-fastmath-interpolation-gp--gaussian_process"><code>gaussian-process</code></a>, <a href="#ref-fastmath-interpolation-gp--posterior_samples"><code>posterior-samples</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation/gp.clj#L323" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="interpolator-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="interpolator-1">Interpolator</h3>
+<section id="ref-fastmath-interpolation-gp--gp" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-interpolation-gp--gp"><code>gp/gp</code></h5>
+<div class="reference-arglists">
+<p><code>(gp/gp xss ys)</code><br>
+<code>(gp/gp xss ys kernel)</code><br>
+<code>(gp/gp xss ys kernel opts)</code></p>
+</div>
+<p>Creates the Gaussian process interpolator, a function returning the posterior mean.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xss</code>, <code>ys</code>: the training points and values, see <a href="#ref-fastmath-interpolation-gp--gaussian_process"><code>gaussian-process</code></a></li>
+<li><code>kernel</code> (function, optional, default: <code>(fastmath.kernel/kernel :gaussian)</code>): the covariance kernel</li>
+<li><code>opts</code> (map, optional): the options of <a href="#ref-fastmath-interpolation-gp--gaussian_process"><code>gaussian-process</code></a> (<code>:kscale</code>, <code>:noise</code>, <code>:normalize?</code>); <code>:kernel</code> is taken from the argument and <code>:L?</code> is always <code>false</code></li>
+</ul>
+<p>Returns a function of a query point (a number for one dimensional data, a sequence of numbers otherwise) returning the posterior mean as a double. Throws the <code>ex-info</code> of <a href="#ref-fastmath-interpolation-gp--gaussian_process"><code>gaussian-process</code></a> and of <a href="#ref-fastmath-interpolation-gp--predict"><code>predict</code></a>.</p>
+<p>See also <a href="#ref-fastmath-interpolation-gp--gaussian_process"><code>gaussian-process</code></a>, <a href="#ref-fastmath-interpolation-gp--predict"><code>predict</code></a>, <a href="#ref-fastmath-interpolation--gp"><code>fastmath.interpolation/gp</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation/gp.clj#L275" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-interpolation--gp" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-interpolation--gp"><code>interp/gp</code></h5>
+<div class="reference-arglists">
+<p><code>(interp/gp xss ys)</code><br>
+<code>(interp/gp xss ys kernel)</code><br>
+<code>(interp/gp xss ys kernel opts)</code></p>
+</div>
+<p>Creates a multivariate Gaussian Process (GP) interpolator returning the posterior mean.</p>
+<p>For the standard deviation, the log marginal likelihood and samples use <code>fastmath.interpolation.gp/gaussian-process</code>, <code>predict</code>, <code>predict-all</code>, <code>L</code>, <code>prior-samples</code> and <code>posterior-samples</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xss</code> - a sequence of input points (at least one); numbers (1D) or sequences of coordinates of an equal dimension.</li>
+<li><code>ys</code> - a sequence of output values corresponding to each point in <code>xss</code>.</li>
+<li><code>kernel</code> - (optional) a covariance kernel <code>(x1 x2) -&gt; double</code> (see <code>fastmath.kernel/kernel</code>); defaults to <code>(fastmath.kernel/kernel :gaussian)</code> (sigma <code>1.0</code>).</li>
+<li><code>opts</code> - (optional) a map of options:
+<ul>
+<li><code>:kscale</code> - positive multiplier of the kernel, the signal variance (default: <code>1.0</code>).</li>
+<li><code>:noise</code> - variance added to the diagonal of the covariance matrix, in the units of the normalised values (default: <code>1.0e-8</code>); a larger value smooths the data.</li>
+<li><code>:normalize?</code> - standardise <code>ys</code> to zero mean and unit sample standard deviation (n - 1) before the fit (default: <code>false</code>); a constant <code>ys</code> uses the standard deviation <code>1</code>.</li>
+</ul></li>
+</ul>
+<p>Returns a function <code>f</code> of a query point returning the posterior mean as a <code>double</code>. Throws <code>ex-info</code> for different lengths, no points, ragged points, an invalid <code>:kscale</code> or <code>:noise</code>, a covariance matrix which is not positive definite (increase <code>:noise</code>) or a query of a wrong dimension.</p>
+<p>See also <a href="interpolation.variograms.html#ref-fastmath-interpolation--kriging"><code>kriging</code></a>, <a href="interpolation.scattered.html#ref-fastmath-interpolation--rbf"><code>rbf</code></a>, <a href="interpolation.overview.html#ref-fastmath-interpolation--interpolation"><code>interpolation</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L792" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="log-marginal-likelihood-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="log-marginal-likelihood-1">Log marginal likelihood</h3>
+<section id="ref-fastmath-interpolation-gp--L" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-interpolation-gp--L"><code>L</code></h5>
+<div class="reference-arglists">
+<p><code>(L ys w chol n)</code><br>
+<code>(L gp-object)</code></p>
+</div>
+<p>Computes the log marginal likelihood of a Gaussian process.</p>
+<p><code>L = -1/2 (y^T K^-1 y + log det K + n log 2 pi)</code>, where <code>K</code> is the covariance matrix of the training points (the kernel times <code>kscale</code> plus the noise on the diagonal) and <code>y</code> are the training values (normalised when the model was created with <code>:normalize? true</code>, so <code>L</code> is the likelihood of the normalised values). The determinant is computed stably as twice the sum of the logarithms of the diagonal of the Cholesky factor: it does not underflow or overflow for hundreds of points or an extreme <code>kscale</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>gp-object</code> (<code>GaussianProcess</code>): a model created by <a href="#ref-fastmath-interpolation-gp--gaussian_process"><code>gaussian-process</code></a>. The value computed at the creation is returned when it exists (the option <code>:L?</code> was true), otherwise it is computed</li>
+<li><code>ys</code>, <code>w</code>, <code>chol</code>, <code>n</code>: (long form) the training values (<code>RealVector</code>), the weights <code>K^-1 y</code> (<code>RealVector</code>), the Cholesky decomposition of <code>K</code> and the number of points</li>
+</ul>
+<p>Returns the log marginal likelihood as a double. It is <code>NaN</code> for a model whose <code>ys</code> are not finite.</p>
+<p>See also <a href="#ref-fastmath-interpolation-gp--gaussian_process"><code>gaussian-process</code></a>, <a href="#ref-fastmath-interpolation-gp--predict"><code>predict</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation/gp.clj#L122" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="prior-samples-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="prior-samples-1">Prior samples</h3>
+<section id="ref-fastmath-interpolation-gp--prior_samples" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-interpolation-gp--prior_samples"><code>prior-samples</code></h5>
+<div class="reference-arglists">
+<p><code>(prior-samples gp-object xvals)</code><br>
+<code>(prior-samples gp-object xvals rng)</code></p>
+</div>
+<p>Draws a random sample of the prior of a Gaussian process at the given points.</p>
+<p>The sample is drawn from the normal distribution with the mean <code>ymean</code> and the covariance <code>ystddev^2 * (kscale * kernel + noise I)</code> at <code>xvals</code> (for a model created with <code>:normalize? false</code> this is the zero mean and the covariance <code>kscale * kernel + noise I</code>). The noise is part of the covariance, so the sample is a noisy observation of the prior. The training data do not take part (only the kernel, <code>kscale</code>, <code>noise</code> and the normalisation).</p>
+<p>Parameters:</p>
+<ul>
+<li><code>gp-object</code> (<code>GaussianProcess</code>): a model created by <a href="#ref-fastmath-interpolation-gp--gaussian_process"><code>gaussian-process</code></a></li>
+<li><code>xvals</code> (sequence): the points (numbers for one dimensional data, sequences of numbers otherwise); their dimension has to be the dimension of the training points</li>
+<li><code>rng</code> (random number generator, optional, default: <code>nil</code>): the generator of the random numbers, see <code>fastmath.random/ensure-rng</code>; when missing or <code>nil</code> a new unseeded generator is created for every call (the shared <code>fastmath.random/default-rng</code> is never used), so give a seeded one to reproduce the samples, for example <code>(fastmath.random/rng :isaac 42)</code></li>
+</ul>
+<p>Returns a sequence of values, one for each point. The covariance is decomposed into the eigenvalues with the negative ones clipped to zero, so a dense grid does not fail.</p>
+<p>Throws <code>ex-info</code> with <code>:property :dimension-mismatch</code> for a point of a wrong dimension.</p>
+<p>See also <a href="#ref-fastmath-interpolation-gp--posterior_samples"><code>posterior-samples</code></a>, <a href="#ref-fastmath-interpolation-gp--gaussian_process"><code>gaussian-process</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation/gp.clj#L397" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="posterior-samples-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="posterior-samples-1">Posterior samples</h3>
+<section id="ref-fastmath-interpolation-gp--posterior_samples" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-interpolation-gp--posterior_samples"><code>posterior-samples</code></h5>
+<div class="reference-arglists">
+<p><code>(posterior-samples gp-object xvals)</code><br>
+<code>(posterior-samples gp-object xvals stddev?)</code><br>
+<code>(posterior-samples gp-object xvals stddev? rng)</code></p>
+</div>
+<p>Draws a random sample of the posterior of a Gaussian process at the given points.</p>
+<p>The sample is drawn from the joint normal distribution of the posterior at <code>xvals</code>: the mean of <a href="#ref-fastmath-interpolation-gp--predict_all"><code>predict-all</code></a> and the full posterior covariance of the latent function (without <code>:noise</code>), in the original units of <code>ys</code> (the covariance is multiplied by <code>ystddev^2</code>, so the standard deviation of the samples at a point equals the one of <a href="#ref-fastmath-interpolation-gp--predict"><code>predict</code></a>, also with <code>:normalize? true</code>).</p>
+<p>Parameters:</p>
+<ul>
+<li><code>gp-object</code> (<code>GaussianProcess</code>): a model created by <a href="#ref-fastmath-interpolation-gp--gaussian_process"><code>gaussian-process</code></a></li>
+<li><code>xvals</code> (sequence): the points (numbers for one dimensional data, sequences of numbers otherwise); their dimension has to be the dimension of the training points</li>
+<li><code>stddev?</code> (boolean, default: <code>false</code>): return pairs <code>[value standard-deviation]</code> where the second element is the posterior standard deviation at the point</li>
+<li><code>rng</code> (random number generator, optional, default: <code>nil</code>): the generator of the random numbers, see <code>fastmath.random/ensure-rng</code>; when missing or <code>nil</code> a new unseeded generator is created for every call (the shared <code>fastmath.random/default-rng</code> is never used), so give a seeded one to reproduce the samples, for example <code>(fastmath.random/rng :isaac 42)</code>; to give it, give <code>stddev?</code> as well</li>
+</ul>
+<p>Returns a sequence of values, one for each point (or pairs). The covariance is symmetrised and decomposed into the eigenvalues, negative eigenvalues (rounding) are clipped to zero: a dense grid (hundreds of points) or points at the training points do not fail. The sample is one random function evaluated at the points, the values at different points are correlated.</p>
+<p>Throws <code>ex-info</code> with <code>:property :dimension-mismatch</code> for a point of a wrong dimension.</p>
+<p>See also <a href="#ref-fastmath-interpolation-gp--prior_samples"><code>prior-samples</code></a>, <a href="#ref-fastmath-interpolation-gp--predict_all"><code>predict-all</code></a>, <a href="#ref-fastmath-interpolation-gp--gaussian_process"><code>gaussian-process</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation/gp.clj#L435" class="reference-source">source</a></p>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/interpolation/gp.clj">clay/interpolation/gp.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./interpolation.variograms.html" class="pagination-link" aria-label="Variograms and kriging">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Variograms and kriging</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

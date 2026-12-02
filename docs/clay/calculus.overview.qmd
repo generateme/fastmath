@@ -1,0 +1,304 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Calculus {.unnumbered}
+
+`fastmath.calculus` computes integrals and derivatives numerically, from values of a function or from samples.
+Use it when a closed form is unknown or too complicated: areas, probabilities, moments, sensitivities, slopes and
+curvatures.
+
+The pages of this part:
+
+
+* **Overview** (this page): choosing a method, the common conventions.
+* **Integration**: integrals of functions of one variable and of samples.
+* **Multidimensional integration**: integrals over boxes in several variables.
+* **Derivatives**: finite differences, Richardson extrapolation, gradients, Hessians, divided differences.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.calculus :as calc])
+```
+:::
+
+
+
+## Choosing a method
+
+The kind of the input decides the function:
+
+
+* **A function of one variable**: `integrate` (*Integration*).
+  * The default `:gauss-kronrod` rule is adaptive, estimates its error, handles singularities at the ends and
+    infinite bounds.
+
+  * `:gauss-legendre`, `:romberg`, `:simpson`, `:midpoint` and `:trapezoid` suit smooth integrands.
+* **Samples** $y_i$ at points $x_i$: `integrate-samples` (*Integration*).
+* **A function of several variables** (*Multidimensional integration*):
+  * `cubature` is deterministic and adaptive, for smooth integrands in a few dimensions,
+  * `vegas` is a Monte Carlo method with a statistical error, for many dimensions or rough integrands.
+* **A derivative** (*Derivatives*):
+  * `derivative` and `f'`, `f''`, `f'''` of a function of one variable,
+  * `gradient`, `jacobian`, `hessian`, `hessian-diagonal` and `laplacian` of a function of several variables,
+  * `extrapolate` for any limit $h \to 0$ of an approximation with a step $h$,
+  * `divided` and `divided-all` for divided differences, also with repeated nodes.
+
+
+## Conventions
+
+The integrators share their conventions:
+
+
+* The result is a double.
+* `:info? true` returns a map with the result, the number of calls of the integrand (`:evaluations`), the
+  iterations and the error estimate.
+
+* A limit reached without convergence is reported in `:fail?` of that map, not by an exception.
+* Infinite bounds are mapped to a finite interval by a substitution.
+* Reversed bounds change the sign of the result.
+* A `nil` option is a missing option: its default is used.
+
+The derivatives return functions of the point. An optional second argument is an explicit step.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(calc/integrate m/sin 0.0 m/PI) ;; => 2.0
+(calc/integrate m/sin m/PI 0.0) ;; => -2.0
+(calc/integrate (fn [x] (m/exp (- x))) 0.0 ##Inf) ;; => 0.9999999999999999
+(calc/integrate m/sin 0.0 m/PI {:rel nil}) ;; => 2.0
+((calc/derivative m/sin) 0.0) ;; => 0.9999999999961501
+((calc/derivative m/sin) 0.0 0.1) ;; => 0.9983341664682815
+((calc/derivative m/sin 2) (/ m/PI 2)) ;; => -0.9999999934224412
+((calc/gradient (fn [[x y]] (* x y))) [2.0 3.0]) ;; => [2.9999999999960445 2.000000000058962]
+```
+:::
+
+
+:::
+
+The map of `:info? true`:
+
+
+::: {.sourceClojure}
+```clojure
+(calc/integrate m/sin 0.0 m/PI {:info? true})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:result 2.0,
+ :error 1.7905676941154525E-12,
+ :evaluations 15,
+ :iterations 1,
+ :subdivisions 1,
+ :fail? false}
+
+```
+:::
+
+
+
+## Comparison
+
+The four ways to integrate a function of one variable on the Genz test integrands over $[0, 1]$:
+
+
+* `integrate` with the default Gauss-Kronrod rule,
+* `cubature` on the one-dimensional box,
+* `vegas` with its default accuracy (seeded),
+* `integrate-samples` (Simpson, on the *Integration* page) with 101 equally spaced samples.
+
+Each family has the difficulty $a = 5$ and the offset $u = 0.3$:
+
+
+* oscillatory: $\cos(2\pi u + a x)$,
+* product peak: $1/(a^{-2} + (x - u)^2)$,
+* corner peak: $(1 + a x)^{-2}$,
+* gaussian: $e^{-a^2 (x - u)^2}$,
+* continuous: $e^{-a|x - u|}$, a kink at $u$,
+* discontinuous: $e^{a x}$ for $x \le u$, $0$ otherwise.
+
+::: {.clay-image}
+![](calculus.overview_files/image0.png)
+:::
+
+
+| method | solved (error at most 1e-6) | largest error of the solved | evaluations |
+|:--|:--|:--|:--|
+| cubature | 6 / 6 | 3.661e-08 | 1110 |
+| integrate | 6 / 6 | 6.362e-09 | 1350 |
+| integrate-samples | 5 / 6 | 1.652e-07 | 606 |
+| vegas | 1 / 6 | 3.065e-07 | 90000 |
+
+The errors per integrand:
+
+| method | integrand | value | error | evaluations |
+|:--|:--|:--|:--|:--|
+| cubature | product-peak | 11.3764519552 | 0.000e+00 | 60 |
+| integrate | product-peak | 11.3764519552 | 0.000e+00 | 75 |
+| integrate | gaussian | 0.348482932105 | 0.000e+00 | 75 |
+| cubature | corner-peak | 0.166666666667 | 2.776e-17 | 60 |
+| integrate | corner-peak | 0.166666666667 | 2.776e-17 | 75 |
+| integrate | oscillatory | -0.0769907698388 | 5.551e-17 | 15 |
+| cubature | oscillatory | -0.0769907698388 | 5.551e-17 | 30 |
+| cubature | gaussian | 0.348482932105 | 5.551e-17 | 30 |
+| integrate | continuous | 0.349334492908 | 1.622e-09 | 345 |
+| integrate-samples | oscillatory | -0.0769907725129 | 2.674e-09 | 101 |
+| integrate | discontinuous | 0.696337807706 | 6.362e-09 | 765 |
+| integrate-samples | gaussian | 0.348482925482 | 6.623e-09 | 101 |
+| integrate-samples | continuous | 0.349334503412 | 1.213e-08 | 101 |
+| cubature | continuous | 0.349334517234 | 2.595e-08 | 270 |
+| cubature | discontinuous | 0.696337777455 | 3.661e-08 | 660 |
+| integrate-samples | product-peak | 11.3764518798 | 7.541e-08 | 101 |
+| integrate-samples | corner-peak | 0.166666831845 | 1.652e-07 | 101 |
+| vegas | oscillatory | -0.0769904633639 | 3.065e-07 | 15000 |
+| vegas | gaussian | 0.348481322193 | 1.610e-06 | 15000 |
+| vegas | corner-peak | 0.166668431843 | 1.765e-06 | 15000 |
+| vegas | continuous | 0.349330902597 | 3.589e-06 | 15000 |
+| vegas | discontinuous | 0.696326683380 | 1.113e-05 | 15000 |
+| vegas | product-peak | 11.3764187397 | 3.322e-05 | 15000 |
+| integrate-samples | discontinuous | 0.711276801807 | 1.494e-02 | 101 |
+
+The results:
+
+
+* `integrate` and `cubature` meet their default tolerances (relative $10^{-8}$ and $10^{-7}$) on every integrand,
+  the kink and the jump included.
+
+* The smooth integrands take one or a few applications of the rule.
+* The Simpson rule on fixed samples is as good as the samples allow. It is close on the smooth integrands and wrong
+  in the second digit at the jump, which falls between two samples.
+
+* `vegas` stops when its standard deviation meets the default accuracy $5 \cdot 10^{-4}$. Its 15000 random samples
+  give errors of $10^{-7}$ to $10^{-5}$.
+
+
+## Use cases
+
+
+#### The area between two curves
+
+The area enclosed by $\sin x$ and $x/2$ for $x \ge 0$. The procedure:
+
+1. Find the crossings, the roots of $\sin x - x/2$ (`fastmath.solver/find-roots`, see *Root finding*).
+2. Integrate $|\sin x - x/2|$ between the first and the last crossing.
+
+
+::: {.sourceClojure}
+```clojure
+(def gap (fn [x] (- (m/sin x) (/ x 2.0))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def crossings (solver/find-roots gap 0.0 4.0))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+crossings
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.0 1.895494267033981]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(calc/integrate (fn [x] (m/abs (gap x))) (first crossings) (last crossings))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.4207978950529467
+
+```
+:::
+
+
+::: {.clay-image}
+![](calculus.overview_files/image1.png)
+:::
+
+
+
+## Reference
+
+Integration and differentiation of functions, divided differences and integration of sampled data.
+
+Integration of functions:
+
+
+* [`integrate`](calculus.integration.html#ref-fastmath-calculus--integrate) - univariate functions: adaptive Gauss-Kronrod (default), Gauss-Legendre, Romberg, Simpson, midpoint and trapezoid rules; infinite bounds and break points are supported.
+* [`cubature`](calculus.multidimensional.html#ref-fastmath-calculus--cubature) - multivariate functions: h-adaptive Genz-Malik cubature.
+* [`vegas`](calculus.multidimensional.html#ref-fastmath-calculus--vegas) - multivariate functions: VEGAS and VEGAS+ Monte Carlo integration.
+* [`integrate-samples`](calculus.integration.html#ref-fastmath-calculus--integrate_samples) - sampled data: trapezoid and Simpson rules, also cumulative.
+
+VEGAS samples the box randomly and adapts a grid along each axis, so that more points fall where the integrand is large (importance sampling); VEGAS+ also splits the box into hypercubes and gives more points to those with a larger variance (stratified sampling). The result of each iteration is an estimate with a standard deviation, the iterations are combined into a weighted mean `:result` with the standard deviation `:sd` and checked by the chi-squared per degree of freedom `:chi2-avg` and its `:Q` value: a small `:Q` (below 0.25) means inconsistent iterations and an unreliable error estimate. Monte Carlo errors fall like the inverse square root of the number of evaluations whatever the dimension, so [`vegas`](calculus.multidimensional.html#ref-fastmath-calculus--vegas) suits higher dimensions or rough integrands, [`cubature`](calculus.multidimensional.html#ref-fastmath-calculus--cubature) smooth integrands in a few dimensions. Reference: Lepage, Adaptive multidimensional integration: VEGAS enhanced, J. Comput. Phys. 439 (2021).
+
+Improper integrals (infinite bounds) are mapped to finite intervals by a substitution. Reversed bounds change the sign of the integral.
+
+Options: a `nil` option is a missing option. Except for [`vegas`](calculus.multidimensional.html#ref-fastmath-calculus--vegas), which checks its options, integer options are coerced to `long` and only their ranges are checked, so a fractional value is truncated and a non-number gives a `ClassCastException`.
+
+Derivatives (finite differences):
+
+
+* [`derivative`](calculus.derivatives.html#ref-fastmath-calculus--derivative) - derivatives of any order and any order of accuracy, forward, backward and central, optionally with Richardson extrapolation ([`extrapolate`](calculus.derivatives.html#ref-fastmath-calculus--extrapolate)).
+* [`gradient`](calculus.derivatives.html#ref-fastmath-calculus--gradient), [`jacobian`](calculus.derivatives.html#ref-fastmath-calculus--jacobian), [`hessian`](calculus.derivatives.html#ref-fastmath-calculus--hessian), [`hessian-diagonal`](calculus.derivatives.html#ref-fastmath-calculus--hessian_diagonal), [`laplacian`](calculus.derivatives.html#ref-fastmath-calculus--laplacian) - derivatives of multivariate functions.
+
+Divided differences, including repeated nodes (Hermite): [`divided`](calculus.derivatives.html#ref-fastmath-calculus--divided), [`divided-all`](calculus.derivatives.html#ref-fastmath-calculus--divided_all).
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/calculus/overview.clj">clay/calculus/overview.clj</a></small></small></pre></div>
+```
