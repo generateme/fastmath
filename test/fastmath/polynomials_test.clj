@@ -39,7 +39,7 @@
 
 (defn- exact->double
   "The nearest double of an exact rational (`double` of a ratio keeps only 16 decimal digits)."
-  ^double [r] (@#'sut/rational->double r))
+  ^double [r] (@#'sut/as-double r))
 
 (defn- error-scale
   "Sum of `|c_i| r^i`, the scale of Horner's forward error. `moduli` are `|c_i|`, `r` is `|x|`."

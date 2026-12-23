@@ -1363,7 +1363,7 @@ Calls with explicit coefficients give the same result as [`mevalpoly`](#ref-fast
 
 See also [`mevalpoly`](#ref-fastmath-polynomials--mevalpoly), [`makepoly`](#ref-fastmath-polynomials--makepoly), [`evalpoly-complex`](#ref-fastmath-polynomials--evalpoly_complex), [`evalpoly-scalar-complex`](#ref-fastmath-polynomials--evalpoly_scalar_complex), [`polynomial`](#ref-fastmath-polynomials--polynomial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L74){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L107){.reference-source}
 
 
 ##### `makepoly` {#ref-fastmath-polynomials--makepoly .reference-entry}
@@ -1385,7 +1385,7 @@ Returns a function of one number `x` that returns a double equal to `(apply eval
 
 See also [`evalpoly`](#ref-fastmath-polynomials--evalpoly), [`mevalpoly`](#ref-fastmath-polynomials--mevalpoly), [`makepoly-complex`](#ref-fastmath-polynomials--makepoly_complex), [`makepoly-scalar-complex`](#ref-fastmath-polynomials--makepoly_scalar_complex), [`polynomial`](#ref-fastmath-polynomials--polynomial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L106){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L139){.reference-source}
 
 
 ##### `mevalpoly` ^macro^ {#ref-fastmath-polynomials--mevalpoly .reference-entry}
@@ -1410,7 +1410,7 @@ The result is identical, bit for bit, to the one from [`evalpoly`](#ref-fastmath
 
 See also [`evalpoly`](#ref-fastmath-polynomials--evalpoly), [`makepoly`](#ref-fastmath-polynomials--makepoly), [`mevalpoly-complex`](#ref-fastmath-polynomials--mevalpoly_complex), [`mevalpoly-scalar-complex`](#ref-fastmath-polynomials--mevalpoly_scalar_complex).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L51){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L84){.reference-source}
 
 
 ### Complex argument {.unnumbered}
@@ -1435,7 +1435,7 @@ Returns a `Vec2`. Without coefficients the result is `fastmath.complex/ZERO`; wi
 
 See also [`evalpoly-scalar-complex`](#ref-fastmath-polynomials--evalpoly_scalar_complex) (real coefficients), [`mevalpoly-complex`](#ref-fastmath-polynomials--mevalpoly_complex), [`makepoly-complex`](#ref-fastmath-polynomials--makepoly_complex), [`evalpoly`](#ref-fastmath-polynomials--evalpoly).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L181){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L214){.reference-source}
 
 
 ##### `makepoly-complex` {#ref-fastmath-polynomials--makepoly_complex .reference-entry}
@@ -1457,7 +1457,7 @@ Returns a function of one complex number `z` (a real number is accepted) that re
 
 See also [`evalpoly-complex`](#ref-fastmath-polynomials--evalpoly_complex), [`mevalpoly-complex`](#ref-fastmath-polynomials--mevalpoly_complex), [`makepoly-scalar-complex`](#ref-fastmath-polynomials--makepoly_scalar_complex), [`makepoly`](#ref-fastmath-polynomials--makepoly).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L247){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L280){.reference-source}
 
 
 ##### `mevalpoly-complex` ^macro^ {#ref-fastmath-polynomials--mevalpoly_complex .reference-entry}
@@ -1482,7 +1482,7 @@ Returns a `Vec2`. Without coefficients the result is `fastmath.complex/ZERO`; wi
 
 See also [`evalpoly-complex`](#ref-fastmath-polynomials--evalpoly_complex), [`makepoly-complex`](#ref-fastmath-polynomials--makepoly_complex), [`mevalpoly-scalar-complex`](#ref-fastmath-polynomials--mevalpoly_scalar_complex), [`mevalpoly`](#ref-fastmath-polynomials--mevalpoly).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L135){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L168){.reference-source}
 
 
 ##### `evalpoly-scalar-complex` {#ref-fastmath-polynomials--evalpoly_scalar_complex .reference-entry}
@@ -1505,7 +1505,7 @@ Returns a `Vec2`. Without coefficients the result is `fastmath.complex/ZERO`; wi
 
 See also [`evalpoly-complex`](#ref-fastmath-polynomials--evalpoly_complex), [`mevalpoly-scalar-complex`](#ref-fastmath-polynomials--mevalpoly_scalar_complex), [`makepoly-scalar-complex`](#ref-fastmath-polynomials--makepoly_scalar_complex), [`evalpoly`](#ref-fastmath-polynomials--evalpoly).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L229){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L262){.reference-source}
 
 
 ##### `makepoly-scalar-complex` {#ref-fastmath-polynomials--makepoly_scalar_complex .reference-entry}
@@ -1527,7 +1527,7 @@ Returns a function of one complex number `z` (a real number is accepted) that re
 
 See also [`evalpoly-scalar-complex`](#ref-fastmath-polynomials--evalpoly_scalar_complex), [`mevalpoly-scalar-complex`](#ref-fastmath-polynomials--mevalpoly_scalar_complex), [`makepoly-complex`](#ref-fastmath-polynomials--makepoly_complex), [`makepoly`](#ref-fastmath-polynomials--makepoly).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L274){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L307){.reference-source}
 
 
 ##### `mevalpoly-scalar-complex` ^macro^ {#ref-fastmath-polynomials--mevalpoly_scalar_complex .reference-entry}
@@ -1552,7 +1552,7 @@ Returns a `Vec2`. Without coefficients the result is `fastmath.complex/ZERO`; wi
 
 See also [`evalpoly-scalar-complex`](#ref-fastmath-polynomials--evalpoly_scalar_complex), [`makepoly-scalar-complex`](#ref-fastmath-polynomials--makepoly_scalar_complex), [`mevalpoly-complex`](#ref-fastmath-polynomials--mevalpoly_complex), [`mevalpoly`](#ref-fastmath-polynomials--mevalpoly).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L159){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L192){.reference-source}
 
 
 ### Creating {.unnumbered}
@@ -1580,7 +1580,7 @@ Interpolation needs at least two points, `xs` and `ys` of the same length and di
 
 See also [`ratio-polynomial`](#ref-fastmath-polynomials--ratio_polynomial) (exact rational coefficients), [`coeffs->polynomial`](#ref-fastmath-polynomials--coeffs__GT_polynomial), [`evalpoly`](#ref-fastmath-polynomials--evalpoly), [`makepoly`](#ref-fastmath-polynomials--makepoly).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L522){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L555){.reference-source}
 
 
 ##### `coeffs->polynomial` {#ref-fastmath-polynomials--coeffs__GT_polynomial .reference-entry}
@@ -1597,7 +1597,7 @@ Returns a `Polynomial`, the same as `(polynomial coeffs)`.
 
 See also [`polynomial`](#ref-fastmath-polynomials--polynomial), [`coeffs->ratio-polynomial`](#ref-fastmath-polynomials--coeffs__GT_ratio_polynomial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L566){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L599){.reference-source}
 
 
 ##### `->Polynomial` {#ref-fastmath-polynomials--__GT_Polynomial .reference-entry}
@@ -1610,7 +1610,7 @@ Positional constructor of `Polynomial`, the polynomial object with double coeffi
 
 Parameters: `cfs` (array of doubles): the coefficients in ascending order of power, at least one; `d` (long): the nominal degree, which must equal the number of coefficients minus one. Neither is validated.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L343){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L376){.reference-source}
 
 
 ##### `ratio-polynomial` {#ref-fastmath-polynomials--ratio_polynomial .reference-entry}
@@ -1636,7 +1636,7 @@ Calling the object with a finite number returns the exact ratio; with NaN or an 
 
 See also [`polynomial`](#ref-fastmath-polynomials--polynomial), [`coeffs->ratio-polynomial`](#ref-fastmath-polynomials--coeffs__GT_ratio_polynomial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L544){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L577){.reference-source}
 
 
 ##### `coeffs->ratio-polynomial` {#ref-fastmath-polynomials--coeffs__GT_ratio_polynomial .reference-entry}
@@ -1653,7 +1653,7 @@ Returns a `PolynomialR`, the same as `(ratio-polynomial coeffs)`.
 
 See also [`ratio-polynomial`](#ref-fastmath-polynomials--ratio_polynomial), [`coeffs->polynomial`](#ref-fastmath-polynomials--coeffs__GT_polynomial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L576){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L609){.reference-source}
 
 
 ##### `->PolynomialR` {#ref-fastmath-polynomials--__GT_PolynomialR .reference-entry}
@@ -1666,7 +1666,7 @@ Positional constructor of `PolynomialR`, the polynomial object with exact ration
 
 Parameters: `cfs` (vector of rational numbers): the coefficients in ascending order of power, at least one; `d` (long): the nominal degree, which must equal the number of coefficients minus one. Neither is validated.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L421){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L454){.reference-source}
 
 
 ### Arithmetic {.unnumbered}
@@ -1686,7 +1686,7 @@ Returns the polynomial itself for one argument, otherwise a new polynomial whose
 
 See also [`sub`](#ref-fastmath-polynomials--sub), [`mult`](#ref-fastmath-polynomials--mult), [`scale`](#ref-fastmath-polynomials--scale).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L586){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L619){.reference-source}
 
 
 ##### `sub` {#ref-fastmath-polynomials--sub .reference-entry}
@@ -1704,7 +1704,7 @@ Returns the negated polynomial for one argument, otherwise `poly1 - poly2` as a 
 
 See also [`add`](#ref-fastmath-polynomials--add), [`mult`](#ref-fastmath-polynomials--mult), [`scale`](#ref-fastmath-polynomials--scale).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L597){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L630){.reference-source}
 
 
 ##### `scale` {#ref-fastmath-polynomials--scale .reference-entry}
@@ -1725,7 +1725,7 @@ Returns a new polynomial of the same kind and the same nominal degree; scaling b
 
 See also [`mult`](#ref-fastmath-polynomials--mult), [`add`](#ref-fastmath-polynomials--add).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L609){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L642){.reference-source}
 
 
 ##### `mult` {#ref-fastmath-polynomials--mult .reference-entry}
@@ -1743,7 +1743,7 @@ Returns the polynomial itself for one argument, otherwise the product as a new p
 
 See also [`scale`](#ref-fastmath-polynomials--scale), [`add`](#ref-fastmath-polynomials--add), [`sub`](#ref-fastmath-polynomials--sub).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L622){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L655){.reference-source}
 
 
 ### Calculus {.unnumbered}
@@ -1767,7 +1767,7 @@ Returns a polynomial of the same kind. Order 0 returns `poly` itself. For an ord
 
 See also [`degree`](#ref-fastmath-polynomials--degree), [`evaluate`](#ref-fastmath-polynomials--evaluate).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L654){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L687){.reference-source}
 
 
 ##### `integrate` {#ref-fastmath-polynomials--integrate .reference-entry}
@@ -1793,7 +1793,7 @@ Returns a polynomial of the same kind for the forms with one and two arguments: 
 
 See also [`derivative`](#ref-fastmath-polynomials--derivative), [`evaluate`](#ref-fastmath-polynomials--evaluate), [`fastmath.calculus/integrate`](calculus.integration.html#ref-fastmath-calculus--integrate) (numerical integration of any function).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L785){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L817){.reference-source}
 
 
 ### Composition and division {.unnumbered}
@@ -1812,7 +1812,7 @@ Returns a polynomial of the same kind with the nominal degree `degree(p) * degre
 
 See also [`mult`](#ref-fastmath-polynomials--mult), [`evaluate`](#ref-fastmath-polynomials--evaluate).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L825){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L857){.reference-source}
 
 
 ##### `divide` {#ref-fastmath-polynomials--divide .reference-entry}
@@ -1833,7 +1833,7 @@ Returns a vector of two polynomials of the same kind as the arguments: the quoti
 
 See also [`mult`](#ref-fastmath-polynomials--mult), [`compose`](#ref-fastmath-polynomials--compose).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L841){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L873){.reference-source}
 
 
 ### Describing and converting {.unnumbered}
@@ -1852,7 +1852,7 @@ Returns a sequence of doubles for a `Polynomial` and a vector of ratios (integer
 
 See also [`degree`](#ref-fastmath-polynomials--degree), [`coeffs->polynomial`](#ref-fastmath-polynomials--coeffs__GT_polynomial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L634){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L667){.reference-source}
 
 
 ##### `degree` {#ref-fastmath-polynomials--degree .reference-entry}
@@ -1869,7 +1869,7 @@ The degree is nominal because leading zero coefficients are counted and no opera
 
 See also [`coeffs`](#ref-fastmath-polynomials--coeffs).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L644){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L677){.reference-source}
 
 
 ##### `evaluate` {#ref-fastmath-polynomials--evaluate .reference-entry}
@@ -1892,7 +1892,7 @@ The monomial form loses accuracy for high degrees and close to a root. Use the `
 
 See also [`evalpoly`](#ref-fastmath-polynomials--evalpoly), [`derivative`](#ref-fastmath-polynomials--derivative).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L668){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L701){.reference-source}
 
 
 ##### `polynomial->ratio-polynomial` {#ref-fastmath-polynomials--polynomial__GT_ratio_polynomial .reference-entry}
@@ -1909,7 +1909,7 @@ Returns a `PolynomialR` of the same nominal degree. A `PolynomialR` is returned 
 
 See also [`ratio-polynomial->polynomial`](#ref-fastmath-polynomials--ratio_polynomial__GT_polynomial), [`ratio-polynomial`](#ref-fastmath-polynomials--ratio_polynomial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L861){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L893){.reference-source}
 
 
 ##### `ratio-polynomial->polynomial` {#ref-fastmath-polynomials--ratio_polynomial__GT_polynomial .reference-entry}
@@ -1926,7 +1926,7 @@ Returns a `Polynomial` of the same nominal degree. A `Polynomial` is returned as
 
 See also [`polynomial->ratio-polynomial`](#ref-fastmath-polynomials--polynomial__GT_ratio_polynomial), [`polynomial`](#ref-fastmath-polynomials--polynomial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L881){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L913){.reference-source}
 
 
 ### Chebyshev {.unnumbered}
@@ -1951,7 +1951,7 @@ Returns a double. The result for degree 0 is `1.0` whatever `x` is. `##NaN` give
 
 See also [`chebyshev-T`](#ref-fastmath-polynomials--chebyshev_T), [`chebyshev-T-ratio`](#ref-fastmath-polynomials--chebyshev_T_ratio), [`eval-chebyshev-U`](#ref-fastmath-polynomials--eval_chebyshev_U), [`eval-chebyshev-V`](#ref-fastmath-polynomials--eval_chebyshev_V), [`eval-chebyshev-W`](#ref-fastmath-polynomials--eval_chebyshev_W).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1170){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1202){.reference-source}
 
 
 ##### `chebyshev-T-ratio` {#ref-fastmath-polynomials--chebyshev_T_ratio .reference-entry}
@@ -1970,7 +1970,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`chebyshev-T`](#ref-fastmath-polynomials--chebyshev_T) (double coefficients), [`eval-chebyshev-T`](#ref-fastmath-polynomials--eval_chebyshev_T) (direct evaluation).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1196){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1228){.reference-source}
 
 
 ##### `chebyshev-T` {#ref-fastmath-polynomials--chebyshev_T .reference-entry}
@@ -1989,7 +1989,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`chebyshev-T-ratio`](#ref-fastmath-polynomials--chebyshev_T_ratio), [`eval-chebyshev-T`](#ref-fastmath-polynomials--eval_chebyshev_T).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1219){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1251){.reference-source}
 
 
 ##### `eval-chebyshev-U` {#ref-fastmath-polynomials--eval_chebyshev_U .reference-entry}
@@ -2012,7 +2012,7 @@ Returns a double. The result for degree 0 is `1.0` whatever `x` is. `##NaN` give
 
 See also [`chebyshev-U`](#ref-fastmath-polynomials--chebyshev_U), [`chebyshev-U-ratio`](#ref-fastmath-polynomials--chebyshev_U_ratio), [`eval-chebyshev-T`](#ref-fastmath-polynomials--eval_chebyshev_T), [`eval-chebyshev-V`](#ref-fastmath-polynomials--eval_chebyshev_V), [`eval-chebyshev-W`](#ref-fastmath-polynomials--eval_chebyshev_W), [`eval-gegenbauer-C`](#ref-fastmath-polynomials--eval_gegenbauer_C).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1254){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1286){.reference-source}
 
 
 ##### `chebyshev-U-ratio` {#ref-fastmath-polynomials--chebyshev_U_ratio .reference-entry}
@@ -2031,7 +2031,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`chebyshev-U`](#ref-fastmath-polynomials--chebyshev_U) (double coefficients), [`eval-chebyshev-U`](#ref-fastmath-polynomials--eval_chebyshev_U) (direct evaluation).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1282){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1314){.reference-source}
 
 
 ##### `chebyshev-U` {#ref-fastmath-polynomials--chebyshev_U .reference-entry}
@@ -2050,7 +2050,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`chebyshev-U-ratio`](#ref-fastmath-polynomials--chebyshev_U_ratio), [`eval-chebyshev-U`](#ref-fastmath-polynomials--eval_chebyshev_U).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1305){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1337){.reference-source}
 
 
 ##### `eval-chebyshev-V` {#ref-fastmath-polynomials--eval_chebyshev_V .reference-entry}
@@ -2073,7 +2073,7 @@ Returns a double. The result for degree 0 is `1.0` whatever `x` is. `##NaN` give
 
 See also [`chebyshev-V`](#ref-fastmath-polynomials--chebyshev_V), [`chebyshev-V-ratio`](#ref-fastmath-polynomials--chebyshev_V_ratio), [`eval-chebyshev-W`](#ref-fastmath-polynomials--eval_chebyshev_W), [`eval-chebyshev-U`](#ref-fastmath-polynomials--eval_chebyshev_U), [`eval-chebyshev-T`](#ref-fastmath-polynomials--eval_chebyshev_T).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1318){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1350){.reference-source}
 
 
 ##### `chebyshev-V-ratio` {#ref-fastmath-polynomials--chebyshev_V_ratio .reference-entry}
@@ -2092,7 +2092,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`chebyshev-V`](#ref-fastmath-polynomials--chebyshev_V) (double coefficients), [`eval-chebyshev-V`](#ref-fastmath-polynomials--eval_chebyshev_V) (direct evaluation).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1340){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1372){.reference-source}
 
 
 ##### `chebyshev-V` {#ref-fastmath-polynomials--chebyshev_V .reference-entry}
@@ -2111,7 +2111,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`chebyshev-V-ratio`](#ref-fastmath-polynomials--chebyshev_V_ratio), [`eval-chebyshev-V`](#ref-fastmath-polynomials--eval_chebyshev_V).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1363){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1395){.reference-source}
 
 
 ##### `eval-chebyshev-W` {#ref-fastmath-polynomials--eval_chebyshev_W .reference-entry}
@@ -2134,7 +2134,7 @@ Returns a double. The result for degree 0 is `1.0` whatever `x` is. `##NaN` give
 
 See also [`chebyshev-W`](#ref-fastmath-polynomials--chebyshev_W), [`chebyshev-W-ratio`](#ref-fastmath-polynomials--chebyshev_W_ratio), [`eval-chebyshev-V`](#ref-fastmath-polynomials--eval_chebyshev_V), [`eval-chebyshev-U`](#ref-fastmath-polynomials--eval_chebyshev_U), [`eval-chebyshev-T`](#ref-fastmath-polynomials--eval_chebyshev_T).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1376){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1408){.reference-source}
 
 
 ##### `chebyshev-W-ratio` {#ref-fastmath-polynomials--chebyshev_W_ratio .reference-entry}
@@ -2153,7 +2153,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`chebyshev-W`](#ref-fastmath-polynomials--chebyshev_W) (double coefficients), [`eval-chebyshev-W`](#ref-fastmath-polynomials--eval_chebyshev_W) (direct evaluation).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1397){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1429){.reference-source}
 
 
 ##### `chebyshev-W` {#ref-fastmath-polynomials--chebyshev_W .reference-entry}
@@ -2172,7 +2172,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`chebyshev-W-ratio`](#ref-fastmath-polynomials--chebyshev_W_ratio), [`eval-chebyshev-W`](#ref-fastmath-polynomials--eval_chebyshev_W).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1420){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1452){.reference-source}
 
 
 ### Legendre, Gegenbauer, Jacobi {.unnumbered}
@@ -2197,7 +2197,7 @@ Returns a double. The result for degree 0 is `1.0` whatever `x` is. `##NaN` give
 
 See also [`legendre-P`](#ref-fastmath-polynomials--legendre_P), [`legendre-P-ratio`](#ref-fastmath-polynomials--legendre_P_ratio), [`eval-gegenbauer-C`](#ref-fastmath-polynomials--eval_gegenbauer_C) (`P_n` is the Gegenbauer polynomial of order 0.5), [`eval-jacobi-P`](#ref-fastmath-polynomials--eval_jacobi_P).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1524){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1521){.reference-source}
 
 
 ##### `legendre-P-ratio` {#ref-fastmath-polynomials--legendre_P_ratio .reference-entry}
@@ -2216,7 +2216,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`legendre-P`](#ref-fastmath-polynomials--legendre_P) (double coefficients), [`eval-legendre-P`](#ref-fastmath-polynomials--eval_legendre_P) (direct evaluation), [`gegenbauer-C-ratio`](#ref-fastmath-polynomials--gegenbauer_C_ratio).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1553){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1550){.reference-source}
 
 
 ##### `legendre-P` {#ref-fastmath-polynomials--legendre_P .reference-entry}
@@ -2235,7 +2235,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`legendre-P-ratio`](#ref-fastmath-polynomials--legendre_P_ratio), [`eval-legendre-P`](#ref-fastmath-polynomials--eval_legendre_P).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1577){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1574){.reference-source}
 
 
 ##### `eval-gegenbauer-C` {#ref-fastmath-polynomials--eval_gegenbauer_C .reference-entry}
@@ -2262,7 +2262,7 @@ For an order of -0.9 and above the three term recurrence is used and the error i
 
 See also [`gegenbauer-C`](#ref-fastmath-polynomials--gegenbauer_C), [`gegenbauer-C-ratio`](#ref-fastmath-polynomials--gegenbauer_C_ratio), [`eval-chebyshev-U`](#ref-fastmath-polynomials--eval_chebyshev_U), [`eval-legendre-P`](#ref-fastmath-polynomials--eval_legendre_P), [`eval-jacobi-P`](#ref-fastmath-polynomials--eval_jacobi_P).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1650){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1647){.reference-source}
 
 
 ##### `gegenbauer-C-ratio` {#ref-fastmath-polynomials--gegenbauer_C_ratio .reference-entry}
@@ -2285,7 +2285,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`gegenbauer-C`](#ref-fastmath-polynomials--gegenbauer_C) (double coefficients), [`eval-gegenbauer-C`](#ref-fastmath-polynomials--eval_gegenbauer_C) (direct evaluation).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1696){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1693){.reference-source}
 
 
 ##### `gegenbauer-C` {#ref-fastmath-polynomials--gegenbauer_C .reference-entry}
@@ -2309,7 +2309,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`gegenbauer-C-ratio`](#ref-fastmath-polynomials--gegenbauer_C_ratio), [`eval-gegenbauer-C`](#ref-fastmath-polynomials--eval_gegenbauer_C), [`chebyshev-U`](#ref-fastmath-polynomials--chebyshev_U), [`legendre-P`](#ref-fastmath-polynomials--legendre_P).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1729){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1726){.reference-source}
 
 
 ##### `eval-jacobi-P` {#ref-fastmath-polynomials--eval_jacobi_P .reference-entry}
@@ -2336,7 +2336,7 @@ For `a > -1`, `b > -1` and `a + b > -1.9` the three term recurrence is used, and
 
 See also [`jacobi-P`](#ref-fastmath-polynomials--jacobi_P), [`jacobi-P-ratio`](#ref-fastmath-polynomials--jacobi_P_ratio), [`eval-gegenbauer-C`](#ref-fastmath-polynomials--eval_gegenbauer_C), [`eval-legendre-P`](#ref-fastmath-polynomials--eval_legendre_P).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2008){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2005){.reference-source}
 
 
 ##### `jacobi-P-ratio` {#ref-fastmath-polynomials--jacobi_P_ratio .reference-entry}
@@ -2359,7 +2359,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`jacobi-P`](#ref-fastmath-polynomials--jacobi_P) (double coefficients), [`eval-jacobi-P`](#ref-fastmath-polynomials--eval_jacobi_P) (direct evaluation), [`gegenbauer-C-ratio`](#ref-fastmath-polynomials--gegenbauer_C_ratio).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2053){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2050){.reference-source}
 
 
 ##### `jacobi-P` {#ref-fastmath-polynomials--jacobi_P .reference-entry}
@@ -2382,7 +2382,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`jacobi-P-ratio`](#ref-fastmath-polynomials--jacobi_P_ratio), [`eval-jacobi-P`](#ref-fastmath-polynomials--eval_jacobi_P), [`gegenbauer-C`](#ref-fastmath-polynomials--gegenbauer_C), [`legendre-P`](#ref-fastmath-polynomials--legendre_P).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2091){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2088){.reference-source}
 
 
 ### Laguerre {.unnumbered}
@@ -2411,7 +2411,7 @@ The time grows linearly with the degree, except where the value is provably beyo
 
 See also [`laguerre-L`](#ref-fastmath-polynomials--laguerre_L), [`laguerre-L-ratio`](#ref-fastmath-polynomials--laguerre_L_ratio), [`eval-hermite-H`](#ref-fastmath-polynomials--eval_hermite_H).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1081){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1113){.reference-source}
 
 
 ##### `laguerre-L-ratio` {#ref-fastmath-polynomials--laguerre_L_ratio .reference-entry}
@@ -2434,7 +2434,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`laguerre-L`](#ref-fastmath-polynomials--laguerre_L) (double coefficients), [`eval-laguerre-L`](#ref-fastmath-polynomials--eval_laguerre_L) (direct evaluation), [`hermite-H-ratio`](#ref-fastmath-polynomials--hermite_H_ratio).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1121){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1153){.reference-source}
 
 
 ##### `laguerre-L` {#ref-fastmath-polynomials--laguerre_L .reference-entry}
@@ -2458,7 +2458,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`laguerre-L-ratio`](#ref-fastmath-polynomials--laguerre_L_ratio), [`eval-laguerre-L`](#ref-fastmath-polynomials--eval_laguerre_L), [`hermite-H`](#ref-fastmath-polynomials--hermite_H).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1151){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1183){.reference-source}
 
 
 ### Hermite {.unnumbered}
@@ -2485,7 +2485,7 @@ The time grows linearly with the degree, except where the value is provably beyo
 
 See also [`hermite-H`](#ref-fastmath-polynomials--hermite_H), [`hermite-H-ratio`](#ref-fastmath-polynomials--hermite_H_ratio), [`eval-hermite-He`](#ref-fastmath-polynomials--eval_hermite_He), [`eval-laguerre-L`](#ref-fastmath-polynomials--eval_laguerre_L).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1747){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1744){.reference-source}
 
 
 ##### `hermite-H-ratio` {#ref-fastmath-polynomials--hermite_H_ratio .reference-entry}
@@ -2504,7 +2504,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`hermite-H`](#ref-fastmath-polynomials--hermite_H) (double coefficients), [`eval-hermite-H`](#ref-fastmath-polynomials--eval_hermite_H) (direct evaluation), [`hermite-He-ratio`](#ref-fastmath-polynomials--hermite_He_ratio).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1778){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1775){.reference-source}
 
 
 ##### `hermite-H` {#ref-fastmath-polynomials--hermite_H .reference-entry}
@@ -2523,7 +2523,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`hermite-H-ratio`](#ref-fastmath-polynomials--hermite_H_ratio), [`eval-hermite-H`](#ref-fastmath-polynomials--eval_hermite_H), [`hermite-He`](#ref-fastmath-polynomials--hermite_He).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1802){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1799){.reference-source}
 
 
 ##### `eval-hermite-He` {#ref-fastmath-polynomials--eval_hermite_He .reference-entry}
@@ -2548,7 +2548,7 @@ The time grows linearly with the degree, except where the value is provably beyo
 
 See also [`hermite-He`](#ref-fastmath-polynomials--hermite_He), [`hermite-He-ratio`](#ref-fastmath-polynomials--hermite_He_ratio), [`eval-hermite-H`](#ref-fastmath-polynomials--eval_hermite_H).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1815){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1812){.reference-source}
 
 
 ##### `hermite-He-ratio` {#ref-fastmath-polynomials--hermite_He_ratio .reference-entry}
@@ -2567,7 +2567,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`hermite-He`](#ref-fastmath-polynomials--hermite_He) (double coefficients), [`eval-hermite-He`](#ref-fastmath-polynomials--eval_hermite_He) (direct evaluation), [`hermite-H-ratio`](#ref-fastmath-polynomials--hermite_H_ratio).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1846){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1843){.reference-source}
 
 
 ##### `hermite-He` {#ref-fastmath-polynomials--hermite_He .reference-entry}
@@ -2586,7 +2586,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`hermite-He-ratio`](#ref-fastmath-polynomials--hermite_He_ratio), [`eval-hermite-He`](#ref-fastmath-polynomials--eval_hermite_He), [`hermite-H`](#ref-fastmath-polynomials--hermite_H).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1870){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1867){.reference-source}
 
 
 ### Bernstein {.unnumbered}
@@ -2612,7 +2612,7 @@ Returns a double. For degree 0 the result is `1.0` whatever `x` is. `##NaN` give
 
 See also [`bernstein`](#ref-fastmath-polynomials--bernstein).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1004){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1036){.reference-source}
 
 
 ##### `bernstein` {#ref-fastmath-polynomials--bernstein .reference-entry}
@@ -2635,7 +2635,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`eval-bernstein`](#ref-fastmath-polynomials--eval_bernstein).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1062){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1094){.reference-source}
 
 
 ### Bessel {.unnumbered}
@@ -2662,7 +2662,7 @@ The time grows linearly with the degree, except where the value is provably beyo
 
 See also [`bessel-y`](#ref-fastmath-polynomials--bessel_y), [`bessel-y-ratio`](#ref-fastmath-polynomials--bessel_y_ratio), [`eval-bessel-t`](#ref-fastmath-polynomials--eval_bessel_t).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2132){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2129){.reference-source}
 
 
 ##### `bessel-y-ratio` {#ref-fastmath-polynomials--bessel_y_ratio .reference-entry}
@@ -2681,7 +2681,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`bessel-y`](#ref-fastmath-polynomials--bessel_y) (double coefficients), [`eval-bessel-y`](#ref-fastmath-polynomials--eval_bessel_y) (direct evaluation), [`bessel-t-ratio`](#ref-fastmath-polynomials--bessel_t_ratio).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2172){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2169){.reference-source}
 
 
 ##### `bessel-y` {#ref-fastmath-polynomials--bessel_y .reference-entry}
@@ -2700,7 +2700,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`bessel-y-ratio`](#ref-fastmath-polynomials--bessel_y_ratio), [`eval-bessel-y`](#ref-fastmath-polynomials--eval_bessel_y), [`bessel-t`](#ref-fastmath-polynomials--bessel_t).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2195){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2192){.reference-source}
 
 
 ##### `eval-bessel-t` {#ref-fastmath-polynomials--eval_bessel_t .reference-entry}
@@ -2725,7 +2725,7 @@ The time grows linearly with the degree, except where the value is provably beyo
 
 See also [`bessel-t`](#ref-fastmath-polynomials--bessel_t), [`bessel-t-ratio`](#ref-fastmath-polynomials--bessel_t_ratio), [`eval-bessel-y`](#ref-fastmath-polynomials--eval_bessel_y).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2208){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2205){.reference-source}
 
 
 ##### `bessel-t-ratio` {#ref-fastmath-polynomials--bessel_t_ratio .reference-entry}
@@ -2744,7 +2744,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`bessel-t`](#ref-fastmath-polynomials--bessel_t) (double coefficients), [`eval-bessel-t`](#ref-fastmath-polynomials--eval_bessel_t) (direct evaluation), [`bessel-y-ratio`](#ref-fastmath-polynomials--bessel_y_ratio).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2246){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2243){.reference-source}
 
 
 ##### `bessel-t` {#ref-fastmath-polynomials--bessel_t .reference-entry}
@@ -2763,7 +2763,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`bessel-t-ratio`](#ref-fastmath-polynomials--bessel_t_ratio), [`eval-bessel-t`](#ref-fastmath-polynomials--eval_bessel_t), [`bessel-y`](#ref-fastmath-polynomials--bessel_y).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2271){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2268){.reference-source}
 
 
 ### Meixner-Pollaczek {.unnumbered}
@@ -2792,7 +2792,7 @@ The time grows linearly with the degree, except where the value is provably beyo
 
 See also [`meixner-pollaczek-P`](#ref-fastmath-polynomials--meixner_pollaczek_P), [`meixner-pollaczek-P-ratio`](#ref-fastmath-polynomials--meixner_pollaczek_P_ratio), [`eval-hermite-H`](#ref-fastmath-polynomials--eval_hermite_H).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2286){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2283){.reference-source}
 
 
 ##### `meixner-pollaczek-P-ratio` {#ref-fastmath-polynomials--meixner_pollaczek_P_ratio .reference-entry}
@@ -2816,7 +2816,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`meixner-pollaczek-P`](#ref-fastmath-polynomials--meixner_pollaczek_P) (double coefficients), [`eval-meixner-pollaczek-P`](#ref-fastmath-polynomials--eval_meixner_pollaczek_P) (direct evaluation).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2335){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2332){.reference-source}
 
 
 ##### `meixner-pollaczek-P` {#ref-fastmath-polynomials--meixner_pollaczek_P .reference-entry}
@@ -2840,7 +2840,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`meixner-pollaczek-P-ratio`](#ref-fastmath-polynomials--meixner_pollaczek_P_ratio), [`eval-meixner-pollaczek-P`](#ref-fastmath-polynomials--eval_meixner_pollaczek_P).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2369){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2366){.reference-source}
 
 
 ### Ince polynomials {.unnumbered}
@@ -2872,7 +2872,7 @@ Returns a function of one double, `x`, that returns a double. An argument outsid
 
 See also [`ince-S`](#ref-fastmath-polynomials--ince_S), [`ince-C-coeffs`](#ref-fastmath-polynomials--ince_C_coeffs), [`ince-C-radial`](#ref-fastmath-polynomials--ince_C_radial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2630){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2627){.reference-source}
 
 
 ##### `ince-S` {#ref-fastmath-polynomials--ince_S .reference-entry}
@@ -2902,7 +2902,7 @@ Returns a function of one double, `x`, that returns a double. An argument outsid
 
 See also [`ince-C`](#ref-fastmath-polynomials--ince_C), [`ince-S-coeffs`](#ref-fastmath-polynomials--ince_S_coeffs), [`ince-S-radial`](#ref-fastmath-polynomials--ince_S_radial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2660){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2657){.reference-source}
 
 
 ##### `ince-C-radial` {#ref-fastmath-polynomials--ince_C_radial .reference-entry}
@@ -2928,7 +2928,7 @@ Returns a function of one double, `xi`, that returns a double. It grows like `ex
 
 See also [`ince-S-radial`](#ref-fastmath-polynomials--ince_S_radial), [`ince-C`](#ref-fastmath-polynomials--ince_C), [`ince-C-coeffs`](#ref-fastmath-polynomials--ince_C_coeffs).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2715){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2712){.reference-source}
 
 
 ##### `ince-S-radial` {#ref-fastmath-polynomials--ince_S_radial .reference-entry}
@@ -2954,7 +2954,7 @@ Returns a function of one double, `xi`, that returns a double. It grows like `ex
 
 See also [`ince-C-radial`](#ref-fastmath-polynomials--ince_C_radial), [`ince-S`](#ref-fastmath-polynomials--ince_S), [`ince-S-coeffs`](#ref-fastmath-polynomials--ince_S_coeffs).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2750){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2747){.reference-source}
 
 
 ##### `ince-C-coeffs` {#ref-fastmath-polynomials--ince_C_coeffs .reference-entry}
@@ -2979,7 +2979,7 @@ Returns a `double` array. The sign is chosen so that `C_p^m(0) > 0`; it is decid
 
 See also [`ince-C`](#ref-fastmath-polynomials--ince_C), [`ince-S-coeffs`](#ref-fastmath-polynomials--ince_S_coeffs), [`ince-C-radial`](#ref-fastmath-polynomials--ince_C_radial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2577){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2574){.reference-source}
 
 
 ##### `ince-S-coeffs` {#ref-fastmath-polynomials--ince_S_coeffs .reference-entry}
@@ -3004,7 +3004,7 @@ Returns a `double` array. The sign is chosen so that `S_p^m'(0) > 0`; it is deci
 
 See also [`ince-S`](#ref-fastmath-polynomials--ince_S), [`ince-C-coeffs`](#ref-fastmath-polynomials--ince_C_coeffs), [`ince-S-radial`](#ref-fastmath-polynomials--ince_S_radial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2598){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2595){.reference-source}
 
 
 

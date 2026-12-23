@@ -41,7 +41,40 @@
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
 
-(declare rational->double)
+(defn- exact-rational
+  "The exact rational value of a finite double: its binary value, not the decimal number it prints as."
+  [^double x]
+  (rationalize (BigDecimal. x)))
+
+(defn- rational->double
+  "Converts a rational number to the nearest double, a tie going to the even neighbour (also for subnormal
+  results); an out of range magnitude gives an infinity or zero."
+  ^double [r]
+  (let [^BigInteger n (biginteger (numerator r))
+        ^BigInteger d (biginteger (denominator r))
+        ^BigInteger a (.abs n)
+        ;; scale the dividend so that the integer quotient `q` has 55 or 56 bits
+        shift (m/long-sub 55 (m/long-sub (.bitLength a) (.bitLength d)))
+        ^BigInteger scaled-a (if (m/neg? shift) a (.shiftLeft a (int shift)))
+        ^BigInteger scaled-d (if (m/neg? shift) (.shiftLeft d (int (m/- shift))) d)
+        ^"[Ljava.math.BigInteger;" qr (.divideAndRemainder scaled-a scaled-d)
+        ^BigInteger q (aget qr 0)
+        ;; one more low bit, set when the division left a remainder: the value is q+ * 2^(-shift-1), and a
+        ;; set bit keeps the dropped part away from an exact tie
+        ^BigInteger q+ (.or (.shiftLeft q 1) (if (m/zero? (.signum ^BigInteger (aget qr 1))) BigInteger/ZERO BigInteger/ONE))
+        ;; the result is an integer of at most 53 bits times 2^quantum-exponent (subnormals: 2^-1074)
+        quantum-exponent (m/long-max (m/long-sub (.bitLength q+) shift 2 52) -1074)
+        drop-bits (m/long-add shift 1 quantum-exponent)
+        ^BigInteger kept (.shiftRight q+ (int drop-bits))
+        ^BigInteger dropped (.subtract q+ (.shiftLeft kept (int drop-bits)))
+        order-to-half (.compareTo dropped (.shiftLeft BigInteger/ONE (int (m/dec drop-bits))))
+        ^BigInteger rounded (if (or (m/pos? order-to-half) (and (m/zero? order-to-half) (.testBit kept 0)))
+                              (.add kept BigInteger/ONE)
+                              kept)
+        magnitude (m/scalb (.doubleValue rounded) quantum-exponent)]
+    (if (m/neg? (.signum n))
+      (m/- magnitude)
+      magnitude)))
 
 (defn- as-double
   "A number as a double; a ratio becomes the nearest double (`double` rounds a ratio to 16 decimal digits first)."
@@ -118,7 +151,7 @@
   [coeffs]
   (cond
     (not (seq coeffs)) (constantly 0.0)
-    (m/== 1 (count coeffs)) (constantly (double (first coeffs)))
+    (m/one? (count coeffs)) (constantly (double (first coeffs)))
     :else (let [rc (reverse coeffs)]
             (fn [^double x]
               (loop [rcoeffs (rest rc)
@@ -679,9 +712,8 @@
 
   See also [[evalpoly]], [[derivative]]."
   ^double [poly ^double x]
-  (let [v (prot/evaluate poly x)]
-    ;; the exact value of a `PolynomialR` is a ratio: round it once to the nearest double
-    (if (ratio? v) (rational->double v) v)))
+  ;; the exact value of a `PolynomialR` is a ratio: round it once to the nearest double
+  (as-double (prot/evaluate poly x)))
 
 ;; Algebra of polynomial objects: antiderivatives and definite integrals, composition, division with remainder and
 ;; conversion between the two kinds. Double coefficients use `m/` arithmetic, exact ones `clojure.core`.
@@ -1438,41 +1470,6 @@
 
 (set! *unchecked-math* true)
 
-(defn- exact-rational
-  "The exact rational value of a finite double: its binary value, not the decimal number it prints as."
-  [^double x]
-  (rationalize (BigDecimal. x)))
-
-(defn- rational->double
-  "Converts a rational number to the nearest double, a tie going to the even neighbour (also for subnormal
-  results); an out of range magnitude gives an infinity or zero."
-  ^double [r]
-  (if (ratio? r)
-    (let [^BigInteger n (biginteger (numerator r))
-          ^BigInteger d (biginteger (denominator r))
-          ^BigInteger a (.abs n)
-          ;; scale the dividend so that the integer quotient `q` has 55 or 56 bits
-          shift (- 55 (- (.bitLength a) (.bitLength d)))
-          ^BigInteger scaled-a (if (neg? shift) a (.shiftLeft a (int shift)))
-          ^BigInteger scaled-d (if (neg? shift) (.shiftLeft d (int (- shift))) d)
-          ^"[Ljava.math.BigInteger;" qr (.divideAndRemainder scaled-a scaled-d)
-          ^BigInteger q (aget qr 0)
-          ;; one more low bit, set when the division left a remainder: the value is q+ * 2^(-shift-1), and a
-          ;; set bit keeps the dropped part away from an exact tie
-          ^BigInteger q+ (.or (.shiftLeft q 1) (if (zero? (.signum ^BigInteger (aget qr 1))) BigInteger/ZERO BigInteger/ONE))
-          ;; the result is an integer of at most 53 bits times 2^quantum-exponent (subnormals: 2^-1074)
-          quantum-exponent (max (- (.bitLength q+) shift 2 52) -1074)
-          drop-bits (+ shift 1 quantum-exponent)
-          ^BigInteger kept (.shiftRight q+ (int drop-bits))
-          ^BigInteger dropped (.subtract q+ (.shiftLeft kept (int drop-bits)))
-          order-to-half (.compareTo dropped (.shiftLeft BigInteger/ONE (int (dec drop-bits))))
-          ^BigInteger rounded (if (or (pos? order-to-half) (and (zero? order-to-half) (.testBit kept 0)))
-                                (.add kept BigInteger/ONE)
-                                kept)
-          magnitude (m/scalb (.doubleValue rounded) quantum-exponent)]
-      (if (neg? (.signum n)) (- magnitude) magnitude))
-    (double r)))
-
 (def ^:private ^:const adaptive-start-digits 64)
 (def ^:private ^:const adaptive-max-digits 65536)
 
@@ -1944,7 +1941,7 @@
 (defn- jacobi-constant-term
   "The binomial coefficient `C(n+a, n)`, the value of `P_n^(a,b)` at `x = 1`, as the nearest double."
   ^double [^long degree ^double alpha]
-  (rational->double (peek (generalized-binomials (+' degree (exact-rational alpha)) degree))))
+  (as-double (peek (generalized-binomials (+' degree (exact-rational alpha)) degree))))
 
 (defn- jacobi-explicit-ratio
   "The Jacobi polynomial of the rational parameters `alpha`, `beta` as an exact `PolynomialR`."
