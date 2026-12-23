@@ -52,10 +52,11 @@
            (str "[source](" source-root file "#L" line "){.reference-source}\n")))))
 
 (defn uncovered
-  "Public vars of the namespace `ns-sym` without a home topic on any page, sorted."
+  "Public vars of the namespace `ns-sym` without a home topic on any page, sorted; vars marked `:no-doc` are skipped."
   ([ns-sym] (uncovered (homes/homes) ns-sym))
   ([homes ns-sym]
-   (sort (remove #(homes (symbol (name ns-sym) (name %))) (keys (ns-publics ns-sym))))))
+   (sort (keep (fn [[sym v]] (when-not (or (:no-doc (meta v)) (homes (symbol (name ns-sym) (name sym)))) sym))
+               (ns-publics ns-sym)))))
 
 (defn reference
   "The reference of the current page (see [[fastmath.dev.clay.book/chapter!]]): on an overview page a \"Not covered\"

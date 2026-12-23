@@ -23,13 +23,16 @@ code-block-background: true
 
 # Polynomials {.unnumbered}
 
-`fastmath.polynomials` provides:
+`fastmath.polynomials` evaluates polynomials, computes with them and provides the classical polynomial families:
 
 
-* evaluation of polynomials given by their coefficients,
-* polynomial objects with exact or double coefficients, and an algebra on them,
-* the classical orthogonal polynomials,
-* the Ince polynomials.
+* **Evaluating polynomials by coefficients**: the value of $c_0 + c_1 x + \dots + c_n x^n$ at a real or a complex point, from coefficients given as arguments, as a sequence, or written in the code (macros).
+* **Polynomial objects**: polynomials of a real variable with double or exact rational coefficients, created from coefficients or interpolated through points. They are evaluated, added, multiplied, differentiated, integrated, composed and divided, and their complex roots are found.
+* **Orthogonal polynomials**: Chebyshev (four kinds), Legendre, Gegenbauer, Jacobi, Laguerre, Hermite (two conventions) and Meixner-Pollaczek. Each family gives values at a point and polynomial objects.
+* **Non-orthogonal families**: the Bernstein basis and the Bessel polynomials.
+* **Ince polynomials**: the trigonometric solutions of Ince's equation, used for Ince-Gaussian laser beams.
+* **Comparison**: the accuracy of the three ways to get the value of an orthogonal polynomial.
+* **Use cases**: Ince-Gaussian beams, the quantum harmonic oscillator, a check of orthogonality, Bézier curves.
 
 
 ::: {.sourceClojure}
@@ -40,9 +43,9 @@ code-block-background: true
 
 
 
-## Evaluating coefficients
+## Evaluating polynomials by coefficients
 
-A polynomial given by its coefficients $c_0, c_1, \dots, c_n$ is evaluated with Horner's scheme:
+Use these functions to get the value of a polynomial known by its coefficients $c_0, c_1, \dots, c_n$, without creating an object. The value is computed with Horner's scheme:
 
 $$p(x) = \sum_{k=0}^{n} c_k x^k = c_0 + x\,(c_1 + x\,(c_2 + \dots + x\,c_n))$$
 
@@ -60,15 +63,17 @@ Coefficients go from the constant term up: `c0` first. NumPy's `polyval`, MATLAB
 - [`mevalpoly`](#ref-fastmath-polynomials--mevalpoly)
 :::
 
+The three functions give the value of a polynomial with real coefficients at a real point:
 
-* `evalpoly` returns $p(x)$ for the point `x` followed by the coefficients `c0 c1 ...`.
-* `makepoly` takes a sequence of coefficients and returns the function $x \mapsto p(x)$.
-* `mevalpoly` is a macro taking the same arguments as `evalpoly`. It expands into nested multiply-adds, which is the fastest form for coefficients written in the code. As a macro it can't be passed to `map` or `apply`.
+
+* `(evalpoly x & coeffs)` returns $p(x)$, a double.
+* `(makepoly coeffs)` returns the function $x \mapsto p(x)$.
+* `(mevalpoly x & coeffs)` is a macro returning $p(x)$. It expands into nested multiply-adds, the fastest form for coefficients written in the code.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `x` | the point of evaluation | any double |
-| `c0 c1 ...`, `coeffs` | the coefficients $c_0, c_1, \dots$, constant term first | numbers, a ratio is converted to a double |
+| `coeffs` | the coefficients $c_0, c_1, \dots$, constant term first: separate arguments of `evalpoly` and `mevalpoly`, a sequence for `makepoly` | numbers, a ratio is converted to a double |
 
 ::: {.callout-note title="Examples"}
 
@@ -84,7 +89,7 @@ Coefficients go from the constant term up: `c0` first. NumPy's `polyval`, MATLAB
 
 :::
 
-A function from `makepoly` can be mapped over points:
+$p(x) = 1 - x + \tfrac12 x^2$ at the points 0, 1 and 2:
 
 
 ::: {.sourceClojure}
@@ -118,7 +123,7 @@ A function from `makepoly` can be mapped over points:
 :::
 
 ::: {}
-**Real coefficients**
+**Real coefficients, complex argument**
 
 
 - [`evalpoly-scalar-complex`](#ref-fastmath-polynomials--evalpoly_scalar_complex)
@@ -128,25 +133,22 @@ A function from `makepoly` can be mapped over points:
 :::
 :::
 
-These functions evaluate a polynomial at a complex point $z$:
+These functions give the value of a polynomial at a complex point $z$. The result is a complex number, a `Vec2` of `fastmath.complex`.
 
 
-* the `-complex` functions take complex coefficients,
-* the `-scalar-complex` functions take real coefficients and do less work.
+* `(evalpoly-complex z & coeffs)` returns $p(z)$ for complex coefficients.
+* `(makepoly-complex coeffs)` returns the function $z \mapsto p(z)$ for complex coefficients.
+* `(mevalpoly-complex z & coeffs)` is the macro form of `evalpoly-complex`.
+* `(evalpoly-scalar-complex z & coeffs)` returns $p(z)$ for real coefficients.
+* `(makepoly-scalar-complex coeffs)` returns the function $z \mapsto p(z)$ for real coefficients.
+* `(mevalpoly-scalar-complex z & coeffs)` is the macro form of `evalpoly-scalar-complex`.
 
-Each comes in the three forms of the real case:
-
-
-* `eval...` takes the point and the coefficients,
-* `make...` takes the coefficients and returns a function of $z$,
-* the macro `meval...` takes the same arguments as `eval...`.
-
-The result is a complex number, a `Vec2` of `fastmath.complex`.
+Use the `-scalar-complex` forms when the coefficients are real, for example to evaluate a real polynomial off the real line.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `z` | the point of evaluation | a complex number (`Vec2` or `[re im]`) or a real number |
-| `c0 c1 ...`, `coeffs` | the coefficients, constant term first | complex numbers (`-complex`) or real numbers (`-scalar-complex`) |
+| `coeffs` | the coefficients, constant term first: separate arguments of `eval...` and `meval...`, a sequence for `make...` | complex numbers (`-complex`) or real numbers (`-scalar-complex`) |
 
 ::: {.callout-note title="Examples"}
 
@@ -162,7 +164,58 @@ The result is a complex number, a `Vec2` of `fastmath.complex`.
 
 :::
 
-The domain colouring below shows $z^5 - 1$ made with `makepoly-scalar-complex`:
+A real `z` is accepted and the result is still complex:
+
+
+::: {.sourceClojure}
+```clojure
+(poly/evalpoly-scalar-complex 2.0 1 0 1)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[5.0 0.0]
+
+```
+:::
+
+
+
+#### Domain colouring of $z^5 - 1$
+
+The polynomial $z^5 - 1$ as a function of a complex $z$:
+
+
+::: {.sourceClojure}
+```clojure
+(def z5-minus-1 (poly/makepoly-scalar-complex [-1 0 0 0 0 1]))
+```
+:::
+
+
+Its value at the fifth root of unity $e^{2\pi i/5}$ is zero up to rounding:
+
+
+::: {.sourceClojure}
+```clojure
+(z5-minus-1 (cplx/complex (m/cos (/ m/TWO_PI 5)) (m/sin (/ m/TWO_PI 5))))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[-2.220446049250313E-16 -2.1117696842213397E-16]
+
+```
+:::
+
+
+The domain colouring below draws `z5-minus-1`:
 
 
 * the hue is the argument of the value,
@@ -178,11 +231,13 @@ The five zeros are the points where all hues meet.
 
 ## Polynomial objects
 
-A polynomial object holds its coefficients. It supports arithmetic, calculus, composition and division, and it is a function of $x$. There are two kinds:
+Use a polynomial object to compute with a polynomial: add, multiply, differentiate, integrate, compose, divide, find its roots. The object holds its coefficients and is a function of a real $x$. There are two kinds:
 
 
 * `Polynomial` with double coefficients,
 * `PolynomialR` with exact rational coefficients (integers and fractions of any size).
+
+Both are functions $\mathbb{R} \to \mathbb{R}$: a complex argument throws `ClassCastException`. For a complex $z$ pass the coefficients to the `-scalar-complex` functions (see *Roots*).
 
 
 ### Creating
@@ -195,7 +250,6 @@ A polynomial object holds its coefficients. It supports arithmetic, calculus, co
 
 - [`polynomial`](#ref-fastmath-polynomials--polynomial)
 - [`coeffs->polynomial`](#ref-fastmath-polynomials--coeffs__GT_polynomial)
-- [`->Polynomial`](#ref-fastmath-polynomials--__GT_Polynomial)
 :::
 
 ::: {}
@@ -204,25 +258,22 @@ A polynomial object holds its coefficients. It supports arithmetic, calculus, co
 
 - [`ratio-polynomial`](#ref-fastmath-polynomials--ratio_polynomial)
 - [`coeffs->ratio-polynomial`](#ref-fastmath-polynomials--coeffs__GT_ratio_polynomial)
-- [`->PolynomialR`](#ref-fastmath-polynomials--__GT_PolynomialR)
 :::
 :::
 :::
 
-A polynomial is created:
+A polynomial is created from its coefficients or as the polynomial through given points:
 
 
-* from a sequence of coefficients: `polynomial`, `ratio-polynomial`,
-* from coefficients given as separate arguments: `coeffs->polynomial`, `coeffs->ratio-polynomial`,
-* from points `xs`, `ys`: `polynomial` and `ratio-polynomial` with two arguments return the interpolating polynomial of degree $n-1$ through the $n$ points.
-
-The record constructors `->Polynomial` and `->PolynomialR` take the coefficients and the degree without validation. Prefer the functions above.
+* `(polynomial coeffs)` returns a `Polynomial` with the coefficients `coeffs`.
+* `(coeffs->polynomial & coeffs)` returns a `Polynomial` with the coefficients given as arguments.
+* `(polynomial xs ys)` returns the `Polynomial` interpolating the points.
+* `(ratio-polynomial coeffs)`, `(coeffs->ratio-polynomial & coeffs)` and `(ratio-polynomial xs ys)` return a `PolynomialR` in the same three ways.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `coeffs` | the coefficients, constant term first | numbers, an empty sequence gives the zero polynomial |
-| `xs`, `ys` | the points to interpolate | sequences of the same length, at least 2, distinct `xs` |
-| `cfs`, `d` | record constructors: the coefficients (a double array or a vector of ratios) and the degree | `d` equal to the number of coefficients minus 1, not checked |
+| `xs`, `ys` | the points $(x_i, y_i)$ to interpolate | sequences of the same length $n \ge 2$, distinct `xs` |
 
 ::: {.callout-note title="Examples"}
 
@@ -233,22 +284,297 @@ The record constructors `->Polynomial` and `->PolynomialR` take the coefficients
 (poly/coeffs->polynomial 1 2 3) ;; => #polynomial{2}(x) = 1+2x+3x^2
 (poly/ratio-polynomial [1/2 0 -1/3]) ;; => #polynomial{2}(x) = 0.5+0x-0.3333x^2
 (poly/coeffs (poly/ratio-polynomial [1/2 0 -1/3])) ;; => [1/2 0 -1/3]
-((poly/polynomial [1 2 3]) 2.0) ;; => 17.0
-((poly/ratio-polynomial [1/2 0 -1/3]) 3) ;; => -5/2
-(poly/polynomial [0 1 2] [1 3 7]) ;; => #polynomial{2}(x) = 1+1x+1x^2
 ```
 :::
 
 
 :::
 
-::: {.callout-warning title="Exact coefficients from doubles"}
-`ratio-polynomial` turns a double into the decimal number it prints as: `0.1` becomes `1/10`, not the binary value of the double. The interpolating form computes the coefficients in doubles first, so only the operations on its result are exact.
+
+#### The interpolating polynomial
+
+Through $n$ points with distinct $x_i$ passes exactly one polynomial of degree at most $n - 1$. Four points give a cubic:
+
+
+::: {.sourceClojure}
+```clojure
+(def xs [0 1 2 3])
+```
 :::
 
-::: {.callout-warning title="Nominal degree"}
-The degree is the number of coefficients minus one. Zero leading coefficients are kept: `(poly/polynomial [1 2 0])` has degree 2, and subtracting a polynomial from itself keeps its degree.
+
+
+::: {.sourceClojure}
+```clojure
+(def ys [1 3 2 5])
+```
 :::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def interpolant (poly/polynomial xs ys))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+interpolant
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#polynomial{3}(x) = 1+5.8333x-5x^2+1.1667x^3
+
+```
+:::
+
+
+It takes the values `ys` at `xs`:
+
+
+::: {.sourceClojure}
+```clojure
+(map interpolant xs)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(1.0 2.9999999999999996 2.0 5.0)
+
+```
+:::
+
+
+The cubic and the points:
+
+::: {.clay-image}
+![](polynomials_files/image1.png)
+:::
+
+
+
+#### Exact coefficients from doubles
+
+A `PolynomialR` reads a double as the decimal number it prints as. `0.1` becomes $1/10$:
+
+
+::: {.sourceClojure}
+```clojure
+(poly/coeffs (poly/ratio-polynomial [0.1]))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[1/10]
+
+```
+:::
+
+
+The double `0.1` is not exactly $1/10$: its stored binary value is the fraction below. `polynomial->ratio-polynomial` keeps that stored value (see *Describing and converting*):
+
+
+::: {.sourceClojure}
+```clojure
+(poly/coeffs (poly/polynomial->ratio-polynomial (poly/polynomial [0.1])))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[3602879701896397/36028797018963968]
+
+```
+:::
+
+
+The interpolating form `(ratio-polynomial xs ys)` computes its coefficients in doubles and then reads them as decimals. For the points above the coefficient of $x$ is $35/6$, but the result is a long decimal fraction close to it:
+
+
+::: {.sourceClojure}
+```clojure
+(poly/coeffs (poly/ratio-polynomial xs ys))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[1N
+ 1458333333333333/250000000000000
+ -4999999999999999/1000000000000000
+ 2333333333333333/2000000000000000]
+
+```
+:::
+
+
+
+#### Nominal degree
+
+The degree is the number of coefficients minus one. Zero leading coefficients are kept. A polynomial minus itself keeps the degree 2:
+
+
+::: {.sourceClojure}
+```clojure
+(def quadratic (poly/polynomial [1 2 3]))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(poly/sub quadratic quadratic)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#polynomial{2}(x) = 0+0x+0x^2
+
+```
+:::
+
+
+Differentiating more times than the degree gives the zero polynomial of degree 0:
+
+
+::: {.sourceClojure}
+```clojure
+(poly/derivative quadratic 5)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#polynomial{0}(x) = 0
+
+```
+:::
+
+
+
+### Evaluating
+
+::: {.callout-tip title="Defined functions"}
+
+- [`evaluate`](#ref-fastmath-polynomials--evaluate)
+:::
+
+A polynomial object is a function, so it is evaluated by calling it:
+
+
+* `(poly x)` for a `Polynomial` returns $p(x)$, a double.
+* `(poly x)` for a `PolynomialR` returns the exact value, a ratio. A double `x` is read as the decimal it prints as.
+* `(evaluate poly x)` returns $p(x)$ as a double for both kinds. For a `PolynomialR` it is the exact value rounded once.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `poly` | the polynomial | a polynomial object |
+| `x` | the point of evaluation | a real number |
+
+
+::: {.sourceClojure}
+```clojure
+(def exact-poly (poly/ratio-polynomial [1/3 1]))
+```
+:::
+
+
+$p(x) = \tfrac13 + x$ at $x = \tfrac12$, exactly and as a double:
+
+
+::: {.sourceClojure}
+```clojure
+(exact-poly 1/2)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+5/6
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(poly/evaluate exact-poly 0.5)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.8333333333333334
+
+```
+:::
+
+
+The double `0.1` is taken as $1/10$:
+
+
+::: {.sourceClojure}
+```clojure
+(exact-poly 0.1)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+13/30
+
+```
+:::
+
+
+A polynomial maps over points like any function:
+
+
+::: {.sourceClojure}
+```clojure
+(map (poly/polynomial [0 0 1]) [1.0 2.0 3.0])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(1.0 4.0 9.0)
+
+```
+:::
+
 
 
 ### Arithmetic
@@ -261,13 +587,15 @@ The degree is the number of coefficients minus one. Zero leading coefficients ar
 - [`mult`](#ref-fastmath-polynomials--mult)
 :::
 
+Use these to combine polynomials of the same kind:
 
-* `add` returns the sum of two polynomials.
-* `sub` returns the difference of two polynomials, or the negated polynomial for one argument.
-* `scale` multiplies the coefficients by the number `v`.
-* `mult` returns the product of two polynomials.
 
-With one argument `add` and `mult` return the polynomial itself. The result of `add` and `sub` has the larger of the two degrees, the result of `mult` the sum of the degrees.
+* `(add poly1 poly2)` returns $p_1 + p_2$, `(add poly)` returns `poly`.
+* `(sub poly1 poly2)` returns $p_1 - p_2$, `(sub poly)` returns $-p$.
+* `(scale poly v)` returns $v\,p$.
+* `(mult poly1 poly2)` returns $p_1\,p_2$, `(mult poly)` returns `poly`.
+
+The sum and the difference have the larger of the two degrees. The product has the sum of the degrees.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
@@ -279,15 +607,103 @@ With one argument `add` and `mult` return the polynomial itself. The result of `
 
 ::: {.sourceClojure}
 ```clojure
-(poly/add (poly/polynomial [1 2]) (poly/polynomial [0 0 3])) ;; => #polynomial{2}(x) = 1+2x+3x^2
+(poly/add (poly/polynomial [1 2])) ;; => #polynomial{1}(x) = 1+2x
 (poly/sub (poly/polynomial [1 2])) ;; => #polynomial{1}(x) = -1-2x
-(poly/scale (poly/ratio-polynomial [1 2]) 1/3) ;; => #polynomial{1}(x) = 0.3333+0.6667x
-(poly/mult (poly/ratio-polynomial [-1 1]) (poly/ratio-polynomial [1 1])) ;; => #polynomial{2}(x) = -1+0x+1x^2
+(poly/mult (poly/polynomial [1 2])) ;; => #polynomial{1}(x) = 1+2x
+(poly/scale (poly/polynomial [1 2]) 0.5) ;; => #polynomial{1}(x) = 0.5+1x
 ```
 :::
 
 
 :::
+
+
+#### Sum
+
+$$(1 + 2x) + 3x^2 = 1 + 2x + 3x^2$$
+
+
+::: {.sourceClojure}
+```clojure
+(poly/add (poly/polynomial [1 2]) (poly/polynomial [0 0 3]))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#polynomial{2}(x) = 1+2x+3x^2
+
+```
+:::
+
+
+
+#### Difference
+
+$$(1 + 2x + 3x^2) - (1 + x) = x + 3x^2$$
+
+
+::: {.sourceClojure}
+```clojure
+(poly/sub (poly/polynomial [1 2 3]) (poly/polynomial [1 1]))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#polynomial{2}(x) = 0+1x+3x^2
+
+```
+:::
+
+
+
+#### Scaling
+
+$$\tfrac13\,(1 + 2x) = \tfrac13 + \tfrac23 x$$
+
+
+::: {.sourceClojure}
+```clojure
+(poly/coeffs (poly/scale (poly/ratio-polynomial [1 2]) 1/3))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[1/3 2/3]
+
+```
+:::
+
+
+
+#### Product
+
+$$(x - 1)(x + 1) = x^2 - 1$$
+
+
+::: {.sourceClojure}
+```clojure
+(poly/mult (poly/ratio-polynomial [-1 1]) (poly/ratio-polynomial [1 1]))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#polynomial{2}(x) = -1+0x+1x^2
+
+```
+:::
+
 
 ::: {.callout-warning title="One kind at a time"}
 `add`, `sub`, `mult`, `compose` and `divide` need two polynomials of the same kind. A `Polynomial` with a `PolynomialR` throws `IllegalArgumentException`. Convert one of them first (see *Describing and converting*).
@@ -302,15 +718,24 @@ With one argument `add` and `mult` return the polynomial itself. The result of `
 - [`integrate`](#ref-fastmath-polynomials--integrate)
 :::
 
+Use these to differentiate and integrate a polynomial exactly:
 
-* `derivative` returns $p'$, or the derivative of a higher order.
-* `integrate` returns the antiderivative $P$ with the constant term 0, or the antiderivative of a higher order, or the definite integral from `a` to `b`.
 
-The order is the number of times the operation is applied: `(derivative p 2)` is $p''$ and `(integrate p 2)` integrates twice. The antiderivative of $p(x) = \sum_k c_k x^k$ and the definite integral are
+* `(derivative poly)` returns $p'$, `(derivative poly order)` the derivative of the given order.
+* `(integrate poly)` returns the antiderivative $P$ with the constant term 0, `(integrate poly order)` integrates `order` times.
+* `(integrate poly a b)` returns the definite integral from `a` to `b`, a number.
+
+For $p(x) = \sum_{k=0}^{n} c_k x^k$ the derivative and the antiderivative are
+
+$$p'(x) = \sum_{k=1}^{n} k\,c_k\,x^{k-1}$$
 
 $$P(x) = \sum_{k=0}^{n} \frac{c_k}{k+1} x^{k+1}$$
 
+and the definite integral is
+
 $$\int_a^b p(x)\,dx = P(b) - P(a)$$
+
+Each derivative lowers the degree by one (down to 0), each integration raises it by one.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
@@ -318,10 +743,14 @@ $$\int_a^b p(x)\,dx = P(b) - P(a)$$
 | `order` | how many times to differentiate or integrate | non-negative integer, default 1, 0 returns `poly` |
 | `a`, `b` | the bounds of the definite integral | numbers, `b < a` gives the negated integral |
 
+The cubic used in this section and in *Roots*:
+
+$$p(x) = x^3 - 2x + 1$$
+
 
 ::: {.sourceClojure}
 ```clojure
-(def p (poly/polynomial [1 -2 0 1]))
+(def cubic (poly/polynomial [1 -2 0 1]))
 ```
 :::
 
@@ -331,12 +760,11 @@ $$\int_a^b p(x)\,dx = P(b) - P(a)$$
 
 ::: {.sourceClojure}
 ```clojure
-p ;; => #polynomial{3}(x) = 1-2x+0x^2+1x^3
-(poly/derivative p) ;; => #polynomial{2}(x) = -2+0x+3x^2
-(poly/derivative p 2) ;; => #polynomial{1}(x) = 0+6x
-(poly/integrate p) ;; => #polynomial{4}(x) = 0+1x-1x^2+0x^3+0.25x^4
+(poly/derivative cubic) ;; => #polynomial{2}(x) = -2+0x+3x^2
+(poly/derivative cubic 2) ;; => #polynomial{1}(x) = 0+6x
+(poly/integrate cubic) ;; => #polynomial{4}(x) = 0+1x-1x^2+0x^3+0.25x^4
 (poly/integrate (poly/ratio-polynomial [1 -2 0 1]) 2) ;; => #polynomial{5}(x) = 0+0x+0.5x^2-0.3333x^3+0x^4+0.05x^5
-(poly/integrate p 0 2) ;; => 2.0
+(poly/integrate cubic 0 2) ;; => 2.0
 (poly/integrate (poly/ratio-polynomial [1 -2 0 1]) 0 2) ;; => 2.0
 ```
 :::
@@ -344,8 +772,55 @@ p ;; => #polynomial{3}(x) = 1-2x+0x^2+1x^3
 
 :::
 
+
+#### Degree after differentiation and integration
+
+The degree of $p$, of $p'$, of $p''$ and of $P$:
+
+
+::: {.sourceClojure}
+```clojure
+(map poly/degree [cubic (poly/derivative cubic) (poly/derivative cubic 2) (poly/integrate cubic)])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(3 2 1 4)
+
+```
+:::
+
+
+
+#### $p$ with its derivative and antiderivative
+
+The derivative and the antiderivative of $p(x) = x^3 - 2x + 1$ are
+
+$$p'(x) = 3x^2 - 2, \qquad P(x) = x - x^2 + \tfrac14 x^4$$
+
+$p'$ is zero where $p$ has its extrema, and $P$ has its extrema where $p$ crosses zero:
+
+
+::: {.sourceClojure}
+```clojure
+(def cubic-derivative (poly/derivative cubic))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def cubic-antiderivative (poly/integrate cubic))
+```
+:::
+
+
 ::: {.clay-image}
-![](polynomials_files/image1.png)
+![](polynomials_files/image2.png)
 :::
 
 
@@ -358,16 +833,18 @@ p ;; => #polynomial{3}(x) = 1-2x+0x^2+1x^3
 - [`divide`](#ref-fastmath-polynomials--divide)
 :::
 
+Use these to substitute one polynomial into another and to divide polynomials:
 
-* `compose` returns $p(q(x))$.
-* `divide` returns the vector `[q r]` of the quotient and the remainder of the long division of $p$ by $d$:
 
-$$p = q\,d + r, \qquad \deg r < \deg d$$
+* `(compose p q)` returns the polynomial $p(q(x))$.
+* `(divide p d)` returns the vector `[quotient remainder]` of the long division of $p$ by $d$:
+
+$$p = \text{quotient} \cdot d + \text{remainder}, \qquad \deg(\text{remainder}) < \deg d$$
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
-| `p`, `q` | `compose`: the outer and the inner polynomial | polynomial objects of the same kind |
-| `p`, `d` | `divide`: the dividend and the divisor | polynomial objects of the same kind, `d` not zero |
+| `p`, `q` | `compose`: the outer polynomial $p$ and the inner polynomial $q$ | polynomial objects of the same kind |
+| `p`, `d` | `divide`: the dividend $p$ and the divisor $d$ | polynomial objects of the same kind, `d` not zero |
 
 ::: {.callout-note title="Examples"}
 
@@ -375,13 +852,81 @@ $$p = q\,d + r, \qquad \deg r < \deg d$$
 ::: {.sourceClojure}
 ```clojure
 (poly/compose (poly/polynomial [1 0 1]) (poly/polynomial [0 1 1])) ;; => #polynomial{4}(x) = 1+0x+1x^2+2x^3+1x^4
-(poly/divide (poly/ratio-polynomial [-1 0 0 1]) (poly/ratio-polynomial [-1 1])) ;; => [#polynomial{2}(x) = 1+1x+1x^2 #polynomial{0}(x) = 0]
 (poly/divide (poly/polynomial [1 2 3 4]) (poly/polynomial [1 0 2])) ;; => [#polynomial{1}(x) = 1.5+2x #polynomial{1}(x) = -0.5+0x]
+(poly/divide (poly/polynomial [1 2 3]) (poly/polynomial [2])) ;; => [#polynomial{2}(x) = 0.5+1x+1.5x^2 #polynomial{0}(x) = 0]
 ```
 :::
 
 
 :::
+
+
+#### Composition
+
+With $p(x) = 1 + x^2$ and $q(x) = x + x^2$:
+
+$$p(q(x)) = 1 + (x + x^2)^2 = 1 + x^2 + 2x^3 + x^4$$
+
+
+::: {.sourceClojure}
+```clojure
+(poly/compose (poly/ratio-polynomial [1 0 1]) (poly/ratio-polynomial [0 1 1]))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#polynomial{4}(x) = 1+0x+1x^2+2x^3+1x^4
+
+```
+:::
+
+
+
+#### Division without a remainder
+
+$$x^3 - 1 = (x^2 + x + 1)(x - 1) + 0$$
+
+
+::: {.sourceClojure}
+```clojure
+(poly/divide (poly/ratio-polynomial [-1 0 0 1]) (poly/ratio-polynomial [-1 1]))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[#polynomial{2}(x) = 1+1x+1x^2 #polynomial{0}(x) = 0]
+
+```
+:::
+
+
+
+#### Division with a remainder
+
+$$4x^3 + 3x^2 + 2x + 1 = \left(2x + \tfrac32\right)(2x^2 + 1) - \tfrac12$$
+
+
+::: {.sourceClojure}
+```clojure
+(map poly/coeffs (poly/divide (poly/ratio-polynomial [1 2 3 4]) (poly/ratio-polynomial [1 0 2])))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+([3/2 2] [-1/2 0N])
+
+```
+:::
+
 
 ::: {.callout-warning title="Divisor"}
 Zero leading coefficients of the divisor are dropped first. Dividing by the zero polynomial throws `IllegalArgumentException`. Dividing by a constant gives the zero remainder.
@@ -398,7 +943,6 @@ Zero leading coefficients of the divisor are dropped first. Dividing by the zero
 
 - [`coeffs`](#ref-fastmath-polynomials--coeffs)
 - [`degree`](#ref-fastmath-polynomials--degree)
-- [`evaluate`](#ref-fastmath-polynomials--evaluate)
 :::
 
 ::: {}
@@ -411,19 +955,19 @@ Zero leading coefficients of the divisor are dropped first. Dividing by the zero
 :::
 :::
 
+Use these to read a polynomial and to switch between the two kinds:
 
-* `coeffs` returns the coefficients, constant term first: doubles for a `Polynomial`, ratios for a `PolynomialR`.
-* `degree` returns the nominal degree, the number of coefficients minus one.
-* `evaluate` returns $p(x)$ as a double. For a `PolynomialR` it is the exact value rounded once. Calling a `PolynomialR` directly returns the exact ratio.
-* `polynomial->ratio-polynomial` turns a `Polynomial` into a `PolynomialR` with the exact binary values of its doubles.
-* `ratio-polynomial->polynomial` turns a `PolynomialR` into a `Polynomial` with the nearest doubles.
+
+* `(coeffs poly)` returns the coefficients, constant term first: doubles for a `Polynomial`, ratios for a `PolynomialR`.
+* `(degree poly)` returns the nominal degree, the number of coefficients minus one.
+* `(polynomial->ratio-polynomial poly)` returns a `PolynomialR` with the exact stored values of the doubles.
+* `(ratio-polynomial->polynomial poly)` returns a `Polynomial` with the nearest doubles.
 
 A printed polynomial shows at most 11 terms with 4 decimal places. `coeffs` gives the exact values.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
-| `poly` | the polynomial | a polynomial object (the conversions return one of the target kind as it is) |
-| `x` | the point of evaluation | a number |
+| `poly` | the polynomial | a polynomial object; a conversion returns a polynomial of the target kind unchanged |
 
 ::: {.callout-note title="Examples"}
 
@@ -432,8 +976,7 @@ A printed polynomial shows at most 11 terms with 4 decimal places. `coeffs` give
 ```clojure
 (poly/coeffs (poly/polynomial [1 2 3])) ;; => (1.0 2.0 3.0)
 (poly/degree (poly/polynomial [1 2 0])) ;; => 2
-(poly/evaluate (poly/ratio-polynomial [1/3 1]) 1) ;; => 1.3333333333333333
-(poly/coeffs (poly/polynomial->ratio-polynomial (poly/polynomial [0.1 1]))) ;; => [3602879701896397/36028797018963968 1N]
+(poly/coeffs (poly/polynomial->ratio-polynomial (poly/polynomial [0.5 1]))) ;; => [1/2 1N]
 (poly/ratio-polynomial->polynomial (poly/ratio-polynomial [1/3 1])) ;; => #polynomial{1}(x) = 0.3333+1x
 ```
 :::
@@ -444,33 +987,50 @@ A printed polynomial shows at most 11 terms with 4 decimal places. `coeffs` give
 
 ### Roots
 
-`fastmath.solver/polyroot` finds the roots of a polynomial object or of a coefficient sequence. Below are the roots of $p(x) = x^3 - 2x + 1$ from above, drawn over its domain colouring.
+`fastmath.solver/polyroot` finds all roots of a polynomial object or of a coefficient sequence (see [Root finding](root_finding.html)). The roots are complex numbers (`Vec2`), also the real ones. The roots of $p(x) = x^3 - 2x + 1$:
 
 ::: {.column-margin}
-See also `fastmath.solver/polyroot` with `{:info? true}`: the backward errors and the condition numbers of the roots.
+`fastmath.solver/polyroot` with `{:info? true}` also returns the backward errors and the condition numbers of the roots.
 :::
-
-::: {.callout-note title="Examples"}
 
 
 ::: {.sourceClojure}
 ```clojure
-(solver/polyroot p) ;; => [#vec2 [-1.618033988749895, 0.0] #vec2 [0.6180339887498949, 0.0] #vec2 [1.0, 0.0]]
+(solver/polyroot cubic)
 ```
 :::
 
 
+
+::: {.printedClojure}
+```clojure
+[[-1.618033988749895 0.0] [0.6180339887498949 0.0] [1.0 0.0]]
+
+```
 :::
 
+
+A polynomial object takes only a real $x$. To see $p$ on the complex plane, evaluate its coefficients with `makepoly-scalar-complex`:
+
+
+::: {.sourceClojure}
+```clojure
+(def cubic-complex (poly/makepoly-scalar-complex (poly/coeffs cubic)))
+```
+:::
+
+
+The domain colouring of `cubic-complex` with the roots as dots: all three roots lie on the real axis.
+
 ::: {.clay-image}
-![](polynomials_files/image2.png)
+![](polynomials_files/image3.png)
 :::
 
 
 
 ## Orthogonal polynomials
 
-Polynomials $p_0, p_1, \dots$ of degrees $0, 1, \dots$ are *orthogonal* on an interval $(a, b)$ with a weight $w(x) > 0$ when
+Use these families for series expansions, approximation, quadrature and the special functions of physics. Polynomials $p_0, p_1, \dots$ of degrees $0, 1, \dots$ are *orthogonal* on an interval $(a, b)$ with a weight $w(x) > 0$ when
 
 $$\int_a^b p_m(x)\,p_n(x)\,w(x)\,dx = 0 \quad \text{for } m \neq n$$
 
@@ -491,7 +1051,6 @@ $$p_{n+1}(x) = (a_n x + b_n)\,p_n(x) - c_n\,p_{n-1}(x)$$
 | Hermite (physicists') | $H_n(x)$ | $(-\infty, \infty)$ | $e^{-x^2}$ | |
 | Hermite (probabilists') | $He_n(x)$ | $(-\infty, \infty)$ | $e^{-x^2/2}$ | |
 | Meixner-Pollaczek | $P_n^{(\lambda)}(x; \phi)$ | $(-\infty, \infty)$ | $e^{(2\phi-\pi)x}\,\lvert\Gamma(\lambda + ix)\rvert^2$ | $\lambda > 0$, $0 < \phi < \pi$ |
-| Bessel | $y_n(x)$, $\theta_n(x)$ | unit circle (complex) | $e^{-2/z}$ | |
 
 ::: {.column-margin}
 Definitions, weights and recurrences:
@@ -500,7 +1059,6 @@ Definitions, weights and recurrences:
 - [DLMF 18.3](https://dlmf.nist.gov/18.3), Table 18.3.1
 - [DLMF 18.9](https://dlmf.nist.gov/18.9)
 - Meixner-Pollaczek: [DLMF 18.19](https://dlmf.nist.gov/18.19)
-- Bessel: [DLMF 18.34](https://dlmf.nist.gov/18.34)
 :::
 
 Each family comes in three forms:
@@ -521,28 +1079,90 @@ The letter in the function name is the symbol of the polynomial: `eval-chebyshev
 | Laguerre $L_n^{(\alpha)}$ | `eval-laguerre-L` | `laguerre-L-ratio` | `laguerre-L` |
 | Hermite $H_n$, $He_n$ | `eval-hermite-H`, `eval-hermite-He` | `hermite-H-ratio`, `hermite-He-ratio` | `hermite-H`, `hermite-He` |
 | Meixner-Pollaczek $P_n^{(\lambda)}$ | `eval-meixner-pollaczek-P` | `meixner-pollaczek-P-ratio` | `meixner-pollaczek-P` |
-| Bessel $y_n$, $\theta_n$ | `eval-bessel-y`, `eval-bessel-t` | `bessel-y-ratio`, `bessel-t-ratio` | `bessel-y`, `bessel-t` |
-| Bernstein $b_{k,n}$ | `eval-bernstein` | | `bernstein` |
 
 All families share two arguments:
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `degree` | the degree $n$ of the polynomial | integer $0 \le n <$ `Integer/MAX_VALUE`, a non-integer is truncated |
-| `x` | the point of evaluation (`eval-*` only) | any double, outside the interval of orthogonality the value of the polynomial |
+| `x` | the point of evaluation (`eval-*` only) | any double; the polynomial is defined on the whole real line, not only on the interval of orthogonality |
+
+
+#### Value, object and exact object
+
+The three forms of $T_5$ at $x = 0.3$: `eval-chebyshev-T` runs the recurrence, the `Polynomial` evaluates its power-basis coefficients, the `PolynomialR` gives the exact value at $3/10$.
+
+
+::: {.sourceClojure}
+```clojure
+(poly/eval-chebyshev-T 5 0.3)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.99888
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+((poly/chebyshev-T 5) 0.3)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.99888
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+((poly/chebyshev-T-ratio 5) 3/10)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+6243/6250
+
+```
+:::
+
 
 ::: {.callout-warning title="Values: use `eval-*`"}
-The `eval-*` functions run the recurrence and stay accurate at any degree. The polynomial objects store the coefficients in the power basis, which are large and alternate in sign, so evaluating them loses digits as the degree grows. Use the objects for algebra (derivatives, products, exact coefficients) and `eval-*` for values.
+The `eval-*` functions run the recurrence and stay accurate at any degree. The polynomial objects store the coefficients in the power basis, which are large and alternate in sign, so evaluating them loses digits as the degree grows (see *Comparison*). Use the objects for algebra (derivatives, products, exact coefficients) and `eval-*` for values.
 :::
 
 ::: {.callout-important title="Possible issue: the power basis at a high degree"}
 
-The coefficients of $T_n$ grow like $2^{n-1}$ and alternate in sign, so evaluating `(poly/chebyshev-T n)` cancels them. The chart shows the absolute error against `eval-chebyshev-T` on $[-1, 1]$, where $|T_n| \le 1$. It grows about $10^4$ times per 10 degrees. At degree 100 the object gives $T_{100}(1) \approx 1.7 \cdot 10^{20}$ instead of 1.
+At degree 100 the `Polynomial` gives $T_{100}(1)$ far from its true value 1, which `eval-chebyshev-T` returns:
 
-::: {.clay-image}
-![](polynomials_files/image3.png)
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((poly/chebyshev-T 100) 1.0) ;; => 1.6805474176154678E20
+(poly/eval-chebyshev-T 100 1.0) ;; => 1.0
+```
 :::
 
+
+:::
 
 :::
 
@@ -589,11 +1209,16 @@ The coefficients of $T_n$ grow like $2^{n-1}$ and alternate in sign, so evaluati
 :::
 :::
 
-The four kinds share the recurrence
+Chebyshev polynomials are the basis of near-best polynomial approximation on $[-1, 1]$. The four kinds share the recurrence
 
 $$p_{n+1} = 2x\,p_n - p_{n-1}$$
 
-and differ in $p_1$. With $x = \cos\theta$ they are trigonometric. The functions take `degree` and `x` only.
+and differ in $p_1$. With $x = \cos\theta$ they are trigonometric. For each kind $X$ in `T`, `U`, `V`, `W`:
+
+
+* `(eval-chebyshev-X degree x)` returns the value, a double,
+* `(chebyshev-X-ratio degree)` returns a `PolynomialR`,
+* `(chebyshev-X degree)` returns a `Polynomial`.
 
 ::: {.panel-tabset}
 
@@ -652,10 +1277,18 @@ $$W_n(\cos\theta) = \frac{\sin((n+\frac12)\theta)}{\sin(\theta/2)}, \qquad W_0 =
 :::
 
 ::: {.callout-warning title="Third and fourth kind conventions"}
-$V_n$ is orthogonal with the weight $\sqrt{(1+x)/(1-x)}$ and $W_n$ with $\sqrt{(1-x)/(1+x)}$, as in DLMF since version 1.0.28. Some older sources swap the two names. `(poly/eval-chebyshev-V 1 x)` is $2x - 1$.
+The third and fourth kinds follow [DLMF 18.3](https://dlmf.nist.gov/18.3). Some older sources swap the two names.
 :::
 
-Outside $[-1, 1]$ the values are those of the polynomials, for example $T_n(x) = \cosh(n \operatorname{arcosh} x)$ for $x > 1$.
+
+#### Outside $[-1, 1]$
+
+All four kinds extend outside $[-1, 1]$ by the same recurrence. There they grow like $x^n$ instead of oscillating. $T_n$ on $[-1.5, 1.5]$:
+
+::: {.clay-image}
+![](polynomials_files/image8.png)
+:::
+
 
 
 ### Legendre, Gegenbauer, Jacobi
@@ -691,7 +1324,7 @@ Outside $[-1, 1]$ the values are those of the polynomials, for example $T_n(x) =
 :::
 :::
 
-The three families are nested:
+These are the families of $[-1, 1]$ with polynomial weights: Legendre for the constant weight (Gauss quadrature, multipole expansions), Gegenbauer and Jacobi for weights vanishing at the ends. The three families are nested:
 
 
 * Legendre polynomials $P_n$ (`*-legendre-P`) are the Gegenbauer polynomials of order $\tfrac12$,
@@ -700,31 +1333,36 @@ The three families are nested:
 
 The Legendre recurrence:
 
-$$n P_n = (2n-1)\,x\,P_{n-1} - (n-1)\,P_{n-2}$$
+$$n P_n = (2n-1)\,x\,P_{n-1} - (n-1)\,P_{n-2}, \qquad P_0 = 1,\ P_1 = x$$
 
-The Gegenbauer generating function:
+The Gegenbauer recurrence:
 
-$$(1 - 2xt + t^2)^{-\alpha} = \sum_{n=0}^{\infty} C_n^{(\alpha)}(x)\,t^n$$
+$$n\,C_n^{(\alpha)} = 2x\,(n+\alpha-1)\,C_{n-1}^{(\alpha)} - (n+2\alpha-2)\,C_{n-2}^{(\alpha)}, \qquad C_0^{(\alpha)} = 1,\ C_1^{(\alpha)} = 2\alpha x$$
 
 The Jacobi polynomials as a sum:
 
 $$P_n^{(\alpha,\beta)}(x) = \sum_{k=0}^{n} \binom{n+\alpha}{n-k}\binom{n+\beta}{k} \left(\frac{x-1}{2}\right)^k \left(\frac{x+1}{2}\right)^{n-k}$$
 
-The arguments come in the order of the formulas: `(eval-gegenbauer-C degree order x)` is $C_n^{(\alpha)}(x)$ and `(eval-jacobi-P degree alpha beta x)` is $P_n^{(\alpha,\beta)}(x)$.
+The calls follow the order of the formulas:
+
+
+* `(eval-legendre-P degree x)` is $P_n(x)$; `(legendre-P-ratio degree)` and `(legendre-P degree)` return the polynomial.
+* `(eval-gegenbauer-C degree order x)` is $C_n^{(\alpha)}(x)$ and `(eval-gegenbauer-C degree x)` is $C_n^{(1)}(x)$; `(gegenbauer-C-ratio degree order)`, `(gegenbauer-C degree order)` and `(gegenbauer-C degree)` return the polynomial.
+* `(eval-jacobi-P degree alpha beta x)` is $P_n^{(\alpha,\beta)}(x)$; `(jacobi-P-ratio degree alpha beta)` and `(jacobi-P degree alpha beta)` return the polynomial.
 
 | Parameter | Meaning | Allowed values | Orthogonal for |
 |:--|:--|:--|:--|
 | `degree`, `x` | $n$ and $x$, as for all families | see above |  |
-| `order` | Gegenbauer $\alpha$, the weight is $(1-x^2)^{\alpha-1/2}$. 1 gives $U_n$, $\tfrac12$ gives $P_n$ | any real, default 1 | $\alpha > -\tfrac12$, $\alpha \neq 0$ |
+| `order` | Gegenbauer $\alpha$, the weight is $(1-x^2)^{\alpha-1/2}$. 1 gives $U_n$, $\tfrac12$ gives $P_n$ | any real, default 1 (`eval-gegenbauer-C` and `gegenbauer-C` without `order`) | $\alpha > -\tfrac12$, $\alpha \neq 0$ |
 | `alpha`, `beta` | Jacobi $\alpha$, $\beta$, the exponents of the weight at $x = 1$ and $x = -1$ | any real | $\alpha, \beta > -1$ |
 
 ::: {.clay-image}
-![](polynomials_files/image8.png)
+![](polynomials_files/image9.png)
 :::
 
 
 ::: {.clay-image}
-![](polynomials_files/image9.png)
+![](polynomials_files/image10.png)
 :::
 
 
@@ -746,7 +1384,7 @@ The arguments come in the order of the formulas: `(eval-gegenbauer-C degree orde
 :::
 
 ::: {.callout-warning title="Gegenbauer of order 0"}
-For $\alpha = 0$ the polynomials $C_n^{(0)}$ are 0 for $n \geq 1$ (the convention of SciPy and mpmath), not the limit $\frac{2}{n} T_n$. The two-argument `eval-gegenbauer-C` uses the order 1.
+For $\alpha = 0$ the polynomials $C_n^{(0)}$ are 0 for $n \geq 1$ (the convention of SciPy and mpmath), not the limit $\frac{2}{n} T_n$.
 :::
 
 
@@ -759,7 +1397,7 @@ For $\alpha = 0$ the polynomials $C_n^{(0)}$ are 0 for $n \geq 1$ (the conventio
 - [`laguerre-L`](#ref-fastmath-polynomials--laguerre_L)
 :::
 
-The generalized Laguerre polynomials $L_n^{(\alpha)}$ (`*-laguerre-L`) as a sum:
+The generalized Laguerre polynomials $L_n^{(\alpha)}$ (`*-laguerre-L`) are orthogonal on $[0, \infty)$; they give the radial part of the hydrogen atom's wave functions and Gauss-Laguerre quadrature. As a sum:
 
 $$L_n^{(\alpha)}(x) = \sum_{k=0}^{n} (-1)^k \binom{n+\alpha}{n-k} \frac{x^k}{k!}$$
 
@@ -767,15 +1405,20 @@ and their recurrence:
 
 $$n L_n^{(\alpha)} = (2n-1+\alpha-x)\,L_{n-1}^{(\alpha)} - (n-1+\alpha)\,L_{n-2}^{(\alpha)}$$
 
-`(eval-laguerre-L degree order x)` is $L_n^{(\alpha)}(x)$, and `(eval-laguerre-L degree x)` is $L_n^{(0)}(x)$.
+The calls:
+
+
+* `(eval-laguerre-L degree order x)` is $L_n^{(\alpha)}(x)$ and `(eval-laguerre-L degree x)` is $L_n^{(0)}(x)$.
+* `(laguerre-L-ratio degree order)` returns a `PolynomialR`.
+* `(laguerre-L degree order)` and `(laguerre-L degree)` return a `Polynomial`.
 
 | Parameter | Meaning | Allowed values | Orthogonal for |
 |:--|:--|:--|:--|
 | `degree`, `x` | $n$ and $x$, as for all families | see above |  |
-| `order` | $\alpha$, the exponent of the weight $x^{\alpha} e^{-x}$. 0 gives the Laguerre polynomials | any real, default 0 | $\alpha > -1$ |
+| `order` | $\alpha$, the exponent of the weight $x^{\alpha} e^{-x}$. 0 gives the Laguerre polynomials | any real, default 0 (`eval-laguerre-L` and `laguerre-L` without `order`) | $\alpha > -1$ |
 
 ::: {.clay-image}
-![](polynomials_files/image10.png)
+![](polynomials_files/image11.png)
 :::
 
 
@@ -818,7 +1461,7 @@ $$n L_n^{(\alpha)} = (2n-1+\alpha-x)\,L_{n-1}^{(\alpha)} - (n-1+\alpha)\,L_{n-2}
 :::
 :::
 
-Two conventions are in use:
+Hermite polynomials are orthogonal on the whole real line with a Gaussian weight; they give the states of the quantum harmonic oscillator (see *Use cases*) and the Gram-Charlier and Edgeworth expansions of densities. Two conventions are in use:
 
 
 * the physicists' $H_n$ (`*-hermite-H`) with the weight $e^{-x^2}$,
@@ -828,7 +1471,14 @@ They are related by
 
 $$H_n(x) = 2^{n/2}\,He_n(\sqrt{2}\,x)$$
 
-The functions take `degree` and `x` only. The values grow fast, so the chart of $H_n$ scales it by $2^{-n}$ to make the leading coefficients 1.
+For each convention $X$ in `H`, `He`:
+
+
+* `(eval-hermite-X degree x)` returns the value, a double,
+* `(hermite-X-ratio degree)` returns a `PolynomialR`,
+* `(hermite-X degree)` returns a `Polynomial`.
+
+The values grow fast, so the chart of $H_n$ scales it by $2^{-n}$ to make the leading coefficients 1.
 
 ::: {.panel-tabset}
 
@@ -837,7 +1487,7 @@ The functions take `degree` and `x` only. The values grow fast, so the chart of 
 $$H_0 = 1,\quad H_1 = 2x,\quad H_n = 2x\,H_{n-1} - 2(n-1)\,H_{n-2}$$
 
 ::: {.clay-image}
-![](polynomials_files/image11.png)
+![](polynomials_files/image12.png)
 :::
 
 
@@ -846,7 +1496,7 @@ $$H_0 = 1,\quad H_1 = 2x,\quad H_n = 2x\,H_{n-1} - 2(n-1)\,H_{n-2}$$
 $$He_0 = 1,\quad He_1 = x,\quad He_n = x\,He_{n-1} - (n-1)\,He_{n-2}$$
 
 ::: {.clay-image}
-![](polynomials_files/image12.png)
+![](polynomials_files/image13.png)
 :::
 
 
@@ -868,6 +1518,67 @@ $$He_0 = 1,\quad He_1 = x,\quad He_n = x\,He_{n-1} - (n-1)\,He_{n-2}$$
 :::
 
 
+### Meixner-Pollaczek
+
+::: {.callout-tip title="Defined functions"}
+
+- [`eval-meixner-pollaczek-P`](#ref-fastmath-polynomials--eval_meixner_pollaczek_P)
+- [`meixner-pollaczek-P-ratio`](#ref-fastmath-polynomials--meixner_pollaczek_P_ratio)
+- [`meixner-pollaczek-P`](#ref-fastmath-polynomials--meixner_pollaczek_P)
+:::
+
+The Meixner-Pollaczek polynomials $P_n^{(\lambda)}(x; \phi)$ (`*-meixner-pollaczek-P`) are orthogonal on the whole real line with a skewed weight; they appear in the representation theory of $SU(1,1)$ and in quantum models with a Gamma-function weight. They start with
+
+$$P_0^{(\lambda)} = 1, \qquad P_1^{(\lambda)}(x; \phi) = 2(\lambda\cos\phi + x\sin\phi)$$
+
+and satisfy the recurrence
+
+$$n P_n^{(\lambda)} = 2\left(x \sin\phi + (n-1+\lambda)\cos\phi\right) P_{n-1}^{(\lambda)} - (n-2+2\lambda)\,P_{n-2}^{(\lambda)}$$
+
+The calls:
+
+
+* `(eval-meixner-pollaczek-P degree lambda phi x)` is $P_n^{(\lambda)}(x; \phi)$.
+* `(meixner-pollaczek-P-ratio degree lambda phi)` returns a `PolynomialR`.
+* `(meixner-pollaczek-P degree lambda phi)` returns a `Polynomial`.
+
+| Parameter | Meaning | Allowed values | Orthogonal for |
+|:--|:--|:--|:--|
+| `degree`, `x` | $n$ and $x$, as for all families | see above |  |
+| `lambda` | $\lambda$, the shape of the weight $\lvert\Gamma(\lambda + ix)\rvert^2$ | any real | $\lambda > 0$ |
+| `phi` | $\phi$, the skew of the weight $e^{(2\phi - \pi)x}$. $\phi = \pi/2$ gives an even weight | any real | $0 < \phi < \pi$ |
+
+::: {.clay-image}
+![](polynomials_files/image14.png)
+:::
+
+
+$\lambda$ scales the polynomial and its zeros, $\phi$ skews it (degree 3):
+
+::: {.clay-image}
+![](polynomials_files/image15.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(poly/eval-meixner-pollaczek-P 3 1.0 (/ m/PI 3) 0.5) ;; => 0.29126587736527565
+(poly/meixner-pollaczek-P 2 1.0 (/ m/PI 2)) ;; => #polynomial{2}(x) = -1+0x+2x^2
+```
+:::
+
+
+:::
+
+
+## Non-orthogonal families
+
+These families are not orthogonal on the real line, but each has its own use: the Bernstein basis for curves and shape-preserving approximation, the Bessel polynomials for filters. They take the shared arguments `degree` and `x` of the orthogonal families.
+
+
 ### Bernstein
 
 ::: {.callout-tip title="Defined functions"}
@@ -876,16 +1587,20 @@ $$He_0 = 1,\quad He_1 = x,\quad He_n = x\,He_{n-1} - (n-1)\,He_{n-2}$$
 - [`bernstein`](#ref-fastmath-polynomials--bernstein)
 :::
 
-The Bernstein basis polynomials $b_{k,n}$ (`eval-bernstein`, `bernstein`):
+The Bernstein basis polynomials $b_{k,n}$ (`eval-bernstein`, `bernstein`) weight the control points of Bézier curves (see *Use cases*) and build polynomial approximations that keep the shape of the data:
 
 $$b_{k,n}(x) = \binom{n}{k} x^k (1-x)^{n-k}, \qquad 0 \le k \le n$$
 
 
-* the $n+1$ polynomials of degree $n$ are non-negative on $[0, 1]$ and sum to 1,
-* $b_{k,n}(x)$ is the probability of $k$ successes in $n$ trials with the success probability $x$,
-* they are a basis, not an orthogonal family, and have no `-ratio` form.
+* The $n+1$ polynomials of degree $n$ are non-negative on $[0, 1]$.
+* $b_{k,n}(x)$ is the probability of $k$ successes in $n$ trials with the success probability $x$.
+* They are a basis, not an orthogonal family, and have no `-ratio` form.
 
-`(eval-bernstein degree order x)` is $b_{k,n}(x)$ with $n$ = `degree` and $k$ = `order`.
+The calls:
+
+
+* `(eval-bernstein degree order x)` is $b_{k,n}(x)$ with $n$ = `degree` and $k$ = `order`.
+* `(bernstein degree order)` returns $b_{k,n}$ as a `Polynomial`.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
@@ -894,7 +1609,7 @@ $$b_{k,n}(x) = \binom{n}{k} x^k (1-x)^{n-k}, \qquad 0 \le k \le n$$
 | `x` | the point of evaluation (`eval-bernstein` only) | any double |
 
 ::: {.clay-image}
-![](polynomials_files/image13.png)
+![](polynomials_files/image16.png)
 :::
 
 
@@ -911,7 +1626,14 @@ $$b_{k,n}(x) = \binom{n}{k} x^k (1-x)^{n-k}, \qquad 0 \le k \le n$$
 
 :::
 
-The basis polynomials of one degree sum to 1:
+
+#### Partition of unity
+
+The basis polynomials of a given degree sum to 1 at every $x$:
+
+$$\sum_{k=0}^{n} b_{k,n}(x) = 1$$
+
+For $n = 5$ at $x = 0.3$:
 
 
 ::: {.sourceClojure}
@@ -955,11 +1677,11 @@ The basis polynomials of one degree sum to 1:
 :::
 :::
 
-There are two families:
+The reverse Bessel polynomials are the denominators of the transfer functions of Bessel filters, the filters with the flattest group delay. There are two families:
 
 
 * the Bessel polynomials $y_n$ (`*-bessel-y`),
-* the reverse Bessel polynomials $\theta_n(x) = x^n y_n(1/x)$ (`*-bessel-t`, `t` for $\theta$). They are the denominators of the transfer functions of Bessel filters.
+* the reverse Bessel polynomials $\theta_n$ (`*-bessel-t`, `t` for $\theta$).
 
 The polynomials $y_n$ as a sum:
 
@@ -969,10 +1691,19 @@ and their recurrence:
 
 $$y_n = (2n-1)\,x\,y_{n-1} + y_{n-2}$$
 
-The functions take `degree` and `x` only.
+The reverse polynomials have the same coefficients in the reverse order:
+
+$$\theta_n(x) = x^n\,y_n(1/x) = \sum_{k=0}^{n} \frac{(n+k)!}{(n-k)!\,k!} \frac{x^{n-k}}{2^k}$$
+
+For each family $X$ in `y`, `t`:
+
+
+* `(eval-bessel-X degree x)` returns the value, a double,
+* `(bessel-X-ratio degree)` returns a `PolynomialR`,
+* `(bessel-X degree)` returns a `Polynomial`.
 
 ::: {.clay-image}
-![](polynomials_files/image14.png)
+![](polynomials_files/image17.png)
 :::
 
 
@@ -992,58 +1723,7 @@ The functions take `degree` and `x` only.
 :::
 
 ::: {.callout-warning title="Not orthogonal on the real line"}
-Bessel polynomials are orthogonal only on a contour in the complex plane (the unit circle, with the weight $e^{-2/z}$). For $x < 0$ the terms alternate in sign. `eval-bessel-y` and `eval-bessel-t` then sum them in decimal arithmetic, which is slower (milliseconds at degree 1000) but accurate.
-:::
-
-
-### Meixner-Pollaczek
-
-::: {.callout-tip title="Defined functions"}
-
-- [`eval-meixner-pollaczek-P`](#ref-fastmath-polynomials--eval_meixner_pollaczek_P)
-- [`meixner-pollaczek-P-ratio`](#ref-fastmath-polynomials--meixner_pollaczek_P_ratio)
-- [`meixner-pollaczek-P`](#ref-fastmath-polynomials--meixner_pollaczek_P)
-:::
-
-The Meixner-Pollaczek polynomials $P_n^{(\lambda)}(x; \phi)$ (`*-meixner-pollaczek-P`) start with
-
-$$P_0^{(\lambda)} = 1, \qquad P_1^{(\lambda)}(x; \phi) = 2(\lambda\cos\phi + x\sin\phi)$$
-
-and satisfy the recurrence
-
-$$n P_n^{(\lambda)} = 2\left(x \sin\phi + (n-1+\lambda)\cos\phi\right) P_{n-1}^{(\lambda)} - (n-2+2\lambda)\,P_{n-2}^{(\lambda)}$$
-
-`(eval-meixner-pollaczek-P degree lambda phi x)` is $P_n^{(\lambda)}(x; \phi)$.
-
-| Parameter | Meaning | Allowed values | Orthogonal for |
-|:--|:--|:--|:--|
-| `degree`, `x` | $n$ and $x$, as for all families | see above |  |
-| `lambda` | $\lambda$, the shape of the weight $\lvert\Gamma(\lambda + ix)\rvert^2$ | any real | $\lambda > 0$ |
-| `phi` | $\phi$, the skew of the weight $e^{(2\phi - \pi)x}$. $\phi = \pi/2$ gives an even weight | any real | $0 < \phi < \pi$ |
-
-::: {.clay-image}
-![](polynomials_files/image15.png)
-:::
-
-
-$\lambda$ scales the polynomial and its zeros, $\phi$ skews it (degree 3):
-
-::: {.clay-image}
-![](polynomials_files/image16.png)
-:::
-
-
-::: {.callout-note title="Examples"}
-
-
-::: {.sourceClojure}
-```clojure
-(poly/eval-meixner-pollaczek-P 3 1.0 (/ m/PI 3) 0.5) ;; => 0.29126587736527565
-(poly/meixner-pollaczek-P 2 1.0 (/ m/PI 2)) ;; => #polynomial{2}(x) = -1+0x+2x^2
-```
-:::
-
-
+Bessel polynomials are orthogonal only on a contour in the complex plane (the unit circle, with the weight $e^{-2/z}$, [DLMF 18.34](https://dlmf.nist.gov/18.34)).
 :::
 
 
@@ -1077,38 +1757,33 @@ $\lambda$ scales the polynomial and its zeros, $\phi$ skews it (degree 3):
 :::
 :::
 
-The Ince polynomials are the periodic solutions of Ince's equation that are finite trigonometric series:
+Ince polynomials describe Ince-Gaussian laser beams, the modes of a resonator in elliptic coordinates (see *Use cases*). They are the periodic solutions of Ince's equation that are finite trigonometric series:
 
 $$w'' + \varepsilon \sin(2x)\,w' + (a - p\,\varepsilon\cos(2x))\,w = 0$$
 
 
-* $C_p^m$ (`ince-C`) is the even solution, a series of cosines, for the $m$-th eigenvalue $a$,
-* $S_p^m$ (`ince-S`) is the odd solution, a series of sines,
-* the radial forms `ince-C-radial` and `ince-S-radial` are $C_p^m(i\xi)$ and $S_p^m(i\xi)$, functions of the radial coordinate $\xi$ with `cosh` and `sinh` in place of `cos` and `sin`,
-* `ince-C-coeffs` and `ince-S-coeffs` return the coefficients of the series.
+* $C_p^m$ (`ince-C`) is the even solution, a series of cosines, for the $m$-th eigenvalue $a$.
+* $S_p^m$ (`ince-S`) is the odd solution, a series of sines.
+* The radial forms are $C_p^m$ and $S_p^m$ at the imaginary argument $i\xi$, functions of the radial elliptic coordinate $\xi$ with `cosh` and `sinh` in place of `cos` and `sin`.
 
-For $\varepsilon = 0$ they are $\cos(mx)$ and $\sin(mx)$. They describe the angular part of Ince-Gaussian laser beams in elliptic coordinates. `(ince-C p m e)` returns the function $x \mapsto C_p^m(x; \varepsilon)$.
+For $\varepsilon = 0$ they are $\cos(mx)$ and $\sin(mx)$. The calls:
+
+
+* `(ince-C p m e)` and `(ince-C p m e normalization)` return the function $x \mapsto C_p^m(x; \varepsilon)$; `ince-S` the same for $S_p^m$.
+* `(ince-C-radial p m e)` and `(ince-C-radial p m e normalization)` return the function $\xi \mapsto C_p^m(i\xi; \varepsilon)$; `ince-S-radial` the same for $S_p^m$.
+* `(ince-C-coeffs p m e normalization)` and `(ince-S-coeffs p m e normalization)` return the coefficients of the trigonometric series, a double array.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `p` | $p$, the order, the degree of the trigonometric series | non-negative integer for $C$, positive for $S$ |
 | `m` | $m$, the degree, selects the eigenvalue | $0 \le m \le p$ for $C$, $1 \le m \le p$ for $S$, the same parity as $p$ |
 | `e` | $\varepsilon$, the ellipticity parameter | any finite real |
-| `normalization` | the scale of the coefficients: `:none` (unit coefficient vector), `:trigonometric` (unit mean square over a period), `:millers` (Ince-Gaussian modes) | keyword, default `:none` |
-
-::: {.clay-image}
-![](polynomials_files/image17.png)
-:::
-
-
-The ellipticity $\varepsilon$ deforms the cosine $\cos(mx)$ of $\varepsilon = 0$:
+| `normalization` | the scale of the coefficients: `:none` (unit coefficient vector), `:trigonometric` (unit mean square over a period), `:millers` (Ince-Gaussian modes) | keyword, default `:none` (required by `ince-C-coeffs`, `ince-S-coeffs`) |
 
 ::: {.clay-image}
 ![](polynomials_files/image18.png)
 :::
 
-
-The normalisations scale the same coefficients differently:
 
 ::: {.callout-note title="Examples"}
 
@@ -1119,8 +1794,6 @@ The normalisations scale the same coefficients differently:
 ((poly/ince-S 3 1 1.5 :trigonometric) 0.3) ;; => 0.19246994744811785
 ((poly/ince-C-radial 4 2 1.5) 0.3) ;; => 1.2763409751016954
 (seq (poly/ince-C-coeffs 4 2 1.5 :none)) ;; => (0.5403234917594077 0.8302190038605481 -0.13706542190399637)
-(seq (poly/ince-C-coeffs 4 2 1.5 :trigonometric)) ;; => (0.47536924951424364 0.7304153730435693 -0.12058829153012014)
-(seq (poly/ince-C-coeffs 4 2 1.5 :millers)) ;; => (0.20536955138356852 0.31555486106621844 -0.05209668769900041)
 ```
 :::
 
@@ -1128,19 +1801,122 @@ The normalisations scale the same coefficients differently:
 :::
 
 
+#### Ellipticity
+
+The ellipticity $\varepsilon$ deforms the cosine $\cos(mx)$ of $\varepsilon = 0$:
+
+::: {.clay-image}
+![](polynomials_files/image19.png)
+:::
+
+
+
+#### Normalisations
+
+The three normalisations scale the same coefficients of $C_4^2(x; 1.5)$ by different factors:
+
+| normalization | coefficients |
+|:--|:--|
+| `:none` | 0.5403, 0.8302, -0.1371 |
+| `:trigonometric` | 0.4754, 0.7304, -0.1206 |
+| `:millers` | 0.2054, 0.3156, -0.0521 |
+
+
+## Comparison
+
+The value of an orthogonal polynomial can be computed in three ways:
+
+
+* `eval-*` runs the three-term recurrence in doubles,
+* the `Polynomial` evaluates its power-basis coefficients in doubles,
+* the `PolynomialR` evaluates its exact coefficients at an exact point, the truth.
+
+The test problem is $T_n$ on $[-1, 1]$, where $|T_n| \le 1$:
+
+::: {.clay-image}
+![](polynomials_files/image20.png)
+:::
+
+
+The truth at a double $x$ is the exact polynomial at the exact value of that double:
+
+
+::: {.sourceClojure}
+```clojure
+(defn double->ratio
+  "The exact value of the double `x` as a ratio."
+  [x]
+  (clojure.lang.Numbers/toRatio (java.math.BigDecimal. (double x))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn chebyshev-T-exact
+  "The function `x -> T_n(x)` computed exactly and rounded once."
+  [n]
+  (let [t (poly/chebyshev-T-ratio n)]
+    (fn [x] (double (t (double->ratio x))))))
+```
+:::
+
+
+The errors of both double forms against the truth for $n = 30$:
+
+::: {.clay-image}
+![](polynomials_files/image21.png)
+:::
+
+
+The largest error on 101 equally spaced points against the degree:
+
+
+::: {.sourceClojure}
+```clojure
+(def comparison-points (map #(- (* 0.02 %) 1.0) (range 101)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def chebyshev-errors
+  (vec (for [n [10 20 30 40 50 60]]
+         (let [truth (chebyshev-T-exact n)
+               max-error (fn [f] (reduce max (map (fn [x] (m/abs (- (f x) (truth x)))) comparison-points)))]
+           {:degree n
+            :eval (max-error (fn [x] (poly/eval-chebyshev-T n x)))
+            :object (max-error (poly/chebyshev-T n))}))))
+```
+:::
+
+
+::: {.clay-image}
+![](polynomials_files/image22.png)
+:::
+
+
+| degree | `eval-chebyshev-T` | `chebyshev-T` object |
+|:--|:--|:--|
+| 10 | 3.4e-15 | 5.4e-14 |
+| 20 | 6.8e-15 | 1.8e-10 |
+| 30 | 1.1e-14 | 1.7e-06 |
+| 40 | 1.4e-14 | 1.2e-02 |
+| 50 | 1.6e-14 | 3.4e+01 |
+| 60 | 1.8e-14 | 4.1e+05 |
+
+The recurrence stays at the level of rounding at every degree. The power basis loses digits with every degree, and where its error passes 1 its values are meaningless: use `eval-*` for values and the objects for algebra.
+
+
 ## Use cases
 
 
-### Ince-Gaussian beams
+#### Ince-Gaussian beams
 
-An Ince-Gaussian beam solves the paraxial wave equation in elliptic coordinates $(\xi, \eta)$. Its field is the product of:
-
-
-* a radial Ince polynomial,
-* an angular Ince polynomial,
-* a Gaussian envelope.
-
-At the waist ($z = 0$) the field of the even mode is
+An Ince-Gaussian beam solves the paraxial wave equation in elliptic coordinates $(\xi, \eta)$. At the waist ($z = 0$) the field of the even mode is
 
 $$IG^e_{p,m}(x, y) = C_p^m(i\xi; \varepsilon)\, C_p^m(\eta; \varepsilon)\, \exp\left(-\frac{x^2 + y^2}{w_0^2}\right)$$
 
@@ -1148,7 +1924,12 @@ where the elliptic coordinates come from
 
 $$x + iy = f \cosh(\xi + i\eta), \qquad f = w_0 \sqrt{\varepsilon/2}$$
 
-The intensity is the square of the field, normalised to its peak.
+The procedure:
+
+1. Create the radial factor with `ince-C-radial` and the angular factor with `ince-C`.
+2. Map a point $(x, y)$ to $(\xi, \eta)$ with the complex `acosh` of $(x + iy)/f$.
+3. Multiply the two factors and the Gaussian envelope: the field.
+4. Square the field and divide by its peak on a grid: the normalised intensity.
 
 
 ::: {.sourceClojure}
@@ -1171,22 +1952,31 @@ The intensity is the square of the field, normalised to its peak.
 :::
 
 
+Six modes with $\varepsilon = 4$ and the waist $w_0 = 10$:
+
 ::: {.clay-image}
-![](polynomials_files/image19.png)
+![](polynomials_files/image23.png)
 :::
 
 
 
-### Quantum harmonic oscillator
+#### Quantum harmonic oscillator
 
 The stationary states of the quantum harmonic oscillator (in units $\hbar = m = \omega = 1$) are Hermite functions with the energies $E_n = n + \tfrac12$:
 
 $$\psi_n(x) = \frac{1}{\sqrt{2^n\, n!\, \sqrt{\pi}}}\, H_n(x)\, e^{-x^2/2}$$
 
+The procedure:
+
+1. Compute the normalising constant of $\psi_n$.
+2. Multiply it by `eval-hermite-H` and the Gaussian factor.
+3. Draw each density $|\psi_n|^2$ at the height of its energy level, inside the potential $V(x) = x^2/2$.
+
 
 ::: {.sourceClojure}
 ```clojure
 (defn psi
+  "The wave function `psi_n` of the quantum harmonic oscillator."
   [n]
   (let [c (/ (m/sqrt (* (m/pow 2.0 n) (m/factorial n) (m/sqrt m/PI))))]
     (fn [x] (* c (poly/eval-hermite-H n x) (m/exp (* -0.5 x x))))))
@@ -1194,19 +1984,23 @@ $$\psi_n(x) = \frac{1}{\sqrt{2^n\, n!\, \sqrt{\pi}}}\, H_n(x)\, e^{-x^2/2}$$
 :::
 
 
-Each probability density $|\psi_n|^2$ is drawn at the height of its energy level, inside the potential $V(x) = x^2/2$:
-
 ::: {.clay-image}
-![](polynomials_files/image20.png)
+![](polynomials_files/image24.png)
 :::
 
 
 
-### Checking orthogonality
+#### Checking orthogonality
 
-The inner products of the Legendre polynomials, computed with `fastmath.calculus/integrate`, are
+The inner products of the Legendre polynomials are
 
 $$\int_{-1}^{1} P_m(x)\,P_n(x)\,dx = \begin{cases} 0 & m \neq n \\ \frac{2}{2n+1} & m = n \end{cases}$$
+
+The procedure:
+
+1. Integrate $P_m P_n$ over $[-1, 1]$ with `fastmath.calculus/integrate` for $m, n = 0, \dots, 5$.
+2. Show the matrix of the inner products.
+3. Check that the off-diagonal values vanish.
 
 
 ::: {.sourceClojure}
@@ -1219,14 +2013,14 @@ $$\int_{-1}^{1} P_m(x)\,P_n(x)\,dx = \begin{cases} 0 & m \neq n \\ \frac{2}{2n+1
 :::
 
 
-::: {.clay-table}
-
-```{=html}
-<table class="table table-hover table-responsive clay-table"><thead><tr><th></th><th>P0</th><th>P1</th><th>P2</th><th>P3</th><th>P4</th><th>P5</th></tr></thead><tbody><tr><td>P0</td><td>2.00</td><td>-3.07e-17</td><td>2.78e-17</td><td>-7.64e-17</td><td>-1.11e-16</td><td>-1.08e-16</td></tr><tr><td>P1</td><td>-3.07e-17</td><td>0.667</td><td>-4.34e-17</td><td>-5.55e-17</td><td>-9.25e-17</td><td>-1.35e-16</td></tr><tr><td>P2</td><td>2.78e-17</td><td>-4.34e-17</td><td>0.400</td><td>-9.01e-17</td><td>-8.50e-17</td><td>-1.44e-16</td></tr><tr><td>P3</td><td>-7.64e-17</td><td>-5.55e-17</td><td>-9.01e-17</td><td>0.286</td><td>-1.41e-16</td><td>-1.42e-16</td></tr><tr><td>P4</td><td>-1.11e-16</td><td>-9.25e-17</td><td>-8.50e-17</td><td>-1.41e-16</td><td>0.222</td><td>-1.38e-16</td></tr><tr><td>P5</td><td>-1.08e-16</td><td>-1.35e-16</td><td>-1.44e-16</td><td>-1.42e-16</td><td>-1.38e-16</td><td>0.182</td></tr></tbody></table>
-```
-
-:::
-
+|  | $P_0$ | $P_1$ | $P_2$ | $P_3$ | $P_4$ | $P_5$ |
+|:--|:--|:--|:--|:--|:--|:--|
+| $P_0$ | 2.00 | -3.07e-17 | 2.78e-17 | -7.64e-17 | -1.11e-16 | -1.08e-16 |
+| $P_1$ | -3.07e-17 | 0.667 | -4.34e-17 | -5.55e-17 | -9.25e-17 | -1.35e-16 |
+| $P_2$ | 2.78e-17 | -4.34e-17 | 0.400 | -9.01e-17 | -8.50e-17 | -1.44e-16 |
+| $P_3$ | -7.64e-17 | -5.55e-17 | -9.01e-17 | 0.286 | -1.41e-16 | -1.42e-16 |
+| $P_4$ | -1.11e-16 | -9.25e-17 | -8.50e-17 | -1.41e-16 | 0.222 | -1.38e-16 |
+| $P_5$ | -1.08e-16 | -1.35e-16 | -1.44e-16 | -1.42e-16 | -1.38e-16 | 0.182 |
 
 The largest off-diagonal value:
 
@@ -1247,36 +2041,18 @@ The largest off-diagonal value:
 :::
 
 
-The differences between the diagonal and $\frac{2}{2n+1}$:
 
+#### Bézier curves
 
-::: {.sourceClojure}
-```clojure
-(map (fn [n] (- (get-in gram [n n]) (/ 2.0 (inc (* 2 n))))) (range 6))
-```
-:::
-
-
-
-::: {.printedClojure}
-```clojure
-(0.0
- 0.0
- -1.1102230246251565E-16
- -5.551115123125783E-17
- -1.1102230246251565E-16
- -1.1102230246251565E-16)
-
-```
-:::
-
-
-
-### Bézier curves
-
-A Bézier curve with the control points $\mathbf{P}_0, \dots, \mathbf{P}_n$ is the combination of the points with the Bernstein polynomials as weights:
+A Bézier curve with the control points $\mathbf{P}_0, \dots, \mathbf{P}_n$ is the combination of the points with the Bernstein polynomials (see *Bernstein*) as weights:
 
 $$\mathbf{B}(t) = \sum_{k=0}^{n} b_{k,n}(t)\, \mathbf{P}_k, \qquad t \in [0, 1]$$
+
+The procedure:
+
+1. Choose the control points; their number minus one is the degree $n$.
+2. For a given $t$ weight each point by $b_{k,n}(t)$ from `eval-bernstein` and sum.
+3. Draw the curve for $t \in [0, 1]$ with its control polygon.
 
 
 ::: {.sourceClojure}
@@ -1290,6 +2066,7 @@ $$\mathbf{B}(t) = \sum_{k=0}^{n} b_{k,n}(t)\, \mathbf{P}_k, \qquad t \in [0, 1]$
 ::: {.sourceClojure}
 ```clojure
 (defn bezier
+  "The Bézier curve of `points` as a function of `t`."
   [points]
   (let [n (dec (count points))]
     (fn [t]
@@ -1303,7 +2080,7 @@ $$\mathbf{B}(t) = \sum_{k=0}^{n} b_{k,n}(t)\, \mathbf{P}_k, \qquad t \in [0, 1]$
 
 
 ::: {.clay-image}
-![](polynomials_files/image21.png)
+![](polynomials_files/image25.png)
 :::
 
 
@@ -1363,7 +2140,7 @@ Calls with explicit coefficients give the same result as [`mevalpoly`](#ref-fast
 
 See also [`mevalpoly`](#ref-fastmath-polynomials--mevalpoly), [`makepoly`](#ref-fastmath-polynomials--makepoly), [`evalpoly-complex`](#ref-fastmath-polynomials--evalpoly_complex), [`evalpoly-scalar-complex`](#ref-fastmath-polynomials--evalpoly_scalar_complex), [`polynomial`](#ref-fastmath-polynomials--polynomial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L107){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L106){.reference-source}
 
 
 ##### `makepoly` {#ref-fastmath-polynomials--makepoly .reference-entry}
@@ -1385,7 +2162,7 @@ Returns a function of one number `x` that returns a double equal to `(apply eval
 
 See also [`evalpoly`](#ref-fastmath-polynomials--evalpoly), [`mevalpoly`](#ref-fastmath-polynomials--mevalpoly), [`makepoly-complex`](#ref-fastmath-polynomials--makepoly_complex), [`makepoly-scalar-complex`](#ref-fastmath-polynomials--makepoly_scalar_complex), [`polynomial`](#ref-fastmath-polynomials--polynomial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L139){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L138){.reference-source}
 
 
 ##### `mevalpoly` ^macro^ {#ref-fastmath-polynomials--mevalpoly .reference-entry}
@@ -1435,7 +2212,7 @@ Returns a `Vec2`. Without coefficients the result is `fastmath.complex/ZERO`; wi
 
 See also [`evalpoly-scalar-complex`](#ref-fastmath-polynomials--evalpoly_scalar_complex) (real coefficients), [`mevalpoly-complex`](#ref-fastmath-polynomials--mevalpoly_complex), [`makepoly-complex`](#ref-fastmath-polynomials--makepoly_complex), [`evalpoly`](#ref-fastmath-polynomials--evalpoly).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L214){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L211){.reference-source}
 
 
 ##### `makepoly-complex` {#ref-fastmath-polynomials--makepoly_complex .reference-entry}
@@ -1457,7 +2234,7 @@ Returns a function of one complex number `z` (a real number is accepted) that re
 
 See also [`evalpoly-complex`](#ref-fastmath-polynomials--evalpoly_complex), [`mevalpoly-complex`](#ref-fastmath-polynomials--mevalpoly_complex), [`makepoly-scalar-complex`](#ref-fastmath-polynomials--makepoly_scalar_complex), [`makepoly`](#ref-fastmath-polynomials--makepoly).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L280){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L277){.reference-source}
 
 
 ##### `mevalpoly-complex` ^macro^ {#ref-fastmath-polynomials--mevalpoly_complex .reference-entry}
@@ -1482,7 +2259,7 @@ Returns a `Vec2`. Without coefficients the result is `fastmath.complex/ZERO`; wi
 
 See also [`evalpoly-complex`](#ref-fastmath-polynomials--evalpoly_complex), [`makepoly-complex`](#ref-fastmath-polynomials--makepoly_complex), [`mevalpoly-scalar-complex`](#ref-fastmath-polynomials--mevalpoly_scalar_complex), [`mevalpoly`](#ref-fastmath-polynomials--mevalpoly).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L168){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L167){.reference-source}
 
 
 ##### `evalpoly-scalar-complex` {#ref-fastmath-polynomials--evalpoly_scalar_complex .reference-entry}
@@ -1505,7 +2282,7 @@ Returns a `Vec2`. Without coefficients the result is `fastmath.complex/ZERO`; wi
 
 See also [`evalpoly-complex`](#ref-fastmath-polynomials--evalpoly_complex), [`mevalpoly-scalar-complex`](#ref-fastmath-polynomials--mevalpoly_scalar_complex), [`makepoly-scalar-complex`](#ref-fastmath-polynomials--makepoly_scalar_complex), [`evalpoly`](#ref-fastmath-polynomials--evalpoly).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L262){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L259){.reference-source}
 
 
 ##### `makepoly-scalar-complex` {#ref-fastmath-polynomials--makepoly_scalar_complex .reference-entry}
@@ -1527,7 +2304,7 @@ Returns a function of one complex number `z` (a real number is accepted) that re
 
 See also [`evalpoly-scalar-complex`](#ref-fastmath-polynomials--evalpoly_scalar_complex), [`mevalpoly-scalar-complex`](#ref-fastmath-polynomials--mevalpoly_scalar_complex), [`makepoly-complex`](#ref-fastmath-polynomials--makepoly_complex), [`makepoly`](#ref-fastmath-polynomials--makepoly).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L307){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L304){.reference-source}
 
 
 ##### `mevalpoly-scalar-complex` ^macro^ {#ref-fastmath-polynomials--mevalpoly_scalar_complex .reference-entry}
@@ -1552,7 +2329,7 @@ Returns a `Vec2`. Without coefficients the result is `fastmath.complex/ZERO`; wi
 
 See also [`evalpoly-scalar-complex`](#ref-fastmath-polynomials--evalpoly_scalar_complex), [`makepoly-scalar-complex`](#ref-fastmath-polynomials--makepoly_scalar_complex), [`mevalpoly-complex`](#ref-fastmath-polynomials--mevalpoly_complex), [`mevalpoly`](#ref-fastmath-polynomials--mevalpoly).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L192){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L190){.reference-source}
 
 
 ### Creating {.unnumbered}
@@ -1580,7 +2357,7 @@ Interpolation needs at least two points, `xs` and `ys` of the same length and di
 
 See also [`ratio-polynomial`](#ref-fastmath-polynomials--ratio_polynomial) (exact rational coefficients), [`coeffs->polynomial`](#ref-fastmath-polynomials--coeffs__GT_polynomial), [`evalpoly`](#ref-fastmath-polynomials--evalpoly), [`makepoly`](#ref-fastmath-polynomials--makepoly).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L555){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L552){.reference-source}
 
 
 ##### `coeffs->polynomial` {#ref-fastmath-polynomials--coeffs__GT_polynomial .reference-entry}
@@ -1597,20 +2374,7 @@ Returns a `Polynomial`, the same as `(polynomial coeffs)`.
 
 See also [`polynomial`](#ref-fastmath-polynomials--polynomial), [`coeffs->ratio-polynomial`](#ref-fastmath-polynomials--coeffs__GT_ratio_polynomial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L599){.reference-source}
-
-
-##### `->Polynomial` {#ref-fastmath-polynomials--__GT_Polynomial .reference-entry}
-
-::: {.reference-arglists}
-`(->Polynomial cfs d)`  
-:::
-
-Positional constructor of `Polynomial`, the polynomial object with double coefficients. Use [`polynomial`](#ref-fastmath-polynomials--polynomial) instead.
-
-Parameters: `cfs` (array of doubles): the coefficients in ascending order of power, at least one; `d` (long): the nominal degree, which must equal the number of coefficients minus one. Neither is validated.
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L376){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L596){.reference-source}
 
 
 ##### `ratio-polynomial` {#ref-fastmath-polynomials--ratio_polynomial .reference-entry}
@@ -1636,7 +2400,7 @@ Calling the object with a finite number returns the exact ratio; with NaN or an 
 
 See also [`polynomial`](#ref-fastmath-polynomials--polynomial), [`coeffs->ratio-polynomial`](#ref-fastmath-polynomials--coeffs__GT_ratio_polynomial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L577){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L574){.reference-source}
 
 
 ##### `coeffs->ratio-polynomial` {#ref-fastmath-polynomials--coeffs__GT_ratio_polynomial .reference-entry}
@@ -1653,20 +2417,32 @@ Returns a `PolynomialR`, the same as `(ratio-polynomial coeffs)`.
 
 See also [`ratio-polynomial`](#ref-fastmath-polynomials--ratio_polynomial), [`coeffs->polynomial`](#ref-fastmath-polynomials--coeffs__GT_polynomial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L609){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L606){.reference-source}
 
 
-##### `->PolynomialR` {#ref-fastmath-polynomials--__GT_PolynomialR .reference-entry}
+### Evaluating {.unnumbered}
+
+##### `evaluate` {#ref-fastmath-polynomials--evaluate .reference-entry}
 
 ::: {.reference-arglists}
-`(->PolynomialR cfs d)`  
+`(evaluate poly x)`  
 :::
 
-Positional constructor of `PolynomialR`, the polynomial object with exact rational coefficients. Use [`ratio-polynomial`](#ref-fastmath-polynomials--ratio_polynomial) instead.
+Evaluates a polynomial object at a point and returns a double.
 
-Parameters: `cfs` (vector of rational numbers): the coefficients in ascending order of power, at least one; `d` (long): the nominal degree, which must equal the number of coefficients minus one. Neither is validated.
+Parameters:
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L454){.reference-source}
+
+- `poly` (polynomial object): from [`polynomial`](#ref-fastmath-polynomials--polynomial) or from [`ratio-polynomial`](#ref-fastmath-polynomials--ratio_polynomial).
+- `x` (number): the point of evaluation, converted to a double.
+
+For a `PolynomialR` the value is computed exactly at the decimal value of `x` and rounded to a double once. For NaN or infinite `x` both kinds of polynomial follow floating point arithmetic and give the same result. A polynomial object can also be called directly as a function of exactly one number (also through `apply` with one argument); then a `Polynomial` returns a double and a `PolynomialR` returns the exact ratio for a finite argument. No other call form is supported.
+
+The monomial form loses accuracy for high degrees and close to a root. Use the `eval-*` functions of the orthogonal families (for example [`eval-legendre-P`](#ref-fastmath-polynomials--eval_legendre_P)) for accurate values of those polynomials.
+
+See also [`evalpoly`](#ref-fastmath-polynomials--evalpoly), [`derivative`](#ref-fastmath-polynomials--derivative).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L698){.reference-source}
 
 
 ### Arithmetic {.unnumbered}
@@ -1686,7 +2462,7 @@ Returns the polynomial itself for one argument, otherwise a new polynomial whose
 
 See also [`sub`](#ref-fastmath-polynomials--sub), [`mult`](#ref-fastmath-polynomials--mult), [`scale`](#ref-fastmath-polynomials--scale).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L619){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L616){.reference-source}
 
 
 ##### `sub` {#ref-fastmath-polynomials--sub .reference-entry}
@@ -1704,7 +2480,7 @@ Returns the negated polynomial for one argument, otherwise `poly1 - poly2` as a 
 
 See also [`add`](#ref-fastmath-polynomials--add), [`mult`](#ref-fastmath-polynomials--mult), [`scale`](#ref-fastmath-polynomials--scale).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L630){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L627){.reference-source}
 
 
 ##### `scale` {#ref-fastmath-polynomials--scale .reference-entry}
@@ -1725,7 +2501,7 @@ Returns a new polynomial of the same kind and the same nominal degree; scaling b
 
 See also [`mult`](#ref-fastmath-polynomials--mult), [`add`](#ref-fastmath-polynomials--add).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L642){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L639){.reference-source}
 
 
 ##### `mult` {#ref-fastmath-polynomials--mult .reference-entry}
@@ -1743,7 +2519,7 @@ Returns the polynomial itself for one argument, otherwise the product as a new p
 
 See also [`scale`](#ref-fastmath-polynomials--scale), [`add`](#ref-fastmath-polynomials--add), [`sub`](#ref-fastmath-polynomials--sub).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L655){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L652){.reference-source}
 
 
 ### Calculus {.unnumbered}
@@ -1767,7 +2543,7 @@ Returns a polynomial of the same kind. Order 0 returns `poly` itself. For an ord
 
 See also [`degree`](#ref-fastmath-polynomials--degree), [`evaluate`](#ref-fastmath-polynomials--evaluate).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L687){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L684){.reference-source}
 
 
 ##### `integrate` {#ref-fastmath-polynomials--integrate .reference-entry}
@@ -1793,7 +2569,7 @@ Returns a polynomial of the same kind for the forms with one and two arguments: 
 
 See also [`derivative`](#ref-fastmath-polynomials--derivative), [`evaluate`](#ref-fastmath-polynomials--evaluate), [`fastmath.calculus/integrate`](calculus.integration.html#ref-fastmath-calculus--integrate) (numerical integration of any function).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L817){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L814){.reference-source}
 
 
 ### Composition and division {.unnumbered}
@@ -1812,7 +2588,7 @@ Returns a polynomial of the same kind with the nominal degree `degree(p) * degre
 
 See also [`mult`](#ref-fastmath-polynomials--mult), [`evaluate`](#ref-fastmath-polynomials--evaluate).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L857){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L854){.reference-source}
 
 
 ##### `divide` {#ref-fastmath-polynomials--divide .reference-entry}
@@ -1833,7 +2609,7 @@ Returns a vector of two polynomials of the same kind as the arguments: the quoti
 
 See also [`mult`](#ref-fastmath-polynomials--mult), [`compose`](#ref-fastmath-polynomials--compose).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L873){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L870){.reference-source}
 
 
 ### Describing and converting {.unnumbered}
@@ -1852,7 +2628,7 @@ Returns a sequence of doubles for a `Polynomial` and a vector of ratios (integer
 
 See also [`degree`](#ref-fastmath-polynomials--degree), [`coeffs->polynomial`](#ref-fastmath-polynomials--coeffs__GT_polynomial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L667){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L664){.reference-source}
 
 
 ##### `degree` {#ref-fastmath-polynomials--degree .reference-entry}
@@ -1869,30 +2645,7 @@ The degree is nominal because leading zero coefficients are counted and no opera
 
 See also [`coeffs`](#ref-fastmath-polynomials--coeffs).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L677){.reference-source}
-
-
-##### `evaluate` {#ref-fastmath-polynomials--evaluate .reference-entry}
-
-::: {.reference-arglists}
-`(evaluate poly x)`  
-:::
-
-Evaluates a polynomial object at a point and returns a double.
-
-Parameters:
-
-
-- `poly` (polynomial object): from [`polynomial`](#ref-fastmath-polynomials--polynomial) or from [`ratio-polynomial`](#ref-fastmath-polynomials--ratio_polynomial).
-- `x` (number): the point of evaluation, converted to a double.
-
-For a `PolynomialR` the value is computed exactly at the decimal value of `x` and rounded to a double once. For NaN or infinite `x` both kinds of polynomial follow floating point arithmetic and give the same result. A polynomial object can also be called directly as a function of exactly one number (also through `apply` with one argument); then a `Polynomial` returns a double and a `PolynomialR` returns the exact ratio for a finite argument. No other call form is supported.
-
-The monomial form loses accuracy for high degrees and close to a root. Use the `eval-*` functions of the orthogonal families (for example [`eval-legendre-P`](#ref-fastmath-polynomials--eval_legendre_P)) for accurate values of those polynomials.
-
-See also [`evalpoly`](#ref-fastmath-polynomials--evalpoly), [`derivative`](#ref-fastmath-polynomials--derivative).
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L701){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L674){.reference-source}
 
 
 ##### `polynomial->ratio-polynomial` {#ref-fastmath-polynomials--polynomial__GT_ratio_polynomial .reference-entry}
@@ -1909,7 +2662,7 @@ Returns a `PolynomialR` of the same nominal degree. A `PolynomialR` is returned 
 
 See also [`ratio-polynomial->polynomial`](#ref-fastmath-polynomials--ratio_polynomial__GT_polynomial), [`ratio-polynomial`](#ref-fastmath-polynomials--ratio_polynomial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L893){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L890){.reference-source}
 
 
 ##### `ratio-polynomial->polynomial` {#ref-fastmath-polynomials--ratio_polynomial__GT_polynomial .reference-entry}
@@ -1926,7 +2679,7 @@ Returns a `Polynomial` of the same nominal degree. A `Polynomial` is returned as
 
 See also [`polynomial->ratio-polynomial`](#ref-fastmath-polynomials--polynomial__GT_ratio_polynomial), [`polynomial`](#ref-fastmath-polynomials--polynomial).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L913){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L910){.reference-source}
 
 
 ### Chebyshev {.unnumbered}
@@ -1951,7 +2704,7 @@ Returns a double. The result for degree 0 is `1.0` whatever `x` is. `##NaN` give
 
 See also [`chebyshev-T`](#ref-fastmath-polynomials--chebyshev_T), [`chebyshev-T-ratio`](#ref-fastmath-polynomials--chebyshev_T_ratio), [`eval-chebyshev-U`](#ref-fastmath-polynomials--eval_chebyshev_U), [`eval-chebyshev-V`](#ref-fastmath-polynomials--eval_chebyshev_V), [`eval-chebyshev-W`](#ref-fastmath-polynomials--eval_chebyshev_W).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1202){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1199){.reference-source}
 
 
 ##### `chebyshev-T-ratio` {#ref-fastmath-polynomials--chebyshev_T_ratio .reference-entry}
@@ -1970,7 +2723,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`chebyshev-T`](#ref-fastmath-polynomials--chebyshev_T) (double coefficients), [`eval-chebyshev-T`](#ref-fastmath-polynomials--eval_chebyshev_T) (direct evaluation).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1228){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1225){.reference-source}
 
 
 ##### `chebyshev-T` {#ref-fastmath-polynomials--chebyshev_T .reference-entry}
@@ -1989,7 +2742,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`chebyshev-T-ratio`](#ref-fastmath-polynomials--chebyshev_T_ratio), [`eval-chebyshev-T`](#ref-fastmath-polynomials--eval_chebyshev_T).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1251){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1248){.reference-source}
 
 
 ##### `eval-chebyshev-U` {#ref-fastmath-polynomials--eval_chebyshev_U .reference-entry}
@@ -2012,7 +2765,7 @@ Returns a double. The result for degree 0 is `1.0` whatever `x` is. `##NaN` give
 
 See also [`chebyshev-U`](#ref-fastmath-polynomials--chebyshev_U), [`chebyshev-U-ratio`](#ref-fastmath-polynomials--chebyshev_U_ratio), [`eval-chebyshev-T`](#ref-fastmath-polynomials--eval_chebyshev_T), [`eval-chebyshev-V`](#ref-fastmath-polynomials--eval_chebyshev_V), [`eval-chebyshev-W`](#ref-fastmath-polynomials--eval_chebyshev_W), [`eval-gegenbauer-C`](#ref-fastmath-polynomials--eval_gegenbauer_C).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1286){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1283){.reference-source}
 
 
 ##### `chebyshev-U-ratio` {#ref-fastmath-polynomials--chebyshev_U_ratio .reference-entry}
@@ -2031,7 +2784,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`chebyshev-U`](#ref-fastmath-polynomials--chebyshev_U) (double coefficients), [`eval-chebyshev-U`](#ref-fastmath-polynomials--eval_chebyshev_U) (direct evaluation).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1314){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1311){.reference-source}
 
 
 ##### `chebyshev-U` {#ref-fastmath-polynomials--chebyshev_U .reference-entry}
@@ -2050,7 +2803,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`chebyshev-U-ratio`](#ref-fastmath-polynomials--chebyshev_U_ratio), [`eval-chebyshev-U`](#ref-fastmath-polynomials--eval_chebyshev_U).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1337){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1334){.reference-source}
 
 
 ##### `eval-chebyshev-V` {#ref-fastmath-polynomials--eval_chebyshev_V .reference-entry}
@@ -2073,7 +2826,7 @@ Returns a double. The result for degree 0 is `1.0` whatever `x` is. `##NaN` give
 
 See also [`chebyshev-V`](#ref-fastmath-polynomials--chebyshev_V), [`chebyshev-V-ratio`](#ref-fastmath-polynomials--chebyshev_V_ratio), [`eval-chebyshev-W`](#ref-fastmath-polynomials--eval_chebyshev_W), [`eval-chebyshev-U`](#ref-fastmath-polynomials--eval_chebyshev_U), [`eval-chebyshev-T`](#ref-fastmath-polynomials--eval_chebyshev_T).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1350){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1347){.reference-source}
 
 
 ##### `chebyshev-V-ratio` {#ref-fastmath-polynomials--chebyshev_V_ratio .reference-entry}
@@ -2092,7 +2845,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`chebyshev-V`](#ref-fastmath-polynomials--chebyshev_V) (double coefficients), [`eval-chebyshev-V`](#ref-fastmath-polynomials--eval_chebyshev_V) (direct evaluation).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1372){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1369){.reference-source}
 
 
 ##### `chebyshev-V` {#ref-fastmath-polynomials--chebyshev_V .reference-entry}
@@ -2111,7 +2864,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`chebyshev-V-ratio`](#ref-fastmath-polynomials--chebyshev_V_ratio), [`eval-chebyshev-V`](#ref-fastmath-polynomials--eval_chebyshev_V).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1395){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1392){.reference-source}
 
 
 ##### `eval-chebyshev-W` {#ref-fastmath-polynomials--eval_chebyshev_W .reference-entry}
@@ -2134,7 +2887,7 @@ Returns a double. The result for degree 0 is `1.0` whatever `x` is. `##NaN` give
 
 See also [`chebyshev-W`](#ref-fastmath-polynomials--chebyshev_W), [`chebyshev-W-ratio`](#ref-fastmath-polynomials--chebyshev_W_ratio), [`eval-chebyshev-V`](#ref-fastmath-polynomials--eval_chebyshev_V), [`eval-chebyshev-U`](#ref-fastmath-polynomials--eval_chebyshev_U), [`eval-chebyshev-T`](#ref-fastmath-polynomials--eval_chebyshev_T).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1408){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1405){.reference-source}
 
 
 ##### `chebyshev-W-ratio` {#ref-fastmath-polynomials--chebyshev_W_ratio .reference-entry}
@@ -2153,7 +2906,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`chebyshev-W`](#ref-fastmath-polynomials--chebyshev_W) (double coefficients), [`eval-chebyshev-W`](#ref-fastmath-polynomials--eval_chebyshev_W) (direct evaluation).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1429){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1426){.reference-source}
 
 
 ##### `chebyshev-W` {#ref-fastmath-polynomials--chebyshev_W .reference-entry}
@@ -2172,7 +2925,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`chebyshev-W-ratio`](#ref-fastmath-polynomials--chebyshev_W_ratio), [`eval-chebyshev-W`](#ref-fastmath-polynomials--eval_chebyshev_W).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1452){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1449){.reference-source}
 
 
 ### Legendre, Gegenbauer, Jacobi {.unnumbered}
@@ -2197,7 +2950,7 @@ Returns a double. The result for degree 0 is `1.0` whatever `x` is. `##NaN` give
 
 See also [`legendre-P`](#ref-fastmath-polynomials--legendre_P), [`legendre-P-ratio`](#ref-fastmath-polynomials--legendre_P_ratio), [`eval-gegenbauer-C`](#ref-fastmath-polynomials--eval_gegenbauer_C) (`P_n` is the Gegenbauer polynomial of order 0.5), [`eval-jacobi-P`](#ref-fastmath-polynomials--eval_jacobi_P).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1521){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1518){.reference-source}
 
 
 ##### `legendre-P-ratio` {#ref-fastmath-polynomials--legendre_P_ratio .reference-entry}
@@ -2216,7 +2969,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`legendre-P`](#ref-fastmath-polynomials--legendre_P) (double coefficients), [`eval-legendre-P`](#ref-fastmath-polynomials--eval_legendre_P) (direct evaluation), [`gegenbauer-C-ratio`](#ref-fastmath-polynomials--gegenbauer_C_ratio).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1550){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1547){.reference-source}
 
 
 ##### `legendre-P` {#ref-fastmath-polynomials--legendre_P .reference-entry}
@@ -2235,7 +2988,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`legendre-P-ratio`](#ref-fastmath-polynomials--legendre_P_ratio), [`eval-legendre-P`](#ref-fastmath-polynomials--eval_legendre_P).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1574){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1571){.reference-source}
 
 
 ##### `eval-gegenbauer-C` {#ref-fastmath-polynomials--eval_gegenbauer_C .reference-entry}
@@ -2262,7 +3015,7 @@ For an order of -0.9 and above the three term recurrence is used and the error i
 
 See also [`gegenbauer-C`](#ref-fastmath-polynomials--gegenbauer_C), [`gegenbauer-C-ratio`](#ref-fastmath-polynomials--gegenbauer_C_ratio), [`eval-chebyshev-U`](#ref-fastmath-polynomials--eval_chebyshev_U), [`eval-legendre-P`](#ref-fastmath-polynomials--eval_legendre_P), [`eval-jacobi-P`](#ref-fastmath-polynomials--eval_jacobi_P).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1647){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1644){.reference-source}
 
 
 ##### `gegenbauer-C-ratio` {#ref-fastmath-polynomials--gegenbauer_C_ratio .reference-entry}
@@ -2285,7 +3038,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`gegenbauer-C`](#ref-fastmath-polynomials--gegenbauer_C) (double coefficients), [`eval-gegenbauer-C`](#ref-fastmath-polynomials--eval_gegenbauer_C) (direct evaluation).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1693){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1690){.reference-source}
 
 
 ##### `gegenbauer-C` {#ref-fastmath-polynomials--gegenbauer_C .reference-entry}
@@ -2309,7 +3062,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`gegenbauer-C-ratio`](#ref-fastmath-polynomials--gegenbauer_C_ratio), [`eval-gegenbauer-C`](#ref-fastmath-polynomials--eval_gegenbauer_C), [`chebyshev-U`](#ref-fastmath-polynomials--chebyshev_U), [`legendre-P`](#ref-fastmath-polynomials--legendre_P).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1726){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1723){.reference-source}
 
 
 ##### `eval-jacobi-P` {#ref-fastmath-polynomials--eval_jacobi_P .reference-entry}
@@ -2336,7 +3089,7 @@ For `a > -1`, `b > -1` and `a + b > -1.9` the three term recurrence is used, and
 
 See also [`jacobi-P`](#ref-fastmath-polynomials--jacobi_P), [`jacobi-P-ratio`](#ref-fastmath-polynomials--jacobi_P_ratio), [`eval-gegenbauer-C`](#ref-fastmath-polynomials--eval_gegenbauer_C), [`eval-legendre-P`](#ref-fastmath-polynomials--eval_legendre_P).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2005){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2002){.reference-source}
 
 
 ##### `jacobi-P-ratio` {#ref-fastmath-polynomials--jacobi_P_ratio .reference-entry}
@@ -2359,7 +3112,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`jacobi-P`](#ref-fastmath-polynomials--jacobi_P) (double coefficients), [`eval-jacobi-P`](#ref-fastmath-polynomials--eval_jacobi_P) (direct evaluation), [`gegenbauer-C-ratio`](#ref-fastmath-polynomials--gegenbauer_C_ratio).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2050){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2047){.reference-source}
 
 
 ##### `jacobi-P` {#ref-fastmath-polynomials--jacobi_P .reference-entry}
@@ -2382,7 +3135,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`jacobi-P-ratio`](#ref-fastmath-polynomials--jacobi_P_ratio), [`eval-jacobi-P`](#ref-fastmath-polynomials--eval_jacobi_P), [`gegenbauer-C`](#ref-fastmath-polynomials--gegenbauer_C), [`legendre-P`](#ref-fastmath-polynomials--legendre_P).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2088){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2085){.reference-source}
 
 
 ### Laguerre {.unnumbered}
@@ -2411,7 +3164,7 @@ The time grows linearly with the degree, except where the value is provably beyo
 
 See also [`laguerre-L`](#ref-fastmath-polynomials--laguerre_L), [`laguerre-L-ratio`](#ref-fastmath-polynomials--laguerre_L_ratio), [`eval-hermite-H`](#ref-fastmath-polynomials--eval_hermite_H).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1113){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1110){.reference-source}
 
 
 ##### `laguerre-L-ratio` {#ref-fastmath-polynomials--laguerre_L_ratio .reference-entry}
@@ -2434,7 +3187,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`laguerre-L`](#ref-fastmath-polynomials--laguerre_L) (double coefficients), [`eval-laguerre-L`](#ref-fastmath-polynomials--eval_laguerre_L) (direct evaluation), [`hermite-H-ratio`](#ref-fastmath-polynomials--hermite_H_ratio).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1153){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1150){.reference-source}
 
 
 ##### `laguerre-L` {#ref-fastmath-polynomials--laguerre_L .reference-entry}
@@ -2458,7 +3211,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`laguerre-L-ratio`](#ref-fastmath-polynomials--laguerre_L_ratio), [`eval-laguerre-L`](#ref-fastmath-polynomials--eval_laguerre_L), [`hermite-H`](#ref-fastmath-polynomials--hermite_H).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1183){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1180){.reference-source}
 
 
 ### Hermite {.unnumbered}
@@ -2485,7 +3238,7 @@ The time grows linearly with the degree, except where the value is provably beyo
 
 See also [`hermite-H`](#ref-fastmath-polynomials--hermite_H), [`hermite-H-ratio`](#ref-fastmath-polynomials--hermite_H_ratio), [`eval-hermite-He`](#ref-fastmath-polynomials--eval_hermite_He), [`eval-laguerre-L`](#ref-fastmath-polynomials--eval_laguerre_L).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1744){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1741){.reference-source}
 
 
 ##### `hermite-H-ratio` {#ref-fastmath-polynomials--hermite_H_ratio .reference-entry}
@@ -2504,7 +3257,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`hermite-H`](#ref-fastmath-polynomials--hermite_H) (double coefficients), [`eval-hermite-H`](#ref-fastmath-polynomials--eval_hermite_H) (direct evaluation), [`hermite-He-ratio`](#ref-fastmath-polynomials--hermite_He_ratio).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1775){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1772){.reference-source}
 
 
 ##### `hermite-H` {#ref-fastmath-polynomials--hermite_H .reference-entry}
@@ -2523,7 +3276,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`hermite-H-ratio`](#ref-fastmath-polynomials--hermite_H_ratio), [`eval-hermite-H`](#ref-fastmath-polynomials--eval_hermite_H), [`hermite-He`](#ref-fastmath-polynomials--hermite_He).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1799){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1796){.reference-source}
 
 
 ##### `eval-hermite-He` {#ref-fastmath-polynomials--eval_hermite_He .reference-entry}
@@ -2548,7 +3301,7 @@ The time grows linearly with the degree, except where the value is provably beyo
 
 See also [`hermite-He`](#ref-fastmath-polynomials--hermite_He), [`hermite-He-ratio`](#ref-fastmath-polynomials--hermite_He_ratio), [`eval-hermite-H`](#ref-fastmath-polynomials--eval_hermite_H).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1812){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1809){.reference-source}
 
 
 ##### `hermite-He-ratio` {#ref-fastmath-polynomials--hermite_He_ratio .reference-entry}
@@ -2567,7 +3320,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`hermite-He`](#ref-fastmath-polynomials--hermite_He) (double coefficients), [`eval-hermite-He`](#ref-fastmath-polynomials--eval_hermite_He) (direct evaluation), [`hermite-H-ratio`](#ref-fastmath-polynomials--hermite_H_ratio).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1843){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1840){.reference-source}
 
 
 ##### `hermite-He` {#ref-fastmath-polynomials--hermite_He .reference-entry}
@@ -2586,184 +3339,7 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`hermite-He-ratio`](#ref-fastmath-polynomials--hermite_He_ratio), [`eval-hermite-He`](#ref-fastmath-polynomials--eval_hermite_He), [`hermite-H`](#ref-fastmath-polynomials--hermite_H).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1867){.reference-source}
-
-
-### Bernstein {.unnumbered}
-
-##### `eval-bernstein` {#ref-fastmath-polynomials--eval_bernstein .reference-entry}
-
-::: {.reference-arglists}
-`(eval-bernstein degree order x)`  
-:::
-
-Evaluates the Bernstein basis polynomial `b_(k,n)` at `x`.
-
-`b_(k,n)(x) = C(n, k) * x^k * (1 - x)^(n - k)` for `0 <= k <= n`. The `n + 1` polynomials of one degree sum to 1; on `[0, 1]` they are non-negative and `b_(k,n)(x)` is the probability of `k` successes in `n` trials of success probability `x`. `b_(k,n)(x) = b_(n-k,n)(1 - x)`. They are polynomials in `x` for every real `x`.
-
-Parameters:
-
-
-- `degree` (non-negative integer): the degree `n`. A degree that is negative or not below `Integer/MAX_VALUE` (2147483647) throws an `IllegalArgumentException`; a non-integer is truncated toward zero (so `##NaN` and `-0.5` give degree 0).
-- `order` (integer): the index `k`. For an order outside `0 .. degree` the basis function is the zero function: the result is `0.0` for every `x`, also `##NaN` and the infinities.
-- `x` (double): the argument, any real number.
-
-Returns a double. For degree 0 the result is `1.0` whatever `x` is. `##NaN` gives `##NaN` for a positive degree. An infinite `x` gives the infinity of the leading term (the sign follows the parity of `k` and `n - k`). The value is accurate to about `(n+1)` units of roundoff relative to the result (1e-13 at degree 500 to 1000). The binomial coefficient and the powers are not formed separately where one of them would overflow or underflow, so a degree of thousands is evaluated without `##NaN` or `##Inf` for a representable result; values below 1e-290 are less accurate.
-
-See also [`bernstein`](#ref-fastmath-polynomials--bernstein).
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1036){.reference-source}
-
-
-##### `bernstein` {#ref-fastmath-polynomials--bernstein .reference-entry}
-
-::: {.reference-arglists}
-`(bernstein degree order)`  
-:::
-
-Creates the Bernstein basis polynomial `b_(k,n)` as a polynomial object in the power basis.
-
-See [`eval-bernstein`](#ref-fastmath-polynomials--eval_bernstein) for the definition. The coefficient of `x^l` is `(-1)^(l-k) * C(n, l) * C(l, k)`, computed with exact integers and converted to a double once.
-
-Parameters:
-
-
-- `degree` (non-negative integer): the degree `n`. A degree that is negative or not below `Integer/MAX_VALUE` (2147483647) throws an `IllegalArgumentException`; a non-integer is truncated toward zero (so `##NaN` and `-0.5` give degree 0).
-- `order` (integer): the index `k`. For an order outside `0 .. degree` the result is the zero polynomial of nominal degree `n` (all coefficients `0.0`).
-
-Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial)) of degree `n`, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (the coefficients are large and alternate in sign), so use [`eval-bernstein`](#ref-fastmath-polynomials--eval_bernstein) for values at a high degree. From a degree of about 600 some exact coefficients are beyond the range of a double and become infinite, and the object then evaluates to `##NaN`. The exact coefficients take time and memory growing like the square of the degree (about half a minute for degree 100000).
-
-See also [`eval-bernstein`](#ref-fastmath-polynomials--eval_bernstein).
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1094){.reference-source}
-
-
-### Bessel {.unnumbered}
-
-##### `eval-bessel-y` {#ref-fastmath-polynomials--eval_bessel_y .reference-entry}
-
-::: {.reference-arglists}
-`(eval-bessel-y degree x)`  
-:::
-
-Evaluates the Bessel polynomial `y_n` at `x`.
-
-`y_n(x) = sum over k of (n+k)! / ((n-k)! * k!) * (x/2)^k`, with `y_0 = 1`, `y_1 = 1 + x` and `y_n = (2n-1)*x*y_(n-1) + y_(n-2)`. It solves `x^2*y'' + (2x + 2)*y' - n*(n+1)*y = 0`, `y_n(0) = 1`, and for `x > 0` it is `sqrt(2/(pi*x)) * exp(1/x) * K_(n+1/2)(1/x)` with the modified Bessel function of the second kind `K`. The reverse polynomial `x^n * y_n(1/x)` is given by [`eval-bessel-t`](#ref-fastmath-polynomials--eval_bessel_t).
-
-Parameters:
-
-
-- `degree` (non-negative integer): the degree `n`. A degree that is negative or not below `Integer/MAX_VALUE` (2147483647) throws an `IllegalArgumentException`; a non-integer is truncated toward zero (so `##NaN` and `-0.5` give degree 0).
-- `x` (double): the argument, any real number.
-
-Returns a double. The result for degree 0 is `1.0` whatever `x` is. `##NaN` gives `##NaN` for a positive degree. An infinite `x` gives the infinity of the leading term `x^n`: `##Inf` for `##Inf`, and for `##-Inf` `##-Inf` for an odd degree and `##Inf` for an even one. For `x >= 0` all terms are positive and the three term recurrence is used, with an error of a few units of roundoff times `n` relative to the value. For `x < 0` the terms alternate in sign and the recurrence loses digits (up to the whole value), so the explicit sum is evaluated in decimal arithmetic whose precision is raised until the result settles: the result is the nearest double to about 2^-60, in a few milliseconds at degree 1000. Unlike evaluating the coefficients from [`bessel-y`](#ref-fastmath-polynomials--bessel_y) it stays accurate for any degree.
-
-The time grows linearly with the degree, except where the value is provably beyond the range of a double (`x` far enough beyond the zeros): then the infinity is returned at once.
-
-See also [`bessel-y`](#ref-fastmath-polynomials--bessel_y), [`bessel-y-ratio`](#ref-fastmath-polynomials--bessel_y_ratio), [`eval-bessel-t`](#ref-fastmath-polynomials--eval_bessel_t).
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2129){.reference-source}
-
-
-##### `bessel-y-ratio` {#ref-fastmath-polynomials--bessel_y_ratio .reference-entry}
-
-::: {.reference-arglists}
-`(bessel-y-ratio degree)`  
-:::
-
-Creates the Bessel polynomial `y_n` with exact integer coefficients.
-
-`y_0 = 1`, `y_1 = 1 + x` and `y_n = (2n-1)*x*y_(n-1) + y_(n-2)`; the coefficient of `x^k` is `(n+k)! / ((n-k)! * k! * 2^k)`. See [`eval-bessel-y`](#ref-fastmath-polynomials--eval_bessel_y) for the definition.
-
-Parameters: `degree` (non-negative integer): the degree `n`. A degree that is negative or not below `Integer/MAX_VALUE` (2147483647) throws an `IllegalArgumentException`; a non-integer is truncated toward zero (so `##NaN` and `-0.5` give degree 0).
-
-Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--ratio_polynomial)) of degree `n`: operations on it are exact, and it can be evaluated exactly at a rational argument. The coefficients are positive and grow like `(2n)! / (n! * 2^n)`.
-
-See also [`bessel-y`](#ref-fastmath-polynomials--bessel_y) (double coefficients), [`eval-bessel-y`](#ref-fastmath-polynomials--eval_bessel_y) (direct evaluation), [`bessel-t-ratio`](#ref-fastmath-polynomials--bessel_t_ratio).
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2169){.reference-source}
-
-
-##### `bessel-y` {#ref-fastmath-polynomials--bessel_y .reference-entry}
-
-::: {.reference-arglists}
-`(bessel-y degree)`  
-:::
-
-Creates the Bessel polynomial `y_n` as a polynomial object with double coefficients.
-
-See [`eval-bessel-y`](#ref-fastmath-polynomials--eval_bessel_y) for the definition and [`bessel-y-ratio`](#ref-fastmath-polynomials--bessel_y_ratio) for the exact integer coefficients, which are converted to doubles.
-
-Parameters: `degree` (non-negative integer): the degree `n`. A degree that is negative or not below `Integer/MAX_VALUE` (2147483647) throws an `IllegalArgumentException`; a non-integer is truncated toward zero (so `##NaN` and `-0.5` give degree 0).
-
-Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial)) of degree `n`, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (for a negative `x` the terms alternate in sign), so use [`eval-bessel-y`](#ref-fastmath-polynomials--eval_bessel_y) for values at a high degree.
-
-See also [`bessel-y-ratio`](#ref-fastmath-polynomials--bessel_y_ratio), [`eval-bessel-y`](#ref-fastmath-polynomials--eval_bessel_y), [`bessel-t`](#ref-fastmath-polynomials--bessel_t).
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2192){.reference-source}
-
-
-##### `eval-bessel-t` {#ref-fastmath-polynomials--eval_bessel_t .reference-entry}
-
-::: {.reference-arglists}
-`(eval-bessel-t degree x)`  
-:::
-
-Evaluates the reverse Bessel polynomial `theta_n` at `x`.
-
-`theta_n(x) = x^n * y_n(1/x) = sum over k of (n+k)! / ((n-k)! * k! * 2^k) * x^(n-k)`, with `theta_0 = 1`, `theta_1 = x + 1` and `theta_n = (2n-1)*theta_(n-1) + x^2*theta_(n-2)`. It is monic, `theta_n(0) = (2n-1)!!`, and it solves `x*theta'' - 2*(x + n)*theta' + 2*n*theta = 0`. The Bessel polynomial `y_n` is given by [`eval-bessel-y`](#ref-fastmath-polynomials--eval_bessel_y).
-
-Parameters:
-
-
-- `degree` (non-negative integer): the degree `n`. A degree that is negative or not below `Integer/MAX_VALUE` (2147483647) throws an `IllegalArgumentException`; a non-integer is truncated toward zero (so `##NaN` and `-0.5` give degree 0).
-- `x` (double): the argument, any real number.
-
-Returns a double. The result for degree 0 is `1.0` whatever `x` is. `##NaN` gives `##NaN` for a positive degree. An infinite `x` gives the infinity of the leading term `x^n`: `##Inf` for `##Inf`, and for `##-Inf` `##-Inf` for an odd degree and `##Inf` for an even one. For `x >= 0` all terms are positive and the three term recurrence is used, with an error of a few units of roundoff times `n` relative to the value. For `x < 0` the terms of the recurrence have opposite signs and it loses digits (up to the whole value), so the explicit sum is evaluated in decimal arithmetic whose precision is raised until the result settles: the result is the nearest double to about 2^-60, in a few milliseconds at degree 1000.
-
-The time grows linearly with the degree, except where the value is provably beyond the range of a double (`x` far enough beyond the zeros): then the infinity is returned at once.
-
-See also [`bessel-t`](#ref-fastmath-polynomials--bessel_t), [`bessel-t-ratio`](#ref-fastmath-polynomials--bessel_t_ratio), [`eval-bessel-y`](#ref-fastmath-polynomials--eval_bessel_y).
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2205){.reference-source}
-
-
-##### `bessel-t-ratio` {#ref-fastmath-polynomials--bessel_t_ratio .reference-entry}
-
-::: {.reference-arglists}
-`(bessel-t-ratio degree)`  
-:::
-
-Creates the reverse Bessel polynomial `theta_n` with exact integer coefficients.
-
-`theta_0 = 1`, `theta_1 = x + 1` and `theta_n = (2n-1)*theta_(n-1) + x^2*theta_(n-2)`; the coefficient of `x^(n-k)` is `(n+k)! / ((n-k)! * k! * 2^k)`, the coefficients of [`bessel-y-ratio`](#ref-fastmath-polynomials--bessel_y_ratio) in the reverse order. See [`eval-bessel-t`](#ref-fastmath-polynomials--eval_bessel_t) for the definition.
-
-Parameters: `degree` (non-negative integer): the degree `n`. A degree that is negative or not below `Integer/MAX_VALUE` (2147483647) throws an `IllegalArgumentException`; a non-integer is truncated toward zero (so `##NaN` and `-0.5` give degree 0).
-
-Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--ratio_polynomial)) of degree `n`: operations on it are exact, and it can be evaluated exactly at a rational argument. The polynomial is monic.
-
-See also [`bessel-t`](#ref-fastmath-polynomials--bessel_t) (double coefficients), [`eval-bessel-t`](#ref-fastmath-polynomials--eval_bessel_t) (direct evaluation), [`bessel-y-ratio`](#ref-fastmath-polynomials--bessel_y_ratio).
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2243){.reference-source}
-
-
-##### `bessel-t` {#ref-fastmath-polynomials--bessel_t .reference-entry}
-
-::: {.reference-arglists}
-`(bessel-t degree)`  
-:::
-
-Creates the reverse Bessel polynomial `theta_n` as a polynomial object with double coefficients.
-
-See [`eval-bessel-t`](#ref-fastmath-polynomials--eval_bessel_t) for the definition and [`bessel-t-ratio`](#ref-fastmath-polynomials--bessel_t_ratio) for the exact integer coefficients, which are converted to doubles.
-
-Parameters: `degree` (non-negative integer): the degree `n`. A degree that is negative or not below `Integer/MAX_VALUE` (2147483647) throws an `IllegalArgumentException`; a non-integer is truncated toward zero (so `##NaN` and `-0.5` give degree 0).
-
-Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial)) of degree `n`, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (for a negative `x` the terms alternate in sign), so use [`eval-bessel-t`](#ref-fastmath-polynomials--eval_bessel_t) for values at a high degree.
-
-See also [`bessel-t-ratio`](#ref-fastmath-polynomials--bessel_t_ratio), [`eval-bessel-t`](#ref-fastmath-polynomials--eval_bessel_t), [`bessel-y`](#ref-fastmath-polynomials--bessel_y).
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2268){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1864){.reference-source}
 
 
 ### Meixner-Pollaczek {.unnumbered}
@@ -2792,7 +3368,7 @@ The time grows linearly with the degree, except where the value is provably beyo
 
 See also [`meixner-pollaczek-P`](#ref-fastmath-polynomials--meixner_pollaczek_P), [`meixner-pollaczek-P-ratio`](#ref-fastmath-polynomials--meixner_pollaczek_P_ratio), [`eval-hermite-H`](#ref-fastmath-polynomials--eval_hermite_H).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2283){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2280){.reference-source}
 
 
 ##### `meixner-pollaczek-P-ratio` {#ref-fastmath-polynomials--meixner_pollaczek_P_ratio .reference-entry}
@@ -2816,7 +3392,7 @@ Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--rat
 
 See also [`meixner-pollaczek-P`](#ref-fastmath-polynomials--meixner_pollaczek_P) (double coefficients), [`eval-meixner-pollaczek-P`](#ref-fastmath-polynomials--eval_meixner_pollaczek_P) (direct evaluation).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2332){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2329){.reference-source}
 
 
 ##### `meixner-pollaczek-P` {#ref-fastmath-polynomials--meixner_pollaczek_P .reference-entry}
@@ -2840,7 +3416,184 @@ Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial
 
 See also [`meixner-pollaczek-P-ratio`](#ref-fastmath-polynomials--meixner_pollaczek_P_ratio), [`eval-meixner-pollaczek-P`](#ref-fastmath-polynomials--eval_meixner_pollaczek_P).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2366){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2363){.reference-source}
+
+
+### Bernstein {.unnumbered}
+
+##### `eval-bernstein` {#ref-fastmath-polynomials--eval_bernstein .reference-entry}
+
+::: {.reference-arglists}
+`(eval-bernstein degree order x)`  
+:::
+
+Evaluates the Bernstein basis polynomial `b_(k,n)` at `x`.
+
+`b_(k,n)(x) = C(n, k) * x^k * (1 - x)^(n - k)` for `0 <= k <= n`. The `n + 1` polynomials of one degree sum to 1; on `[0, 1]` they are non-negative and `b_(k,n)(x)` is the probability of `k` successes in `n` trials of success probability `x`. `b_(k,n)(x) = b_(n-k,n)(1 - x)`. They are polynomials in `x` for every real `x`.
+
+Parameters:
+
+
+- `degree` (non-negative integer): the degree `n`. A degree that is negative or not below `Integer/MAX_VALUE` (2147483647) throws an `IllegalArgumentException`; a non-integer is truncated toward zero (so `##NaN` and `-0.5` give degree 0).
+- `order` (integer): the index `k`. For an order outside `0 .. degree` the basis function is the zero function: the result is `0.0` for every `x`, also `##NaN` and the infinities.
+- `x` (double): the argument, any real number.
+
+Returns a double. For degree 0 the result is `1.0` whatever `x` is. `##NaN` gives `##NaN` for a positive degree. An infinite `x` gives the infinity of the leading term (the sign follows the parity of `k` and `n - k`). The value is accurate to about `(n+1)` units of roundoff relative to the result (1e-13 at degree 500 to 1000). The binomial coefficient and the powers are not formed separately where one of them would overflow or underflow, so a degree of thousands is evaluated without `##NaN` or `##Inf` for a representable result; values below 1e-290 are less accurate.
+
+See also [`bernstein`](#ref-fastmath-polynomials--bernstein).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1033){.reference-source}
+
+
+##### `bernstein` {#ref-fastmath-polynomials--bernstein .reference-entry}
+
+::: {.reference-arglists}
+`(bernstein degree order)`  
+:::
+
+Creates the Bernstein basis polynomial `b_(k,n)` as a polynomial object in the power basis.
+
+See [`eval-bernstein`](#ref-fastmath-polynomials--eval_bernstein) for the definition. The coefficient of `x^l` is `(-1)^(l-k) * C(n, l) * C(l, k)`, computed with exact integers and converted to a double once.
+
+Parameters:
+
+
+- `degree` (non-negative integer): the degree `n`. A degree that is negative or not below `Integer/MAX_VALUE` (2147483647) throws an `IllegalArgumentException`; a non-integer is truncated toward zero (so `##NaN` and `-0.5` give degree 0).
+- `order` (integer): the index `k`. For an order outside `0 .. degree` the result is the zero polynomial of nominal degree `n` (all coefficients `0.0`).
+
+Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial)) of degree `n`, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (the coefficients are large and alternate in sign), so use [`eval-bernstein`](#ref-fastmath-polynomials--eval_bernstein) for values at a high degree. From a degree of about 600 some exact coefficients are beyond the range of a double and become infinite, and the object then evaluates to `##NaN`. The exact coefficients take time and memory growing like the square of the degree (about half a minute for degree 100000).
+
+See also [`eval-bernstein`](#ref-fastmath-polynomials--eval_bernstein).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L1091){.reference-source}
+
+
+### Bessel {.unnumbered}
+
+##### `eval-bessel-y` {#ref-fastmath-polynomials--eval_bessel_y .reference-entry}
+
+::: {.reference-arglists}
+`(eval-bessel-y degree x)`  
+:::
+
+Evaluates the Bessel polynomial `y_n` at `x`.
+
+`y_n(x) = sum over k of (n+k)! / ((n-k)! * k!) * (x/2)^k`, with `y_0 = 1`, `y_1 = 1 + x` and `y_n = (2n-1)*x*y_(n-1) + y_(n-2)`. It solves `x^2*y'' + (2x + 2)*y' - n*(n+1)*y = 0`, `y_n(0) = 1`, and for `x > 0` it is `sqrt(2/(pi*x)) * exp(1/x) * K_(n+1/2)(1/x)` with the modified Bessel function of the second kind `K`. The reverse polynomial `x^n * y_n(1/x)` is given by [`eval-bessel-t`](#ref-fastmath-polynomials--eval_bessel_t).
+
+Parameters:
+
+
+- `degree` (non-negative integer): the degree `n`. A degree that is negative or not below `Integer/MAX_VALUE` (2147483647) throws an `IllegalArgumentException`; a non-integer is truncated toward zero (so `##NaN` and `-0.5` give degree 0).
+- `x` (double): the argument, any real number.
+
+Returns a double. The result for degree 0 is `1.0` whatever `x` is. `##NaN` gives `##NaN` for a positive degree. An infinite `x` gives the infinity of the leading term `x^n`: `##Inf` for `##Inf`, and for `##-Inf` `##-Inf` for an odd degree and `##Inf` for an even one. For `x >= 0` all terms are positive and the three term recurrence is used, with an error of a few units of roundoff times `n` relative to the value. For `x < 0` the terms alternate in sign and the recurrence loses digits (up to the whole value), so the explicit sum is evaluated in decimal arithmetic whose precision is raised until the result settles: the result is the nearest double to about 2^-60, in a few milliseconds at degree 1000. Unlike evaluating the coefficients from [`bessel-y`](#ref-fastmath-polynomials--bessel_y) it stays accurate for any degree.
+
+The time grows linearly with the degree, except where the value is provably beyond the range of a double (`x` far enough beyond the zeros): then the infinity is returned at once.
+
+See also [`bessel-y`](#ref-fastmath-polynomials--bessel_y), [`bessel-y-ratio`](#ref-fastmath-polynomials--bessel_y_ratio), [`eval-bessel-t`](#ref-fastmath-polynomials--eval_bessel_t).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2126){.reference-source}
+
+
+##### `bessel-y-ratio` {#ref-fastmath-polynomials--bessel_y_ratio .reference-entry}
+
+::: {.reference-arglists}
+`(bessel-y-ratio degree)`  
+:::
+
+Creates the Bessel polynomial `y_n` with exact integer coefficients.
+
+`y_0 = 1`, `y_1 = 1 + x` and `y_n = (2n-1)*x*y_(n-1) + y_(n-2)`; the coefficient of `x^k` is `(n+k)! / ((n-k)! * k! * 2^k)`. See [`eval-bessel-y`](#ref-fastmath-polynomials--eval_bessel_y) for the definition.
+
+Parameters: `degree` (non-negative integer): the degree `n`. A degree that is negative or not below `Integer/MAX_VALUE` (2147483647) throws an `IllegalArgumentException`; a non-integer is truncated toward zero (so `##NaN` and `-0.5` give degree 0).
+
+Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--ratio_polynomial)) of degree `n`: operations on it are exact, and it can be evaluated exactly at a rational argument. The coefficients are positive and grow like `(2n)! / (n! * 2^n)`.
+
+See also [`bessel-y`](#ref-fastmath-polynomials--bessel_y) (double coefficients), [`eval-bessel-y`](#ref-fastmath-polynomials--eval_bessel_y) (direct evaluation), [`bessel-t-ratio`](#ref-fastmath-polynomials--bessel_t_ratio).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2166){.reference-source}
+
+
+##### `bessel-y` {#ref-fastmath-polynomials--bessel_y .reference-entry}
+
+::: {.reference-arglists}
+`(bessel-y degree)`  
+:::
+
+Creates the Bessel polynomial `y_n` as a polynomial object with double coefficients.
+
+See [`eval-bessel-y`](#ref-fastmath-polynomials--eval_bessel_y) for the definition and [`bessel-y-ratio`](#ref-fastmath-polynomials--bessel_y_ratio) for the exact integer coefficients, which are converted to doubles.
+
+Parameters: `degree` (non-negative integer): the degree `n`. A degree that is negative or not below `Integer/MAX_VALUE` (2147483647) throws an `IllegalArgumentException`; a non-integer is truncated toward zero (so `##NaN` and `-0.5` give degree 0).
+
+Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial)) of degree `n`, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (for a negative `x` the terms alternate in sign), so use [`eval-bessel-y`](#ref-fastmath-polynomials--eval_bessel_y) for values at a high degree.
+
+See also [`bessel-y-ratio`](#ref-fastmath-polynomials--bessel_y_ratio), [`eval-bessel-y`](#ref-fastmath-polynomials--eval_bessel_y), [`bessel-t`](#ref-fastmath-polynomials--bessel_t).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2189){.reference-source}
+
+
+##### `eval-bessel-t` {#ref-fastmath-polynomials--eval_bessel_t .reference-entry}
+
+::: {.reference-arglists}
+`(eval-bessel-t degree x)`  
+:::
+
+Evaluates the reverse Bessel polynomial `theta_n` at `x`.
+
+`theta_n(x) = x^n * y_n(1/x) = sum over k of (n+k)! / ((n-k)! * k! * 2^k) * x^(n-k)`, with `theta_0 = 1`, `theta_1 = x + 1` and `theta_n = (2n-1)*theta_(n-1) + x^2*theta_(n-2)`. It is monic, `theta_n(0) = (2n-1)!!`, and it solves `x*theta'' - 2*(x + n)*theta' + 2*n*theta = 0`. The Bessel polynomial `y_n` is given by [`eval-bessel-y`](#ref-fastmath-polynomials--eval_bessel_y).
+
+Parameters:
+
+
+- `degree` (non-negative integer): the degree `n`. A degree that is negative or not below `Integer/MAX_VALUE` (2147483647) throws an `IllegalArgumentException`; a non-integer is truncated toward zero (so `##NaN` and `-0.5` give degree 0).
+- `x` (double): the argument, any real number.
+
+Returns a double. The result for degree 0 is `1.0` whatever `x` is. `##NaN` gives `##NaN` for a positive degree. An infinite `x` gives the infinity of the leading term `x^n`: `##Inf` for `##Inf`, and for `##-Inf` `##-Inf` for an odd degree and `##Inf` for an even one. For `x >= 0` all terms are positive and the three term recurrence is used, with an error of a few units of roundoff times `n` relative to the value. For `x < 0` the terms of the recurrence have opposite signs and it loses digits (up to the whole value), so the explicit sum is evaluated in decimal arithmetic whose precision is raised until the result settles: the result is the nearest double to about 2^-60, in a few milliseconds at degree 1000.
+
+The time grows linearly with the degree, except where the value is provably beyond the range of a double (`x` far enough beyond the zeros): then the infinity is returned at once.
+
+See also [`bessel-t`](#ref-fastmath-polynomials--bessel_t), [`bessel-t-ratio`](#ref-fastmath-polynomials--bessel_t_ratio), [`eval-bessel-y`](#ref-fastmath-polynomials--eval_bessel_y).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2202){.reference-source}
+
+
+##### `bessel-t-ratio` {#ref-fastmath-polynomials--bessel_t_ratio .reference-entry}
+
+::: {.reference-arglists}
+`(bessel-t-ratio degree)`  
+:::
+
+Creates the reverse Bessel polynomial `theta_n` with exact integer coefficients.
+
+`theta_0 = 1`, `theta_1 = x + 1` and `theta_n = (2n-1)*theta_(n-1) + x^2*theta_(n-2)`; the coefficient of `x^(n-k)` is `(n+k)! / ((n-k)! * k! * 2^k)`, the coefficients of [`bessel-y-ratio`](#ref-fastmath-polynomials--bessel_y_ratio) in the reverse order. See [`eval-bessel-t`](#ref-fastmath-polynomials--eval_bessel_t) for the definition.
+
+Parameters: `degree` (non-negative integer): the degree `n`. A degree that is negative or not below `Integer/MAX_VALUE` (2147483647) throws an `IllegalArgumentException`; a non-integer is truncated toward zero (so `##NaN` and `-0.5` give degree 0).
+
+Returns a `PolynomialR` (see [`ratio-polynomial`](#ref-fastmath-polynomials--ratio_polynomial)) of degree `n`: operations on it are exact, and it can be evaluated exactly at a rational argument. The polynomial is monic.
+
+See also [`bessel-t`](#ref-fastmath-polynomials--bessel_t) (double coefficients), [`eval-bessel-t`](#ref-fastmath-polynomials--eval_bessel_t) (direct evaluation), [`bessel-y-ratio`](#ref-fastmath-polynomials--bessel_y_ratio).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2240){.reference-source}
+
+
+##### `bessel-t` {#ref-fastmath-polynomials--bessel_t .reference-entry}
+
+::: {.reference-arglists}
+`(bessel-t degree)`  
+:::
+
+Creates the reverse Bessel polynomial `theta_n` as a polynomial object with double coefficients.
+
+See [`eval-bessel-t`](#ref-fastmath-polynomials--eval_bessel_t) for the definition and [`bessel-t-ratio`](#ref-fastmath-polynomials--bessel_t_ratio) for the exact integer coefficients, which are converted to doubles.
+
+Parameters: `degree` (non-negative integer): the degree `n`. A degree that is negative or not below `Integer/MAX_VALUE` (2147483647) throws an `IllegalArgumentException`; a non-integer is truncated toward zero (so `##NaN` and `-0.5` give degree 0).
+
+Returns a `Polynomial` (see [`polynomial`](#ref-fastmath-polynomials--polynomial)) of degree `n`, which can be differentiated, multiplied and added. Evaluating the monomial form loses accuracy as the degree grows (for a negative `x` the terms alternate in sign), so use [`eval-bessel-t`](#ref-fastmath-polynomials--eval_bessel_t) for values at a high degree.
+
+See also [`bessel-t-ratio`](#ref-fastmath-polynomials--bessel_t_ratio), [`eval-bessel-t`](#ref-fastmath-polynomials--eval_bessel_t), [`bessel-y`](#ref-fastmath-polynomials--bessel_y).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/polynomials.clj#L2265){.reference-source}
 
 
 ### Ince polynomials {.unnumbered}

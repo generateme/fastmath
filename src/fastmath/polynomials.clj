@@ -97,12 +97,11 @@
 
   See also [[evalpoly]], [[makepoly]], [[mevalpoly-complex]], [[mevalpoly-scalar-complex]]."
   [x & coeffs]
-  (let [cnt (count coeffs)]
-    (condp m/== cnt
-      0 0.0
-      1 `(double ~(first coeffs))
-      2 (let [[z y] coeffs] `(m/muladd ~x ~y ~z))
-      `(m/muladd ~x (mevalpoly ~x ~@(rest coeffs)) ~(first coeffs)))))
+  (case (unchecked-int (count coeffs))
+    0 0.0
+    1 `(double ~(first coeffs))
+    2 (let [[z y] coeffs] `(m/muladd ~x ~y ~z))
+    `(m/muladd ~x (mevalpoly ~x ~@(rest coeffs)) ~(first coeffs))))
 
 (defn evalpoly
   "Evaluates a real polynomial at `x` for the given coefficients in ascending order of power.
@@ -181,13 +180,12 @@
 
   See also [[evalpoly-complex]], [[makepoly-complex]], [[mevalpoly-scalar-complex]], [[mevalpoly]]."
   [z & coeffs]
-  (let [cnt (count coeffs)]
-    (case (unchecked-int cnt)
-      0 `cplx/ZERO
-      1 (first coeffs)
-      2 (let [[c0 c1] coeffs]
-          `(cplx/muladd ~z ~c1 ~c0))
-      `(cplx/muladd ~z (mevalpoly-complex ~z ~@(rest coeffs)) ~(first coeffs)))))
+  (case (unchecked-int (count coeffs))
+    0 `cplx/ZERO
+    1 (first coeffs)
+    2 (let [[c0 c1] coeffs]
+        `(cplx/muladd ~z ~c1 ~c0))
+    `(cplx/muladd ~z (mevalpoly-complex ~z ~@(rest coeffs)) ~(first coeffs))))
 
 (defmacro mevalpoly-scalar-complex
   "Evaluates a complex polynomial with real coefficients at `z` for coefficients given explicitly in the code; the macro version of [[evalpoly-scalar-complex]].
@@ -205,11 +203,10 @@
 
   See also [[evalpoly-scalar-complex]], [[makepoly-scalar-complex]], [[mevalpoly-complex]], [[mevalpoly]]."
   [z & coeffs]
-  (let [cnt (count coeffs)]
-    (condp clojure.core/= cnt
-      0 `cplx/ZERO
-      1 `(Vec2. (double ~(first coeffs)) 0.0)
-      `(cplx/muladd ~z (mevalpoly-scalar-complex ~z ~@(rest coeffs)) (Vec2. (double ~(first coeffs)) 0.0)))))
+  (case (unchecked-int (count coeffs))
+    0 `cplx/ZERO
+    1 `(Vec2. ~(first coeffs) 0.0)
+    `(cplx/muladd ~z (mevalpoly-scalar-complex ~z ~@(rest coeffs)) (Vec2. ~(first coeffs) 0.0))))
 
 (defn evalpoly-complex
   "Evaluates a complex polynomial at `z` for the given coefficients in ascending order of power.
@@ -244,7 +241,7 @@
   (let [cnt (m/dec (count rc))
         q (cplx/norm z)]
     (cond
-      (m/zero? cnt) (Vec2. (double (rc 0)) 0.0)
+      (m/zero? cnt) (Vec2. (rc 0) 0.0)
       (m/invalid-double? q) (apply evalpoly-complex z (rseq rc))
       :else (let [p (m/* -2.0 (.x z))]
               (loop [i (long 1)
@@ -293,7 +290,7 @@
   (let [coeffs (map cplx/ensure-complex coeffs)]
     (cond
       (not (seq coeffs)) (constantly cplx/ZERO)
-      (= 1 (count coeffs)) (constantly (first coeffs))
+      (m/one? (count coeffs)) (constantly (first coeffs))
       :else (let [rc (reverse coeffs)]
               (fn [x]
                 (let [x (cplx/ensure-complex x)]
@@ -319,7 +316,7 @@
   [coeffs]
   (cond
     (not (seq coeffs)) (constantly cplx/ZERO)
-    (= 1 (count coeffs)) (constantly (cplx/complex (first coeffs)))
+    (m/one? (count coeffs)) (constantly (cplx/complex (first coeffs)))
     :else (let [rc (vec (reverse coeffs))]
             (fn [z] (scalar-complex-horner rc (cplx/ensure-complex z))))))
 
@@ -330,7 +327,7 @@
   ([^long v buff]
    (if (m/neg? v)
      buff
-     (recur (m/dec v) (conj buff (case (int v)
+     (recur (m/dec v) (conj buff (case (unchecked-int v)
                                    0 ""
                                    1 "x"
                                    (str "x^" v)))))))
@@ -349,7 +346,7 @@
     (if (m/> degree 10) (str res "+...") res))  )
 
 
-(def ^:private ^:const factorial-scale-limit 3.273390607896142E150) ; 2^500
+(def ^{:private true :const true :tag 'double} factorial-scale-limit 3.273390607896142E150) ; 2^500
 
 (defn- scaled-factorial
   "`n!` as `f * 2^e` for `f` below 2^500, returned as the array `[f e]`; it does not overflow for any `n`, while
@@ -537,12 +534,12 @@
 
 (set! *unchecked-math* :warn-on-boxed)
 
-(alter-meta! #'->Polynomial assoc :doc
+(alter-meta! #'->Polynomial assoc :no-doc true :doc
              "Positional constructor of `Polynomial`, the polynomial object with double coefficients. Use [[polynomial]] instead.
 
   Parameters: `cfs` (array of doubles): the coefficients in ascending order of power, at least one; `d` (long): the nominal degree, which must equal the number of coefficients minus one. Neither is validated.")
 
-(alter-meta! #'->PolynomialR assoc :doc
+(alter-meta! #'->PolynomialR assoc :no-doc true :doc
              "Positional constructor of `PolynomialR`, the polynomial object with exact rational coefficients. Use [[ratio-polynomial]] instead.
 
   Parameters: `cfs` (vector of rational numbers): the coefficients in ascending order of power, at least one; `d` (long): the nominal degree, which must equal the number of coefficients minus one. Neither is validated.")
@@ -808,9 +805,9 @@
   ^double [^PolynomialR F a b]
   (if (and (m/valid-double? (double a)) (m/valid-double? (double b)))
     (as-double (- (prot/evaluate F b) (prot/evaluate F a)))
-    (let [fb (double (prot/evaluate F b))
-          fa (double (prot/evaluate F a))]
-      (- fb fa))))
+    (let [fb (as-double (prot/evaluate F b))
+          fa (as-double (prot/evaluate F a))]
+      (m/- fb fa))))
 
 (set! *unchecked-math* :warn-on-boxed)
 
@@ -941,7 +938,7 @@
 ;; value that overflows while the result is representable must not matter. The recurrence is linear, so both
 ;; values are scaled by 2^-256 whenever one passes 2^256; the result is rescaled at the end.
 
-(def ^:private ^:const recurrence-scale-limit 1.157920892373162E77) ; 2^256
+(def ^{:private true :const true :tag 'double} recurrence-scale-limit 1.157920892373162E77) ; 2^256
 
 (defn- recurrence-scale-count
   "The number of scalings by 2^-256 that bring `first-term` below 2^256 (0 for an infinity or NaN)."
@@ -1004,7 +1001,7 @@
 ;; matrix of the monic recurrence `p_(k+1) = (x - a_k) p_k - b_k p_(k-1)`: `|x_i| <= max |a_k| + 2 sqrt(max b_k)`,
 ;; k < n.
 
-(def ^:private ^:const log-max-double 709.782712893384) ; log(Double/MAX_VALUE)
+(def ^{:private true :const true :tag 'double} log-max-double 709.782712893384) ; log(Double/MAX_VALUE)
 
 (defn- beyond-zeros-overflow?
   "Is `|k_n| * (|x| - zeros-bound)^n`, with `log|k_n|` = `log-leading`, beyond the range of a double? False when
@@ -1012,9 +1009,9 @@
   [^double log-leading ^long degree ^double zeros-bound ^double x]
   (let [distance (m/- (m/abs x) zeros-bound)]
     (and (m/pos? distance)
-         (m/> (m/+ log-leading (m/* degree (m/ln distance))) log-max-double))))
+         (m/> (m/+ log-leading (m/* degree (m/log distance))) log-max-double))))
 
-(def ^:private ^:const bernstein-direct-min-magnitude 1.0e-290)
+(def ^{:private true :const true :tag 'double} bernstein-direct-min-magnitude 1.0e-290)
 
 (defn- bernstein-by-logarithm
   "The Bernstein basis polynomial for a finite `x` and `0 <= order <= degree`, through the logarithm of its
@@ -1023,12 +1020,12 @@
   ^double [^long degree ^long order ^double x]
   (let [rest-order (m/long-sub degree order)
         log-magnitude (m/+ (m/log-combinations degree order)
-                           (if (m/zero? order) 0.0 (m/* order (m/ln (m/abs x))))
+                           (if (m/zero? order) 0.0 (m/* order (m/log (m/abs x))))
                            (if (m/zero? rest-order)
                              0.0
                              (m/* rest-order (if (m/< (m/abs x) 0.5)
                                                (m/log1p (m/- x))
-                                               (m/ln (m/abs (m/- 1.0 x)))))))
+                                               (m/log (m/abs (m/- 1.0 x)))))))
         magnitude (m/exp log-magnitude)
         negative? (not= (and (m/neg? x) (m/odd? order)) (and (m/> x 1.0) (m/odd? rest-order)))]
     (if negative? (m/- magnitude) magnitude)))
@@ -1135,7 +1132,7 @@
      (m/inf? x) (if (m/invalid-double? order)
                   ##NaN
                   (if (and (m/pos? x) (m/odd? degree)) ##-Inf ##Inf))
-     (m/== degree 1) (m/- (m/inc order) x)
+     (m/one? degree) (m/- (m/inc order) x)
      ;; monic recurrence: a_k = 2k + a + 1, b_k = k (k + a), positive for a > -1; k_n = (-1)^n / n!
      (and (m/> order -1.0)
           (beyond-zeros-overflow? (m/- (m/log-factorial degree)) degree
@@ -1470,8 +1467,8 @@
 
 (set! *unchecked-math* true)
 
-(def ^:private ^:const adaptive-start-digits 64)
-(def ^:private ^:const adaptive-max-digits 65536)
+(def ^{:private true :const true :tag 'long} adaptive-start-digits 64)
+(def ^{:private true :const true :tag 'long} adaptive-max-digits 65536)
 
 (defn- adaptive-decimal-value
   "Evaluates a sum in decimal arithmetic whose precision is raised until the result is settled.
@@ -1481,8 +1478,8 @@
   at most 1e-300), so the digits lost to cancellation are recovered; the result is the nearest double of the
   last sum. The precision stops growing at 65536 digits."
   ^double [sum-fn]
-  (let [tolerance (BigDecimal. "8.0E-19")
-        tiny (BigDecimal. "1E-300")]
+  (let [tolerance 8.0E-19M 
+        tiny 1E-300M]
     (loop [digits adaptive-start-digits
            ^BigDecimal previous (sum-fn (MathContext. (int adaptive-start-digits)))]
       (let [next-digits (* 2 digits)
@@ -1533,7 +1530,7 @@
   See also [[legendre-P]], [[legendre-P-ratio]], [[eval-gegenbauer-C]] (`P_n` is the Gegenbauer polynomial of order 0.5), [[eval-jacobi-P]]."
   ^double [^long degree ^double x]
   (check-degree! degree)
-  (case (int degree)
+  (case (unchecked-int degree)
     0 1.0
     1 x
     (if (m/inf? x)
@@ -1559,7 +1556,7 @@
   See also [[legendre-P]] (double coefficients), [[eval-legendre-P]] (direct evaluation), [[gegenbauer-C-ratio]]."
   [^long degree]
   (check-degree! degree)
-  (case (int degree)
+  (case (unchecked-int degree)
     0 RONE
     1 (ratio-polynomial [0 1])
     (loop [i (long 2)
@@ -1592,7 +1589,7 @@
 ;;   C_n^(a)(x) = sum_j (-1)^j (a)_(n-j) (2x)^(n-2j) / (j! (n-2j)!),  (a)_m = a (a+1) ... (a+m-1)
 ;; is evaluated in decimal arithmetic of adaptive precision.
 
-(def ^:private ^:const gegenbauer-recurrence-min-order -0.9)
+(def ^{:private true :const true :tag 'double} gegenbauer-recurrence-min-order -0.9)
 
 (defn- gegenbauer-decimal-sum
   "The explicit sum of the Gegenbauer polynomial for a finite `order` and `x`, evaluated with the precision `mc`."
@@ -1630,7 +1627,7 @@
   coefficient `(-1)^j (a)_(n-j) 2^(n-2j) / (j! (n-2j)!)`, which vanishes when the order is a negative integer
   `-k` and `n-j > k`. Then the polynomial is 0 for `n > 2k` and the constant 1 for `n = 2k`."
   ^double [^long degree ^double order ^double x]
-  (let [terminating? (and (m/<= order 0.0) (m/== order (m/floor order)))
+  (let [terminating? (and (m/not-pos? order) (m/== order (m/floor order)))
         ;; the index j of the first non-vanishing term
         j (if (and terminating? (m/< (m/- order) degree)) (m/long-sub degree (long (m/- order))) 0)
         power (m/long-sub degree (m/long-mult 2 j))]
@@ -1664,13 +1661,13 @@
   (^double [^long degree ^double order ^double x]
    (check-degree! degree)
    (cond
-     (m/== order 1.0) (eval-chebyshev-U degree x)
+     (m/one? order) (eval-chebyshev-U degree x)
      (m/== order 0.5) (eval-legendre-P degree x)
      (m/zero? degree) 1.0
      (m/inf? x) (if (m/invalid-double? order)
                   ##NaN
                   (gegenbauer-value-at-infinity degree order x))
-     (m/== degree 1) (m/* 2.0 order x)
+     (m/one? degree) (m/* 2.0 order x)
      ;; the recurrence is not accurate for an order below -0.9: C_n is O(a + 1) for n >= 3 next to a = -1,
      ;; small against the intermediate values, and all the more below -1
      (and (m/< order gegenbauer-recurrence-min-order) (m/valid-double? order) (m/valid-double? x))
@@ -1706,7 +1703,7 @@
   [^long degree ^double order]
   (check-degree! degree)
   (cond
-    (m/== order 1.0) (chebyshev-U-ratio degree)
+    (m/one? order) (chebyshev-U-ratio degree)
     (m/== order 0.5) (legendre-P-ratio degree)
     (m/zero? degree) RONE
     :else (let [alpha (rationalize order)
@@ -1887,7 +1884,7 @@
 ;;   P_n^(a,b)(x) = sum_k C(n+a, n-k) C(n+b, k) ((x-1)/2)^k ((x+1)/2)^(n-k)
 ;; is evaluated in decimal arithmetic of adaptive precision.
 
-(def ^:private ^:const jacobi-recurrence-min-sum -1.9)
+(def ^{:private true :const true :tag 'double} jacobi-recurrence-min-sum -1.9)
 
 (defn- jacobi-recurrence-accurate?
   "True when the three term recurrence is accurate for the parameters: both above -1 and their sum above -1.9."
@@ -1916,7 +1913,7 @@
   ^BigDecimal [degree alpha beta x ^MathContext mc]
   (let [n (long degree)
         bx (BigDecimal. (double x))
-        half (BigDecimal. "0.5")
+        half 0.5M
         lowers (decimal-powers (.multiply (.subtract bx BigDecimal/ONE mc) half mc) n mc)
         uppers (decimal-powers (.multiply (.add bx BigDecimal/ONE mc) half mc) n mc)
         from-alpha (decimal-binomials (.add (BigDecimal. n) (BigDecimal. (double alpha)) mc) n mc)
@@ -2026,7 +2023,7 @@
     (m/inf? x) (if (or (m/invalid-double? alpha) (m/invalid-double? beta))
                  ##NaN
                  (jacobi-value-at-infinity degree alpha beta x))
-    (m/== degree 1) (m/+ (m/inc alpha) (m/* 0.5 (m/+ alpha beta 2.0) (m/dec x)))
+    (m/one? degree) (m/+ (m/inc alpha) (m/* 0.5 (m/+ alpha beta 2.0) (m/dec x)))
     (and (m/valid-double? x) (m/valid-double? alpha) (m/valid-double? beta)
          (not (jacobi-recurrence-accurate? alpha beta)))
     (jacobi-explicit-value degree alpha beta x)
@@ -2311,7 +2308,7 @@
       (m/inf? x) (if (or (m/invalid-double? lambda) (m/nan? sp))
                    ##NaN
                    (if (and (m/neg? (m/* sp x)) (m/odd? degree)) ##-Inf ##Inf))
-      (m/== degree 1) (m/* 2.0 (m/+ (m/* lambda cp) (m/* x sp)))
+      (m/one? degree) (m/* 2.0 (m/+ (m/* lambda cp) (m/* x sp)))
       ;; monic recurrence: a_k = -(k + l) cot(phi), b_k = k (k + 2l - 1) / (4 sin(phi)^2), positive for l > 0 and
       ;; 0 < phi < pi; k_n = (2 sin(phi))^n / n!
       (and (m/pos? lambda) (m/pos? sp)
@@ -2426,11 +2423,10 @@
   `mv` = `start`, `start + 2`, ... up to `p`. They are formed in the logarithm: the weights themselves overflow
   from `p` of about 340."
   ^doubles [^long start ^long p]
-  (m/seq->double-array
-   (map (fn [^long mv]
-          (m/* 0.5 (m/+ (Gamma/logGamma (m/inc (m/* 0.5 (m/+ p mv))))
-                        (Gamma/logGamma (m/inc (m/* 0.5 (m/- p mv)))))))
-        (range start (m/inc p) 2))))
+  (double-array (map (fn [^long mv]
+                       (m/* 0.5 (m/+ (Gamma/logGamma (m/inc (m/* 0.5 (m/+ p mv))))
+                                     (Gamma/logGamma (m/inc (m/* 0.5 (m/- p mv)))))))
+                     (range start (m/inc p) 2))))
 
 (def ^:private ince-normalizations #{:none :trigonometric :millers})
 
@@ -2447,12 +2443,16 @@
     (cond
       (m/neg? p)
       (throw (IllegalArgumentException. (str "Order p must not be negative, got " p)))
+      
       (or (m/< m lowest-m) (m/> m p))
       (throw (IllegalArgumentException. (str "Degree m of the " (name kind) " polynomial must be from " lowest-m " to p = " p ", got " m)))
+
       (m/odd? (m/long-sub p m))
       (throw (IllegalArgumentException. (str "p and m must have the same parity, got p = " p " and m = " m)))
       (m/invalid-double? e)
+
       (throw (IllegalArgumentException. (str "Parameter e must be finite, got " e)))
+
       (not (contains? ince-normalizations normalization))
       (throw (IllegalArgumentException. (str "Normalization must be one of :none, :trigonometric or :millers, got " (pr-str normalization)))))))
 
@@ -2465,7 +2465,7 @@
   (let [n (alength a)
         ^doubles logs (double-array n)]
     (dotimes [r n]
-      (Array/aset logs r (m/+ (Array/aget log-weights r) (m/ln (m/abs (Array/aget a r))))))
+      (Array/aset logs r (m/+ (Array/aget log-weights r) (m/log (m/abs (Array/aget a r))))))
     (let [top (double (loop [r (long 0)
                              top Double/NEGATIVE_INFINITY]
                         (if (m/== r n) top (recur (m/inc r) (m/max top (Array/aget logs r))))))
@@ -2681,7 +2681,7 @@
        (fn ^double [^double x] (ince-loop coeffs s x ince-sin-even))
        (fn ^double [^double x] (ince-loop coeffs s x ince-sin-odd))))))
 
-(def ^:private ^:const ince-radial-overflow-argument 700.0)
+(def ^{:private true :const true :tag 'double} ince-radial-overflow-argument 700.0)
 
 (defn- ince-radial-infinity
   "The radial Ince function at `x` where `k_max |x|` is beyond about 700 (`exp(k_max |x|)` overflows, also for an
