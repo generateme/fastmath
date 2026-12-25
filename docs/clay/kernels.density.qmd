@@ -98,6 +98,16 @@ point within the radius of the kernel contributes.
 :::
 
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.density
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.density_files/image0.png)
 :::
@@ -173,6 +183,16 @@ standard normal density. `kde-data` holds each kernel function under `:kernel` w
 * `:radius` is the distance beyond which the kernel is not evaluated.
 * `:extent` is the distance beyond which the estimate is zero.
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.density
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.density_files/image1.png)
 :::
@@ -197,6 +217,16 @@ standard normal density. `kde-data` holds each kernel function under `:kernel` w
 
 The kernel changes the estimate little once the bandwidths are comparable. `:nrd-adjust` scales the normal
 reference bandwidth by `:nrd-scale`, so these four estimates are nearly the same:
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.density
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](kernels.density_files/image2.png)
@@ -237,6 +267,16 @@ A custom kernel is a function of a double. Without `:radius` it is evaluated at 
 
 `bandwidth` estimates $h$ from the data. The density functions call it for a selector keyword. Too small a
 bandwidth makes the estimate noisy, too large merges the modes:
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.density
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](kernels.density_files/image3.png)
@@ -293,6 +333,16 @@ The selectors on the eruption times, Gaussian kernel:
 | `:lscv` | 0.0039 |
 | `:lcv` | 0.1027 |
 | `:rlcv` | 0.1031 |
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.density
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](kernels.density_files/image4.png)
@@ -417,6 +467,16 @@ little:
 
 The difference from the exact estimate of 100000 points of the claw density, for two divisors:
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.density
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.density_files/image5.png)
 :::
@@ -461,6 +521,16 @@ result is a function returning `[fx lower upper]`.
 :::
 
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.density
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.density_files/image6.png)
 :::
@@ -478,6 +548,16 @@ result is a function returning `[fx lower upper]`.
 
 
 :::
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.density
+
+```
+:::
+
 
 ::: {.callout-important title="Possible issue: the lower bound below zero"}
 
@@ -544,6 +624,16 @@ The eruption time against the waiting time to the next eruption:
 :::
 
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.density
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.density_files/image8.png)
 :::
@@ -600,6 +690,16 @@ The selectors on seven normal mixtures of Marron and Wand (1992), from a smooth 
 selector estimates every density from 10 samples of 200 points, with the Gaussian kernel. The error is the
 integrated squared error $\int (\hat f - f)^2$ over $[-3, 3]$, averaged over the samples.
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.density
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.density_files/image9.png)
 :::
@@ -636,6 +736,16 @@ integrated squared error $\int (\hat f - f)^2$ over $[-3, 3]$, averaged over the
 
 
 One sample of each density with its estimates:
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.density
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](kernels.density_files/image10.png)
@@ -739,6 +849,16 @@ modes
  26590.27157329617
  32455.015616495883
  34086.978856996226)
+
+```
+:::
+
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.density
 
 ```
 :::

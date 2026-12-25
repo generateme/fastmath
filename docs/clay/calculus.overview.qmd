@@ -145,6 +145,16 @@ Each family has the difficulty $a = 5$ and the offset $u = 0.3$:
 * continuous: $e^{-a|x - u|}$, a kink at $u$,
 * discontinuous: $e^{a x}$ for $x \le u$, $0$ otherwise.
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title calculus.overview
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](calculus.overview_files/image0.png)
 :::
@@ -255,6 +265,16 @@ crossings
 ::: {.printedClojure}
 ```clojure
 0.4207978950529467
+
+```
+:::
+
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title calculus.overview
 
 ```
 :::

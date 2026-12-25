@@ -320,6 +320,12 @@ window.Quarto = {
  <span class="menu-text">Gaussian processes</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.extrapolation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Extrapolation</span></a>
+  </div>
+</li>
       </ul>
   </li>
     </ul>
@@ -334,15 +340,13 @@ window.Quarto = {
   <ul>
   <li><a href="#linear-and-steps" id="toc-linear-and-steps" class="nav-link active" data-scroll-target="#linear-and-steps">Linear and steps</a></li>
   <li><a href="#cubic-spline" id="toc-cubic-spline" class="nav-link" data-scroll-target="#cubic-spline">Cubic spline</a></li>
-  <li><a href="#shape-preserving-cubics" id="toc-shape-preserving-cubics" class="nav-link" data-scroll-target="#shape-preserving-cubics">Shape-preserving cubics</a>
-  <ul>
-  <li><a href="#overshoot-and-outliers" id="toc-overshoot-and-outliers" class="nav-link" data-scroll-target="#overshoot-and-outliers">Overshoot and outliers</a></li>
-  <li><a href="#local-and-global-methods" id="toc-local-and-global-methods" class="nav-link" data-scroll-target="#local-and-global-methods">Local and global methods</a></li>
-  </ul></li>
+  <li><a href="#shape-preserving-cubics" id="toc-shape-preserving-cubics" class="nav-link" data-scroll-target="#shape-preserving-cubics">Shape-preserving cubics</a></li>
   <li><a href="#polynomial-interpolation" id="toc-polynomial-interpolation" class="nav-link" data-scroll-target="#polynomial-interpolation">Polynomial interpolation</a></li>
   <li><a href="#barycentric-rational-interpolation" id="toc-barycentric-rational-interpolation" class="nav-link" data-scroll-target="#barycentric-rational-interpolation">Barycentric rational interpolation</a></li>
   <li><a href="#b-spline" id="toc-b-spline" class="nav-link" data-scroll-target="#b-spline">B-spline</a></li>
   <li><a href="#sprague" id="toc-sprague" class="nav-link" data-scroll-target="#sprague">Sprague</a></li>
+  <li><a href="#overshoot-and-outliers" id="toc-overshoot-and-outliers" class="nav-link" data-scroll-target="#overshoot-and-outliers">Overshoot and outliers</a></li>
+  <li><a href="#local-and-global-methods" id="toc-local-and-global-methods" class="nav-link" data-scroll-target="#local-and-global-methods">Local and global methods</a></li>
   <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a></li>
   <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
   <ul>
@@ -419,11 +423,21 @@ window.Quarto = {
 </style>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
 <script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
-<p>Exact methods for one-dimensional data: the result passes through every node <span class="math inline">\((x_i, y_i)\)</span>. Each constructor takes <code>xs</code> and <code>ys</code> (and sometimes options) and returns a function of <code>x</code>.</p>
+<p>Exact methods for one-dimensional data: the result passes through every node <span class="math inline">\((x_i, y_i)\)</span>. Each constructor takes <code>xs</code> and <code>ys</code> (and sometimes options) and returns a function of <code>x</code>. The page:</p>
+<ul>
+<li><strong>Linear and steps</strong>: piecewise linear and piecewise constant functions.</li>
+<li><strong>Cubic spline</strong>: the natural cubic spline, smooth (<span class="math inline">\(C^2\)</span>).</li>
+<li><strong>Shape-preserving cubics</strong>: <code>monotone</code>, <code>pchip</code>, <code>akima</code>, which don’t overshoot.</li>
+<li><strong>Polynomial interpolation</strong> and <strong>Barycentric rational interpolation</strong>: one global function through all nodes.</li>
+<li><strong>B-spline</strong>: splines of any degree with given knots.</li>
+<li><strong>Sprague</strong>: quintic pieces for uniformly spaced data.</li>
+<li><strong>Overshoot and outliers</strong>, <strong>Local and global methods</strong>: how the methods react to steps, outliers and a change of one value.</li>
+<li><strong>Comparison</strong>: all methods on the 1D target, with their errors.</li>
+</ul>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.interpolation <span class="at">:as</span> interp])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The examples use the 1D target of the <em>Overview</em>, <span class="math inline">\(f(x) = \sin(x\cos(x+1)/2)\)</span> at 14 irregular nodes:</p>
+<p>The examples use the 1D target <code>data/target-1d</code> at the 14 irregular nodes <code>data/target-1d-xs</code> (see <a href="interpolation.overview.html#shared-data">Shared data</a>):</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> xs </span>data/target<span class="dv">-1</span>d-xs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -443,8 +457,16 @@ window.Quarto = {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Most methods need finite, strictly increasing <code>xs</code> and as many <code>ys</code>. Invalid data throws <code>ex-info</code> with <code>:type :invalid-input</code>, the <code>:method</code> and the violated <code>:property</code>. <code>neville</code>, <code>polynomial</code> and <code>barycentric</code> accept distinct <code>xs</code> in any order.</p>
+<p>Most methods need finite, strictly increasing <code>xs</code> and as many <code>ys</code>. Invalid data throws <code>ex-info</code> with <code>:type :invalid-input</code>, the <code>:method</code> and the violated <code>:property</code>. <code>neville</code>, <code>polynomial</code> and <code>barycentric</code> accept distinct <code>xs</code> in any order. Repeated <code>xs</code> can be combined first with <code>aggregate-duplicates</code> (see <a href="interpolation.overview.html#helpers">Helpers</a>).</p>
 </div>
+</div>
+<p>Unsorted <code>xs</code> throw:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (interp/linear [<span class="dv">0</span> <span class="dv">2</span> <span class="dv">1</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>])</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">catch</span> clojure.lang.ExceptionInfo <span class="kw">e</span> (<span class="kw">select-keys</span> (ex-data <span class="kw">e</span>) [<span class="at">:type</span> <span class="at">:method</span> <span class="at">:property</span>])))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:type</span> <span class="at">:invalid-input</span>, <span class="at">:method</span> <span class="at">:linear</span>, <span class="at">:property</span> <span class="at">:not-increasing</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <section id="linear-and-steps" class="level2">
 <h2 class="anchored" data-anchor-id="linear-and-steps">Linear and steps</h2>
@@ -466,11 +488,12 @@ window.Quarto = {
 </ul>
 </div>
 </div>
+<p>Use these for data that must not be smoothed: measured values joined by segments, or levels that hold between events.</p>
 <ul>
-<li><code>linear</code> joins the nodes with segments and continues the end segments outside the data.</li>
-<li><code>step-before</code> takes on <span class="math inline">\((x_i, x_{i+1}]\)</span> the value of the right node.</li>
-<li><code>step-after</code> takes on <span class="math inline">\([x_i, x_{i+1})\)</span> the value of the left node.</li>
-<li><code>step</code> switches from <span class="math inline">\(y_i\)</span> to <span class="math inline">\(y_{i+1}\)</span> at the fraction <code>:point</code> of the interval.</li>
+<li><code>(linear xs ys)</code> joins the nodes with segments and continues the end segments outside the data.</li>
+<li><code>(step-before xs ys)</code> takes on <span class="math inline">\((x_i, x_{i+1}]\)</span> the value of the right node.</li>
+<li><code>(step-after xs ys)</code> takes on <span class="math inline">\([x_i, x_{i+1})\)</span> the value of the left node.</li>
+<li><code>(step xs ys)</code> and <code>(step xs ys {:point p})</code> switch from <span class="math inline">\(y_i\)</span> to <span class="math inline">\(y_{i+1}\)</span> at the fraction <span class="math inline">\(p\)</span> of the interval.</li>
 </ul>
 <p>The steps hold the first and the last value outside the data. On <span class="math inline">\([x_i, x_{i+1}]\)</span>:</p>
 <p><span class="math display">\[\text{linear}(x) = y_i + \frac{y_{i+1} - y_i}{x_{i+1} - x_i}\,(x - x_i)\]</span></p>
@@ -520,11 +543,11 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>((interp/linear [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">10</span> <span class="dv">0</span>]) <span class="fl">0.25</span>) <span class="co">;; =&gt; 2.5</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>((interp/linear [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">10</span> <span class="dv">0</span>]) <span class="fl">3.0</span>) <span class="co">;; =&gt; -10.0</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>((interp/step-before [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">10</span> <span class="dv">20</span>]) <span class="fl">0.5</span>) <span class="co">;; =&gt; 10.0</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>((interp/step-after [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">10</span> <span class="dv">20</span>]) <span class="fl">0.5</span>) <span class="co">;; =&gt; 0.0</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>((interp/step [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">10</span> <span class="dv">20</span>] {<span class="at">:point</span> <span class="fl">0.25</span>}) <span class="fl">0.3</span>) <span class="co">;; =&gt; 10.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>((interp/linear [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">10</span> <span class="dv">0</span>]) <span class="fl">0.25</span>) <span class="co">;; =&gt; 2.5</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>((interp/linear [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">10</span> <span class="dv">0</span>]) <span class="fl">3.0</span>) <span class="co">;; =&gt; -10.0</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>((interp/step-before [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">10</span> <span class="dv">20</span>]) <span class="fl">0.5</span>) <span class="co">;; =&gt; 10.0</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>((interp/step-after [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">10</span> <span class="dv">20</span>]) <span class="fl">0.5</span>) <span class="co">;; =&gt; 0.0</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>((interp/step [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">10</span> <span class="dv">20</span>] {<span class="at">:point</span> <span class="fl">0.25</span>}) <span class="fl">0.3</span>) <span class="co">;; =&gt; 10.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -546,7 +569,11 @@ window.Quarto = {
 </ul>
 </div>
 </div>
-<p><code>cubic</code> is the natural cubic spline: a cubic <span class="math inline">\(s_i\)</span> on each interval, joined so that <span class="math inline">\(s\)</span>, <span class="math inline">\(s'\)</span> and <span class="math inline">\(s''\)</span> are continuous, with <span class="math inline">\(s''(x_0) = s''(x_n) = 0\)</span>. Outside the data the end cubics continue. It is smooth, but a change of one value moves the whole curve, and it overshoots at steps (see <em>Overshoot and outliers</em>).</p>
+<p>Use the natural cubic spline for smooth data where a smooth curve (<span class="math inline">\(C^2\)</span>) matters, e.g.&nbsp;a function to be differentiated.</p>
+<ul>
+<li><code>(cubic xs ys)</code> returns the spline <span class="math inline">\(s\)</span>: a cubic <span class="math inline">\(s_i\)</span> on each interval, joined so that <span class="math inline">\(s\)</span>, <span class="math inline">\(s'\)</span> and <span class="math inline">\(s''\)</span> are continuous, with <span class="math inline">\(s''(x_0) = s''(x_n) = 0\)</span>.</li>
+</ul>
+<p>Outside the data the end cubics continue. A change of one value moves the whole curve, and it overshoots at steps (see <a href="#overshoot-and-outliers">Overshoot and outliers</a>).</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -582,8 +609,8 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>((interp/cubic [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>((interp/cubic [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>]) <span class="fl">4.0</span>) <span class="co">;; =&gt; 2.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>((interp/cubic [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>((interp/cubic [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>]) <span class="fl">4.0</span>) <span class="co">;; =&gt; 2.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -607,20 +634,19 @@ window.Quarto = {
 </ul>
 </div>
 </div>
-<p>These are cubic Hermite interpolants: on <span class="math inline">\([x_i, x_{i+1}]\)</span> the cubic with the values <span class="math inline">\(y_i\)</span>, <span class="math inline">\(y_{i+1}\)</span> and the slopes <span class="math inline">\(d_i\)</span>, <span class="math inline">\(d_{i+1}\)</span>. The methods differ in the slopes. With <span class="math inline">\(h_i = x_{i+1} - x_i\)</span> and the secants <span class="math inline">\(\delta_i = (y_{i+1} - y_i)/h_i\)</span>:</p>
+<p>Use these when the curve must not swing beyond the data: monotone data stays monotone, a step doesn’t ring. They are cubic Hermite interpolants: on <span class="math inline">\([x_i, x_{i+1}]\)</span> the cubic with the values <span class="math inline">\(y_i\)</span>, <span class="math inline">\(y_{i+1}\)</span> and the slopes <span class="math inline">\(d_i\)</span>, <span class="math inline">\(d_{i+1}\)</span>. The methods differ in the slopes.</p>
 <ul>
-<li><p><code>monotone</code> (Fritsch-Carlson): <span class="math inline">\(d_i = (\delta_{i-1} + \delta_i)/2\)</span>, zero where the secants change sign, limited so that the curve stays monotone where the data is.</p></li>
-<li><p><code>pchip</code> (Fritsch-Butland, scipy’s <code>PchipInterpolator</code>): the weighted harmonic mean of the secants, zero where they change sign:</p></li>
+<li><code>(monotone xs ys)</code>: Fritsch-Carlson slopes.</li>
+<li><code>(pchip xs ys)</code>: Fritsch-Butland slopes, as scipy’s <code>PchipInterpolator</code>.</li>
+<li><code>(akima xs ys)</code> and <code>(akima xs ys {:method :makima})</code>: Akima’s slopes and their modified form.</li>
 </ul>
+<p>With <span class="math inline">\(h_i = x_{i+1} - x_i\)</span> and the secants <span class="math inline">\(\delta_i = (y_{i+1} - y_i)/h_i\)</span>, <code>monotone</code> starts from the mean of the neighbouring secants, sets it to zero where the secants change sign and limits it so that the curve stays monotone where the data is:</p>
+<p><span class="math display">\[d_i = \frac{\delta_{i-1} + \delta_i}{2}\]</span></p>
+<p><code>pchip</code> takes the weighted harmonic mean of the secants, zero where they change sign:</p>
 <p><span class="math display">\[\frac{w_1 + w_2}{d_i} = \frac{w_1}{\delta_{i-1}} + \frac{w_2}{\delta_i}, \qquad w_1 = 2h_i + h_{i-1},\ w_2 = h_i + 2h_{i-1}\]</span></p>
-<ul>
-<li><code>akima</code>: a weighted mean of the neighbouring secants, the weights from the more distant secants:</li>
-</ul>
+<p><code>akima</code> takes a weighted mean of the neighbouring secants, the weights from the more distant secants:</p>
 <p><span class="math display">\[d_i = \frac{|\delta_{i+1} - \delta_i|\,\delta_{i-1} + |\delta_{i-1} - \delta_{i-2}|\,\delta_i}{|\delta_{i+1} - \delta_i| + |\delta_{i-1} - \delta_{i-2}|}\]</span></p>
-<ul>
-<li><code>akima</code> with <code>{:method :makima}</code>: the weights get <span class="math inline">\(|\delta_{i+1} + \delta_i|/2\)</span> and <span class="math inline">\(|\delta_{i-1} + \delta_{i-2}|/2\)</span> added, which removes the overshoot on flat parts.</li>
-</ul>
-<p>All are <span class="math inline">\(C^1\)</span>. <code>monotone</code> and <code>pchip</code> never overshoot the data.</p>
+<p><code>:makima</code> adds <span class="math inline">\(|\delta_{i+1} + \delta_i|/2\)</span> and <span class="math inline">\(|\delta_{i-1} + \delta_{i-2}|/2\)</span> to the two weights, which keeps them from vanishing where neighbouring secants are equal (Akima’s formula is then <span class="math inline">\(0/0\)</span>). All are <span class="math inline">\(C^1\)</span>. <code>monotone</code> and <code>pchip</code> never overshoot the data.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -648,7 +674,7 @@ window.Quarto = {
 <tr class="odd">
 <td style="text-align: left;"><code>:method</code></td>
 <td style="text-align: left;"><code>akima</code>: the weights</td>
-<td style="text-align: left;"><code>:akima</code> (default), <code>:makima</code></td>
+<td style="text-align: left;"><code>:akima</code> (default, Akima 1970), <code>:makima</code> (modified Akima, MATLAB’s <code>makima</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -666,24 +692,371 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>((interp/monotone [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 1.0</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>((interp/pchip [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 1.0</span></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>((interp/akima [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">2</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 1.0</span></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>((interp/akima [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">2</span>] {<span class="at">:method</span> <span class="at">:makima</span>}) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.984375</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>((interp/monotone [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 1.0</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>((interp/pchip [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 1.0</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>((interp/akima [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">2</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 1.0</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>((interp/akima [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">2</span>] {<span class="at">:method</span> <span class="at">:makima</span>}) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.984375</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
-<section id="overshoot-and-outliers" class="level3">
-<h3 class="anchored" data-anchor-id="overshoot-and-outliers">Overshoot and outliers</h3>
-<p>Data with a step and data with one outlier:</p>
+<p>The two weightings differ where neighbouring secants are equal, e.g.&nbsp;on the flat part between <span class="math inline">\(x = 1\)</span> and <span class="math inline">\(x = 2\)</span> of the data above:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> step-xs </span>(<span class="kw">range</span> <span class="dv">11</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>[((interp/akima [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">2</span>]) <span class="fl">1.5</span>) ((interp/akima [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">2</span>] {<span class="at">:method</span> <span class="at">:makima</span>}) <span class="fl">1.5</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">1.0</span> <span class="fl">0.984375</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="polynomial-interpolation" class="level2">
+<h2 class="anchored" data-anchor-id="polynomial-interpolation">Polynomial interpolation</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-interpolation--polynomial"><code>polynomial</code></a></li>
+<li><a href="#ref-fastmath-interpolation--neville"><code>neville</code></a></li>
+<li><a href="#ref-fastmath-interpolation--divided_difference"><code>divided-difference</code></a></li>
+</ul>
+</div>
+</div>
+<p>Use a global polynomial for a few nodes of a smooth function, e.g.&nbsp;tabulated values. The three functions give the polynomial <span class="math inline">\(p\)</span> of degree <span class="math inline">\(n - 1\)</span> through <span class="math inline">\(n\)</span> nodes, the Lagrange form</p>
+<p><span class="math display">\[p(x) = \sum_{i=1}^{n} y_i \prod_{j \neq i} \frac{x - x_j}{x_i - x_j}\]</span></p>
+<p>evaluated in three ways:</p>
+<ul>
+<li><code>(polynomial xs ys)</code>: the barycentric form, <span class="math inline">\(O(n)\)</span> per point,</li>
+<li><code>(neville xs ys)</code>: Neville’s recursive scheme, <span class="math inline">\(O(n^2)\)</span> per point, the most accurate far from the data,</li>
+<li><code>(divided-difference xs ys)</code>: Newton’s form.</li>
+</ul>
+<p>A high-degree polynomial through equally spaced nodes oscillates near the ends (Runge’s phenomenon), here on <code>data/runge</code>:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>xs</code></td>
+<td style="text-align: left;">the nodes <span class="math inline">\(x_i\)</span></td>
+<td style="text-align: left;">finite, distinct, at least 2, any order (strictly increasing for <code>divided-difference</code>)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>ys</code></td>
+<td style="text-align: left;">the values <span class="math inline">\(y_i\)</span></td>
+<td style="text-align: left;">numbers, as many as <code>xs</code></td>
+</tr>
+</tbody>
+</table>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> runge-ys </span>(<span class="kw">map</span> data/runge data/runge-xs))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.one_d_files/image3.png" class="img-fluid"></p>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>((interp/polynomial [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">5</span>]) <span class="fl">3.0</span>) <span class="co">;; =&gt; 10.000000000000002</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>((interp/neville [<span class="dv">2</span> <span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">5</span> <span class="dv">1</span> <span class="dv">2</span>]) <span class="fl">3.0</span>) <span class="co">;; =&gt; 10.0</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>((interp/divided-difference [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">5</span>]) <span class="fl">3.0</span>) <span class="co">;; =&gt; 10.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="barycentric-rational-interpolation" class="level2">
+<h2 class="anchored" data-anchor-id="barycentric-rational-interpolation">Barycentric rational interpolation</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-interpolation--barycentric"><code>barycentric</code></a></li>
+</ul>
+</div>
+</div>
+<p>Use the Floater-Hormann rational interpolant where a polynomial would oscillate: it is a blend of the polynomials of degree <span class="math inline">\(d\)</span> through consecutive nodes, has no poles on the real line, and keeps the accuracy of a polynomial of degree <span class="math inline">\(d\)</span>.</p>
+<ul>
+<li><code>(barycentric xs ys)</code> and <code>(barycentric xs ys {:order d})</code> return the interpolant <span class="math inline">\(r\)</span>.</li>
+</ul>
+<p>In the barycentric form</p>
+<p><span class="math display">\[r(x) = \frac{\sum_{k=0}^{n} \frac{w_k}{x - x_k}\,y_k}{\sum_{k=0}^{n} \frac{w_k}{x - x_k}}\]</span></p>
+<p>with the weights</p>
+<p><span class="math display">\[w_k = (-1)^{k-d} \sum_{i \in J_k} \prod_{j=i,\, j \neq k}^{i+d} \frac{1}{|x_k - x_j|}, \qquad J_k = \{i : k - d \le i \le k,\ 0 \le i \le n - d\}\]</span></p>
+<p><span class="math inline">\(d = 0\)</span> is Berrut’s interpolant, <span class="math inline">\(d = n\)</span> the interpolating polynomial. Small <span class="math inline">\(d\)</span> avoids Runge’s phenomenon:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>xs</code></td>
+<td style="text-align: left;">the nodes <span class="math inline">\(x_k\)</span></td>
+<td style="text-align: left;">finite, distinct, any order</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>ys</code></td>
+<td style="text-align: left;">the values <span class="math inline">\(y_k\)</span></td>
+<td style="text-align: left;">numbers, as many as <code>xs</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:order</code></td>
+<td style="text-align: left;">the degree <span class="math inline">\(d\)</span> of the blended polynomials</td>
+<td style="text-align: left;">integer in <span class="math inline">\([0, n]\)</span>, <span class="math inline">\(n + 1\)</span> nodes, default 1</td>
+</tr>
+</tbody>
+</table>
+<div class="clay-image">
+<p><img src="interpolation.one_d_files/image4.png" class="img-fluid"></p>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>((interp/barycentric [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>((interp/barycentric [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>] {<span class="at">:order</span> <span class="dv">3</span>}) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>((interp/polynomial [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="b-spline" class="level2">
+<h2 class="anchored" data-anchor-id="b-spline">B-spline</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-interpolation--b_spline"><code>b-spline</code></a></li>
+</ul>
+</div>
+</div>
+<p>Use <code>b-spline</code> for a spline of a chosen degree or with chosen knots. It is the interpolating spline of degree <span class="math inline">\(k\)</span>, a combination of B-splines <span class="math inline">\(B_{j,k}\)</span> on a knot vector, with the coefficients <span class="math inline">\(c_j\)</span> solving <span class="math inline">\(s(x_i) = y_i\)</span>:</p>
+<p><span class="math display">\[s(x) = \sum_j c_j\, B_{j,k}(x)\]</span></p>
+<ul>
+<li><code>(b-spline xs ys)</code> is the cubic not-a-knot spline.</li>
+<li><code>(b-spline xs ys {:degree k :knots knots})</code> sets the degree and the knots.</li>
+</ul>
+<p>The default knots are not-a-knot for an odd degree and the midpoints of the nodes for an even degree (as scipy’s <code>make_interp_spline</code>). Degree 1 is <code>linear</code>, degree 3 is the not-a-knot cubic spline.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>xs</code></td>
+<td style="text-align: left;">the nodes <span class="math inline">\(x_i\)</span></td>
+<td style="text-align: left;">finite, strictly increasing, at least <code>degree + 1</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>ys</code></td>
+<td style="text-align: left;">the values <span class="math inline">\(y_i\)</span></td>
+<td style="text-align: left;">numbers, as many as <code>xs</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:degree</code></td>
+<td style="text-align: left;">the degree <span class="math inline">\(k\)</span></td>
+<td style="text-align: left;">integer, at least 1, default 3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:knots</code></td>
+<td style="text-align: left;">the full knot vector</td>
+<td style="text-align: left;"><code>(count xs) + degree + 1</code> non-decreasing values (Schoenberg-Whitney conditions)</td>
+</tr>
+</tbody>
+</table>
+<p>The knots can also be given. With the averages of three consecutive nodes as the interior knots (de Boor’s choice) the cubic spline differs from the not-a-knot default:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> averaged-knots</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">vec</span> (<span class="kw">concat</span> (<span class="kw">repeat</span> <span class="dv">4</span> (<span class="kw">first</span> xs))</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>               (<span class="kw">map</span> (<span class="kw">fn</span> [i] (<span class="kw">/</span> (<span class="kw">+</span> (<span class="kw">nth</span> xs i) (<span class="kw">nth</span> xs (<span class="kw">+</span> i <span class="dv">1</span>)) (<span class="kw">nth</span> xs (<span class="kw">+</span> i <span class="dv">2</span>))) <span class="fl">3.0</span>)) (<span class="kw">range</span> <span class="dv">1</span> <span class="dv">11</span>))</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>               (<span class="kw">repeat</span> <span class="dv">4</span> (<span class="kw">last</span> xs)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.one_d_files/image5.png" class="img-fluid"></p>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>((interp/b-spline [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.3750000000000001</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>((interp/b-spline [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span>] {<span class="at">:degree</span> <span class="dv">1</span>}) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>((interp/b-spline [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>] {<span class="at">:degree</span> <span class="dv">2</span>, <span class="at">:knots</span> [<span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="fl">1.5</span> <span class="dv">3</span> <span class="dv">3</span> <span class="dv">3</span>]}) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5000000000000001</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="sprague" class="level2">
+<h2 class="anchored" data-anchor-id="sprague">Sprague</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-interpolation--sprague"><code>sprague</code></a></li>
+</ul>
+</div>
+</div>
+<p>Use <code>sprague</code> for uniformly spaced tables, e.g.&nbsp;spectral data (the CIE rule).</p>
+<ul>
+<li><code>(sprague xs ys)</code> fits on each interval the quintic through six nodes, two on each side, with two synthetic nodes added at each end.</li>
+</ul>
+<p>Polynomials up to degree 4 are reproduced in the interior intervals:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>xs</code></td>
+<td style="text-align: left;">the nodes <span class="math inline">\(x_i\)</span></td>
+<td style="text-align: left;">finite, strictly increasing, uniformly spaced, at least 6</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>ys</code></td>
+<td style="text-align: left;">the values <span class="math inline">\(y_i\)</span></td>
+<td style="text-align: left;">numbers, as many as <code>xs</code></td>
+</tr>
+</tbody>
+</table>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>((interp/sprague [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span>] (<span class="kw">map</span> #(<span class="kw">*</span> <span class="va">%</span> <span class="va">%</span> <span class="va">%</span> <span class="va">%</span>) [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span>])) <span class="fl">2.5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fl">39.0625</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> step-ys </span>[<span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(m/pow <span class="fl">2.5</span> <span class="dv">4</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fl">39.0625</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> outlier-ys </span>[<span class="dv">0</span> <span class="fl">0.5</span> <span class="dv">1</span> <span class="fl">1.5</span> <span class="dv">2</span> <span class="dv">5</span> <span class="dv">3</span> <span class="fl">3.5</span> <span class="dv">4</span> <span class="fl">4.5</span> <span class="dv">5</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> uniform-xs </span>(<span class="kw">range</span> <span class="fl">0.5</span> <span class="fl">6.75</span> <span class="fl">0.5</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.one_d_files/image6.png" class="img-fluid"></p>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>((interp/sprague [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">9</span> <span class="dv">16</span> <span class="dv">25</span>]) <span class="fl">2.5</span>) <span class="co">;; =&gt; 6.25</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Uniform spacing is not checked">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Uniform spacing is not checked
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><code>sprague</code> assumes equally spaced <code>xs</code>. Irregular nodes give wrong values without an error.</p>
+</div>
+</div>
+</section>
+<section id="overshoot-and-outliers" class="level2">
+<h2 class="anchored" data-anchor-id="overshoot-and-outliers">Overshoot and outliers</h2>
+<p>The methods differ in how they treat a step and an outlier in the data:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> step-xs </span>(<span class="kw">range</span> <span class="dv">11</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> step-ys </span>[<span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> outlier-ys </span>[<span class="dv">0</span> <span class="fl">0.5</span> <span class="dv">1</span> <span class="fl">1.5</span> <span class="dv">2</span> <span class="dv">5</span> <span class="dv">3</span> <span class="fl">3.5</span> <span class="dv">4</span> <span class="fl">4.5</span> <span class="dv">5</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="data-table">
 <div class="table-responsive">
@@ -755,26 +1128,50 @@ window.Quarto = {
 </table>
 </div>
 </div>
-<p>The natural cubic spline overshoots on both sides of the step and spreads the outlier over the neighbouring intervals. <code>pchip</code> and <code>monotone</code> stay within the data. <code>akima</code> limits the effect to the intervals next to the outlier, <code>makima</code> also keeps the flat parts flat.</p>
+<p>The natural cubic spline overshoots on both sides of the step and spreads the outlier over the neighbouring intervals. <code>pchip</code> stays within the data. <code>akima</code> and <code>makima</code> limit the effect of the outlier to the intervals next to it:</p>
 <div class="clay-image">
-<p><img src="interpolation.one_d_files/image3.png" class="img-fluid"></p>
+<p><img src="interpolation.one_d_files/image7.png" class="img-fluid"></p>
+</div>
+<p>The largest value of each interpolant on <span class="math inline">\([0, 10]\)</span>, where the largest value of the step data is 1 and of the outlier data 5:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">for</span> [[label method] [[<span class="st">"cubic"</span> interp/cubic] [<span class="st">"pchip"</span> interp/pchip] [<span class="st">"akima"</span> interp/akima]</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>                      [<span class="st">"makima"</span> #(interp/akima <span class="va">%1</span> <span class="va">%2</span> {<span class="at">:method</span> <span class="at">:makima</span>})]]]</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  [label</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>   (<span class="kw">reduce</span> <span class="kw">max</span> (<span class="kw">map</span> (method step-xs step-ys) (<span class="kw">range</span> <span class="dv">0</span> <span class="fl">10.001</span> <span class="fl">0.01</span>)))</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>   (<span class="kw">reduce</span> <span class="kw">max</span> (<span class="kw">map</span> (method step-xs outlier-ys) (<span class="kw">range</span> <span class="dv">0</span> <span class="fl">10.001</span> <span class="fl">0.01</span>)))])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>([<span class="st">"cubic"</span> <span class="fl">1.1078141386238072</span> <span class="fl">5.011647962707184</span>]</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a> [<span class="st">"pchip"</span> <span class="fl">1.0000000000000002</span> <span class="fl">5.0</span>]</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a> [<span class="st">"akima"</span> <span class="fl">1.0</span> <span class="fl">5.008384999999996</span>]</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a> [<span class="st">"makima"</span> <span class="fl">1.0</span> <span class="fl">5.001008624999998</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
-<section id="local-and-global-methods" class="level3">
-<h3 class="anchored" data-anchor-id="local-and-global-methods">Local and global methods</h3>
-<p>A change of one value moves a local method only near the node. Each facet shows the interpolant of the original nodes and the one after the value at <span class="math inline">\(x = 4.18\)</span> is raised by 0.5 (the extra dot):</p>
+<section id="local-and-global-methods" class="level2">
+<h2 class="anchored" data-anchor-id="local-and-global-methods">Local and global methods</h2>
+<p>A change of one value moves a local method only near the node. The value at the 8th node is raised by 0.5:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> raised-ys </span>(<span class="kw">assoc</span> (<span class="kw">vec</span> ys) <span class="dv">7</span> (<span class="kw">+</span> (<span class="kw">nth</span> ys <span class="dv">7</span>) <span class="fl">0.5</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> raised-node </span><span class="dv">7</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> local-global </span>[[<span class="st">"linear"</span> interp/linear] [<span class="st">"pchip"</span> interp/pchip] [<span class="st">"akima"</span> interp/akima] [<span class="st">"cubic"</span> interp/cubic]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">nth</span> xs raised-node)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fl">4.18</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> raised-ys </span>(<span class="kw">assoc</span> (<span class="kw">vec</span> ys) raised-node (<span class="kw">+</span> (<span class="kw">nth</span> ys raised-node) <span class="fl">0.5</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> local-global </span>[[<span class="st">"linear"</span> interp/linear] [<span class="st">"pchip"</span> interp/pchip] [<span class="st">"akima"</span> interp/akima] [<span class="st">"cubic"</span> interp/cubic]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Each facet shows the interpolant of the original nodes and the one of the raised data (the extra dot):</p>
 <div class="clay-image">
-<p><img src="interpolation.one_d_files/image4.png" class="img-fluid"></p>
+<p><img src="interpolation.one_d_files/image8.png" class="img-fluid"></p>
 </div>
 <p>The difference of the two, the change of each interpolant. The dots are the changes of the data: 0 at every node except the raised one:</p>
 <div class="clay-image">
-<p><img src="interpolation.one_d_files/image5.png" class="img-fluid"></p>
+<p><img src="interpolation.one_d_files/image9.png" class="img-fluid"></p>
 </div>
 <p>The changes:</p>
 <ul>
@@ -783,345 +1180,34 @@ window.Quarto = {
 <li>the cubic spline everywhere.</li>
 </ul>
 </section>
-</section>
-<section id="polynomial-interpolation" class="level2">
-<h2 class="anchored" data-anchor-id="polynomial-interpolation">Polynomial interpolation</h2>
-<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Tip</span>Defined functions
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<ul>
-<li><a href="#ref-fastmath-interpolation--polynomial"><code>polynomial</code></a></li>
-<li><a href="#ref-fastmath-interpolation--neville"><code>neville</code></a></li>
-<li><a href="#ref-fastmath-interpolation--divided_difference"><code>divided-difference</code></a></li>
-</ul>
-</div>
-</div>
-<p>The three functions give the polynomial <span class="math inline">\(p\)</span> of degree <span class="math inline">\(n - 1\)</span> through <span class="math inline">\(n\)</span> nodes, the Lagrange form</p>
-<p><span class="math display">\[p(x) = \sum_{i=1}^{n} y_i \prod_{j \neq i} \frac{x - x_j}{x_i - x_j}\]</span></p>
-<p>evaluated in three ways:</p>
-<ul>
-<li><code>polynomial</code> in the barycentric form, <span class="math inline">\(O(n)\)</span> per point,</li>
-<li><code>neville</code> with Neville’s recursive scheme, <span class="math inline">\(O(n^2)\)</span> per point, the most accurate far from the data,</li>
-<li><code>divided-difference</code> in Newton’s form.</li>
-</ul>
-<p>A high-degree polynomial through equally spaced nodes oscillates near the ends (Runge’s phenomenon):</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Parameter</th>
-<th style="text-align: left;">Meaning</th>
-<th style="text-align: left;">Allowed values</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><code>xs</code></td>
-<td style="text-align: left;">the nodes <span class="math inline">\(x_i\)</span></td>
-<td style="text-align: left;">finite, distinct, at least 2, any order (strictly increasing for <code>divided-difference</code>)</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>ys</code></td>
-<td style="text-align: left;">the values <span class="math inline">\(y_i\)</span></td>
-<td style="text-align: left;">numbers, as many as <code>xs</code></td>
-</tr>
-</tbody>
-</table>
-<div class="clay-image">
-<p><img src="interpolation.one_d_files/image6.png" class="img-fluid"></p>
-</div>
-<div class="callout callout-style-default callout-note callout-titled" title="Examples">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Examples
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>((interp/polynomial [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">5</span>]) <span class="fl">3.0</span>) <span class="co">;; =&gt; 10.000000000000002</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>((interp/neville [<span class="dv">2</span> <span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">5</span> <span class="dv">1</span> <span class="dv">2</span>]) <span class="fl">3.0</span>) <span class="co">;; =&gt; 10.0</span></span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>((interp/divided-difference [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">5</span>]) <span class="fl">3.0</span>) <span class="co">;; =&gt; 10.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-</div>
-</div>
-</section>
-<section id="barycentric-rational-interpolation" class="level2">
-<h2 class="anchored" data-anchor-id="barycentric-rational-interpolation">Barycentric rational interpolation</h2>
-<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Tip</span>Defined functions
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<ul>
-<li><a href="#ref-fastmath-interpolation--barycentric"><code>barycentric</code></a></li>
-</ul>
-</div>
-</div>
-<p><code>barycentric</code> is the Floater-Hormann rational interpolant: a blend of the polynomials of degree <span class="math inline">\(d\)</span> (<code>:order</code>) through consecutive nodes. It has no poles on the real line and in the barycentric form</p>
-<p><span class="math display">\[r(x) = \frac{\sum_{k=0}^{n} \frac{w_k}{x - x_k}\,y_k}{\sum_{k=0}^{n} \frac{w_k}{x - x_k}}\]</span></p>
-<p>with the weights</p>
-<p><span class="math display">\[w_k = (-1)^{k-d} \sum_{i \in J_k} \prod_{j=i,\, j \neq k}^{i+d} \frac{1}{|x_k - x_j|}, \qquad J_k = \{i : k - d \le i \le k,\ 0 \le i \le n - d\}\]</span></p>
-<p><span class="math inline">\(d = 0\)</span> is Berrut’s interpolant, <span class="math inline">\(d = n\)</span> the interpolating polynomial. Small <span class="math inline">\(d\)</span> avoids Runge’s phenomenon:</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Parameter</th>
-<th style="text-align: left;">Meaning</th>
-<th style="text-align: left;">Allowed values</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><code>xs</code></td>
-<td style="text-align: left;">the nodes <span class="math inline">\(x_k\)</span></td>
-<td style="text-align: left;">finite, distinct, any order</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>ys</code></td>
-<td style="text-align: left;">the values <span class="math inline">\(y_k\)</span></td>
-<td style="text-align: left;">numbers, as many as <code>xs</code></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>:order</code></td>
-<td style="text-align: left;">the degree <span class="math inline">\(d\)</span> of the blended polynomials</td>
-<td style="text-align: left;">integer in <span class="math inline">\([0, n]\)</span>, <span class="math inline">\(n + 1\)</span> nodes, default 1</td>
-</tr>
-</tbody>
-</table>
-<div class="clay-image">
-<p><img src="interpolation.one_d_files/image7.png" class="img-fluid"></p>
-</div>
-<div class="callout callout-style-default callout-note callout-titled" title="Examples">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Examples
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>((interp/barycentric [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>((interp/barycentric [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>] {<span class="at">:order</span> <span class="dv">3</span>}) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>((interp/polynomial [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-</div>
-</div>
-</section>
-<section id="b-spline" class="level2">
-<h2 class="anchored" data-anchor-id="b-spline">B-spline</h2>
-<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Tip</span>Defined functions
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<ul>
-<li><a href="#ref-fastmath-interpolation--b_spline"><code>b-spline</code></a></li>
-</ul>
-</div>
-</div>
-<p><code>b-spline</code> is the interpolating spline of degree <span class="math inline">\(k\)</span> (<code>:degree</code>), a combination of B-splines <span class="math inline">\(B_{j,k}\)</span> on a knot vector, with the coefficients <span class="math inline">\(c_j\)</span> solving <span class="math inline">\(s(x_i) = y_i\)</span>:</p>
-<p><span class="math display">\[s(x) = \sum_j c_j\, B_{j,k}(x)\]</span></p>
-<p>The default knots are not-a-knot for an odd degree and the midpoints of the nodes for an even degree (as scipy’s <code>make_interp_spline</code>). Degree 1 is <code>linear</code>, degree 3 is the not-a-knot cubic spline.</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Parameter</th>
-<th style="text-align: left;">Meaning</th>
-<th style="text-align: left;">Allowed values</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><code>xs</code></td>
-<td style="text-align: left;">the nodes <span class="math inline">\(x_i\)</span></td>
-<td style="text-align: left;">finite, strictly increasing, at least <code>degree + 1</code></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>ys</code></td>
-<td style="text-align: left;">the values <span class="math inline">\(y_i\)</span></td>
-<td style="text-align: left;">numbers, as many as <code>xs</code></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>:degree</code></td>
-<td style="text-align: left;">the degree <span class="math inline">\(k\)</span></td>
-<td style="text-align: left;">integer, at least 1, default 3</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>:knots</code></td>
-<td style="text-align: left;">the full knot vector</td>
-<td style="text-align: left;"><code>(count xs) + degree + 1</code> non-decreasing values (Schoenberg-Whitney conditions)</td>
-</tr>
-</tbody>
-</table>
-<p>The knots can also be given. With the averages of three consecutive nodes as the interior knots (de Boor’s choice) the cubic spline differs from the not-a-knot default:</p>
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> averaged-knots</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">vec</span> (<span class="kw">concat</span> (<span class="kw">repeat</span> <span class="dv">4</span> (<span class="kw">first</span> xs))</span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>               (<span class="kw">map</span> (<span class="kw">fn</span> [i] (<span class="kw">/</span> (<span class="kw">+</span> (<span class="kw">nth</span> xs i) (<span class="kw">nth</span> xs (<span class="kw">+</span> i <span class="dv">1</span>)) (<span class="kw">nth</span> xs (<span class="kw">+</span> i <span class="dv">2</span>))) <span class="fl">3.0</span>)) (<span class="kw">range</span> <span class="dv">1</span> <span class="dv">11</span>))</span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>               (<span class="kw">repeat</span> <span class="dv">4</span> (<span class="kw">last</span> xs)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="clay-image">
-<p><img src="interpolation.one_d_files/image8.png" class="img-fluid"></p>
-</div>
-<div class="callout callout-style-default callout-note callout-titled" title="Examples">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Examples
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>((interp/b-spline [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span>]) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.3750000000000001</span></span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>((interp/b-spline [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span>] {<span class="at">:degree</span> <span class="dv">1</span>}) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5</span></span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>((interp/b-spline [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>] {<span class="at">:degree</span> <span class="dv">2</span>, <span class="at">:knots</span> [<span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="fl">1.5</span> <span class="dv">3</span> <span class="dv">3</span> <span class="dv">3</span>]}) <span class="fl">1.5</span>) <span class="co">;; =&gt; 0.5000000000000001</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-</div>
-</div>
-</section>
-<section id="sprague" class="level2">
-<h2 class="anchored" data-anchor-id="sprague">Sprague</h2>
-<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Tip</span>Defined functions
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<ul>
-<li><a href="#ref-fastmath-interpolation--sprague"><code>sprague</code></a></li>
-</ul>
-</div>
-</div>
-<p><code>sprague</code> fits on each interval the quintic through six nodes, two on each side, with two synthetic nodes added at each end (the CIE rule used for spectral data). Polynomials up to degree 4 are reproduced in the interior intervals.</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Parameter</th>
-<th style="text-align: left;">Meaning</th>
-<th style="text-align: left;">Allowed values</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><code>xs</code></td>
-<td style="text-align: left;">the nodes <span class="math inline">\(x_i\)</span></td>
-<td style="text-align: left;">finite, strictly increasing, uniformly spaced, at least 6</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>ys</code></td>
-<td style="text-align: left;">the values <span class="math inline">\(y_i\)</span></td>
-<td style="text-align: left;">numbers, as many as <code>xs</code></td>
-</tr>
-</tbody>
-</table>
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> uniform-xs </span>(<span class="kw">range</span> <span class="fl">0.5</span> <span class="fl">6.75</span> <span class="fl">0.5</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="clay-image">
-<p><img src="interpolation.one_d_files/image9.png" class="img-fluid"></p>
-</div>
-<div class="callout callout-style-default callout-note callout-titled" title="Examples">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Examples
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>((interp/sprague [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">9</span> <span class="dv">16</span> <span class="dv">25</span>]) <span class="fl">2.5</span>) <span class="co">;; =&gt; 6.25</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-</div>
-</div>
-<div class="callout callout-style-default callout-warning callout-titled" title="Uniform spacing is not checked">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span>Uniform spacing is not checked
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p><code>sprague</code> assumes equally spaced <code>xs</code>. Irregular nodes give wrong values without an error.</p>
-</div>
-</div>
-</section>
 <section id="comparison" class="level2">
 <h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
 <p>The exact methods on the 1D target:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> methods-1d</span></span>
-<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"linear"</span> (interp/linear xs ys)]</span>
-<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"cubic"</span> (interp/cubic xs ys)]</span>
-<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"monotone"</span> (interp/monotone xs ys)]</span>
-<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"pchip"</span> (interp/pchip xs ys)]</span>
-<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"akima"</span> (interp/akima xs ys)]</span>
-<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"barycentric d=3"</span> (interp/barycentric xs ys {<span class="at">:order</span> <span class="dv">3</span>})]</span>
-<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"b-spline"</span> (interp/b-spline xs ys)]</span>
-<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"polynomial"</span> (interp/polynomial xs ys)]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> methods-1d</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"linear"</span> (interp/linear xs ys)]</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"cubic"</span> (interp/cubic xs ys)]</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"monotone"</span> (interp/monotone xs ys)]</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"pchip"</span> (interp/pchip xs ys)]</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"akima"</span> (interp/akima xs ys)]</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"barycentric d=3"</span> (interp/barycentric xs ys {<span class="at">:order</span> <span class="dv">3</span>})]</span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"b-spline"</span> (interp/b-spline xs ys)]</span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"polynomial"</span> (interp/polynomial xs ys)]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="interpolation.one_d_files/image10.png" class="img-fluid"></p>
 </div>
+<p>The absolute error of each method, zero at the nodes (on the lower edge):</p>
 <div class="clay-image">
 <p><img src="interpolation.one_d_files/image11.png" class="img-fluid"></p>
 </div>
-<p>The errors over <span class="math inline">\([0.5, 6.5]\)</span>:</p>
-<ul>
-<li>the polynomial of degree 13 through irregular nodes is the worst,</li>
-<li><code>linear</code>, <code>monotone</code> and <code>pchip</code> flatten the peaks between the nodes,</li>
-<li>the smooth splines and the barycentric interpolant are close to each other.</li>
-</ul>
+<p>The L2 error and the largest error over <span class="math inline">\([0.5, 6.5]\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> errors-1d </span>(data/error-measures<span class="dv">-1</span>d methods<span class="dv">-1</span>d data/target<span class="dv">-1</span>d [<span class="fl">0.5</span> <span class="fl">6.5</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.one_d_files/image12.png" class="img-fluid"></p>
+</div>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -1173,6 +1259,11 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
+<ul>
+<li>the polynomial of degree 13 through irregular nodes is the worst,</li>
+<li><code>linear</code>, <code>monotone</code> and <code>pchip</code> flatten the peaks between the nodes,</li>
+<li>the smooth splines and the barycentric interpolant are close to each other.</li>
+</ul>
 </section>
 <section id="reference" class="level2">
 <h2 class="anchored" data-anchor-id="reference">Reference</h2>

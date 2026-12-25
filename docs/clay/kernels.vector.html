@@ -320,6 +320,12 @@ window.Quarto = {
  <span class="menu-text">Gaussian processes</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.extrapolation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Extrapolation</span></a>
+  </div>
+</li>
       </ul>
   </li>
     </ul>
@@ -471,6 +477,20 @@ window.Quarto = {
 <section id="the-distance" class="level4">
 <h4 class="anchored" data-anchor-id="the-distance">The distance</h4>
 <p>The stationary kernels are functions of the distance. <code>:distance</code> replaces the euclidean distance, for example by the manhattan distance, which gives the Laplacian kernel of scikit-learn. The Laplacian kernel around the origin with both distances:</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>stderr
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<pre><code>Book chart without :title kernels.vector
+</code></pre>
+</div>
+</div>
 <div class="clay-image">
 <p><img src="kernels.vector_files/image0.png" class="img-fluid"></p>
 </div>
@@ -485,8 +505,8 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:laplacian</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">1</span>]) <span class="co">;; =&gt; 0.2431167344342142</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:laplacian</span> {<span class="at">:distance</span> v/dist-abs}) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">1</span>]) <span class="co">;; =&gt; 0.1353352832366127</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:laplacian</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">1</span>]) <span class="co">;; =&gt; 0.2431167344342142</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:laplacian</span> {<span class="at">:distance</span> v/dist-abs}) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">1</span>]) <span class="co">;; =&gt; 0.1353352832366127</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -526,45 +546,45 @@ window.Quarto = {
 </table>
 <p>All registered names:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="at">:vector</span> k/kernel-list)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="at">:vector</span> k/kernel-list)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="at">:anova</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:b-spline</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:bessel</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:bessel2</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:cauchy</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a> <span class="at">:chi-square</span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a> <span class="at">:chi-square2</span></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a> <span class="at">:circular</span></span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a> <span class="at">:dirichlet</span></span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a> <span class="at">:exponential</span></span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a> <span class="at">:gaussian</span></span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a> <span class="at">:generalized-histogram</span></span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a> <span class="at">:generalized-t-student</span></span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a> <span class="at">:geometric</span></span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a> <span class="at">:hellinger</span></span>
-<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a> <span class="at">:histogram</span></span>
-<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a> <span class="at">:hyperbolic-secant</span></span>
-<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a> <span class="at">:hyperbolic-tangent</span></span>
-<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a> <span class="at">:inverse-multiquadratic</span></span>
-<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a> <span class="at">:laplacian</span></span>
-<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a> <span class="at">:linear</span></span>
-<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a> <span class="at">:log</span></span>
-<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a> <span class="at">:matern</span></span>
-<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a> <span class="at">:matern-12</span></span>
-<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a> <span class="at">:matern-32</span></span>
-<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a> <span class="at">:matern-52</span></span>
-<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a> <span class="at">:multiquadratic</span></span>
-<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a> <span class="at">:pearson</span></span>
-<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a> <span class="at">:periodic</span></span>
-<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a> <span class="at">:polynomial</span></span>
-<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a> <span class="at">:power</span></span>
-<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a> <span class="at">:rational-quadratic</span></span>
-<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a> <span class="at">:spherical</span></span>
-<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a> <span class="at">:spline</span></span>
-<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a> <span class="at">:triangular</span></span>
-<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a> <span class="at">:wave</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="at">:anova</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:b-spline</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:bessel</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:bessel2</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:cauchy</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a> <span class="at">:chi-square</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a> <span class="at">:chi-square2</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a> <span class="at">:circular</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a> <span class="at">:dirichlet</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a> <span class="at">:exponential</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a> <span class="at">:gaussian</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a> <span class="at">:generalized-histogram</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a> <span class="at">:generalized-t-student</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a> <span class="at">:geometric</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a> <span class="at">:hellinger</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a> <span class="at">:histogram</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a> <span class="at">:hyperbolic-secant</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a> <span class="at">:hyperbolic-tangent</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a> <span class="at">:inverse-multiquadratic</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a> <span class="at">:laplacian</span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a> <span class="at">:linear</span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a> <span class="at">:log</span></span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a> <span class="at">:matern</span></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a> <span class="at">:matern-12</span></span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a> <span class="at">:matern-32</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a> <span class="at">:matern-52</span></span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a> <span class="at">:multiquadratic</span></span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a> <span class="at">:pearson</span></span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a> <span class="at">:periodic</span></span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a> <span class="at">:polynomial</span></span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a> <span class="at">:power</span></span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a> <span class="at">:rational-quadratic</span></span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a> <span class="at">:spherical</span></span>
+<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a> <span class="at">:spline</span></span>
+<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a> <span class="at">:triangular</span></span>
+<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a> <span class="at">:wave</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 </section>
@@ -604,6 +624,20 @@ window.Quarto = {
 </tbody>
 </table>
 <p>The slices <span class="math inline">\(k(x, 1)\)</span>:</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>stderr
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<pre><code>Book chart without :title kernels.vector
+</code></pre>
+</div>
+</div>
 <div class="clay-image">
 <p><img src="kernels.vector_files/image1.png" class="img-fluid"></p>
 </div>
@@ -618,9 +652,9 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:linear</span>) [<span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 11.0</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:polynomial</span> {<span class="at">:alpha</span> <span class="fl">0.5</span>, <span class="at">:c</span> <span class="dv">1</span>, <span class="at">:p</span> <span class="dv">2</span>}) [<span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 42.25</span></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:hyperbolic-tangent</span> {<span class="at">:alpha</span> <span class="fl">0.1</span>, <span class="at">:c</span> -<span class="dv">1</span>}) [<span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 0.0996679946249559</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:linear</span>) [<span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 11.0</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:polynomial</span> {<span class="at">:alpha</span> <span class="fl">0.5</span>, <span class="at">:c</span> <span class="dv">1</span>, <span class="at">:p</span> <span class="dv">2</span>}) [<span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 42.25</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:hyperbolic-tangent</span> {<span class="at">:alpha</span> <span class="fl">0.1</span>, <span class="at">:c</span> -<span class="dv">1</span>}) [<span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 0.0996679946249559</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -671,6 +705,20 @@ window.Quarto = {
 </tbody>
 </table>
 <p>The slices <span class="math inline">\(k(x, 0)\)</span>, each family with a sweep of its parameters:</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>stderr
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<pre><code>Book chart without :title kernels.vector
+</code></pre>
+</div>
+</div>
 <div class="clay-image">
 <p><img src="kernels.vector_files/image2.png" class="img-fluid"></p>
 </div>
@@ -686,15 +734,15 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:gaussian</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.6065306597126334</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:exponential</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.6065306597126334</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:laplacian</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.36787944117144233</span></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:cauchy</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.5</span></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:rational-quadratic</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.5</span></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:inverse-multiquadratic</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.7071067811865475</span></span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:generalized-t-student</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.5</span></span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:hyperbolic-secant</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.6480542736638853</span></span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:pearson</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="fl">0.5</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:gaussian</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.6065306597126334</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:exponential</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.6065306597126334</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:laplacian</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.36787944117144233</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:cauchy</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.5</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:rational-quadratic</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.5</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:inverse-multiquadratic</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.7071067811865475</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:generalized-t-student</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.5</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:hyperbolic-secant</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.6480542736638853</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:pearson</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="fl">0.5</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -740,6 +788,20 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>stderr
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<pre><code>Book chart without :title kernels.vector
+</code></pre>
+</div>
+</div>
 <div class="clay-image">
 <p><img src="kernels.vector_files/image3.png" class="img-fluid"></p>
 </div>
@@ -754,10 +816,10 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:matern-32</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.2978207679296316</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:matern</span> {<span class="at">:order</span> <span class="dv">3</span>, <span class="at">:theta</span> <span class="dv">2</span>}) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.6537026942121125</span></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:spherical</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.3125</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:geometric</span> {<span class="at">:n</span> <span class="dv">3</span>, <span class="at">:r</span> <span class="fl">0.5</span>}) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:matern-32</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.2978207679296316</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:matern</span> {<span class="at">:order</span> <span class="dv">3</span>, <span class="at">:theta</span> <span class="dv">2</span>}) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.6537026942121125</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:spherical</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.3125</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:geometric</span> {<span class="at">:n</span> <span class="dv">3</span>, <span class="at">:r</span> <span class="fl">0.5</span>}) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -813,6 +875,20 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>stderr
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<pre><code>Book chart without :title kernels.vector
+</code></pre>
+</div>
+</div>
 <div class="clay-image">
 <p><img src="kernels.vector_files/image4.png" class="img-fluid"></p>
 </div>
@@ -827,11 +903,11 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:periodic</span>) [<span class="dv">0</span>] [<span class="fl">1.0</span>]) <span class="co">;; =&gt; 1.0</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:periodic</span>) [<span class="dv">0</span>] [<span class="fl">0.5</span>]) <span class="co">;; =&gt; 0.1353352832366127</span></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:wave</span>) [<span class="dv">0</span>] [m/PI]) <span class="co">;; =&gt; 3.8981718325193755E-17</span></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:bessel</span>) [<span class="dv">0</span>] [<span class="fl">1.0</span>]) <span class="co">;; =&gt; 0.7651976865579666</span></span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:bessel2</span>) [<span class="dv">0</span>] [<span class="fl">1.0</span>]) <span class="co">;; =&gt; 0.7651976865579666</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:periodic</span>) [<span class="dv">0</span>] [<span class="fl">1.0</span>]) <span class="co">;; =&gt; 1.0</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:periodic</span>) [<span class="dv">0</span>] [<span class="fl">0.5</span>]) <span class="co">;; =&gt; 0.1353352832366127</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:wave</span>) [<span class="dv">0</span>] [m/PI]) <span class="co">;; =&gt; 3.8981718325193755E-17</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:bessel</span>) [<span class="dv">0</span>] [<span class="fl">1.0</span>]) <span class="co">;; =&gt; 0.7651976865579666</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:bessel2</span>) [<span class="dv">0</span>] [<span class="fl">1.0</span>]) <span class="co">;; =&gt; 0.7651976865579666</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -867,6 +943,20 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>stderr
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<pre><code>Book chart without :title kernels.vector
+</code></pre>
+</div>
+</div>
 <div class="clay-image">
 <p><img src="kernels.vector_files/image5.png" class="img-fluid"></p>
 </div>
@@ -881,9 +971,9 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:power</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">1</span>]) <span class="co">;; =&gt; -2.0000000000000004</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:log</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">1</span>]) <span class="co">;; =&gt; -1.0986122886681098</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:multiquadratic</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">1</span>]) <span class="co">;; =&gt; 1.7320508075688774</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:power</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">1</span>]) <span class="co">;; =&gt; -2.0000000000000004</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:log</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">1</span>]) <span class="co">;; =&gt; -1.0986122886681098</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:multiquadratic</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">1</span>]) <span class="co">;; =&gt; 1.7320508075688774</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -929,6 +1019,20 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>stderr
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<pre><code>Book chart without :title kernels.vector
+</code></pre>
+</div>
+</div>
 <div class="clay-image">
 <p><img src="kernels.vector_files/image6.png" class="img-fluid"></p>
 </div>
@@ -944,10 +1048,10 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:anova</span>) [<span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">3</span>]) <span class="co">;; =&gt; 1.3678794411714423</span></span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:b-spline</span>) [<span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">3</span>]) <span class="co">;; =&gt; 0.11916666666666668</span></span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:dirichlet</span>) [<span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">3</span>]) <span class="co">;; =&gt; 1.5604534588022096</span></span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:spline</span>) [<span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">3</span>]) <span class="co">;; =&gt; 27.222222222222218</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:anova</span>) [<span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">3</span>]) <span class="co">;; =&gt; 1.3678794411714423</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:b-spline</span>) [<span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">3</span>]) <span class="co">;; =&gt; 0.11916666666666668</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:dirichlet</span>) [<span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">3</span>]) <span class="co">;; =&gt; 1.5604534588022096</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:spline</span>) [<span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">3</span>]) <span class="co">;; =&gt; 27.222222222222218</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -978,14 +1082,28 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>stderr
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<pre><code>Book chart without :title kernels.vector
+</code></pre>
+</div>
+</div>
 <div class="clay-image">
 <p><img src="kernels.vector_files/image7.png" class="img-fluid"></p>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> histogram-a </span>[<span class="dv">3</span> <span class="dv">0</span> <span class="dv">5</span> <span class="dv">2</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> histogram-a </span>[<span class="dv">3</span> <span class="dv">0</span> <span class="dv">5</span> <span class="dv">2</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> histogram-b </span>[<span class="dv">2</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">2</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> histogram-b </span>[<span class="dv">2</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">2</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
@@ -998,11 +1116,11 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:chi-square</span>) histogram-a histogram-b) <span class="co">;; =&gt; 8.844444444444445</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:chi-square2</span>) histogram-a histogram-b) <span class="co">;; =&gt; -1.6222222222222222</span></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:histogram</span>) histogram-a histogram-b) <span class="co">;; =&gt; 8.0</span></span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:generalized-histogram</span> {<span class="at">:p</span> <span class="fl">0.5</span>}) histogram-a histogram-b) <span class="co">;; =&gt; 4.82842712474619</span></span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:hellinger</span>) histogram-a histogram-b) <span class="co">;; =&gt; 8.921625697782758</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:chi-square</span>) histogram-a histogram-b) <span class="co">;; =&gt; 8.844444444444445</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:chi-square2</span>) histogram-a histogram-b) <span class="co">;; =&gt; -1.6222222222222222</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:histogram</span>) histogram-a histogram-b) <span class="co">;; =&gt; 8.0</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:generalized-histogram</span> {<span class="at">:p</span> <span class="fl">0.5</span>}) histogram-a histogram-b) <span class="co">;; =&gt; 4.82842712474619</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>((k/kernel <span class="at">:hellinger</span>) histogram-a histogram-b) <span class="co">;; =&gt; 8.921625697782758</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -1018,21 +1136,35 @@ window.Quarto = {
 <li>Multiply <span class="math inline">\(L\)</span> by vectors of standard normal numbers, the same vectors for every kernel.</li>
 </ol>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> grid </span>(<span class="kw">vec</span> (m/slice-range <span class="fl">0.0</span> <span class="fl">10.0</span> <span class="dv">120</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> grid </span>(<span class="kw">vec</span> (m/slice-range <span class="fl">0.0</span> <span class="fl">10.0</span> <span class="dv">120</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> normal-vectors </span>(<span class="kw">let</span> [rng (r/rng <span class="at">:mersenne</span> <span class="dv">3</span>)]</span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>                      (<span class="kw">vec</span> (<span class="kw">repeatedly</span> <span class="dv">3</span> (<span class="kw">fn</span> [] (<span class="kw">vec</span> (<span class="kw">repeatedly</span> (<span class="kw">count</span> grid) #(r/grandom rng))))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> normal-vectors </span>(<span class="kw">let</span> [rng (r/rng <span class="at">:mersenne</span> <span class="dv">3</span>)]</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>                      (<span class="kw">vec</span> (<span class="kw">repeatedly</span> <span class="dv">3</span> (<span class="kw">fn</span> [] (<span class="kw">vec</span> (<span class="kw">repeatedly</span> (<span class="kw">count</span> grid) #(r/grandom rng))))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> prior-samples </span>[kernel]</span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [K (mat/rows-&gt;RealMatrix (<span class="kw">for</span> [x grid] (<span class="kw">for</span> [y grid] (<span class="kw">+</span> (kernel x y) (<span class="kw">if</span> (<span class="kw">==</span> x y) <span class="fl">1.0e-8</span> <span class="fl">0.0</span>)))))</span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>        L (mat/decomposition-component (mat/cholesky-decomposition K) <span class="at">:L</span>)]</span>
-<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">mapv</span> (<span class="kw">fn</span> [z] (<span class="kw">seq</span> (mat/mulv L (<span class="kw">double-array</span> z)))) normal-vectors)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> prior-samples </span>[kernel]</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [K (mat/rows-&gt;RealMatrix (<span class="kw">for</span> [x grid] (<span class="kw">for</span> [y grid] (<span class="kw">+</span> (kernel x y) (<span class="kw">if</span> (<span class="kw">==</span> x y) <span class="fl">1.0e-8</span> <span class="fl">0.0</span>)))))</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>        L (mat/decomposition-component (mat/cholesky-decomposition K) <span class="at">:L</span>)]</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">mapv</span> (<span class="kw">fn</span> [z] (<span class="kw">seq</span> (mat/mulv L (<span class="kw">double-array</span> z)))) normal-vectors)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The samples of a kernel as curves (linear between the 120 points):</p>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="va">#'kernels.vector/sample-curves</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="va">#'kernels.vector/sample-curves</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>stderr
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<pre><code>Book chart without :title kernels.vector
+</code></pre>
+</div>
 </div>
 <div class="clay-image">
 <p><img src="kernels.vector_files/image8.png" class="img-fluid"></p>
@@ -1043,20 +1175,34 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
 <p>The Gram matrices of all registered kernels on 40 random points of the square <span class="math inline">\([0, 3]^2\)</span>. A negative eigenvalue shows that the kernel is not positive definite on these points; the table lists the smallest and the largest eigenvalue. The kernels need no parameters except <code>:geometric</code> (here <span class="math inline">\(n = 3\)</span>).</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> points </span>(<span class="kw">let</span> [rng (r/rng <span class="at">:mersenne</span> <span class="dv">9</span>)] (<span class="kw">vec</span> (<span class="kw">repeatedly</span> <span class="dv">40</span> (<span class="kw">fn</span> [] [(r/drandom rng <span class="dv">0</span> <span class="dv">3</span>) (r/drandom rng <span class="dv">0</span> <span class="dv">3</span>)])))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> points </span>(<span class="kw">let</span> [rng (r/rng <span class="at">:mersenne</span> <span class="dv">9</span>)] (<span class="kw">vec</span> (<span class="kw">repeatedly</span> <span class="dv">40</span> (<span class="kw">fn</span> [] [(r/drandom rng <span class="dv">0</span> <span class="dv">3</span>) (r/drandom rng <span class="dv">0</span> <span class="dv">3</span>)])))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The points over the Gaussian kernel centred at the first of them:</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>stderr
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<pre><code>Book chart without :title kernels.vector
+</code></pre>
+</div>
+</div>
 <div class="clay-image">
 <p><img src="kernels.vector_files/image9.png" class="img-fluid"></p>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> gram </span>[kernel xs]</span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  (mat/rows-&gt;RealMatrix (<span class="kw">for</span> [x xs] (<span class="kw">for</span> [y xs] (kernel x y)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> gram </span>[kernel xs]</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>  (mat/rows-&gt;RealMatrix (<span class="kw">for</span> [x xs] (<span class="kw">for</span> [y xs] (kernel x y)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> eigenvalue-range </span>[kernel xs]</span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [es (<span class="kw">sort</span> (<span class="kw">map</span> <span class="kw">first</span> (mat/eigenvalues (gram kernel xs))))]</span>
-<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>    [(<span class="kw">first</span> es) (<span class="kw">last</span> es)]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> eigenvalue-range </span>[kernel xs]</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [es (<span class="kw">sort</span> (<span class="kw">map</span> <span class="kw">first</span> (mat/eigenvalues (gram kernel xs))))]</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>    [(<span class="kw">first</span> es) (<span class="kw">last</span> es)]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Four of the Gram matrices, the rows and columns in the order of the points, each with its own colour scale:</p>
 <div class="clay-image">
@@ -1313,7 +1459,7 @@ window.Quarto = {
 </ol>
 <p>The data, the motorcycle crash accelerations:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> mcycle </span>(data/dataset <span class="at">:mcycle</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> mcycle </span>(data/dataset <span class="at">:mcycle</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="data-table">
 <div class="table-responsive">
@@ -1735,42 +1881,56 @@ window.Quarto = {
 </div>
 <p>Data: Simulated motorcycle accident, R MASS package <code>mcycle</code> (Silverman 1985); licence: GPL-2 | GPL-3 (MASS). <a href="clay/data/mcycle.csv">CSV</a>.</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> times </span>(<span class="kw">mapv</span> <span class="at">:times</span> mcycle))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> times </span>(<span class="kw">mapv</span> <span class="at">:times</span> mcycle))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> accel </span>(<span class="kw">mapv</span> <span class="at">:accel</span> mcycle))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> accel </span>(<span class="kw">mapv</span> <span class="at">:accel</span> mcycle))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The regularised Gram matrix of a Gaussian kernel with <span class="math inline">\(\sigma = 2\)</span> ms:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> kernel </span>(k/kernel <span class="at">:gaussian</span> {<span class="at">:sigma</span> <span class="fl">2.0</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> kernel </span>(k/kernel <span class="at">:gaussian</span> {<span class="at">:sigma</span> <span class="fl">2.0</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> regularised-gram </span>[lambda]</span>
-<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>  (mat/rows-&gt;RealMatrix (<span class="kw">for</span> [[i x] (map-indexed <span class="kw">vector</span> times)]</span>
-<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>                          (<span class="kw">for</span> [[j y] (map-indexed <span class="kw">vector</span> times)]</span>
-<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>                            (<span class="kw">+</span> (kernel x y) (<span class="kw">if</span> (<span class="kw">==</span> i j) lambda <span class="fl">0.0</span>))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> regularised-gram </span>[lambda]</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>  (mat/rows-&gt;RealMatrix (<span class="kw">for</span> [[i x] (map-indexed <span class="kw">vector</span> times)]</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>                          (<span class="kw">for</span> [[j y] (map-indexed <span class="kw">vector</span> times)]</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>                            (<span class="kw">+</span> (kernel x y) (<span class="kw">if</span> (<span class="kw">==</span> i j) lambda <span class="fl">0.0</span>))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The weights and the fitted function, for two penalties:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> ridge-fit </span>[lambda]</span>
-<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [alpha (v/vec-&gt;seq (mat/solve (regularised-gram lambda) (v/vec-&gt;RealVector accel)))]</span>
-<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">fn</span> [x] (<span class="kw">reduce</span> <span class="kw">+</span> (<span class="kw">map</span> (<span class="kw">fn</span> [a xi] (<span class="kw">*</span> a (kernel x xi))) alpha times)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> ridge-fit </span>[lambda]</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [alpha (v/vec-&gt;seq (mat/solve (regularised-gram lambda) (v/vec-&gt;RealVector accel)))]</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">fn</span> [x] (<span class="kw">reduce</span> <span class="kw">+</span> (<span class="kw">map</span> (<span class="kw">fn</span> [a xi] (<span class="kw">*</span> a (kernel x xi))) alpha times)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>stderr
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<pre><code>Book chart without :title kernels.vector
+</code></pre>
+</div>
 </div>
 <div class="clay-image">
 <p><img src="kernels.vector_files/image11.png" class="img-fluid"></p>
 </div>
 <p>The small penalty follows the noise, the large one shrinks the fit towards 0 where the data are sparse. At 20 ms:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>((ridge-fit <span class="fl">0.1</span>) <span class="fl">20.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>((ridge-fit <span class="fl">0.1</span>) <span class="fl">20.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>-<span class="fl">106.2634906492197</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>-<span class="fl">106.2634906492197</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>((ridge-fit <span class="fl">10.0</span>) <span class="fl">20.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>((ridge-fit <span class="fl">10.0</span>) <span class="fl">20.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>-<span class="fl">64.48434421638106</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>-<span class="fl">64.48434421638106</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 </section>

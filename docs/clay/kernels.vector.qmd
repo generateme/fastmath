@@ -84,6 +84,16 @@ The stationary kernels are functions of the distance. `:distance` replaces the e
 the manhattan distance, which gives the Laplacian kernel of scikit-learn. The Laplacian kernel around the origin
 with both distances:
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.vector
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.vector_files/image0.png)
 :::
@@ -188,6 +198,16 @@ $$k(x, y) = \tanh(c + \alpha \langle x, y\rangle) \quad \texttt{:hyperbolic-tang
 
 The slices $k(x, 1)$:
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.vector
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.vector_files/image1.png)
 :::
@@ -233,6 +253,16 @@ $$\left(1 + \left(2d\sqrt{2^{1/\omega} - 1}/\sigma\right)^2\right)^{-\omega} \qu
 | `:omega` | the tail $\omega$ of `:pearson`: 1 is the Cauchy shape, large values approach the Gaussian | a positive double, default 1 |
 
 The slices $k(x, 0)$, each family with a sweep of its parameters:
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.vector
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](kernels.vector_files/image2.png)
@@ -282,6 +312,16 @@ volume of one ball: compactly supported, zero from $d = 2r$ on. The presets `:tr
 | `:n` | the dimension of the balls of `:geometric` | an integer $\ge 1$, required |
 | `:r` | the radius of the balls, the support is $2r$ | a positive double, default 1 |
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.vector
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.vector_files/image3.png)
 :::
@@ -324,6 +364,16 @@ Here $\nu$ is the `:order` of `:bessel2`. `:bessel` is not normalised and is not
 | `:order` | the order $\nu$ of `:bessel2` | a double, default 0 |
 | `:degree` | the exponent of `:bessel2` | a double, default 1 |
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.vector
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.vector_files/image4.png)
 :::
@@ -361,6 +411,16 @@ $$\sqrt{d^2 + c^2} \quad \texttt{:multiquadratic}$$
 |:--|:--|:--|
 | `:p` | the exponent $p$, conditionally positive definite for $0 < p \le 2$ | a double, default 2 |
 | `:c` | the shift $c$ of `:multiquadratic`, a distance | a double, default 1 |
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.vector
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](kernels.vector_files/image5.png)
@@ -400,6 +460,16 @@ $B_{2n+1}$ is the centred cardinal B-spline of degree $2n + 1$. `:spline` expect
 | `:d` | the power of the terms of `:anova` | a double, default 1 |
 | `:n` | the degree parameter of `:b-spline` (degree $2n+1$), the order of `:dirichlet` | a double, default 2 (`:b-spline`), 1 (`:dirichlet`) |
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.vector
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.vector_files/image6.png)
 :::
@@ -438,6 +508,16 @@ A component with $x_i + y_i = 0$ adds 0 to the chi-square kernels.
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `:p` | the exponent $p$ of `:generalized-histogram` | a positive double, default 2 |
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.vector
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](kernels.vector_files/image7.png)
@@ -530,6 +610,16 @@ The samples of a kernel as curves (linear between the 120 points):
 :::
 
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.vector
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.vector_files/image8.png)
 :::
@@ -554,6 +644,16 @@ eigenvalue. The kernels need no parameters except `:geometric` (here $n = 3$).
 
 
 The points over the Gaussian kernel centred at the first of them:
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.vector
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](kernels.vector_files/image9.png)
@@ -709,6 +809,16 @@ The weights and the fitted function, for two penalties:
 (defn ridge-fit [lambda]
   (let [alpha (v/vec->seq (mat/solve (regularised-gram lambda) (v/vec->RealVector accel)))]
     (fn [x] (reduce + (map (fn [a xi] (* a (kernel x xi))) alpha times)))))
+```
+:::
+
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.vector
+
 ```
 :::
 

@@ -47,6 +47,16 @@ $$f(x) = x^3 - 2x - 5$$
 :::
 
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title root-finding
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](root_finding_files/image0.png)
 :::
@@ -298,6 +308,16 @@ of $f$, the ends of the interval are the first two points):
 * `regula-falsi` keeps one end and converges linearly,
 * the other methods converge superlinearly.
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title root-finding
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](root_finding_files/image1.png)
 :::
@@ -499,6 +519,16 @@ with its 32 roots:
 ::: {.sourceClojure}
 ```clojure
 (defn close-roots [x] (+ (m/cos (* x x)) (m/sq (m/cos x))))
+```
+:::
+
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title root-finding
+
 ```
 :::
 
@@ -732,6 +762,16 @@ The roots of $z^7 - 2z^3 + z - 1$ on its domain colouring (the hue is the argume
 :::
 
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title root-finding
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](root_finding_files/image3.png)
 :::
@@ -844,8 +884,28 @@ transcribed in Roots.jl), several of them for two or three values of their param
 
 The functions, each on its interval or on the part given in the title (the dot is the root):
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title root-finding
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](root_finding_files/image4.png)
+:::
+
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title root-finding
+
+```
 :::
 
 

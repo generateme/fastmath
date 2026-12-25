@@ -138,6 +138,16 @@ $$h = \epsilon^{1/(n + acc)} \max(1, |x|/10)$$
 The absolute errors of the first three derivatives of $x \sin x$ with the default options. Each order loses two to
 three digits:
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title calculus.derivatives
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](calculus.derivatives_files/image0.png)
 :::
@@ -154,6 +164,16 @@ The error of the first derivative of $e^x$ at $x = 1$ against the step $h$:
 
 A higher accuracy has its minimum at a larger step and a smaller error. The one-sided stencils of accuracy 1 are the
 least accurate.
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title calculus.derivatives
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](calculus.derivatives_files/image1.png)
@@ -796,6 +816,16 @@ hermite-coefficients
 :::
 
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title calculus.derivatives
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](calculus.derivatives_files/image2.png)
 :::
@@ -806,6 +836,16 @@ hermite-coefficients
 
 The first derivative with each stencil and with extrapolation, at the default steps, on functions with known
 derivatives at three points each:
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title calculus.derivatives
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](calculus.derivatives_files/image3.png)

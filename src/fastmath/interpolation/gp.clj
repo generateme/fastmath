@@ -92,7 +92,7 @@
       (predict-all this xs stddev?)
       (predict this xs stddev?))))
 
-(alter-meta! #'->GaussianProcess assoc :doc
+(alter-meta! #'->GaussianProcess assoc :no-doc true :doc
              "Positional constructor of `GaussianProcess`, the model of [[gaussian-process]] (use it instead). The record is a
   function: `(f x)` - the posterior mean at a point `x`, `(f x true)` - `[mean sd]`; a sequence of points gives a
   sequence of results (see [[predict]], [[predict-all]]).
@@ -102,7 +102,7 @@
   its solution for `ys`; `n` - the number of points; `L` - the log marginal likelihood; `dim` - the dimension. None is
   validated.")
 
-(alter-meta! #'map->GaussianProcess assoc :arglists '([m]) :doc
+(alter-meta! #'map->GaussianProcess assoc :no-doc true :arglists '([m]) :doc
              "Map constructor of `GaussianProcess`, the model of [[gaussian-process]] (use it instead); keys as the parameters
   of [[->GaussianProcess]], none validated.")
 

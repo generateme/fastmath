@@ -130,6 +130,9 @@
       (let [far [100.0 100.0]]
         (t/is (= 0.0 (base far)))
         (t/is (= -99.0 ((mk {:max-dark-friction 0.1 :background -99.0}) far)))
+        (t/is (= -99.0 ((mk {:max-dark-fraction 0.1 :background -99.0}) far)) ":max-dark-fraction, the current name")
+        (t/is (= ((mk {:max-dark-fraction 0.1}) [0.5 0.5]) ((mk {:max-dark-fraction 0.1 :max-dark-friction 0.95}) [0.5 0.5]))
+              ":max-dark-fraction wins over the older name")
         (t/is (not= -99.0 ((mk {:max-dark-friction 0.1 :background -99.0}) [0.5 0.5])) "not dark inside the data")
         (t/is (= -7.0 ((mk {:dark-threshold 1e9 :background -7.0}) [0.5 0.5])) "every facet is dark")
         (t/is (= 0.0 ((mk {:dark-threshold 1e9}) [0.5 0.5])))

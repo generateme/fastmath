@@ -320,6 +320,12 @@ window.Quarto = {
  <span class="menu-text">Gaussian processes</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.extrapolation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Extrapolation</span></a>
+  </div>
+</li>
       </ul>
   </li>
     </ul>
@@ -333,38 +339,48 @@ window.Quarto = {
    
   <ul>
   <li><a href="#the-meuse-data" id="toc-the-meuse-data" class="nav-link active" data-scroll-target="#the-meuse-data">The Meuse data</a></li>
-  <li><a href="#empirical-variogram" id="toc-empirical-variogram" class="nav-link" data-scroll-target="#empirical-variogram">Empirical variogram</a></li>
-  <li><a href="#estimators" id="toc-estimators" class="nav-link" data-scroll-target="#estimators">Estimators</a></li>
-  <li><a href="#outliers" id="toc-outliers" class="nav-link" data-scroll-target="#outliers">Outliers</a></li>
-  <li><a href="#models" id="toc-models" class="nav-link" data-scroll-target="#models">Models</a></li>
-  <li><a href="#fitting" id="toc-fitting" class="nav-link" data-scroll-target="#fitting">Fitting</a></li>
+  <li><a href="#estimators-and-outliers" id="toc-estimators-and-outliers" class="nav-link" data-scroll-target="#estimators-and-outliers">Estimators and outliers</a></li>
+  <li><a href="#empirical-variogram" id="toc-empirical-variogram" class="nav-link" data-scroll-target="#empirical-variogram">Empirical variogram</a>
+  <ul>
+  <li><a href="#the-options" id="toc-the-options" class="nav-link" data-scroll-target="#the-options">The options</a></li>
+  </ul></li>
+  <li><a href="#models" id="toc-models" class="nav-link" data-scroll-target="#models">Models</a>
+  <ul>
+  <li><a href="#hard-sill" id="toc-hard-sill" class="nav-link" data-scroll-target="#hard-sill">Hard sill</a></li>
+  <li><a href="#asymptotic-sill" id="toc-asymptotic-sill" class="nav-link" data-scroll-target="#asymptotic-sill">Asymptotic sill</a></li>
+  <li><a href="#unbounded" id="toc-unbounded" class="nav-link" data-scroll-target="#unbounded">Unbounded</a></li>
+  <li><a href="#shape-order" id="toc-shape-order" class="nav-link" data-scroll-target="#shape-order">Shape order</a></li>
+  </ul></li>
+  <li><a href="#fitting" id="toc-fitting" class="nav-link" data-scroll-target="#fitting">Fitting</a>
+  <ul>
+  <li><a href="#weights-which-lags-matter" id="toc-weights-which-lags-matter" class="nav-link" data-scroll-target="#weights-which-lags-matter">Weights: which lags matter</a></li>
+  <li><a href="#estimation-the-loss-of-a-bin" id="toc-estimation-the-loss-of-a-bin" class="nav-link" data-scroll-target="#estimation-the-loss-of-a-bin">Estimation: the loss of a bin</a></li>
+  <li><a href="#the-options-1" id="toc-the-options-1" class="nav-link" data-scroll-target="#the-options-1">The options</a></li>
+  </ul></li>
   <li><a href="#conversions" id="toc-conversions" class="nav-link" data-scroll-target="#conversions">Conversions</a></li>
   <li><a href="#kriging" id="toc-kriging" class="nav-link" data-scroll-target="#kriging">Kriging</a>
   <ul>
+  <li><a href="#ordinary-kriging-of-log-zinc" id="toc-ordinary-kriging-of-log-zinc" class="nav-link" data-scroll-target="#ordinary-kriging-of-log-zinc">Ordinary kriging of log zinc</a></li>
+  <li><a href="#universal-kriging" id="toc-universal-kriging" class="nav-link" data-scroll-target="#universal-kriging">Universal kriging</a></li>
+  <li><a href="#simple-kriging" id="toc-simple-kriging" class="nav-link" data-scroll-target="#simple-kriging">Simple kriging</a></li>
+  <li><a href="#measurement-error" id="toc-measurement-error" class="nav-link" data-scroll-target="#measurement-error">Measurement error</a></li>
+  <li><a href="#without-drift" id="toc-without-drift" class="nav-link" data-scroll-target="#without-drift">Without drift</a></li>
+  <li><a href="#another-distance" id="toc-another-distance" class="nav-link" data-scroll-target="#another-distance">Another distance</a></li>
+  <li><a href="#the-automatic-fit" id="toc-the-automatic-fit" class="nav-link" data-scroll-target="#the-automatic-fit">The automatic fit</a></li>
+  <li><a href="#maps-of-the-variants" id="toc-maps-of-the-variants" class="nav-link" data-scroll-target="#maps-of-the-variants">Maps of the variants</a></li>
   <li><a href="#kriging-in-1d" id="toc-kriging-in-1d" class="nav-link" data-scroll-target="#kriging-in-1d">Kriging in 1D</a></li>
   </ul></li>
-  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a></li>
+  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a>
+  <ul>
+  <li><a href="#meuse-cross-validation" id="toc-meuse-cross-validation" class="nav-link" data-scroll-target="#meuse-cross-validation">Meuse: cross-validation</a></li>
+  <li><a href="#volcano-a-known-truth" id="toc-volcano-a-known-truth" class="nav-link" data-scroll-target="#volcano-a-known-truth">Volcano: a known truth</a></li>
+  </ul></li>
   <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
   <ul>
   <li><a href="#empirical-variogram-1" id="toc-empirical-variogram-1" class="nav-link" data-scroll-target="#empirical-variogram-1">Empirical variogram</a>
   <ul>
   <li><a href="#ref-fastmath-kernel-variogram--empirical" id="toc-ref-fastmath-kernel-variogram--empirical" class="nav-link" data-scroll-target="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a></li>
   <li><a href="#ref-fastmath-kernel-variogram--bounding_box_diagonal" id="toc-ref-fastmath-kernel-variogram--bounding_box_diagonal" class="nav-link" data-scroll-target="#ref-fastmath-kernel-variogram--bounding_box_diagonal"><code>bounding-box-diagonal</code></a></li>
-  </ul></li>
-  <li><a href="#estimators-1" id="toc-estimators-1" class="nav-link" data-scroll-target="#estimators-1">Estimators</a>
-  <ul>
-  <li><a href="#ref-fastmath-kernel-variogram--matheron_estimator" id="toc-ref-fastmath-kernel-variogram--matheron_estimator" class="nav-link" data-scroll-target="#ref-fastmath-kernel-variogram--matheron_estimator"><code>matheron-estimator</code></a></li>
-  <li><a href="#ref-fastmath-kernel-variogram--cressie_estimator" id="toc-ref-fastmath-kernel-variogram--cressie_estimator" class="nav-link" data-scroll-target="#ref-fastmath-kernel-variogram--cressie_estimator"><code>cressie-estimator</code></a></li>
-  <li><a href="#ref-fastmath-kernel-variogram--dowd_estimator" id="toc-ref-fastmath-kernel-variogram--dowd_estimator" class="nav-link" data-scroll-target="#ref-fastmath-kernel-variogram--dowd_estimator"><code>dowd-estimator</code></a></li>
-  <li><a href="#ref-fastmath-kernel-variogram--__GT_quantile_estimator" id="toc-ref-fastmath-kernel-variogram--__GT_quantile_estimator" class="nav-link" data-scroll-target="#ref-fastmath-kernel-variogram--__GT_quantile_estimator"><code>-&gt;quantile-estimator</code></a></li>
-  <li><a href="#ref-fastmath-kernel-variogram--highly_robust_estimator" id="toc-ref-fastmath-kernel-variogram--highly_robust_estimator" class="nav-link" data-scroll-target="#ref-fastmath-kernel-variogram--highly_robust_estimator"><code>highly-robust-estimator</code></a></li>
-  <li><a href="#ref-fastmath-kernel-variogram--robust_m_estimator" id="toc-ref-fastmath-kernel-variogram--robust_m_estimator" class="nav-link" data-scroll-target="#ref-fastmath-kernel-variogram--robust_m_estimator"><code>robust-m-estimator</code></a></li>
-  </ul></li>
-  <li><a href="#outliers-1" id="toc-outliers-1" class="nav-link" data-scroll-target="#outliers-1">Outliers</a>
-  <ul>
-  <li><a href="#ref-fastmath-kernel-variogram--maybe_remove_outliers" id="toc-ref-fastmath-kernel-variogram--maybe_remove_outliers" class="nav-link" data-scroll-target="#ref-fastmath-kernel-variogram--maybe_remove_outliers"><code>maybe-remove-outliers</code></a></li>
-  <li><a href="#ref-fastmath-kernel-variogram--remove_outliers_fence" id="toc-ref-fastmath-kernel-variogram--remove_outliers_fence" class="nav-link" data-scroll-target="#ref-fastmath-kernel-variogram--remove_outliers_fence"><code>remove-outliers-fence</code></a></li>
-  <li><a href="#ref-fastmath-kernel-variogram--remove_outliers_mad" id="toc-ref-fastmath-kernel-variogram--remove_outliers_mad" class="nav-link" data-scroll-target="#ref-fastmath-kernel-variogram--remove_outliers_mad"><code>remove-outliers-mad</code></a></li>
   </ul></li>
   <li><a href="#models-1" id="toc-models-1" class="nav-link" data-scroll-target="#models-1">Models</a>
   <ul>
@@ -444,27 +460,33 @@ window.Quarto = {
 </style>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
 <script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
-<p>Kriging interpolates spatial data with weights derived from a semivariogram, which measures how the dissimilarity of values grows with their distance <span class="math inline">\(h\)</span>:</p>
+<p>Kriging maps a quantity measured at scattered places (metal in soil, rainfall, heights) and tells how uncertain the map is. It weights the data by how similar values are at a given distance, which the semivariogram describes:</p>
 <p><span class="math display">\[\gamma(h) = \tfrac{1}{2}\,\mathrm{E}\big[(Z(x + h) - Z(x))^2\big]\]</span></p>
-<p><code>fastmath.kernel.variogram</code> estimates <span class="math inline">\(\gamma\)</span> from the data (the empirical variogram), provides parametric models and fits them. <code>fastmath.interpolation/kriging</code> uses a model to interpolate and gives the kriging standard deviation.</p>
+<p>Half the mean squared difference of two values <span class="math inline">\(h\)</span> apart. Close values are similar, so <span class="math inline">\(\gamma\)</span> is small at small lags and grows with the distance. Its shape has three parameters:</p>
+<ul>
+<li>the <strong>nugget</strong> <span class="math inline">\(c_0\)</span>: the jump at <span class="math inline">\(h \to 0^+\)</span>, measurement error and variation below the sampling distance,</li>
+<li>the <strong>sill</strong> <span class="math inline">\(c_0 + c\)</span>: the level where <span class="math inline">\(\gamma\)</span> stops growing, the variance of the data,</li>
+<li>the <strong>range</strong> <span class="math inline">\(a\)</span>: the distance where it gets there, beyond which values are uncorrelated.</li>
+</ul>
+<p><code>fastmath.kernel.variogram</code> estimates <span class="math inline">\(\gamma\)</span> from the data (the empirical variogram), provides parametric models and fits them. <code>fastmath.interpolation/kriging</code> uses a model to interpolate and gives the kriging standard deviation. The page follows the procedure on the Meuse data:</p>
+<ol type="1">
+<li><strong>The Meuse data</strong>: look at the data and transform it.</li>
+<li><strong>Estimators and outliers</strong>: choose how the variogram of each lag bin is estimated, and whether to drop outlying values.</li>
+<li><strong>Empirical variogram</strong>: estimate <span class="math inline">\(\gamma\)</span> in lag bins.</li>
+<li><strong>Models</strong> and <strong>Fitting</strong>: fit parametric models to the bins and compare them.</li>
+<li><strong>Conversions</strong>: kernels as variograms, variograms as covariances.</li>
+<li><strong>Kriging</strong>: map the values with their standard deviation (ordinary, universal, simple kriging, measurement error).</li>
+<li><strong>Comparison</strong>: the choices of the procedure compared by cross-validation on Meuse, and on the volcano, whose truth is known.</li>
+</ol>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.kernel.variogram <span class="at">:as</span> vgram]</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>         '[fastmath.interpolation <span class="at">:as</span> interp]</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>         '[fastmath.distance <span class="at">:as</span> dist]</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>         '[fastmath.random <span class="at">:as</span> r])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The topics follow the geostatistical procedure on the Meuse data (heavy metals in the topsoil of a flood plain):</p>
-<ol type="1">
-<li>look at the data and transform it,</li>
-<li>compute the empirical variogram,</li>
-<li>choose an estimator,</li>
-<li>fit models and compare them,</li>
-<li>krige a map with its standard deviation,</li>
-<li>check the result on data with a known truth (the volcano).</li>
-</ol>
 <section id="the-meuse-data" class="level2">
 <h2 class="anchored" data-anchor-id="the-meuse-data">The Meuse data</h2>
-<p>Read the dataset:</p>
+<p>Heavy metals in the topsoil of a flood plain of the river Meuse, 155 samples. Read the dataset:</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> meuse </span>(data/dataset <span class="at">:meuse</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -1503,12 +1525,55 @@ window.Quarto = {
 <div class="clay-image">
 <p><img src="interpolation.variograms_files/image0.png" class="img-fluid"></p>
 </div>
-<p>Take the logarithm of zinc, the usual transform for this data, and the coordinates as points:</p>
+<p>Take the logarithm of zinc, the usual transform for this data (a skewed variable inflates the variogram with its few large values), and the coordinates as points:</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> xss </span>(<span class="kw">map</span> (<span class="kw">juxt</span> <span class="at">:x</span> <span class="at">:y</span>) meuse))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> log-zinc </span>(<span class="kw">map</span> #(Math/log (<span class="at">:zinc</span> <span class="va">%</span>)) meuse))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="estimators-and-outliers" class="level2">
+<h2 class="anchored" data-anchor-id="estimators-and-outliers">Estimators and outliers</h2>
+<p>The empirical variogram estimates <span class="math inline">\(\gamma\)</span> in each lag bin from the differences <span class="math inline">\(d = z_i - z_j\)</span> of its <span class="math inline">\(N\)</span> pairs. The estimator is an option of <code>empirical</code> (<code>:estimator</code>), not a function to call. Choose a robust one when a few large differences would dominate the mean of the squares: a skewed variable, isolated spikes, contaminated measurements.</p>
+<ul>
+<li><code>:classical</code> (<code>:matheron</code>): the mean of the squares, the default. Efficient for normal data, sensitive to outliers:</li>
+</ul>
+<p><span class="math display">\[2\hat\gamma = \overline{d^2}\]</span></p>
+<ul>
+<li><code>:cressie</code>: the mean of <span class="math inline">\(|d|^{1/2}\)</span> raised to the 4th power, corrected for bias; robust to a few outliers:</li>
+</ul>
+<p><span class="math display">\[2\hat\gamma = \frac{\left(\overline{|d|^{1/2}}\right)^4}{0.457 + 0.494/N + 0.045/N^2}\]</span></p>
+<ul>
+<li><code>:dowd</code>: from the median of <span class="math inline">\(|d|\)</span>, robust to up to half of outlying differences:</li>
+</ul>
+<p><span class="math display">\[2\hat\gamma = 2.1981\,\mathrm{median}(|d|)^2\]</span></p>
+<ul>
+<li><code>:quantile</code> with <code>:quantile p</code>: the <span class="math inline">\(p\)</span>-quantile of <span class="math inline">\(d^2\)</span> divided by the <span class="math inline">\(p\)</span>-quantile of <span class="math inline">\(\chi^2_1\)</span>.</li>
+<li><code>:genton</code> (<code>:highly-robust</code>): from <span class="math inline">\(Q\)</span>, a low quantile of the differences <span class="math inline">\(|d_i - d_j|\)</span> of all pairs of differences; the most robust, and the slowest:</li>
+</ul>
+<p><span class="math display">\[2\hat\gamma = (2.2191\,Q)^2\]</span></p>
+<ul>
+<li><code>:m-robust</code>: a biweight M-estimate of the location of <span class="math inline">\(|d|^{1/2}\)</span>, raised to the 4th power, with Cressie’s correction.</li>
+</ul>
+<p>A custom estimator is a function <code>(fn [n diffs])</code> returning <span class="math inline">\(2\hat\gamma\)</span>.</p>
+<p><code>:remove-outliers?</code> drops outlying <em>values</em> (not differences) before the pairs are formed: <code>true</code> keeps the values within Tukey’s fences <span class="math inline">\([Q_1 - 1.5\,\mathrm{IQR},\ Q_3 + 1.5\,\mathrm{IQR}]\)</span>, <code>:mad</code> within a multiple of the median absolute deviation from the median. Use it when a few values are errors or belong to another process; a robust estimator is the softer choice when they are real.</p>
+<p>The estimators on log zinc, each in its own facet:</p>
+<div class="clay-image">
+<p><img src="interpolation.variograms_files/image1.png" class="img-fluid"></p>
+</div>
+<p>Raw zinc is skewed: a few very large values. Tukey’s upper fence and the number of values above it:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">let</span> [zinc (<span class="kw">map</span> <span class="at">:zinc</span> meuse)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>      [q1 q3] (stats/quantiles zinc [<span class="fl">0.25</span> <span class="fl">0.75</span>])</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>      fence (<span class="kw">+</span> q3 (<span class="kw">*</span> <span class="fl">1.5</span> (<span class="kw">-</span> q3 q1)))]</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  [fence (<span class="kw">count</span> (<span class="kw">filter</span> #(<span class="kw">&gt;</span> <span class="va">%</span> fence) zinc))])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">1393.0</span> <span class="dv">6</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.variograms_files/image2.png" class="img-fluid"></p>
 </div>
 </section>
 <section id="empirical-variogram" class="level2">
@@ -1529,15 +1594,14 @@ window.Quarto = {
 </ul>
 </div>
 </div>
-<p><code>empirical</code> forms all pairs of points, keeps the pairs closer than <code>:cutoff</code>, splits them into <code>:bins</code> lag bins and estimates <span class="math inline">\(\gamma\)</span> in each bin. The classical estimate over the <span class="math inline">\(N(h)\)</span> pairs of a bin is</p>
+<p>The empirical variogram is the data’s own estimate of <span class="math inline">\(\gamma\)</span>, the input of a model fit. It forms all pairs of points, keeps the pairs closer than the cutoff, splits them into lag bins and estimates <span class="math inline">\(\gamma\)</span> in each bin, e.g. with the classical estimator over the <span class="math inline">\(N(h)\)</span> pairs of a bin:</p>
 <p><span class="math display">\[\hat\gamma(h) = \frac{1}{2N(h)} \sum_{(i,j)} (z_i - z_j)^2\]</span></p>
-<p>It returns one map <code>{:h :gamma :n}</code> per non-empty bin: the mean lag, the estimate and the number of pairs. The default cutoff is a third of the diagonal of the bounding box of the points (<code>bounding-box-diagonal</code>).</p>
+<p>Binning is needed because exact lags rarely repeat in scattered data. The cutoff keeps the lags where many pairs exist; far lags have few pairs and matter little for kriging.</p>
+<ul>
+<li><code>(empirical xs ys)</code> and <code>(empirical xs ys opts)</code> return one map <code>{:h :gamma :n}</code> per non-empty bin, sorted by the lag.</li>
+<li><code>(bounding-box-diagonal dist xs)</code> returns the diagonal of the bounding box of the points, whose third is the default cutoff.</li>
+</ul>
 <table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">Parameter</th>
@@ -1548,12 +1612,12 @@ window.Quarto = {
 <tbody>
 <tr class="odd">
 <td style="text-align: left;"><code>xs</code></td>
-<td style="text-align: left;">the points</td>
+<td style="text-align: left;"><code>empirical</code>, <code>bounding-box-diagonal</code>: the points</td>
 <td style="text-align: left;">numbers (1D) or sequences of coordinates</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>ys</code></td>
-<td style="text-align: left;">the values <span class="math inline">\(z_i\)</span></td>
+<td style="text-align: left;"><code>empirical</code>: the values <span class="math inline">\(z_i\)</span></td>
 <td style="text-align: left;">finite numbers, as many as <code>xs</code></td>
 </tr>
 <tr class="odd">
@@ -1573,8 +1637,8 @@ window.Quarto = {
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:estimator</code></td>
-<td style="text-align: left;">the estimator of a bin</td>
-<td style="text-align: left;">a keyword (see <em>Estimators</em>) or a function <code>(fn [n diffs])</code>, default <code>:classical</code></td>
+<td style="text-align: left;">the estimator of a bin, see <a href="#estimators-and-outliers">Estimators and outliers</a></td>
+<td style="text-align: left;"><code>:classical</code> (default), <code>:matheron</code>, <code>:cressie</code>, <code>:dowd</code>, <code>:quantile</code>, <code>:genton</code>, <code>:highly-robust</code>, <code>:m-robust</code>, or a function <code>(fn [n diffs])</code></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:quantile</code></td>
@@ -1588,7 +1652,7 @@ window.Quarto = {
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:distance</code></td>
-<td style="text-align: left;">the distance of points</td>
+<td style="text-align: left;"><code>empirical</code>: the distance of points</td>
 <td style="text-align: left;">a function of two points, default Euclidean</td>
 </tr>
 <tr class="even">
@@ -1598,41 +1662,20 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<p>The result is a vector of maps, one per non-empty bin, sorted by the lag:</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">key</th>
-<th style="text-align: left;">meaning</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><code>:h</code></td>
-<td style="text-align: left;">the mean lag of the pairs of the bin</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>:gamma</code></td>
-<td style="text-align: left;">the estimate <span class="math inline">\(\hat\gamma(h)\)</span> of the bin</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>:n</code></td>
-<td style="text-align: left;">the number of pairs <span class="math inline">\(N(h)\)</span> of the bin, the default weight of a fit</td>
-</tr>
-</tbody>
-</table>
 <p>The empirical variogram of log zinc:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> emp </span>(vgram/empirical xss log-zinc))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> emp </span>(vgram/empirical xss log-zinc))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>The keys of each bin:</p>
+<ul>
+<li><code>:h</code>: the mean lag of the pairs of the bin (m), the <span class="math inline">\(h\)</span> of the formula,</li>
+<li><code>:gamma</code>: the estimate <span class="math inline">\(\hat\gamma(h)\)</span>,</li>
+<li><code>:n</code>: the number of pairs <span class="math inline">\(N(h)\)</span>, the default weight of a fit.</li>
+</ul>
 <table class="caption-top table">
 <thead>
 <tr class="header">
-<th style="text-align: left;">h</th>
+<th style="text-align: left;">h (m)</th>
 <th style="text-align: left;">gamma</th>
 <th style="text-align: left;">n</th>
 </tr>
@@ -1716,97 +1759,6 @@ window.Quarto = {
 </tbody>
 </table>
 <div class="clay-image">
-<p><img src="interpolation.variograms_files/image1.png" class="img-fluid"></p>
-</div>
-<p>The options of <code>empirical</code>, each in its own facet with its own lag axis:</p>
-<ul>
-<li><code>:bins</code> and <code>:cutoff</code> change the resolution and the reach,</li>
-<li><code>:diagonal-den</code> sets the default cutoff as a fraction of the diagonal,</li>
-<li><code>:distance</code> replaces the Euclidean distance of the pairs,</li>
-<li><code>:quantile</code> sets the level of the <code>:quantile</code> estimator.</li>
-</ul>
-<div class="clay-image">
-<p><img src="interpolation.variograms_files/image2.png" class="img-fluid"></p>
-</div>
-<div class="callout callout-style-default callout-note callout-titled" title="Examples">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Examples
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(vgram/bounding-box-diagonal dist/euclidean xss) <span class="co">;; =&gt; 4789.867847863864</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>(<span class="kw">count</span> (vgram/empirical xss log-zinc {<span class="at">:bins</span> <span class="dv">10</span>})) <span class="co">;; =&gt; 10</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>(<span class="kw">first</span> (vgram/empirical xss log-zinc {<span class="at">:cutoff</span> <span class="fl">1000.0</span>})) <span class="co">;; =&gt; {:n 16, :h 58.85514803228569, :gamma 0.11714729526046516}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-</div>
-</div>
-</section>
-<section id="estimators" class="level2">
-<h2 class="anchored" data-anchor-id="estimators">Estimators</h2>
-<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Tip</span>Defined functions
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<ul>
-<li><a href="#ref-fastmath-kernel-variogram--matheron_estimator"><code>matheron-estimator</code></a></li>
-<li><a href="#ref-fastmath-kernel-variogram--cressie_estimator"><code>cressie-estimator</code></a></li>
-<li><a href="#ref-fastmath-kernel-variogram--dowd_estimator"><code>dowd-estimator</code></a></li>
-<li><a href="#ref-fastmath-kernel-variogram--__GT_quantile_estimator"><code>-&gt;quantile-estimator</code></a></li>
-<li><a href="#ref-fastmath-kernel-variogram--highly_robust_estimator"><code>highly-robust-estimator</code></a></li>
-<li><a href="#ref-fastmath-kernel-variogram--robust_m_estimator"><code>robust-m-estimator</code></a></li>
-</ul>
-</div>
-</div>
-<p>An estimator takes the number of pairs <span class="math inline">\(N\)</span> of a bin and the differences <span class="math inline">\(d = z_i - z_j\)</span>, and returns the variogram <span class="math inline">\(2\hat\gamma\)</span> (<code>empirical</code> halves it). The robust ones lower the influence of outlying pairs.</p>
-<ul>
-<li><code>matheron-estimator</code> (<code>:classical</code>, <code>:matheron</code>): <span class="math inline">\(2\hat\gamma = \overline{d^2}\)</span>, the mean of the squares.</li>
-<li><code>cressie-estimator</code> (<code>:cressie</code>): the mean of <span class="math inline">\(|d|^{1/2}\)</span> raised to the 4th power, corrected for bias:</li>
-</ul>
-<p><span class="math display">\[2\hat\gamma = \frac{\left(\overline{|d|^{1/2}}\right)^4}{0.457 + 0.494/N + 0.045/N^2}\]</span></p>
-<ul>
-<li><p><code>dowd-estimator</code> (<code>:dowd</code>): <span class="math inline">\(2\hat\gamma = 2.1981\,\mathrm{median}(|d|)^2\)</span>.</p></li>
-<li><p><code>-&gt;quantile-estimator</code> (<code>:quantile</code> with <code>:quantile p</code>): the <span class="math inline">\(p\)</span>-quantile of <span class="math inline">\(d^2\)</span> divided by the <span class="math inline">\(p\)</span>-quantile of <span class="math inline">\(\chi^2_1\)</span>.</p></li>
-<li><p><code>highly-robust-estimator</code> (<code>:genton</code>, <code>:highly-robust</code>): <span class="math inline">\(2\hat\gamma = (2.2191\,Q)^2\)</span>, <span class="math inline">\(Q\)</span> a low quantile of the differences <span class="math inline">\(|d_i - d_j|\)</span> of all pairs of differences.</p></li>
-<li><p><code>robust-m-estimator</code> (<code>:m-robust</code>): a biweight M-estimate of the location of <span class="math inline">\(|d|^{1/2}\)</span>, raised to the 4th power, with Cressie’s correction.</p></li>
-</ul>
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th style="text-align: left;">Parameter</th>
-<th style="text-align: left;">Meaning</th>
-<th style="text-align: left;">Allowed values</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><code>n</code></td>
-<td style="text-align: left;">the number of pairs <span class="math inline">\(N\)</span> of the bin</td>
-<td style="text-align: left;">positive integer</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>diffs</code></td>
-<td style="text-align: left;">the differences <span class="math inline">\(d\)</span> of the values of the pairs</td>
-<td style="text-align: left;">numbers</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>p</code></td>
-<td style="text-align: left;"><code>-&gt;quantile-estimator</code>: the level</td>
-<td style="text-align: left;"><code>(0, 1)</code></td>
-</tr>
-</tbody>
-</table>
-<div class="clay-image">
 <p><img src="interpolation.variograms_files/image3.png" class="img-fluid"></p>
 </div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
@@ -1820,87 +1772,25 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(vgram/matheron-estimator <span class="dv">4</span> [<span class="fl">1.0</span> -<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">0.0</span>]) <span class="co">;; =&gt; 1.5</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>(vgram/cressie-estimator <span class="dv">4</span> [<span class="fl">1.0</span> -<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">0.0</span>]) <span class="co">;; =&gt; 0.9099582864158666</span></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>(vgram/dowd-estimator <span class="dv">4</span> [<span class="fl">1.0</span> -<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">0.0</span>]) <span class="co">;; =&gt; 2.198109338317728</span></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>((vgram/-&gt;quantile-estimator <span class="fl">0.5</span>) <span class="dv">4</span> [<span class="fl">1.0</span> -<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">0.0</span>]) <span class="co">;; =&gt; 2.198109338317728</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(vgram/bounding-box-diagonal dist/euclidean xss) <span class="co">;; =&gt; 4789.867847863864</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>(<span class="kw">count</span> (vgram/empirical xss log-zinc {<span class="at">:bins</span> <span class="dv">10</span>})) <span class="co">;; =&gt; 10</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>(<span class="kw">first</span> (vgram/empirical xss log-zinc {<span class="at">:cutoff</span> <span class="fl">1000.0</span>})) <span class="co">;; =&gt; {:n 16, :h 58.85514803228569, :gamma 0.11714729526046516}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
+</div>
+<section id="the-options" class="level4">
+<h4 class="anchored" data-anchor-id="the-options">The options</h4>
+<p>Each option in its own facet with its own lag axis:</p>
+<ul>
+<li><code>:bins</code> and <code>:cutoff</code> change the resolution and the reach,</li>
+<li><code>:diagonal-den</code> sets the default cutoff as a fraction of the diagonal,</li>
+<li><code>:distance</code> replaces the Euclidean distance of the pairs,</li>
+<li><code>:quantile</code> sets the level of the <code>:quantile</code> estimator.</li>
+</ul>
+<div class="clay-image">
+<p><img src="interpolation.variograms_files/image4.png" class="img-fluid"></p>
 </div>
 </section>
-<section id="outliers" class="level2">
-<h2 class="anchored" data-anchor-id="outliers">Outliers</h2>
-<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Tip</span>Defined functions
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<ul>
-<li><a href="#ref-fastmath-kernel-variogram--maybe_remove_outliers"><code>maybe-remove-outliers</code></a></li>
-<li><a href="#ref-fastmath-kernel-variogram--remove_outliers_fence"><code>remove-outliers-fence</code></a></li>
-<li><a href="#ref-fastmath-kernel-variogram--remove_outliers_mad"><code>remove-outliers-mad</code></a></li>
-</ul>
-</div>
-</div>
-<p><code>empirical</code> with <code>:remove-outliers?</code> drops points with outlying values before it forms the pairs. The functions take the points as <code>[id x y]</code> triples and their values <code>ys</code>:</p>
-<ul>
-<li><code>remove-outliers-fence</code> keeps the values within Tukey’s fences <span class="math inline">\([Q_1 - 1.5\,\mathrm{IQR},\ Q_3 + 1.5\,\mathrm{IQR}]\)</span>,</li>
-<li><code>remove-outliers-mad</code> keeps the values within a multiple of the median absolute deviation from the median,</li>
-<li><code>maybe-remove-outliers</code> dispatches on the option: <code>:mad</code>, another truthy value (fences) or none.</li>
-</ul>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Parameter</th>
-<th style="text-align: left;">Meaning</th>
-<th style="text-align: left;">Allowed values</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><code>combined</code></td>
-<td style="text-align: left;">the points</td>
-<td style="text-align: left;">a sequence of <code>[id x y]</code> triples</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>ys</code></td>
-<td style="text-align: left;">the values <code>y</code> of the triples</td>
-<td style="text-align: left;">numbers</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>remove-outliers?</code></td>
-<td style="text-align: left;">the filter</td>
-<td style="text-align: left;"><code>:mad</code>, a truthy value (fences), <code>false</code> or <code>nil</code> (none)</td>
-</tr>
-</tbody>
-</table>
-<div class="callout callout-style-default callout-note callout-titled" title="Examples">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Examples
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(vgram/remove-outliers-fence [[<span class="dv">0</span> <span class="dv">0</span> <span class="fl">1.0</span>] [<span class="dv">1</span> <span class="dv">1</span> <span class="fl">1.2</span>] [<span class="dv">2</span> <span class="dv">2</span> <span class="fl">0.9</span>] [<span class="dv">3</span> <span class="dv">3</span> <span class="fl">9.0</span>]] [<span class="fl">1.0</span> <span class="fl">1.2</span> <span class="fl">0.9</span> <span class="fl">9.0</span>]) <span class="co">;; =&gt; ([0 0 1.0] [1 1 1.2] [2 2 0.9] [3 3 9.0])</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>(vgram/maybe-remove-outliers [[<span class="dv">0</span> <span class="dv">0</span> <span class="fl">1.0</span>] [<span class="dv">1</span> <span class="dv">1</span> <span class="fl">1.2</span>] [<span class="dv">2</span> <span class="dv">2</span> <span class="fl">0.9</span>] [<span class="dv">3</span> <span class="dv">3</span> <span class="fl">9.0</span>]] [<span class="fl">1.0</span> <span class="fl">1.2</span> <span class="fl">0.9</span> <span class="fl">9.0</span>] <span class="va">false</span>) <span class="co">;; =&gt; [[0 0 1.0] [1 1 1.2] [2 2 0.9] [3 3 9.0]]</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>(<span class="kw">count</span> (vgram/empirical xss (<span class="kw">map</span> <span class="at">:zinc</span> meuse) {<span class="at">:remove-outliers</span>? <span class="va">true</span>})) <span class="co">;; =&gt; 15</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-</div>
-</div>
 </section>
 <section id="models" class="level2">
 <h2 class="anchored" data-anchor-id="models">Models</h2>
@@ -1963,18 +1853,61 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<p>A model is built from a map of parameters and returns <span class="math inline">\(\gamma\)</span> as a function of the lag. With the nugget <span class="math inline">\(c_0\)</span>, the partial sill <span class="math inline">\(c\)</span> and the range <span class="math inline">\(a\)</span>, <span class="math inline">\(\gamma(0) = 0\)</span> and for <span class="math inline">\(h &gt; 0\)</span>, e.g.:</p>
-<p><span class="math display">\[\text{spherical: } \gamma(h) = c_0 + c\left(\tfrac{3}{2}\tfrac{h}{a} - \tfrac{1}{2}\left(\tfrac{h}{a}\right)^3\right) \text{ for } h \le a, \quad c_0 + c \text{ beyond}\]</span></p>
-<p><span class="math display">\[\text{exponential: } \gamma(h) = c_0 + c\left(1 - e^{-h/a}\right)\]</span></p>
-<p><span class="math display">\[\text{gaussian: } \gamma(h) = c_0 + c\left(1 - e^{-(h/a)^2}\right)\]</span></p>
-<p>The families:</p>
+<p>A model is a valid variogram in closed form, so kriging can use it at any lag. The shape near 0 decides the smoothness of the map: linear (spherical, exponential) gives a rough surface, parabolic (gaussian) a smooth one.</p>
 <ul>
-<li>hard sill: reach <span class="math inline">\(c_0 + c\)</span> at <span class="math inline">\(h = a\)</span>,</li>
-<li>asymptotic sill: approach <span class="math inline">\(c_0 + c\)</span>, <code>hole</code> oscillates around it,</li>
-<li>unbounded: <code>power</code>, <span class="math inline">\(c_0 + c\,(h/a)^\beta\)</span>, <span class="math inline">\(0 &lt; \beta \le 2\)</span>,</li>
-<li>shape order: a family member chosen by <code>:order</code> (<code>:H</code> for <code>tplstable</code>); <code>-&gt;matern</code> etc. take the order and return the constructor.</li>
+<li><code>(model params)</code> (e.g.&nbsp;<code>(spherical {:nugget c0 :psill c :range a})</code>) returns <span class="math inline">\(\gamma\)</span> as a function of the lag.</li>
+<li><code>(-&gt;model order)</code> (e.g.&nbsp;<code>(-&gt;matern 2.5)</code>) returns the constructor of a shape-order model with the order fixed.</li>
 </ul>
-<p>The formula of every model is in its reference entry.</p>
+<p>Every model has the nugget <span class="math inline">\(c_0\)</span>, the partial sill <span class="math inline">\(c\)</span> and the range <span class="math inline">\(a\)</span>, and <span class="math inline">\(\gamma(0) = 0\)</span>. The formulas below are for <span class="math inline">\(h &gt; 0\)</span>, with the scaled lag <span class="math inline">\(u = h/a\)</span>.</p>
+<section id="hard-sill" class="level4">
+<h4 class="anchored" data-anchor-id="hard-sill">Hard sill</h4>
+<p>These reach the sill <span class="math inline">\(c_0 + c\)</span> at <span class="math inline">\(h = a\)</span> and stay there; the formulas hold for <span class="math inline">\(0 &lt; h \le a\)</span>.</p>
+<p><code>spherical</code>:</p>
+<p><span class="math display">\[\gamma(h) = c_0 + c\left(\tfrac{3}{2}u - \tfrac{1}{2}u^3\right)\]</span></p>
+<p><code>circular</code>:</p>
+<p><span class="math display">\[\gamma(h) = c_0 + c\,\frac{2}{\pi}\left(u\sqrt{1 - u^2} + \arcsin u\right)\]</span></p>
+<p><code>linear</code>:</p>
+<p><span class="math display">\[\gamma(h) = c_0 + c\,u\]</span></p>
+<p><code>cubic</code>:</p>
+<p><span class="math display">\[\gamma(h) = c_0 + c\left(7u^2 - 8.75u^3 + 3.5u^5 - 0.75u^7\right)\]</span></p>
+<p><code>pentaspherical</code>:</p>
+<p><span class="math display">\[\gamma(h) = c_0 + c\left(1.875u - 1.25u^3 + 0.375u^5\right)\]</span></p>
+<p><code>tpower</code> (truncated power, shape <span class="math inline">\(\beta\)</span>):</p>
+<p><span class="math display">\[\gamma(h) = c_0 + c\left(1 - (1 - u)^\beta\right)\]</span></p>
+</section>
+<section id="asymptotic-sill" class="level4">
+<h4 class="anchored" data-anchor-id="asymptotic-sill">Asymptotic sill</h4>
+<p>These approach <span class="math inline">\(c_0 + c\)</span> as <span class="math inline">\(h \to \infty\)</span>; <span class="math inline">\(a\)</span> is a scale, not the distance where the sill is reached.</p>
+<p><code>exponential</code>:</p>
+<p><span class="math display">\[\gamma(h) = c_0 + c\left(1 - e^{-u}\right)\]</span></p>
+<p><code>gaussian</code>:</p>
+<p><span class="math display">\[\gamma(h) = c_0 + c\left(1 - e^{-u^2}\right)\]</span></p>
+<p><code>expower</code> (exponential power, stable, <span class="math inline">\(0 &lt; \beta \le 2\)</span>):</p>
+<p><span class="math display">\[\gamma(h) = c_0 + c\left(1 - e^{-u^\beta}\right)\]</span></p>
+<p><code>cauchy</code> (generalised Cauchy):</p>
+<p><span class="math display">\[\gamma(h) = c_0 + c\left(1 - (1 + u^2)^{-\beta}\right)\]</span></p>
+<p><code>rational</code> (rational quadratic):</p>
+<p><span class="math display">\[\gamma(h) = c_0 + c\left(1 - \left(1 + u^2/\beta\right)^{-\beta}\right)\]</span></p>
+<p><code>hole</code> (hole effect, oscillates around the sill), with <span class="math inline">\(\operatorname{sinc} t = \sin(\pi t)/(\pi t)\)</span>:</p>
+<p><span class="math display">\[\gamma(h) = c_0 + c\left(1 - \operatorname{sinc} u\right)\]</span></p>
+</section>
+<section id="unbounded" class="level4">
+<h4 class="anchored" data-anchor-id="unbounded">Unbounded</h4>
+<p><code>power</code> grows without a sill, <span class="math inline">\(0 &lt; \beta \le 2\)</span>:</p>
+<p><span class="math display">\[\gamma(h) = c_0 + c\,u^\beta\]</span></p>
+</section>
+<section id="shape-order" class="level4">
+<h4 class="anchored" data-anchor-id="shape-order">Shape order</h4>
+<p>A family member chosen by <code>:order</code> <span class="math inline">\(\nu\)</span> (<code>:H</code> for <code>tplstable</code>).</p>
+<p><code>matern</code> (smoothness <span class="math inline">\(\nu\)</span>, <span class="math inline">\(K_\nu\)</span> the modified Bessel function of the second kind; <span class="math inline">\(\nu = 1/2\)</span> is <code>exponential</code>):</p>
+<p><span class="math display">\[\gamma(h) = c_0 + c\left(1 - \frac{2^{1-\nu}}{\Gamma(\nu)} \left(\sqrt{2\nu}\,u\right)^\nu K_\nu\!\left(\sqrt{2\nu}\,u\right)\right)\]</span></p>
+<p><code>bessel</code> (<span class="math inline">\(J_\nu\)</span> the Bessel function of the first kind, oscillates around the sill):</p>
+<p><span class="math display">\[\gamma(h) = c_0 + c\left(1 - \Gamma(\nu + 1) \left(\frac{2}{u}\right)^\nu J_\nu(u)\right)\]</span></p>
+<p><code>superspherical</code> (order <span class="math inline">\(\nu\)</span>; 0 is <code>linear</code>, 1/2 <code>circular</code>, 1 <code>spherical</code>), for <span class="math inline">\(u \le 1\)</span>, the sill beyond:</p>
+<p><span class="math display">\[\gamma(h) = c_0 + c\,\frac{u\;{}_2F_1\!\left(\tfrac12, -\nu; \tfrac32; u^2\right)}{{}_2F_1\!\left(\tfrac12, -\nu; \tfrac32; 1\right)}\]</span></p>
+<p><code>hyperspherical</code> (sphere dimension <span class="math inline">\(m\)</span>): the same with <span class="math inline">\(-\nu\)</span> replaced by <span class="math inline">\(d = -(m - 1)/2\)</span>.</p>
+<p><code>tplstable</code> (truncated power law stable, Hurst exponent <span class="math inline">\(H\)</span>, <span class="math inline">\(E_n\)</span> the generalised exponential integral):</p>
+<p><span class="math display">\[\gamma(h) = c_0 + c\left(1 - H_a\,E_{1 + H_a}\!\left(u^\beta\right)\right), \qquad H_a = \frac{2H}{\beta}\]</span></p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -2025,7 +1958,7 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> model-params </span>{<span class="at">:nugget</span> <span class="fl">0.1</span> <span class="at">:psill</span> <span class="fl">1.0</span> <span class="at">:range</span> <span class="fl">1.0</span> <span class="at">:beta</span> <span class="fl">1.5</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
-<p><img src="interpolation.variograms_files/image4.png" class="img-fluid"></p>
+<p><img src="interpolation.variograms_files/image5.png" class="img-fluid"></p>
 </div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
@@ -2060,6 +1993,7 @@ window.Quarto = {
 </div>
 </div>
 </section>
+</section>
 <section id="fitting" class="level2">
 <h2 class="anchored" data-anchor-id="fitting">Fitting</h2>
 <div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
@@ -2078,7 +2012,51 @@ window.Quarto = {
 </ul>
 </div>
 </div>
-<p><code>fit-params</code> fits a model to an empirical variogram by weighted least squares (L-BFGS-B from several starting points): it minimises <span class="math inline">\(\sum_k w_k\,\ell\big(\hat\gamma(h_k), \gamma(h_k)\big)\)</span> over the bins <span class="math inline">\(k\)</span>, by default with <span class="math inline">\(\ell\)</span> the squared difference and <span class="math inline">\(w_k = N(h_k)\)</span>. It returns <code>:semivariogram</code> (the fitted model), <code>:params</code>, <code>:weights</code>, <code>:loss</code> and <code>:semivariogram-creator</code>. <code>fit</code> returns only the fitted model.</p>
+<p>Fitting turns the bins into a model kriging can use. It minimises a weighted loss over the bins <span class="math inline">\(k\)</span> (L-BFGS-B from several starting points):</p>
+<p><span class="math display">\[\sum_k w_k\,\ell\big(\hat\gamma(h_k), \gamma(h_k)\big)\]</span></p>
+<ul>
+<li><code>(fit-params empirical-variogram semivariogram-model)</code> and <code>(fit-params empirical-variogram semivariogram-model params)</code> return a map:
+<ul>
+<li><code>:semivariogram</code>: the fitted model, a function of the lag,</li>
+<li><code>:params</code>: the fitted <code>:nugget</code>, <code>:psill</code>, <code>:range</code> (and <code>:beta</code>),</li>
+<li><code>:weights</code>: the weights <span class="math inline">\(w_k\)</span> used,</li>
+<li><code>:loss</code>: the minimised loss,</li>
+<li><code>:semivariogram-creator</code>: the model constructor.</li>
+</ul></li>
+<li><code>(fit empirical-variogram semivariogram-model)</code> and <code>(fit empirical-variogram semivariogram-model params)</code> return only the fitted model.</li>
+</ul>
+<section id="weights-which-lags-matter" class="level4">
+<h4 class="anchored" data-anchor-id="weights-which-lags-matter">Weights: which lags matter</h4>
+<p>Kriging uses mostly the short lags, so weights that favour them often krige better than the equal or pair-count weights, which favour the many pairs at long lags. The values of <code>:weights</code>:</p>
+<ul>
+<li><code>:n</code> (default): bins with more pairs count more,</li>
+<li><code>nil</code>: every bin counts the same,</li>
+<li><code>:nh</code>: short lags count more,</li>
+<li><code>:nhh</code>: short lags count much more,</li>
+<li><code>:nh+</code>, <code>:nhh+</code>: the same with the scaled lag <span class="math inline">\(h_+\)</span>, milder and free of the units of <span class="math inline">\(h\)</span>,</li>
+<li><code>:nexp</code>: the shortest lags count less,</li>
+<li><code>:nsqrt</code>: short lags count slightly more,</li>
+<li><code>:ngg</code> (Cressie): equal relative errors, the model’s <span class="math inline">\(\gamma\)</span> recomputed during the fit,</li>
+<li><code>:ngg2</code>: the same with the empirical <span class="math inline">\(\hat\gamma\)</span> in the numerator,</li>
+<li>a sequence (one weight per bin) or a function of <span class="math inline">\(h\)</span> (the weight is <span class="math inline">\(N\)</span> divided by it).</li>
+</ul>
+<p>With <span class="math inline">\(N\)</span> the pairs of a bin, <span class="math inline">\(h\)</span> its lag and <span class="math inline">\(h_+ = (h + 1)/(h_{\max} + 1)\)</span>:</p>
+<p><span class="math display">\[w_k = \begin{cases} N &amp; \texttt{:n} \\ 1 &amp; \texttt{nil} \\ N/h &amp; \texttt{:nh} \\ N/h^2 &amp; \texttt{:nhh} \\ N/h_+ &amp; \texttt{:nh+} \\ N/h_+^2 &amp; \texttt{:nhh+} \\ N e^{-1/h_+} &amp; \texttt{:nexp} \\ N/\sqrt{h_+} &amp; \texttt{:nsqrt} \\ N/\gamma(h)^2 &amp; \texttt{:ngg} \\ N\hat\gamma(h)/\gamma(h)^3 &amp; \texttt{:ngg2} \end{cases}\]</span></p>
+</section>
+<section id="estimation-the-loss-of-a-bin" class="level4">
+<h4 class="anchored" data-anchor-id="estimation-the-loss-of-a-bin">Estimation: the loss of a bin</h4>
+<p>The loss decides how far an outlying bin pulls the fit. The values of <code>:estimation</code>:</p>
+<ul>
+<li><code>:sq</code> (default): least squares, a far bin pulls hard,</li>
+<li><code>:abs</code>: least absolute deviations,</li>
+<li><code>:soft</code>: soft L1 (pseudo-Huber), squares near 0, absolute values far,</li>
+<li><code>:huber</code>: squares up to 1, absolute values beyond,</li>
+<li><code>:cauchy</code>: grows logarithmically, far bins have little influence,</li>
+<li><code>:atan</code>: bounded, far bins have almost none.</li>
+</ul>
+<p>For the difference <span class="math inline">\(r = \hat\gamma(h_k) - \gamma(h_k)\)</span>:</p>
+<p><span class="math display">\[\ell(r) = \begin{cases} r^2 &amp; \texttt{:sq} \\ |r| &amp; \texttt{:abs} \\ 2\left(\sqrt{1 + r^2} - 1\right) &amp; \texttt{:soft} \\ r^2 \text{ for } |r| \le 1, \quad 2|r| - 1 \text{ beyond} &amp; \texttt{:huber} \\ \log\left(1 + r^2\right) &amp; \texttt{:cauchy} \\ \arctan\left(r^2\right) &amp; \texttt{:atan} \end{cases}\]</span></p>
+<p>The robust losses differ from the squares only for <span class="math inline">\(|r|\)</span> near 1 and above, in the units of <span class="math inline">\(\gamma\)</span>: on a variogram with a sill well below 1 they fit almost as the squares do.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -2105,13 +2083,13 @@ window.Quarto = {
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:estimation</code></td>
-<td style="text-align: left;">the loss <span class="math inline">\(\ell\)</span></td>
+<td style="text-align: left;">the loss <span class="math inline">\(\ell\)</span> of a bin, see <em>Estimation</em> above</td>
 <td style="text-align: left;"><code>:sq</code> (default), <code>:abs</code>, <code>:soft</code>, <code>:huber</code>, <code>:cauchy</code>, <code>:atan</code></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:weights</code></td>
-<td style="text-align: left;">the weights <span class="math inline">\(w_k\)</span></td>
-<td style="text-align: left;"><code>:n</code> (default), <code>:nh</code>, <code>:nh+</code>, <code>:nhh</code>, <code>:nhh+</code>, <code>:nexp</code>, <code>:nsqrt</code>, <code>:ngg</code>, <code>:ngg2</code>, <code>nil</code> (equal), a sequence or a function of <span class="math inline">\(h\)</span></td>
+<td style="text-align: left;">the weights <span class="math inline">\(w_k\)</span> of the bins, see <em>Weights</em> above</td>
+<td style="text-align: left;"><code>:n</code> (default), <code>nil</code>, <code>:nh</code>, <code>:nhh</code>, <code>:nh+</code>, <code>:nhh+</code>, <code>:nexp</code>, <code>:nsqrt</code>, <code>:ngg</code>, <code>:ngg2</code>, a sequence or a function of <span class="math inline">\(h\)</span></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:defaults</code></td>
@@ -2146,7 +2124,7 @@ window.Quarto = {
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>                     [model (vgram/fit-params emp model {<span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)})])))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
-<p><img src="interpolation.variograms_files/image5.png" class="img-fluid"></p>
+<p><img src="interpolation.variograms_files/image6.png" class="img-fluid"></p>
 </div>
 <table class="caption-top table">
 <thead>
@@ -2154,7 +2132,7 @@ window.Quarto = {
 <th style="text-align: left;">model</th>
 <th style="text-align: left;">nugget</th>
 <th style="text-align: left;">psill</th>
-<th style="text-align: left;">range</th>
+<th style="text-align: left;">range (m)</th>
 <th style="text-align: left;">loss</th>
 </tr>
 </thead>
@@ -2189,13 +2167,15 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<p>The options of the fit, each against the default (the spherical model):</p>
+</section>
+<section id="the-options-1" class="level4">
+<h4 class="anchored" data-anchor-id="the-options-1">The options</h4>
+<p>Each option against the default (the spherical model):</p>
 <ul>
-<li><p><code>:weights</code> - <code>:n</code> weights the bins by their pairs, <code>nil</code> equally, <code>:nhh</code> favours the short lags,</p></li>
-<li><p><code>:estimation</code> - a robust loss (<code>:cauchy</code>) lowers the influence of outlying bins (this variogram has none: the fit is the default one),</p></li>
-<li><p><code>:defaults</code> - a fixed nugget,</p></li>
-<li><p><code>:bounds</code> - a range capped at 500 m, which binds,</p></li>
-<li><p><code>:parameter</code> - the smoothness order of <code>matern</code>.</p></li>
+<li><code>:weights</code>: <code>:n</code> weights the bins by their pairs, <code>nil</code> equally, <code>:nhh</code> favours the short lags,</li>
+<li><code>:estimation</code>: a robust loss (<code>:cauchy</code>); the differences of this variogram are far below 1, so the fit is close to the default one,</li>
+<li><code>:defaults</code>: a fixed nugget,</li>
+<li><code>:bounds</code>: a range capped at 500 m, which binds.</li>
 </ul>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> option-fits</span></span>
@@ -2207,7 +2187,7 @@ window.Quarto = {
 <span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>   [<span class="st">":bounds range up to 500"</span> (vgram/fit-params emp <span class="at">:spherical</span> {<span class="at">:bounds</span> {<span class="at">:range</span> [<span class="fl">1.0</span> <span class="fl">500.0</span>]} <span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)})]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
-<p><img src="interpolation.variograms_files/image6.png" class="img-fluid"></p>
+<p><img src="interpolation.variograms_files/image7.png" class="img-fluid"></p>
 </div>
 <table class="caption-top table">
 <thead>
@@ -2215,7 +2195,7 @@ window.Quarto = {
 <th style="text-align: left;">options</th>
 <th style="text-align: left;">nugget</th>
 <th style="text-align: left;">psill</th>
-<th style="text-align: left;">range</th>
+<th style="text-align: left;">range (m)</th>
 </tr>
 </thead>
 <tbody>
@@ -2257,8 +2237,9 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
+<p><code>:parameter</code> sets the smoothness order of <code>matern</code>:</p>
 <div class="clay-image">
-<p><img src="interpolation.variograms_files/image7.png" class="img-fluid"></p>
+<p><img src="interpolation.variograms_files/image8.png" class="img-fluid"></p>
 </div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
@@ -2291,6 +2272,7 @@ window.Quarto = {
 </div>
 </div>
 </section>
+</section>
 <section id="conversions" class="level2">
 <h2 class="anchored" data-anchor-id="conversions">Conversions</h2>
 <div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
@@ -2309,10 +2291,14 @@ window.Quarto = {
 </ul>
 </div>
 </div>
+<p>Use these to build a variogram from a kernel and a covariance from a variogram (simple kriging, Gaussian processes).</p>
 <ul>
-<li><p><code>rbf-&gt;variogram</code> turns an RBF kernel <span class="math inline">\(\varphi\)</span> with <span class="math inline">\(\varphi(0) = 1\)</span>, decaying to 0, into a model constructor: <span class="math inline">\(\gamma(h) = c_0 + c\,(1 - \varphi(h/a))\)</span>.</p></li>
-<li><p><code>variogram-&gt;covariance</code> turns a model into the covariance <span class="math inline">\(C(h) = \sigma^2 - \gamma(h)\)</span>, <span class="math inline">\(\sigma^2\)</span> the total sill <span class="math inline">\(c_0 + c\)</span>.</p></li>
+<li><code>(rbf-&gt;variogram kernel)</code> turns an RBF kernel <span class="math inline">\(\varphi\)</span> with <span class="math inline">\(\varphi(0) = 1\)</span>, decaying to 0, into a model constructor.</li>
+<li><code>(variogram-&gt;covariance semivariogram sill)</code> turns a model into a covariance function.</li>
 </ul>
+<p>The variogram of a kernel and the covariance of a variogram with the total sill <span class="math inline">\(\sigma^2 = c_0 + c\)</span>:</p>
+<p><span class="math display">\[\gamma(h) = c_0 + c\,\big(1 - \varphi(h/a)\big)\]</span></p>
+<p><span class="math display">\[C(h) = \sigma^2 - \gamma(h)\]</span></p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -2348,7 +2334,7 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> wendland </span>((vgram/rbf-&gt;variogram (k/rbf <span class="at">:wendland</span> {<span class="at">:s</span> <span class="dv">2</span> <span class="at">:k</span> <span class="dv">1</span>})) {<span class="at">:nugget</span> <span class="fl">0.0</span> <span class="at">:psill</span> <span class="fl">1.0</span> <span class="at">:range</span> <span class="fl">1.0</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
-<p><img src="interpolation.variograms_files/image8.png" class="img-fluid"></p>
+<p><img src="interpolation.variograms_files/image9.png" class="img-fluid"></p>
 </div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
@@ -2385,9 +2371,26 @@ window.Quarto = {
 </ul>
 </div>
 </div>
-<p><code>kriging</code> estimates the value at <span class="math inline">\(x\)</span> as a weighted sum of the data, <span class="math inline">\(\hat z(x) = \sum_i \lambda_i z_i\)</span>, with the weights solving the system of the variogram <span class="math inline">\(\gamma_{ij} = \gamma(d(x_i, x_j))\)</span>, <span class="math inline">\(\gamma_{i0} = \gamma(d(x_i, x))\)</span> and the drift functions <span class="math inline">\(p_j\)</span> (ordinary kriging: a constant):</p>
+<p>Kriging gives the best linear unbiased estimate of the value at <span class="math inline">\(x\)</span> from the data, with its standard deviation. The estimate is a weighted sum of the data, <span class="math inline">\(\hat z(x) = \sum_i \lambda_i z_i\)</span>, with the weights solving the system of the variogram <span class="math inline">\(\gamma_{ij} = \gamma(d(x_i, x_j))\)</span>, <span class="math inline">\(\gamma_{i0} = \gamma(d(x_i, x))\)</span> and the drift functions <span class="math inline">\(p_k\)</span>:</p>
 <p><span class="math display">\[\sum_j \lambda_j \gamma_{ij} + \sum_k \mu_k p_k(x_i) = \gamma_{i0}, \qquad \sum_j \lambda_j p_k(x_j) = p_k(x)\]</span></p>
-<p>The kriging variance is <span class="math inline">\(\sigma^2(x) = \sum_i \lambda_i \gamma_{i0} + \sum_k \mu_k p_k(x)\)</span>, zero at a node. <code>(f x)</code> returns <span class="math inline">\(\hat z(x)\)</span>, <code>(f x true)</code> returns <code>[value sd]</code> with <span class="math inline">\(\mathrm{sd} = \sigma(x)\)</span>. A measurement error (<code>:error</code>) smooths the data: the value at a node is no longer the data.</p>
+<p>The kriging variance is zero at a node:</p>
+<p><span class="math display">\[\sigma^2(x) = \sum_i \lambda_i \gamma_{i0} + \sum_k \mu_k p_k(x)\]</span></p>
+<ul>
+<li><code>(kriging xss ys variogram)</code> and <code>(kriging xss ys variogram opts)</code> return the function <span class="math inline">\(f\)</span>:
+<ul>
+<li><code>(f x)</code> returns <span class="math inline">\(\hat z(x)\)</span>,</li>
+<li><code>(f x true)</code> returns <code>[value sd]</code> with <span class="math inline">\(\mathrm{sd} = \sigma(x)\)</span>.</li>
+</ul></li>
+<li><code>(kriging xss ys)</code> fits a gaussian model to the data itself.</li>
+</ul>
+<p>The variants, by the options:</p>
+<ul>
+<li><strong>ordinary</strong> (default): the drift is an unknown constant, the mean is estimated locally,</li>
+<li><strong>universal</strong> (<code>:polynomial-terms</code>): the drift is a combination of the given functions, e.g.&nbsp;a trend in the coordinates,</li>
+<li><strong>simple</strong> (<code>:mean</code> with <code>:sill</code>): the mean is known, no drift; the system uses the covariance <span class="math inline">\(C(h) = \text{sill} - \gamma(h)\)</span>,</li>
+<li><strong>with measurement error</strong> (<code>:error</code>): the data is smoothed, the value at a node is no longer the data,</li>
+<li><strong>without drift</strong> (<code>:polynomial-terms nil</code>): the plain variogram system, rarely wanted, no <code>sd</code>.</li>
+</ul>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -2415,12 +2418,22 @@ window.Quarto = {
 <tr class="odd">
 <td style="text-align: left;"><code>variogram</code></td>
 <td style="text-align: left;">the model <span class="math inline">\(\gamma\)</span></td>
-<td style="text-align: left;">a function of the lag; <code>nil</code> fits a gaussian model to the data</td>
+<td style="text-align: left;">a function of the lag; <code>nil</code> or missing fits a gaussian model to the data</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:polynomial-terms</code></td>
 <td style="text-align: left;">the drift basis <span class="math inline">\(p_k\)</span></td>
-<td style="text-align: left;">a function of a point, default <code>(constantly [1.0])</code>, <code>nil</code> removes it (no <code>sd</code> then)</td>
+<td style="text-align: left;">a function of a point returning a sequence, default <code>(constantly [1.0])</code> (ordinary), <code>nil</code> removes it (no <code>sd</code> then)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:mean</code></td>
+<td style="text-align: left;">the known mean of the field: simple kriging</td>
+<td style="text-align: left;">a finite number; needs an explicit <code>variogram</code> and <code>:sill</code>, excludes <code>:polynomial-terms</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:sill</code></td>
+<td style="text-align: left;">the total sill <span class="math inline">\(c_0 + c\)</span> of the variogram, the covariance at lag 0</td>
+<td style="text-align: left;">positive, required by <code>:mean</code></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:error</code></td>
@@ -2439,23 +2452,51 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<p>Krige log zinc with the fitted spherical model:</p>
+<section id="ordinary-kriging-of-log-zinc" class="level4">
+<h4 class="anchored" data-anchor-id="ordinary-kriging-of-log-zinc">Ordinary kriging of log zinc</h4>
+<p>The full procedure from the data to the map:</p>
+<ol type="1">
+<li>the empirical variogram of log zinc (classical estimator, default bins),</li>
+<li>a spherical model fitted to it,</li>
+<li>the kriging interpolator,</li>
+<li>the map of the values and of the standard deviation.</li>
+</ol>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> spherical-fit </span>(<span class="at">:semivariogram</span> (<span class="at">:spherical</span> fits)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc-emp </span>(vgram/empirical xss log-zinc))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc-kriging </span>(interp/kriging xss log-zinc spherical-fit))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc-model </span>(vgram/fit-params zinc-emp <span class="at">:spherical</span> {<span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> meuse-domain </span>{<span class="at">:x</span> [<span class="dv">178500</span> <span class="dv">181600</span>] <span class="at">:y</span> [<span class="dv">329600</span> <span class="dv">333700</span>]})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(<span class="at">:params</span> zinc-model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div class="clay-image">
-<p><img src="interpolation.variograms_files/image9.png" class="img-fluid"></p>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:nugget</span> <span class="fl">0.06513141359050598</span>,</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:psill</span> <span class="fl">0.5711629622941091</span>,</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:range</span> <span class="fl">911.4252590560603</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc-kriging </span>(interp/kriging xss log-zinc (<span class="at">:semivariogram</span> zinc-model)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> meuse-domain </span>{<span class="at">:x</span> [<span class="dv">178500</span> <span class="dv">181600</span>] <span class="at">:y</span> [<span class="dv">329600</span> <span class="dv">333700</span>]})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="interpolation.variograms_files/image10.png" class="img-fluid"></p>
 </div>
-<p>The standard deviation is zero at the points and grows with the distance from them, up to about the square root of the sill away from the data.</p>
+<div class="clay-image">
+<p><img src="interpolation.variograms_files/image11.png" class="img-fluid"></p>
+</div>
+<p>The standard deviation is zero at the points and grows with the distance from them, up to about the square root of the sill away from the data:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>[(zinc-kriging (<span class="kw">first</span> xss) <span class="va">true</span>) (zinc-kriging [<span class="dv">178600</span> <span class="dv">333600</span>] <span class="va">true</span>)</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a> (Math/sqrt (<span class="kw">+</span> (<span class="at">:nugget</span> (<span class="at">:params</span> zinc-model)) (<span class="at">:psill</span> (<span class="at">:params</span> zinc-model))))]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">6.929516770763649</span> <span class="fl">0.0</span>]</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a> [<span class="fl">6.051097722856136</span> <span class="fl">0.8221630107808106</span>]</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a> <span class="fl">0.7976806227335694</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -2467,82 +2508,325 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(zinc-kriging [<span class="dv">179500</span> <span class="dv">331500</span>]) <span class="co">;; =&gt; 5.7436934273389335</span></span>
-<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>(zinc-kriging [<span class="dv">179500</span> <span class="dv">331500</span>] <span class="va">true</span>) <span class="co">;; =&gt; [5.7436934273389335 0.380084616142333]</span></span>
-<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>(zinc-kriging (<span class="kw">first</span> xss) <span class="va">true</span>) <span class="co">;; =&gt; [6.929516770763649 0.0]</span></span>
-<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>((interp/kriging xss log-zinc spherical-fit {<span class="at">:error</span> <span class="fl">0.2</span>}) (<span class="kw">first</span> xss) <span class="va">true</span>) <span class="co">;; =&gt; [6.892266138342128 0.18344374516408465]</span></span>
-<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>(<span class="kw">first</span> log-zinc) <span class="co">;; =&gt; 6.92951677076365</span></span>
-<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>((interp/kriging xss log-zinc spherical-fit {<span class="at">:polynomial-terms</span> <span class="va">nil</span>}) [<span class="dv">179500</span> <span class="dv">331500</span>] <span class="va">true</span>) <span class="co">;; =&gt; [5.744372282039979 ##NaN]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(zinc-kriging [<span class="dv">179500</span> <span class="dv">331500</span>]) <span class="co">;; =&gt; 5.7436934273389335</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>(zinc-kriging [<span class="dv">179500</span> <span class="dv">331500</span>] <span class="va">true</span>) <span class="co">;; =&gt; [5.7436934273389335 0.380084616142333]</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>(zinc-kriging (<span class="kw">first</span> xss) <span class="va">true</span>) <span class="co">;; =&gt; [6.929516770763649 0.0]</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>(<span class="kw">first</span> log-zinc) <span class="co">;; =&gt; 6.92951677076365</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
-<p>Universal kriging with a linear drift in the coordinates, and kriging with another distance:</p>
+</section>
+<section id="universal-kriging" class="level4">
+<h4 class="anchored" data-anchor-id="universal-kriging">Universal kriging</h4>
+<p>A linear trend in the coordinates as the drift:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc-universal </span>(interp/kriging xss log-zinc spherical-fit {<span class="at">:polynomial-terms</span> (<span class="kw">fn</span> [[x y]] [<span class="fl">1.0</span> x y])}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc-universal </span>(interp/kriging xss log-zinc (<span class="at">:semivariogram</span> zinc-model) {<span class="at">:polynomial-terms</span> (<span class="kw">fn</span> [[x y]] [<span class="fl">1.0</span> x y])}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(zinc-universal [<span class="dv">179500</span> <span class="dv">331500</span>] <span class="va">true</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(zinc-universal [<span class="dv">179500</span> <span class="dv">331500</span>] <span class="va">true</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">5.741633457587017</span> <span class="fl">0.3800852374202718</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">5.741633457587017</span> <span class="fl">0.3800852374202718</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="simple-kriging" class="level4">
+<h4 class="anchored" data-anchor-id="simple-kriging">Simple kriging</h4>
+<p>With a known mean, here the mean of log zinc, and the sill of the fitted model:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc-sill </span>(<span class="kw">+</span> (<span class="at">:nugget</span> (<span class="at">:params</span> zinc-model)) (<span class="at">:psill</span> (<span class="at">:params</span> zinc-model))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>((interp/kriging xss log-zinc spherical-fit {<span class="at">:distance</span> dist/manhattan}) [<span class="dv">179500</span> <span class="dv">331500</span>] <span class="va">true</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc-simple </span>(interp/kriging xss log-zinc (<span class="at">:semivariogram</span> zinc-model) {<span class="at">:mean</span> (stats/mean log-zinc) <span class="at">:sill</span> zinc-sill}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(zinc-simple [<span class="dv">179500</span> <span class="dv">331500</span>] <span class="va">true</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">6.065742845702226</span> <span class="fl">0.3866955915145834</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">5.7434143940017375</span> <span class="fl">0.3800844675254215</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Without a variogram <code>kriging</code> fits a gaussian model to the empirical variogram of the data. <code>:rng</code> and <code>:N</code> control that fit; check it before use:</p>
+<p>Far from the data simple kriging returns to the known mean, ordinary kriging to a local estimate of it:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>((interp/kriging xss log-zinc <span class="va">nil</span> {<span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)}) [<span class="dv">179500</span> <span class="dv">331500</span>] <span class="va">true</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>[(zinc-simple [<span class="dv">170000</span> <span class="dv">320000</span>]) (zinc-kriging [<span class="dv">170000</span> <span class="dv">320000</span>]) (stats/mean log-zinc)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">5.829406874933278</span> <span class="fl">0.4195514081675352</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">5.885775852174997</span> <span class="fl">6.051097722856136</span> <span class="fl">5.885775852174997</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<section id="kriging-in-1d" class="level3">
-<h3 class="anchored" data-anchor-id="kriging-in-1d">Kriging in 1D</h3>
-<p>The 1D target of the <em>Overview</em> with an exponential model. The band of two standard deviations closes at the nodes and opens between them. With a measurement error (<code>:error</code>) the result smooths and the band no longer closes:</p>
+</section>
+<section id="measurement-error" class="level4">
+<h4 class="anchored" data-anchor-id="measurement-error">Measurement error</h4>
+<p>With a measurement error the value at a point is smoothed and the standard deviation no longer vanishes there:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> xs-1d </span>data/target<span class="dv">-1</span>d-xs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> ys-1d </span>(<span class="kw">map</span> data/target<span class="dv">-1</span>d xs<span class="dv">-1</span>d))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc-error </span>(interp/kriging xss log-zinc (<span class="at">:semivariogram</span> zinc-model) {<span class="at">:error</span> <span class="fl">0.2</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> model-1d </span>(vgram/exponential {<span class="at">:nugget</span> <span class="fl">0.0</span> <span class="at">:psill</span> <span class="fl">0.5</span> <span class="at">:range</span> <span class="fl">1.0</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(zinc-error (<span class="kw">first</span> xss) <span class="va">true</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">6.892266138342128</span> <span class="fl">0.18344374516408465</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="without-drift" class="level4">
+<h4 class="anchored" data-anchor-id="without-drift">Without drift</h4>
+<p><code>:polynomial-terms nil</code> drops the drift and the unbiasedness constraint; the standard deviation is then <code>NaN</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc-no-drift </span>(interp/kriging xss log-zinc (<span class="at">:semivariogram</span> zinc-model) {<span class="at">:polynomial-terms</span> <span class="va">nil</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>(zinc-no-drift [<span class="dv">179500</span> <span class="dv">331500</span>] <span class="va">true</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">5.744372282039979</span> <span class="at">##</span>NaN]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="another-distance" class="level4">
+<h4 class="anchored" data-anchor-id="another-distance">Another distance</h4>
+<p><code>:distance</code> replaces the Euclidean distance in the kriging system, here the Manhattan distance. A model valid for Euclidean lags is not guaranteed to be valid for another distance: the spherical model with Manhattan lags in 2D gives a kriging system that is not conditionally negative definite, and the map oscillates (see the maps below):</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc-manhattan </span>(interp/kriging xss log-zinc (<span class="at">:semivariogram</span> zinc-model) {<span class="at">:distance</span> dist/manhattan}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>(zinc-manhattan [<span class="dv">179500</span> <span class="dv">331500</span>] <span class="va">true</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">6.065742845702226</span> <span class="fl">0.3866955915145834</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="the-automatic-fit" class="level4">
+<h4 class="anchored" data-anchor-id="the-automatic-fit">The automatic fit</h4>
+<p>Without a variogram <code>kriging</code> fits a gaussian model to the empirical variogram of the data. The fitted model is not returned, so do the same steps explicitly to check it: with the same seed the results are equal.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> auto-kriging </span>(interp/kriging xss log-zinc <span class="va">nil</span> {<span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> auto-model </span>(vgram/fit (vgram/empirical xss log-zinc) <span class="at">:gaussian</span> {<span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>[(auto-kriging [<span class="dv">179500</span> <span class="dv">331500</span>]) ((interp/kriging xss log-zinc auto-model) [<span class="dv">179500</span> <span class="dv">331500</span>])]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">5.829406874933278</span> <span class="fl">5.829406874933278</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
-<p><img src="interpolation.variograms_files/image11.png" class="img-fluid"></p>
+<p><img src="interpolation.variograms_files/image12.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="maps-of-the-variants" class="level4">
+<h4 class="anchored" data-anchor-id="maps-of-the-variants">Maps of the variants</h4>
+<p>The values of all variants on one colour scale, clipped to <span class="math inline">\([4, 7.6]\)</span>. The linear drift of universal kriging takes over away from the data (the corners); simple kriging returns to the known mean there; the measurement error smooths the map; the Manhattan distance breaks the model:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> kriging-variants </span>[[<span class="st">"ordinary"</span> zinc-kriging] [<span class="st">"universal [1 x y]"</span> zinc-universal] [<span class="st">"simple"</span> zinc-simple]</span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>                       [<span class="st">":error 0.2"</span> zinc-error] [<span class="st">"no drift"</span> zinc-no-drift] [<span class="st">"manhattan"</span> zinc-manhattan]</span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a>                       [<span class="st">"automatic fit"</span> auto-kriging]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.variograms_files/image13.png" class="img-fluid"></p>
+</div>
+<p>The standard deviations, on one colour scale (<code>NaN</code> without the drift, so that variant is left out):</p>
+<div class="clay-image">
+<p><img src="interpolation.variograms_files/image14.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="kriging-in-1d" class="level4">
+<h4 class="anchored" data-anchor-id="kriging-in-1d">Kriging in 1D</h4>
+<p>The 1D target of <a href="interpolation.overview.html#shared-data">Shared data</a> with an exponential model. The band of two standard deviations closes at the nodes and opens between them. With a measurement error (<code>:error</code>) the result smooths and the band no longer closes:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> xs-1d </span>data/target<span class="dv">-1</span>d-xs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> ys-1d </span>(<span class="kw">map</span> data/target<span class="dv">-1</span>d xs<span class="dv">-1</span>d))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> model-1d </span>(vgram/exponential {<span class="at">:nugget</span> <span class="fl">0.0</span> <span class="at">:psill</span> <span class="fl">0.5</span> <span class="at">:range</span> <span class="fl">1.0</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.variograms_files/image15.png" class="img-fluid"></p>
 </div>
 </section>
 </section>
 <section id="comparison" class="level2">
 <h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
-<p>The volcano gives a known truth. Krige the 200 random nodes (see the <em>Overview</em>) with models fitted to their empirical variogram, and compare with the full grid:</p>
+<section id="meuse-cross-validation" class="level4">
+<h4 class="anchored" data-anchor-id="meuse-cross-validation">Meuse: cross-validation</h4>
+<p>Meuse has no known truth between the samples, so the choices are compared by leave-one-out cross-validation: each of the 155 points is kriged from the other 154 and compared with its value. The procedure:</p>
+<ol type="1">
+<li>for each choice build a function from the data to a kriging interpolator,</li>
+<li>leave each point out, krige it from the others, keep the error and the standard deviation,</li>
+<li>summarise: the RMS error, the mean error (bias), the share of errors within two standard deviations (about 95% for a well calibrated variance).</li>
+</ol>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> volcano-xss </span>(<span class="kw">map</span> (<span class="kw">juxt</span> <span class="at">:x</span> <span class="at">:y</span>) <span class="at">@data/volcano-sample</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> cross-validation</span></span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Leave-one-out errors of `make-kriging` (a function of `[xss ys]` returning a kriging interpolator):</span></span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a><span class="st">  `{:rmse :mean-error :within-2sd}`."</span></span>
+<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a>  [make-kriging xss ys]</span>
+<span id="cb51-5"><a href="#cb51-5" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [xss (<span class="kw">vec</span> xss) ys (<span class="kw">vec</span> ys)</span>
+<span id="cb51-6"><a href="#cb51-6" aria-hidden="true" tabindex="-1"></a>        results (<span class="kw">for</span> [i (<span class="kw">range</span> (<span class="kw">count</span> xss))</span>
+<span id="cb51-7"><a href="#cb51-7" aria-hidden="true" tabindex="-1"></a>                      <span class="at">:let</span> [others (<span class="kw">fn</span> [v] (<span class="kw">vec</span> (<span class="kw">concat</span> (<span class="kw">subvec</span> v <span class="dv">0</span> i) (<span class="kw">subvec</span> v (<span class="kw">inc</span> i)))))</span>
+<span id="cb51-8"><a href="#cb51-8" aria-hidden="true" tabindex="-1"></a>                            f (make-kriging (others xss) (others ys))</span>
+<span id="cb51-9"><a href="#cb51-9" aria-hidden="true" tabindex="-1"></a>                            [v sd] (f (xss i) <span class="va">true</span>)</span>
+<span id="cb51-10"><a href="#cb51-10" aria-hidden="true" tabindex="-1"></a>                            <span class="kw">e</span> (<span class="kw">-</span> v (ys i))]]</span>
+<span id="cb51-11"><a href="#cb51-11" aria-hidden="true" tabindex="-1"></a>                  [<span class="kw">e</span> (<span class="kw">&lt;=</span> (Math/abs <span class="kw">e</span>) (<span class="kw">*</span> <span class="fl">2.0</span> sd))])]</span>
+<span id="cb51-12"><a href="#cb51-12" aria-hidden="true" tabindex="-1"></a>    {<span class="at">:rmse</span> (Math/sqrt (stats/mean (<span class="kw">map</span> #(<span class="kw">*</span> (<span class="kw">first</span> <span class="va">%</span>) (<span class="kw">first</span> <span class="va">%</span>)) results)))</span>
+<span id="cb51-13"><a href="#cb51-13" aria-hidden="true" tabindex="-1"></a>     <span class="at">:mean-error</span> (stats/mean (<span class="kw">map</span> <span class="kw">first</span> results))</span>
+<span id="cb51-14"><a href="#cb51-14" aria-hidden="true" tabindex="-1"></a>     <span class="at">:within-2sd</span> (<span class="kw">/</span> (<span class="kw">count</span> (<span class="kw">filter</span> <span class="kw">second</span> results)) (<span class="kw">double</span> (<span class="kw">count</span> results)))}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The choices: the estimator, the model, the fit weights and loss, and the kriging variant. Each fits its model to the empirical variogram of all data; only the kriging leaves the point out.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> fitted</span></span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"The fit of `model` to the empirical variogram of log zinc with `empirical-opts`, `fit-opts`."</span></span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a>  [empirical-opts model fit-opts]</span>
+<span id="cb52-4"><a href="#cb52-4" aria-hidden="true" tabindex="-1"></a>  (vgram/fit-params (vgram/empirical xss log-zinc empirical-opts) model (<span class="kw">merge</span> {<span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)} fit-opts)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> volcano-heights </span>(<span class="kw">map</span> <span class="at">:height</span> <span class="at">@data/volcano-sample</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> choices</span></span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [ordinary (<span class="kw">fn</span> [{<span class="at">:keys</span> [semivariogram]}] (<span class="kw">fn</span> [xs ys] (interp/kriging xs ys semivariogram)))</span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>        default (fitted {} <span class="at">:spherical</span> {})]</span>
+<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a>    [[<span class="st">"default: classical, spherical, :n, :sq, ordinary"</span> (ordinary default)]</span>
+<span id="cb53-5"><a href="#cb53-5" aria-hidden="true" tabindex="-1"></a>     [<span class="st">"estimator :cressie"</span> (ordinary (fitted {<span class="at">:estimator</span> <span class="at">:cressie</span>} <span class="at">:spherical</span> {}))]</span>
+<span id="cb53-6"><a href="#cb53-6" aria-hidden="true" tabindex="-1"></a>     [<span class="st">"estimator :dowd"</span> (ordinary (fitted {<span class="at">:estimator</span> <span class="at">:dowd</span>} <span class="at">:spherical</span> {}))]</span>
+<span id="cb53-7"><a href="#cb53-7" aria-hidden="true" tabindex="-1"></a>     [<span class="st">"model :exponential"</span> (ordinary (fitted {} <span class="at">:exponential</span> {}))]</span>
+<span id="cb53-8"><a href="#cb53-8" aria-hidden="true" tabindex="-1"></a>     [<span class="st">"model :gaussian"</span> (ordinary (fitted {} <span class="at">:gaussian</span> {}))]</span>
+<span id="cb53-9"><a href="#cb53-9" aria-hidden="true" tabindex="-1"></a>     [<span class="st">"model :matern"</span> (ordinary (fitted {} <span class="at">:matern</span> {}))]</span>
+<span id="cb53-10"><a href="#cb53-10" aria-hidden="true" tabindex="-1"></a>     [<span class="st">"weights :nhh"</span> (ordinary (fitted {} <span class="at">:spherical</span> {<span class="at">:weights</span> <span class="at">:nhh</span>}))]</span>
+<span id="cb53-11"><a href="#cb53-11" aria-hidden="true" tabindex="-1"></a>     [<span class="st">"weights nil"</span> (ordinary (fitted {} <span class="at">:spherical</span> {<span class="at">:weights</span> <span class="va">nil</span>}))]</span>
+<span id="cb53-12"><a href="#cb53-12" aria-hidden="true" tabindex="-1"></a>     [<span class="st">"loss :cauchy"</span> (ordinary (fitted {} <span class="at">:spherical</span> {<span class="at">:estimation</span> <span class="at">:cauchy</span>}))]</span>
+<span id="cb53-13"><a href="#cb53-13" aria-hidden="true" tabindex="-1"></a>     [<span class="st">"universal, drift [1 x y]"</span> (<span class="kw">fn</span> [xs ys] (interp/kriging xs ys (<span class="at">:semivariogram</span> default) {<span class="at">:polynomial-terms</span> (<span class="kw">fn</span> [[x y]] [<span class="fl">1.0</span> x y])}))]</span>
+<span id="cb53-14"><a href="#cb53-14" aria-hidden="true" tabindex="-1"></a>     [<span class="st">"simple, mean of log zinc"</span> (<span class="kw">fn</span> [xs ys] (interp/kriging xs ys (<span class="at">:semivariogram</span> default)</span>
+<span id="cb53-15"><a href="#cb53-15" aria-hidden="true" tabindex="-1"></a>                                                             {<span class="at">:mean</span> (stats/mean log-zinc)</span>
+<span id="cb53-16"><a href="#cb53-16" aria-hidden="true" tabindex="-1"></a>                                                              <span class="at">:sill</span> (<span class="kw">+</span> (<span class="at">:nugget</span> (<span class="at">:params</span> default)) (<span class="at">:psill</span> (<span class="at">:params</span> default)))}))]]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> volcano-emp </span>(vgram/empirical volcano-xss volcano-heights))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb54"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cv-results </span>(<span class="kw">vec</span> (<span class="kw">for</span> [[label make] choices] [label (cross-validation make xss log-zinc)])))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">choice</th>
+<th style="text-align: left;">RMS error</th>
+<th style="text-align: left;">mean error</th>
+<th style="text-align: left;">within 2 sd</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">universal, drift [1 x y]</td>
+<td style="text-align: left;">0.3900</td>
+<td style="text-align: left;">-0.0069</td>
+<td style="text-align: left;">96.8%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">weights nil</td>
+<td style="text-align: left;">0.3917</td>
+<td style="text-align: left;">+0.0000</td>
+<td style="text-align: left;">96.8%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">weights :nhh</td>
+<td style="text-align: left;">0.3920</td>
+<td style="text-align: left;">+0.0000</td>
+<td style="text-align: left;">96.8%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">default: classical, spherical, :n, :sq, ordinary</td>
+<td style="text-align: left;">0.3943</td>
+<td style="text-align: left;">+0.0003</td>
+<td style="text-align: left;">96.8%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">loss :cauchy</td>
+<td style="text-align: left;">0.3944</td>
+<td style="text-align: left;">+0.0003</td>
+<td style="text-align: left;">96.8%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">simple, mean of log zinc</td>
+<td style="text-align: left;">0.3950</td>
+<td style="text-align: left;">-0.0065</td>
+<td style="text-align: left;">96.8%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">estimator :cressie</td>
+<td style="text-align: left;">0.3958</td>
+<td style="text-align: left;">-0.0017</td>
+<td style="text-align: left;">92.9%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">model :exponential</td>
+<td style="text-align: left;">0.3966</td>
+<td style="text-align: left;">-0.0016</td>
+<td style="text-align: left;">95.5%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">model :gaussian</td>
+<td style="text-align: left;">0.3967</td>
+<td style="text-align: left;">-0.0015</td>
+<td style="text-align: left;">96.8%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">model :matern</td>
+<td style="text-align: left;">0.3969</td>
+<td style="text-align: left;">-0.0052</td>
+<td style="text-align: left;">87.7%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">estimator :dowd</td>
+<td style="text-align: left;">0.4002</td>
+<td style="text-align: left;">-0.0015</td>
+<td style="text-align: left;">92.9%</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb55"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cv-default-rmse </span>(<span class="at">:rmse</span> (<span class="kw">second</span> (<span class="kw">first</span> cv-results))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The RMS errors differ by a few percent only, so the chart shows each one relative to the default (negative: better):</p>
+<div class="clay-image">
+<p><img src="interpolation.variograms_files/image16.png" class="img-fluid"></p>
+</div>
+<p>The share of the errors within two standard deviations, about 95% for a well calibrated variance:</p>
+<div class="clay-image">
+<p><img src="interpolation.variograms_files/image17.png" class="img-fluid"></p>
+</div>
+<p>The RMS errors of all choices are close on this data. The share of errors within two standard deviations checks the variance: a well calibrated one gives about 95%, a lower share means a too optimistic standard deviation.</p>
+</section>
+<section id="volcano-a-known-truth" class="level4">
+<h4 class="anchored" data-anchor-id="volcano-a-known-truth">Volcano: a known truth</h4>
+<p>The volcano gives a known truth. Krige the 200 random nodes <code>(data/volcano-sample)</code> with models fitted to their empirical variogram, and compare with the full grid <code>(data/volcano-grid)</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb56"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> volcano-xss </span>(<span class="kw">map</span> (<span class="kw">juxt</span> <span class="at">:x</span> <span class="at">:y</span>) (data/volcano-sample)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> volcano-models</span></span>
-<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">into</span> [] (<span class="kw">for</span> [model [<span class="at">:spherical</span> <span class="at">:exponential</span> <span class="at">:gaussian</span>]]</span>
-<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>             [(<span class="kw">name</span> model) (vgram/fit volcano-emp model {<span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)})])))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb57"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> volcano-heights </span>(<span class="kw">map</span> <span class="at">:height</span> (data/volcano-sample)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb58"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> volcano-emp </span>(vgram/empirical volcano-xss volcano-heights))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb59"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> volcano-models</span></span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">into</span> [] (<span class="kw">for</span> [model [<span class="at">:spherical</span> <span class="at">:exponential</span> <span class="at">:gaussian</span>]]</span>
+<span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a>             [(<span class="kw">name</span> model) (vgram/fit volcano-emp model {<span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)})])))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
-<p><img src="interpolation.variograms_files/image12.png" class="img-fluid"></p>
+<p><img src="interpolation.variograms_files/image18.png" class="img-fluid"></p>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> volcano-krigings </span>(<span class="kw">mapv</span> (<span class="kw">fn</span> [[label model]] [label (interp/kriging volcano-xss volcano-heights model)]) volcano-models))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb60"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> volcano-krigings </span>(<span class="kw">mapv</span> (<span class="kw">fn</span> [[label model]] [label (interp/kriging volcano-xss volcano-heights model)]) volcano-models))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
-<p><img src="interpolation.variograms_files/image13.png" class="img-fluid"></p>
+<p><img src="interpolation.variograms_files/image19.png" class="img-fluid"></p>
 </div>
-<p>The errors at the 87 × 61 nodes, and the share of the errors within two kriging standard deviations. The best fit to the empirical variogram (gaussian) is not the best interpolant:</p>
+<p>The errors at the 87 × 61 nodes, and the share of the errors within two kriging standard deviations:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb61"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> volcano-errors </span>(data/error-measures<span class="dv">-2</span>d volcano-krigings (data/volcano-grid)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.variograms_files/image20.png" class="img-fluid"></p>
+</div>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -2554,16 +2838,16 @@ window.Quarto = {
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">exponential</td>
-<td style="text-align: left;">2.71</td>
-<td style="text-align: left;">15.58</td>
-<td style="text-align: left;">98.2%</td>
-</tr>
-<tr class="even">
 <td style="text-align: left;">spherical</td>
 <td style="text-align: left;">2.89</td>
 <td style="text-align: left;">17.05</td>
 <td style="text-align: left;">98.3%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">exponential</td>
+<td style="text-align: left;">2.71</td>
+<td style="text-align: left;">15.58</td>
+<td style="text-align: left;">98.2%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">gaussian</td>
@@ -2573,6 +2857,17 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
+<p>The model closest to the empirical variogram is not necessarily the best interpolant. The losses of the three fits, to compare with the errors above:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb62"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">for</span> [model [<span class="at">:spherical</span> <span class="at">:exponential</span> <span class="at">:gaussian</span>]]</span>
+<span id="cb62-2"><a href="#cb62-2" aria-hidden="true" tabindex="-1"></a>  [model (<span class="at">:loss</span> (vgram/fit-params volcano-emp model {<span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)}))])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb63"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a>([<span class="at">:spherical</span> <span class="fl">4.008501986263714E7</span>]</span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a> [<span class="at">:exponential</span> <span class="fl">2.9967158008883778E7</span>]</span>
+<span id="cb63-3"><a href="#cb63-3" aria-hidden="true" tabindex="-1"></a> [<span class="at">:gaussian</span> <span class="fl">1921427.2762602095</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
 </section>
 <section id="reference" class="level2">
 <h2 class="anchored" data-anchor-id="reference">Reference</h2>
@@ -2598,20 +2893,20 @@ window.Quarto = {
 <li><p><code>:diagonal-den</code> (double): divisor applied to the bounding box diagonal to derive the default cutoff; defaults to <code>3.0</code>; ignored when <code>:cutoff</code> is provided explicitly</p></li>
 <li><p><code>:estimator</code> (keyword or function): the estimator used to compute gamma per bin; defaults to <code>:classical</code>; built-in options are:</p>
 <ul>
-<li><code>:classical</code> / <code>:matheron</code> - Matheron classical estimator (<a href="#ref-fastmath-kernel-variogram--matheron_estimator"><code>matheron-estimator</code></a>)</li>
-<li><code>:cressie</code> - Cressie robust estimator (<a href="#ref-fastmath-kernel-variogram--cressie_estimator"><code>cressie-estimator</code></a>)</li>
-<li><code>:genton</code> / <code>:highly-robust</code> - Genton highly robust estimator (<a href="#ref-fastmath-kernel-variogram--highly_robust_estimator"><code>highly-robust-estimator</code></a>)</li>
-<li><code>:dowd</code> - Dowd estimator (<a href="#ref-fastmath-kernel-variogram--dowd_estimator"><code>dowd-estimator</code></a>)</li>
-<li><code>:quantile</code> - Armstrong and Delfiner quantile estimator at level <code>:quantile</code> (<a href="#ref-fastmath-kernel-variogram--__GT_quantile_estimator"><code>-&gt;quantile-estimator</code></a>)</li>
-<li><code>:m-robust</code> - Gunst and Hartfield robust M-estimator (<a href="#ref-fastmath-kernel-variogram--robust_m_estimator"><code>robust-m-estimator</code></a>)</li>
+<li><code>:classical</code> / <code>:matheron</code> - Matheron classical estimator (<code>matheron-estimator</code>)</li>
+<li><code>:cressie</code> - Cressie robust estimator (<code>cressie-estimator</code>)</li>
+<li><code>:genton</code> / <code>:highly-robust</code> - Genton highly robust estimator (<code>highly-robust-estimator</code>)</li>
+<li><code>:dowd</code> - Dowd estimator (<code>dowd-estimator</code>)</li>
+<li><code>:quantile</code> - Armstrong and Delfiner quantile estimator at level <code>:quantile</code> (<code>-&gt;quantile-estimator</code>)</li>
+<li><code>:m-robust</code> - Gunst and Hartfield robust M-estimator (<code>robust-m-estimator</code>)</li>
 <li>a custom <code>(fn [^long n diffs])</code> where <code>n</code> is the number of pairs in the bin and <code>diffs</code> is a sequence of pairwise differences; it returns the estimate of the variogram (twice the semivariance)</li>
 </ul></li>
 <li><p><code>:quantile</code> (double): quantile level used by the <code>:quantile</code> estimator; must be in <code>(0.0, 1.0)</code>; defaults to <code>0.9</code></p></li>
 <li><p><code>:remove-outliers?</code>: whether to remove outliers from the raw data before binning; defaults to <code>false</code>; accepted values are:</p>
 <ul>
 <li><code>false</code> - no outlier removal</li>
-<li><code>true</code> - Tukey’s fences criterion (IQR-based, k=1.5) via <a href="#ref-fastmath-kernel-variogram--remove_outliers_fence"><code>remove-outliers-fence</code></a></li>
-<li><code>:mad</code> - median absolute deviation criterion via <a href="#ref-fastmath-kernel-variogram--remove_outliers_mad"><code>remove-outliers-mad</code></a> the outliers are searched in the values <code>ys</code>, not in the pair differences, see <a href="#ref-fastmath-kernel-variogram--maybe_remove_outliers"><code>maybe-remove-outliers</code></a></li>
+<li><code>true</code> - Tukey’s fences criterion (IQR-based, k=1.5) via <code>remove-outliers-fence</code></li>
+<li><code>:mad</code> - median absolute deviation criterion via <code>remove-outliers-mad</code> the outliers are searched in the values <code>ys</code>, not in the pair differences, see <code>maybe-remove-outliers</code></li>
 </ul></li>
 <li><p><code>:distance</code> (function): a binary distance function <code>(fn [x1 x2])</code> applied to elements of <code>xs</code>; defaults to <code>fastmath.distance/euclidean</code></p></li>
 </ul></li>
@@ -2622,9 +2917,9 @@ window.Quarto = {
 <li><code>:h</code> (double): mean lag distance of pairs in the bin</li>
 <li><code>:gamma</code> (double): estimated semivariance for the bin</li>
 </ul>
-<p>Pairs of points at distance zero (duplicated locations) are dropped, as pairs with <code>NaN</code> distance. A bin whose estimate is not finite, although all the differences of its pairs are finite, is dropped: the robust estimators <a href="#ref-fastmath-kernel-variogram--highly_robust_estimator"><code>highly-robust-estimator</code></a> and <a href="#ref-fastmath-kernel-variogram--robust_m_estimator"><code>robust-m-estimator</code></a> are not defined for a bin with a single pair. A <code>NaN</code> in <code>ys</code> is not dropped: it gives a <code>NaN</code> gamma (which <a href="#ref-fastmath-kernel-variogram--fit_params"><code>fit-params</code></a> rejects).</p>
+<p>Pairs of points at distance zero (duplicated locations) are dropped, as pairs with <code>NaN</code> distance. A bin whose estimate is not finite, although all the differences of its pairs are finite, is dropped: the robust estimators <code>highly-robust-estimator</code> and <code>robust-m-estimator</code> are not defined for a bin with a single pair. A <code>NaN</code> in <code>ys</code> is not dropped: it gives a <code>NaN</code> gamma (which <a href="#ref-fastmath-kernel-variogram--fit_params"><code>fit-params</code></a> rejects).</p>
 <p>Throws <code>ex-info</code> (with <code>:type :invalid-input</code> and the key <code>:property</code>) when <code>xs</code> and <code>ys</code> have different lengths, there are fewer than two points, <code>:bins</code> is below <code>1</code>, the estimator is unknown, no pair is left within the cutoff (all the points at one location, the cutoff too small, too many outliers removed) or no bin has a finite estimate.</p>
-<p>See also <a href="#ref-fastmath-kernel-variogram--fit"><code>fit</code></a>, <a href="#ref-fastmath-kernel-variogram--fit_params"><code>fit-params</code></a>, <a href="#ref-fastmath-kernel-variogram--bounding_box_diagonal"><code>bounding-box-diagonal</code></a>, <a href="#ref-fastmath-kernel-variogram--matheron_estimator"><code>matheron-estimator</code></a>, <a href="#ref-fastmath-kernel-variogram--cressie_estimator"><code>cressie-estimator</code></a>, <a href="#ref-fastmath-kernel-variogram--highly_robust_estimator"><code>highly-robust-estimator</code></a>, <a href="#ref-fastmath-kernel-variogram--dowd_estimator"><code>dowd-estimator</code></a>, <a href="#ref-fastmath-kernel-variogram--__GT_quantile_estimator"><code>-&gt;quantile-estimator</code></a>, <a href="#ref-fastmath-kernel-variogram--robust_m_estimator"><code>robust-m-estimator</code></a>.</p>
+<p>See also <a href="#ref-fastmath-kernel-variogram--fit"><code>fit</code></a>, <a href="#ref-fastmath-kernel-variogram--fit_params"><code>fit-params</code></a>, <a href="#ref-fastmath-kernel-variogram--bounding_box_diagonal"><code>bounding-box-diagonal</code></a>, <code>matheron-estimator</code>, <code>cressie-estimator</code>, <code>highly-robust-estimator</code>, <code>dowd-estimator</code>, <code>-&gt;quantile-estimator</code>, <code>robust-m-estimator</code>.</p>
 <p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1397" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-kernel-variogram--bounding_box_diagonal" class="level5 reference-entry">
@@ -2641,153 +2936,6 @@ window.Quarto = {
 <p>Returns the distance between the points made of the minimum and the maximum coordinates. It is <code>0.0</code> for a single point.</p>
 <p>See also <a href="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a>.</p>
 <p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1298" class="reference-source">source</a></p>
-</section>
-</section>
-<section id="estimators-1" class="level3 unnumbered">
-<h3 class="unnumbered anchored" data-anchor-id="estimators-1">Estimators</h3>
-<section id="ref-fastmath-kernel-variogram--matheron_estimator" class="level5 reference-entry">
-<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-kernel-variogram--matheron_estimator"><code>matheron-estimator</code></h5>
-<div class="reference-arglists">
-<p><code>(matheron-estimator _ diffs)</code></p>
-</div>
-<p>Matheron (classical) empirical semivariogram estimator.</p>
-<p>Parameters:</p>
-<ul>
-<li><code>n</code> (long): number of pairs in the bin (not used)</li>
-<li><code>diffs</code> (sequence of doubles): differences of the values of the pairs in the bin</li>
-</ul>
-<p>Returns the mean of the squared differences, the estimate of the variogram (twice the semivariance; <a href="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a> halves it). <code>NaN</code> for an empty <code>diffs</code>.</p>
-<p>See also <a href="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a>, <a href="#ref-fastmath-kernel-variogram--cressie_estimator"><code>cressie-estimator</code></a>, <a href="#ref-fastmath-kernel-variogram--dowd_estimator"><code>dowd-estimator</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1163" class="reference-source">source</a></p>
-</section>
-<section id="ref-fastmath-kernel-variogram--cressie_estimator" class="level5 reference-entry">
-<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-kernel-variogram--cressie_estimator"><code>cressie-estimator</code></h5>
-<div class="reference-arglists">
-<p><code>(cressie-estimator n diffs)</code></p>
-</div>
-<p>Cressie and Hawkins (robust) empirical semivariogram estimator.</p>
-<p>The estimate of the variogram is <code>(mean(sqrt(abs(d))))^4 / (0.457 + 0.494 / N + 0.045 / N^2)</code>, where <code>d</code> are the differences of the pair values and <code>N</code> is the number of pairs. The constant is the one of Hawkins and Cressie (1984), which removes the bias of the fourth power for the Gaussian data; it is the one of scikit-gstat. The gstat and geoR packages omit the last term <code>0.045 / N^2</code>: their value is larger by 4.5% for <code>N</code> equal 1 and by 7.4e-4 for <code>N</code> equal 11 (the difference vanishes for large bins).</p>
-<p>Parameters:</p>
-<ul>
-<li><code>n</code> (long): number of pairs in the bin</li>
-<li><code>diffs</code> (sequence of doubles): differences of the values of the pairs in the bin</li>
-</ul>
-<p>Returns the estimate of the variogram (twice the semivariance; <a href="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a> halves it).</p>
-<p>See also <a href="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a>, <a href="#ref-fastmath-kernel-variogram--matheron_estimator"><code>matheron-estimator</code></a>, <a href="#ref-fastmath-kernel-variogram--highly_robust_estimator"><code>highly-robust-estimator</code></a>, <a href="#ref-fastmath-kernel-variogram--dowd_estimator"><code>dowd-estimator</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1177" class="reference-source">source</a></p>
-</section>
-<section id="ref-fastmath-kernel-variogram--dowd_estimator" class="level5 reference-entry">
-<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-kernel-variogram--dowd_estimator"><code>dowd-estimator</code></h5>
-<div class="reference-arglists">
-<p><code>(dowd-estimator _ diffs)</code></p>
-</div>
-<p>Dowd’s empirical semivariogram estimator.</p>
-<p>The estimate of the variogram is <code>2.198109... * (median(abs(d)))^2</code>, where <code>d</code> are the differences of the pair values (Dowd 1984); the constant is the reciprocal of the median of the chi-squared distribution with one degree of freedom, so the estimate is consistent for Gaussian data. For an even number of pairs the median of the absolute differences is averaged before squaring; this is not the same as the median of the squared differences, which is what the quantile estimator <a href="#ref-fastmath-kernel-variogram--__GT_quantile_estimator"><code>-&gt;quantile-estimator</code></a> with <code>p</code> equal <code>0.5</code> computes.</p>
-<p>Parameters:</p>
-<ul>
-<li><code>n</code> (long): number of pairs in the bin (not used)</li>
-<li><code>diffs</code> (sequence of doubles): differences of the values of the pairs in the bin</li>
-</ul>
-<p>Returns the estimate of the variogram (twice the semivariance; <a href="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a> halves it). <code>NaN</code> for an empty <code>diffs</code>.</p>
-<p>See also <a href="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a>, <a href="#ref-fastmath-kernel-variogram--__GT_quantile_estimator"><code>-&gt;quantile-estimator</code></a>, <a href="#ref-fastmath-kernel-variogram--cressie_estimator"><code>cressie-estimator</code></a>, <a href="#ref-fastmath-kernel-variogram--matheron_estimator"><code>matheron-estimator</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1219" class="reference-source">source</a></p>
-</section>
-<section id="ref-fastmath-kernel-variogram--__GT_quantile_estimator" class="level5 reference-entry">
-<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-kernel-variogram--__GT_quantile_estimator"><code>-&gt;quantile-estimator</code></h5>
-<div class="reference-arglists">
-<p><code>(-&gt;quantile-estimator p)</code></p>
-</div>
-<p>Creates a quantile (Armstrong and Delfiner) empirical semivariogram estimator for given <code>p</code>.</p>
-<p>The estimate of the variogram is the <code>p</code>-quantile of the squared differences divided by the <code>p</code>-quantile of the chi-squared distribution with one degree of freedom.</p>
-<p>Parameters:</p>
-<ul>
-<li><code>p</code> (double): the quantile level, must be in <code>(0.0, 1.0)</code></li>
-</ul>
-<p>Returns a function <code>(fn [n diffs])</code> (the arguments are the number of pairs in the bin, not used, and the differences of the pair values) which returns the estimate of the variogram (twice the semivariance; <a href="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a> halves it). Throws <code>ex-info</code> for <code>p</code> outside <code>(0.0, 1.0)</code>.</p>
-<p>See also <a href="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a>, <a href="#ref-fastmath-kernel-variogram--dowd_estimator"><code>dowd-estimator</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1235" class="reference-source">source</a></p>
-</section>
-<section id="ref-fastmath-kernel-variogram--highly_robust_estimator" class="level5 reference-entry">
-<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-kernel-variogram--highly_robust_estimator"><code>highly-robust-estimator</code></h5>
-<div class="reference-arglists">
-<p><code>(highly-robust-estimator n diffs)</code></p>
-</div>
-<p>Genton’s highly robust empirical semivariogram estimator.</p>
-<p>The estimate of the variogram is <code>(2.2191 * Q)^2</code>, where <code>Q</code> is the quantile of the absolute differences <code>|d_i - d_j|</code> (<code>i &lt; j</code>) of all pairs of the differences in the bin, at the level <code>k / C(N, 2)</code> with <code>k = C(floor(N / 2) + 1, 2)</code> and <code>N</code> the number of pairs. The quantile is the interpolated sample quantile of <code>fastmath.stats/quantile</code>, not the exact k-th order statistic of the original estimator, so the result differs slightly from it (relative differences of a few percent for small bins, e.g.&nbsp;4.8e-2 in the research data).</p>
-<p>Parameters:</p>
-<ul>
-<li><code>n</code> (long): number of pairs in the bin</li>
-<li><code>diffs</code> (sequence of doubles): differences of the values of the pairs in the bin</li>
-</ul>
-<p>Returns the estimate of the variogram (twice the semivariance; <a href="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a> halves it). The estimator is not defined for a bin with a single pair (<code>N</code> equal 1: no pair of pairs) and returns <code>NaN</code> there; <a href="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a> drops such bins. The cost is quadratic in the size of a bin.</p>
-<p>See also <a href="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a>, <a href="#ref-fastmath-kernel-variogram--cressie_estimator"><code>cressie-estimator</code></a>, <a href="#ref-fastmath-kernel-variogram--dowd_estimator"><code>dowd-estimator</code></a>, <a href="#ref-fastmath-kernel-variogram--robust_m_estimator"><code>robust-m-estimator</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1196" class="reference-source">source</a></p>
-</section>
-<section id="ref-fastmath-kernel-variogram--robust_m_estimator" class="level5 reference-entry">
-<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-kernel-variogram--robust_m_estimator"><code>robust-m-estimator</code></h5>
-<div class="reference-arglists">
-<p><code>(robust-m-estimator n diffs)</code></p>
-</div>
-<p>Robust M-estimator (Gunst and Hartfield) for empirical semivariogram.</p>
-<p>A biweight (Tukey) M-estimate of location of the square roots of the absolute differences, raised to the fourth power and divided by the Hawkins and Cressie constant <code>0.457 + 0.494 / N + 0.045 / N^2</code> (see <a href="#ref-fastmath-kernel-variogram--cressie_estimator"><code>cressie-estimator</code></a>).</p>
-<p>Parameters:</p>
-<ul>
-<li><code>n</code> (long): number of pairs in the bin</li>
-<li><code>diffs</code> (sequence of doubles): differences of the values of the pairs in the bin</li>
-</ul>
-<p>Returns the estimate of the variogram (twice the semivariance; <a href="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a> halves it). The scale of the estimator is the median absolute deviation, which is <code>0.0</code> (the result is <code>NaN</code>) for a bin with a single pair or with identical absolute differences; <a href="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a> drops such bins. The implementation is checked only against an independent re-implementation, not against a reference package.</p>
-<p>See also <a href="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a>, <a href="#ref-fastmath-kernel-variogram--cressie_estimator"><code>cressie-estimator</code></a>, <a href="#ref-fastmath-kernel-variogram--highly_robust_estimator"><code>highly-robust-estimator</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1275" class="reference-source">source</a></p>
-</section>
-</section>
-<section id="outliers-1" class="level3 unnumbered">
-<h3 class="unnumbered anchored" data-anchor-id="outliers-1">Outliers</h3>
-<section id="ref-fastmath-kernel-variogram--maybe_remove_outliers" class="level5 reference-entry">
-<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-kernel-variogram--maybe_remove_outliers"><code>maybe-remove-outliers</code></h5>
-<div class="reference-arglists">
-<p><code>(maybe-remove-outliers combined ys remove-outliers?)</code></p>
-</div>
-<p>Optionally removes outliers from the points before the pairs are formed in <a href="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a>.</p>
-<p>The outliers are detected in the observed values of the points, not in the differences of the values of the pairs.</p>
-<p>Parameters:</p>
-<ul>
-<li><code>combined</code> (sequence of <code>[id x y]</code> triples): the points</li>
-<li><code>ys</code> (sequence of doubles): the values <code>y</code> of the triples</li>
-<li><code>remove-outliers?</code>: <code>:mad</code> for <a href="#ref-fastmath-kernel-variogram--remove_outliers_mad"><code>remove-outliers-mad</code></a>, any other truthy value for <a href="#ref-fastmath-kernel-variogram--remove_outliers_fence"><code>remove-outliers-fence</code></a>, <code>false</code> or <code>nil</code> to keep all the points</li>
-</ul>
-<p>Returns the sequence of the kept triples.</p>
-<p>See also <a href="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a>, <a href="#ref-fastmath-kernel-variogram--remove_outliers_fence"><code>remove-outliers-fence</code></a>, <a href="#ref-fastmath-kernel-variogram--remove_outliers_mad"><code>remove-outliers-mad</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1348" class="reference-source">source</a></p>
-</section>
-<section id="ref-fastmath-kernel-variogram--remove_outliers_fence" class="level5 reference-entry">
-<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-kernel-variogram--remove_outliers_fence"><code>remove-outliers-fence</code></h5>
-<div class="reference-arglists">
-<p><code>(remove-outliers-fence combined ys)</code></p>
-</div>
-<p>Removes outliers using Tukey’s fences (<code>k</code>=1.5).</p>
-<p>Parameters:</p>
-<ul>
-<li><code>combined</code> (sequence of <code>[id x y]</code> triples): the points, as built by <a href="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a></li>
-<li><code>ys</code> (sequence of doubles): the values <code>y</code> of the triples</li>
-</ul>
-<p>Returns the triples with the value between <code>Q1 - 1.5 * IQR</code> and <code>Q3 + 1.5 * IQR</code> of <code>ys</code> (inclusive).</p>
-<p>See also <a href="#ref-fastmath-kernel-variogram--maybe_remove_outliers"><code>maybe-remove-outliers</code></a>, <a href="#ref-fastmath-kernel-variogram--remove_outliers_mad"><code>remove-outliers-mad</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1314" class="reference-source">source</a></p>
-</section>
-<section id="ref-fastmath-kernel-variogram--remove_outliers_mad" class="level5 reference-entry">
-<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-kernel-variogram--remove_outliers_mad"><code>remove-outliers-mad</code></h5>
-<div class="reference-arglists">
-<p><code>(remove-outliers-mad combined ys)</code></p>
-</div>
-<p>Removes outliers using median absolute deviation.</p>
-<p>Parameters:</p>
-<ul>
-<li><code>combined</code> (sequence of <code>[id x y]</code> triples): the points, as built by <a href="#ref-fastmath-kernel-variogram--empirical"><code>empirical</code></a></li>
-<li><code>ys</code> (sequence of doubles): the values <code>y</code> of the triples</li>
-</ul>
-<p>Returns the triples for which the modified z-score <code>|y - median| / (MAD / 0.6745)</code> is at most <code>3.0</code>. When the median absolute deviation is <code>0.0</code> all values different from the median are removed.</p>
-<p>See also <a href="#ref-fastmath-kernel-variogram--maybe_remove_outliers"><code>maybe-remove-outliers</code></a>, <a href="#ref-fastmath-kernel-variogram--remove_outliers_fence"><code>remove-outliers-fence</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel/variogram.clj#L1332" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="models-1" class="level3 unnumbered">
@@ -3522,7 +3670,7 @@ window.Quarto = {
 <code>(interp/kriging xss ys variogram)</code><br>
 <code>(interp/kriging xss ys variogram opts)</code></p>
 </div>
-<p>Creates a multivariate Kriging interpolator, ordinary by default and universal with <code>:polynomial-terms</code>.</p>
+<p>Creates a multivariate Kriging interpolator: ordinary by default, universal with <code>:polynomial-terms</code>, simple with <code>:mean</code>.</p>
 <p>Solves the kriging system built from a semivariogram. The variogram has to be valid: zero at lag zero (a nugget is the limit at lag 0+) and conditionally negative definite. If none is supplied, the empirical variogram of the data is estimated and a gaussian model fitted to it by random search (use <code>:rng</code> to make it reproducible, <code>fastmath.kernel.variogram</code> to check or fit a model yourself).</p>
 <p>Parameters:</p>
 <ul>
@@ -3535,10 +3683,12 @@ window.Quarto = {
 <li><code>:distance</code> - a two-argument distance function (default: the Euclidean distance); also used by the estimation of the default variogram.</li>
 <li><code>:polynomial-terms</code> - a function <code>x -&gt; seq</code> returning the drift basis (default: <code>(constantly [1.0])</code>; <code>nil</code> removes the drift).</li>
 <li><code>:rng</code>, <code>:N</code> - random number generator and number of starting points of the default variogram fit.</li>
+<li><code>:mean</code> - the known mean of the field: simple kriging, <code>mean + c0^T C^-1 (ys - mean)</code> with the covariance <code>C(h) = sill - gamma(h)</code> and no drift; needs an explicit <code>variogram</code> and <code>:sill</code>.</li>
+<li><code>:sill</code> - the total sill of the variogram (nugget plus partial sill), required by <code>:mean</code>.</li>
 </ul></li>
 </ul>
 <p>Repeated nodes give the mean of their values (silent SVD fallback).</p>
-<p>Returns a function <code>f</code> of a query point: <code>(f x)</code> returns the value as a <code>double</code>, <code>(f x true)</code> returns <code>[value sd]</code> - the kriging standard deviation (the kriging variance, gstat <code>var1.var</code>, is <code>sd^2</code>; <code>NaN</code> without drift terms). Throws <code>ex-info</code> for different lengths, too few points, an invalid <code>:error</code> (also a sequence of a wrong length) or a wrong query dimension.</p>
+<p>Returns a function <code>f</code> of a query point: <code>(f x)</code> returns the value as a <code>double</code>, <code>(f x true)</code> returns <code>[value sd]</code> - the kriging standard deviation (the kriging variance, gstat <code>var1.var</code>, is <code>sd^2</code>; <code>NaN</code> without drift terms, except for simple kriging). Throws <code>ex-info</code> for different lengths, too few points, an invalid <code>:error</code> (also a sequence of a wrong length), a wrong query dimension, or simple kriging without a variogram, a valid <code>:mean</code> and <code>:sill</code>, or with <code>:polynomial-terms</code>.</p>
 <p>See also <a href="interpolation.scattered.html#ref-fastmath-interpolation--rbf"><code>rbf</code></a>, <a href="interpolation.gp.html#ref-fastmath-interpolation--gp"><code>gp</code></a>, <a href="interpolation.overview.html#ref-fastmath-interpolation--interpolation"><code>interpolation</code></a>.</p>
 <p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L767" class="reference-source">source</a></p>
 <div style="background-color:grey;height:2px;width:100%;"></div>

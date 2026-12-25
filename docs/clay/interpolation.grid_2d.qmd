@@ -25,7 +25,13 @@ code-block-background: true
 
 Methods for values on a rectangular grid: the nodes are all pairs $(x_i, y_j)$ of two increasing axes, which may be
 irregularly spaced. Each constructor takes `xs`, `ys` and the values `vss` and returns a function called as
-`(f x y)` or `(f [x y])`.
+`(f x y)` or `(f [x y])`. The page:
+
+
+* **Bilinear**: continuous, with creases along the grid lines.
+* **Bicubic**: smooth ($C^1$) cubic patches.
+* **Cubic 2D**: tensor product of cubic splines ($C^2$).
+* **Comparison**: the three methods against the full volcano grid, error maps and errors.
 
 
 ::: {.sourceClojure}
@@ -35,13 +41,14 @@ irregularly spaced. Each constructor takes `xs`, `ys` and the values `vss` and r
 :::
 
 
-The examples use every 6th node of the volcano grid (15 × 11 nodes, see the *Overview*) and compare the result
-with the full grid (87 × 61 nodes):
+The examples interpolate the thinned volcano grid `(data/volcano-thinned)`, every 6th node (15 × 11 nodes), and
+compare the result with the full grid `(data/volcano-grid)` (87 × 61 nodes), see
+[Shared data](interpolation.overview.html#shared-data). The coordinates and the heights are in metres.
 
 
 ::: {.sourceClojure}
 ```clojure
-(def thinned @data/volcano-thinned)
+(def thinned (data/volcano-thinned))
 ```
 :::
 
@@ -49,7 +56,7 @@ with the full grid (87 × 61 nodes):
 
 ::: {.sourceClojure}
 ```clojure
-(def full @data/volcano-grid)
+(def full (data/volcano-grid))
 ```
 :::
 
@@ -66,6 +73,25 @@ with the full grid (87 × 61 nodes):
 `vss` has a row for each value of `xs` and a value for each value of `ys` in a row: `(get-in vss [i j])` is the value at $(x_i, y_j)$. A matrix printed with the rows along $y$ needs a transpose.
 :::
 
+For `xs` = `[0 1]`, `ys` = `[0 10]` the value at $(1, 0)$ is `(get-in vss [1 0])`:
+
+
+::: {.sourceClojure}
+```clojure
+((interp/bilinear [0 1] [0 10] [[1 2] [3 4]]) 1 0)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+3.0
+
+```
+:::
+
+
 
 ## Bilinear
 
@@ -74,12 +100,18 @@ with the full grid (87 × 61 nodes):
 - [`bilinear`](#ref-fastmath-interpolation--bilinear)
 :::
 
-`bilinear` blends the four corners of the cell $[x_i, x_{i+1}] \times [y_j, y_{j+1}]$ with the local coordinates
+Use bilinear interpolation for a fast, continuous surface that never leaves the range of the corner values, e.g.
+images and lookup tables.
+
+
+* `(bilinear xs ys vss)` returns the function $f$.
+
+It blends the four corners of the cell $[x_i, x_{i+1}] \times [y_j, y_{j+1}]$ with the local coordinates
 $t = (x - x_i)/(x_{i+1} - x_i)$ and $u = (y - y_j)/(y_{j+1} - y_j)$:
 
 $$f(x, y) = (1-t)(1-u)\,v_{i,j} + t(1-u)\,v_{i+1,j} + (1-t)u\,v_{i,j+1} + tu\,v_{i+1,j+1}$$
 
-The surface is continuous with creases along the grid lines. Outside the grid the border cells continue.
+The surface has creases along the grid lines. Outside the grid the border cells continue.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
@@ -122,13 +154,50 @@ The surface is continuous with creases along the grid lines. Outside the grid th
 - [`bicubic`](#ref-fastmath-interpolation--bicubic)
 :::
 
-`bicubic` fits in each cell the bicubic polynomial
+Use bicubic interpolation for a smooth surface with continuous slopes, e.g. terrain or a smooth field on a grid.
+
+
+* `(bicubic xs ys vss)` returns the function $f$, in each cell the bicubic polynomial
 
 $$f(x, y) = \sum_{p=0}^{3} \sum_{q=0}^{3} a_{pq}\, t^p u^q$$
 
 matching the values and the derivatives $f_x$, $f_y$, $f_{xy}$ at the four corners. The derivatives are finite
 differences of the neighbouring nodes (central inside, one-sided at the border). The surface is $C^1$ and reproduces
-$a + bx + cy + dxy$ exactly.
+$a + bx + cy + dxy$ exactly:
+
+
+::: {.sourceClojure}
+```clojure
+((interp/bicubic [0 1 2] [0 1 2] (vec (for [x [0 1 2]] (vec (for [y [0 1 2]] (+ 1 (* 2 x) (* 3 y) (* x y))))))) 0.5 1.5)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+7.25
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(+ 1 (* 2 0.5) (* 3 1.5) (* 0.5 1.5))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+7.25
+
+```
+:::
+
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
@@ -170,9 +239,12 @@ $a + bx + cy + dxy$ exactly.
 - [`cubic-2d`](#ref-fastmath-interpolation--cubic_2d)
 :::
 
-`cubic-2d` is the tensor product of natural cubic splines: a spline along $y$ through each row of `vss` gives the
-values at $y$, a spline along $x$ through these values gives $f(x, y)$. The surface is $C^2$ and passes through
-all nodes. The end cubics continue outside the grid.
+Use `cubic-2d` for the smoothest surface ($C^2$) through all nodes.
+
+
+* `(cubic-2d xs ys vss)` returns the tensor product of natural cubic splines: a spline along $y$ through each row of `vss` gives the values at $y$, a spline along $x$ through these values gives $f(x, y)$.
+
+The end cubics continue outside the grid.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
@@ -209,9 +281,9 @@ all nodes. The end cubics continue outside the grid.
 
 ## Comparison
 
-The three methods against the full grid, at its 85 × 61 nodes inside the thinned grid. The error is the signed
-difference $f(x, y) - v$ of the interpolated and the true height (m) at each node, on one colour scale (blue: below
-the truth, red: above):
+The three methods against the full grid, at its nodes inside the thinned grid. The error is the signed difference
+$f(x, y) - v$ of the interpolated and the true height (m) at each node, on one colour scale (blue: below the truth,
+red: above):
 
 
 ::: {.sourceClojure}
@@ -229,14 +301,27 @@ the truth, red: above):
 The RMS error $\sqrt{\overline{(f - v)^2}}$ and the largest $|f - v|$ (m):
 
 
-* `bilinear` cuts the crater rim and lifts the crater floor between the nodes,
-* the smooth surfaces have smaller errors, spread over the slopes.
+::: {.sourceClojure}
+```clojure
+(def errors-2d (data/error-measures-2d methods-2d full domain))
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.grid_2d_files/image4.png)
+:::
+
 
 | method | RMS error | max error |
 |:--|:--|:--|
 | cubic-2d | 1.53 | 6.61 |
 | bicubic | 1.61 | 7.55 |
 | bilinear | 2.18 | 10.50 |
+
+
+* `bilinear` cuts the crater rim and lifts the crater floor between the nodes,
+* the smooth surfaces have smaller errors, spread over the slopes.
 
 
 ## Reference

@@ -289,3 +289,19 @@
       (t/is (= :error (property #(sut/kriging [0.0 1.0 2.0] [1.0 2.0 3.0] vg {:error "0.1"}))))
       (t/is (nil? (property #(sut/kriging [0.0 1.0 2.0] [1.0 2.0 3.0] vg {:error [0.1 0.1 0.1]}))))
       (t/is (nil? (property #(sut/kriging [0.0 1.0 2.0] [1.0 2.0 3.0] vg {:error []})))))))
+
+(t/deftest gstat-simple
+  ;; simple kriging: gstat krige(z ~ 1, beta = mean), the sill nugget + psill
+  (doseq [{:keys [name err mean nugget psill xs ys queries values variances] :as c} (:simple @reference)
+          :let [f (sut/kriging xs ys (model-of c)
+                               (cond-> {:mean mean :sill (+ (double nugget) (double psill))}
+                                 (pos? (double err)) (assoc :error (m/sqrt (double err)))))]]
+    (t/is (< (max-err f queries values) 1e-11) (str name))
+    (t/is (< (max-rel-var-err f queries variances) 1e-10) (str name)))
+  (t/testing "invalid simple kriging options"
+    (let [{:keys [xs ys] :as c} (first (:simple @reference))
+          model (model-of c)]
+      (t/is (= :mean (property #(sut/kriging xs ys nil {:mean 0.0 :sill 1.0}))))
+      (t/is (= :mean (property #(sut/kriging xs ys model {:mean ##NaN :sill 1.0}))))
+      (t/is (= :sill (property #(sut/kriging xs ys model {:mean 0.0}))))
+      (t/is (= :polynomial-terms (property #(sut/kriging xs ys model {:mean 0.0 :sill 1.0 :polynomial-terms (constantly [1.0])})))))))

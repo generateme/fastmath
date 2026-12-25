@@ -1,0 +1,286 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Extrapolation {.unnumbered}
+
+Outside the data an interpolator has no information, but it still returns a value: each method continues in its own
+way, often far from anything plausible. The page:
+
+
+* **Continuation of the methods**: what each 1D method returns outside its data.
+* **Extrapolation policies**: `extrapolation`, which wraps a 1D interpolator with a chosen behaviour outside the data.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.interpolation :as interp])
+```
+:::
+
+
+The examples use the 1D target `data/target-1d` at its nodes `data/target-1d-xs` in $[0.5, 6.5]$ (see
+[Shared data](interpolation.overview.html#shared-data)):
+
+
+::: {.sourceClojure}
+```clojure
+(def xs data/target-1d-xs)
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def ys (map data/target-1d xs))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def nodes (map vector xs ys))
+```
+:::
+
+
+
+## Continuation of the methods
+
+Each method continues outside `[(first xs), (last xs)]` by its own construction:
+
+
+* `linear` continues the end segments,
+* the steps hold the first and the last value,
+* `cubic` and the other splines continue the end cubics,
+* `polynomial` and `barycentric` continue the global function, which grows fast.
+
+::: {.clay-image}
+![](interpolation.extrapolation_files/image0.png)
+:::
+
+
+The values at $x = 8$:
+
+
+::: {.sourceClojure}
+```clojure
+(for [[label f] [["linear" (interp/linear xs ys)] ["cubic" (interp/cubic xs ys)] ["polynomial" (interp/polynomial xs ys)]]]
+  [label (f 8.0)])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(["linear" 0.5791235984987649]
+ ["cubic" 12.31474573543457]
+ ["polynomial" 2708.681114368781])
+
+```
+:::
+
+
+
+## Extrapolation policies
+
+::: {.callout-tip title="Defined functions"}
+
+- [`extrapolation`](#ref-fastmath-interpolation--extrapolation)
+:::
+
+Use `extrapolation` to bound the values of a 1D interpolator outside the data, or to make a query outside the data
+an error. Inside `[start, end]` the wrapped function is the interpolator. The 2D and scattered methods have no
+`extrapolation`.
+
+
+* `(extrapolation interpolator start end)` returns the interpolator itself (the policy `:skip`).
+* `(extrapolation interpolator method start end)` returns a function of `x` with the policy `method` outside `[start, end]`.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `interpolator` | a 1D function of `x` | any 1D interpolator |
+| `method` | the policy outside `[start, end]` | see the list below, default `:skip` |
+| `start`, `end` | the interval of the data | doubles, `start < end` |
+
+The policies:
+
+
+* `:skip` returns the interpolator itself (its own continuation),
+* `:constant` holds the values at `start` and `end`,
+* `:zero` returns 0,
+* `:error` throws `IndexOutOfBoundsException`,
+* a number returns it on both sides,
+* `[left right]` or `{:left left :right right}` return `left` below `start` and `right` above `end`.
+
+
+::: {.sourceClojure}
+```clojure
+(def cubic-target (interp/cubic xs ys))
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.extrapolation_files/image1.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((interp/extrapolation cubic-target :constant 0.5 6.5) 10.0) ;; => 0.9029411868701447
+((interp/extrapolation cubic-target :zero 0.5 6.5) 10.0) ;; => 0.0
+((interp/extrapolation cubic-target 0.25 0.5 6.5) 10.0) ;; => 0.25
+((interp/extrapolation cubic-target {:left -1, :right 1} 0.5 6.5) 0.0) ;; => -1.0
+((interp/extrapolation cubic-target :constant 0.5 6.5) ##NaN) ;; => ##NaN
+```
+:::
+
+
+:::
+
+
+#### The default
+
+With three arguments the policy is `:skip`: the interpolator is returned unchanged, so pass a policy to bound the
+values:
+
+
+::: {.sourceClojure}
+```clojure
+(identical? cubic-target (interp/extrapolation cubic-target 0.5 6.5))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+#### Errors outside the data
+
+`:error` throws outside the interval:
+
+
+::: {.sourceClojure}
+```clojure
+(try ((interp/extrapolation cubic-target :error 0.5 6.5) 7.0)
+     (catch IndexOutOfBoundsException e (ex-message e)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+"x=7.0 not in [0.5, 6.5] range"
+
+```
+:::
+
+
+An unknown policy throws `ex-info`:
+
+
+::: {.sourceClojure}
+```clojure
+(try (interp/extrapolation cubic-target :mirror 0.5 6.5)
+     (catch clojure.lang.ExceptionInfo e (ex-message e)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+"extrapolation: unknown extrapolation method :mirror"
+
+```
+:::
+
+
+
+## Reference
+
+### Extrapolation {.unnumbered}
+
+##### `extrapolation` {#ref-fastmath-interpolation--extrapolation .reference-entry}
+
+::: {.reference-arglists}
+`(extrapolation interpolator start end)`  
+`(extrapolation interpolator method start end)`  
+:::
+
+Wraps a 1D interpolator with a boundary policy that controls behaviour outside `[start, end]`.
+
+Inside the domain (the boundaries included) the wrapped function always delegates to `interpolator`.
+Outside it, the chosen `method` determines the returned value. When called with three arguments `method`
+defaults to `:skip`. A `NaN` argument gives `NaN` with every policy except `:error`, which throws.
+
+Parameters:
+
+
+- `interpolator` - a 1D function `(fn ^double [^double x] ...)` produced by any 1D interpolation constructor.
+- `start` - the lower boundary of the valid domain as a `double`.
+- `end` - the upper boundary of the valid domain as a `double`, greater than `start`.
+- `method` - the extrapolation policy; one of:
+  - `:skip` (default) - returns `interpolator` itself: all `x` values are passed directly to the interpolator, disabling boundary enforcement.
+  - `:constant` - returns `(interpolator start)` for `x < start` and `(interpolator end)` for `x > end`.
+  - `:zero` - returns `0.0` for any `x` outside `[start, end]`.
+  - `:error` - throws `IndexOutOfBoundsException` for any `x` outside `[start, end]`.
+  - a number - returns that constant value for any `x` outside `[start, end]`.
+  - a two-element sequential `[left right]` of numbers - returns `left` for `x < start` and `right` for `x > end`.
+  - a map `{:left left-val :right right-val}` of numbers - same as the two-element vector form.
+
+Returns a new function `f` with the same signature as `interpolator`,
+i.e. `(fn ^double [^double x] ...)`.
+Throws `ex-info` (`:type` `:invalid-input`, `:method` `:extrapolation`) when `start` is not lower than `end`
+(also for `NaN`), for an unknown keyword, `nil` or any other `method`, and for a vector or a map without
+two numeric sides.
+
+See also [`linear`](interpolation.one_d.html#ref-fastmath-interpolation--linear), [`interpolation`](interpolation.overview.html#ref-fastmath-interpolation--interpolation).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L838){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/interpolation/extrapolation.clj">clay/interpolation/extrapolation.clj</a></small></small></pre></div>
+```

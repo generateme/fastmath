@@ -16,15 +16,23 @@
 ;; `fastmath.interpolation` builds a function from known points: it passes through them (interpolation) or follows them
 ;; (smoothing). Every constructor takes the data and returns a Clojure function of a query point.
 ;;
-;; The pages of this part:
+;; This page:
 ;;
-;; * **Overview** (this page): choosing a method, the `interpolation` dispatcher, extrapolation, the shared data.
-;; * **1D interpolation**: exact methods for `(f xs ys)`.
-;; * **Smoothing and isotonic regression**: loess, smoothing splines, monotone fits, bootstrap bands.
-;; * **2D grids**: values on a rectangular grid.
-;; * **Scattered data**: microsphere projection, Shepard, radial basis functions.
-;; * **Variograms and kriging**: `fastmath.kernel.variogram` and `kriging`.
-;; * **Gaussian processes**: `fastmath.interpolation.gp`.
+;; * **Choosing a method**: the families of methods by the shape of the data, with links to their pages.
+;; * **The dispatcher**: `interpolation`, choosing a method by a keyword.
+;; * **Helpers**: `aggregate-duplicates`, one value per repeated point before fitting.
+;; * **Shared data**: the test functions and datasets of all pages, with the names used in the code.
+;; * **Comparison**: one method of each family on the 1D target.
+;;
+;; The other pages of this part:
+;;
+;; * [1D interpolation](interpolation.one_d.html): exact methods for `xs ys`.
+;; * [Smoothing and isotonic regression](interpolation.smoothing.html): loess, smoothing splines, monotone fits, bootstrap bands.
+;; * [2D grids](interpolation.grid_2d.html): values on a rectangular grid.
+;; * [Scattered data](interpolation.scattered.html): microsphere projection, Shepard, radial basis functions.
+;; * [Variograms and kriging](interpolation.variograms.html): `fastmath.kernel.variogram` and `kriging`.
+;; * [Gaussian processes](interpolation.gp.html): `fastmath.interpolation.gp`.
+;; * [Extrapolation](interpolation.extrapolation.html): the values outside the data.
 
 (require '[fastmath.interpolation :as interp])
 
@@ -32,38 +40,41 @@
 
 ;; The shape of the data decides the family. Within a family the methods trade smoothness, locality and cost.
 ;;
-;; * **1D, exact**, arguments `xs ys` (*1D interpolation*):
+;; * **1D, exact**, arguments `xs ys` ([1D interpolation](interpolation.one_d.html)):
 ;;   * `linear`, `step-before`, `step-after`, `step`: piecewise linear or constant,
 ;;   * `cubic`, `b-spline`: smooth splines, may overshoot,
 ;;   * `monotone`, `pchip`, `akima`: shape-preserving cubics, local,
 ;;   * `sprague`: quintic, uniformly spaced data,
 ;;   * `polynomial`, `neville`, `divided-difference`, `barycentric`: global polynomial and rational forms.
-;; * **1D, noisy**, arguments `xs ys [opts]` (*Smoothing and isotonic regression*):
+;; * **1D, noisy**, arguments `xs ys [opts]` ([Smoothing](interpolation.smoothing.html)):
 ;;   * `loess`: local regression, with a standard error,
 ;;   * `cubic-smoothing`: a global roughness penalty.
-;; * **1D, monotone trend**, arguments `xs ys [opts]`:
+;; * **1D, monotone trend**, arguments `xs ys [opts]` ([Smoothing](interpolation.smoothing.html#isotonic-regression)):
 ;;   * `pava`: steps,
 ;;   * `cir`: a centred, strictly increasing curve.
-;; * **2D, rectangular grid**, arguments `xs ys vss` (*2D grids*):
+;; * **2D, rectangular grid**, arguments `xs ys vss` ([2D grids](interpolation.grid_2d.html)):
 ;;   * `bilinear`: continuous, creased,
 ;;   * `bicubic`: $C^1$,
 ;;   * `cubic-2d`: $C^2$.
-;; * **Any dimension, scattered**, arguments `xss ys [kernel] [opts]` (*Scattered data*):
+;; * **Any dimension, scattered**, arguments `xss ys [kernel] [opts]` ([Scattered data](interpolation.scattered.html)):
 ;;   * `microsphere-projection`, `shepard`: weighted means, fast, no system to solve,
 ;;   * `rbf`: a linear system, accurate on smooth data.
 ;; * **Any dimension, with an error estimate**, arguments `xss ys [variogram|kernel] [opts]`:
-;;   * `kriging`: a variogram fitted to the data (*Variograms and kriging*),
-;;   * `gp`: a covariance kernel (*Gaussian processes*).
+;;   * `kriging`: a variogram fitted to the data ([Variograms and kriging](interpolation.variograms.html)),
+;;   * `gp`: a covariance kernel ([Gaussian processes](interpolation.gp.html)).
 
 ;; ## The dispatcher
 
 (book/defined-functions "The dispatcher" '[interp/interpolation])
 
-;; `interpolation` selects the constructor by a keyword. `(interpolation :cubic xs ys)` is `(cubic xs ys)`, so a
-;; method can be chosen by data, e.g. from a configuration.
+;; Use `interpolation` to choose the method by data, e.g. from a configuration:
+;;
+;; * `(interpolation interpolation-name & args)` calls the constructor of the method `interpolation-name` with `args` and returns its result.
+;;
+;; `(interpolation :cubic xs ys)` is `(cubic xs ys)`.
 
 (book/parameters [{:name "`interpolation-name`" :meaning "the method" :values "a keyword, see the list of methods below"}
-                  {:name "`args`" :meaning "the arguments of the method's function" :values "as the function of the method"}])
+                  {:name "`args`" :meaning "the arguments of the method's constructor, in its order" :values "as the constructor of the method"}])
 
 (book/examples
  ((interp/interpolation :linear [1 2 3] [4 5 -1]) 2.5)
@@ -74,104 +85,115 @@
 
 (sort (keys (methods interp/interpolation)))
 
-(book/warning "Unknown names"
-              "An unknown keyword throws `IllegalArgumentException` (no method in the multimethod), not `ex-info`.")
+;; An unknown keyword throws `IllegalArgumentException` (no method in the multimethod), not `ex-info`:
 
-;; ## Extrapolation
+(try (interp/interpolation :no-such-method [1 2] [3 4])
+     (catch IllegalArgumentException e (ex-message e)))
 
-(book/defined-functions "Extrapolation" '[interp/extrapolation])
+;; ## Helpers
 
-;; Each method continues outside the data in its own way (a line, the end cubic, a constant). `extrapolation` wraps a
-;; 1D interpolator with a policy for the points outside `[start, end]`. Inside the interval the wrapped function is the
-;; interpolator.
+(book/defined-functions "Helpers" '[interp/aggregate-duplicates])
 
-(book/parameters [{:name "`interpolator`" :meaning "a 1D function of `x`" :values "any 1D interpolator"}
-                  {:name "`method`" :meaning "the policy outside `[start, end]`" :values "`:skip` (default), `:constant`, `:zero`, `:error`, a number, `[left right]`, `{:left :right}`"}
-                  {:name "`start`, `end`" :meaning "the interval of the data" :values "doubles, `start < end`"}])
-
-;; The policies:
+;; Use `aggregate-duplicates` to prepare measured data with repeated points (several measurements at one time or
+;; place): most methods need distinct, in 1D strictly increasing, nodes.
 ;;
-;; * `:skip` returns the interpolator itself (its own continuation).
-;; * `:constant` holds the values at `start` and `end`.
-;; * `:zero` returns 0.
-;; * `:error` throws `IndexOutOfBoundsException`.
-;; * a number, `[left right]` or `{:left left :right right}` returns these constants.
+;; * `(aggregate-duplicates xs ys)` returns `[xs ys]` with one entry per distinct point, the values of a repeated point averaged, 1D points sorted.
+;; * `(aggregate-duplicates xs ys opts)` chooses the statistic and the sorting.
 
-(def cubic-target (interp/cubic data/target-1d-xs (map data/target-1d data/target-1d-xs)))
-
-(charts/functions [[":skip" cubic-target]
-                   [":constant" (interp/extrapolation cubic-target :constant 0.5 6.5)]
-                   ["[-1 1]" (interp/extrapolation cubic-target [-1 1] 0.5 6.5)]]
-                  {:domain [-1 8] :y-domain [-1.5 3] :x "$x$"
-                   :points (map vector data/target-1d-xs (map data/target-1d data/target-1d-xs))})
+(book/parameters [{:name "`xs`" :meaning "the points" :values "numbers (1D) or sequences of coordinates; equal when all coordinates are equal as doubles"}
+                  {:name "`ys`" :meaning "the values" :values "numbers, as many as `xs`"}
+                  {:name "`:statistic`" :meaning "how the values of a point are combined" :values "`:mean` (default), `:median`, or a function of the sequence of values returning a number"}
+                  {:name "`:sort?`" :meaning "1D: sort the points in increasing order" :values "`true` (default); `false` keeps the order of first appearance, as always for higher dimensions"}])
 
 (book/examples
- ((interp/extrapolation cubic-target :constant 0.5 6.5) 10.0)
- ((interp/extrapolation cubic-target :zero 0.5 6.5) 10.0)
- ((interp/extrapolation cubic-target {:left -1 :right 1} 0.5 6.5) 0.0)
- ((interp/extrapolation cubic-target :constant 0.5 6.5) ##NaN))
+ (interp/aggregate-duplicates [3 1 2 1] [4 4 2 6])
+ (interp/aggregate-duplicates [3 1 2 1] [4 4 2 6] {:sort? false})
+ (interp/aggregate-duplicates [1 1 1 2] [1 2 10 5] {:statistic :median})
+ (interp/aggregate-duplicates [[0 0] [1 0] [0 0]] [1 5 3]))
 
-;; `:error` throws outside the interval:
+;; Any statistic of the values works, e.g. the largest one:
 
-(try ((interp/extrapolation cubic-target :error 0.5 6.5) 7.0)
-     (catch IndexOutOfBoundsException e (ex-message e)))
+(interp/aggregate-duplicates [1 1 2] [1 10 3] {:statistic #(apply max %)})
 
-(book/warning "`:skip` is the default"
-              "With three arguments the policy is `:skip`: the interpolator is returned unchanged. Pass a policy to bound the values. The 2D and scattered methods have no `extrapolation`.")
+;; The result fits a method directly:
+
+(let [[xs ys] (interp/aggregate-duplicates [0 1 1 2 3 3] [0 1 3 2 5 7])]
+  ((interp/linear xs ys) 1.5))
+
+;; `bootstrap` (see [Smoothing](interpolation.smoothing.html#bootstrap-band)) applies it with `:mean` to the data and to every sample.
 
 ;; ## Shared data
 
-;; The pages share these targets, so the methods can be compared. Random samples are seeded.
+;; The pages share these test functions and samples (namespace `fastmath.dev.clay.data` of the book, alias `data`), so
+;; the methods can be compared. Random samples are seeded.
 
-;; ### 1D target
+;; ### 1D target: `data/target-1d`, `data/target-1d-xs`
 
+;; `data/target-1d` is the function
+;;
 ;; $$f(x) = \sin\left(\frac{x\cos(x+1)}{2}\right)$$
 ;;
-;; sampled at 14 irregular nodes of $[0.5, 6.5]$:
+;; and `data/target-1d-xs` its 14 irregular nodes in $[0.5, 6.5]$:
 
 (data/data-table {:x data/target-1d-xs :y (map data/target-1d data/target-1d-xs)})
 
-(charts/functions data/target-1d {:domain [0.5 6.5] :x "$x$"
-                                  :points (map vector data/target-1d-xs (map data/target-1d data/target-1d-xs))})
+(charts/functions [["$f(x)$" data/target-1d]] {:domain [0.5 6.5] :x "$x$" :y "$f(x)$" :title "1D target and its nodes"
+                                                :points (map vector data/target-1d-xs (map data/target-1d data/target-1d-xs))})
 
-;; ### Runge's function
+;; ### Runge's function: `data/runge`, `data/runge-xs`
 
+;; `data/runge` is
+;;
 ;; $$f(x) = \frac{1}{1 + 25x^2}$$
 ;;
-;; at 11 equally spaced nodes of $[-1, 1]$. A polynomial through equally spaced nodes oscillates near the ends.
-
-(charts/functions [["Runge's function" data/runge]] {:domain [-1 1] :x "$x$"
-                                                    :points (map vector data/runge-xs (map data/runge data/runge-xs))})
+;; and `data/runge-xs` its 11 equally spaced nodes of $[-1, 1]$. A polynomial through equally spaced nodes oscillates
+;; near the ends.
 
 (data/data-table {:x data/runge-xs :y (map data/runge data/runge-xs)})
 
-;; ### Noisy sample
+(charts/functions [["Runge's function" data/runge]] {:domain [-1 1] :x "$x$" :y "$f(x)$" :title "Runge's function and its nodes"
+                                                    :points (map vector data/runge-xs (map data/runge data/runge-xs))})
 
-;; 80 points with $x$ uniform on $[0, 10]$ and $y = \sin(x) + x/5 + \varepsilon$, $\varepsilon \sim N(0, 0.3^2)$.
+;; ### Noisy sample: `data/noisy-sample`, `data/noisy-target`
+
+;; `data/noisy-sample` holds 80 points `{:x :y}` with $x$ uniform on $[0, 10]$ and $y$ = `data/noisy-target` plus
+;; noise:
+;;
+;; $$y = \sin(x) + x/5 + \varepsilon, \qquad \varepsilon \sim N(0, 0.3^2)$$
 
 (data/data-table data/noisy-sample)
 
-(charts/functions data/noisy-target {:domain [0 10] :x "$x$" :points (map (juxt :x :y) data/noisy-sample)})
+(charts/functions [["trend $\\sin(x) + x/5$" data/noisy-target]]
+                  {:domain [0 10] :x "$x$" :y "$y$" :title "Noisy sample and its trend" :points (map (juxt :x :y) data/noisy-sample)})
 
-;; ### Isotonic sample
+;; ### Sample with outliers: `data/outlier-sample`
 
-;; 30 points $y = 50\log(1+x) + \varepsilon$, $x = 0, 3, \dots, 87$, $\varepsilon \sim N(0, 15^2)$: an increasing
-;; trend with noise, so the data itself is not monotone.
-
-(charts/functions [["$50\\log(1+x)$" (fn [x] (* 50.0 (Math/log1p x)))]]
-                  {:domain [0 87] :x "$x$" :points (map (juxt :x :y) data/isotonic-sample)})
-
-;; ### Sample with outliers
-
-;; The noisy sample with 8 points (every 10th) raised by 2.5:
+;; `data/outlier-sample` is the noisy sample with 8 points (every 10th, from the 5th) raised by 2.5:
 
 (data/data-table data/outlier-sample)
 
+(charts/functions [["trend $\\sin(x) + x/5$" data/noisy-target]]
+                  {:domain [0 10] :x "$x$" :y "$y$" :title "Sample with outliers and the trend"
+                   :points (map (juxt :x :y) data/outlier-sample)})
+
+;; ### Isotonic sample: `data/isotonic-sample`, `data/isotonic-target`
+
+;; `data/isotonic-sample` holds 30 points of the increasing trend `data/isotonic-target` with noise, at
+;; $x = 0, 3, \dots, 87$:
+;;
+;; $$y = 50\log(1+x) + \varepsilon, \qquad \varepsilon \sim N(0, 15^2)$$
+;;
+;; The noise makes the data itself not monotone.
+
 (data/data-table data/isotonic-sample)
 
-;; ### Franke's function
+(charts/functions [["trend $50\\log(1+x)$" data/isotonic-target]]
+                  {:domain [0 87] :x "$x$" :y "$y$" :title "Isotonic sample and its trend"
+                   :points (map (juxt :x :y) data/isotonic-sample)})
 
-;; A standard test surface on $[0,1]^2$ (two peaks, a bump and a dip), with 100 uniform random points:
+;; ### Franke's function: `data/franke`, `data/franke-sample`
+
+;; `data/franke` is a standard test surface on $[0,1]^2$ (two peaks, a bump and a dip), a function of a point `[x y]`:
 ;;
 ;; $$
 ;; \begin{aligned}
@@ -179,47 +201,58 @@
 ;;  &+ \tfrac{1}{2} e^{-\left((9x-7)^2 + (9y-3)^2\right)/4} - \tfrac{1}{5} e^{-(9x-4)^2 - (9y-7)^2}
 ;; \end{aligned}
 ;; $$
+;;
+;; `data/franke-sample` holds 100 uniform random points `{:x :y :z}`:
 
 (data/data-table data/franke-sample)
 
-(charts/field data/franke {:domain {:x [0 1] :y [0 1]} :x "$x$" :y "$y$"
+(charts/field data/franke {:domain {:x [0 1] :y [0 1]} :x "$x$" :y "$y$" :value "$f(x, y)$" :title "Franke's function and its sample"
                            :points (map (juxt :x :y) data/franke-sample)})
 
-;; ### Volcano
+;; ### Volcano: `data/volcano-grid`, `data/volcano-thinned`, `data/volcano-sample`
 
-;; The heights of Maunga Whau on an 87 × 61 grid with 10 m spacing.
+;; The heights (m) of Maunga Whau on an 87 × 61 grid with 10 m spacing:
 
 (data/data-table (data/dataset :volcano))
 
 (data/source-note :volcano)
 
-;; The pages use three derived sets:
+;; Three sets are derived from it, each a function without arguments that reads the dataset on its first call:
 ;;
-;; * the full grid `{:xs :ys :vss}`, the truth,
-;; * every 6th node along both axes (15 × 11 nodes), for the grid methods,
-;; * 200 random nodes, for the scattered methods.
+;; * `(data/volcano-grid)`: the full grid `{:xs :ys :vss}`, the truth,
+;; * `(data/volcano-thinned)`: every 6th node along both axes (15 × 11 nodes), for the grid methods,
+;; * `(data/volcano-sample)`: 200 random nodes `{:x :y :height}`, for the scattered methods.
 
-(data/data-table (let [{:keys [xs ys vss]} @data/volcano-thinned]
+(def volcano-thinned (data/volcano-thinned))
+
+[(count (:xs volcano-thinned)) (count (:ys volcano-thinned))]
+
+;; The thinned grid as rows:
+
+(data/data-table (let [{:keys [xs ys vss]} volcano-thinned]
                    (for [[x vs] (map vector xs vss) [y v] (map vector ys vs)] {:x x :y y :height v})))
 
-(data/data-table @data/volcano-sample)
+;; The random sample:
 
-(charts/field @data/volcano-grid {:title "full grid" :value "height" :width 700 :height 520})
+(data/data-table (data/volcano-sample))
 
-(charts/arrange [(charts/field @data/volcano-thinned {:title "every 6th node" :value "height"
-                                                      :points (for [x (:xs @data/volcano-thinned) y (:ys @data/volcano-thinned)] [x y])})
-                 (charts/field @data/volcano-grid {:title "200 random nodes" :value "height"
-                                                   :points (map (juxt :x :y) @data/volcano-sample)})]
-                {:columns 2 :height 380})
+(charts/field (data/volcano-grid) {:title "Volcano, the full grid" :value "height (m)" :x "x (m)" :y "y (m)"
+                                   :width 700 :height 520})
+
+(charts/arrange [(charts/field volcano-thinned {:title "every 6th node" :value "height (m)" :x "x (m)" :y "y (m)"
+                                                :points (for [x (:xs volcano-thinned) y (:ys volcano-thinned)] [x y])})
+                 (charts/field (data/volcano-grid) {:title "200 random nodes" :value "height (m)" :x "x (m)" :y "y (m)"
+                                                    :points (map (juxt :x :y) (data/volcano-sample))})]
+                {:columns 2 :height 380 :title "Volcano, the derived sets"})
 
 ;; ## Comparison
 
 ;; One exact method of each family on the 1D target:
 ;;
-;; * a cubic spline (*1D interpolation*),
-;; * a radial basis function (*Scattered data*),
-;; * kriging (*Variograms and kriging*),
-;; * a Gaussian process (*Gaussian processes*).
+;; * a cubic spline ([1D interpolation](interpolation.one_d.html)),
+;; * a radial basis function ([Scattered data](interpolation.scattered.html)),
+;; * kriging ([Variograms and kriging](interpolation.variograms.html)),
+;; * a Gaussian process ([Gaussian processes](interpolation.gp.html)).
 
 (def xs data/target-1d-xs)
 (def ys (map data/target-1d xs))
@@ -230,13 +263,20 @@
    ["kriging" (interp/kriging xs ys (vgram/gaussian {:nugget 0.0 :psill 0.5 :range 1.5}))]
    ["gp" (interp/gp xs ys (k/kernel :gaussian {:sigma 0.7}) {:kscale 0.5})]])
 
-(charts/panels methods-1d {:truth data/target-1d :domain [0.5 6.5] :points (map vector xs ys)})
+(charts/panels methods-1d {:truth data/target-1d :domain [0.5 6.5] :points (map vector xs ys)
+                           :title "One method of each family on the 1D target" :x "$x$" :y "$f(x)$"})
 
-(charts/error-chart (mapv (fn [[label f]] [label f data/target-1d]) methods-1d) {:domain [0.5 6.5] :x "$x$"})
+;; The absolute errors against the target, the nodes on the lower edge:
 
-;; The errors against the target over $[0.5, 6.5]$:
+(charts/error-panels methods-1d data/target-1d {:domain [0.5 6.5] :nodes xs :x "$x$" :title "Errors on the 1D target"})
 
-(book/table ["method" "L2 error" "max error"] (data/errors-1d methods-1d data/target-1d [0.5 6.5]))
+;; The L2 error and the largest error over $[0.5, 6.5]$:
+
+(def errors-1d (data/error-measures-1d methods-1d data/target-1d [0.5 6.5]))
+
+(charts/error-dots errors-1d {:title "Errors on the 1D target"})
+
+(book/table ["method" "L2 error" "max error"] (data/error-rows errors-1d ["L2" "max"]))
 
 ;; ## Reference
 

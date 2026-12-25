@@ -26,16 +26,25 @@ code-block-background: true
 `fastmath.interpolation` builds a function from known points: it passes through them (interpolation) or follows them
 (smoothing). Every constructor takes the data and returns a Clojure function of a query point.
 
-The pages of this part:
+This page:
 
 
-* **Overview** (this page): choosing a method, the `interpolation` dispatcher, extrapolation, the shared data.
-* **1D interpolation**: exact methods for `(f xs ys)`.
-* **Smoothing and isotonic regression**: loess, smoothing splines, monotone fits, bootstrap bands.
-* **2D grids**: values on a rectangular grid.
-* **Scattered data**: microsphere projection, Shepard, radial basis functions.
-* **Variograms and kriging**: `fastmath.kernel.variogram` and `kriging`.
-* **Gaussian processes**: `fastmath.interpolation.gp`.
+* **Choosing a method**: the families of methods by the shape of the data, with links to their pages.
+* **The dispatcher**: `interpolation`, choosing a method by a keyword.
+* **Helpers**: `aggregate-duplicates`, one value per repeated point before fitting.
+* **Shared data**: the test functions and datasets of all pages, with the names used in the code.
+* **Comparison**: one method of each family on the 1D target.
+
+The other pages of this part:
+
+
+* [1D interpolation](interpolation.one_d.html): exact methods for `xs ys`.
+* [Smoothing and isotonic regression](interpolation.smoothing.html): loess, smoothing splines, monotone fits, bootstrap bands.
+* [2D grids](interpolation.grid_2d.html): values on a rectangular grid.
+* [Scattered data](interpolation.scattered.html): microsphere projection, Shepard, radial basis functions.
+* [Variograms and kriging](interpolation.variograms.html): `fastmath.kernel.variogram` and `kriging`.
+* [Gaussian processes](interpolation.gp.html): `fastmath.interpolation.gp`.
+* [Extrapolation](interpolation.extrapolation.html): the values outside the data.
 
 
 ::: {.sourceClojure}
@@ -51,28 +60,28 @@ The pages of this part:
 The shape of the data decides the family. Within a family the methods trade smoothness, locality and cost.
 
 
-* **1D, exact**, arguments `xs ys` (*1D interpolation*):
+* **1D, exact**, arguments `xs ys` ([1D interpolation](interpolation.one_d.html)):
   * `linear`, `step-before`, `step-after`, `step`: piecewise linear or constant,
   * `cubic`, `b-spline`: smooth splines, may overshoot,
   * `monotone`, `pchip`, `akima`: shape-preserving cubics, local,
   * `sprague`: quintic, uniformly spaced data,
   * `polynomial`, `neville`, `divided-difference`, `barycentric`: global polynomial and rational forms.
-* **1D, noisy**, arguments `xs ys [opts]` (*Smoothing and isotonic regression*):
+* **1D, noisy**, arguments `xs ys [opts]` ([Smoothing](interpolation.smoothing.html)):
   * `loess`: local regression, with a standard error,
   * `cubic-smoothing`: a global roughness penalty.
-* **1D, monotone trend**, arguments `xs ys [opts]`:
+* **1D, monotone trend**, arguments `xs ys [opts]` ([Smoothing](interpolation.smoothing.html#isotonic-regression)):
   * `pava`: steps,
   * `cir`: a centred, strictly increasing curve.
-* **2D, rectangular grid**, arguments `xs ys vss` (*2D grids*):
+* **2D, rectangular grid**, arguments `xs ys vss` ([2D grids](interpolation.grid_2d.html)):
   * `bilinear`: continuous, creased,
   * `bicubic`: $C^1$,
   * `cubic-2d`: $C^2$.
-* **Any dimension, scattered**, arguments `xss ys [kernel] [opts]` (*Scattered data*):
+* **Any dimension, scattered**, arguments `xss ys [kernel] [opts]` ([Scattered data](interpolation.scattered.html)):
   * `microsphere-projection`, `shepard`: weighted means, fast, no system to solve,
   * `rbf`: a linear system, accurate on smooth data.
 * **Any dimension, with an error estimate**, arguments `xss ys [variogram|kernel] [opts]`:
-  * `kriging`: a variogram fitted to the data (*Variograms and kriging*),
-  * `gp`: a covariance kernel (*Gaussian processes*).
+  * `kriging`: a variogram fitted to the data ([Variograms and kriging](interpolation.variograms.html)),
+  * `gp`: a covariance kernel ([Gaussian processes](interpolation.gp.html)).
 
 
 ## The dispatcher
@@ -82,13 +91,17 @@ The shape of the data decides the family. Within a family the methods trade smoo
 - [`interp/interpolation`](#ref-fastmath-interpolation--interpolation)
 :::
 
-`interpolation` selects the constructor by a keyword. `(interpolation :cubic xs ys)` is `(cubic xs ys)`, so a
-method can be chosen by data, e.g. from a configuration.
+Use `interpolation` to choose the method by data, e.g. from a configuration:
+
+
+* `(interpolation interpolation-name & args)` calls the constructor of the method `interpolation-name` with `args` and returns its result.
+
+`(interpolation :cubic xs ys)` is `(cubic xs ys)`.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `interpolation-name` | the method | a keyword, see the list of methods below |
-| `args` | the arguments of the method's function | as the function of the method |
+| `args` | the arguments of the method's constructor, in its order | as the constructor of the method |
 
 ::: {.callout-note title="Examples"}
 
@@ -148,72 +161,13 @@ All method names:
 :::
 
 
-::: {.callout-warning title="Unknown names"}
-An unknown keyword throws `IllegalArgumentException` (no method in the multimethod), not `ex-info`.
-:::
-
-
-## Extrapolation
-
-::: {.callout-tip title="Defined functions"}
-
-- [`interp/extrapolation`](#ref-fastmath-interpolation--extrapolation)
-:::
-
-Each method continues outside the data in its own way (a line, the end cubic, a constant). `extrapolation` wraps a
-1D interpolator with a policy for the points outside `[start, end]`. Inside the interval the wrapped function is the
-interpolator.
-
-| Parameter | Meaning | Allowed values |
-|:--|:--|:--|
-| `interpolator` | a 1D function of `x` | any 1D interpolator |
-| `method` | the policy outside `[start, end]` | `:skip` (default), `:constant`, `:zero`, `:error`, a number, `[left right]`, `{:left :right}` |
-| `start`, `end` | the interval of the data | doubles, `start < end` |
-
-The policies:
-
-
-* `:skip` returns the interpolator itself (its own continuation).
-* `:constant` holds the values at `start` and `end`.
-* `:zero` returns 0.
-* `:error` throws `IndexOutOfBoundsException`.
-* a number, `[left right]` or `{:left left :right right}` returns these constants.
+An unknown keyword throws `IllegalArgumentException` (no method in the multimethod), not `ex-info`:
 
 
 ::: {.sourceClojure}
 ```clojure
-(def cubic-target (interp/cubic data/target-1d-xs (map data/target-1d data/target-1d-xs)))
-```
-:::
-
-
-::: {.clay-image}
-![](interpolation.overview_files/image0.png)
-:::
-
-
-::: {.callout-note title="Examples"}
-
-
-::: {.sourceClojure}
-```clojure
-((interp/extrapolation cubic-target :constant 0.5 6.5) 10.0) ;; => 0.9029411868701447
-((interp/extrapolation cubic-target :zero 0.5 6.5) 10.0) ;; => 0.0
-((interp/extrapolation cubic-target {:left -1, :right 1} 0.5 6.5) 0.0) ;; => -1.0
-((interp/extrapolation cubic-target :constant 0.5 6.5) ##NaN) ;; => ##NaN
-```
-:::
-
-
-:::
-
-`:error` throws outside the interval:
-
-
-::: {.sourceClojure}
-```clojure
-(try ((interp/extrapolation cubic-target :error 0.5 6.5) 7.0)
-     (catch IndexOutOfBoundsException e (ex-message e)))
+(try (interp/interpolation :no-such-method [1 2] [3 4])
+     (catch IllegalArgumentException e (ex-message e)))
 ```
 :::
 
@@ -221,31 +175,129 @@ The policies:
 
 ::: {.printedClojure}
 ```clojure
-"x=7.0 not in [0.5, 6.5] range"
+"No method in multimethod 'interpolation' for dispatch value: :no-such-method"
 
 ```
 :::
 
 
-::: {.callout-warning title="`:skip` is the default"}
-With three arguments the policy is `:skip`: the interpolator is returned unchanged. Pass a policy to bound the values. The 2D and scattered methods have no `extrapolation`.
+
+## Helpers
+
+::: {.callout-tip title="Defined functions"}
+
+- [`interp/aggregate-duplicates`](#ref-fastmath-interpolation--aggregate_duplicates)
 :::
+
+Use `aggregate-duplicates` to prepare measured data with repeated points (several measurements at one time or
+place): most methods need distinct, in 1D strictly increasing, nodes.
+
+
+* `(aggregate-duplicates xs ys)` returns `[xs ys]` with one entry per distinct point, the values of a repeated point averaged, 1D points sorted.
+* `(aggregate-duplicates xs ys opts)` chooses the statistic and the sorting.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `xs` | the points | numbers (1D) or sequences of coordinates; equal when all coordinates are equal as doubles |
+| `ys` | the values | numbers, as many as `xs` |
+| `:statistic` | how the values of a point are combined | `:mean` (default), `:median`, or a function of the sequence of values returning a number |
+| `:sort?` | 1D: sort the points in increasing order | `true` (default); `false` keeps the order of first appearance, as always for higher dimensions |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(interp/aggregate-duplicates [3 1 2 1] [4 4 2 6]) ;; => [[1.0 2.0 3.0] [5.0 2.0 4.0]]
+(interp/aggregate-duplicates [3 1 2 1] [4 4 2 6] {:sort? false}) ;; => [[3.0 1.0 2.0] [4.0 5.0 2.0]]
+(interp/aggregate-duplicates [1 1 1 2] [1 2 10 5] {:statistic :median}) ;; => [[1.0 2.0] [2.0 5.0]]
+(interp/aggregate-duplicates [[0 0] [1 0] [0 0]] [1 5 3]) ;; => [[[0.0 0.0] [1.0 0.0]] [2.0 5.0]]
+```
+:::
+
+
+:::
+
+Any statistic of the values works, e.g. the largest one:
+
+
+::: {.sourceClojure}
+```clojure
+(interp/aggregate-duplicates [1 1 2] [1 10 3] {:statistic #(apply max %)})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[[1.0 2.0] [10.0 3.0]]
+
+```
+:::
+
+
+The result fits a method directly:
+
+
+::: {.sourceClojure}
+```clojure
+(let [[xs ys] (interp/aggregate-duplicates [0 1 1 2 3 3] [0 1 3 2 5 7])]
+  ((interp/linear xs ys) 1.5))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+2.0
+
+```
+:::
+
+
+`bootstrap` (see [Smoothing](interpolation.smoothing.html#bootstrap-band)) applies it with `:mean` to the data and to every sample.
 
 
 ## Shared data
 
-The pages share these targets, so the methods can be compared. Random samples are seeded.
+The pages share these test functions and samples (namespace `fastmath.dev.clay.data` of the book, alias `data`), so
+the methods can be compared. Random samples are seeded.
 
 
-### 1D target
+### 1D target: `data/target-1d`, `data/target-1d-xs`
+
+`data/target-1d` is the function
 
 $$f(x) = \sin\left(\frac{x\cos(x+1)}{2}\right)$$
 
-sampled at 14 irregular nodes of $[0.5, 6.5]$:
+and `data/target-1d-xs` its 14 irregular nodes in $[0.5, 6.5]$:
 
 
 ```{=html}
 <div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>x</th><th>y</th></tr></thead><tbody><tr><td>0.500000</td><td>0.0176834</td></tr><tr><td>0.690000</td><td>-0.0410164</td></tr><tr><td>1.73000</td><td>-0.712293</td></tr><tr><td>2</td><td>-0.836022</td></tr><tr><td>2.28000</td><td>-0.904027</td></tr><tr><td>3.46000</td><td>-0.418699</td></tr><tr><td>3.50000</td><td>-0.360583</td></tr><tr><td>4.18000</td><td>0.808782</td></tr><tr><td>4.84000</td><td>0.816538</td></tr><tr><td>5.18000</td><td>0.535727</td></tr><tr><td>5.53000</td><td>0.444293</td></tr><tr><td>5.87000</td><td>0.642375</td></tr><tr><td>6.22000</td><td>0.963387</td></tr><tr><td>6.50000</td><td>0.902941</td></tr></tbody></table></div>
+```
+
+
+::: {.clay-image}
+![](interpolation.overview_files/image0.png)
+:::
+
+
+
+### Runge's function: `data/runge`, `data/runge-xs`
+
+`data/runge` is
+
+$$f(x) = \frac{1}{1 + 25x^2}$$
+
+and `data/runge-xs` its 11 equally spaced nodes of $[-1, 1]$. A polynomial through equally spaced nodes oscillates
+near the ends.
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>x</th><th>y</th></tr></thead><tbody><tr><td>-1</td><td>0.0384615</td></tr><tr><td>-0.800000</td><td>0.0588235</td></tr><tr><td>-0.600000</td><td>0.100000</td></tr><tr><td>-0.400000</td><td>0.200000</td></tr><tr><td>-0.200000</td><td>0.500000</td></tr><tr><td>0</td><td>1</td></tr><tr><td>0.200000</td><td>0.500000</td></tr><tr><td>0.400000</td><td>0.200000</td></tr><tr><td>0.600000</td><td>0.100000</td></tr><tr><td>0.800000</td><td>0.0588235</td></tr><tr><td>1</td><td>0.0384615</td></tr></tbody></table></div>
 ```
 
 
@@ -255,11 +307,18 @@ sampled at 14 irregular nodes of $[0.5, 6.5]$:
 
 
 
-### Runge's function
+### Noisy sample: `data/noisy-sample`, `data/noisy-target`
 
-$$f(x) = \frac{1}{1 + 25x^2}$$
+`data/noisy-sample` holds 80 points `{:x :y}` with $x$ uniform on $[0, 10]$ and $y$ = `data/noisy-target` plus
+noise:
 
-at 11 equally spaced nodes of $[-1, 1]$. A polynomial through equally spaced nodes oscillates near the ends.
+$$y = \sin(x) + x/5 + \varepsilon, \qquad \varepsilon \sim N(0, 0.3^2)$$
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>x</th><th>y</th></tr></thead><tbody><tr><td>0.348827</td><td>-0.309915</td></tr><tr><td>0.355312</td><td>0.302931</td></tr><tr><td>0.427730</td><td>-0.188268</td></tr><tr><td>0.559032</td><td>0.692128</td></tr><tr><td>0.583290</td><td>0.839464</td></tr><tr><td>0.676572</td><td>0.341516</td></tr><tr><td>0.684874</td><td>0.642150</td></tr><tr><td>0.713489</td><td>1.30213</td></tr><tr><td>0.717410</td><td>0.645864</td></tr><tr><td>0.897928</td><td>0.297728</td></tr><tr><td>1.35039</td><td>0.986480</td></tr><tr><td>1.43465</td><td>1.49853</td></tr><tr><td>1.57301</td><td>1.07542</td></tr><tr><td>1.60153</td><td>1.22175</td></tr><tr><td>1.62759</td><td>1.53157</td></tr><tr><td>1.63288</td><td>0.972284</td></tr><tr><td>1.74910</td><td>1.59895</td></tr><tr><td>1.90217</td><td>1.57900</td></tr><tr><td>2.01336</td><td>1.50215</td></tr><tr><td>2.03006</td><td>1.38964</td></tr><tr><td>2.14476</td><td>1.56185</td></tr><tr><td>2.15134</td><td>1.32819</td></tr><tr><td>2.20155</td><td>1.26215</td></tr><tr><td>2.55548</td><td>1.04530</td></tr><tr><td>2.57980</td><td>1.60569</td></tr><tr><td>2.60673</td><td>1.02222</td></tr><tr><td>2.69492</td><td>1.27001</td></tr><tr><td>2.74304</td><td>1.09318</td></tr><tr><td>2.86382</td><td>0.996055</td></tr><tr><td>3.01861</td><td>0.363713</td></tr><tr><td>3.15038</td><td>1.09394</td></tr><tr><td>3.48489</td><td>0.690892</td></tr><tr><td>3.72501</td><td>0.0417104</td></tr><tr><td>3.73287</td><td>0.248483</td></tr><tr><td>3.82973</td><td>0.0522786</td></tr><tr><td>3.95058</td><td>0.224085</td></tr><tr><td>4.33919</td><td>0.502372</td></tr><tr><td>4.36121</td><td>-0.262000</td></tr><tr><td>4.37947</td><td>-0.00714678</td></tr><tr><td>4.44332</td><td>0.165023</td></tr><tr><td>4.71826</td><td>0.179245</td></tr><tr><td>4.99205</td><td>-0.359881</td></tr><tr><td>5.14854</td><td>0.436582</td></tr><tr><td>5.69047</td><td>-0.0268912</td></tr><tr><td>5.73641</td><td>0.560542</td></tr><tr><td>5.74186</td><td>0.682846</td></tr><tr><td>5.76343</td><td>0.604319</td></tr><tr><td>5.83894</td><td>0.614102</td></tr><tr><td>6.36487</td><td>1.15318</td></tr><tr><td>6.39112</td><td>1.52663</td></tr><tr><td>6.41603</td><td>1.24851</td></tr><tr><td>6.45069</td><td>1.57087</td></tr><tr><td>6.46118</td><td>1.36750</td></tr><tr><td>6.57330</td><td>2.07381</td></tr><tr><td>6.60722</td><td>1.18877</td></tr><tr><td>6.64195</td><td>1.89047</td></tr><tr><td>6.67589</td><td>1.66780</td></tr><tr><td>6.74442</td><td>1.79254</td></tr><tr><td>6.79585</td><td>2.11625</td></tr><tr><td>6.89553</td><td>2.58339</td></tr><tr><td>7.05188</td><td>1.97814</td></tr><tr><td>7.05837</td><td>1.95430</td></tr><tr><td>7.06080</td><td>2.08912</td></tr><tr><td>7.17325</td><td>2.29275</td></tr><tr><td>7.51238</td><td>2.18596</td></tr><tr><td>7.64410</td><td>2.36734</td></tr><tr><td>7.75953</td><td>2.33378</td></tr><tr><td>7.97367</td><td>2.33509</td></tr><tr><td>8.48733</td><td>2.65529</td></tr><tr><td>8.89029</td><td>2.37960</td></tr><tr><td>8.95588</td><td>2.31522</td></tr><tr><td>8.97768</td><td>1.98414</td></tr><tr><td>9.04989</td><td>1.88957</td></tr><tr><td>9.52254</td><td>1.75251</td></tr><tr><td>9.55779</td><td>2.48920</td></tr><tr><td>9.56567</td><td>1.36990</td></tr><tr><td>9.71675</td><td>1.77119</td></tr><tr><td>9.79270</td><td>1.26304</td></tr><tr><td>9.93510</td><td>1.20970</td></tr><tr><td>9.94262</td><td>1.43079</td></tr></tbody></table></div>
+```
+
 
 ::: {.clay-image}
 ![](interpolation.overview_files/image2.png)
@@ -267,19 +326,13 @@ at 11 equally spaced nodes of $[-1, 1]$. A polynomial through equally spaced nod
 
 
 
-```{=html}
-<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>x</th><th>y</th></tr></thead><tbody><tr><td>-1</td><td>0.0384615</td></tr><tr><td>-0.800000</td><td>0.0588235</td></tr><tr><td>-0.600000</td><td>0.100000</td></tr><tr><td>-0.400000</td><td>0.200000</td></tr><tr><td>-0.200000</td><td>0.500000</td></tr><tr><td>0</td><td>1</td></tr><tr><td>0.200000</td><td>0.500000</td></tr><tr><td>0.400000</td><td>0.200000</td></tr><tr><td>0.600000</td><td>0.100000</td></tr><tr><td>0.800000</td><td>0.0588235</td></tr><tr><td>1</td><td>0.0384615</td></tr></tbody></table></div>
-```
+### Sample with outliers: `data/outlier-sample`
 
-
-
-### Noisy sample
-
-80 points with $x$ uniform on $[0, 10]$ and $y = \sin(x) + x/5 + \varepsilon$, $\varepsilon \sim N(0, 0.3^2)$.
+`data/outlier-sample` is the noisy sample with 8 points (every 10th, from the 5th) raised by 2.5:
 
 
 ```{=html}
-<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>x</th><th>y</th></tr></thead><tbody><tr><td>0.348827</td><td>-0.309915</td></tr><tr><td>0.355312</td><td>0.302931</td></tr><tr><td>0.427730</td><td>-0.188268</td></tr><tr><td>0.559032</td><td>0.692128</td></tr><tr><td>0.583290</td><td>0.839464</td></tr><tr><td>0.676572</td><td>0.341516</td></tr><tr><td>0.684874</td><td>0.642150</td></tr><tr><td>0.713489</td><td>1.30213</td></tr><tr><td>0.717410</td><td>0.645864</td></tr><tr><td>0.897928</td><td>0.297728</td></tr><tr><td>1.35039</td><td>0.986480</td></tr><tr><td>1.43465</td><td>1.49853</td></tr><tr><td>1.57301</td><td>1.07542</td></tr><tr><td>1.60153</td><td>1.22175</td></tr><tr><td>1.62759</td><td>1.53157</td></tr><tr><td>1.63288</td><td>0.972284</td></tr><tr><td>1.74910</td><td>1.59895</td></tr><tr><td>1.90217</td><td>1.57900</td></tr><tr><td>2.01336</td><td>1.50215</td></tr><tr><td>2.03006</td><td>1.38964</td></tr><tr><td>2.14476</td><td>1.56185</td></tr><tr><td>2.15134</td><td>1.32819</td></tr><tr><td>2.20155</td><td>1.26215</td></tr><tr><td>2.55548</td><td>1.04530</td></tr><tr><td>2.57980</td><td>1.60569</td></tr><tr><td>2.60673</td><td>1.02222</td></tr><tr><td>2.69492</td><td>1.27001</td></tr><tr><td>2.74304</td><td>1.09318</td></tr><tr><td>2.86382</td><td>0.996055</td></tr><tr><td>3.01861</td><td>0.363713</td></tr><tr><td>3.15038</td><td>1.09394</td></tr><tr><td>3.48489</td><td>0.690892</td></tr><tr><td>3.72501</td><td>0.0417104</td></tr><tr><td>3.73287</td><td>0.248483</td></tr><tr><td>3.82973</td><td>0.0522786</td></tr><tr><td>3.95058</td><td>0.224085</td></tr><tr><td>4.33919</td><td>0.502372</td></tr><tr><td>4.36121</td><td>-0.262000</td></tr><tr><td>4.37947</td><td>-0.00714678</td></tr><tr><td>4.44332</td><td>0.165023</td></tr><tr><td>4.71826</td><td>0.179245</td></tr><tr><td>4.99205</td><td>-0.359881</td></tr><tr><td>5.14854</td><td>0.436582</td></tr><tr><td>5.69047</td><td>-0.0268912</td></tr><tr><td>5.73641</td><td>0.560542</td></tr><tr><td>5.74186</td><td>0.682846</td></tr><tr><td>5.76343</td><td>0.604319</td></tr><tr><td>5.83894</td><td>0.614102</td></tr><tr><td>6.36487</td><td>1.15318</td></tr><tr><td>6.39112</td><td>1.52663</td></tr><tr><td>6.41603</td><td>1.24851</td></tr><tr><td>6.45069</td><td>1.57087</td></tr><tr><td>6.46118</td><td>1.36750</td></tr><tr><td>6.57330</td><td>2.07381</td></tr><tr><td>6.60722</td><td>1.18877</td></tr><tr><td>6.64195</td><td>1.89047</td></tr><tr><td>6.67589</td><td>1.66780</td></tr><tr><td>6.74442</td><td>1.79254</td></tr><tr><td>6.79585</td><td>2.11625</td></tr><tr><td>6.89553</td><td>2.58339</td></tr><tr><td>7.05188</td><td>1.97814</td></tr><tr><td>7.05837</td><td>1.95430</td></tr><tr><td>7.06080</td><td>2.08912</td></tr><tr><td>7.17325</td><td>2.29275</td></tr><tr><td>7.51238</td><td>2.18596</td></tr><tr><td>7.64410</td><td>2.36734</td></tr><tr><td>7.75953</td><td>2.33378</td></tr><tr><td>7.97367</td><td>2.33509</td></tr><tr><td>8.48733</td><td>2.65529</td></tr><tr><td>8.89029</td><td>2.37960</td></tr><tr><td>8.95588</td><td>2.31522</td></tr><tr><td>8.97768</td><td>1.98414</td></tr><tr><td>9.04989</td><td>1.88957</td></tr><tr><td>9.52254</td><td>1.75251</td></tr><tr><td>9.55779</td><td>2.48920</td></tr><tr><td>9.56567</td><td>1.36990</td></tr><tr><td>9.71675</td><td>1.77119</td></tr><tr><td>9.79270</td><td>1.26304</td></tr><tr><td>9.93510</td><td>1.20970</td></tr><tr><td>9.94262</td><td>1.43079</td></tr></tbody></table></div>
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>x</th><th>y</th></tr></thead><tbody><tr><td>0.348827</td><td>-0.309915</td></tr><tr><td>0.355312</td><td>0.302931</td></tr><tr><td>0.427730</td><td>-0.188268</td></tr><tr><td>0.559032</td><td>0.692128</td></tr><tr><td>0.583290</td><td>0.839464</td></tr><tr><td>0.676572</td><td>2.84152</td></tr><tr><td>0.684874</td><td>0.642150</td></tr><tr><td>0.713489</td><td>1.30213</td></tr><tr><td>0.717410</td><td>0.645864</td></tr><tr><td>0.897928</td><td>0.297728</td></tr><tr><td>1.35039</td><td>0.986480</td></tr><tr><td>1.43465</td><td>1.49853</td></tr><tr><td>1.57301</td><td>1.07542</td></tr><tr><td>1.60153</td><td>1.22175</td></tr><tr><td>1.62759</td><td>1.53157</td></tr><tr><td>1.63288</td><td>3.47228</td></tr><tr><td>1.74910</td><td>1.59895</td></tr><tr><td>1.90217</td><td>1.57900</td></tr><tr><td>2.01336</td><td>1.50215</td></tr><tr><td>2.03006</td><td>1.38964</td></tr><tr><td>2.14476</td><td>1.56185</td></tr><tr><td>2.15134</td><td>1.32819</td></tr><tr><td>2.20155</td><td>1.26215</td></tr><tr><td>2.55548</td><td>1.04530</td></tr><tr><td>2.57980</td><td>1.60569</td></tr><tr><td>2.60673</td><td>3.52222</td></tr><tr><td>2.69492</td><td>1.27001</td></tr><tr><td>2.74304</td><td>1.09318</td></tr><tr><td>2.86382</td><td>0.996055</td></tr><tr><td>3.01861</td><td>0.363713</td></tr><tr><td>3.15038</td><td>1.09394</td></tr><tr><td>3.48489</td><td>0.690892</td></tr><tr><td>3.72501</td><td>0.0417104</td></tr><tr><td>3.73287</td><td>0.248483</td></tr><tr><td>3.82973</td><td>0.0522786</td></tr><tr><td>3.95058</td><td>2.72409</td></tr><tr><td>4.33919</td><td>0.502372</td></tr><tr><td>4.36121</td><td>-0.262000</td></tr><tr><td>4.37947</td><td>-0.00714678</td></tr><tr><td>4.44332</td><td>0.165023</td></tr><tr><td>4.71826</td><td>0.179245</td></tr><tr><td>4.99205</td><td>-0.359881</td></tr><tr><td>5.14854</td><td>0.436582</td></tr><tr><td>5.69047</td><td>-0.0268912</td></tr><tr><td>5.73641</td><td>0.560542</td></tr><tr><td>5.74186</td><td>3.18285</td></tr><tr><td>5.76343</td><td>0.604319</td></tr><tr><td>5.83894</td><td>0.614102</td></tr><tr><td>6.36487</td><td>1.15318</td></tr><tr><td>6.39112</td><td>1.52663</td></tr><tr><td>6.41603</td><td>1.24851</td></tr><tr><td>6.45069</td><td>1.57087</td></tr><tr><td>6.46118</td><td>1.36750</td></tr><tr><td>6.57330</td><td>2.07381</td></tr><tr><td>6.60722</td><td>1.18877</td></tr><tr><td>6.64195</td><td>4.39047</td></tr><tr><td>6.67589</td><td>1.66780</td></tr><tr><td>6.74442</td><td>1.79254</td></tr><tr><td>6.79585</td><td>2.11625</td></tr><tr><td>6.89553</td><td>2.58339</td></tr><tr><td>7.05188</td><td>1.97814</td></tr><tr><td>7.05837</td><td>1.95430</td></tr><tr><td>7.06080</td><td>2.08912</td></tr><tr><td>7.17325</td><td>2.29275</td></tr><tr><td>7.51238</td><td>2.18596</td></tr><tr><td>7.64410</td><td>4.86734</td></tr><tr><td>7.75953</td><td>2.33378</td></tr><tr><td>7.97367</td><td>2.33509</td></tr><tr><td>8.48733</td><td>2.65529</td></tr><tr><td>8.89029</td><td>2.37960</td></tr><tr><td>8.95588</td><td>2.31522</td></tr><tr><td>8.97768</td><td>1.98414</td></tr><tr><td>9.04989</td><td>1.88957</td></tr><tr><td>9.52254</td><td>1.75251</td></tr><tr><td>9.55779</td><td>2.48920</td></tr><tr><td>9.56567</td><td>3.86990</td></tr><tr><td>9.71675</td><td>1.77119</td></tr><tr><td>9.79270</td><td>1.26304</td></tr><tr><td>9.93510</td><td>1.20970</td></tr><tr><td>9.94262</td><td>1.43079</td></tr></tbody></table></div>
 ```
 
 
@@ -289,26 +342,14 @@ at 11 equally spaced nodes of $[-1, 1]$. A polynomial through equally spaced nod
 
 
 
-### Isotonic sample
+### Isotonic sample: `data/isotonic-sample`, `data/isotonic-target`
 
-30 points $y = 50\log(1+x) + \varepsilon$, $x = 0, 3, \dots, 87$, $\varepsilon \sim N(0, 15^2)$: an increasing
-trend with noise, so the data itself is not monotone.
+`data/isotonic-sample` holds 30 points of the increasing trend `data/isotonic-target` with noise, at
+$x = 0, 3, \dots, 87$:
 
-::: {.clay-image}
-![](interpolation.overview_files/image4.png)
-:::
+$$y = 50\log(1+x) + \varepsilon, \qquad \varepsilon \sim N(0, 15^2)$$
 
-
-
-### Sample with outliers
-
-The noisy sample with 8 points (every 10th) raised by 2.5:
-
-
-```{=html}
-<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>x</th><th>y</th></tr></thead><tbody><tr><td>0.348827</td><td>-0.309915</td></tr><tr><td>0.355312</td><td>0.302931</td></tr><tr><td>0.427730</td><td>-0.188268</td></tr><tr><td>0.559032</td><td>0.692128</td></tr><tr><td>0.583290</td><td>0.839464</td></tr><tr><td>0.676572</td><td>2.84152</td></tr><tr><td>0.684874</td><td>0.642150</td></tr><tr><td>0.713489</td><td>1.30213</td></tr><tr><td>0.717410</td><td>0.645864</td></tr><tr><td>0.897928</td><td>0.297728</td></tr><tr><td>1.35039</td><td>0.986480</td></tr><tr><td>1.43465</td><td>1.49853</td></tr><tr><td>1.57301</td><td>1.07542</td></tr><tr><td>1.60153</td><td>1.22175</td></tr><tr><td>1.62759</td><td>1.53157</td></tr><tr><td>1.63288</td><td>3.47228</td></tr><tr><td>1.74910</td><td>1.59895</td></tr><tr><td>1.90217</td><td>1.57900</td></tr><tr><td>2.01336</td><td>1.50215</td></tr><tr><td>2.03006</td><td>1.38964</td></tr><tr><td>2.14476</td><td>1.56185</td></tr><tr><td>2.15134</td><td>1.32819</td></tr><tr><td>2.20155</td><td>1.26215</td></tr><tr><td>2.55548</td><td>1.04530</td></tr><tr><td>2.57980</td><td>1.60569</td></tr><tr><td>2.60673</td><td>3.52222</td></tr><tr><td>2.69492</td><td>1.27001</td></tr><tr><td>2.74304</td><td>1.09318</td></tr><tr><td>2.86382</td><td>0.996055</td></tr><tr><td>3.01861</td><td>0.363713</td></tr><tr><td>3.15038</td><td>1.09394</td></tr><tr><td>3.48489</td><td>0.690892</td></tr><tr><td>3.72501</td><td>0.0417104</td></tr><tr><td>3.73287</td><td>0.248483</td></tr><tr><td>3.82973</td><td>0.0522786</td></tr><tr><td>3.95058</td><td>2.72409</td></tr><tr><td>4.33919</td><td>0.502372</td></tr><tr><td>4.36121</td><td>-0.262000</td></tr><tr><td>4.37947</td><td>-0.00714678</td></tr><tr><td>4.44332</td><td>0.165023</td></tr><tr><td>4.71826</td><td>0.179245</td></tr><tr><td>4.99205</td><td>-0.359881</td></tr><tr><td>5.14854</td><td>0.436582</td></tr><tr><td>5.69047</td><td>-0.0268912</td></tr><tr><td>5.73641</td><td>0.560542</td></tr><tr><td>5.74186</td><td>3.18285</td></tr><tr><td>5.76343</td><td>0.604319</td></tr><tr><td>5.83894</td><td>0.614102</td></tr><tr><td>6.36487</td><td>1.15318</td></tr><tr><td>6.39112</td><td>1.52663</td></tr><tr><td>6.41603</td><td>1.24851</td></tr><tr><td>6.45069</td><td>1.57087</td></tr><tr><td>6.46118</td><td>1.36750</td></tr><tr><td>6.57330</td><td>2.07381</td></tr><tr><td>6.60722</td><td>1.18877</td></tr><tr><td>6.64195</td><td>4.39047</td></tr><tr><td>6.67589</td><td>1.66780</td></tr><tr><td>6.74442</td><td>1.79254</td></tr><tr><td>6.79585</td><td>2.11625</td></tr><tr><td>6.89553</td><td>2.58339</td></tr><tr><td>7.05188</td><td>1.97814</td></tr><tr><td>7.05837</td><td>1.95430</td></tr><tr><td>7.06080</td><td>2.08912</td></tr><tr><td>7.17325</td><td>2.29275</td></tr><tr><td>7.51238</td><td>2.18596</td></tr><tr><td>7.64410</td><td>4.86734</td></tr><tr><td>7.75953</td><td>2.33378</td></tr><tr><td>7.97367</td><td>2.33509</td></tr><tr><td>8.48733</td><td>2.65529</td></tr><tr><td>8.89029</td><td>2.37960</td></tr><tr><td>8.95588</td><td>2.31522</td></tr><tr><td>8.97768</td><td>1.98414</td></tr><tr><td>9.04989</td><td>1.88957</td></tr><tr><td>9.52254</td><td>1.75251</td></tr><tr><td>9.55779</td><td>2.48920</td></tr><tr><td>9.56567</td><td>3.86990</td></tr><tr><td>9.71675</td><td>1.77119</td></tr><tr><td>9.79270</td><td>1.26304</td></tr><tr><td>9.93510</td><td>1.20970</td></tr><tr><td>9.94262</td><td>1.43079</td></tr></tbody></table></div>
-```
-
+The noise makes the data itself not monotone.
 
 
 ```{=html}
@@ -316,10 +357,15 @@ The noisy sample with 8 points (every 10th) raised by 2.5:
 ```
 
 
+::: {.clay-image}
+![](interpolation.overview_files/image4.png)
+:::
 
-### Franke's function
 
-A standard test surface on $[0,1]^2$ (two peaks, a bump and a dip), with 100 uniform random points:
+
+### Franke's function: `data/franke`, `data/franke-sample`
+
+`data/franke` is a standard test surface on $[0,1]^2$ (two peaks, a bump and a dip), a function of a point `[x y]`:
 
 $$
 \begin{aligned}
@@ -327,6 +373,8 @@ f(x,y) ={}& \tfrac{3}{4} e^{-\left((9x-2)^2 + (9y-2)^2\right)/4} + \tfrac{3}{4} 
  &+ \tfrac{1}{2} e^{-\left((9x-7)^2 + (9y-3)^2\right)/4} - \tfrac{1}{5} e^{-(9x-4)^2 - (9y-7)^2}
 \end{aligned}
 $$
+
+`data/franke-sample` holds 100 uniform random points `{:x :y :z}`:
 
 
 ```{=html}
@@ -340,9 +388,9 @@ $$
 
 
 
-### Volcano
+### Volcano: `data/volcano-grid`, `data/volcano-thinned`, `data/volcano-sample`
 
-The heights of Maunga Whau on an 87 × 61 grid with 10 m spacing.
+The heights (m) of Maunga Whau on an 87 × 61 grid with 10 m spacing:
 
 
 ```{=html}
@@ -352,18 +400,47 @@ The heights of Maunga Whau on an 87 × 61 grid with 10 m spacing.
 
 Data: Topography of Maunga Whau (Mt Eden), Auckland, R datasets package `volcano` (Ross Ihaka, digitised from a topographic map); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/volcano.csv).
 
-The pages use three derived sets:
+Three sets are derived from it, each a function without arguments that reads the dataset on its first call:
 
 
-* the full grid `{:xs :ys :vss}`, the truth,
-* every 6th node along both axes (15 × 11 nodes), for the grid methods,
-* 200 random nodes, for the scattered methods.
+* `(data/volcano-grid)`: the full grid `{:xs :ys :vss}`, the truth,
+* `(data/volcano-thinned)`: every 6th node along both axes (15 × 11 nodes), for the grid methods,
+* `(data/volcano-sample)`: 200 random nodes `{:x :y :height}`, for the scattered methods.
+
+
+::: {.sourceClojure}
+```clojure
+(def volcano-thinned (data/volcano-thinned))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(count (:xs volcano-thinned)) (count (:ys volcano-thinned))]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[15 11]
+
+```
+:::
+
+
+The thinned grid as rows:
 
 
 ```{=html}
 <div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>x</th><th>y</th><th>height</th></tr></thead><tbody><tr><td>10</td><td>10</td><td>100</td></tr><tr><td>10</td><td>70</td><td>101</td></tr><tr><td>10</td><td>130</td><td>102</td></tr><tr><td>10</td><td>190</td><td>103</td></tr><tr><td>10</td><td>250</td><td>104</td></tr><tr><td>10</td><td>310</td><td>108</td></tr><tr><td>10</td><td>370</td><td>110</td></tr><tr><td>10</td><td>430</td><td>108</td></tr><tr><td>10</td><td>490</td><td>108</td></tr><tr><td>10</td><td>550</td><td>106</td></tr><tr><td>10</td><td>610</td><td>103</td></tr><tr><td>70</td><td>10</td><td>105</td></tr><tr><td>70</td><td>70</td><td>107</td></tr><tr><td>70</td><td>130</td><td>106</td></tr><tr><td>70</td><td>190</td><td>114</td></tr><tr><td>70</td><td>250</td><td>123</td></tr><tr><td>70</td><td>310</td><td>140</td></tr><tr><td>70</td><td>370</td><td>140</td></tr><tr><td>70</td><td>430</td><td>129</td></tr><tr><td>70</td><td>490</td><td>112</td></tr><tr><td>70</td><td>550</td><td>109</td></tr><tr><td>70</td><td>610</td><td>106</td></tr><tr><td>130</td><td>10</td><td>110</td></tr><tr><td>130</td><td>70</td><td>114</td></tr><tr><td>130</td><td>130</td><td>124</td></tr><tr><td>130</td><td>190</td><td>150</td></tr><tr><td>130</td><td>250</td><td>161</td></tr><tr><td>130</td><td>310</td><td>169</td></tr><tr><td>130</td><td>370</td><td>171</td></tr><tr><td>130</td><td>430</td><td>153</td></tr><tr><td>130</td><td>490</td><td>131</td></tr><tr><td>130</td><td>550</td><td>114</td></tr><tr><td>130</td><td>610</td><td>105</td></tr><tr><td>190</td><td>10</td><td>120</td></tr><tr><td>190</td><td>70</td><td>128</td></tr><tr><td>190</td><td>130</td><td>136</td></tr><tr><td>190</td><td>190</td><td>167</td></tr><tr><td>190</td><td>250</td><td>186</td></tr><tr><td>190</td><td>310</td><td>193</td></tr><tr><td>190</td><td>370</td><td>191</td></tr><tr><td>190</td><td>430</td><td>177</td></tr><tr><td>190</td><td>490</td><td>152</td></tr><tr><td>190</td><td>550</td><td>119</td></tr><tr><td>190</td><td>610</td><td>105</td></tr><tr><td>250</td><td>10</td><td>123</td></tr><tr><td>250</td><td>70</td><td>140</td></tr><tr><td>250</td><td>130</td><td>154</td></tr><tr><td>250</td><td>190</td><td>175</td></tr><tr><td>250</td><td>250</td><td>185</td></tr><tr><td>250</td><td>310</td><td>167</td></tr><tr><td>250</td><td>370</td><td>166</td></tr><tr><td>250</td><td>430</td><td>180</td></tr><tr><td>250</td><td>490</td><td>170</td></tr><tr><td>250</td><td>550</td><td>134</td></tr><tr><td>250</td><td>610</td><td>107</td></tr><tr><td>310</td><td>10</td><td>114</td></tr><tr><td>310</td><td>70</td><td>131</td></tr><tr><td>310</td><td>130</td><td>146</td></tr><tr><td>310</td><td>190</td><td>164</td></tr><tr><td>310</td><td>250</td><td>179</td></tr><tr><td>310</td><td>310</td><td>157</td></tr><tr><td>310</td><td>370</td><td>155</td></tr><tr><td>310</td><td>430</td><td>179</td></tr><tr><td>310</td><td>490</td><td>171</td></tr><tr><td>310</td><td>550</td><td>135</td></tr><tr><td>310</td><td>610</td><td>110</td></tr><tr><td>370</td><td>10</td><td>108</td></tr><tr><td>370</td><td>70</td><td>117</td></tr><tr><td>370</td><td>130</td><td>132</td></tr><tr><td>370</td><td>190</td><td>153</td></tr><tr><td>370</td><td>250</td><td>178</td></tr><tr><td>370</td><td>310</td><td>176</td></tr><tr><td>370</td><td>370</td><td>166</td></tr><tr><td>370</td><td>430</td><td>157</td></tr><tr><td>370</td><td>490</td><td>149</td></tr><tr><td>370</td><td>550</td><td>121</td></tr><tr><td>370</td><td>610</td><td>109</td></tr><tr><td>430</td><td>10</td><td>109</td></tr><tr><td>430</td><td>70</td><td>117</td></tr><tr><td>430</td><td>130</td><td>129</td></tr><tr><td>430</td><td>190</td><td>148</td></tr><tr><td>430</td><td>250</td><td>166</td></tr><tr><td>430</td><td>310</td><td>164</td></tr><tr><td>430</td><td>370</td><td>152</td></tr><tr><td>430</td><td>430</td><td>135</td></tr><tr><td>430</td><td>490</td><td>126</td></tr><tr><td>430</td><td>550</td><td>111</td></tr><tr><td>430</td><td>610</td><td>107</td></tr><tr><td>490</td><td>10</td><td>113</td></tr><tr><td>490</td><td>70</td><td>120</td></tr><tr><td>490</td><td>130</td><td>132</td></tr><tr><td>490</td><td>190</td><td>150</td></tr><tr><td>490</td><td>250</td><td>170</td></tr><tr><td>490</td><td>310</td><td>163</td></tr><tr><td>490</td><td>370</td><td>146</td></tr><tr><td>490</td><td>430</td><td>132</td></tr><tr><td>490</td><td>490</td><td>120</td></tr><tr><td>490</td><td>550</td><td>110</td></tr><tr><td>490</td><td>610</td><td>104</td></tr><tr><td>550</td><td>10</td><td>112</td></tr><tr><td>...</td><td>...</td><td>...</td></tr></tbody></table></div>
 ```
 
+
+The random sample:
 
 
 ```{=html}
@@ -387,10 +464,10 @@ The pages use three derived sets:
 One exact method of each family on the 1D target:
 
 
-* a cubic spline (*1D interpolation*),
-* a radial basis function (*Scattered data*),
-* kriging (*Variograms and kriging*),
-* a Gaussian process (*Gaussian processes*).
+* a cubic spline ([1D interpolation](interpolation.one_d.html)),
+* a radial basis function ([Scattered data](interpolation.scattered.html)),
+* kriging ([Variograms and kriging](interpolation.variograms.html)),
+* a Gaussian process ([Gaussian processes](interpolation.gp.html)).
 
 
 ::: {.sourceClojure}
@@ -425,12 +502,27 @@ One exact method of each family on the 1D target:
 :::
 
 
+The absolute errors against the target, the nodes on the lower edge:
+
 ::: {.clay-image}
 ![](interpolation.overview_files/image9.png)
 :::
 
 
-The errors against the target over $[0.5, 6.5]$:
+The L2 error and the largest error over $[0.5, 6.5]$:
+
+
+::: {.sourceClojure}
+```clojure
+(def errors-1d (data/error-measures-1d methods-1d data/target-1d [0.5 6.5]))
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.overview_files/image10.png)
+:::
+
 
 | method | L2 error | max error |
 |:--|:--|:--|
@@ -504,7 +596,7 @@ Multivariate interpolators (inputs `xss`, `ys`; work in any number of dimensions
 Extrapolation:
 
 
-- [`extrapolation`](#ref-fastmath-interpolation--extrapolation) - wraps any 1D interpolator to handle values outside the domain
+- [`extrapolation`](interpolation.extrapolation.html#ref-fastmath-interpolation--extrapolation) - wraps any 1D interpolator to handle values outside the domain
 
 ### `fastmath.interpolation.gp` {.unnumbered}
 
@@ -628,50 +720,38 @@ Parameters:
 Returns the interpolator of the method's function (e.g. `(interpolation :cubic xs ys)` is `(cubic xs ys)`).
 Throws `IllegalArgumentException` for an unknown method, `ex-info` as the method's function.
 
-See also `(keys (methods interpolation))` for all names, [`extrapolation`](#ref-fastmath-interpolation--extrapolation), [`bootstrap`](interpolation.smoothing.html#ref-fastmath-interpolation--bootstrap).
+See also `(keys (methods interpolation))` for all names, [`extrapolation`](interpolation.extrapolation.html#ref-fastmath-interpolation--extrapolation), [`bootstrap`](interpolation.smoothing.html#ref-fastmath-interpolation--bootstrap).
 
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L82){.reference-source}
 
 
-### Extrapolation {.unnumbered}
+### Helpers {.unnumbered}
 
-##### `interp/extrapolation` {#ref-fastmath-interpolation--extrapolation .reference-entry}
+##### `interp/aggregate-duplicates` {#ref-fastmath-interpolation--aggregate_duplicates .reference-entry}
 
 ::: {.reference-arglists}
-`(interp/extrapolation interpolator start end)`  
-`(interp/extrapolation interpolator method start end)`  
+`(interp/aggregate-duplicates xs ys)`  
+`(interp/aggregate-duplicates xs ys opts)`  
 :::
 
-Wraps a 1D interpolator with a boundary policy that controls behaviour outside `[start, end]`.
+Combines the values of repeated points: returns `[xs ys]` with one entry for each distinct point of `xs`.
 
-Inside the domain (the boundaries included) the wrapped function always delegates to `interpolator`.
-Outside it, the chosen `method` determines the returned value. When called with three arguments `method`
-defaults to `:skip`. A `NaN` argument gives `NaN` with every policy except `:error`, which throws.
+Most interpolators need distinct (1D: strictly increasing) nodes, while measured data often repeats them (several measurements at one time or place). This helper prepares such data: the values of a repeated point are combined into one by a statistic.
 
 Parameters:
 
 
-- `interpolator` - a 1D function `(fn ^double [^double x] ...)` produced by any 1D interpolation constructor.
-- `start` - the lower boundary of the valid domain as a `double`.
-- `end` - the upper boundary of the valid domain as a `double`, greater than `start`.
-- `method` - the extrapolation policy; one of:
-  - `:skip` (default) - returns `interpolator` itself: all `x` values are passed directly to the interpolator, disabling boundary enforcement.
-  - `:constant` - returns `(interpolator start)` for `x < start` and `(interpolator end)` for `x > end`.
-  - `:zero` - returns `0.0` for any `x` outside `[start, end]`.
-  - `:error` - throws `IndexOutOfBoundsException` for any `x` outside `[start, end]`.
-  - a number - returns that constant value for any `x` outside `[start, end]`.
-  - a two-element sequential `[left right]` of numbers - returns `left` for `x < start` and `right` for `x > end`.
-  - a map `{:left left-val :right right-val}` of numbers - same as the two-element vector form.
+- `xs` - the points: numbers (1D) or sequences of coordinates; points are equal when all coordinates are equal as doubles.
+- `ys` - the values, as many as `xs`.
+- `opts` - (optional) a map of options:
+  - `:statistic` - how the values of a point are combined: `:mean` (default), `:median` or a function of the sequence of values returning a number (e.g. `fastmath.stats/mean`, `#(apply max %)`).
+  - `:sort?` - 1D only: sort the points in increasing order (default: `true`); `false` keeps the order of first appearance. Points of higher dimension are always kept in the order of first appearance.
 
-Returns a new function `f` with the same signature as `interpolator`,
-i.e. `(fn ^double [^double x] ...)`.
-Throws `ex-info` (`:type` `:invalid-input`, `:method` `:extrapolation`) when `start` is not lower than `end`
-(also for `NaN`), for an unknown keyword, `nil` or any other `method`, and for a vector or a map without
-two numeric sides.
+Returns a vector `[xs ys]`: the distinct points (doubles in 1D, vectors of doubles otherwise) and their combined values (doubles). Throws `ex-info` for different lengths of `xs` and `ys` or an invalid `:statistic`.
 
-See also [`linear`](interpolation.one_d.html#ref-fastmath-interpolation--linear), [`interpolation`](#ref-fastmath-interpolation--interpolation).
+See also [`bootstrap`](interpolation.smoothing.html#ref-fastmath-interpolation--bootstrap) (which applies it with `:mean` to the data and every sample), [`interpolation`](#ref-fastmath-interpolation--interpolation).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L836){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L904){.reference-source}
 
 
 

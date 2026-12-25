@@ -436,6 +436,16 @@ at most $10^6$ evaluations), on four integrands:
 * an infinite interval,
 * an oscillating integrand.
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title calculus.integration
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](calculus.integration_files/image0.png)
 :::
@@ -535,6 +545,16 @@ The running integral of $\cos x$ sampled at 9 irregular points (joined by segmen
 :::
 
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title calculus.integration
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](calculus.integration_files/image1.png)
 :::
@@ -576,6 +596,16 @@ Most of the integrals are from the test set of Bailey, Jeyabalan and Li (2005).
 | runge | $\int_{-1}^1 \frac{dx}{1+25x^2} = \frac{2\arctan 5}{5}$ | smooth |
 
 The integrands, each on the interval given in its title (the singular ends and the infinite intervals are cut):
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title calculus.integration
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](calculus.integration_files/image2.png)

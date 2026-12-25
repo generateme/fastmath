@@ -52,9 +52,7 @@
 (defn- prepared
   "`[xs ys]` of the pairs `[x y]`, sorted by x, with the mean y of repeated x."
   [pairs]
-  (let [groups (reduce (fn [acc [x y]] (update acc (double x) (fnil conj []) (double y))) (sorted-map) pairs)]
-    [(vec (keys groups))
-     (mapv (fn [vs] (m// (double (reduce m/+ 0.0 vs)) (double (count vs)))) (vals groups))]))
+  (ic/aggregate-duplicates (map first pairs) (map second pairs)))
 
 (defn bootstrap
   "Bootstrap band of the fit `fit-fn` - `(fn [xs ys] f)` returning a function of x - of the data `xs`, `ys`.

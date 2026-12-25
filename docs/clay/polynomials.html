@@ -320,6 +320,12 @@ window.Quarto = {
  <span class="menu-text">Gaussian processes</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.extrapolation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Extrapolation</span></a>
+  </div>
+</li>
       </ul>
   </li>
     </ul>
@@ -571,8 +577,8 @@ window.Quarto = {
 <li><strong>Orthogonal polynomials</strong>: Chebyshev (four kinds), Legendre, Gegenbauer, Jacobi, Laguerre, Hermite (two conventions) and Meixner-Pollaczek. Each family gives values at a point and polynomial objects.</li>
 <li><strong>Non-orthogonal families</strong>: the Bernstein basis and the Bessel polynomials.</li>
 <li><strong>Ince polynomials</strong>: the trigonometric solutions of Ince’s equation, used for Ince-Gaussian laser beams.</li>
-<li><strong>Comparison</strong>: the accuracy of the three ways to get the value of an orthogonal polynomial.</li>
-<li><strong>Use cases</strong>: Ince-Gaussian beams, the quantum harmonic oscillator, a check of orthogonality, Bézier curves.</li>
+<li><em><a href="#comparison">Comparison</a></em>: the accuracy of the three ways to get the value of an orthogonal polynomial.</li>
+<li><em><a href="#use-cases">Use cases</a></em>: Ince-Gaussian beams, the quantum harmonic oscillator, a check of orthogonality, Bézier curves.</li>
 </ul>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.polynomials <span class="at">:as</span> poly])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -796,7 +802,7 @@ window.Quarto = {
 <li><code>Polynomial</code> with double coefficients,</li>
 <li><code>PolynomialR</code> with exact rational coefficients (integers and fractions of any size).</li>
 </ul>
-<p>Both are functions <span class="math inline">\(\mathbb{R} \to \mathbb{R}\)</span>: a complex argument throws <code>ClassCastException</code>. For a complex <span class="math inline">\(z\)</span> pass the coefficients to the <code>-scalar-complex</code> functions (see <em>Roots</em>).</p>
+<p>Both are functions <span class="math inline">\(\mathbb{R} \to \mathbb{R}\)</span>: a complex argument throws <code>ClassCastException</code>. For a complex <span class="math inline">\(z\)</span> pass the coefficients to the <code>-scalar-complex</code> functions (see <a href="#roots">Roots</a>).</p>
 <section id="creating" class="level3">
 <h3 class="anchored" data-anchor-id="creating">Creating</h3>
 <div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
@@ -919,7 +925,7 @@ window.Quarto = {
 <div class="printedClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">1/10</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The double <code>0.1</code> is not exactly <span class="math inline">\(1/10\)</span>: its stored binary value is the fraction below. <code>polynomial-&gt;ratio-polynomial</code> keeps that stored value (see <em>Describing and converting</em>):</p>
+<p>The double <code>0.1</code> is not exactly <span class="math inline">\(1/10\)</span>: its stored binary value is the fraction below. <code>polynomial-&gt;ratio-polynomial</code> keeps that stored value (see <a href="#describing-and-converting">Describing and converting</a>):</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(poly/coeffs (poly/polynomial-&gt;ratio-polynomial (poly/polynomial [<span class="fl">0.1</span>])))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -1154,7 +1160,7 @@ window.Quarto = {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p><code>add</code>, <code>sub</code>, <code>mult</code>, <code>compose</code> and <code>divide</code> need two polynomials of the same kind. A <code>Polynomial</code> with a <code>PolynomialR</code> throws <code>IllegalArgumentException</code>. Convert one of them first (see <em>Describing and converting</em>).</p>
+<p><code>add</code>, <code>sub</code>, <code>mult</code>, <code>compose</code> and <code>divide</code> need two polynomials of the same kind. A <code>Polynomial</code> with a <code>PolynomialR</code> throws <code>IllegalArgumentException</code>. Convert one of them first (see <a href="#describing-and-converting">Describing and converting</a>).</p>
 </div>
 </div>
 </section>
@@ -1220,7 +1226,7 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<p>The cubic used in this section and in <em>Roots</em>:</p>
+<p>The cubic used in this section and in <a href="#roots">Roots</a>:</p>
 <p><span class="math display">\[p(x) = x^3 - 2x + 1\]</span></p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cubic </span>(poly/polynomial [<span class="dv">1</span> -<span class="dv">2</span> <span class="dv">0</span> <span class="dv">1</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1721,7 +1727,7 @@ window.Quarto = {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>The <code>eval-*</code> functions run the recurrence and stay accurate at any degree. The polynomial objects store the coefficients in the power basis, which are large and alternate in sign, so evaluating them loses digits as the degree grows (see <em>Comparison</em>). Use the objects for algebra (derivatives, products, exact coefficients) and <code>eval-*</code> for values.</p>
+<p>The <code>eval-*</code> functions run the recurrence and stay accurate at any degree. The polynomial objects store the coefficients in the power basis, which are large and alternate in sign, so evaluating them loses digits as the degree grows (see <a href="#comparison">Comparison</a>). Use the objects for algebra (derivatives, products, exact coefficients) and <code>eval-*</code> for values.</p>
 </div>
 </div>
 <div class="callout callout-style-default callout-important callout-titled" title="Possible issue: the power basis at a high degree">
@@ -2131,7 +2137,7 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<p>Hermite polynomials are orthogonal on the whole real line with a Gaussian weight; they give the states of the quantum harmonic oscillator (see <em>Use cases</em>) and the Gram-Charlier and Edgeworth expansions of densities. Two conventions are in use:</p>
+<p>Hermite polynomials are orthogonal on the whole real line with a Gaussian weight; they give the states of the quantum harmonic oscillator (see <a href="#use-cases">Use cases</a>) and the Gram-Charlier and Edgeworth expansions of densities. Two conventions are in use:</p>
 <ul>
 <li>the physicists’ <span class="math inline">\(H_n\)</span> (<code>*-hermite-H</code>) with the weight <span class="math inline">\(e^{-x^2}\)</span>,</li>
 <li>the probabilists’ <span class="math inline">\(He_n\)</span> (<code>*-hermite-He</code>) with the weight <span class="math inline">\(e^{-x^2/2}\)</span>, the density of the standard normal distribution up to a constant.</li>
@@ -2292,7 +2298,7 @@ window.Quarto = {
 </ul>
 </div>
 </div>
-<p>The Bernstein basis polynomials <span class="math inline">\(b_{k,n}\)</span> (<code>eval-bernstein</code>, <code>bernstein</code>) weight the control points of Bézier curves (see <em>Use cases</em>) and build polynomial approximations that keep the shape of the data:</p>
+<p>The Bernstein basis polynomials <span class="math inline">\(b_{k,n}\)</span> (<code>eval-bernstein</code>, <code>bernstein</code>) weight the control points of Bézier curves (see <a href="#use-cases">Use cases</a>) and build polynomial approximations that keep the shape of the data:</p>
 <p><span class="math display">\[b_{k,n}(x) = \binom{n}{k} x^k (1-x)^{n-k}, \qquad 0 \le k \le n\]</span></p>
 <ul>
 <li>The <span class="math inline">\(n+1\)</span> polynomials of degree <span class="math inline">\(n\)</span> are non-negative on <span class="math inline">\([0, 1]\)</span>.</li>
@@ -2493,7 +2499,7 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<p>Ince polynomials describe Ince-Gaussian laser beams, the modes of a resonator in elliptic coordinates (see <em>Use cases</em>). They are the periodic solutions of Ince’s equation that are finite trigonometric series:</p>
+<p>Ince polynomials describe Ince-Gaussian laser beams, the modes of a resonator in elliptic coordinates (see <a href="#use-cases">Use cases</a>). They are the periodic solutions of Ince’s equation that are finite trigonometric series:</p>
 <p><span class="math display">\[w'' + \varepsilon \sin(2x)\,w' + (a - p\,\varepsilon\cos(2x))\,w = 0\]</span></p>
 <ul>
 <li><span class="math inline">\(C_p^m\)</span> (<code>ince-C</code>) is the even solution, a series of cosines, for the <span class="math inline">\(m\)</span>-th eigenvalue <span class="math inline">\(a\)</span>.</li>
@@ -2847,7 +2853,7 @@ window.Quarto = {
 </section>
 <section id="bézier-curves" class="level4">
 <h4 class="anchored" data-anchor-id="bézier-curves">Bézier curves</h4>
-<p>A Bézier curve with the control points <span class="math inline">\(\mathbf{P}_0, \dots, \mathbf{P}_n\)</span> is the combination of the points with the Bernstein polynomials (see <em>Bernstein</em>) as weights:</p>
+<p>A Bézier curve with the control points <span class="math inline">\(\mathbf{P}_0, \dots, \mathbf{P}_n\)</span> is the combination of the points with the Bernstein polynomials (see <a href="#bernstein">Bernstein</a>) as weights:</p>
 <p><span class="math display">\[\mathbf{B}(t) = \sum_{k=0}^{n} b_{k,n}(t)\, \mathbf{P}_k, \qquad t \in [0, 1]\]</span></p>
 <p>The procedure:</p>
 <ol type="1">

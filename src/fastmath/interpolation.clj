@@ -707,7 +707,7 @@
   - `opts` - (optional) a map of options (a `nil` value is a missing key):
     - `:elements` - number of facets of the microsphere (default: `max(5, 4+dims, n/5)`).
     - `:exponent` - distance weighting exponent, not negative (default: `1.0`).
-    - `:max-dark-friction` - maximum fraction of dark facets, above it `:background` is returned (default: `0.9`).
+    - `:max-dark-fraction` - maximum fraction of dark facets, above it `:background` is returned (default: `0.9`); `:max-dark-friction` is its older name.
     - `:dark-threshold` - illumination below which a facet is dark (default: `0.01`).
     - `:background` - value returned where the sphere is dark (default: `0.0`).
     - `:no-interpolation-tolerance` - distance below which the value of the node is returned (default: `1.0e-6`).
@@ -765,7 +765,7 @@
   ([xss ys kernel opts] (rbf/rbf xss ys kernel opts)))
 
 (defn kriging
-  "Creates a multivariate Kriging interpolator, ordinary by default and universal with `:polynomial-terms`.
+  "Creates a multivariate Kriging interpolator: ordinary by default, universal with `:polynomial-terms`, simple with `:mean`.
 
   Solves the kriging system built from a semivariogram. The variogram has to be valid: zero at lag zero (a nugget is the limit at lag 0+) and conditionally negative definite. If none is supplied, the empirical variogram of the data is estimated and a gaussian model fitted to it by random search (use `:rng` to make it reproducible, `fastmath.kernel.variogram` to check or fit a model yourself).
 
@@ -779,10 +779,12 @@
     - `:distance` - a two-argument distance function (default: the Euclidean distance); also used by the estimation of the default variogram.
     - `:polynomial-terms` - a function `x -> seq` returning the drift basis (default: `(constantly [1.0])`; `nil` removes the drift).
     - `:rng`, `:N` - random number generator and number of starting points of the default variogram fit.
+    - `:mean` - the known mean of the field: simple kriging, `mean + c0^T C^-1 (ys - mean)` with the covariance `C(h) = sill - gamma(h)` and no drift; needs an explicit `variogram` and `:sill`.
+    - `:sill` - the total sill of the variogram (nugget plus partial sill), required by `:mean`.
 
   Repeated nodes give the mean of their values (silent SVD fallback).
 
-  Returns a function `f` of a query point: `(f x)` returns the value as a `double`, `(f x true)` returns `[value sd]` - the kriging standard deviation (the kriging variance, gstat `var1.var`, is `sd^2`; `NaN` without drift terms). Throws `ex-info` for different lengths, too few points, an invalid `:error` (also a sequence of a wrong length) or a wrong query dimension.
+  Returns a function `f` of a query point: `(f x)` returns the value as a `double`, `(f x true)` returns `[value sd]` - the kriging standard deviation (the kriging variance, gstat `var1.var`, is `sd^2`; `NaN` without drift terms, except for simple kriging). Throws `ex-info` for different lengths, too few points, an invalid `:error` (also a sequence of a wrong length), a wrong query dimension, or simple kriging without a variogram, a valid `:mean` and `:sill`, or with `:polynomial-terms`.
 
   See also [[rbf]], [[gp]], [[interpolation]]."
   ([xss ys] (kriging/kriging xss ys))
@@ -899,23 +901,44 @@
                               (str "unknown extrapolation method " (pr-str method))
                               {:extrapolation method}))))
 
+(defn aggregate-duplicates
+  "Combines the values of repeated points: returns `[xs ys]` with one entry for each distinct point of `xs`.
+
+  Most interpolators need distinct (1D: strictly increasing) nodes, while measured data often repeats them (several measurements at one time or place). This helper prepares such data: the values of a repeated point are combined into one by a statistic.
+
+  Parameters:
+
+  - `xs` - the points: numbers (1D) or sequences of coordinates; points are equal when all coordinates are equal as doubles.
+  - `ys` - the values, as many as `xs`.
+  - `opts` - (optional) a map of options:
+    - `:statistic` - how the values of a point are combined: `:mean` (default), `:median` or a function of the sequence of values returning a number (e.g. `fastmath.stats/mean`, `#(apply max %)`).
+    - `:sort?` - 1D only: sort the points in increasing order (default: `true`); `false` keeps the order of first appearance. Points of higher dimension are always kept in the order of first appearance.
+
+  Returns a vector `[xs ys]`: the distinct points (doubles in 1D, vectors of doubles otherwise) and their combined values (doubles). Throws `ex-info` for different lengths of `xs` and `ys` or an invalid `:statistic`.
+
+  See also [[bootstrap]] (which applies it with `:mean` to the data and every sample), [[interpolation]]."
+  ([xs ys] (ic/aggregate-duplicates xs ys))
+  ([xs ys opts] (ic/aggregate-duplicates xs ys opts)))
+
 (defn bootstrap
-  "Bootstrap band of a 1D interpolator or smoother: the method fitted to the data and refitted on resampled data.
+  "Bootstrap band of a 1D smoother: the method fitted to noisy data and refitted on resampled data.
+
+  The band shows how much the fit varies with the sample, so it is meaningful for noisy data and smoothing methods. For an exact interpolator of exact data it only measures which nodes the resampling dropped.
 
   Parameters:
 
   - `method` - a keyword of [[interpolation]] (a 1D method without its own error estimate, as `:cubic-smoothing`,
     `:rbf`, `:shepard`, `:pchip`, `:akima`; [[loess]] and [[gp]] give standard errors themselves) or a function
     `(fn [xs ys] f)`.
-  - `xs` - x coordinates of the data (sorted by x, repeated x averaged).
+  - `xs` - x coordinates of the data (sorted by x, repeated x averaged, see [[aggregate-duplicates]]).
   - `ys` - y values of the data, as many as `xs`.
   - `opts` - (optional) a map of options:
     - `:samples` - number of bootstrap samples (default: `200`).
     - `:rng` - random number generator of the samples; seed it to reproduce the band.
-    - `:params` - a vector of extra arguments of the method, as for [[interpolation]], e.g. `[{:rho 0.5}]` for
-      `:cubic-smoothing`.
+    - `:params` - a vector of the extra positional arguments of the method after `xs ys`, as for [[interpolation]]: `[{:rho 0.5}]` for
+      `:cubic-smoothing`, `[kernel opts]` for `:rbf`.
     - `:ci` - the bootstrap interval: `:percentile` (default), `:basic`, `:normal` or `:bc`.
-    - `:estimation` - quantile strategy of the interval (default: `:legacy`).
+    - `:estimation` - quantile strategy of the percentile-based intervals (default: `:legacy`), one of `fastmath.stats/estimation-strategies-list`: `:legacy` or `:r1` to `:r9`.
 
   Samples are drawn by [[fastmath.stats.bootstrap/bootstrap]]. Returns a `Bootstrap` record: `(f x)` - the fit at
   `x`; `(f x level)` - `[lo hi]`, the `:ci` bootstrap interval of the refitted values at `x` for `level` in (0, 1).

@@ -35,7 +35,11 @@
   (kind/fn {:kindly/f render-plot-value :plot plot :width width :height height}))
 
 (defn- labels
+  "The `:labels` of a plot from the options; a chart without `:title` is reported on `*err*` (every book chart has one)."
   [{:keys [title x y]}]
+  (when-not title
+    (binding [*out* *err*]
+      (println "Book chart without :title" (str (ns-name *ns*)))))
   (cond-> {}
     title (assoc :title title)
     x (assoc :x x)
@@ -43,14 +47,14 @@
 
 (def ^:private point-colour [190 30 45 170])
 
-(def ^:private ^:const point-size 4)
+(def ^:private ^:const charts-point-size 4)
 
 (defn- points-chart
   "Scatter of `[x y]` pairs: small translucent dark-red dots; `size` and `alpha` (0-255) override the default 4 and
   170, e.g. smaller and fainter dots for thousands of samples."
   ([points] (points-chart points nil nil))
   ([points size alpha]
-   (chart/scatter {:data (map (fn [[x y]] {:x x :y y}) points) :mapping {:x :x :y :y} :size (or size point-size)
+   (chart/scatter {:data (map (fn [[x y]] {:x x :y y}) points) :mapping {:x :x :y :y} :size (or size charts-point-size)
                    :color (if alpha (assoc point-colour 3 alpha) point-colour)})))
 
 (defn- y-scales
@@ -107,20 +111,32 @@
   [{:keys [xs ys vss]}]
   (for [[x vs] (map vector xs vss) [y v] (map vector ys vs)] {:x x :y y :value v}))
 
+(defn- clamp-to
+  "The value `v` clamped to `[lo hi]` (cljplot2 doesn't draw values outside the colour domain); `v` itself without a
+  domain or for a non-finite value."
+  [colour-domain v]
+  (if (and colour-domain (number? v) (m/valid-double? (double v)))
+    (let [[lo hi] colour-domain
+          margin (m/* 1.0e-6 (m/- (double hi) (double lo)))]
+      ;; inside the ends: a value exactly at an end of the colour domain is drawn with speckles by cljplot2
+      (m/constrain (double v) (m/+ (double lo) margin) (m/- (double hi) margin)))
+    v))
+
 (defn field
   "A scalar field over a rectangle coloured by value with a colour bar, antialiased. `source` - a function of a point
   `[x y]` sampled over `:domain` `{:x [lo hi] :y [lo hi]}` (required then), or a grid `{:xs :ys :vss}` (`(get-in vss
   [i j])` - the value at `(xs[i], ys[j])`, drawn bilinear between the nodes). Options: `:points` (`[x y]` pairs drawn
   as dots, e.g. the nodes; `:point-size` and `:point-alpha` (0-255) change the dots, e.g. for many samples), `:paths` (`[label points]` pairs: each sequence of `[x y]` drawn in order as a dark-red
-  line with markers, told apart by dash and marker shape, e.g. the iterates of methods), `:colour-domain` `[lo hi]` (fixes the colour scale, e.g. to compare maps), `:diverging?`
+  line with markers, told apart by dash and marker shape, e.g. the iterates of methods), `:colour-domain` `[lo hi]` (fixes the colour scale, e.g. to compare maps; values outside are drawn at its ends), `:diverging?`
   (blue - white - red with white at 0, for signed errors), `:title`, `:x`, `:y`, `:value` (the colour bar title),
   `:iso?` (equal axis scales, default true), `:width` (500), `:height` (500)."
   [source {:keys [domain points point-size point-alpha paths colour-domain diverging? value iso? width height]
            :or {iso? true width 500 height 500} :as options}]
   (let [path-rows (for [[label path] paths [x y] path] {:x x :y y :path label})
         chart (if (map? source)
-                (chart/field {:data (grid-rows source) :mapping {:x :x :y :y :value :value} :antialias true})
-                (chart/field {:f (fn [^Vec2 p] (source [(.x p) (.y p)])) :domain domain :antialias true}))
+                (chart/field {:data (map #(update % :value (partial clamp-to colour-domain)) (grid-rows source))
+                              :mapping {:x :x :y :y :value :value} :antialias true})
+                (chart/field {:f (fn [^Vec2 p] (clamp-to colour-domain (source [(.x p) (.y p)]))) :domain domain :antialias true}))
         colour (cond-> {}
                  colour-domain (assoc :domain colour-domain)
                  diverging? (assoc :range [[33 102 172] [247 247 247] [178 24 43]] :midpoint 0.0)
@@ -206,9 +222,9 @@
   "Curves with uncertainty bands sampled over `:domain`. `bands` - `[label f interval]` triples: `f` - the curve, `interval`
   - a function of `x` returning `[lo hi]` (e.g. mean plus or minus two standard deviations). Options: `:points`
   (`[x y]` pairs drawn as dots), `:truth` (a function drawn as the curve \"truth\" of the legend; one band without a
-  truth has no legend), `:n` (samples, 200), `:y-domain`, `:title`,
+  truth has no legend), `:point-size`, `:point-alpha` (0-255, of the `:points`, e.g. larger for a few points), `:n` (samples, 200), `:y-domain`, `:title`,
   `:x`, `:y`, `:width` (700), `:height` (400)."
-  [bands {:keys [domain points truth n width height] :or {n 200 width 700 height 400} :as options}]
+  [bands {:keys [domain points truth n width height point-size point-alpha] :or {n 200 width 700 height 400} :as options}]
   (let [lo (double (first domain))
         hi (double (second domain))
         xs (map (fn [^long i] (m/+ lo (m/* (m/- hi lo) (m// (double i) (double (m/dec (long n))))))) (range n))
@@ -220,7 +236,7 @@
                                                      :alpha 0.25})
                                       (chart/line {:data (concat rows truth-rows) :mapping {:x :x :y :y :color :band}
                                                    :line-width 2})]
-                               (seq points) (conj (points-chart points)))
+                               (seq points) (conj (points-chart points point-size point-alpha)))
                      :labels (assoc (labels options) :color "")}
               (and (== 1 (count bands)) (not truth)) (assoc :legend false)
               scales (assoc :scales scales))
@@ -237,7 +253,7 @@
         rows (for [[label emp] pairs {:keys [h gamma]} emp] {:h h :gamma gamma :estimate label})
         hmax (reduce max 0.0 (map :h rows))
         gmax (double (reduce max 0.0 (map :gamma rows)))]
-    (render {:charts (cond-> [(chart/scatter (cond-> {:data rows :mapping {:x :h :y :gamma} :size point-size}
+    (render {:charts (cond-> [(chart/scatter (cond-> {:data rows :mapping {:x :h :y :gamma} :size charts-point-size}
                                                labelled? (assoc-in [:mapping :color] :estimate)
                                                (not labelled?) (assoc :color point-colour)))]
                        (seq models) (conj (chart/function {:f models :domain (or domain [0.0 hmax])
@@ -297,9 +313,9 @@
   one curve per facet), there is none for a single curve or with `:legend? false`. Options: `:free-y?` (each facet
   its own y axis, for unlike functions), `:columns` (default 2),
   `:points` (`[x y]` pairs drawn in every facet), `:residuals?` (grey segments from the points to the first curve of
-  the facet), `:y-domain`, `:n` (samples, 300), `:legend?`, `:x`, `:y`, `:width` (default 1000), `:height` (default:
-  260 per row, at most 800)."
-  [facets {:keys [domain domains truth points facet-points residuals? y-domain free-y? columns n legend? width height]
+  the facet), `:y-domain`, `:log-y?` (a logarithmic y axis, positive values), `:n` (samples, 300), `:legend?`, `:title`,
+  `:x`, `:y`, `:width` (default 1000), `:height` (default: 260 per row, at most 800)."
+  [facets {:keys [domain domains truth points facet-points residuals? free-y? columns n legend? width height]
            :or {columns 2 n 300 width 1000 legend? true} :as options}]
   (let [facet-labels (mapv first facets)
         columns (m/long-min (long columns) (count facets))
@@ -322,12 +338,12 @@
                                residuals? (conj (chart/segment {:data residual-rows :color [150 150 150]
                                                                 :mapping {:x :x :y :y :xend :xend :yend :yend
                                                                           :facet :method}}))
-                               (seq point-rows) (conj (chart/scatter {:data point-rows :size point-size :color point-colour
+                               (seq point-rows) (conj (chart/scatter {:data point-rows :size charts-point-size :color point-colour
                                                                       :mapping {:x :x :y :y :facet :method}})))
                      :facets (cond-> {:columns columns}
                                domains (assoc :scales {:x :free :y :free})
                                (and free-y? (not domains)) (assoc :scales {:y :free}))
-                     :scales (cond-> (facet-order facet-labels) y-domain (assoc :y {:domain y-domain}))
+                     :scales (merge (facet-order facet-labels) (y-scales options))
                      :labels (merge {:color ""} (labels options))}
               (or (not legend?) (== 1 curve-count)) (assoc :legend false))
             (long width)
@@ -337,9 +353,10 @@
   "Facets with shared axes, one per `[label f interval]` triple: the curve `f` with its band (`interval` - a function
   of `x` returning `[lo hi]`), sampled over `:domain`, titled by the label. `:truth` (a function) is drawn in every
   facet; the legend names the colours of the fit and of the truth. Options: `:columns` (default 2), `:points` (drawn
-  in every facet), `:y-domain`, `:n` (samples, 200), `:x`, `:y`, `:width` (default 1000), `:height` (default: 280 per
-  row, at most 800)."
-  [bands {:keys [domain truth points y-domain columns n width height] :or {columns 2 n 200 width 1000} :as options}]
+  in every facet), `:point-size`, `:point-alpha` (of the points), `:y-domain`, `:n` (samples, 200), `:title`, `:x`, `:y`,
+  `:width` (default 1000), `:height` (default: 280 per row, at most 800)."
+  [bands {:keys [domain truth points y-domain columns n width height point-size point-alpha]
+          :or {columns 2 n 200 width 1000} :as options}]
   (let [facet-labels (mapv first bands)
         columns (m/long-min (long columns) (count bands))
         xs (samples domain n)
@@ -351,7 +368,8 @@
                                                      :mapping {:x :x :ymin :ymin :ymax :ymax :color :curve :facet :method}})
                                       (chart/line {:data (concat band-rows truth-rows) :line-width 2
                                                    :mapping {:x :x :y :y :color :curve :group :curve :facet :method}})]
-                               (seq points) (conj (chart/scatter {:data point-rows :size point-size :color point-colour
+                               (seq points) (conj (chart/scatter {:data point-rows :size (or point-size charts-point-size)
+                                                                  :color (if point-alpha (assoc point-colour 3 point-alpha) point-colour)
                                                                   :mapping {:x :x :y :y :facet :method}})))
                      :facets {:columns columns}
                      :scales (cond-> (facet-order facet-labels) y-domain (assoc :y {:domain y-domain}))
@@ -369,7 +387,7 @@
         columns (m/long-min (long columns) (count empiricals))
         rows (for [[label emp] empiricals {:keys [h gamma]} emp] {:h h :gamma gamma :method label})
         gmax (double (reduce max 0.0 (map :gamma rows)))]
-    (render {:charts [(chart/scatter {:data rows :size point-size :color point-colour
+    (render {:charts [(chart/scatter {:data rows :size charts-point-size :color point-colour
                                       :mapping {:x :h :y :gamma :facet :method}})]
              :facets {:columns columns :scales {:x :free}}
              :scales (assoc (facet-order facet-labels) :y {:domain [0.0 (m/* 1.05 gmax)]})
@@ -394,7 +412,7 @@
                       {:xs gx :ys gy :vss (mapv (fn [x] (mapv (fn [y] (source [x y])) gy)) gx)})))
         value-rows (for [[label source] sources
                          row (grid-rows (grid-of source))]
-                     (assoc row :method label))
+                     (-> row (update :value (partial clamp-to colour-domain)) (assoc :method label)))
         point-rows (for [label facet-labels [x y] points] {:x x :y y :method label})
         colour (cond-> {}
                  colour-domain (assoc :domain colour-domain)
@@ -409,7 +427,7 @@
         fitted-height (m/+ 50.0 (m/* rows (m/+ 50.0 (m/* aspect (m// (m/- (double width) 130.0) columns)))))]
     (render {:charts (cond-> [(chart/field {:data value-rows :antialias true
                                             :mapping {:x :x :y :y :value :value :facet :method}})]
-                       (seq points) (conj (chart/scatter {:data point-rows :size point-size :color point-colour
+                       (seq points) (conj (chart/scatter {:data point-rows :size charts-point-size :color point-colour
                                                           :mapping {:x :x :y :y :facet :method}})))
              :facets {:columns columns}
              :aspect :iso
@@ -464,3 +482,50 @@
               (== 1 (count series-labels)) (assoc :legend false))
             (long width)
             (long (or height (m/long-min 800 (m/long-mult 260 (facet-rows (count facets) columns))))))))
+
+(defn error-dots
+  "A dot plot of the errors of methods on a logarithmic axis: one row per method, sorted from the smallest error of the
+  first kind (top), one colour per error kind. `measures` - `[label {kind value}]` pairs
+  (`fastmath.dev.clay.data/error-measures-1d`, `error-measures-2d`); kinds in the order of the first entry; errors
+  floored at 1e-17. Options: `:title`, `:x` (default \"error (log scale)\"), `:width` (700), `:height` (default 40
+  per method plus 120, at most 800)."
+  [measures {:keys [width height] :or {width 700} :as options}]
+  (let [kinds (vec (keys (second (first measures))))
+        sorted (sort-by (fn [[_ m]] (double (m (first kinds)))) measures)
+        rows (for [[label m] sorted k kinds] {:method label :kind k :error (m/max 1.0e-17 (double (m k)))})]
+    (render {:charts [(chart/scatter {:data rows :mapping {:x :error :y :method :color :kind} :size 9})]
+             :scales {:x {:kind :log :formatter :power}
+                      :y {:domain (vec (reverse (map first sorted)))}
+                      :color {:domain kinds}}
+             :labels (merge {:x "error (log scale)" :y "" :color ""} (labels options))}
+            width
+            (long (or height (m/long-min 800 (m/long-add 120 (m/long-mult 40 (count measures)))))))))
+
+(defn error-panels
+  "Facets of the absolute errors `|f - truth|` of the `[label f]` methods over `:domain`, one per method, on a shared
+  logarithmic axis spanning the decades of the sampled errors (smaller errors, e.g. at the nodes, lie on the lower edge).
+  `:nodes` - the `x` of the nodes, drawn as dots on the lower edge. Other options as [[panels]]; `:y` defaults to \"absolute error\"."
+  [methods truth {:keys [nodes domain] :as options}]
+  (let [errors (mapv (fn [[label f]] [label (fn [x] (m/max 1.0e-17 (m/abs (m/- (double (f x)) (double (truth x))))))])
+                     methods)
+        [lo :as y-domain] (or (:y-domain options)
+                              (log-domain (for [[_ e] errors x (samples domain 301)] (e x))))]
+    (panels (mapv (fn [[label e]] [label (fn [x] (m/max (double lo) (double (e x))))]) errors)
+            (merge {:y "absolute error" :legend? false}
+                   (dissoc options :nodes)
+                   {:log-y? true :y-domain y-domain}
+                   (when nodes {:points (map (fn [x] [x lo]) nodes)})))))
+
+(defn value-bars
+  "Horizontal bars of one value per label on a linear axis from 0 (negative values to the left), in the order of
+  `values` from the top. `values` - `[label value]` pairs. Options: `:title`, `:x` (the value axis), `:y`, `:width`
+  (700), `:height` (default 30 per bar plus 120, at most 800)."
+  [values {:keys [width height] :or {width 700} :as options}]
+  (let [labels-order (mapv first values)]
+    (render {:charts [(chart/bar {:data (map (fn [[label v]] {:label label :value (double v)}) values)
+                                  :mapping {:x :value :y :label}})]
+             :scales {:y {:domain (vec (reverse labels-order))}}
+             :labels (merge {:y ""} (labels options))}
+            width
+            (long (or height (m/long-min 800 (m/long-add 120 (m/long-mult 30 (count values)))))))))
+

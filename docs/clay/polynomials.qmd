@@ -31,8 +31,8 @@ code-block-background: true
 * **Orthogonal polynomials**: Chebyshev (four kinds), Legendre, Gegenbauer, Jacobi, Laguerre, Hermite (two conventions) and Meixner-Pollaczek. Each family gives values at a point and polynomial objects.
 * **Non-orthogonal families**: the Bernstein basis and the Bessel polynomials.
 * **Ince polynomials**: the trigonometric solutions of Ince's equation, used for Ince-Gaussian laser beams.
-* **Comparison**: the accuracy of the three ways to get the value of an orthogonal polynomial.
-* **Use cases**: Ince-Gaussian beams, the quantum harmonic oscillator, a check of orthogonality, Bézier curves.
+* *[Comparison](#comparison)*: the accuracy of the three ways to get the value of an orthogonal polynomial.
+* *[Use cases](#use-cases)*: Ince-Gaussian beams, the quantum harmonic oscillator, a check of orthogonality, Bézier curves.
 
 
 ::: {.sourceClojure}
@@ -237,7 +237,7 @@ Use a polynomial object to compute with a polynomial: add, multiply, differentia
 * `Polynomial` with double coefficients,
 * `PolynomialR` with exact rational coefficients (integers and fractions of any size).
 
-Both are functions $\mathbb{R} \to \mathbb{R}$: a complex argument throws `ClassCastException`. For a complex $z$ pass the coefficients to the `-scalar-complex` functions (see *Roots*).
+Both are functions $\mathbb{R} \to \mathbb{R}$: a complex argument throws `ClassCastException`. For a complex $z$ pass the coefficients to the `-scalar-complex` functions (see [Roots](#roots)).
 
 
 ### Creating
@@ -384,7 +384,7 @@ A `PolynomialR` reads a double as the decimal number it prints as. `0.1` becomes
 :::
 
 
-The double `0.1` is not exactly $1/10$: its stored binary value is the fraction below. `polynomial->ratio-polynomial` keeps that stored value (see *Describing and converting*):
+The double `0.1` is not exactly $1/10$: its stored binary value is the fraction below. `polynomial->ratio-polynomial` keeps that stored value (see [Describing and converting](#describing-and-converting)):
 
 
 ::: {.sourceClojure}
@@ -706,7 +706,7 @@ $$(x - 1)(x + 1) = x^2 - 1$$
 
 
 ::: {.callout-warning title="One kind at a time"}
-`add`, `sub`, `mult`, `compose` and `divide` need two polynomials of the same kind. A `Polynomial` with a `PolynomialR` throws `IllegalArgumentException`. Convert one of them first (see *Describing and converting*).
+`add`, `sub`, `mult`, `compose` and `divide` need two polynomials of the same kind. A `Polynomial` with a `PolynomialR` throws `IllegalArgumentException`. Convert one of them first (see [Describing and converting](#describing-and-converting)).
 :::
 
 
@@ -743,7 +743,7 @@ Each derivative lowers the degree by one (down to 0), each integration raises it
 | `order` | how many times to differentiate or integrate | non-negative integer, default 1, 0 returns `poly` |
 | `a`, `b` | the bounds of the definite integral | numbers, `b < a` gives the negated integral |
 
-The cubic used in this section and in *Roots*:
+The cubic used in this section and in [Roots](#roots):
 
 $$p(x) = x^3 - 2x + 1$$
 
@@ -1144,7 +1144,7 @@ The three forms of $T_5$ at $x = 0.3$: `eval-chebyshev-T` runs the recurrence, t
 
 
 ::: {.callout-warning title="Values: use `eval-*`"}
-The `eval-*` functions run the recurrence and stay accurate at any degree. The polynomial objects store the coefficients in the power basis, which are large and alternate in sign, so evaluating them loses digits as the degree grows (see *Comparison*). Use the objects for algebra (derivatives, products, exact coefficients) and `eval-*` for values.
+The `eval-*` functions run the recurrence and stay accurate at any degree. The polynomial objects store the coefficients in the power basis, which are large and alternate in sign, so evaluating them loses digits as the degree grows (see [Comparison](#comparison)). Use the objects for algebra (derivatives, products, exact coefficients) and `eval-*` for values.
 :::
 
 ::: {.callout-important title="Possible issue: the power basis at a high degree"}
@@ -1461,7 +1461,7 @@ The calls:
 :::
 :::
 
-Hermite polynomials are orthogonal on the whole real line with a Gaussian weight; they give the states of the quantum harmonic oscillator (see *Use cases*) and the Gram-Charlier and Edgeworth expansions of densities. Two conventions are in use:
+Hermite polynomials are orthogonal on the whole real line with a Gaussian weight; they give the states of the quantum harmonic oscillator (see [Use cases](#use-cases)) and the Gram-Charlier and Edgeworth expansions of densities. Two conventions are in use:
 
 
 * the physicists' $H_n$ (`*-hermite-H`) with the weight $e^{-x^2}$,
@@ -1587,7 +1587,7 @@ These families are not orthogonal on the real line, but each has its own use: th
 - [`bernstein`](#ref-fastmath-polynomials--bernstein)
 :::
 
-The Bernstein basis polynomials $b_{k,n}$ (`eval-bernstein`, `bernstein`) weight the control points of Bézier curves (see *Use cases*) and build polynomial approximations that keep the shape of the data:
+The Bernstein basis polynomials $b_{k,n}$ (`eval-bernstein`, `bernstein`) weight the control points of Bézier curves (see [Use cases](#use-cases)) and build polynomial approximations that keep the shape of the data:
 
 $$b_{k,n}(x) = \binom{n}{k} x^k (1-x)^{n-k}, \qquad 0 \le k \le n$$
 
@@ -1757,7 +1757,7 @@ Bessel polynomials are orthogonal only on a contour in the complex plane (the un
 :::
 :::
 
-Ince polynomials describe Ince-Gaussian laser beams, the modes of a resonator in elliptic coordinates (see *Use cases*). They are the periodic solutions of Ince's equation that are finite trigonometric series:
+Ince polynomials describe Ince-Gaussian laser beams, the modes of a resonator in elliptic coordinates (see [Use cases](#use-cases)). They are the periodic solutions of Ince's equation that are finite trigonometric series:
 
 $$w'' + \varepsilon \sin(2x)\,w' + (a - p\,\varepsilon\cos(2x))\,w = 0$$
 
@@ -2044,7 +2044,7 @@ The largest off-diagonal value:
 
 #### Bézier curves
 
-A Bézier curve with the control points $\mathbf{P}_0, \dots, \mathbf{P}_n$ is the combination of the points with the Bernstein polynomials (see *Bernstein*) as weights:
+A Bézier curve with the control points $\mathbf{P}_0, \dots, \mathbf{P}_n$ is the combination of the points with the Bernstein polynomials (see [Bernstein](#bernstein)) as weights:
 
 $$\mathbf{B}(t) = \sum_{k=0}^{n} b_{k,n}(t)\, \mathbf{P}_k, \qquad t \in [0, 1]$$
 

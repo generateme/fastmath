@@ -34,7 +34,7 @@
   - `opts` (map, optional; a `nil` value is the same as a missing key):
       - `:elements` (long, default: `max(5, 4 + dimension, n / 5)` with `n` the number of nodes): the number of facets of the microsphere; more facets give a smoother and more accurate result and a longer evaluation (the cost is proportional to the number of facets and nodes)
       - `:exponent` (double, default: `1.0`): the exponent of the brightness `1 / distance^exponent`, not negative; the original paper uses `2`, a larger value makes the result closer to the value of the nearest node
-      - `:max-dark-friction` (double, default: `0.9`): the largest fraction of the facets which can be dark (not lit by any node) for the value to be computed; above it the `:background` is returned
+      - `:max-dark-fraction` (double, default: `0.9`): the largest fraction of the facets which can be dark (not lit by any node) for the value to be computed; above it the `:background` is returned; `:max-dark-friction` is its older name, used when `:max-dark-fraction` is missing
       - `:dark-threshold` (double, default: `0.01`): the illumination below which a facet counts as dark
       - `:background` (double, default: `0.0`): the value returned where the sphere is too dark
       - `:no-interpolation-tolerance` (double, default: `1.0e-6`): the distance to a node below which the value of the node is returned
@@ -49,10 +49,9 @@
   See also [[fastmath.interpolation/microsphere-projection]], [[fastmath.interpolation.rbf/rbf]], [[fastmath.interpolation.shepard/shepard]]."
   ([xss ys] (microsphere-projection xss ys nil))
   ([xss ys opts]
-   (let [{:keys [elements exponent max-dark-friction dark-threshold background
+   (let [{:keys [elements exponent max-dark-fraction max-dark-friction dark-threshold background
                  no-interpolation-tolerance rng]
           :or {exponent 1.0
-               max-dark-friction 0.9
                dark-threshold 0.01
                background 0.0
                no-interpolation-tolerance 1.0e-6}}
@@ -67,6 +66,7 @@
        (ic/invalid-input! :microsphere-projection :too-few-points "at least 1 point is required, got 0"
                           {:axis :xss :min-points 1 :count 0}))
      (let [elements (long (or elements (infer-elements (first xss) nx)))
+           max-dark-fraction (double (or max-dark-fraction max-dark-friction 0.9))
            _ (check-option! :elements elements (fn [^double x] (m/>= x 1.0)) "a number >= 1")
            _ (check-option! :exponent exponent (fn [^double x] (and (m/valid-double? x) (m/>= x 0.0)))
                             "a finite number >= 0")
@@ -79,8 +79,8 @@
                                     {:expected dims :got (alength pt)})))
            ^InterpolatingMicrosphere sphere
            (if (m/== dims 2)
-             (InterpolatingMicrosphere2D. elements max-dark-friction dark-threshold background)
-             (InterpolatingMicrosphere. dims elements max-dark-friction dark-threshold background
+             (InterpolatingMicrosphere2D. elements max-dark-fraction dark-threshold background)
+             (InterpolatingMicrosphere. dims elements max-dark-fraction dark-threshold background
                                         (UnitSphereRandomVectorGenerator. dims ^RandomGenerator (r/ensure-rng rng))))
            ^MultivariateFunction obj (-> (MicrosphereProjectionInterpolator. sphere exponent false no-interpolation-tolerance)
                                          (.interpolate (m/seq->double-double-array pts) (m/seq->double-array ys)))

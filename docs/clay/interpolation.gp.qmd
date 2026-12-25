@@ -26,8 +26,16 @@ code-block-background: true
 A Gaussian process is a distribution of random functions: the values at any points are jointly normal, with the
 covariance given by a kernel, $\mathrm{Cov}(f(x), f(x')) = s\,k(x, x')$. `fastmath.interpolation.gp` takes a zero
 mean process, observes the data with a normal noise of variance $\sigma_n^2$, $y_i = f(x_i) + \varepsilon_i$, and
-gives the posterior: its mean (the interpolant), its standard deviation and random functions drawn from it.
-The kernel and its parameters are fixed: nothing is optimised.
+gives the posterior. The kernel and its parameters are fixed: nothing is optimised. The page:
+
+
+* **Creating a process**: the model from the data, the kernel and the noise.
+* **Prediction**: the posterior mean and standard deviation.
+* **Interpolator**: the posterior mean as a plain function, like the other interpolators.
+* **Log marginal likelihood**: how well a kernel explains the data, to compare settings.
+* **Prior samples** and **Posterior samples**: random functions of the process before and after the data.
+* **Noise and kernels**: how `:noise`, `:kscale` and the kernel shape the mean.
+* **Comparison**: the methods with an error estimate on the noisy sample.
 
 
 ::: {.sourceClojure}
@@ -71,14 +79,20 @@ The examples follow the article [Practical introduction to Gaussian Processes](h
 ::: {.callout-tip title="Defined functions"}
 
 - [`gaussian-process`](#ref-fastmath-interpolation-gp--gaussian_process)
-- [`->GaussianProcess`](#ref-fastmath-interpolation-gp--__GT_GaussianProcess)
-- [`map->GaussianProcess`](#ref-fastmath-interpolation-gp--map__GT_GaussianProcess)
 :::
 
-`gaussian-process` builds the model: the covariance matrix $K_{ij} = s\,k(x_i, x_j) + \sigma_n^2 \delta_{ij}$ of the
-data, its Cholesky decomposition and the weights $K^{-1}y$. The model is a function: `(model x)` is the posterior
-mean, `(model x true)` is `[mean sd]`, and a sequence of points gives a sequence of results. `->GaussianProcess` and
-`map->GaussianProcess` are the record constructors, use `gaussian-process` instead.
+Use `gaussian-process` to model data as a smooth random function, when the mean, its uncertainty or random
+functions consistent with the data are needed.
+
+
+* `(gaussian-process xss ys)` and `(gaussian-process xss ys opts)` return a `GaussianProcess`, a function:
+  * `(model x)` returns the posterior mean,
+  * `(model x true)` returns `[mean sd]`,
+  * a sequence of points gives a sequence of results.
+
+It builds the covariance matrix of the data, its Cholesky decomposition and the weights $K^{-1}y$:
+
+$$K_{ij} = s\,k(x_i, x_j) + \sigma_n^2 \delta_{ij}$$
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
@@ -127,13 +141,74 @@ mean, `(model x true)` is `[mean sd]`, and a sequence of points gives a sequence
 :::
 
 
-::: {.callout-warning title="One point or many"}
-The model treats a sequence of sequences as many points and anything else as one point. For 1D data `[0 1]` is one point of dimension 2 (and throws): write `[[0] [1]]` or use `predict-all`.
+
+#### One point or many
+
+The model treats a sequence of sequences as many points and anything else as one point. For 1D data `[0 1]` is one
+point of dimension 2, which throws; `[[0] [1]]` is two points:
+
+
+::: {.sourceClojure}
+```clojure
+(try (gp1 [0 1]) (catch Exception e (class e)))
+```
 :::
 
-::: {.callout-warning title="Close points need noise"}
-Two points closer than the kernel's scale make the covariance matrix nearly singular. With the default `:noise` of `1.0e-8` the process passes through both values at $x = -2$ and $x = -2.001$ with a steep swing between them; a larger `:noise` averages them. A matrix which is not positive definite throws `ex-info` asking for more `:noise`.
+
+
+::: {.printedClojure}
+```clojure
+clojure.lang.ExceptionInfo
+
+```
 :::
+
+
+
+::: {.sourceClojure}
+```clojure
+(gp1 [[0] [1]])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(-1.9999950544442981 2.999997377186446)
+
+```
+:::
+
+
+
+#### Close points need noise
+
+Two points closer than the kernel's scale make the covariance matrix nearly singular. With the default `:noise` of
+`1.0e-8` the process passes through both values at $x = -2$ and $x = -2.001$, with a steep swing between them; a
+larger `:noise` averages them:
+
+
+::: {.sourceClojure}
+```clojure
+[(gp1 -2.0) (gp1 -2.001) (gp2 -2.0) (gp2 -2.001)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.48798955720849335
+ -0.5879901966545731
+ -0.050882339863228765
+ -0.050412104476087904]
+
+```
+:::
+
+
+A matrix which is not positive definite throws `ex-info` asking for more `:noise`.
 
 
 ## Prediction
@@ -144,20 +219,43 @@ Two points closer than the kernel's scale make the covariance matrix nearly sing
 - [`predict-all`](#ref-fastmath-interpolation-gp--predict_all)
 :::
 
+Use these for the posterior mean and its standard deviation at one or many points.
+
+
+* `(predict gp-object xval)` and `(predict gp-object xval stddev?)` return the mean, or `[mean sd]`.
+* `(predict-all gp-object xvals)` and `(predict-all gp-object xvals stddev?)` return a sequence of them.
+
 With the vector $k_* = (s\,k(x, x_i))_i$ the posterior mean and variance at $x$ are
 
 $$\mu(x) = k_*^T K^{-1} y$$
 
 $$\sigma^2(x) = s\,k(x, x) - k_*^T K^{-1} k_*$$
 
-`predict` gives them for one point, `predict-all` for a sequence of points. The standard deviation is the one of the
-latent function $f$ (without the noise).
+The standard deviation is the one of the latent function $f$ (without the noise).
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `gp-object` | the model | a `GaussianProcess` from `gaussian-process` |
 | `xval`, `xvals` | a point, a sequence of points | numbers (1D) or sequences of coordinates |
 | `stddev?` | also return the standard deviation | boolean, default `false` |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(gp/predict gp1 0.5) ;; => -70.39392697589938
+(gp/predict gp1 0.5 true) ;; => #vec2 [-70.39392697589938, 0.15902194390674793]
+(gp/predict-all gp1 [0.5 1.5]) ;; => (-70.39392697589938 80.22423477066195)
+(gp/predict-all gp1 [0.5 1.5] true) ;; => ([-70.39392697589938 0.15902194390674793] [80.22423477066195 0.38125854029968576])
+```
+:::
+
+
+:::
+
+
+#### The 95% band
 
 The band of 95% around the mean ($\pm 1.96\sigma$), for three points of the article:
 
@@ -183,22 +281,26 @@ The band of 95% around the mean ($\pm 1.96\sigma$), for three points of the arti
 
 
 Without normalisation the mean falls to zero away from the data, the prior mean. With `:normalize? true` it returns
-to the mean of `ys`, and the band is wider, in the units of the data.
-
-::: {.callout-note title="Examples"}
+to the mean of `ys`, and the band is wider, in the units of the data:
 
 
 ::: {.sourceClojure}
 ```clojure
-(gp/predict gp1 0.5) ;; => -70.39392697589938
-(gp/predict gp1 0.5 true) ;; => #vec2 [-70.39392697589938, 0.15902194390674793]
-(gp/predict-all gp1 [0.5 1.5]) ;; => (-70.39392697589938 80.22423477066195)
-(gp/predict-all gp1 [0.5 1.5] true) ;; => ([-70.39392697589938 0.15902194390674793] [80.22423477066195 0.38125854029968576])
+(let [plain (gp/gaussian-process sd-xs sd-ys)
+      normalized (gp/gaussian-process sd-xs sd-ys {:normalize? true})]
+  [(plain 50.0) (normalized 50.0) (/ (+ 17 10 12) 3.0)])
 ```
 :::
 
 
+
+::: {.printedClojure}
+```clojure
+[0.0 13.0 13.0]
+
+```
 :::
+
 
 
 ## Interpolator
@@ -209,8 +311,12 @@ to the mean of `ys`, and the band is wider, in the units of the data.
 - [`interp/gp`](#ref-fastmath-interpolation--gp)
 :::
 
-`gp` (in both namespaces) returns the posterior mean as a plain function, with the kernel as a positional argument,
-for use with the other interpolators. `(interp/interpolation :gp xss ys kernel opts)` is the same.
+Use `gp` to put a Gaussian process among the other interpolators: it returns the posterior mean as a plain
+function, with the kernel as a positional argument.
+
+
+* `(gp xss ys)`, `(gp xss ys kernel)` and `(gp xss ys kernel opts)` return the function $x \mapsto \mu(x)$, in both namespaces.
+* `(interp/interpolation :gp xss ys kernel opts)` is the same.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
@@ -240,18 +346,20 @@ for use with the other interpolators. `(interp/interpolation :gp xss ys kernel o
 - [`L`](#ref-fastmath-interpolation-gp--L)
 :::
 
-`L` is the log of the probability of the data under the model:
+Use the log marginal likelihood to compare kernels and their parameters on the same data: a higher $L$ means the
+kernel explains the data better.
+
+
+* `(L gp-object)` returns $L$, computed once and stored when the process was created with `:L? true`.
 
 $$L = -\tfrac{1}{2}\left(y^T K^{-1} y + \log\det K + n \log 2\pi\right)$$
-
-A higher $L$ means the kernel explains the data better; compare models by it.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `gp-object` | the model | a `GaussianProcess` |
-| `ys`, `w`, `chol`, `n` | the long form: the values, $K^{-1}y$, the Cholesky decomposition of $K$, the number of points | internal |
 
-The kernel scale for the noisy sample of the *Overview*, normalised, with the noise 0.1:
+The kernel scale for the noisy sample `data/noisy-sample` (see
+[Shared data](interpolation.overview.html#shared-data)), normalised, with the noise 0.1:
 
 | sigma | L |
 |:--|:--|
@@ -284,8 +392,11 @@ The kernel scale for the noisy sample of the *Overview*, normalised, with the no
 - [`prior-samples`](#ref-fastmath-interpolation-gp--prior_samples)
 :::
 
-`prior-samples` draws the values of a random function of the prior at the given points: a normal vector with the
-covariance $s\,k(x_i, x_j) + \sigma_n^2\delta_{ij}$ (and the mean of `ys` with `:normalize?`). The data is not used.
+Use prior samples to see which functions a kernel considers likely before any data. The data is not used.
+
+
+* `(prior-samples gp-object xvals)` and `(prior-samples gp-object xvals rng)` return the values of one random function of the prior at the points `xvals`: a normal vector with the covariance $s\,k(x_i, x_j) + \sigma_n^2\delta_{ij}$ (and the mean of `ys` with `:normalize?`).
+
 The kernel decides the shape of the functions. Between the sampled points the charts join the values with
 `interp/linear`.
 
@@ -328,15 +439,20 @@ The kernel decides the shape of the functions. Between the sampled points the ch
 - [`posterior-samples`](#ref-fastmath-interpolation-gp--posterior_samples)
 :::
 
-`posterior-samples` draws random functions of the posterior at the given points: a normal vector with the posterior
-mean and covariance. The draws pass close to the data and spread where the data is missing, around the mean.
+Use posterior samples for random functions consistent with the data, e.g. to propagate the uncertainty of the fit
+through a further computation.
+
+
+* `(posterior-samples gp-object xvals)`, `(posterior-samples gp-object xvals stddev?)` and `(posterior-samples gp-object xvals stddev? rng)` return the values of one random function of the posterior at `xvals`: a normal vector with the posterior mean and covariance.
+
+The draws pass close to the data and spread where the data is missing, around the mean.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `gp-object` | the model | a `GaussianProcess` |
 | `xvals` | the points | numbers (1D) or sequences of coordinates |
 | `stddev?` | return `[value sd]` pairs | boolean, default `false` |
-| `rng` | the random generator | default a new unseeded one, seed it to reproduce |
+| `rng` | the random generator, the fourth argument (pass `stddev?` before it) | default a new unseeded one, seed it to reproduce |
 
 
 ::: {.sourceClojure}
@@ -380,15 +496,10 @@ mean and covariance. The draws pass close to the data and spread where the data 
 
 :::
 
-::: {.callout-warning title="The order of the arguments"}
-`rng` is the fourth argument of `posterior-samples`: pass `stddev?` (e.g. `false`) before it.
-:::
-
 
 ## Noise and kernels
 
-The noise variance trades the fit for the smoothness. 30 seeded random points of $e^x - 5\cos 3x$ with a standard
-normal noise, as in the article:
+30 seeded random points of $e^x - 5\cos 3x$ with a standard normal noise, as in the article:
 
 
 ::: {.sourceClojure}
@@ -414,10 +525,18 @@ normal noise, as in the article:
 ```
 
 
+
+#### Noise
+
+The noise variance trades the fit for the smoothness:
+
 ::: {.clay-image}
 ![](interpolation.gp_files/image4.png)
 :::
 
+
+
+#### Signal variance
 
 `:kscale` is the signal variance $s$. Against a fixed noise it sets how much the process trusts the data: a small
 one pulls the mean towards zero (the prior mean), a large one follows the points. Here without normalisation, so
@@ -428,7 +547,10 @@ the scale of the data matters:
 :::
 
 
-The kernel decides the shape of the interpolant (see `fastmath.kernel/kernel`):
+
+#### Kernels
+
+The kernel decides the shape of the interpolant (see [Vector kernels](kernels.vector.html)):
 
 
 ::: {.sourceClojure}
@@ -449,8 +571,9 @@ The kernel decides the shape of the interpolant (see `fastmath.kernel/kernel`):
 
 ## Comparison
 
-The methods with an error estimate on the noisy sample of the *Overview*, against its trend $\sin(x) + x/5$:
-a Gaussian process, kriging with a measurement error, and the smoothers of *Smoothing*.
+The methods with an error estimate on the noisy sample, against its trend $\sin(x) + x/5$: a Gaussian process,
+kriging with a measurement error, and two smoothers of
+[Smoothing and isotonic regression](interpolation.smoothing.html) without an error estimate.
 
 
 ::: {.sourceClojure}
@@ -496,13 +619,30 @@ a Gaussian process, kriging with a measurement error, and the smoothers of *Smoo
 :::
 
 
+The two bands of two standard deviations, each in its facet:
+
 ::: {.clay-image}
 ![](interpolation.gp_files/image7.png)
 :::
 
 
+The errors of all four `smoothers` against the trend:
+
 ::: {.clay-image}
 ![](interpolation.gp_files/image8.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def smoother-errors (data/error-measures-1d smoothers data/noisy-target [(first nx) (last nx)]))
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.gp_files/image9.png)
 :::
 
 
@@ -548,36 +688,6 @@ Throws `ex-info` (with `:type :invalid-input`, `:method :gp` and the key `:prope
 See also [`gp`](#ref-fastmath-interpolation-gp--gp), [`predict`](#ref-fastmath-interpolation-gp--predict), [`predict-all`](#ref-fastmath-interpolation-gp--predict_all), [`L`](#ref-fastmath-interpolation-gp--L), [`posterior-samples`](#ref-fastmath-interpolation-gp--posterior_samples), [`fastmath.interpolation/gp`](#ref-fastmath-interpolation--gp).
 
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation/gp.clj#L168){.reference-source}
-
-
-##### `->GaussianProcess` {#ref-fastmath-interpolation-gp--__GT_GaussianProcess .reference-entry}
-
-::: {.reference-arglists}
-`(->GaussianProcess kscale kernel noise xss ys ymean ystddev chol w n L dim)`  
-:::
-
-Positional constructor of `GaussianProcess`, the model of [`gaussian-process`](#ref-fastmath-interpolation-gp--gaussian_process) (use it instead). The record is a
-function: `(f x)` - the posterior mean at a point `x`, `(f x true)` - `[mean sd]`; a sequence of points gives a
-sequence of results (see [`predict`](#ref-fastmath-interpolation-gp--predict), [`predict-all`](#ref-fastmath-interpolation-gp--predict_all)).
-
-Parameters: `kscale`, `kernel`, `noise` - the model; `xss`, `ys` - the training points and the (normalised)
-values; `ymean`, `ystddev` - the normalisation; `chol` - the Cholesky decomposition of the covariance matrix; `w` -
-its solution for `ys`; `n` - the number of points; `L` - the log marginal likelihood; `dim` - the dimension. None is
-validated.
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation/gp.clj#L81){.reference-source}
-
-
-##### `map->GaussianProcess` {#ref-fastmath-interpolation-gp--map__GT_GaussianProcess .reference-entry}
-
-::: {.reference-arglists}
-`(map->GaussianProcess m)`  
-:::
-
-Map constructor of `GaussianProcess`, the model of [`gaussian-process`](#ref-fastmath-interpolation-gp--gaussian_process) (use it instead); keys as the parameters
-of [`->GaussianProcess`](#ref-fastmath-interpolation-gp--__GT_GaussianProcess), none validated.
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation/gp.clj#L81){.reference-source}
 
 
 ### Prediction {.unnumbered}
@@ -685,7 +795,7 @@ Returns a function `f` of a query point returning the posterior mean as a `doubl
 
 See also [`kriging`](interpolation.variograms.html#ref-fastmath-interpolation--kriging), [`rbf`](interpolation.scattered.html#ref-fastmath-interpolation--rbf), [`interpolation`](interpolation.overview.html#ref-fastmath-interpolation--interpolation).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L792){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L794){.reference-source}
 
 
 ### Log marginal likelihood {.unnumbered}

@@ -34,6 +34,30 @@
   []
   (homes/page (:ns (or @started-page (throw (ex-info "No chapter started, call `chapter!` first" {}))))))
 
+;; links
+
+(defn- heading-anchor
+  "The id Quarto gives the section of `heading`: lower case, punctuation removed, spaces as hyphens."
+  [heading]
+  (-> (str/lower-case heading)
+      (str/replace #"[^\p{L}\p{N}\s_-]" "")
+      (str/trim)
+      (str/replace #"\s+" "-")))
+
+(defn see
+  "A markdown link to the page `path` (a chapter of `clay/chapters.edn`, e.g. `\"interpolation/overview.clj\"`) or to
+  its section `heading`, with the text `label` (default: the heading, or the page path). Within the current page the
+  link is `#anchor`. For strings of the devices (warnings, parameters, tables); prose in comments writes the same
+  markdown link by hand. An unknown page throws."
+  ([path] (see path nil nil))
+  ([path heading] (see path heading nil))
+  ([path heading label]
+   (when-not (some #(= path (:path %)) (homes/pages))
+     (throw (ex-info (str "No chapter " path " in clay/chapters.edn") {:path path})))
+   (let [current (:path (current-page))
+         file (when (not= path current) (homes/html-file path))]
+     (str "[" (or label heading path) "](" file (when heading (str "#" (heading-anchor heading))) ")"))))
+
 ;; devices
 
 (defn- callout-md

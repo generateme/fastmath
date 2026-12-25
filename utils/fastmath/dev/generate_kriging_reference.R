@@ -15,6 +15,8 @@
 #     standard deviation, so Err = error^2).
 #   Every case also holds `:variances`, the kriging variances (gstat `var1.var`).
 #   * :node-queries - ordinary kriging queried at nodes (gstat: the value and variance at a data location, gamma(0) = 0).
+#   * :simple - simple kriging (formula z ~ 1 with the known mean `beta`) for the three models on the 2-d and the
+#     1-d data set, and the gaussian model with the measurement error `Err` (gstat `krige(..., beta = m)`).
 #   * :repeated-node - ordinary kriging with a node repeated (with another value): gstat stops on the singular
 #     matrix, so the reference is the minimum norm solution of the same system (`MASS::ginv`), values and variances
 #     `b^T A^+ b`.
@@ -26,7 +28,7 @@
 # reference data; `:error` was documented as a nugget although it is a standard deviation.
 #
 # Produces `test/resources/interpolation/kriging_reference.edn` (a map with the keys :cases, :error-sequence,
-# :node-queries and :repeated-node).
+# :node-queries, :repeated-node and :simple).
 # The data sets use `set.seed` and `runif`/`rnorm` of the default Mersenne-Twister generator, stable between R versions.
 #
 # Run from anywhere:
@@ -71,14 +73,15 @@ models <- list(
   exponential = list(gstat = "Exp", nugget = 0.05, psill = 0.8, range = 2.5),
   gaussian = list(gstat = "Gau", nugget = 0.1, psill = 1.5, range = 4.0))
 
-krige_values <- function(d, drift, model, err = 0.0) {
+krige_values <- function(d, drift, model, err = 0.0, beta = NULL) {
   df <- data.frame(x = d$coords[, 1], y = d$coords[, 2], z = d$z)
   coordinates(df) <- ~x + y
   nd <- data.frame(x = d$queries[, 1], y = d$queries[, 2])
   coordinates(nd) <- ~x + y
   vm <- vgm(psill = model$psill, model = model$gstat, range = model$range, nugget = model$nugget, Err = err)
   frm <- if (drift == "ordinary") z ~ 1 else if (d$dim == 1) z ~ x else z ~ x + y
-  k <- krige(frm, df, nd, model = vm, nmax = Inf, debug.level = 0)
+  k <- if (is.null(beta)) krige(frm, df, nd, model = vm, nmax = Inf, debug.level = 0)
+       else krige(frm, df, nd, model = vm, nmax = Inf, beta = beta, debug.level = 0)
   list(pred = k$var1.pred, var = k$var1.var)
 }
 
@@ -172,11 +175,31 @@ rep_lines <- sprintf("  {:name :d2-spherical-ordinary-repeated :model :spherical
                      fmt(rep_model$nugget), fmt(rep_model$psill), fmt(rep_model$range),
                      mat(rep_coords), vec(rep_z), mat(rep_q), vec(rep_r[1, ]), vec(rep_r[2, ]))
 
+# ---------------------------------------------------------------- simple kriging, known mean
+simple_lines <- c()
+add_simple <- function(name, d, model_name, err, beta) {
+  model <- models[[model_name]]
+  k <- krige_values(d, "ordinary", model, err, beta)
+  xs <- if (d$dim == 1) vec(d$coords[, 1]) else mat(d$coords)
+  qs <- if (d$dim == 1) vec(d$queries[, 1]) else mat(d$queries)
+  simple_lines <<- c(simple_lines, sprintf(
+    "  {:name :%s :model :%s :nugget %s :psill %s :range %s :err %s :mean %s :xs %s :ys %s :queries %s :values %s :variances %s}",
+    name, model_name, fmt(model$nugget), fmt(model$psill), fmt(model$range), fmt(err), fmt(beta),
+    xs, vec(d$z), qs, vec(k$pred), vec(k$var)))
+}
+for (dn in names(datasets)) {
+  for (mn in names(models)) {
+    add_simple(paste(dn, mn, "simple", sep = "-"), datasets[[dn]], mn, 0.0, 0.7)
+  }
+}
+add_simple("d2-gaussian-simple-err", datasets$d2, "gaussian", 0.04, 0.7)
+
 lines <- c("{",
            " :cases [", case_lines, " ]",
            " :error-sequence [", err_lines, " ]",
            " :node-queries [", node_lines, " ]",
            " :repeated-node [", rep_lines, " ]",
+           " :simple [", simple_lines, " ]",
            "}")
 dir.create(dirname(out_file), recursive = TRUE, showWarnings = FALSE)
 writeLines(lines, out_file)

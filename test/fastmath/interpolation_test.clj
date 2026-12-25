@@ -244,3 +244,18 @@
     (t/is (same? (sut/interpolation :kriging xss ys variogram) (sut/kriging xss ys variogram)))
     (t/is (same? (sut/interpolation :gp xss ys) (sut/gp xss ys)))
     (t/is (same? (sut/interpolation :microsphere-projection xss ys) (sut/microsphere-projection xss ys)))))
+
+(t/deftest aggregate-duplicates
+  (t/testing "1D: sorted, repeated x combined"
+    (t/is (= [[1.0 2.0 3.0] [5.0 2.0 4.0]] (sut/aggregate-duplicates [3 1 2 1] [4 4 2 6])))
+    (t/is (= [[3.0 1.0 2.0] [4.0 5.0 2.0]] (sut/aggregate-duplicates [3 1 2 1] [4 4 2 6] {:sort? false})))
+    (t/is (= [[1.0] [2.0]] (sut/aggregate-duplicates [1 1 1] [1 2 10] {:statistic :median})))
+    (t/is (= [[1.0] [1.5]] (sut/aggregate-duplicates [1 1 1 1] [1 2 1 10] {:statistic :median})))
+    (t/is (= [[1.0 2.0] [10.0 3.0]] (sut/aggregate-duplicates [1 1 2] [1 10 3] {:statistic #(apply max %)}))))
+  (t/testing "N-D: points equal by coordinates, order of first appearance"
+    (t/is (= [[[1.0 0.0] [0.0 0.0]] [2.0 3.0]] (sut/aggregate-duplicates [[1 0] [0 0] [1.0 0.0]] [1 3 3]))))
+  (t/testing "no duplicates: the data itself"
+    (t/is (= [[0.0 1.0] [5.0 6.0]] (sut/aggregate-duplicates [0 1] [5 6]))))
+  (t/testing "invalid input"
+    (t/is (thrown? clojure.lang.ExceptionInfo (sut/aggregate-duplicates [1 2] [1])))
+    (t/is (thrown? clojure.lang.ExceptionInfo (sut/aggregate-duplicates [1 2] [1 2] {:statistic :mode})))))

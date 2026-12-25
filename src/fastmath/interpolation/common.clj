@@ -145,3 +145,46 @@
     (.setSubMatrix target (mat/mat->array2d P) 0 pos)
     (.setSubMatrix target (mat/mat->array2d (mat/transpose P)) pos 0)
     [target (concat ys (repeat ptsize 0.0))]))
+
+(defn- median
+  ^double [vs]
+  (let [^doubles a (doto (m/seq->double-array vs) java.util.Arrays/sort)
+        n (alength a)
+        h (m/quot n 2)]
+    (if (m/odd? n)
+      (Array/aget a h)
+      (m/* 0.5 (m/+ (Array/aget a (m/dec h)) (Array/aget a h))))))
+
+(defn- statistic-fn
+  [statistic]
+  (cond
+    (or (nil? statistic) (= :mean statistic)) (fn ^double [vs] (m// (double (reduce m/+ 0.0 vs)) (double (count vs))))
+    (= :median statistic) median
+    (fn? statistic) statistic
+    :else (invalid-input! :aggregate-duplicates :statistic
+                          (str ":statistic has to be :mean, :median or a function, got " (pr-str statistic))
+                          {:option :statistic :value statistic :expected "`:mean`, `:median` or a function"})))
+
+(defn aggregate-duplicates
+  "`[xs ys]` with one entry per distinct point of `xs`: the values of a repeated point combined by `:statistic`.
+  1D points (numbers) are sorted with `:sort?` (default), otherwise kept in the order of first appearance."
+  ([xs ys] (aggregate-duplicates xs ys nil))
+  ([xs ys {:keys [statistic sort?] :or {sort? true}}]
+   (let [nx (count xs)
+         ny (count ys)
+         stat (statistic-fn statistic)]
+     (when-not (m/== nx ny)
+       (invalid-input! :aggregate-duplicates :length-mismatch
+                       (str "xs and ys have different lengths: " nx " and " ny)
+                       {:xs-count nx :ys-count ny}))
+     (let [one-d? (number? (first xs))
+           key-of (if one-d? (fn [x] (double x)) (fn [x] (mapv double x)))
+           groups (reduce (fn [acc [x y]] (let [k (key-of x)]
+                                            (-> acc
+                                                (update :values update k (fnil conj []) (double y))
+                                                (update :order (fn [o] (if (contains? (:values acc) k) o (conj o k)))))))
+                          {:values {} :order []}
+                          (map vector xs ys))
+           ks (cond-> (:order groups) (and one-d? sort?) sort)]
+       [(vec ks) (mapv (fn [k] (double (stat ((:values groups) k)))) ks)]))))
+

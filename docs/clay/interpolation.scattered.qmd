@@ -24,8 +24,17 @@ code-block-background: true
 # Scattered data {.unnumbered}
 
 Methods for nodes at arbitrary positions in any number of dimensions. Each constructor takes the points `xss`
-(numbers in 1D, sequences of coordinates otherwise) and the values `ys`, and returns a function of a point.
-Kriging and Gaussian processes, which also give an error estimate, have their own pages.
+(numbers in 1D, sequences of coordinates otherwise) and the values `ys`, and returns a function of a point. The page:
+
+
+* **Microsphere projection**: a weighted mean of the values by the light of the nodes on a sphere of facets.
+* **Shepard**: inverse distance weighting.
+* **Radial basis functions**: a combination of radial kernels, with an optional polynomial drift and smoothing.
+* **Comparison**: the methods on Franke's function, error maps and errors.
+* **Use cases**: the volcano heights from 200 random nodes.
+
+Kriging and Gaussian processes, which also give an error estimate, have their own pages:
+[Variograms and kriging](interpolation.variograms.html), [Gaussian processes](interpolation.gp.html).
 
 
 ::: {.sourceClojure}
@@ -37,7 +46,8 @@ Kriging and Gaussian processes, which also give an error estimate, have their ow
 :::
 
 
-The examples use the 100 random points of Franke's function (see the *Overview*):
+The examples use the 100 random points `data/franke-sample` of Franke's function `data/franke` (see
+[Shared data](interpolation.overview.html#shared-data)):
 
 
 ::: {.sourceClojure}
@@ -76,6 +86,14 @@ The truth on a 51 × 51 grid of $[0,1]^2$, for the errors:
 
 
 
+::: {.sourceClojure}
+```clojure
+(def wide {:x [-1 2] :y [-1 2]})
+```
+:::
+
+
+
 ## Microsphere projection
 
 ::: {.callout-tip title="Defined functions"}
@@ -83,19 +101,23 @@ The truth on a 51 × 51 grid of $[0,1]^2$, for the errors:
 - [`microsphere-projection`](#ref-fastmath-interpolation--microsphere_projection)
 :::
 
-`microsphere-projection` (Apache Commons Math) places a sphere of facets at the query point $x$. Each node $x_i$
+Use microsphere projection for scattered data in any dimension when no system can be solved (many nodes) and a
+value that stays within the data is enough. It places a sphere of facets at the query point $x$. Each node $x_i$
 lights the facets facing it with the brightness $\cos\theta / d_i^{\,p}$, $d_i$ the distance and $\theta$ the angle
 between the facet and the direction to the node. Each facet keeps its brightest node, and $f(x)$ is the mean of the
 kept values weighted by the brightness. Where too many facets stay dark (no node in their direction) it returns
 `:background`.
 
+
+* `(microsphere-projection xss ys)` and `(microsphere-projection xss ys opts)` return the function $f$, called as `(f x)` or, in 2D, also `(f x y)`.
+
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `xss` | the nodes | numbers (1D) or sequences of coordinates |
 | `ys` | the values | numbers, as many as `xss` |
-| `:elements` | the number of facets | default `max(5, 4 + dims, n/5)` |
-| `:exponent` | the power $p$ of the distance | non-negative, default 1 |
-| `:max-dark-friction` | the largest fraction of dark facets | default 0.9, above it `:background` is returned |
+| `:elements` | the number of facets | default `max(5, 4 + dims, n/5)`; more facets: smoother, slower |
+| `:exponent` | the power $p$ of the distance | non-negative, default 1; larger: closer to the nearest node |
+| `:max-dark-fraction` | the largest fraction of dark facets (`:max-dark-friction` is its older name) | default 0.9, above it `:background` is returned |
 | `:dark-threshold` | the brightness below which a facet is dark | default 0.01 |
 | `:background` | the value where the sphere is dark | default 0.0 |
 | `:no-interpolation-tolerance` | the distance below which the node's value is returned | default `1.0e-6` |
@@ -114,39 +136,12 @@ kept values weighted by the brightness. Where too many facets stay dark (no node
 :::
 
 
-`:exponent` sets how fast a node's light fades with the distance, `:elements` the number of facets:
-
-::: {.clay-image}
-![](interpolation.scattered_files/image1.png)
-:::
-
-
-Away from the nodes more facets of the sphere stay dark. Where the fraction of dark facets exceeds
-`:max-dark-friction` (a facet is dark below `:dark-threshold`) the result is `:background`. On a larger square, with
-`:background` set to `-0.5`, the default settings never reach it. A lower `:max-dark-friction` or a higher
-`:dark-threshold` cuts off the far region:
-
-
-::: {.sourceClojure}
-```clojure
-(def wide {:x [-1 2] :y [-1 2]})
-```
-:::
-
-
-::: {.clay-image}
-![](interpolation.scattered_files/image2.png)
-:::
-
-
 ::: {.callout-note title="Examples"}
 
 
 ::: {.sourceClojure}
 ```clojure
 ((interp/microsphere-projection [[0 0] [1 0] [0 1] [1 1]] [0 1 1 2]) [0.5 0.5]) ;; => 1.0
-((interp/microsphere-projection [[0 0] [1 0] [0 1] [1 1]] [0 1 1 2]) [0.0 1.0E-7]) ;; => 0.0
-((interp/microsphere-projection [[0 0] [1 0] [0 1] [1 1]] [0 1 1 2] {:no-interpolation-tolerance 1.0E-9}) [0.0 1.0E-7]) ;; => 1.577350120386251E-7
 ((interp/microsphere-projection [[0 0] [1 0] [0 1] [1 1]] [0 1 1 2]) 0.25 0.5) ;; => 0.8913731261480541
 ((interp/microsphere-projection [0 1 2 3] [0 1 4 9] {:rng (r/rng :mersenne 1)}) 1.5) ;; => 4.0
 ```
@@ -156,6 +151,53 @@ Away from the nodes more facets of the sphere stay dark. Where the fraction of d
 :::
 
 
+#### Exponent and facets
+
+`:exponent` sets how fast a node's light fades with the distance, `:elements` the number of facets:
+
+::: {.clay-image}
+![](interpolation.scattered_files/image1.png)
+:::
+
+
+
+#### Dark facets and the background
+
+Away from the nodes more facets of the sphere stay dark. Where the fraction of dark facets exceeds
+`:max-dark-fraction` (a facet is dark below `:dark-threshold`) the result is `:background`. On a larger square, with
+`:background` set to `-0.5`, the default settings never reach it. A lower `:max-dark-fraction` or a higher
+`:dark-threshold` cuts off the far region:
+
+::: {.clay-image}
+![](interpolation.scattered_files/image2.png)
+:::
+
+
+
+#### Exact values at the nodes
+
+Within `:no-interpolation-tolerance` of a node the node's value is returned. A query $10^{-7}$ from the node
+$(0, 0)$ gets its value 0 with the default tolerance, an interpolated value with a smaller one:
+
+
+::: {.sourceClojure}
+```clojure
+[((interp/microsphere-projection [[0 0] [1 0] [0 1] [1 1]] [0 1 1 2]) [0.0 1.0e-7])
+ ((interp/microsphere-projection [[0 0] [1 0] [0 1] [1 1]] [0 1 1 2] {:no-interpolation-tolerance 1.0e-9}) [0.0 1.0e-7])]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.0 1.577350120386251E-7]
+
+```
+:::
+
+
+
 ## Shepard
 
 ::: {.callout-tip title="Defined functions"}
@@ -163,12 +205,16 @@ Away from the nodes more facets of the sphere stay dark. Where the fraction of d
 - [`shepard`](#ref-fastmath-interpolation--shepard)
 :::
 
-`shepard` (inverse distance weighting) returns the mean of the values weighted by a power of the inverse distance:
+Use Shepard's method (inverse distance weighting) for a quick map from scattered values that stays within their
+range, e.g. rainfall from rain gauges.
+
+
+* `(shepard xss ys)` and `(shepard xss ys opts)` return the mean of the values weighted by a power of the inverse distance:
 
 $$f(x) = \frac{\sum_i w_i\, y_i}{\sum_i w_i}, \qquad w_i = d(x, x_i)^{-p}$$
 
-It passes through the nodes and stays within the range of `ys`. Far from the nodes it tends to the mean of all
-values, and around each node it is flat, which gives the "bull's eye" pattern.
+It passes through the nodes. Far from the nodes it tends to the mean of all values, and around each node it is flat,
+which gives the "bull's eye" pattern.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
@@ -177,10 +223,49 @@ values, and around each node it is flat, which gives the "bull's eye" pattern.
 | `:p` | the power $p$ | finite, non-negative, default 2, 0 gives the mean |
 | `:distance` | the distance $d$ | a function of two points, default Euclidean |
 
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((interp/shepard [[0 0] [1 0] [0 1]] [0 1 2]) [0.5 0.5]) ;; => 1.0
+((interp/shepard [[0 0] [1 0] [0 1]] [0 1 2] {:p 0}) [0.5 0.5]) ;; => 1.0
+((interp/shepard [0 1 2] [0 1 4]) 10.0) ;; => 1.9711440764072343
+```
+:::
+
+
+:::
+
+Far from the nodes the value tends to the mean of `ys`, $5/3$:
+
+
+::: {.sourceClojure}
+```clojure
+((interp/shepard [0 1 2] [0 1 4]) 1.0e6)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+1.6666693333366664
+
+```
+:::
+
+
+
+#### Power
+
 ::: {.clay-image}
 ![](interpolation.scattered_files/image3.png)
 :::
 
+
+
+#### Distance
 
 `:distance` changes the geometry of the influence of a node (`fastmath.distance`). It shows on a few nodes with a
 large power, `:p 8`, where Shepard is close to the value of the nearest node: the cells around the nodes have the
@@ -207,20 +292,6 @@ borders of each metric:
 :::
 
 
-::: {.callout-note title="Examples"}
-
-
-::: {.sourceClojure}
-```clojure
-((interp/shepard [[0 0] [1 0] [0 1]] [0 1 2]) [0.5 0.5]) ;; => 1.0
-((interp/shepard [[0 0] [1 0] [0 1]] [0 1 2] {:p 0}) [0.5 0.5]) ;; => 1.0
-((interp/shepard [0 1 2] [0 1 4]) 10.0) ;; => 1.9711440764072343
-```
-:::
-
-
-:::
-
 
 ## Radial basis functions
 
@@ -229,31 +300,64 @@ borders of each metric:
 - [`rbf`](#ref-fastmath-interpolation--rbf)
 :::
 
-`rbf` is a combination of a radial function $\varphi$ of the distances to the nodes, plus an optional polynomial
-drift $p_j$:
+Use radial basis functions for an accurate interpolant of smooth scattered data in any dimension, or, with
+`:lambda`, a smoother of noisy data. The result is a combination of a radial function $\varphi$ of the distances to
+the nodes, plus an optional polynomial drift $p_j$:
 
 $$f(x) = \sum_i w_i\, \varphi\big(d(x, x_i)\big) + \sum_j c_j\, p_j(x)$$
 
-The weights solve the linear system $f(x_i) = y_i$ (with $\sum_i w_i p_j(x_i) = 0$ for the drift). The kernel
-$\varphi$ comes from `fastmath.kernel/rbf`, its `:scale` sets the length scale. Conditionally positive definite
-kernels (thin plate splines, polyharmonic, linear) need a polynomial drift: `[1 x y]` for the thin plate spline in
-2D. A positive `:lambda` smooths instead of interpolating.
+The weights solve the linear system $f(x_i) = y_i$ (with $\sum_i w_i p_j(x_i) = 0$ for the drift).
+
+
+* `(rbf xss ys)` uses the Gaussian kernel `(k/rbf :gaussian)`.
+* `(rbf xss ys kernel)` and `(rbf xss ys kernel opts)` take the kernel $\varphi$ and the options.
+
+The kernel comes from `fastmath.kernel/rbf` (see [RBF kernels](kernels.rbf.html)), its `:scale` sets the length
+scale.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `xss` | the nodes $x_i$ | at least one, numbers (1D) or sequences of coordinates |
 | `ys` | the values $y_i$ | numbers, as many as `xss` |
 | `kernel` | the radial function $\varphi$ of the distance | a function of a double, default `(k/rbf :gaussian)` |
-| `:polynomial-terms` | the drift basis $p_j$ | a function of a point returning a sequence, e.g. `(fn [[x y]] [1.0 x y])` |
+| `:polynomial-terms` | the drift basis $p_j$ | a function of a point returning a sequence, e.g. `(fn [[x y]] [1.0 x y])`; default none |
 | `:lambda` | the regularisation strength $\lambda$ | finite, non-negative, default 0 (exact) |
-| `:regularization` | how $\lambda$ enters the system | `:normal` (default, ridge on the normal equations), `:ridge` (kernel ridge $(\Phi + \lambda I)w = y$, scipy's `smoothing`) |
-| `:kscale` | a multiplier of the kernel, cancels without regularisation | default 1 |
+| `:regularization` | how $\lambda$ enters the system | `:normal` (default, ridge on the normal equations $(A^TA + \lambda I)w = A^Ty$), `:ridge` (kernel ridge $(\Phi + \lambda I)w = y$, scipy's `smoothing`) |
+| `:kscale` | a multiplier of the kernel | default 1; cancels without regularisation, rescales $\lambda$ with it |
 | `:distance` | the distance $d$ | a function of two points, default Euclidean |
+
+::: {.callout-note title="Examples"}
 
 
 ::: {.sourceClojure}
 ```clojure
-(def thin-plate (interp/rbf xss zs (k/rbf :thin-plate) {:polynomial-terms (fn [[x y]] [1.0 x y])}))
+((interp/rbf [[0 0] [1 0] [0 1] [1 1]] [0 1 1 2]) [0.5 0.5]) ;; => 1.2966331056348186
+((interp/rbf [[0 0] [1 0] [0 1] [1 1]] [0 1 1 2] (k/rbf :linear) {:polynomial-terms (fn [[x y]] [1.0 x y])}) [0.5 0.5]) ;; => 1.0
+((interp/rbf [0 1 2 3] [0 1 0 1] (k/rbf :gaussian) {:lambda 0.1, :regularization :ridge}) 1.0) ;; => 0.8695445048541456
+```
+:::
+
+
+:::
+
+
+#### Kernels
+
+Two kernels on Franke's sample: the thin plate spline $\varphi(r) = r^2 \log r$ with the drift `[1 x y]`, and the
+multiquadric with the length scale 0.2:
+
+
+::: {.sourceClojure}
+```clojure
+(def drift-1xy (fn [[x y]] [1.0 x y]))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def thin-plate (interp/rbf xss zs (k/rbf :thin-plate) {:polynomial-terms drift-1xy}))
 ```
 :::
 
@@ -279,6 +383,92 @@ kernels (thin plate splines, polyharmonic, linear) need a polynomial drift: `[1 
 :::
 
 
+
+#### Thin plate with and without drift
+
+The thin plate spline is conditionally positive definite: its system has a guaranteed solution only with the linear
+drift `[1 x y]`. Without it the system is solved anyway (the minimum norm solution when it is singular) and the
+interpolant passes through the nodes, but away from them it goes its own way:
+
+
+::: {.sourceClojure}
+```clojure
+(def thin-plate-no-drift (interp/rbf xss zs (k/rbf :thin-plate)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(thin-plate-no-drift [0.3 0.3]) (thin-plate [0.3 0.3]) (data/franke [0.3 0.3])]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.9807131286510936 0.9807524575933 0.9836072890322561]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(thin-plate-no-drift [1.5 1.5]) (thin-plate [1.5 1.5])]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[-3.3470975297662564 -0.16739569699861523]
+
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.scattered_files/image6.png)
+:::
+
+
+The difference of the two, no drift minus drift: zero inside the data, falling steeply outside it:
+
+::: {.clay-image}
+![](interpolation.scattered_files/image7.png)
+:::
+
+
+The range of each on the larger square:
+
+
+::: {.sourceClojure}
+```clojure
+(let [grid (for [x (range -1 2.001 0.05) y (range -1 2.001 0.05)] [x y])
+      extent (fn [f] (let [vs (map f grid)] [(reduce min vs) (reduce max vs)]))]
+  {:no-drift (extent thin-plate-no-drift) :drift (extent thin-plate)})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:no-drift [-13.741559688705749 1.2047154497243922],
+ :drift [-0.8633528677468653 1.204910752449853]}
+
+```
+:::
+
+
+
+#### Polynomial drift
+
 The polynomial drift decides the continuation away from the nodes. A Gaussian kernel with a small scale falls to
 zero between distant nodes, the drift `[1 x y]` keeps a plane there:
 
@@ -291,9 +481,12 @@ zero between distant nodes, the drift `[1 x y]` keeps a plane there:
 
 
 ::: {.clay-image}
-![](interpolation.scattered_files/image6.png)
+![](interpolation.scattered_files/image8.png)
 :::
 
+
+
+#### Smoothing with `:lambda`
 
 With a positive `:lambda` the result smooths the data instead of passing through it. On Franke's values with normal
 noise of standard deviation 0.05:
@@ -307,49 +500,105 @@ noise of standard deviation 0.05:
 
 
 ::: {.clay-image}
-![](interpolation.scattered_files/image7.png)
+![](interpolation.scattered_files/image9.png)
 :::
 
 
-`:kscale` multiplies the kernel. Without regularisation it cancels; with it, it rescales `:lambda` (by `1/kscale`
-for `:ridge`, `1/kscale^2` for `:normal`). `:distance` replaces the Euclidean distance:
-
-::: {.callout-note title="Examples"}
+At the first node the exact interpolant returns the noisy value, the smoothed ones move towards the truth:
 
 
 ::: {.sourceClojure}
 ```clojure
-((interp/rbf xss zs multiquadratic-kernel) [0.3 0.3]) ;; => 0.9836192005490454
-((interp/rbf xss zs multiquadratic-kernel {:kscale 10.0}) [0.3 0.3]) ;; => 0.9836192005488553
-((interp/rbf xss noisy-zs multiquadratic-kernel {:lambda 0.01, :regularization :ridge}) [0.3 0.3]) ;; => 1.1230242611476502
-((interp/rbf xss noisy-zs multiquadratic-kernel {:lambda 0.01, :regularization :ridge, :kscale 10.0}) [0.3 0.3]) ;; => 0.4292495389979081
-((interp/rbf xss zs multiquadratic-kernel {:distance dist/manhattan}) [0.3 0.3]) ;; => 0.9807545582412358
+(let [node (first xss)]
+  {:noisy (first noisy-zs)
+   :truth (data/franke node)
+   :exact ((interp/rbf xss noisy-zs (k/rbf :thin-plate) {:polynomial-terms drift-1xy}) node)
+   :ridge ((interp/rbf xss noisy-zs (k/rbf :thin-plate) {:polynomial-terms drift-1xy :lambda 0.01 :regularization :ridge}) node)})
 ```
 :::
 
 
+
+::: {.printedClojure}
+```clojure
+{:noisy 0.3864653153606057,
+ :truth 0.39830410650282083,
+ :exact 0.38646531536061574,
+ :ridge 0.39795057977011583}
+
+```
 :::
 
-::: {.callout-note title="Examples"}
+
+
+#### `:kscale` and `:distance`
+
+`:kscale` multiplies the kernel. Without regularisation it cancels:
 
 
 ::: {.sourceClojure}
 ```clojure
-((interp/rbf [[0 0] [1 0] [0 1] [1 1]] [0 1 1 2]) [0.5 0.5]) ;; => 1.2966331056348186
-((interp/rbf [[0 0] [1 0] [0 1] [1 1]] [0 1 1 2] (k/rbf :linear) {:polynomial-terms (fn [[x y]] [1.0 x y])}) [0.5 0.5]) ;; => 1.0
-((interp/rbf [0 1 2 3] [0 1 0 1] (k/rbf :gaussian) {:lambda 0.1, :regularization :ridge}) 1.0) ;; => 0.8695445048541456
+[((interp/rbf xss zs multiquadratic-kernel) [0.3 0.3])
+ ((interp/rbf xss zs multiquadratic-kernel {:kscale 10.0}) [0.3 0.3])]
 ```
 :::
 
 
+
+::: {.printedClojure}
+```clojure
+[0.9836192005490454 0.9836192005488553]
+
+```
 :::
+
+
+With regularisation it rescales `:lambda`, by `1/kscale` for `:ridge` (`1/kscale^2` for `:normal`):
+
+
+::: {.sourceClojure}
+```clojure
+[((interp/rbf xss noisy-zs multiquadratic-kernel {:lambda 0.01 :regularization :ridge}) [0.3 0.3])
+ ((interp/rbf xss noisy-zs multiquadratic-kernel {:lambda 0.01 :regularization :ridge :kscale 10.0}) [0.3 0.3])
+ ((interp/rbf xss noisy-zs multiquadratic-kernel {:lambda 0.001 :regularization :ridge}) [0.3 0.3])]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[1.1230242611476502 0.4292495389979081 0.42924953901780327]
+
+```
+:::
+
+
+`:distance` replaces the Euclidean distance:
+
+
+::: {.sourceClojure}
+```clojure
+((interp/rbf xss zs multiquadratic-kernel {:distance dist/manhattan}) [0.3 0.3])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.9807545582412358
+
+```
+:::
+
 
 ::: {.callout-important title="Possible issue: smooth kernels with a large scale"}
 
 The Gaussian kernel with a length scale of the size of the domain makes the system nearly singular: the weights are huge and cancel, and the interpolant swings away from the data where the nodes are sparse (the corners). A tiny kernel ridge (`:lambda 1e-10` with `:regularization :ridge`) stabilises it. The error maps (the result minus Franke's function) of `(k/rbf :gaussian {:scale 1.0})`:
 
 ::: {.clay-image}
-![](interpolation.scattered_files/image8.png)
+![](interpolation.scattered_files/image10.png)
 :::
 
 
@@ -359,61 +608,6 @@ The Gaussian kernel with a length scale of the size of the domain makes the syst
 | exact | 0.0754 | 1.4808 |
 
 :::
-
-
-## Volcano
-
-The steps for the volcano heights from 200 random nodes (see the *Overview*):
-
-1. take the points and the heights of the sample,
-2. build the interpolants,
-3. compare them with the full grid.
-
-Take the points and the heights:
-
-
-::: {.sourceClojure}
-```clojure
-(def volcano-xss (map (juxt :x :y) @data/volcano-sample))
-```
-:::
-
-
-
-::: {.sourceClojure}
-```clojure
-(def volcano-heights (map :height @data/volcano-sample))
-```
-:::
-
-
-Build the interpolants. The length scales are in metres:
-
-
-::: {.sourceClojure}
-```clojure
-(def volcano-methods
-  [["microsphere" (interp/microsphere-projection volcano-xss volcano-heights)]
-   ["shepard, p 3" (interp/shepard volcano-xss volcano-heights {:p 3})]
-   ["thin plate" (interp/rbf volcano-xss volcano-heights (k/rbf :thin-plate) {:polynomial-terms (fn [[x y]] [1.0 x y])})]
-   ["multiquadratic" (interp/rbf volcano-xss volcano-heights (k/rbf :multiquadratic {:scale 50.0}))]])
-```
-:::
-
-
-Compare with the full grid: the surfaces and the errors at the 87 × 61 nodes.
-
-::: {.clay-image}
-![](interpolation.scattered_files/image9.png)
-:::
-
-
-| method | RMS error | max error |
-|:--|:--|:--|
-| multiquadratic | 2.10 | 12.49 |
-| thin plate | 2.11 | 9.71 |
-| microsphere | 3.82 | 22.50 |
-| shepard, p 3 | 6.97 | 32.45 |
 
 
 ## Comparison
@@ -434,11 +628,24 @@ colour scale:
 
 
 ::: {.clay-image}
-![](interpolation.scattered_files/image10.png)
+![](interpolation.scattered_files/image11.png)
 :::
 
 
 The RMS error and the largest $|f - \text{franke}|$ on the 51 × 51 grid:
+
+
+::: {.sourceClojure}
+```clojure
+(def franke-errors (data/error-measures-2d methods-2d franke-grid))
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.scattered_files/image12.png)
+:::
+
 
 | method | RMS error | max error |
 |:--|:--|:--|
@@ -446,6 +653,81 @@ The RMS error and the largest $|f - \text{franke}|$ on the 51 × 51 grid:
 | thin plate | 0.0135 | 0.0805 |
 | microsphere | 0.0356 | 0.1768 |
 | shepard | 0.0803 | 0.3169 |
+
+
+## Use cases
+
+
+#### Volcano heights from 200 random nodes
+
+The heights of the volcano are known on a full grid, so an interpolant of a random sample can be checked against
+them. The procedure:
+
+1. take the points and the heights of the 200 random nodes `(data/volcano-sample)`,
+2. build the interpolants, with the length scales in metres,
+3. draw the surfaces,
+4. compare them with the full grid `(data/volcano-grid)`.
+
+Take the points and the heights:
+
+
+::: {.sourceClojure}
+```clojure
+(def volcano-xss (map (juxt :x :y) (data/volcano-sample)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def volcano-heights (map :height (data/volcano-sample)))
+```
+:::
+
+
+Build the interpolants:
+
+
+::: {.sourceClojure}
+```clojure
+(def volcano-methods
+  [["microsphere" (interp/microsphere-projection volcano-xss volcano-heights)]
+   ["shepard, p 3" (interp/shepard volcano-xss volcano-heights {:p 3})]
+   ["thin plate" (interp/rbf volcano-xss volcano-heights (k/rbf :thin-plate) {:polynomial-terms drift-1xy})]
+   ["multiquadratic" (interp/rbf volcano-xss volcano-heights (k/rbf :multiquadratic {:scale 50.0}))]])
+```
+:::
+
+
+Draw the surfaces:
+
+::: {.clay-image}
+![](interpolation.scattered_files/image13.png)
+:::
+
+
+Compare with the full grid, the errors at its 87 × 61 nodes (m):
+
+
+::: {.sourceClojure}
+```clojure
+(def volcano-errors (data/error-measures-2d volcano-methods (data/volcano-grid)))
+```
+:::
+
+
+::: {.clay-image}
+![](interpolation.scattered_files/image14.png)
+:::
+
+
+| method | RMS error | max error |
+|:--|:--|:--|
+| multiquadratic | 2.10 | 12.49 |
+| thin plate | 2.11 | 9.71 |
+| microsphere | 3.82 | 22.50 |
+| shepard, p 3 | 6.97 | 32.45 |
 
 
 ## Reference
@@ -471,7 +753,7 @@ Parameters:
 - `opts` - (optional) a map of options (a `nil` value is a missing key):
   - `:elements` - number of facets of the microsphere (default: `max(5, 4+dims, n/5)`).
   - `:exponent` - distance weighting exponent, not negative (default: `1.0`).
-  - `:max-dark-friction` - maximum fraction of dark facets, above it `:background` is returned (default: `0.9`).
+  - `:max-dark-fraction` - maximum fraction of dark facets, above it `:background` is returned (default: `0.9`); `:max-dark-friction` is its older name.
   - `:dark-threshold` - illumination below which a facet is dark (default: `0.01`).
   - `:background` - value returned where the sphere is dark (default: `0.0`).
   - `:no-interpolation-tolerance` - distance below which the value of the node is returned (default: `1.0e-6`).

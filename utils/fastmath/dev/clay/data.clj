@@ -113,10 +113,15 @@
   "The [[noisy-sample]] with 8 of its points (every 10th, from the 5th) raised by 2.5: outliers above the trend."
   (vec (map-indexed (fn [^long i p] (if (m/== 5 (m/mod i 10)) (update p :y + 2.5) p)) noisy-sample)))
 
+(defn isotonic-target
+  "The trend of the isotonic sample: $50\\log(1+x)$."
+  ^double [^double x]
+  (m/* 50.0 (m/log1p x)))
+
 (def isotonic-sample
-  "30 points `{:x :y}`: `x` = 0, 3, ..., 87, `y` = $50\\log(1+x)$ plus normal noise with sd 15, seed 7."
+  "30 points `{:x :y}`: `x` = 0, 3, ..., 87, `y` = [[isotonic-target]] plus normal noise with sd 15, seed 7."
   (let [rng (r/rng :mersenne 7)]
-    (mapv (fn [^long x] {:x (double x) :y (m/+ (m/* 50.0 (m/log1p x)) (m/* 15.0 (r/grandom rng)))}) (range 0 90 3))))
+    (mapv (fn [^long x] {:x (double x) :y (m/+ (isotonic-target x) (m/* 15.0 (r/grandom rng)))}) (range 0 90 3))))
 
 (defn franke
   "Franke's test function on $[0,1]^2$, of a point `[x y]`."
@@ -132,32 +137,32 @@
   (let [rng (r/rng :mersenne 11)]
     (vec (repeatedly 100 (fn [] (let [x (r/drandom rng) y (r/drandom rng)] {:x x :y y :z (franke [x y])}))))))
 
-(def volcano-grid
+(def ^{:arglists '([])} volcano-grid
   "The full volcano grid `{:xs :ys :vss}`: 87 x values, 61 y values (m), `(get-in vss [i j])` - the height at
-  `(xs[i], ys[j])`."
-  (delay (let [rows (dataset :volcano)
+  `(xs[i], ys[j])`. Read once, on the first call."
+  (memoize (fn [] (let [rows (dataset :volcano)
                xs (vec (distinct (map :x rows)))
                ys (vec (distinct (map :y rows)))
                height (into {} (map (juxt (juxt :x :y) :height)) rows)]
-           {:xs xs :ys ys :vss (mapv (fn [x] (mapv (fn [y] (height [x y])) ys)) xs)})))
+           {:xs xs :ys ys :vss (mapv (fn [x] (mapv (fn [y] (height [x y])) ys)) xs)}))))
 
 (defn- take-every
   [^long step v]
   (vec (take-nth step v)))
 
-(def volcano-thinned
+(def ^{:arglists '([])} volcano-thinned
   "Every 6th node of [[volcano-grid]] along both axes, `{:xs :ys :vss}`: 15 x 11 nodes covering $[10,850]\\times[10,610]$."
-  (delay (let [{:keys [xs ys vss]} @volcano-grid]
-           {:xs (take-every 6 xs) :ys (take-every 6 ys) :vss (mapv #(take-every 6 %) (take-every 6 vss))})))
+  (memoize (fn [] (let [{:keys [xs ys vss]} (volcano-grid)]
+                    {:xs (take-every 6 xs) :ys (take-every 6 ys) :vss (mapv #(take-every 6 %) (take-every 6 vss))}))))
 
-(def volcano-sample
+(def ^{:arglists '([])} volcano-sample
   "200 nodes `{:x :y :height}` of [[volcano-grid]] drawn without repetition, seed 3."
-  (delay (let [rows (dataset :volcano)
+  (memoize (fn [] (let [rows (dataset :volcano)
                rng (r/rng :mersenne 3)]
            (->> (repeatedly #(rows (r/irandom rng (count rows))))
                 distinct
                 (take 200)
-                vec))))
+                vec)))))
 
 ;; errors against a truth (Comparison topics)
 
@@ -199,24 +204,40 @@
      :ys (mapv ys iy)
      :vss (mapv (fn [i] (mapv (fn [j] (m/- (double (f [(xs i) (ys j)])) (double (get-in vss [i j])))) iy)) ix)}))
 
+(defn error-measures-1d
+  "The errors of the `[label f]` methods against `truth` over `[a b]`: `[label {\"L2\" l2 \"max\" max}]` pairs
+  ([[l2-error]], [[max-error]]) in the order of `methods`, for [[error-rows]] and `fastmath.dev.clay.charts/error-dots`."
+  [methods truth domain]
+  (mapv (fn [[label f]] [label {"L2" (l2-error f truth domain) "max" (max-error f truth domain)}]) methods))
+
+(defn error-measures-2d
+  "The errors of the `[label f]` interpolants against `grid` ([[grid-errors]], optionally inside `domain`):
+  `[label {\"RMS\" rms \"max\" max}]` pairs in the order of `methods`."
+  ([methods grid] (error-measures-2d methods grid nil))
+  ([methods grid domain]
+   (mapv (fn [[label f]] (let [{:keys [rms max]} (grid-errors f grid domain)] [label {"RMS" rms "max" max}])) methods)))
+
+(defn error-rows
+  "Rows `[label e1 e2 ...]` of error measures (`[label {kind value}]` pairs) in the order of `kinds`, formatted with
+  `fmt` (default `%.3e`), sorted from the smallest error of the first kind, for `fastmath.dev.clay.book/table`."
+  ([measures kinds] (error-rows measures kinds "%.3e"))
+  ([measures kinds fmt]
+   (->> measures
+        (sort-by (fn [[_ m]] (double (m (first kinds)))))
+        (mapv (fn [[label m]] (into [label] (map #(format fmt (double (m %))) kinds)))))))
+
 (defn errors-1d
   "Rows `[label l2 max]` of the errors of the `[label f]` methods against `truth` over `[a b]` ([[l2-error]],
   [[max-error]], formatted `%.3e`), sorted from the smallest L2 error, for `fastmath.dev.clay.book/table`."
   [methods truth domain]
-  (->> methods
-       (map (fn [[label f]] [label (l2-error f truth domain) (max-error f truth domain)]))
-       (sort-by second)
-       (mapv (fn [[label l2 mx]] [label (format "%.3e" l2) (format "%.3e" mx)]))))
+  (error-rows (error-measures-1d methods truth domain) ["L2" "max"]))
 
 (defn errors-2d
   "Rows `[label rms max]` of the errors of the `[label f]` interpolants against `grid` ([[grid-errors]], optionally
   inside `domain`), formatted with `fmt` (default `%.2f`), sorted from the smallest RMS error."
   ([methods grid] (errors-2d methods grid nil "%.2f"))
   ([methods grid domain fmt]
-   (->> methods
-        (map (fn [[label f]] (let [{:keys [rms max]} (grid-errors f grid domain)] [label rms max])))
-        (sort-by second)
-        (mapv (fn [[label rms mx]] [label (format fmt rms) (format fmt mx)])))))
+   (error-rows (error-measures-2d methods grid domain) ["RMS" "max"] fmt)))
 
 (defn- sci ^String [v] (if (number? v) (format "%.3e" (double v)) (str v)))
 

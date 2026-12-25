@@ -320,6 +320,12 @@ window.Quarto = {
  <span class="menu-text">Gaussian processes</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.extrapolation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Extrapolation</span></a>
+  </div>
+</li>
       </ul>
   </li>
     </ul>
@@ -388,16 +394,22 @@ window.Quarto = {
 </style>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
 <script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
-<p>Methods for values on a rectangular grid: the nodes are all pairs <span class="math inline">\((x_i, y_j)\)</span> of two increasing axes, which may be irregularly spaced. Each constructor takes <code>xs</code>, <code>ys</code> and the values <code>vss</code> and returns a function called as <code>(f x y)</code> or <code>(f [x y])</code>.</p>
+<p>Methods for values on a rectangular grid: the nodes are all pairs <span class="math inline">\((x_i, y_j)\)</span> of two increasing axes, which may be irregularly spaced. Each constructor takes <code>xs</code>, <code>ys</code> and the values <code>vss</code> and returns a function called as <code>(f x y)</code> or <code>(f [x y])</code>. The page:</p>
+<ul>
+<li><strong>Bilinear</strong>: continuous, with creases along the grid lines.</li>
+<li><strong>Bicubic</strong>: smooth (<span class="math inline">\(C^1\)</span>) cubic patches.</li>
+<li><strong>Cubic 2D</strong>: tensor product of cubic splines (<span class="math inline">\(C^2\)</span>).</li>
+<li><strong>Comparison</strong>: the three methods against the full volcano grid, error maps and errors.</li>
+</ul>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.interpolation <span class="at">:as</span> interp])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The examples use every 6th node of the volcano grid (15 × 11 nodes, see the <em>Overview</em>) and compare the result with the full grid (87 × 61 nodes):</p>
+<p>The examples interpolate the thinned volcano grid <code>(data/volcano-thinned)</code>, every 6th node (15 × 11 nodes), and compare the result with the full grid <code>(data/volcano-grid)</code> (87 × 61 nodes), see <a href="interpolation.overview.html#shared-data">Shared data</a>. The coordinates and the heights are in metres.</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> thinned </span><span class="at">@data/volcano-thinned</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> thinned </span>(data/volcano-thinned))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> full </span><span class="at">@data/volcano-grid</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> full </span>(data/volcano-grid))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> domain </span>{<span class="at">:x</span> [<span class="dv">10</span> <span class="dv">850</span>] <span class="at">:y</span> [<span class="dv">10</span> <span class="dv">610</span>]})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -414,6 +426,13 @@ window.Quarto = {
 <div class="callout-body-container callout-body">
 <p><code>vss</code> has a row for each value of <code>xs</code> and a value for each value of <code>ys</code> in a row: <code>(get-in vss [i j])</code> is the value at <span class="math inline">\((x_i, y_j)\)</span>. A matrix printed with the rows along <span class="math inline">\(y\)</span> needs a transpose.</p>
 </div>
+</div>
+<p>For <code>xs</code> = <code>[0 1]</code>, <code>ys</code> = <code>[0 10]</code> the value at <span class="math inline">\((1, 0)\)</span> is <code>(get-in vss [1 0])</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>((interp/bilinear [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">0</span> <span class="dv">10</span>] [[<span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">3</span> <span class="dv">4</span>]]) <span class="dv">1</span> <span class="dv">0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fl">3.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <section id="bilinear" class="level2">
 <h2 class="anchored" data-anchor-id="bilinear">Bilinear</h2>
@@ -432,9 +451,13 @@ window.Quarto = {
 </ul>
 </div>
 </div>
-<p><code>bilinear</code> blends the four corners of the cell <span class="math inline">\([x_i, x_{i+1}] \times [y_j, y_{j+1}]\)</span> with the local coordinates <span class="math inline">\(t = (x - x_i)/(x_{i+1} - x_i)\)</span> and <span class="math inline">\(u = (y - y_j)/(y_{j+1} - y_j)\)</span>:</p>
+<p>Use bilinear interpolation for a fast, continuous surface that never leaves the range of the corner values, e.g. images and lookup tables.</p>
+<ul>
+<li><code>(bilinear xs ys vss)</code> returns the function <span class="math inline">\(f\)</span>.</li>
+</ul>
+<p>It blends the four corners of the cell <span class="math inline">\([x_i, x_{i+1}] \times [y_j, y_{j+1}]\)</span> with the local coordinates <span class="math inline">\(t = (x - x_i)/(x_{i+1} - x_i)\)</span> and <span class="math inline">\(u = (y - y_j)/(y_{j+1} - y_j)\)</span>:</p>
 <p><span class="math display">\[f(x, y) = (1-t)(1-u)\,v_{i,j} + t(1-u)\,v_{i+1,j} + (1-t)u\,v_{i,j+1} + tu\,v_{i+1,j+1}\]</span></p>
-<p>The surface is continuous with creases along the grid lines. Outside the grid the border cells continue.</p>
+<p>The surface has creases along the grid lines. Outside the grid the border cells continue.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -467,7 +490,7 @@ window.Quarto = {
 </tbody>
 </table>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> bilinear </span>(interp/bilinear (<span class="at">:xs</span> thinned) (<span class="at">:ys</span> thinned) (<span class="at">:vss</span> thinned)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> bilinear </span>(interp/bilinear (<span class="at">:xs</span> thinned) (<span class="at">:ys</span> thinned) (<span class="at">:vss</span> thinned)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="interpolation.grid_2d_files/image0.png" class="img-fluid"></p>
@@ -483,9 +506,9 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>((interp/bilinear [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">0</span> <span class="dv">1</span>] [[<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">2</span> <span class="dv">3</span>]]) <span class="fl">0.5</span> <span class="fl">0.5</span>) <span class="co">;; =&gt; 1.5</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>((interp/bilinear [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">0</span> <span class="dv">1</span>] [[<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">2</span> <span class="dv">3</span>]]) [<span class="fl">0.25</span> <span class="fl">0.75</span>]) <span class="co">;; =&gt; 1.25</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>((interp/bilinear [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">0</span> <span class="dv">1</span>] [[<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">2</span> <span class="dv">3</span>]]) <span class="fl">2.0</span> <span class="fl">0.0</span>) <span class="co">;; =&gt; 4.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>((interp/bilinear [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">0</span> <span class="dv">1</span>] [[<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">2</span> <span class="dv">3</span>]]) <span class="fl">0.5</span> <span class="fl">0.5</span>) <span class="co">;; =&gt; 1.5</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>((interp/bilinear [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">0</span> <span class="dv">1</span>] [[<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">2</span> <span class="dv">3</span>]]) [<span class="fl">0.25</span> <span class="fl">0.75</span>]) <span class="co">;; =&gt; 1.25</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>((interp/bilinear [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">0</span> <span class="dv">1</span>] [[<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">2</span> <span class="dv">3</span>]]) <span class="fl">2.0</span> <span class="fl">0.0</span>) <span class="co">;; =&gt; 4.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -507,9 +530,24 @@ window.Quarto = {
 </ul>
 </div>
 </div>
-<p><code>bicubic</code> fits in each cell the bicubic polynomial</p>
+<p>Use bicubic interpolation for a smooth surface with continuous slopes, e.g.&nbsp;terrain or a smooth field on a grid.</p>
+<ul>
+<li><code>(bicubic xs ys vss)</code> returns the function <span class="math inline">\(f\)</span>, in each cell the bicubic polynomial</li>
+</ul>
 <p><span class="math display">\[f(x, y) = \sum_{p=0}^{3} \sum_{q=0}^{3} a_{pq}\, t^p u^q\]</span></p>
-<p>matching the values and the derivatives <span class="math inline">\(f_x\)</span>, <span class="math inline">\(f_y\)</span>, <span class="math inline">\(f_{xy}\)</span> at the four corners. The derivatives are finite differences of the neighbouring nodes (central inside, one-sided at the border). The surface is <span class="math inline">\(C^1\)</span> and reproduces <span class="math inline">\(a + bx + cy + dxy\)</span> exactly.</p>
+<p>matching the values and the derivatives <span class="math inline">\(f_x\)</span>, <span class="math inline">\(f_y\)</span>, <span class="math inline">\(f_{xy}\)</span> at the four corners. The derivatives are finite differences of the neighbouring nodes (central inside, one-sided at the border). The surface is <span class="math inline">\(C^1\)</span> and reproduces <span class="math inline">\(a + bx + cy + dxy\)</span> exactly:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>((interp/bicubic [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] (<span class="kw">vec</span> (<span class="kw">for</span> [x [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>]] (<span class="kw">vec</span> (<span class="kw">for</span> [y [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>]] (<span class="kw">+</span> <span class="dv">1</span> (<span class="kw">*</span> <span class="dv">2</span> x) (<span class="kw">*</span> <span class="dv">3</span> y) (<span class="kw">*</span> x y))))))) <span class="fl">0.5</span> <span class="fl">1.5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fl">7.25</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">+</span> <span class="dv">1</span> (<span class="kw">*</span> <span class="dv">2</span> <span class="fl">0.5</span>) (<span class="kw">*</span> <span class="dv">3</span> <span class="fl">1.5</span>) (<span class="kw">*</span> <span class="fl">0.5</span> <span class="fl">1.5</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fl">7.25</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -542,7 +580,7 @@ window.Quarto = {
 </tbody>
 </table>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> bicubic </span>(interp/bicubic (<span class="at">:xs</span> thinned) (<span class="at">:ys</span> thinned) (<span class="at">:vss</span> thinned)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> bicubic </span>(interp/bicubic (<span class="at">:xs</span> thinned) (<span class="at">:ys</span> thinned) (<span class="at">:vss</span> thinned)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="interpolation.grid_2d_files/image1.png" class="img-fluid"></p>
@@ -558,8 +596,8 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>((interp/bicubic [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [[<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">5</span>] [<span class="dv">4</span> <span class="dv">5</span> <span class="dv">8</span>]]) <span class="fl">0.5</span> <span class="fl">0.5</span>) <span class="co">;; =&gt; 0.5</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>((interp/bicubic [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">0</span> <span class="dv">1</span>] [[<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">2</span> <span class="dv">3</span>]]) <span class="fl">0.5</span> <span class="fl">0.5</span>) <span class="co">;; =&gt; 1.5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>((interp/bicubic [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [[<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">5</span>] [<span class="dv">4</span> <span class="dv">5</span> <span class="dv">8</span>]]) <span class="fl">0.5</span> <span class="fl">0.5</span>) <span class="co">;; =&gt; 0.5</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>((interp/bicubic [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">0</span> <span class="dv">1</span>] [[<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">2</span> <span class="dv">3</span>]]) <span class="fl">0.5</span> <span class="fl">0.5</span>) <span class="co">;; =&gt; 1.5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -581,7 +619,11 @@ window.Quarto = {
 </ul>
 </div>
 </div>
-<p><code>cubic-2d</code> is the tensor product of natural cubic splines: a spline along <span class="math inline">\(y\)</span> through each row of <code>vss</code> gives the values at <span class="math inline">\(y\)</span>, a spline along <span class="math inline">\(x\)</span> through these values gives <span class="math inline">\(f(x, y)\)</span>. The surface is <span class="math inline">\(C^2\)</span> and passes through all nodes. The end cubics continue outside the grid.</p>
+<p>Use <code>cubic-2d</code> for the smoothest surface (<span class="math inline">\(C^2\)</span>) through all nodes.</p>
+<ul>
+<li><code>(cubic-2d xs ys vss)</code> returns the tensor product of natural cubic splines: a spline along <span class="math inline">\(y\)</span> through each row of <code>vss</code> gives the values at <span class="math inline">\(y\)</span>, a spline along <span class="math inline">\(x\)</span> through these values gives <span class="math inline">\(f(x, y)\)</span>.</li>
+</ul>
+<p>The end cubics continue outside the grid.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -614,7 +656,7 @@ window.Quarto = {
 </tbody>
 </table>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cubic-2d </span>(interp/cubic<span class="dv">-2</span>d (<span class="at">:xs</span> thinned) (<span class="at">:ys</span> thinned) (<span class="at">:vss</span> thinned)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cubic-2d </span>(interp/cubic<span class="dv">-2</span>d (<span class="at">:xs</span> thinned) (<span class="at">:ys</span> thinned) (<span class="at">:vss</span> thinned)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="interpolation.grid_2d_files/image2.png" class="img-fluid"></p>
@@ -630,26 +672,28 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>((interp/cubic<span class="dv">-2</span>d [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [[<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">5</span>] [<span class="dv">4</span> <span class="dv">5</span> <span class="dv">8</span>]]) <span class="fl">0.5</span> <span class="fl">0.5</span>) <span class="co">;; =&gt; 0.625</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>((interp/interpolation <span class="at">:cubic-2d</span> [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [[<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">5</span>] [<span class="dv">4</span> <span class="dv">5</span> <span class="dv">8</span>]]) [<span class="fl">0.5</span> <span class="fl">0.5</span>]) <span class="co">;; =&gt; 0.625</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>((interp/cubic<span class="dv">-2</span>d [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [[<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">5</span>] [<span class="dv">4</span> <span class="dv">5</span> <span class="dv">8</span>]]) <span class="fl">0.5</span> <span class="fl">0.5</span>) <span class="co">;; =&gt; 0.625</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>((interp/interpolation <span class="at">:cubic-2d</span> [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [[<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">5</span>] [<span class="dv">4</span> <span class="dv">5</span> <span class="dv">8</span>]]) [<span class="fl">0.5</span> <span class="fl">0.5</span>]) <span class="co">;; =&gt; 0.625</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
 </section>
 <section id="comparison" class="level2">
 <h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
-<p>The three methods against the full grid, at its 85 × 61 nodes inside the thinned grid. The error is the signed difference <span class="math inline">\(f(x, y) - v\)</span> of the interpolated and the true height (m) at each node, on one colour scale (blue: below the truth, red: above):</p>
+<p>The three methods against the full grid, at its nodes inside the thinned grid. The error is the signed difference <span class="math inline">\(f(x, y) - v\)</span> of the interpolated and the true height (m) at each node, on one colour scale (blue: below the truth, red: above):</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> methods-2d </span>[[<span class="st">"bilinear"</span> bilinear] [<span class="st">"bicubic"</span> bicubic] [<span class="st">"cubic-2d"</span> cubic<span class="dv">-2</span>d]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> methods-2d </span>[[<span class="st">"bilinear"</span> bilinear] [<span class="st">"bicubic"</span> bicubic] [<span class="st">"cubic-2d"</span> cubic<span class="dv">-2</span>d]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="interpolation.grid_2d_files/image3.png" class="img-fluid"></p>
 </div>
 <p>The RMS error <span class="math inline">\(\sqrt{\overline{(f - v)^2}}\)</span> and the largest <span class="math inline">\(|f - v|\)</span> (m):</p>
-<ul>
-<li><code>bilinear</code> cuts the crater rim and lifts the crater floor between the nodes,</li>
-<li>the smooth surfaces have smaller errors, spread over the slopes.</li>
-</ul>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> errors-2d </span>(data/error-measures<span class="dv">-2</span>d methods<span class="dv">-2</span>d full domain))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.grid_2d_files/image4.png" class="img-fluid"></p>
+</div>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -676,6 +720,10 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
+<ul>
+<li><code>bilinear</code> cuts the crater rim and lifts the crater floor between the nodes,</li>
+<li>the smooth surfaces have smaller errors, spread over the slopes.</li>
+</ul>
 </section>
 <section id="reference" class="level2">
 <h2 class="anchored" data-anchor-id="reference">Reference</h2>

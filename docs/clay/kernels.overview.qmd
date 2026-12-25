@@ -280,6 +280,16 @@ kernel: periodic near 0, decaying further away.
 :::
 
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.overview
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.overview_files/image0.png)
 :::
@@ -343,12 +353,32 @@ The Gaussian bell $e^{-x^2/2}$ in the four families, each in its own parametrisa
 :::
 
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.overview
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.overview_files/image1.png)
 :::
 
 
 The differences from $e^{-x^2/2}$ are rounding errors:
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.overview
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](kernels.overview_files/image2.png)
@@ -446,6 +476,16 @@ The estimator, a function of the kernel:
 
 
 The narrow kernel follows the oscillation and the noise, the wide one flattens the peaks:
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.overview
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](kernels.overview_files/image3.png)

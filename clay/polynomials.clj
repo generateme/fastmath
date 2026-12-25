@@ -21,8 +21,8 @@
 ;; * **Orthogonal polynomials**: Chebyshev (four kinds), Legendre, Gegenbauer, Jacobi, Laguerre, Hermite (two conventions) and Meixner-Pollaczek. Each family gives values at a point and polynomial objects.
 ;; * **Non-orthogonal families**: the Bernstein basis and the Bessel polynomials.
 ;; * **Ince polynomials**: the trigonometric solutions of Ince's equation, used for Ince-Gaussian laser beams.
-;; * **Comparison**: the accuracy of the three ways to get the value of an orthogonal polynomial.
-;; * **Use cases**: Ince-Gaussian beams, the quantum harmonic oscillator, a check of orthogonality, Bézier curves.
+;; * *[Comparison](#comparison)*: the accuracy of the three ways to get the value of an orthogonal polynomial.
+;; * *[Use cases](#use-cases)*: Ince-Gaussian beams, the quantum harmonic oscillator, a check of orthogonality, Bézier curves.
 
 (require '[fastmath.polynomials :as poly])
 
@@ -111,7 +111,7 @@
 ;; * `Polynomial` with double coefficients,
 ;; * `PolynomialR` with exact rational coefficients (integers and fractions of any size).
 ;;
-;; Both are functions $\mathbb{R} \to \mathbb{R}$: a complex argument throws `ClassCastException`. For a complex $z$ pass the coefficients to the `-scalar-complex` functions (see *Roots*).
+;; Both are functions $\mathbb{R} \to \mathbb{R}$: a complex argument throws `ClassCastException`. For a complex $z$ pass the coefficients to the `-scalar-complex` functions (see [Roots](#roots)).
 
 ;; ### Creating
 
@@ -151,7 +151,7 @@ interpolant
 
 ;; The cubic and the points:
 
-(charts/functions interpolant {:domain [-0.5 3.5] :points (map vector xs ys) :x "$x$"})
+(charts/functions interpolant {:domain [-0.5 3.5] :points (map vector xs ys) :x "$x$" :y "$p(x)$" :title "The cubic through four points"})
 
 ;; #### Exact coefficients from doubles
 
@@ -159,7 +159,7 @@ interpolant
 
 (poly/coeffs (poly/ratio-polynomial [0.1]))
 
-;; The double `0.1` is not exactly $1/10$: its stored binary value is the fraction below. `polynomial->ratio-polynomial` keeps that stored value (see *Describing and converting*):
+;; The double `0.1` is not exactly $1/10$: its stored binary value is the fraction below. `polynomial->ratio-polynomial` keeps that stored value (see [Describing and converting](#describing-and-converting)):
 
 (poly/coeffs (poly/polynomial->ratio-polynomial (poly/polynomial [0.1])))
 
@@ -255,7 +255,7 @@ interpolant
 (poly/mult (poly/ratio-polynomial [-1 1]) (poly/ratio-polynomial [1 1]))
 
 (book/warning "One kind at a time"
-              "`add`, `sub`, `mult`, `compose` and `divide` need two polynomials of the same kind. A `Polynomial` with a `PolynomialR` throws `IllegalArgumentException`. Convert one of them first (see *Describing and converting*).")
+              "`add`, `sub`, `mult`, `compose` and `divide` need two polynomials of the same kind. A `Polynomial` with a `PolynomialR` throws `IllegalArgumentException`. Convert one of them first (see [Describing and converting](#describing-and-converting)).")
 
 ;; ### Calculus
 
@@ -283,7 +283,7 @@ interpolant
                   {:name "`order`" :meaning "how many times to differentiate or integrate" :values "non-negative integer, default 1, 0 returns `poly`"}
                   {:name "`a`, `b`" :meaning "the bounds of the definite integral" :values "numbers, `b < a` gives the negated integral"}])
 
-;; The cubic used in this section and in *Roots*:
+;; The cubic used in this section and in [Roots](#roots):
 ;;
 ;; $$p(x) = x^3 - 2x + 1$$
 
@@ -317,7 +317,7 @@ interpolant
 (charts/functions [["$p(x)$" cubic]
                    ["$p'(x)$" cubic-derivative]
                    ["$P(x)$" cubic-antiderivative]]
-                  {:domain [-2 2] :y-domain [-4 6] :x "$x$"})
+                  {:domain [-2 2] :y-domain [-4 6] :x "$x$" :y "$y$" :title "$p(x) = x^3 - 2x + 1$, its derivative and antiderivative"})
 
 ;; ### Composition and division
 
@@ -461,7 +461,7 @@ interpolant
 ((poly/chebyshev-T-ratio 5) 3/10)
 
 (book/warning "Values: use `eval-*`"
-              "The `eval-*` functions run the recurrence and stay accurate at any degree. The polynomial objects store the coefficients in the power basis, which are large and alternate in sign, so evaluating them loses digits as the degree grows (see *Comparison*). Use the objects for algebra (derivatives, products, exact coefficients) and `eval-*` for values.")
+              "The `eval-*` functions run the recurrence and stay accurate at any degree. The polynomial objects store the coefficients in the power basis, which are large and alternate in sign, so evaluating them loses digits as the degree grows (see [Comparison](#comparison)). Use the objects for algebra (derivatives, products, exact coefficients) and `eval-*` for values.")
 
 (book/possible-issue
  "the power basis at a high degree"
@@ -493,16 +493,16 @@ interpolant
 (book/tabs 4
            ["First kind $T_n$"
             "$$T_n(\\cos\\theta) = \\cos(n\\theta), \\qquad T_0 = 1,\\ T_1 = x$$"
-            (charts/functions (charts/family "$T_%d$" poly/eval-chebyshev-T (range 6)) chebyshev-options)]
+            (charts/functions (charts/family "$T_%d$" poly/eval-chebyshev-T (range 6)) (assoc chebyshev-options :title "Chebyshev $T_n$, first kind" :y "$T_n(x)$"))]
            ["Second kind $U_n$"
             "$$U_n(\\cos\\theta) = \\frac{\\sin((n+1)\\theta)}{\\sin\\theta}, \\qquad U_0 = 1,\\ U_1 = 2x$$"
-            (charts/functions (charts/family "$U_%d$" poly/eval-chebyshev-U (range 6)) chebyshev-options)]
+            (charts/functions (charts/family "$U_%d$" poly/eval-chebyshev-U (range 6)) (assoc chebyshev-options :title "Chebyshev $U_n$, second kind" :y "$U_n(x)$"))]
            ["Third kind $V_n$"
             "$$V_n(\\cos\\theta) = \\frac{\\cos((n+\\frac12)\\theta)}{\\cos(\\theta/2)}, \\qquad V_0 = 1,\\ V_1 = 2x - 1$$"
-            (charts/functions (charts/family "$V_%d$" poly/eval-chebyshev-V (range 6)) chebyshev-options)]
+            (charts/functions (charts/family "$V_%d$" poly/eval-chebyshev-V (range 6)) (assoc chebyshev-options :title "Chebyshev $V_n$, third kind" :y "$V_n(x)$"))]
            ["Fourth kind $W_n$"
             "$$W_n(\\cos\\theta) = \\frac{\\sin((n+\\frac12)\\theta)}{\\sin(\\theta/2)}, \\qquad W_0 = 1,\\ W_1 = 2x + 1$$"
-            (charts/functions (charts/family "$W_%d$" poly/eval-chebyshev-W (range 6)) chebyshev-options)])
+            (charts/functions (charts/family "$W_%d$" poly/eval-chebyshev-W (range 6)) (assoc chebyshev-options :title "Chebyshev $W_n$, fourth kind" :y "$W_n(x)$"))])
 
 (book/examples
  (poly/eval-chebyshev-T 3 0.5)
@@ -519,7 +519,7 @@ interpolant
 ;; All four kinds extend outside $[-1, 1]$ by the same recurrence. There they grow like $x^n$ instead of oscillating. $T_n$ on $[-1.5, 1.5]$:
 
 (charts/functions (charts/family "$T_%d$" poly/eval-chebyshev-T (range 6))
-                  {:domain [-1.5 1.5] :y-domain [-6 6] :x "$x$"})
+                  {:domain [-1.5 1.5] :y-domain [-6 6] :x "$x$" :y "$T_n(x)$" :title "Chebyshev $T_n$ outside $[-1, 1]$"})
 
 ;; ### Legendre, Gegenbauer, Jacobi
 
@@ -556,14 +556,15 @@ interpolant
                   {:name "`alpha`, `beta`" :meaning "Jacobi $\\alpha$, $\\beta$, the exponents of the weight at $x = 1$ and $x = -1$" :values "any real" :orthogonal "$\\alpha, \\beta > -1$"}])
 
 (charts/arrange [(charts/functions (charts/family "$P_%d$" poly/eval-legendre-P (range 6))
-                                   {:domain [-1 1] :title "Legendre $P_n$"})
+                                   {:domain [-1 1] :title "Legendre $P_n$" :x "$x$" :y "$P_n(x)$"})
                  (charts/functions (vec (for [a [0.5 1.0 2.0 3.0]]
                                           [(str "$\\alpha = " a "$") (fn [x] (poly/eval-gegenbauer-C 4 a x))]))
-                                   {:domain [-1 1] :title "Gegenbauer $C_4^{(\\alpha)}$"})] {:columns 2})
+                                   {:domain [-1 1] :title "Gegenbauer $C_4^{(\\alpha)}$" :x "$x$" :y "$C_4^{(\\alpha)}(x)$"})]
+                {:columns 2 :title "Legendre and Gegenbauer polynomials"})
 
 (charts/functions (vec (for [[a b] [[0 0] [1 0] [0 1] [2 2] [-0.5 -0.5]]]
                          [(str "$\\alpha=" a ", \\beta=" b "$") (fn [x] (poly/eval-jacobi-P 4 a b x))]))
-                  {:domain [-1 1] :y-domain [-3 6] :title "Jacobi $P_4^{(\\alpha,\\beta)}$" :x "$x$"})
+                  {:domain [-1 1] :y-domain [-3 6] :title "Jacobi $P_4^{(\\alpha,\\beta)}$" :x "$x$" :y "$P_4^{(\\alpha,\\beta)}(x)$"})
 
 (book/examples
  (poly/eval-legendre-P 3 0.5)
@@ -598,10 +599,11 @@ interpolant
                   {:name "`order`" :meaning "$\\alpha$, the exponent of the weight $x^{\\alpha} e^{-x}$. 0 gives the Laguerre polynomials" :values "any real, default 0 (`eval-laguerre-L` and `laguerre-L` without `order`)" :orthogonal "$\\alpha > -1$"}])
 
 (charts/arrange [(charts/functions (charts/family "$L_%d$" (fn [n x] (poly/eval-laguerre-L n x)) (range 6))
-                                   {:domain [0 15] :y-domain [-10 20] :title "$L_n$"})
+                                   {:domain [0 15] :y-domain [-10 20] :title "$L_n$" :x "$x$" :y "$L_n(x)$"})
                  (charts/functions (vec (for [a (range 5)]
                                           [(str "$\\alpha = " a "$") (fn [x] (poly/eval-laguerre-L 3 a x))]))
-                                   {:domain [-1 10] :y-domain [-8 12] :title "$L_3^{(\\alpha)}$"})] {:columns 2})
+                                   {:domain [-1 10] :y-domain [-8 12] :title "$L_3^{(\\alpha)}$" :x "$x$" :y "$L_3^{(\\alpha)}(x)$"})]
+                {:columns 2 :title "Laguerre polynomials"})
 
 (book/examples
  (poly/eval-laguerre-L 3 1.5)
@@ -613,7 +615,7 @@ interpolant
 (book/defined-functions "Hermite" [["Physicists' $H_n$" '[eval-hermite-H hermite-H-ratio hermite-H]]
                                    ["Probabilists' $He_n$" '[eval-hermite-He hermite-He-ratio hermite-He]]])
 
-;; Hermite polynomials are orthogonal on the whole real line with a Gaussian weight; they give the states of the quantum harmonic oscillator (see *Use cases*) and the Gram-Charlier and Edgeworth expansions of densities. Two conventions are in use:
+;; Hermite polynomials are orthogonal on the whole real line with a Gaussian weight; they give the states of the quantum harmonic oscillator (see [Use cases](#use-cases)) and the Gram-Charlier and Edgeworth expansions of densities. Two conventions are in use:
 ;;
 ;; * the physicists' $H_n$ (`*-hermite-H`) with the weight $e^{-x^2}$,
 ;; * the probabilists' $He_n$ (`*-hermite-He`) with the weight $e^{-x^2/2}$, the density of the standard normal distribution up to a constant.
@@ -634,11 +636,11 @@ interpolant
            ["Physicists' $H_n$"
             "$$H_0 = 1,\\quad H_1 = 2x,\\quad H_n = 2x\\,H_{n-1} - 2(n-1)\\,H_{n-2}$$"
             (charts/functions (charts/family "$2^{-%1$d}H_%1$d$" (fn [n x] (m// (poly/eval-hermite-H n x) (m/pow 2.0 n))) (range 6))
-                              {:domain [-3 3] :y-domain [-6 6] :x "$x$"})]
+                              {:domain [-3 3] :y-domain [-6 6] :x "$x$" :y "$2^{-n}H_n(x)$" :title "Physicists' Hermite $H_n$, scaled by $2^{-n}$"})]
            ["Probabilists' $He_n$"
             "$$He_0 = 1,\\quad He_1 = x,\\quad He_n = x\\,He_{n-1} - (n-1)\\,He_{n-2}$$"
             (charts/functions (charts/family "$He_%d$" poly/eval-hermite-He (range 6))
-                              {:domain [-4 4] :y-domain [-10 10] :x "$x$"})])
+                              {:domain [-4 4] :y-domain [-10 10] :x "$x$" :y "$He_n(x)$" :title "Probabilists' Hermite $He_n$"})])
 
 (book/examples
  (poly/eval-hermite-H 3 0.5)
@@ -669,17 +671,17 @@ interpolant
                   {:name "`phi`" :meaning "$\\phi$, the skew of the weight $e^{(2\\phi - \\pi)x}$. $\\phi = \\pi/2$ gives an even weight" :values "any real" :orthogonal "$0 < \\phi < \\pi$"}])
 
 (charts/functions (charts/family "$P_%d^{(1)}(x;\\pi/3)$" (fn [n x] (poly/eval-meixner-pollaczek-P n 1.0 (/ m/PI 3) x)) (range 5))
-                  {:domain [-4 2] :y-domain [-6 6] :x "$x$"})
+                  {:domain [-4 2] :y-domain [-6 6] :x "$x$" :y "$P_n^{(1)}(x; \\pi/3)$" :title "Meixner-Pollaczek $P_n^{(1)}(x; \\pi/3)$"})
 
 ;; $\lambda$ scales the polynomial and its zeros, $\phi$ skews it (degree 3):
 
 (charts/arrange [(charts/functions (vec (for [l [0.5 1.0 2.0]]
                                           [(str "$\\lambda = " l "$") (fn [x] (poly/eval-meixner-pollaczek-P 3 l (/ m/PI 2) x))]))
-                                   {:domain [-3 3] :y-domain [-6 6] :title "$P_3^{(\\lambda)}(x; \\pi/2)$"})
+                                   {:domain [-3 3] :y-domain [-6 6] :title "$P_3^{(\\lambda)}(x; \\pi/2)$" :x "$x$" :y "$P_3$"})
                  (charts/functions (vec (for [[label phi] [["\\pi/4" (/ m/PI 4)] ["\\pi/2" (/ m/PI 2)] ["3\\pi/4" (* 0.75 m/PI)]]]
                                           [(str "$\\phi = " label "$") (fn [x] (poly/eval-meixner-pollaczek-P 3 1.0 phi x))]))
-                                   {:domain [-3 3] :y-domain [-6 6] :title "$P_3^{(1)}(x; \\phi)$"})]
-                {:columns 2})
+                                   {:domain [-3 3] :y-domain [-6 6] :title "$P_3^{(1)}(x; \\phi)$" :x "$x$" :y "$P_3$"})]
+                {:columns 2 :title "Meixner-Pollaczek $P_3$ by $\\lambda$ and $\\phi$"})
 
 (book/examples
  (poly/eval-meixner-pollaczek-P 3 1.0 (/ m/PI 3) 0.5)
@@ -693,7 +695,7 @@ interpolant
 
 (book/defined-functions "Bernstein" '[eval-bernstein bernstein])
 
-;; The Bernstein basis polynomials $b_{k,n}$ (`eval-bernstein`, `bernstein`) weight the control points of Bézier curves (see *Use cases*) and build polynomial approximations that keep the shape of the data:
+;; The Bernstein basis polynomials $b_{k,n}$ (`eval-bernstein`, `bernstein`) weight the control points of Bézier curves (see [Use cases](#use-cases)) and build polynomial approximations that keep the shape of the data:
 ;;
 ;; $$b_{k,n}(x) = \binom{n}{k} x^k (1-x)^{n-k}, \qquad 0 \le k \le n$$
 ;;
@@ -711,7 +713,7 @@ interpolant
                   {:name "`x`" :meaning "the point of evaluation (`eval-bernstein` only)" :values "any double"}])
 
 (charts/functions (charts/family "$b_{%d,5}$" (fn [k x] (poly/eval-bernstein 5 k x)) (range 6))
-                  {:domain [0 1] :x "$x$"})
+                  {:domain [0 1] :x "$x$" :y "$b_{k,5}(x)$" :title "Bernstein basis of degree 5"})
 
 (book/examples
  (poly/eval-bernstein 5 2 0.3)
@@ -756,9 +758,10 @@ interpolant
 ;; * `(bessel-X degree)` returns a `Polynomial`.
 
 (charts/arrange [(charts/functions (charts/family "$y_%d$" poly/eval-bessel-y (range 5))
-                                   {:domain [-1.5 1] :y-domain [-3 6] :title "$y_n$"})
+                                   {:domain [-1.5 1] :y-domain [-3 6] :title "$y_n$" :x "$x$" :y "$y_n(x)$"})
                  (charts/functions (charts/family "$\\theta_%d$" poly/eval-bessel-t (range 5))
-                                   {:domain [-6 2] :y-domain [-30 60] :title "$\\theta_n$"})] {:columns 2})
+                                   {:domain [-6 2] :y-domain [-30 60] :title "$\\theta_n$" :x "$x$" :y "$\\theta_n(x)$"})]
+                {:columns 2 :title "Bessel and reverse Bessel polynomials"})
 
 (book/examples
  (poly/eval-bessel-y 3 0.5)
@@ -775,7 +778,7 @@ interpolant
                                             ["Radial" '[ince-C-radial ince-S-radial]]
                                             ["Coefficients" '[ince-C-coeffs ince-S-coeffs]]])
 
-;; Ince polynomials describe Ince-Gaussian laser beams, the modes of a resonator in elliptic coordinates (see *Use cases*). They are the periodic solutions of Ince's equation that are finite trigonometric series:
+;; Ince polynomials describe Ince-Gaussian laser beams, the modes of a resonator in elliptic coordinates (see [Use cases](#use-cases)). They are the periodic solutions of Ince's equation that are finite trigonometric series:
 ;;
 ;; $$w'' + \varepsilon \sin(2x)\,w' + (a - p\,\varepsilon\cos(2x))\,w = 0$$
 ;;
@@ -796,10 +799,11 @@ interpolant
 
 (charts/arrange [(charts/functions (vec (for [mm [0 2 4 6]]
                                           [(str "$C_6^" mm "$") (poly/ince-C 6 mm 2.0 :trigonometric)]))
-                                   {:domain [0 m/TWO_PI] :title "$C_6^m(x; 2)$"})
+                                   {:domain [0 m/TWO_PI] :title "$C_6^m(x; 2)$" :x "$x$" :y "$C_6^m$"})
                  (charts/functions (vec (for [mm [2 4 6]]
                                           [(str "$S_6^" mm "$") (poly/ince-S 6 mm 2.0 :trigonometric)]))
-                                   {:domain [0 m/TWO_PI] :title "$S_6^m(x; 2)$"})] {:columns 2})
+                                   {:domain [0 m/TWO_PI] :title "$S_6^m(x; 2)$" :x "$x$" :y "$S_6^m$"})]
+                {:columns 2 :title "Ince polynomials of order 6, trigonometric normalisation"})
 
 (book/examples
  ((poly/ince-C 4 2 1.5) 0.3)
@@ -813,7 +817,7 @@ interpolant
 
 (charts/functions (vec (for [e [0.0 1.0 5.0 20.0]]
                          [(str "$\\varepsilon = " e "$") (poly/ince-C 4 2 e :trigonometric)]))
-                  {:domain [0 m/TWO_PI] :title "$C_4^2(x; \\varepsilon)$" :x "$x$"})
+                  {:domain [0 m/TWO_PI] :title "$C_4^2(x; \\varepsilon)$" :x "$x$" :y "$C_4^2$"})
 
 ;; #### Normalisations
 
@@ -834,7 +838,7 @@ interpolant
 ;; The test problem is $T_n$ on $[-1, 1]$, where $|T_n| \le 1$:
 
 (charts/functions (charts/family "$T_{%d}$" poly/eval-chebyshev-T [10 30 50])
-                  {:domain [-1 1] :x "$x$"})
+                  {:domain [-1 1] :x "$x$" :y "$T_n(x)$" :title "The test problem: $T_{10}$, $T_{30}$, $T_{50}$"})
 
 ;; The truth at a double $x$ is the exact polynomial at the exact value of that double:
 
@@ -853,7 +857,7 @@ interpolant
 
 (charts/error-chart [["eval-chebyshev-T" (fn [x] (poly/eval-chebyshev-T 30 x)) (chebyshev-T-exact 30)]
                      ["chebyshev-T object" (poly/chebyshev-T 30) (chebyshev-T-exact 30)]]
-                    {:domain [-1 1] :x "$x$" :title "$T_{30}$"})
+                    {:domain [-1 1] :x "$x$" :title "Errors of the double forms of $T_{30}$"})
 
 ;; The largest error on 101 equally spaced points against the degree:
 
@@ -869,7 +873,7 @@ interpolant
 
 (charts/series [["eval-chebyshev-T" (mapv (juxt :degree :eval) chebyshev-errors)]
                 ["chebyshev-T object" (mapv (juxt :degree :object) chebyshev-errors)]]
-               {:log-y? true :x "degree $n$" :y "largest absolute error"})
+               {:log-y? true :x "degree $n$" :y "largest absolute error" :title "Largest error of $T_n$ on $[-1, 1]$ by degree"})
 
 (book/table ["degree" "`eval-chebyshev-T`" "`chebyshev-T` object"]
             (for [{:keys [degree eval object]} chebyshev-errors]
@@ -915,7 +919,7 @@ interpolant
 
 (charts/field-panels (for [[p mm] [[2 2] [4 2] [6 4] [7 3] [9 5] [11 5]]]
                        [(format "p = %d, m = %d" p mm) (ince-gaussian-intensity p mm 4.0 10.0)])
-                     {:domain {:x [-25 25] :y [-25 25]} :n 120 :value "intensity"
+                     {:domain {:x [-25 25] :y [-25 25]} :n 120 :value "intensity" :x "$x$" :y "$y$"
                       :title "Even Ince-Gaussian modes $IG^e_{p,m}$, $\\varepsilon = 4$"})
 
 ;; #### Quantum harmonic oscillator
@@ -939,7 +943,8 @@ interpolant
 (charts/functions (into [["$V(x) = x^2/2$" (fn [x] (* 0.5 x x))]]
                         (for [n (range 6)]
                           [(format "$|\\psi_%d|^2 + E_%d$" n n) (let [f (psi n)] (fn [x] (+ (m/sq (f x)) n 0.5)))]))
-                  {:domain [-4.5 4.5] :y-domain [0 6.5] :x "$x$" :height 480})
+                  {:domain [-4.5 4.5] :y-domain [0 6.5] :x "$x$" :y "energy, density" :height 480
+                   :title "Densities of the oscillator states at their energy levels"})
 
 ;; #### Checking orthogonality
 
@@ -967,7 +972,7 @@ interpolant
 
 ;; #### Bézier curves
 
-;; A Bézier curve with the control points $\mathbf{P}_0, \dots, \mathbf{P}_n$ is the combination of the points with the Bernstein polynomials (see *Bernstein*) as weights:
+;; A Bézier curve with the control points $\mathbf{P}_0, \dots, \mathbf{P}_n$ is the combination of the points with the Bernstein polynomials (see [Bernstein](#bernstein)) as weights:
 ;;
 ;; $$\mathbf{B}(t) = \sum_{k=0}^{n} b_{k,n}(t)\, \mathbf{P}_k, \qquad t \in [0, 1]$$
 ;;
@@ -990,7 +995,7 @@ interpolant
               [0.0 0.0]
               (map-indexed vector points)))))
 
-(charts/curve (bezier control-points) {:t [0 1] :points control-points})
+(charts/curve (bezier control-points) {:t [0 1] :points control-points :x "$x$" :y "$y$" :title "Bézier curve of six control points"})
 
 ;; ## Reference
 

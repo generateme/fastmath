@@ -1160,7 +1160,7 @@
 ;; Basic Steps in Geostatistics: The Variogram and Kriging
 ;; Margaret A. Oliver, Richard Webster
 
-(defn matheron-estimator
+(defn ^:no-doc matheron-estimator
   "Matheron (classical) empirical semivariogram estimator.
 
   Parameters:
@@ -1174,7 +1174,7 @@
   ^double [_ diffs]
   (stats/mean (map m/sq diffs)))
 
-(defn cressie-estimator
+(defn ^:no-doc cressie-estimator
   "Cressie and Hawkins (robust) empirical semivariogram estimator.
 
   The estimate of the variogram is `(mean(sqrt(abs(d))))^4 / (0.457 + 0.494 / N + 0.045 / N^2)`, where `d` are the differences of the pair values and `N` is the number of pairs. The constant is the one of Hawkins and Cressie (1984), which removes the bias of the fourth power for the Gaussian data; it is the one of scikit-gstat. The gstat and geoR packages omit the last term `0.045 / N^2`: their value is larger by 4.5% for `N` equal 1 and by 7.4e-4 for `N` equal 11 (the difference vanishes for large bins).
@@ -1193,7 +1193,7 @@
       (m/fpow 4)
       (m// (m/+ 0.457 (m// 0.494 n) (m// 0.045 (m/* n n))))))
 
-(defn highly-robust-estimator
+(defn ^:no-doc highly-robust-estimator
   "Genton's highly robust empirical semivariogram estimator.
 
   The estimate of the variogram is `(2.2191 * Q)^2`, where `Q` is the quantile of the absolute differences `|d_i - d_j|` (`i < j`) of all pairs of the differences in the bin, at the level `k / C(N, 2)` with `k = C(floor(N / 2) + 1, 2)` and `N` the number of pairs. The quantile is the interpolated sample quantile of [[fastmath.stats/quantile]], not the exact k-th order statistic of the original estimator, so the result differs slightly from it (relative differences of a few percent for small bins, e.g. 4.8e-2 in the research data).
@@ -1216,7 +1216,7 @@
                (count ds))]
     (m/sq (m/* 2.2191 (stats/quantile ds q)))))
 
-(defn dowd-estimator
+(defn ^:no-doc dowd-estimator
   "Dowd's empirical semivariogram estimator.
 
   The estimate of the variogram is `2.198109... * (median(abs(d)))^2`, where `d` are the differences of the pair values (Dowd 1984); the constant is the reciprocal of the median of the chi-squared distribution with one degree of freedom, so the estimate is consistent for Gaussian data. For an even number of pairs the median of the absolute differences is averaged before squaring; this is not the same as the median of the squared differences, which is what the quantile estimator [[->quantile-estimator]] with `p` equal `0.5` computes.
@@ -1232,7 +1232,7 @@
   [_ diffs]
   (m/* 2.198109338317728 (m/sq (stats/median (map (fn [^double d] (m/abs d)) diffs)))))
 
-(defn ->quantile-estimator
+(defn ^:no-doc ->quantile-estimator
   "Creates a quantile (Armstrong and Delfiner) empirical semivariogram estimator for given `p`.
 
   The estimate of the variogram is the `p`-quantile of the squared differences divided by the `p`-quantile of the chi-squared distribution with one degree of freedom.
@@ -1272,7 +1272,7 @@
 ;; SPATIAL DATA VALUES
 ;; Richard F. Gunst and Molly I. Hartfield 
 
-(defn robust-m-estimator
+(defn ^:no-doc robust-m-estimator
   "Robust M-estimator (Gunst and Hartfield) for empirical semivariogram.
 
   A biweight (Tukey) M-estimate of location of the square roots of the absolute differences, raised to the fourth power and divided by the Hawkins and Cressie constant `0.457 + 0.494 / N + 0.045 / N^2` (see [[cressie-estimator]]).
@@ -1311,7 +1311,7 @@
         mx (reduce v/emx xs)]
     (dist mn mx)))
 
-(defn remove-outliers-fence
+(defn ^:no-doc remove-outliers-fence
   "Removes outliers using Tukey's fences (`k`=1.5).
 
   Parameters:
@@ -1329,7 +1329,7 @@
         uif-thr (m/+ q3 iqr)]
     (filter (fn [v] (m/<= lif-thr (double (v 2)) uif-thr)) combined)))
 
-(defn remove-outliers-mad
+(defn ^:no-doc remove-outliers-mad
   "Removes outliers using median absolute deviation.
 
   Parameters:
@@ -1345,7 +1345,7 @@
         s (m// (stats/median-absolute-deviation ys m) 0.6745)]
     (filter (fn [v] (m/<= (m/abs (m// (m/- (double (v 2)) m) s)) 3.0)) combined)))
 
-(defn maybe-remove-outliers
+(defn ^:no-doc maybe-remove-outliers
   "Optionally removes outliers from the points before the pairs are formed in [[empirical]].
 
   The outliers are detected in the observed values of the points, not in the differences of the values of the pairs.

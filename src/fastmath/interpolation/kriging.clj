@@ -7,7 +7,7 @@
             [fastmath.kernel.variogram :as vgram]
             [fastmath.interpolation.common :as ic])
   (:import [fastmath.java Array]
-           [org.apache.commons.math3.linear ArrayRealVector DecompositionSolver MatrixUtils]))
+           [org.apache.commons.math3.linear ArrayRealVector DecompositionSolver MatrixUtils RealMatrix]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
@@ -102,8 +102,50 @@
         z (.toArray (.solve solver (ArrayRealVector. b false)))]
     (m/sqrt (m/max 0.0 (v/dot b z)))))
 
+(defn- simple-kriging
+  "Simple kriging with the known mean `mean` and the total sill `sill`: the covariance `C(h) = sill - gamma(h)`, the
+  weights `C^-1 (ys - mean)`, the variance `sill - c0^T C^-1 c0` for `c0 = [C(d(x_i, x))]`."
+  [xss ys variogram {:keys [error distance mean sill]}]
+  (let [sill (double sill)
+        mean (double mean)
+        xss (vec xss)
+        pts (if distance xss (->points xss))
+        dist (or distance d/euclidean)
+        ->query (if distance identity (query-converter (alength ^doubles (first pts))))
+        C (.scalarAdd (.scalarMultiply ^RealMatrix (v-matrix pts variogram dist error) -1.0) sill)
+        solver (ic/lu-or-svd-solver C)
+        ^doubles ws (.toArray (.solve solver (ArrayRealVector. (double-array (map (fn [y] (m/- (double y) mean)) ys)) false)))
+        c0 (fn ^doubles [q] (double-array (map (fn [pt] (m/- sill (double (variogram (dist pt q))))) pts)))
+        value (fn ^double [^doubles c] (m/+ mean (v/dot (vec ws) (vec c))))]
+    (fn
+      (^double [x] (value (c0 (->query x))))
+      ([x stddev?]
+       (let [c (c0 (->query x))
+             v (value c)]
+         (if-not stddev?
+           v
+           (let [z (.toArray (.solve solver (ArrayRealVector. ^doubles c false)))]
+             [v (m/sqrt (m/max 0.0 (m/- sill (v/dot (vec c) (vec z)))))])))))))
+
+(declare ^:private ordinary-kriging)
+
+(defn- check-simple!
+  [variogram opts]
+  (let [{:keys [mean sill]} opts]
+    (when-not variogram
+      (ic/invalid-input! :kriging :mean "simple kriging (:mean) needs an explicit variogram" {:option :mean}))
+    (when-not (and (number? mean) (m/valid-double? (double mean)))
+      (ic/invalid-input! :kriging :mean (str ":mean has to be a finite number, got " (pr-str mean))
+                         {:option :mean :value mean :expected "a finite number"}))
+    (when-not (and (number? sill) (m/valid-double? (double sill)) (m/pos? (double sill)))
+      (ic/invalid-input! :kriging :sill (str "simple kriging needs :sill, the total sill of the variogram, a positive finite number, got " (pr-str sill))
+                         {:option :sill :value sill :expected "a positive finite number"}))
+    (when (contains? opts :polynomial-terms)
+      (ic/invalid-input! :kriging :polynomial-terms "simple kriging (:mean) has no drift: remove :polynomial-terms"
+                         {:option :polynomial-terms}))))
+
 (defn kriging
-  "Creates the kriging interpolator of scattered data, ordinary or universal.
+  "Creates the kriging interpolator of scattered data, ordinary, universal or simple.
 
   The interpolant is `f(x) = sum_i w_i gamma(d(x, xs_i)) + sum_j c_j p_j(x)`, where `gamma` is the semivariogram and the weights `w` and the coefficients `c` solve the kriging system built on the nodes. The default polynomial is a constant (ordinary kriging).
 
@@ -118,17 +160,27 @@
       - `:polynomial-terms` (function, default: a constant, `(constantly [1.0])`): a function of a point returning the sequence of the values of the drift basis, for example `(fn [[x y]] [1.0 x y])` for the linear drift of universal kriging; `nil` or `false` removes the drift terms and the unbiasedness constraint, the system is then the plain variogram matrix equation, which is rarely wanted
       - `:rng` (random number generator, default: a new unseeded generator for every call): the generator which draws the starting points of the variogram fit; it is used only when `variogram` is `nil`. Pass a seeded generator (see [[fastmath.random/rng]]) to get the same interpolator on every construction; the generator is consumed
       - `:N` (long, default: `100`): the number of the starting points scanned by the fit of the default variogram, increase it for a hard fit; used only when `variogram` is `nil`
+      - `:mean` (double, default: none): the known mean of the field; when given the interpolator is simple kriging: `f(x) = mean + c0^T C^-1 (ys - mean)` with the covariance `C(h) = sill - gamma(h)`, no drift terms, the variance `sill - c0^T C^-1 c0`. It needs an explicit `variogram` and `:sill`
+      - `:sill` (double): the total sill of the variogram (nugget plus partial sill), the covariance at lag 0; required by `:mean`, see [[fastmath.kernel.variogram/variogram->covariance]]
 
   Returns a function `f` of a query point (a number for one dimensional data, a sequence of numbers otherwise): `(f x)` returns the value as a double, `(f x true)` returns `[value sd]`, where `sd` is the kriging standard deviation (the kriging variance is `sd^2`, the gstat `var1.var`: `b^T A^-1 b` for the kriging matrix `A` and `b = [gamma(d(x_i, x)); p(x)]`, zero at a node without `:error`). The factorisation of the system is kept, a standard deviation costs `O(n^2)`. Without drift terms `sd` is `NaN`.
 
   Repeated nodes make the system singular: the minimum norm solution of the SVD is used silently (also for `sd`), and the value at a repeated node is the mean of the values there (gstat gives `NA`). The default variogram is the best gaussian model for the binned estimate and is only a starting point: a visual check of the variogram or an explicit model fitted with `fastmath.kernel.variogram/fit` is recommended.
 
-  Throws `ex-info` (with `:type :invalid-input`, `:method :kriging` and the key `:property`) when `xss` and `ys` have different lengths (`:length-mismatch`), there are too few nodes (`:too-few-points`) or `:error` is not a finite number or a sequence of finite numbers with one entry per node (`:error`). The estimation of the default variogram can throw its own `ex-info`, for example when all the nodes are at one location.
+  Throws `ex-info` (with `:type :invalid-input`, `:method :kriging` and the key `:property`) when `xss` and `ys` have different lengths (`:length-mismatch`), there are too few nodes (`:too-few-points`) `:error` is not a finite number or a sequence of finite numbers with one entry per node (`:error`), or simple kriging gets no explicit variogram or an invalid `:mean` (`:mean`), no valid `:sill` (`:sill`) or `:polynomial-terms` (`:polynomial-terms`). The estimation of the default variogram can throw its own `ex-info`, for example when all the nodes are at one location.
 
   See also [[fastmath.interpolation/kriging]], [[fastmath.kernel.variogram/fit]], [[fastmath.kernel.variogram/empirical]], [[fastmath.interpolation.rbf/rbf]], [[fastmath.interpolation.gp/gp]]."
   ([xss ys] (kriging xss ys nil))
   ([xss ys variogram] (kriging xss ys variogram nil))
   ([xss ys variogram opts]
+   (if (some? (:mean opts))
+     (do (check-data! xss ys 1)
+         (check-simple! variogram opts)
+         (simple-kriging xss ys variogram opts))
+     (ordinary-kriging xss ys variogram opts))))
+
+(defn- ordinary-kriging
+  [xss ys variogram opts]
    (let [{:keys [error distance rng N]} (into {} (remove (fn [[_ v]] (nil? v))) opts)
          polynomial-terms (if (contains? opts :polynomial-terms)
                             (:polynomial-terms opts)
@@ -172,4 +224,4 @@
               v (value x q)]
           (if-not stddev?
             v
-            [v (if c (kriging-sd solver ysize pts variogram dist (polynomial-terms x) q) ##NaN)])))))))
+            [v (if c (kriging-sd solver ysize pts variogram dist (polynomial-terms x) q) ##NaN)]))))))

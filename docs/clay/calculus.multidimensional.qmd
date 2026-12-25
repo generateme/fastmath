@@ -70,6 +70,16 @@ $$f(x, y) = e^{-2(\cos y - x^2/2)^2 - \cos(x + 1)}$$
 :::
 
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title calculus.multidimensional
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](calculus.multidimensional_files/image0.png)
 :::
@@ -197,6 +207,16 @@ rounds, at most $2\cdot 10^5$ evaluations) on the Genz integrands over $[0, 1]^2
 * the oscillatory and corner-peak integrands converge fastest,
 * the sharp product peak, the kink (continuous) and the jump (discontinuous) need 10 to 100 times more evaluations
   for the same error, because the boxes have to shrink around the peak and the lines where $f$ is not smooth.
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title calculus.multidimensional
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](calculus.multidimensional_files/image1.png)
@@ -462,6 +482,16 @@ The Genz integrands over $[0, 1]^2$, each with its own colour scale:
 
 The random walk integrand grows without bound towards four corners of the box, where $\cos x \cos y \cos z = 1$:
 $(0, 0, 0)$, $(\pi, \pi, 0)$, $(\pi, 0, \pi)$ and $(0, \pi, \pi)$. Its slice at $z = 0.3$ shows two of the peaks:
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title calculus.multidimensional
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](calculus.multidimensional_files/image4.png)

@@ -320,6 +320,12 @@ window.Quarto = {
  <span class="menu-text">Gaussian processes</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.extrapolation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Extrapolation</span></a>
+  </div>
+</li>
       </ul>
   </li>
     </ul>
@@ -332,11 +338,30 @@ window.Quarto = {
     <h2 id="toc-title">Table of contents</h2>
    
   <ul>
-  <li><a href="#microsphere-projection" id="toc-microsphere-projection" class="nav-link active" data-scroll-target="#microsphere-projection">Microsphere projection</a></li>
-  <li><a href="#shepard" id="toc-shepard" class="nav-link" data-scroll-target="#shepard">Shepard</a></li>
-  <li><a href="#radial-basis-functions" id="toc-radial-basis-functions" class="nav-link" data-scroll-target="#radial-basis-functions">Radial basis functions</a></li>
-  <li><a href="#volcano" id="toc-volcano" class="nav-link" data-scroll-target="#volcano">Volcano</a></li>
+  <li><a href="#microsphere-projection" id="toc-microsphere-projection" class="nav-link active" data-scroll-target="#microsphere-projection">Microsphere projection</a>
+  <ul>
+  <li><a href="#exponent-and-facets" id="toc-exponent-and-facets" class="nav-link" data-scroll-target="#exponent-and-facets">Exponent and facets</a></li>
+  <li><a href="#dark-facets-and-the-background" id="toc-dark-facets-and-the-background" class="nav-link" data-scroll-target="#dark-facets-and-the-background">Dark facets and the background</a></li>
+  <li><a href="#exact-values-at-the-nodes" id="toc-exact-values-at-the-nodes" class="nav-link" data-scroll-target="#exact-values-at-the-nodes">Exact values at the nodes</a></li>
+  </ul></li>
+  <li><a href="#shepard" id="toc-shepard" class="nav-link" data-scroll-target="#shepard">Shepard</a>
+  <ul>
+  <li><a href="#power" id="toc-power" class="nav-link" data-scroll-target="#power">Power</a></li>
+  <li><a href="#distance" id="toc-distance" class="nav-link" data-scroll-target="#distance">Distance</a></li>
+  </ul></li>
+  <li><a href="#radial-basis-functions" id="toc-radial-basis-functions" class="nav-link" data-scroll-target="#radial-basis-functions">Radial basis functions</a>
+  <ul>
+  <li><a href="#kernels" id="toc-kernels" class="nav-link" data-scroll-target="#kernels">Kernels</a></li>
+  <li><a href="#thin-plate-with-and-without-drift" id="toc-thin-plate-with-and-without-drift" class="nav-link" data-scroll-target="#thin-plate-with-and-without-drift">Thin plate with and without drift</a></li>
+  <li><a href="#polynomial-drift" id="toc-polynomial-drift" class="nav-link" data-scroll-target="#polynomial-drift">Polynomial drift</a></li>
+  <li><a href="#smoothing-with-lambda" id="toc-smoothing-with-lambda" class="nav-link" data-scroll-target="#smoothing-with-lambda">Smoothing with <code>:lambda</code></a></li>
+  <li><a href="#kscale-and-distance" id="toc-kscale-and-distance" class="nav-link" data-scroll-target="#kscale-and-distance"><code>:kscale</code> and <code>:distance</code></a></li>
+  </ul></li>
   <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a></li>
+  <li><a href="#use-cases" id="toc-use-cases" class="nav-link" data-scroll-target="#use-cases">Use cases</a>
+  <ul>
+  <li><a href="#volcano-heights-from-200-random-nodes" id="toc-volcano-heights-from-200-random-nodes" class="nav-link" data-scroll-target="#volcano-heights-from-200-random-nodes">Volcano heights from 200 random nodes</a></li>
+  </ul></li>
   <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
   <ul>
   <li><a href="#microsphere-projection-1" id="toc-microsphere-projection-1" class="nav-link" data-scroll-target="#microsphere-projection-1">Microsphere projection</a>
@@ -389,13 +414,21 @@ window.Quarto = {
 </style>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
 <script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
-<p>Methods for nodes at arbitrary positions in any number of dimensions. Each constructor takes the points <code>xss</code> (numbers in 1D, sequences of coordinates otherwise) and the values <code>ys</code>, and returns a function of a point. Kriging and Gaussian processes, which also give an error estimate, have their own pages.</p>
+<p>Methods for nodes at arbitrary positions in any number of dimensions. Each constructor takes the points <code>xss</code> (numbers in 1D, sequences of coordinates otherwise) and the values <code>ys</code>, and returns a function of a point. The page:</p>
+<ul>
+<li><strong>Microsphere projection</strong>: a weighted mean of the values by the light of the nodes on a sphere of facets.</li>
+<li><strong>Shepard</strong>: inverse distance weighting.</li>
+<li><strong>Radial basis functions</strong>: a combination of radial kernels, with an optional polynomial drift and smoothing.</li>
+<li><strong>Comparison</strong>: the methods on Franke’s function, error maps and errors.</li>
+<li><strong>Use cases</strong>: the volcano heights from 200 random nodes.</li>
+</ul>
+<p>Kriging and Gaussian processes, which also give an error estimate, have their own pages: <a href="interpolation.variograms.html">Variograms and kriging</a>, <a href="interpolation.gp.html">Gaussian processes</a>.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.interpolation <span class="at">:as</span> interp]</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>         '[fastmath.kernel <span class="at">:as</span> k]</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>         '[fastmath.distance <span class="at">:as</span> dist])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The examples use the 100 random points of Franke’s function (see the <em>Overview</em>):</p>
+<p>The examples use the 100 random points <code>data/franke-sample</code> of Franke’s function <code>data/franke</code> (see <a href="interpolation.overview.html#shared-data">Shared data</a>):</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> xss </span>(<span class="kw">map</span> (<span class="kw">juxt</span> <span class="at">:x</span> <span class="at">:y</span>) data/franke-sample))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -410,6 +443,9 @@ window.Quarto = {
 </div>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> unit </span>{<span class="at">:x</span> [<span class="dv">0</span> <span class="dv">1</span>] <span class="at">:y</span> [<span class="dv">0</span> <span class="dv">1</span>]})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> wide </span>{<span class="at">:x</span> [-<span class="dv">1</span> <span class="dv">2</span>] <span class="at">:y</span> [-<span class="dv">1</span> <span class="dv">2</span>]})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <section id="microsphere-projection" class="level2">
 <h2 class="anchored" data-anchor-id="microsphere-projection">Microsphere projection</h2>
@@ -428,7 +464,10 @@ window.Quarto = {
 </ul>
 </div>
 </div>
-<p><code>microsphere-projection</code> (Apache Commons Math) places a sphere of facets at the query point <span class="math inline">\(x\)</span>. Each node <span class="math inline">\(x_i\)</span> lights the facets facing it with the brightness <span class="math inline">\(\cos\theta / d_i^{\,p}\)</span>, <span class="math inline">\(d_i\)</span> the distance and <span class="math inline">\(\theta\)</span> the angle between the facet and the direction to the node. Each facet keeps its brightest node, and <span class="math inline">\(f(x)\)</span> is the mean of the kept values weighted by the brightness. Where too many facets stay dark (no node in their direction) it returns <code>:background</code>.</p>
+<p>Use microsphere projection for scattered data in any dimension when no system can be solved (many nodes) and a value that stays within the data is enough. It places a sphere of facets at the query point <span class="math inline">\(x\)</span>. Each node <span class="math inline">\(x_i\)</span> lights the facets facing it with the brightness <span class="math inline">\(\cos\theta / d_i^{\,p}\)</span>, <span class="math inline">\(d_i\)</span> the distance and <span class="math inline">\(\theta\)</span> the angle between the facet and the direction to the node. Each facet keeps its brightest node, and <span class="math inline">\(f(x)\)</span> is the mean of the kept values weighted by the brightness. Where too many facets stay dark (no node in their direction) it returns <code>:background</code>.</p>
+<ul>
+<li><code>(microsphere-projection xss ys)</code> and <code>(microsphere-projection xss ys opts)</code> return the function <span class="math inline">\(f\)</span>, called as <code>(f x)</code> or, in 2D, also <code>(f x y)</code>.</li>
+</ul>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -456,16 +495,16 @@ window.Quarto = {
 <tr class="odd">
 <td style="text-align: left;"><code>:elements</code></td>
 <td style="text-align: left;">the number of facets</td>
-<td style="text-align: left;">default <code>max(5, 4 + dims, n/5)</code></td>
+<td style="text-align: left;">default <code>max(5, 4 + dims, n/5)</code>; more facets: smoother, slower</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:exponent</code></td>
 <td style="text-align: left;">the power <span class="math inline">\(p\)</span> of the distance</td>
-<td style="text-align: left;">non-negative, default 1</td>
+<td style="text-align: left;">non-negative, default 1; larger: closer to the nearest node</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;"><code>:max-dark-friction</code></td>
-<td style="text-align: left;">the largest fraction of dark facets</td>
+<td style="text-align: left;"><code>:max-dark-fraction</code></td>
+<td style="text-align: left;">the largest fraction of dark facets (<code>:max-dark-friction</code> is its older name)</td>
 <td style="text-align: left;">default 0.9, above it <code>:background</code> is returned</td>
 </tr>
 <tr class="even">
@@ -491,21 +530,10 @@ window.Quarto = {
 </tbody>
 </table>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> microsphere </span>(interp/microsphere-projection xss zs))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> microsphere </span>(interp/microsphere-projection xss zs))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="interpolation.scattered_files/image0.png" class="img-fluid"></p>
-</div>
-<p><code>:exponent</code> sets how fast a node’s light fades with the distance, <code>:elements</code> the number of facets:</p>
-<div class="clay-image">
-<p><img src="interpolation.scattered_files/image1.png" class="img-fluid"></p>
-</div>
-<p>Away from the nodes more facets of the sphere stay dark. Where the fraction of dark facets exceeds <code>:max-dark-friction</code> (a facet is dark below <code>:dark-threshold</code>) the result is <code>:background</code>. On a larger square, with <code>:background</code> set to <code>-0.5</code>, the default settings never reach it. A lower <code>:max-dark-friction</code> or a higher <code>:dark-threshold</code> cuts off the far region:</p>
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> wide </span>{<span class="at">:x</span> [-<span class="dv">1</span> <span class="dv">2</span>] <span class="at">:y</span> [-<span class="dv">1</span> <span class="dv">2</span>]})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="clay-image">
-<p><img src="interpolation.scattered_files/image2.png" class="img-fluid"></p>
 </div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
@@ -519,13 +547,36 @@ window.Quarto = {
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>((interp/microsphere-projection [[<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">1</span> <span class="dv">1</span>]] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>]) [<span class="fl">0.5</span> <span class="fl">0.5</span>]) <span class="co">;; =&gt; 1.0</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>((interp/microsphere-projection [[<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">1</span> <span class="dv">1</span>]] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>]) [<span class="fl">0.0</span> <span class="fl">1.0E-7</span>]) <span class="co">;; =&gt; 0.0</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>((interp/microsphere-projection [[<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">1</span> <span class="dv">1</span>]] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>] {<span class="at">:no-interpolation-tolerance</span> <span class="fl">1.0E-9</span>}) [<span class="fl">0.0</span> <span class="fl">1.0E-7</span>]) <span class="co">;; =&gt; 1.577350120386251E-7</span></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>((interp/microsphere-projection [[<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">1</span> <span class="dv">1</span>]] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>]) <span class="fl">0.25</span> <span class="fl">0.5</span>) <span class="co">;; =&gt; 0.8913731261480541</span></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>((interp/microsphere-projection [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">9</span>] {<span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)}) <span class="fl">1.5</span>) <span class="co">;; =&gt; 4.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>((interp/microsphere-projection [[<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">1</span> <span class="dv">1</span>]] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>]) <span class="fl">0.25</span> <span class="fl">0.5</span>) <span class="co">;; =&gt; 0.8913731261480541</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>((interp/microsphere-projection [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">9</span>] {<span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)}) <span class="fl">1.5</span>) <span class="co">;; =&gt; 4.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
+<section id="exponent-and-facets" class="level4">
+<h4 class="anchored" data-anchor-id="exponent-and-facets">Exponent and facets</h4>
+<p><code>:exponent</code> sets how fast a node’s light fades with the distance, <code>:elements</code> the number of facets:</p>
+<div class="clay-image">
+<p><img src="interpolation.scattered_files/image1.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="dark-facets-and-the-background" class="level4">
+<h4 class="anchored" data-anchor-id="dark-facets-and-the-background">Dark facets and the background</h4>
+<p>Away from the nodes more facets of the sphere stay dark. Where the fraction of dark facets exceeds <code>:max-dark-fraction</code> (a facet is dark below <code>:dark-threshold</code>) the result is <code>:background</code>. On a larger square, with <code>:background</code> set to <code>-0.5</code>, the default settings never reach it. A lower <code>:max-dark-fraction</code> or a higher <code>:dark-threshold</code> cuts off the far region:</p>
+<div class="clay-image">
+<p><img src="interpolation.scattered_files/image2.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="exact-values-at-the-nodes" class="level4">
+<h4 class="anchored" data-anchor-id="exact-values-at-the-nodes">Exact values at the nodes</h4>
+<p>Within <code>:no-interpolation-tolerance</code> of a node the node’s value is returned. A query <span class="math inline">\(10^{-7}\)</span> from the node <span class="math inline">\((0, 0)\)</span> gets its value 0 with the default tolerance, an interpolated value with a smaller one:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>[((interp/microsphere-projection [[<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">1</span> <span class="dv">1</span>]] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>]) [<span class="fl">0.0</span> <span class="fl">1.0e-7</span>])</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a> ((interp/microsphere-projection [[<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">1</span> <span class="dv">1</span>]] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>] {<span class="at">:no-interpolation-tolerance</span> <span class="fl">1.0e-9</span>}) [<span class="fl">0.0</span> <span class="fl">1.0e-7</span>])]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.0</span> <span class="fl">1.577350120386251E-7</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
 </section>
 <section id="shepard" class="level2">
 <h2 class="anchored" data-anchor-id="shepard">Shepard</h2>
@@ -544,9 +595,12 @@ window.Quarto = {
 </ul>
 </div>
 </div>
-<p><code>shepard</code> (inverse distance weighting) returns the mean of the values weighted by a power of the inverse distance:</p>
+<p>Use Shepard’s method (inverse distance weighting) for a quick map from scattered values that stays within their range, e.g.&nbsp;rainfall from rain gauges.</p>
+<ul>
+<li><code>(shepard xss ys)</code> and <code>(shepard xss ys opts)</code> return the mean of the values weighted by a power of the inverse distance:</li>
+</ul>
 <p><span class="math display">\[f(x) = \frac{\sum_i w_i\, y_i}{\sum_i w_i}, \qquad w_i = d(x, x_i)^{-p}\]</span></p>
-<p>It passes through the nodes and stays within the range of <code>ys</code>. Far from the nodes it tends to the mean of all values, and around each node it is flat, which gives the “bull’s eye” pattern.</p>
+<p>It passes through the nodes. Far from the nodes it tends to the mean of all values, and around each node it is flat, which gives the “bull’s eye” pattern.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -583,19 +637,6 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<div class="clay-image">
-<p><img src="interpolation.scattered_files/image3.png" class="img-fluid"></p>
-</div>
-<p><code>:distance</code> changes the geometry of the influence of a node (<code>fastmath.distance</code>). It shows on a few nodes with a large power, <code>:p 8</code>, where Shepard is close to the value of the nearest node: the cells around the nodes have the borders of each metric:</p>
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> few-nodes </span>[[<span class="fl">0.2</span> <span class="fl">0.2</span>] [<span class="fl">0.8</span> <span class="fl">0.25</span>] [<span class="fl">0.5</span> <span class="fl">0.55</span>] [<span class="fl">0.25</span> <span class="fl">0.8</span>] [<span class="fl">0.8</span> <span class="fl">0.8</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> few-values </span>[<span class="fl">0.0</span> <span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span> <span class="fl">4.0</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="clay-image">
-<p><img src="interpolation.scattered_files/image4.png" class="img-fluid"></p>
-</div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -613,6 +654,32 @@ window.Quarto = {
 </div>
 </div>
 </div>
+<p>Far from the nodes the value tends to the mean of <code>ys</code>, <span class="math inline">\(5/3\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>((interp/shepard [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span>]) <span class="fl">1.0e6</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fl">1.6666693333366664</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="power" class="level4">
+<h4 class="anchored" data-anchor-id="power">Power</h4>
+<div class="clay-image">
+<p><img src="interpolation.scattered_files/image3.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="distance" class="level4">
+<h4 class="anchored" data-anchor-id="distance">Distance</h4>
+<p><code>:distance</code> changes the geometry of the influence of a node (<code>fastmath.distance</code>). It shows on a few nodes with a large power, <code>:p 8</code>, where Shepard is close to the value of the nearest node: the cells around the nodes have the borders of each metric:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> few-nodes </span>[[<span class="fl">0.2</span> <span class="fl">0.2</span>] [<span class="fl">0.8</span> <span class="fl">0.25</span>] [<span class="fl">0.5</span> <span class="fl">0.55</span>] [<span class="fl">0.25</span> <span class="fl">0.8</span>] [<span class="fl">0.8</span> <span class="fl">0.8</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> few-values </span>[<span class="fl">0.0</span> <span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span> <span class="fl">4.0</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.scattered_files/image4.png" class="img-fluid"></p>
+</div>
+</section>
 </section>
 <section id="radial-basis-functions" class="level2">
 <h2 class="anchored" data-anchor-id="radial-basis-functions">Radial basis functions</h2>
@@ -631,9 +698,14 @@ window.Quarto = {
 </ul>
 </div>
 </div>
-<p><code>rbf</code> is a combination of a radial function <span class="math inline">\(\varphi\)</span> of the distances to the nodes, plus an optional polynomial drift <span class="math inline">\(p_j\)</span>:</p>
+<p>Use radial basis functions for an accurate interpolant of smooth scattered data in any dimension, or, with <code>:lambda</code>, a smoother of noisy data. The result is a combination of a radial function <span class="math inline">\(\varphi\)</span> of the distances to the nodes, plus an optional polynomial drift <span class="math inline">\(p_j\)</span>:</p>
 <p><span class="math display">\[f(x) = \sum_i w_i\, \varphi\big(d(x, x_i)\big) + \sum_j c_j\, p_j(x)\]</span></p>
-<p>The weights solve the linear system <span class="math inline">\(f(x_i) = y_i\)</span> (with <span class="math inline">\(\sum_i w_i p_j(x_i) = 0\)</span> for the drift). The kernel <span class="math inline">\(\varphi\)</span> comes from <code>fastmath.kernel/rbf</code>, its <code>:scale</code> sets the length scale. Conditionally positive definite kernels (thin plate splines, polyharmonic, linear) need a polynomial drift: <code>[1 x y]</code> for the thin plate spline in 2D. A positive <code>:lambda</code> smooths instead of interpolating.</p>
+<p>The weights solve the linear system <span class="math inline">\(f(x_i) = y_i\)</span> (with <span class="math inline">\(\sum_i w_i p_j(x_i) = 0\)</span> for the drift).</p>
+<ul>
+<li><code>(rbf xss ys)</code> uses the Gaussian kernel <code>(k/rbf :gaussian)</code>.</li>
+<li><code>(rbf xss ys kernel)</code> and <code>(rbf xss ys kernel opts)</code> take the kernel <span class="math inline">\(\varphi\)</span> and the options.</li>
+</ul>
+<p>The kernel comes from <code>fastmath.kernel/rbf</code> (see <a href="kernels.rbf.html">RBF kernels</a>), its <code>:scale</code> sets the length scale.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -666,7 +738,7 @@ window.Quarto = {
 <tr class="even">
 <td style="text-align: left;"><code>:polynomial-terms</code></td>
 <td style="text-align: left;">the drift basis <span class="math inline">\(p_j\)</span></td>
-<td style="text-align: left;">a function of a point returning a sequence, e.g.&nbsp;<code>(fn [[x y]] [1.0 x y])</code></td>
+<td style="text-align: left;">a function of a point returning a sequence, e.g.&nbsp;<code>(fn [[x y]] [1.0 x y])</code>; default none</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:lambda</code></td>
@@ -676,12 +748,12 @@ window.Quarto = {
 <tr class="even">
 <td style="text-align: left;"><code>:regularization</code></td>
 <td style="text-align: left;">how <span class="math inline">\(\lambda\)</span> enters the system</td>
-<td style="text-align: left;"><code>:normal</code> (default, ridge on the normal equations), <code>:ridge</code> (kernel ridge <span class="math inline">\((\Phi + \lambda I)w = y\)</span>, scipy’s <code>smoothing</code>)</td>
+<td style="text-align: left;"><code>:normal</code> (default, ridge on the normal equations <span class="math inline">\((A^TA + \lambda I)w = A^Ty\)</span>), <code>:ridge</code> (kernel ridge <span class="math inline">\((\Phi + \lambda I)w = y\)</span>, scipy’s <code>smoothing</code>)</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:kscale</code></td>
-<td style="text-align: left;">a multiplier of the kernel, cancels without regularisation</td>
-<td style="text-align: left;">default 1</td>
+<td style="text-align: left;">a multiplier of the kernel</td>
+<td style="text-align: left;">default 1; cancels without regularisation, rescales <span class="math inline">\(\lambda\)</span> with it</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:distance</code></td>
@@ -690,68 +762,137 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> thin-plate </span>(interp/rbf xss zs (k/rbf <span class="at">:thin-plate</span>) {<span class="at">:polynomial-terms</span> (<span class="kw">fn</span> [[x y]] [<span class="fl">1.0</span> x y])}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>((interp/rbf [[<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">1</span> <span class="dv">1</span>]] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>]) [<span class="fl">0.5</span> <span class="fl">0.5</span>]) <span class="co">;; =&gt; 1.2966331056348186</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>((interp/rbf [[<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">1</span> <span class="dv">1</span>]] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>] (k/rbf <span class="at">:linear</span>) {<span class="at">:polynomial-terms</span> (<span class="kw">fn</span> [[x y]] [<span class="fl">1.0</span> x y])}) [<span class="fl">0.5</span> <span class="fl">0.5</span>]) <span class="co">;; =&gt; 1.0</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>((interp/rbf [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>] (k/rbf <span class="at">:gaussian</span>) {<span class="at">:lambda</span> <span class="fl">0.1</span>, <span class="at">:regularization</span> <span class="at">:ridge</span>}) <span class="fl">1.0</span>) <span class="co">;; =&gt; 0.8695445048541456</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<section id="kernels" class="level4">
+<h4 class="anchored" data-anchor-id="kernels">Kernels</h4>
+<p>Two kernels on Franke’s sample: the thin plate spline <span class="math inline">\(\varphi(r) = r^2 \log r\)</span> with the drift <code>[1 x y]</code>, and the multiquadric with the length scale 0.2:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> drift-1xy </span>(<span class="kw">fn</span> [[x y]] [<span class="fl">1.0</span> x y]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> multiquadratic-kernel </span>(k/rbf <span class="at">:multiquadratic</span> {<span class="at">:scale</span> <span class="fl">0.2</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> thin-plate </span>(interp/rbf xss zs (k/rbf <span class="at">:thin-plate</span>) {<span class="at">:polynomial-terms</span> drift<span class="dv">-1</span>xy}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> multiquadratic </span>(interp/rbf xss zs multiquadratic-kernel))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> multiquadratic-kernel </span>(k/rbf <span class="at">:multiquadratic</span> {<span class="at">:scale</span> <span class="fl">0.2</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> multiquadratic </span>(interp/rbf xss zs multiquadratic-kernel))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="interpolation.scattered_files/image5.png" class="img-fluid"></p>
 </div>
-<p>The polynomial drift decides the continuation away from the nodes. A Gaussian kernel with a small scale falls to zero between distant nodes, the drift <code>[1 x y]</code> keeps a plane there:</p>
+</section>
+<section id="thin-plate-with-and-without-drift" class="level4">
+<h4 class="anchored" data-anchor-id="thin-plate-with-and-without-drift">Thin plate with and without drift</h4>
+<p>The thin plate spline is conditionally positive definite: its system has a guaranteed solution only with the linear drift <code>[1 x y]</code>. Without it the system is solved anyway (the minimum norm solution when it is singular) and the interpolant passes through the nodes, but away from them it goes its own way:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> gaussian-01 </span>(k/rbf <span class="at">:gaussian</span> {<span class="at">:scale</span> <span class="fl">0.1</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> thin-plate-no-drift </span>(interp/rbf xss zs (k/rbf <span class="at">:thin-plate</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>[(thin-plate-no-drift [<span class="fl">0.3</span> <span class="fl">0.3</span>]) (thin-plate [<span class="fl">0.3</span> <span class="fl">0.3</span>]) (data/franke [<span class="fl">0.3</span> <span class="fl">0.3</span>])]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.9807131286510936</span> <span class="fl">0.9807524575933</span> <span class="fl">0.9836072890322561</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>[(thin-plate-no-drift [<span class="fl">1.5</span> <span class="fl">1.5</span>]) (thin-plate [<span class="fl">1.5</span> <span class="fl">1.5</span>])]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>[-<span class="fl">3.3470975297662564</span> -<span class="fl">0.16739569699861523</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="interpolation.scattered_files/image6.png" class="img-fluid"></p>
 </div>
-<p>With a positive <code>:lambda</code> the result smooths the data instead of passing through it. On Franke’s values with normal noise of standard deviation 0.05:</p>
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> noisy-zs </span>(<span class="kw">let</span> [rng (r/rng <span class="at">:mersenne</span> <span class="dv">5</span>)] (<span class="kw">mapv</span> (<span class="kw">fn</span> [z] (<span class="kw">+</span> z (<span class="kw">*</span> <span class="fl">0.05</span> (r/grandom rng)))) zs)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<p>The difference of the two, no drift minus drift: zero inside the data, falling steeply outside it:</p>
 <div class="clay-image">
 <p><img src="interpolation.scattered_files/image7.png" class="img-fluid"></p>
 </div>
-<p><code>:kscale</code> multiplies the kernel. Without regularisation it cancels; with it, it rescales <code>:lambda</code> (by <code>1/kscale</code> for <code>:ridge</code>, <code>1/kscale^2</code> for <code>:normal</code>). <code>:distance</code> replaces the Euclidean distance:</p>
-<div class="callout callout-style-default callout-note callout-titled" title="Examples">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Examples
-</div>
-</div>
-<div class="callout-body-container callout-body">
+<p>The range of each on the larger square:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>((interp/rbf xss zs multiquadratic-kernel) [<span class="fl">0.3</span> <span class="fl">0.3</span>]) <span class="co">;; =&gt; 0.9836192005490454</span></span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>((interp/rbf xss zs multiquadratic-kernel {<span class="at">:kscale</span> <span class="fl">10.0</span>}) [<span class="fl">0.3</span> <span class="fl">0.3</span>]) <span class="co">;; =&gt; 0.9836192005488553</span></span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>((interp/rbf xss noisy-zs multiquadratic-kernel {<span class="at">:lambda</span> <span class="fl">0.01</span>, <span class="at">:regularization</span> <span class="at">:ridge</span>}) [<span class="fl">0.3</span> <span class="fl">0.3</span>]) <span class="co">;; =&gt; 1.1230242611476502</span></span>
-<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>((interp/rbf xss noisy-zs multiquadratic-kernel {<span class="at">:lambda</span> <span class="fl">0.01</span>, <span class="at">:regularization</span> <span class="at">:ridge</span>, <span class="at">:kscale</span> <span class="fl">10.0</span>}) [<span class="fl">0.3</span> <span class="fl">0.3</span>]) <span class="co">;; =&gt; 0.4292495389979081</span></span>
-<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>((interp/rbf xss zs multiquadratic-kernel {<span class="at">:distance</span> dist/manhattan}) [<span class="fl">0.3</span> <span class="fl">0.3</span>]) <span class="co">;; =&gt; 0.9807545582412358</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">let</span> [grid (<span class="kw">for</span> [x (<span class="kw">range</span> -<span class="dv">1</span> <span class="fl">2.001</span> <span class="fl">0.05</span>) y (<span class="kw">range</span> -<span class="dv">1</span> <span class="fl">2.001</span> <span class="fl">0.05</span>)] [x y])</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>      extent (<span class="kw">fn</span> [f] (<span class="kw">let</span> [vs (<span class="kw">map</span> f grid)] [(<span class="kw">reduce</span> <span class="kw">min</span> vs) (<span class="kw">reduce</span> <span class="kw">max</span> vs)]))]</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  {<span class="at">:no-drift</span> (extent thin-plate-no-drift) <span class="at">:drift</span> (extent thin-plate)})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:no-drift</span> [-<span class="fl">13.741559688705749</span> <span class="fl">1.2047154497243922</span>],</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:drift</span> [-<span class="fl">0.8633528677468653</span> <span class="fl">1.204910752449853</span>]}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-</div>
-<div class="callout callout-style-default callout-note callout-titled" title="Examples">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Examples
-</div>
-</div>
-<div class="callout-body-container callout-body">
+</section>
+<section id="polynomial-drift" class="level4">
+<h4 class="anchored" data-anchor-id="polynomial-drift">Polynomial drift</h4>
+<p>The polynomial drift decides the continuation away from the nodes. A Gaussian kernel with a small scale falls to zero between distant nodes, the drift <code>[1 x y]</code> keeps a plane there:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>((interp/rbf [[<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">1</span> <span class="dv">1</span>]] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>]) [<span class="fl">0.5</span> <span class="fl">0.5</span>]) <span class="co">;; =&gt; 1.2966331056348186</span></span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>((interp/rbf [[<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">1</span> <span class="dv">1</span>]] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>] (k/rbf <span class="at">:linear</span>) {<span class="at">:polynomial-terms</span> (<span class="kw">fn</span> [[x y]] [<span class="fl">1.0</span> x y])}) [<span class="fl">0.5</span> <span class="fl">0.5</span>]) <span class="co">;; =&gt; 1.0</span></span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>((interp/rbf [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>] (k/rbf <span class="at">:gaussian</span>) {<span class="at">:lambda</span> <span class="fl">0.1</span>, <span class="at">:regularization</span> <span class="at">:ridge</span>}) <span class="fl">1.0</span>) <span class="co">;; =&gt; 0.8695445048541456</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> gaussian-01 </span>(k/rbf <span class="at">:gaussian</span> {<span class="at">:scale</span> <span class="fl">0.1</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<div class="clay-image">
+<p><img src="interpolation.scattered_files/image8.png" class="img-fluid"></p>
 </div>
+</section>
+<section id="smoothing-with-lambda" class="level4">
+<h4 class="anchored" data-anchor-id="smoothing-with-lambda">Smoothing with <code>:lambda</code></h4>
+<p>With a positive <code>:lambda</code> the result smooths the data instead of passing through it. On Franke’s values with normal noise of standard deviation 0.05:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> noisy-zs </span>(<span class="kw">let</span> [rng (r/rng <span class="at">:mersenne</span> <span class="dv">5</span>)] (<span class="kw">mapv</span> (<span class="kw">fn</span> [z] (<span class="kw">+</span> z (<span class="kw">*</span> <span class="fl">0.05</span> (r/grandom rng)))) zs)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.scattered_files/image9.png" class="img-fluid"></p>
+</div>
+<p>At the first node the exact interpolant returns the noisy value, the smoothed ones move towards the truth:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">let</span> [<span class="kw">node</span> (<span class="kw">first</span> xss)]</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>  {<span class="at">:noisy</span> (<span class="kw">first</span> noisy-zs)</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>   <span class="at">:truth</span> (data/franke <span class="kw">node</span>)</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>   <span class="at">:exact</span> ((interp/rbf xss noisy-zs (k/rbf <span class="at">:thin-plate</span>) {<span class="at">:polynomial-terms</span> drift<span class="dv">-1</span>xy}) <span class="kw">node</span>)</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>   <span class="at">:ridge</span> ((interp/rbf xss noisy-zs (k/rbf <span class="at">:thin-plate</span>) {<span class="at">:polynomial-terms</span> drift<span class="dv">-1</span>xy <span class="at">:lambda</span> <span class="fl">0.01</span> <span class="at">:regularization</span> <span class="at">:ridge</span>}) <span class="kw">node</span>)})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:noisy</span> <span class="fl">0.3864653153606057</span>,</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:truth</span> <span class="fl">0.39830410650282083</span>,</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:exact</span> <span class="fl">0.38646531536061574</span>,</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:ridge</span> <span class="fl">0.39795057977011583</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="kscale-and-distance" class="level4">
+<h4 class="anchored" data-anchor-id="kscale-and-distance"><code>:kscale</code> and <code>:distance</code></h4>
+<p><code>:kscale</code> multiplies the kernel. Without regularisation it cancels:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>[((interp/rbf xss zs multiquadratic-kernel) [<span class="fl">0.3</span> <span class="fl">0.3</span>])</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a> ((interp/rbf xss zs multiquadratic-kernel {<span class="at">:kscale</span> <span class="fl">10.0</span>}) [<span class="fl">0.3</span> <span class="fl">0.3</span>])]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.9836192005490454</span> <span class="fl">0.9836192005488553</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>With regularisation it rescales <code>:lambda</code>, by <code>1/kscale</code> for <code>:ridge</code> (<code>1/kscale^2</code> for <code>:normal</code>):</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>[((interp/rbf xss noisy-zs multiquadratic-kernel {<span class="at">:lambda</span> <span class="fl">0.01</span> <span class="at">:regularization</span> <span class="at">:ridge</span>}) [<span class="fl">0.3</span> <span class="fl">0.3</span>])</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a> ((interp/rbf xss noisy-zs multiquadratic-kernel {<span class="at">:lambda</span> <span class="fl">0.01</span> <span class="at">:regularization</span> <span class="at">:ridge</span> <span class="at">:kscale</span> <span class="fl">10.0</span>}) [<span class="fl">0.3</span> <span class="fl">0.3</span>])</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a> ((interp/rbf xss noisy-zs multiquadratic-kernel {<span class="at">:lambda</span> <span class="fl">0.001</span> <span class="at">:regularization</span> <span class="at">:ridge</span>}) [<span class="fl">0.3</span> <span class="fl">0.3</span>])]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">1.1230242611476502</span> <span class="fl">0.4292495389979081</span> <span class="fl">0.42924953901780327</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>:distance</code> replaces the Euclidean distance:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>((interp/rbf xss zs multiquadratic-kernel {<span class="at">:distance</span> dist/manhattan}) [<span class="fl">0.3</span> <span class="fl">0.3</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.9807545582412358</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="callout callout-style-default callout-important callout-titled" title="Possible issue: smooth kernels with a large scale">
 <div class="callout-header d-flex align-content-center">
@@ -765,7 +906,7 @@ window.Quarto = {
 <div class="callout-body-container callout-body">
 <p>The Gaussian kernel with a length scale of the size of the domain makes the system nearly singular: the weights are huge and cancel, and the interpolant swings away from the data where the nodes are sparse (the corners). A tiny kernel ridge (<code>:lambda 1e-10</code> with <code>:regularization :ridge</code>) stabilises it. The error maps (the result minus Franke’s function) of <code>(k/rbf :gaussian {:scale 1.0})</code>:</p>
 <div class="clay-image">
-<p><img src="interpolation.scattered_files/image8.png" class="img-fluid"></p>
+<p><img src="interpolation.scattered_files/image10.png" class="img-fluid"></p>
 </div>
 <table class="caption-top table">
 <thead>
@@ -791,32 +932,95 @@ window.Quarto = {
 </div>
 </div>
 </section>
-<section id="volcano" class="level2">
-<h2 class="anchored" data-anchor-id="volcano">Volcano</h2>
-<p>The steps for the volcano heights from 200 random nodes (see the <em>Overview</em>):</p>
+</section>
+<section id="comparison" class="level2">
+<h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
+<p>The methods on Franke’s function. The error maps show the signed difference <span class="math inline">\(f(x, y) - \text{franke}(x, y)\)</span> on one colour scale:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> methods-2d</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"microsphere"</span> microsphere]</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"shepard"</span> (interp/shepard xss zs)]</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"thin plate"</span> thin-plate]</span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"multiquadratic"</span> multiquadratic]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.scattered_files/image11.png" class="img-fluid"></p>
+</div>
+<p>The RMS error and the largest <span class="math inline">\(|f - \text{franke}|\)</span> on the 51 × 51 grid:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> franke-errors </span>(data/error-measures<span class="dv">-2</span>d methods<span class="dv">-2</span>d franke-grid))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.scattered_files/image12.png" class="img-fluid"></p>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">method</th>
+<th style="text-align: left;">RMS error</th>
+<th style="text-align: left;">max error</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">multiquadratic</td>
+<td style="text-align: left;">0.0044</td>
+<td style="text-align: left;">0.0290</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">thin plate</td>
+<td style="text-align: left;">0.0135</td>
+<td style="text-align: left;">0.0805</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">microsphere</td>
+<td style="text-align: left;">0.0356</td>
+<td style="text-align: left;">0.1768</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">shepard</td>
+<td style="text-align: left;">0.0803</td>
+<td style="text-align: left;">0.3169</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="use-cases" class="level2">
+<h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
+<section id="volcano-heights-from-200-random-nodes" class="level4">
+<h4 class="anchored" data-anchor-id="volcano-heights-from-200-random-nodes">Volcano heights from 200 random nodes</h4>
+<p>The heights of the volcano are known on a full grid, so an interpolant of a random sample can be checked against them. The procedure:</p>
 <ol type="1">
-<li>take the points and the heights of the sample,</li>
-<li>build the interpolants,</li>
-<li>compare them with the full grid.</li>
+<li>take the points and the heights of the 200 random nodes <code>(data/volcano-sample)</code>,</li>
+<li>build the interpolants, with the length scales in metres,</li>
+<li>draw the surfaces,</li>
+<li>compare them with the full grid <code>(data/volcano-grid)</code>.</li>
 </ol>
 <p>Take the points and the heights:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> volcano-xss </span>(<span class="kw">map</span> (<span class="kw">juxt</span> <span class="at">:x</span> <span class="at">:y</span>) <span class="at">@data/volcano-sample</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> volcano-xss </span>(<span class="kw">map</span> (<span class="kw">juxt</span> <span class="at">:x</span> <span class="at">:y</span>) (data/volcano-sample)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> volcano-heights </span>(<span class="kw">map</span> <span class="at">:height</span> <span class="at">@data/volcano-sample</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> volcano-heights </span>(<span class="kw">map</span> <span class="at">:height</span> (data/volcano-sample)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Build the interpolants. The length scales are in metres:</p>
+<p>Build the interpolants:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> volcano-methods</span></span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"microsphere"</span> (interp/microsphere-projection volcano-xss volcano-heights)]</span>
-<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"shepard, p 3"</span> (interp/shepard volcano-xss volcano-heights {<span class="at">:p</span> <span class="dv">3</span>})]</span>
-<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"thin plate"</span> (interp/rbf volcano-xss volcano-heights (k/rbf <span class="at">:thin-plate</span>) {<span class="at">:polynomial-terms</span> (<span class="kw">fn</span> [[x y]] [<span class="fl">1.0</span> x y])})]</span>
-<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"multiquadratic"</span> (interp/rbf volcano-xss volcano-heights (k/rbf <span class="at">:multiquadratic</span> {<span class="at">:scale</span> <span class="fl">50.0</span>}))]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> volcano-methods</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"microsphere"</span> (interp/microsphere-projection volcano-xss volcano-heights)]</span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"shepard, p 3"</span> (interp/shepard volcano-xss volcano-heights {<span class="at">:p</span> <span class="dv">3</span>})]</span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"thin plate"</span> (interp/rbf volcano-xss volcano-heights (k/rbf <span class="at">:thin-plate</span>) {<span class="at">:polynomial-terms</span> drift<span class="dv">-1</span>xy})]</span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"multiquadratic"</span> (interp/rbf volcano-xss volcano-heights (k/rbf <span class="at">:multiquadratic</span> {<span class="at">:scale</span> <span class="fl">50.0</span>}))]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Compare with the full grid: the surfaces and the errors at the 87 × 61 nodes.</p>
+<p>Draw the surfaces:</p>
 <div class="clay-image">
-<p><img src="interpolation.scattered_files/image9.png" class="img-fluid"></p>
+<p><img src="interpolation.scattered_files/image13.png" class="img-fluid"></p>
+</div>
+<p>Compare with the full grid, the errors at its 87 × 61 nodes (m):</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> volcano-errors </span>(data/error-measures<span class="dv">-2</span>d volcano-methods (data/volcano-grid)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.scattered_files/image14.png" class="img-fluid"></p>
 </div>
 <table class="caption-top table">
 <thead>
@@ -850,51 +1054,6 @@ window.Quarto = {
 </tbody>
 </table>
 </section>
-<section id="comparison" class="level2">
-<h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
-<p>The methods on Franke’s function. The error maps show the signed difference <span class="math inline">\(f(x, y) - \text{franke}(x, y)\)</span> on one colour scale:</p>
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> methods-2d</span></span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"microsphere"</span> microsphere]</span>
-<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"shepard"</span> (interp/shepard xss zs)]</span>
-<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"thin plate"</span> thin-plate]</span>
-<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"multiquadratic"</span> multiquadratic]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="clay-image">
-<p><img src="interpolation.scattered_files/image10.png" class="img-fluid"></p>
-</div>
-<p>The RMS error and the largest <span class="math inline">\(|f - \text{franke}|\)</span> on the 51 × 51 grid:</p>
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th style="text-align: left;">method</th>
-<th style="text-align: left;">RMS error</th>
-<th style="text-align: left;">max error</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;">multiquadratic</td>
-<td style="text-align: left;">0.0044</td>
-<td style="text-align: left;">0.0290</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">thin plate</td>
-<td style="text-align: left;">0.0135</td>
-<td style="text-align: left;">0.0805</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">microsphere</td>
-<td style="text-align: left;">0.0356</td>
-<td style="text-align: left;">0.1768</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">shepard</td>
-<td style="text-align: left;">0.0803</td>
-<td style="text-align: left;">0.3169</td>
-</tr>
-</tbody>
-</table>
 </section>
 <section id="reference" class="level2">
 <h2 class="anchored" data-anchor-id="reference">Reference</h2>
@@ -916,7 +1075,7 @@ window.Quarto = {
 <ul>
 <li><code>:elements</code> - number of facets of the microsphere (default: <code>max(5, 4+dims, n/5)</code>).</li>
 <li><code>:exponent</code> - distance weighting exponent, not negative (default: <code>1.0</code>).</li>
-<li><code>:max-dark-friction</code> - maximum fraction of dark facets, above it <code>:background</code> is returned (default: <code>0.9</code>).</li>
+<li><code>:max-dark-fraction</code> - maximum fraction of dark facets, above it <code>:background</code> is returned (default: <code>0.9</code>); <code>:max-dark-friction</code> is its older name.</li>
 <li><code>:dark-threshold</code> - illumination below which a facet is dark (default: <code>0.01</code>).</li>
 <li><code>:background</code> - value returned where the sphere is dark (default: <code>0.0</code>).</li>
 <li><code>:no-interpolation-tolerance</code> - distance below which the value of the node is returned (default: <code>1.0e-6</code>).</li>

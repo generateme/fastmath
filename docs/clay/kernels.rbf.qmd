@@ -200,6 +200,16 @@ simplest conditionally (negative) definite function:
 $$\varphi(r) = e^{-\rho^2} \quad \texttt{:gaussian}$$
 $$\varphi(r) = |\rho| \quad \texttt{:linear}$$
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.rbf
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.rbf_files/image1.png)
 :::
@@ -234,6 +244,16 @@ The orders 1, 3 and 5 are $e^{-\rho}$, $(1 + \rho)e^{-\rho}$ and $(1 + \rho + \r
 |:--|:--|:--|
 | `:order` | twice the smoothness $\nu$ | an odd positive integer, required |
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.rbf
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.rbf_files/image2.png)
 :::
@@ -267,6 +287,16 @@ The sign makes the conditionally positive definite form for $\beta > 0$. The pre
 |:--|:--|:--|
 | `:beta` | the exponent $\beta$ | a double, required |
 | `:negate?` | the sign | `:auto` (default, $(-1)^{\lceil\beta\rceil}$ for $\beta > 0$, $+1$ otherwise), `true` ($-1$), `false` ($+1$) |
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.rbf
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](kernels.rbf_files/image3.png)
@@ -304,6 +334,16 @@ the dimension and the degree.
 | `:dimension` | the dimension $d$, the order $d/2$ of the polynomial | a positive double, required |
 | `:degree` | the degree $n$ of the polynomial | a non-negative integer, required |
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.rbf
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.rbf_files/image4.png)
 :::
@@ -335,6 +375,16 @@ $d = 1$ is $\cos\rho$, $d = 3$ is $\sin(\rho)/\rho$. The presets `:poisson-2`, `
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `:d` | the dimension $d$ | a double $\ge 1$, required |
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.rbf
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](kernels.rbf_files/image5.png)
@@ -368,6 +418,16 @@ Closed forms exist for $\alpha \in \{0, 1\}$ with $k \in \{2, 3\}$, other values
 | `:alpha` | the power weight $t^\alpha$ | a double $> -1$, required |
 | `:k` | the order of the truncated powers | a positive double, required |
 | `:beta` | the rate of the exponential weight | a positive double, required |
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.rbf
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](kernels.rbf_files/image6.png)
@@ -437,6 +497,16 @@ $$\varphi(r) = (-1)^{1 + t} (1 + \rho^2)^t \log\sqrt{1 + \rho^2} \quad \text{eve
 | `:s` | the space dimension $s$ | a positive integer, required |
 | `:beta` | the exponent $\beta$ | $\beta > s/2$, an integer for an even $s$, required |
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.rbf
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.rbf_files/image8.png)
 :::
@@ -467,6 +537,16 @@ The presets `:truncated-power-1`, `-2`, `-3`, `-half` and `-third` fix $k$.
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `:k` | the exponent $k$ | a double, required |
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.rbf
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](kernels.rbf_files/image9.png)
@@ -502,6 +582,16 @@ For example $k = 1$, $s = 3$ is $(1-\rho)_+^4 (4\rho + 1)$.
 | `:s` | the space dimension $s$ (only $\lfloor s/2\rfloor$ matters) | a double $\ge 1$, required |
 | `:k` | the smoothness, $\varphi \in C^{2k}$ | an integer from 0 to 4, required |
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.rbf
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.rbf_files/image10.png)
 :::
@@ -536,6 +626,16 @@ integration and differentiation.
 | `:l` | the exponent $l$ of the convolved function | a double $\ge 0$, required |
 | `:k` | the number of derivatives $D$ | an integer $\ge 0$, required |
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.rbf
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.rbf_files/image11.png)
 :::
@@ -566,6 +666,16 @@ $$\varphi(r) = (1 - \rho)_+^l \left(1 + l\rho - \frac{(l + 1)(l + s + 2)}{s} \rh
 |:--|:--|:--|
 | `:s` | the space dimension $s$ | a positive double, required |
 | `:l` | the exponent $l$, positive definite for $l \ge (s+5)/2$ | a double, required |
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.rbf
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](kernels.rbf_files/image12.png)
@@ -640,12 +750,32 @@ $[1, x, x^2]$. The scales are two node spacings for the global functions and fou
 :::
 
 
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.rbf
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](kernels.rbf_files/image13.png)
 :::
 
 
 The errors against Runge's function:
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.rbf
+
+```
+:::
+
 
 ::: {.clay-image}
 ![](kernels.rbf_files/image14.png)
@@ -721,6 +851,16 @@ The interpolants:
 ```clojure
 (def surfaces [["support 0.2" (interp/rbf xss zs wendland-small)]
                ["support 0.6" (interp/rbf xss zs wendland-large)]])
+```
+:::
+
+
+
+::: {.callout-note}
+## stderr
+```
+Book chart without :title kernels.rbf
+
 ```
 :::
 

@@ -320,6 +320,12 @@ window.Quarto = {
  <span class="menu-text">Gaussian processes</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.extrapolation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Extrapolation</span></a>
+  </div>
+</li>
       </ul>
   </li>
     </ul>
@@ -334,16 +340,16 @@ window.Quarto = {
   <ul>
   <li><a href="#choosing-a-method" id="toc-choosing-a-method" class="nav-link active" data-scroll-target="#choosing-a-method">Choosing a method</a></li>
   <li><a href="#the-dispatcher" id="toc-the-dispatcher" class="nav-link" data-scroll-target="#the-dispatcher">The dispatcher</a></li>
-  <li><a href="#extrapolation" id="toc-extrapolation" class="nav-link" data-scroll-target="#extrapolation">Extrapolation</a></li>
+  <li><a href="#helpers" id="toc-helpers" class="nav-link" data-scroll-target="#helpers">Helpers</a></li>
   <li><a href="#shared-data" id="toc-shared-data" class="nav-link" data-scroll-target="#shared-data">Shared data</a>
   <ul>
-  <li><a href="#d-target" id="toc-d-target" class="nav-link" data-scroll-target="#d-target">1D target</a></li>
-  <li><a href="#runges-function" id="toc-runges-function" class="nav-link" data-scroll-target="#runges-function">Runge’s function</a></li>
-  <li><a href="#noisy-sample" id="toc-noisy-sample" class="nav-link" data-scroll-target="#noisy-sample">Noisy sample</a></li>
-  <li><a href="#isotonic-sample" id="toc-isotonic-sample" class="nav-link" data-scroll-target="#isotonic-sample">Isotonic sample</a></li>
-  <li><a href="#sample-with-outliers" id="toc-sample-with-outliers" class="nav-link" data-scroll-target="#sample-with-outliers">Sample with outliers</a></li>
-  <li><a href="#frankes-function" id="toc-frankes-function" class="nav-link" data-scroll-target="#frankes-function">Franke’s function</a></li>
-  <li><a href="#volcano" id="toc-volcano" class="nav-link" data-scroll-target="#volcano">Volcano</a></li>
+  <li><a href="#d-target-datatarget-1d-datatarget-1d-xs" id="toc-d-target-datatarget-1d-datatarget-1d-xs" class="nav-link" data-scroll-target="#d-target-datatarget-1d-datatarget-1d-xs">1D target: <code>data/target-1d</code>, <code>data/target-1d-xs</code></a></li>
+  <li><a href="#runges-function-datarunge-datarunge-xs" id="toc-runges-function-datarunge-datarunge-xs" class="nav-link" data-scroll-target="#runges-function-datarunge-datarunge-xs">Runge’s function: <code>data/runge</code>, <code>data/runge-xs</code></a></li>
+  <li><a href="#noisy-sample-datanoisy-sample-datanoisy-target" id="toc-noisy-sample-datanoisy-sample-datanoisy-target" class="nav-link" data-scroll-target="#noisy-sample-datanoisy-sample-datanoisy-target">Noisy sample: <code>data/noisy-sample</code>, <code>data/noisy-target</code></a></li>
+  <li><a href="#sample-with-outliers-dataoutlier-sample" id="toc-sample-with-outliers-dataoutlier-sample" class="nav-link" data-scroll-target="#sample-with-outliers-dataoutlier-sample">Sample with outliers: <code>data/outlier-sample</code></a></li>
+  <li><a href="#isotonic-sample-dataisotonic-sample-dataisotonic-target" id="toc-isotonic-sample-dataisotonic-sample-dataisotonic-target" class="nav-link" data-scroll-target="#isotonic-sample-dataisotonic-sample-dataisotonic-target">Isotonic sample: <code>data/isotonic-sample</code>, <code>data/isotonic-target</code></a></li>
+  <li><a href="#frankes-function-datafranke-datafranke-sample" id="toc-frankes-function-datafranke-datafranke-sample" class="nav-link" data-scroll-target="#frankes-function-datafranke-datafranke-sample">Franke’s function: <code>data/franke</code>, <code>data/franke-sample</code></a></li>
+  <li><a href="#volcano-datavolcano-grid-datavolcano-thinned-datavolcano-sample" id="toc-volcano-datavolcano-grid-datavolcano-thinned-datavolcano-sample" class="nav-link" data-scroll-target="#volcano-datavolcano-grid-datavolcano-thinned-datavolcano-sample">Volcano: <code>data/volcano-grid</code>, <code>data/volcano-thinned</code>, <code>data/volcano-sample</code></a></li>
   </ul></li>
   <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a></li>
   <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
@@ -355,9 +361,9 @@ window.Quarto = {
   <ul>
   <li><a href="#ref-fastmath-interpolation--interpolation" id="toc-ref-fastmath-interpolation--interpolation" class="nav-link" data-scroll-target="#ref-fastmath-interpolation--interpolation"><code>interp/interpolation</code></a></li>
   </ul></li>
-  <li><a href="#extrapolation-1" id="toc-extrapolation-1" class="nav-link" data-scroll-target="#extrapolation-1">Extrapolation</a>
+  <li><a href="#helpers-1" id="toc-helpers-1" class="nav-link" data-scroll-target="#helpers-1">Helpers</a>
   <ul>
-  <li><a href="#ref-fastmath-interpolation--extrapolation" id="toc-ref-fastmath-interpolation--extrapolation" class="nav-link" data-scroll-target="#ref-fastmath-interpolation--extrapolation"><code>interp/extrapolation</code></a></li>
+  <li><a href="#ref-fastmath-interpolation--aggregate_duplicates" id="toc-ref-fastmath-interpolation--aggregate_duplicates" class="nav-link" data-scroll-target="#ref-fastmath-interpolation--aggregate_duplicates"><code>interp/aggregate-duplicates</code></a></li>
   </ul></li>
   </ul></li>
   </ul>
@@ -398,15 +404,23 @@ window.Quarto = {
 <script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
 <script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
 <p><code>fastmath.interpolation</code> builds a function from known points: it passes through them (interpolation) or follows them (smoothing). Every constructor takes the data and returns a Clojure function of a query point.</p>
-<p>The pages of this part:</p>
+<p>This page:</p>
 <ul>
-<li><strong>Overview</strong> (this page): choosing a method, the <code>interpolation</code> dispatcher, extrapolation, the shared data.</li>
-<li><strong>1D interpolation</strong>: exact methods for <code>(f xs ys)</code>.</li>
-<li><strong>Smoothing and isotonic regression</strong>: loess, smoothing splines, monotone fits, bootstrap bands.</li>
-<li><strong>2D grids</strong>: values on a rectangular grid.</li>
-<li><strong>Scattered data</strong>: microsphere projection, Shepard, radial basis functions.</li>
-<li><strong>Variograms and kriging</strong>: <code>fastmath.kernel.variogram</code> and <code>kriging</code>.</li>
-<li><strong>Gaussian processes</strong>: <code>fastmath.interpolation.gp</code>.</li>
+<li><strong>Choosing a method</strong>: the families of methods by the shape of the data, with links to their pages.</li>
+<li><strong>The dispatcher</strong>: <code>interpolation</code>, choosing a method by a keyword.</li>
+<li><strong>Helpers</strong>: <code>aggregate-duplicates</code>, one value per repeated point before fitting.</li>
+<li><strong>Shared data</strong>: the test functions and datasets of all pages, with the names used in the code.</li>
+<li><strong>Comparison</strong>: one method of each family on the 1D target.</li>
+</ul>
+<p>The other pages of this part:</p>
+<ul>
+<li><a href="interpolation.one_d.html">1D interpolation</a>: exact methods for <code>xs ys</code>.</li>
+<li><a href="interpolation.smoothing.html">Smoothing and isotonic regression</a>: loess, smoothing splines, monotone fits, bootstrap bands.</li>
+<li><a href="interpolation.grid_2d.html">2D grids</a>: values on a rectangular grid.</li>
+<li><a href="interpolation.scattered.html">Scattered data</a>: microsphere projection, Shepard, radial basis functions.</li>
+<li><a href="interpolation.variograms.html">Variograms and kriging</a>: <code>fastmath.kernel.variogram</code> and <code>kriging</code>.</li>
+<li><a href="interpolation.gp.html">Gaussian processes</a>: <code>fastmath.interpolation.gp</code>.</li>
+<li><a href="interpolation.extrapolation.html">Extrapolation</a>: the values outside the data.</li>
 </ul>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.interpolation <span class="at">:as</span> interp])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -415,7 +429,7 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="choosing-a-method">Choosing a method</h2>
 <p>The shape of the data decides the family. Within a family the methods trade smoothness, locality and cost.</p>
 <ul>
-<li><strong>1D, exact</strong>, arguments <code>xs ys</code> (<em>1D interpolation</em>):
+<li><strong>1D, exact</strong>, arguments <code>xs ys</code> (<a href="interpolation.one_d.html">1D interpolation</a>):
 <ul>
 <li><code>linear</code>, <code>step-before</code>, <code>step-after</code>, <code>step</code>: piecewise linear or constant,</li>
 <li><code>cubic</code>, <code>b-spline</code>: smooth splines, may overshoot,</li>
@@ -423,31 +437,31 @@ window.Quarto = {
 <li><code>sprague</code>: quintic, uniformly spaced data,</li>
 <li><code>polynomial</code>, <code>neville</code>, <code>divided-difference</code>, <code>barycentric</code>: global polynomial and rational forms.</li>
 </ul></li>
-<li><strong>1D, noisy</strong>, arguments <code>xs ys [opts]</code> (<em>Smoothing and isotonic regression</em>):
+<li><strong>1D, noisy</strong>, arguments <code>xs ys [opts]</code> (<a href="interpolation.smoothing.html">Smoothing</a>):
 <ul>
 <li><code>loess</code>: local regression, with a standard error,</li>
 <li><code>cubic-smoothing</code>: a global roughness penalty.</li>
 </ul></li>
-<li><strong>1D, monotone trend</strong>, arguments <code>xs ys [opts]</code>:
+<li><strong>1D, monotone trend</strong>, arguments <code>xs ys [opts]</code> (<a href="interpolation.smoothing.html#isotonic-regression">Smoothing</a>):
 <ul>
 <li><code>pava</code>: steps,</li>
 <li><code>cir</code>: a centred, strictly increasing curve.</li>
 </ul></li>
-<li><strong>2D, rectangular grid</strong>, arguments <code>xs ys vss</code> (<em>2D grids</em>):
+<li><strong>2D, rectangular grid</strong>, arguments <code>xs ys vss</code> (<a href="interpolation.grid_2d.html">2D grids</a>):
 <ul>
 <li><code>bilinear</code>: continuous, creased,</li>
 <li><code>bicubic</code>: <span class="math inline">\(C^1\)</span>,</li>
 <li><code>cubic-2d</code>: <span class="math inline">\(C^2\)</span>.</li>
 </ul></li>
-<li><strong>Any dimension, scattered</strong>, arguments <code>xss ys [kernel] [opts]</code> (<em>Scattered data</em>):
+<li><strong>Any dimension, scattered</strong>, arguments <code>xss ys [kernel] [opts]</code> (<a href="interpolation.scattered.html">Scattered data</a>):
 <ul>
 <li><code>microsphere-projection</code>, <code>shepard</code>: weighted means, fast, no system to solve,</li>
 <li><code>rbf</code>: a linear system, accurate on smooth data.</li>
 </ul></li>
 <li><strong>Any dimension, with an error estimate</strong>, arguments <code>xss ys [variogram|kernel] [opts]</code>:
 <ul>
-<li><code>kriging</code>: a variogram fitted to the data (<em>Variograms and kriging</em>),</li>
-<li><code>gp</code>: a covariance kernel (<em>Gaussian processes</em>).</li>
+<li><code>kriging</code>: a variogram fitted to the data (<a href="interpolation.variograms.html">Variograms and kriging</a>),</li>
+<li><code>gp</code>: a covariance kernel (<a href="interpolation.gp.html">Gaussian processes</a>).</li>
 </ul></li>
 </ul>
 </section>
@@ -468,7 +482,11 @@ window.Quarto = {
 </ul>
 </div>
 </div>
-<p><code>interpolation</code> selects the constructor by a keyword. <code>(interpolation :cubic xs ys)</code> is <code>(cubic xs ys)</code>, so a method can be chosen by data, e.g.&nbsp;from a configuration.</p>
+<p>Use <code>interpolation</code> to choose the method by data, e.g.&nbsp;from a configuration:</p>
+<ul>
+<li><code>(interpolation interpolation-name &amp; args)</code> calls the constructor of the method <code>interpolation-name</code> with <code>args</code> and returns its result.</li>
+</ul>
+<p><code>(interpolation :cubic xs ys)</code> is <code>(cubic xs ys)</code>.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -490,8 +508,8 @@ window.Quarto = {
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>args</code></td>
-<td style="text-align: left;">the arguments of the method’s function</td>
-<td style="text-align: left;">as the function of the method</td>
+<td style="text-align: left;">the arguments of the method’s constructor, in its order</td>
+<td style="text-align: left;">as the constructor of the method</td>
 </tr>
 </tbody>
 </table>
@@ -544,22 +562,17 @@ window.Quarto = {
 <span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a> <span class="at">:step-after</span></span>
 <span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a> <span class="at">:step-before</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div class="callout callout-style-default callout-warning callout-titled" title="Unknown names">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
+<p>An unknown keyword throws <code>IllegalArgumentException</code> (no method in the multimethod), not <code>ex-info</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (interp/interpolation <span class="at">:no-such-method</span> [<span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">3</span> <span class="dv">4</span>])</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">catch</span> IllegalArgumentException <span class="kw">e</span> (ex-message <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span>Unknown names
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>An unknown keyword throws <code>IllegalArgumentException</code> (no method in the multimethod), not <code>ex-info</code>.</p>
-</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="st">"No method in multimethod 'interpolation' for dispatch value: :no-such-method"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
-<section id="extrapolation" class="level2">
-<h2 class="anchored" data-anchor-id="extrapolation">Extrapolation</h2>
+<section id="helpers" class="level2">
+<h2 class="anchored" data-anchor-id="helpers">Helpers</h2>
 <div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -571,11 +584,15 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <ul>
-<li><a href="#ref-fastmath-interpolation--extrapolation"><code>interp/extrapolation</code></a></li>
+<li><a href="#ref-fastmath-interpolation--aggregate_duplicates"><code>interp/aggregate-duplicates</code></a></li>
 </ul>
 </div>
 </div>
-<p>Each method continues outside the data in its own way (a line, the end cubic, a constant). <code>extrapolation</code> wraps a 1D interpolator with a policy for the points outside <code>[start, end]</code>. Inside the interval the wrapped function is the interpolator.</p>
+<p>Use <code>aggregate-duplicates</code> to prepare measured data with repeated points (several measurements at one time or place): most methods need distinct, in 1D strictly increasing, nodes.</p>
+<ul>
+<li><code>(aggregate-duplicates xs ys)</code> returns <code>[xs ys]</code> with one entry per distinct point, the values of a repeated point averaged, 1D points sorted.</li>
+<li><code>(aggregate-duplicates xs ys opts)</code> chooses the statistic and the sorting.</li>
+</ul>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -591,36 +608,27 @@ window.Quarto = {
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;"><code>interpolator</code></td>
-<td style="text-align: left;">a 1D function of <code>x</code></td>
-<td style="text-align: left;">any 1D interpolator</td>
+<td style="text-align: left;"><code>xs</code></td>
+<td style="text-align: left;">the points</td>
+<td style="text-align: left;">numbers (1D) or sequences of coordinates; equal when all coordinates are equal as doubles</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;"><code>method</code></td>
-<td style="text-align: left;">the policy outside <code>[start, end]</code></td>
-<td style="text-align: left;"><code>:skip</code> (default), <code>:constant</code>, <code>:zero</code>, <code>:error</code>, a number, <code>[left right]</code>, <code>{:left :right}</code></td>
+<td style="text-align: left;"><code>ys</code></td>
+<td style="text-align: left;">the values</td>
+<td style="text-align: left;">numbers, as many as <code>xs</code></td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;"><code>start</code>, <code>end</code></td>
-<td style="text-align: left;">the interval of the data</td>
-<td style="text-align: left;">doubles, <code>start &lt; end</code></td>
+<td style="text-align: left;"><code>:statistic</code></td>
+<td style="text-align: left;">how the values of a point are combined</td>
+<td style="text-align: left;"><code>:mean</code> (default), <code>:median</code>, or a function of the sequence of values returning a number</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:sort?</code></td>
+<td style="text-align: left;">1D: sort the points in increasing order</td>
+<td style="text-align: left;"><code>true</code> (default); <code>false</code> keeps the order of first appearance, as always for higher dimensions</td>
 </tr>
 </tbody>
 </table>
-<p>The policies:</p>
-<ul>
-<li><code>:skip</code> returns the interpolator itself (its own continuation).</li>
-<li><code>:constant</code> holds the values at <code>start</code> and <code>end</code>.</li>
-<li><code>:zero</code> returns 0.</li>
-<li><code>:error</code> throws <code>IndexOutOfBoundsException</code>.</li>
-<li>a number, <code>[left right]</code> or <code>{:left left :right right}</code> returns these constants.</li>
-</ul>
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cubic-target </span>(interp/cubic data/target<span class="dv">-1</span>d-xs (<span class="kw">map</span> data/target<span class="dv">-1</span>d data/target<span class="dv">-1</span>d-xs)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="clay-image">
-<p><img src="interpolation.overview_files/image0.png" class="img-fluid"></p>
-</div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -632,42 +640,38 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>((interp/extrapolation cubic-target <span class="at">:constant</span> <span class="fl">0.5</span> <span class="fl">6.5</span>) <span class="fl">10.0</span>) <span class="co">;; =&gt; 0.9029411868701447</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>((interp/extrapolation cubic-target <span class="at">:zero</span> <span class="fl">0.5</span> <span class="fl">6.5</span>) <span class="fl">10.0</span>) <span class="co">;; =&gt; 0.0</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>((interp/extrapolation cubic-target {<span class="at">:left</span> -<span class="dv">1</span>, <span class="at">:right</span> <span class="dv">1</span>} <span class="fl">0.5</span> <span class="fl">6.5</span>) <span class="fl">0.0</span>) <span class="co">;; =&gt; -1.0</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>((interp/extrapolation cubic-target <span class="at">:constant</span> <span class="fl">0.5</span> <span class="fl">6.5</span>) <span class="at">##</span>NaN) <span class="co">;; =&gt; ##NaN</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(interp/aggregate-duplicates [<span class="dv">3</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">1</span>] [<span class="dv">4</span> <span class="dv">4</span> <span class="dv">2</span> <span class="dv">6</span>]) <span class="co">;; =&gt; [[1.0 2.0 3.0] [5.0 2.0 4.0]]</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>(interp/aggregate-duplicates [<span class="dv">3</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">1</span>] [<span class="dv">4</span> <span class="dv">4</span> <span class="dv">2</span> <span class="dv">6</span>] {<span class="at">:sort</span>? <span class="va">false</span>}) <span class="co">;; =&gt; [[3.0 1.0 2.0] [4.0 5.0 2.0]]</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>(interp/aggregate-duplicates [<span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">10</span> <span class="dv">5</span>] {<span class="at">:statistic</span> <span class="at">:median</span>}) <span class="co">;; =&gt; [[1.0 2.0] [2.0 5.0]]</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>(interp/aggregate-duplicates [[<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">0</span>]] [<span class="dv">1</span> <span class="dv">5</span> <span class="dv">3</span>]) <span class="co">;; =&gt; [[[0.0 0.0] [1.0 0.0]] [2.0 5.0]]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
-<p><code>:error</code> throws outside the interval:</p>
+<p>Any statistic of the values works, e.g.&nbsp;the largest one:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> ((interp/extrapolation cubic-target <span class="at">:error</span> <span class="fl">0.5</span> <span class="fl">6.5</span>) <span class="fl">7.0</span>)</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">catch</span> IndexOutOfBoundsException <span class="kw">e</span> (ex-message <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(interp/aggregate-duplicates [<span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">10</span> <span class="dv">3</span>] {<span class="at">:statistic</span> #(<span class="kw">apply</span> <span class="kw">max</span> <span class="va">%</span>)})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="st">"x=7.0 not in [0.5, 6.5] range"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">1.0</span> <span class="fl">2.0</span>] [<span class="fl">10.0</span> <span class="fl">3.0</span>]]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div class="callout callout-style-default callout-warning callout-titled" title="`:skip` is the default">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
+<p>The result fits a method directly:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">let</span> [[xs ys] (interp/aggregate-duplicates [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">3</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">3</span> <span class="dv">2</span> <span class="dv">5</span> <span class="dv">7</span>])]</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  ((interp/linear xs ys) <span class="fl">1.5</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span><code>:skip</code> is the default
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fl">2.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-</div>
-<div class="callout-body-container callout-body">
-<p>With three arguments the policy is <code>:skip</code>: the interpolator is returned unchanged. Pass a policy to bound the values. The 2D and scattered methods have no <code>extrapolation</code>.</p>
-</div>
-</div>
+<p><code>bootstrap</code> (see <a href="interpolation.smoothing.html#bootstrap-band">Smoothing</a>) applies it with <code>:mean</code> to the data and to every sample.</p>
 </section>
 <section id="shared-data" class="level2">
 <h2 class="anchored" data-anchor-id="shared-data">Shared data</h2>
-<p>The pages share these targets, so the methods can be compared. Random samples are seeded.</p>
-<section id="d-target" class="level3">
-<h3 class="anchored" data-anchor-id="d-target">1D target</h3>
+<p>The pages share these test functions and samples (namespace <code>fastmath.dev.clay.data</code> of the book, alias <code>data</code>), so the methods can be compared. Random samples are seeded.</p>
+<section id="d-target-datatarget-1d-datatarget-1d-xs" class="level3">
+<h3 class="anchored" data-anchor-id="d-target-datatarget-1d-datatarget-1d-xs">1D target: <code>data/target-1d</code>, <code>data/target-1d-xs</code></h3>
+<p><code>data/target-1d</code> is the function</p>
 <p><span class="math display">\[f(x) = \sin\left(\frac{x\cos(x+1)}{2}\right)\]</span></p>
-<p>sampled at 14 irregular nodes of <span class="math inline">\([0.5, 6.5]\)</span>:</p>
+<p>and <code>data/target-1d-xs</code> its 14 irregular nodes in <span class="math inline">\([0.5, 6.5]\)</span>:</p>
 <div class="data-table">
 <div class="table-responsive">
 <table class="table table-hover clay-table caption-top">
@@ -739,16 +743,14 @@ window.Quarto = {
 </div>
 </div>
 <div class="clay-image">
-<p><img src="interpolation.overview_files/image1.png" class="img-fluid"></p>
+<p><img src="interpolation.overview_files/image0.png" class="img-fluid"></p>
 </div>
 </section>
-<section id="runges-function" class="level3">
-<h3 class="anchored" data-anchor-id="runges-function">Runge’s function</h3>
+<section id="runges-function-datarunge-datarunge-xs" class="level3">
+<h3 class="anchored" data-anchor-id="runges-function-datarunge-datarunge-xs">Runge’s function: <code>data/runge</code>, <code>data/runge-xs</code></h3>
+<p><code>data/runge</code> is</p>
 <p><span class="math display">\[f(x) = \frac{1}{1 + 25x^2}\]</span></p>
-<p>at 11 equally spaced nodes of <span class="math inline">\([-1, 1]\)</span>. A polynomial through equally spaced nodes oscillates near the ends.</p>
-<div class="clay-image">
-<p><img src="interpolation.overview_files/image2.png" class="img-fluid"></p>
-</div>
+<p>and <code>data/runge-xs</code> its 11 equally spaced nodes of <span class="math inline">\([-1, 1]\)</span>. A polynomial through equally spaced nodes oscillates near the ends.</p>
 <div class="data-table">
 <div class="table-responsive">
 <table class="table table-hover clay-table caption-top">
@@ -807,10 +809,14 @@ window.Quarto = {
 </table>
 </div>
 </div>
+<div class="clay-image">
+<p><img src="interpolation.overview_files/image1.png" class="img-fluid"></p>
+</div>
 </section>
-<section id="noisy-sample" class="level3">
-<h3 class="anchored" data-anchor-id="noisy-sample">Noisy sample</h3>
-<p>80 points with <span class="math inline">\(x\)</span> uniform on <span class="math inline">\([0, 10]\)</span> and <span class="math inline">\(y = \sin(x) + x/5 + \varepsilon\)</span>, <span class="math inline">\(\varepsilon \sim N(0, 0.3^2)\)</span>.</p>
+<section id="noisy-sample-datanoisy-sample-datanoisy-target" class="level3">
+<h3 class="anchored" data-anchor-id="noisy-sample-datanoisy-sample-datanoisy-target">Noisy sample: <code>data/noisy-sample</code>, <code>data/noisy-target</code></h3>
+<p><code>data/noisy-sample</code> holds 80 points <code>{:x :y}</code> with <span class="math inline">\(x\)</span> uniform on <span class="math inline">\([0, 10]\)</span> and <span class="math inline">\(y\)</span> = <code>data/noisy-target</code> plus noise:</p>
+<p><span class="math display">\[y = \sin(x) + x/5 + \varepsilon, \qquad \varepsilon \sim N(0, 0.3^2)\]</span></p>
 <div class="data-table">
 <div class="table-responsive">
 <table class="table table-hover clay-table caption-top">
@@ -1146,19 +1152,12 @@ window.Quarto = {
 </div>
 </div>
 <div class="clay-image">
-<p><img src="interpolation.overview_files/image3.png" class="img-fluid"></p>
+<p><img src="interpolation.overview_files/image2.png" class="img-fluid"></p>
 </div>
 </section>
-<section id="isotonic-sample" class="level3">
-<h3 class="anchored" data-anchor-id="isotonic-sample">Isotonic sample</h3>
-<p>30 points <span class="math inline">\(y = 50\log(1+x) + \varepsilon\)</span>, <span class="math inline">\(x = 0, 3, \dots, 87\)</span>, <span class="math inline">\(\varepsilon \sim N(0, 15^2)\)</span>: an increasing trend with noise, so the data itself is not monotone.</p>
-<div class="clay-image">
-<p><img src="interpolation.overview_files/image4.png" class="img-fluid"></p>
-</div>
-</section>
-<section id="sample-with-outliers" class="level3">
-<h3 class="anchored" data-anchor-id="sample-with-outliers">Sample with outliers</h3>
-<p>The noisy sample with 8 points (every 10th) raised by 2.5:</p>
+<section id="sample-with-outliers-dataoutlier-sample" class="level3">
+<h3 class="anchored" data-anchor-id="sample-with-outliers-dataoutlier-sample">Sample with outliers: <code>data/outlier-sample</code></h3>
+<p><code>data/outlier-sample</code> is the noisy sample with 8 points (every 10th, from the 5th) raised by 2.5:</p>
 <div class="data-table">
 <div class="table-responsive">
 <table class="table table-hover clay-table caption-top">
@@ -1493,6 +1492,15 @@ window.Quarto = {
 </table>
 </div>
 </div>
+<div class="clay-image">
+<p><img src="interpolation.overview_files/image3.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="isotonic-sample-dataisotonic-sample-dataisotonic-target" class="level3">
+<h3 class="anchored" data-anchor-id="isotonic-sample-dataisotonic-sample-dataisotonic-target">Isotonic sample: <code>data/isotonic-sample</code>, <code>data/isotonic-target</code></h3>
+<p><code>data/isotonic-sample</code> holds 30 points of the increasing trend <code>data/isotonic-target</code> with noise, at <span class="math inline">\(x = 0, 3, \dots, 87\)</span>:</p>
+<p><span class="math display">\[y = 50\log(1+x) + \varepsilon, \qquad \varepsilon \sim N(0, 15^2)\]</span></p>
+<p>The noise makes the data itself not monotone.</p>
 <div class="data-table">
 <div class="table-responsive">
 <table class="table table-hover clay-table caption-top">
@@ -1627,16 +1635,20 @@ window.Quarto = {
 </table>
 </div>
 </div>
+<div class="clay-image">
+<p><img src="interpolation.overview_files/image4.png" class="img-fluid"></p>
+</div>
 </section>
-<section id="frankes-function" class="level3">
-<h3 class="anchored" data-anchor-id="frankes-function">Franke’s function</h3>
-<p>A standard test surface on <span class="math inline">\([0,1]^2\)</span> (two peaks, a bump and a dip), with 100 uniform random points:</p>
+<section id="frankes-function-datafranke-datafranke-sample" class="level3">
+<h3 class="anchored" data-anchor-id="frankes-function-datafranke-datafranke-sample">Franke’s function: <code>data/franke</code>, <code>data/franke-sample</code></h3>
+<p><code>data/franke</code> is a standard test surface on <span class="math inline">\([0,1]^2\)</span> (two peaks, a bump and a dip), a function of a point <code>[x y]</code>:</p>
 <p><span class="math display">\[
 \begin{aligned}
 f(x,y) ={}&amp; \tfrac{3}{4} e^{-\left((9x-2)^2 + (9y-2)^2\right)/4} + \tfrac{3}{4} e^{-(9x+1)^2/49 - (9y+1)/10} \\
 &amp;+ \tfrac{1}{2} e^{-\left((9x-7)^2 + (9y-3)^2\right)/4} - \tfrac{1}{5} e^{-(9x-4)^2 - (9y-7)^2}
 \end{aligned}
 \]</span></p>
+<p><code>data/franke-sample</code> holds 100 uniform random points <code>{:x :y :z}</code>:</p>
 <div class="data-table">
 <div class="table-responsive">
 <table class="table table-hover clay-table caption-top">
@@ -2156,9 +2168,9 @@ f(x,y) ={}&amp; \tfrac{3}{4} e^{-\left((9x-2)^2 + (9y-2)^2\right)/4} + \tfrac{3}
 <p><img src="interpolation.overview_files/image5.png" class="img-fluid"></p>
 </div>
 </section>
-<section id="volcano" class="level3">
-<h3 class="anchored" data-anchor-id="volcano">Volcano</h3>
-<p>The heights of Maunga Whau on an 87 × 61 grid with 10 m spacing.</p>
+<section id="volcano-datavolcano-grid-datavolcano-thinned-datavolcano-sample" class="level3">
+<h3 class="anchored" data-anchor-id="volcano-datavolcano-grid-datavolcano-thinned-datavolcano-sample">Volcano: <code>data/volcano-grid</code>, <code>data/volcano-thinned</code>, <code>data/volcano-sample</code></h3>
+<p>The heights (m) of Maunga Whau on an 87 × 61 grid with 10 m spacing:</p>
 <div class="data-table">
 <div class="table-responsive">
 <table class="table table-hover clay-table caption-top">
@@ -2680,12 +2692,22 @@ f(x,y) ={}&amp; \tfrac{3}{4} e^{-\left((9x-2)^2 + (9y-2)^2\right)/4} + \tfrac{3}
 </div>
 </div>
 <p>Data: Topography of Maunga Whau (Mt Eden), Auckland, R datasets package <code>volcano</code> (Ross Ihaka, digitised from a topographic map); licence: Part of R (GPL-2 | GPL-3). <a href="clay/data/volcano.csv">CSV</a>.</p>
-<p>The pages use three derived sets:</p>
+<p>Three sets are derived from it, each a function without arguments that reads the dataset on its first call:</p>
 <ul>
-<li>the full grid <code>{:xs :ys :vss}</code>, the truth,</li>
-<li>every 6th node along both axes (15 × 11 nodes), for the grid methods,</li>
-<li>200 random nodes, for the scattered methods.</li>
+<li><code>(data/volcano-grid)</code>: the full grid <code>{:xs :ys :vss}</code>, the truth,</li>
+<li><code>(data/volcano-thinned)</code>: every 6th node along both axes (15 × 11 nodes), for the grid methods,</li>
+<li><code>(data/volcano-sample)</code>: 200 random nodes <code>{:x :y :height}</code>, for the scattered methods.</li>
 </ul>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> volcano-thinned </span>(data/volcano-thinned))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>[(<span class="kw">count</span> (<span class="at">:xs</span> volcano-thinned)) (<span class="kw">count</span> (<span class="at">:ys</span> volcano-thinned))]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>[<span class="dv">15</span> <span class="dv">11</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The thinned grid as rows:</p>
 <div class="data-table">
 <div class="table-responsive">
 <table class="table table-hover clay-table caption-top">
@@ -3206,6 +3228,7 @@ f(x,y) ={}&amp; \tfrac{3}{4} e^{-\left((9x-2)^2 + (9y-2)^2\right)/4} + \tfrac{3}
 </table>
 </div>
 </div>
+<p>The random sample:</p>
 <div class="data-table">
 <div class="table-responsive">
 <table class="table table-hover clay-table caption-top">
@@ -3738,31 +3761,38 @@ f(x,y) ={}&amp; \tfrac{3}{4} e^{-\left((9x-2)^2 + (9y-2)^2\right)/4} + \tfrac{3}
 <h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
 <p>One exact method of each family on the 1D target:</p>
 <ul>
-<li>a cubic spline (<em>1D interpolation</em>),</li>
-<li>a radial basis function (<em>Scattered data</em>),</li>
-<li>kriging (<em>Variograms and kriging</em>),</li>
-<li>a Gaussian process (<em>Gaussian processes</em>).</li>
+<li>a cubic spline (<a href="interpolation.one_d.html">1D interpolation</a>),</li>
+<li>a radial basis function (<a href="interpolation.scattered.html">Scattered data</a>),</li>
+<li>kriging (<a href="interpolation.variograms.html">Variograms and kriging</a>),</li>
+<li>a Gaussian process (<a href="interpolation.gp.html">Gaussian processes</a>).</li>
 </ul>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> xs </span>data/target<span class="dv">-1</span>d-xs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> xs </span>data/target<span class="dv">-1</span>d-xs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> ys </span>(<span class="kw">map</span> data/target<span class="dv">-1</span>d xs))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> ys </span>(<span class="kw">map</span> data/target<span class="dv">-1</span>d xs))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> methods-1d</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"cubic"</span> (interp/cubic xs ys)]</span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"rbf"</span> (interp/rbf xs ys (k/rbf <span class="at">:gaussian</span> {<span class="at">:scale</span> <span class="fl">1.0</span>}))]</span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"kriging"</span> (interp/kriging xs ys (vgram/gaussian {<span class="at">:nugget</span> <span class="fl">0.0</span> <span class="at">:psill</span> <span class="fl">0.5</span> <span class="at">:range</span> <span class="fl">1.5</span>}))]</span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"gp"</span> (interp/gp xs ys (k/kernel <span class="at">:gaussian</span> {<span class="at">:sigma</span> <span class="fl">0.7</span>}) {<span class="at">:kscale</span> <span class="fl">0.5</span>})]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> methods-1d</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"cubic"</span> (interp/cubic xs ys)]</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"rbf"</span> (interp/rbf xs ys (k/rbf <span class="at">:gaussian</span> {<span class="at">:scale</span> <span class="fl">1.0</span>}))]</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"kriging"</span> (interp/kriging xs ys (vgram/gaussian {<span class="at">:nugget</span> <span class="fl">0.0</span> <span class="at">:psill</span> <span class="fl">0.5</span> <span class="at">:range</span> <span class="fl">1.5</span>}))]</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"gp"</span> (interp/gp xs ys (k/kernel <span class="at">:gaussian</span> {<span class="at">:sigma</span> <span class="fl">0.7</span>}) {<span class="at">:kscale</span> <span class="fl">0.5</span>})]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="interpolation.overview_files/image8.png" class="img-fluid"></p>
 </div>
+<p>The absolute errors against the target, the nodes on the lower edge:</p>
 <div class="clay-image">
 <p><img src="interpolation.overview_files/image9.png" class="img-fluid"></p>
 </div>
-<p>The errors against the target over <span class="math inline">\([0.5, 6.5]\)</span>:</p>
+<p>The L2 error and the largest error over <span class="math inline">\([0.5, 6.5]\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> errors-1d </span>(data/error-measures<span class="dv">-1</span>d methods<span class="dv">-1</span>d data/target<span class="dv">-1</span>d [<span class="fl">0.5</span> <span class="fl">6.5</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="interpolation.overview_files/image10.png" class="img-fluid"></p>
+</div>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -3845,7 +3875,7 @@ f(x,y) ={}&amp; \tfrac{3}{4} e^{-\left((9x-2)^2 + (9y-2)^2\right)/4} + \tfrac{3}
 </ul>
 <p>Extrapolation:</p>
 <ul>
-<li><a href="#ref-fastmath-interpolation--extrapolation"><code>extrapolation</code></a> - wraps any 1D interpolator to handle values outside the domain</li>
+<li><a href="interpolation.extrapolation.html#ref-fastmath-interpolation--extrapolation"><code>extrapolation</code></a> - wraps any 1D interpolator to handle values outside the domain</li>
 </ul>
 </section>
 <section id="fastmath.interpolation.gp" class="level3 unnumbered">
@@ -3923,39 +3953,33 @@ f(x,y) ={}&amp; \tfrac{3}{4} e^{-\left((9x-2)^2 + (9y-2)^2\right)/4} + \tfrac{3}
 <li><code>args</code> - the arguments of the method, as above.</li>
 </ul>
 <p>Returns the interpolator of the method’s function (e.g.&nbsp;<code>(interpolation :cubic xs ys)</code> is <code>(cubic xs ys)</code>). Throws <code>IllegalArgumentException</code> for an unknown method, <code>ex-info</code> as the method’s function.</p>
-<p>See also <code>(keys (methods interpolation))</code> for all names, <a href="#ref-fastmath-interpolation--extrapolation"><code>extrapolation</code></a>, <a href="interpolation.smoothing.html#ref-fastmath-interpolation--bootstrap"><code>bootstrap</code></a>.</p>
+<p>See also <code>(keys (methods interpolation))</code> for all names, <a href="interpolation.extrapolation.html#ref-fastmath-interpolation--extrapolation"><code>extrapolation</code></a>, <a href="interpolation.smoothing.html#ref-fastmath-interpolation--bootstrap"><code>bootstrap</code></a>.</p>
 <p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L82" class="reference-source">source</a></p>
 </section>
 </section>
-<section id="extrapolation-1" class="level3 unnumbered">
-<h3 class="unnumbered anchored" data-anchor-id="extrapolation-1">Extrapolation</h3>
-<section id="ref-fastmath-interpolation--extrapolation" class="level5 reference-entry">
-<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-interpolation--extrapolation"><code>interp/extrapolation</code></h5>
+<section id="helpers-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="helpers-1">Helpers</h3>
+<section id="ref-fastmath-interpolation--aggregate_duplicates" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-interpolation--aggregate_duplicates"><code>interp/aggregate-duplicates</code></h5>
 <div class="reference-arglists">
-<p><code>(interp/extrapolation interpolator start end)</code><br>
-<code>(interp/extrapolation interpolator method start end)</code></p>
+<p><code>(interp/aggregate-duplicates xs ys)</code><br>
+<code>(interp/aggregate-duplicates xs ys opts)</code></p>
 </div>
-<p>Wraps a 1D interpolator with a boundary policy that controls behaviour outside <code>[start, end]</code>.</p>
-<p>Inside the domain (the boundaries included) the wrapped function always delegates to <code>interpolator</code>. Outside it, the chosen <code>method</code> determines the returned value. When called with three arguments <code>method</code> defaults to <code>:skip</code>. A <code>NaN</code> argument gives <code>NaN</code> with every policy except <code>:error</code>, which throws.</p>
+<p>Combines the values of repeated points: returns <code>[xs ys]</code> with one entry for each distinct point of <code>xs</code>.</p>
+<p>Most interpolators need distinct (1D: strictly increasing) nodes, while measured data often repeats them (several measurements at one time or place). This helper prepares such data: the values of a repeated point are combined into one by a statistic.</p>
 <p>Parameters:</p>
 <ul>
-<li><code>interpolator</code> - a 1D function <code>(fn ^double [^double x] ...)</code> produced by any 1D interpolation constructor.</li>
-<li><code>start</code> - the lower boundary of the valid domain as a <code>double</code>.</li>
-<li><code>end</code> - the upper boundary of the valid domain as a <code>double</code>, greater than <code>start</code>.</li>
-<li><code>method</code> - the extrapolation policy; one of:
+<li><code>xs</code> - the points: numbers (1D) or sequences of coordinates; points are equal when all coordinates are equal as doubles.</li>
+<li><code>ys</code> - the values, as many as <code>xs</code>.</li>
+<li><code>opts</code> - (optional) a map of options:
 <ul>
-<li><code>:skip</code> (default) - returns <code>interpolator</code> itself: all <code>x</code> values are passed directly to the interpolator, disabling boundary enforcement.</li>
-<li><code>:constant</code> - returns <code>(interpolator start)</code> for <code>x &lt; start</code> and <code>(interpolator end)</code> for <code>x &gt; end</code>.</li>
-<li><code>:zero</code> - returns <code>0.0</code> for any <code>x</code> outside <code>[start, end]</code>.</li>
-<li><code>:error</code> - throws <code>IndexOutOfBoundsException</code> for any <code>x</code> outside <code>[start, end]</code>.</li>
-<li>a number - returns that constant value for any <code>x</code> outside <code>[start, end]</code>.</li>
-<li>a two-element sequential <code>[left right]</code> of numbers - returns <code>left</code> for <code>x &lt; start</code> and <code>right</code> for <code>x &gt; end</code>.</li>
-<li>a map <code>{:left left-val :right right-val}</code> of numbers - same as the two-element vector form.</li>
+<li><code>:statistic</code> - how the values of a point are combined: <code>:mean</code> (default), <code>:median</code> or a function of the sequence of values returning a number (e.g.&nbsp;<code>fastmath.stats/mean</code>, <code>#(apply max %)</code>).</li>
+<li><code>:sort?</code> - 1D only: sort the points in increasing order (default: <code>true</code>); <code>false</code> keeps the order of first appearance. Points of higher dimension are always kept in the order of first appearance.</li>
 </ul></li>
 </ul>
-<p>Returns a new function <code>f</code> with the same signature as <code>interpolator</code>, i.e.&nbsp;<code>(fn ^double [^double x] ...)</code>. Throws <code>ex-info</code> (<code>:type</code> <code>:invalid-input</code>, <code>:method</code> <code>:extrapolation</code>) when <code>start</code> is not lower than <code>end</code> (also for <code>NaN</code>), for an unknown keyword, <code>nil</code> or any other <code>method</code>, and for a vector or a map without two numeric sides.</p>
-<p>See also <a href="interpolation.one_d.html#ref-fastmath-interpolation--linear"><code>linear</code></a>, <a href="#ref-fastmath-interpolation--interpolation"><code>interpolation</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L836" class="reference-source">source</a></p>
+<p>Returns a vector <code>[xs ys]</code>: the distinct points (doubles in 1D, vectors of doubles otherwise) and their combined values (doubles). Throws <code>ex-info</code> for different lengths of <code>xs</code> and <code>ys</code> or an invalid <code>:statistic</code>.</p>
+<p>See also <a href="interpolation.smoothing.html#ref-fastmath-interpolation--bootstrap"><code>bootstrap</code></a> (which applies it with <code>:mean</code> to the data and every sample), <a href="#ref-fastmath-interpolation--interpolation"><code>interpolation</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/interpolation.clj#L904" class="reference-source">source</a></p>
 <div style="background-color:grey;height:2px;width:100%;"></div>
 <div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/interpolation/overview.clj">clay/interpolation/overview.clj</a></small></small></pre></div>
 
