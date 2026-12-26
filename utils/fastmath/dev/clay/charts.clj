@@ -4,12 +4,14 @@
   image with `cljplot2.core/arrange`. New chart kinds belong in cljplot2, presets and wrappers here.
 
   Sizes: 700x400 by default (square 500x500 for the plane), never above 1000x800; the size of a plot inside [[arrange]]
-  is ignored (the arranged image has its own). Data points are small translucent dark-red dots, contrasting the blue
-  gradients and the line palette. Every drawn curve has a legend entry when the chart has a legend.
+  is ignored (the arranged image has its own). Magnitudes are coloured by the light part of viridis (blue low, yellow
+  high), signed values by blue - white - red. Data points are small translucent near-black dots, visible on both
+  gradients and beside the line palette. Every drawn curve has a legend entry when the chart has a legend.
   Labels are strings, `$...$` marks LaTeX (doubled backslashes in Clojure strings)."
   (:require [cljplot2.core :as plot]
             [cljplot2.chart :as chart]
             [cljplot2.data.field :as field]
+            [clojure2d.color :as c]
             [fastmath.core :as m]
             [fastmath.complex :as cplx]
             [scicloj.kindly.v4.kind :as kind])
@@ -45,12 +47,30 @@
     x (assoc :x x)
     y (assoc :y y)))
 
-(def ^:private point-colour [190 30 45 170])
+(def ^:private point-colour [25 25 25 170])
 
-(def ^:private ^:const charts-point-size 4)
+(def ^:private ^:const charts-point-size 5)
+
+(def ^:private magnitude-gradient
+  "Colour range of magnitudes (fields, surfaces): the light part of viridis (from 0.3), blue low, yellow high, so dark
+  dots stay visible."
+  (let [viridis (c/gradient :mpl/viridis)]
+    (fn [^double t] (viridis (m/+ 0.3 (m/* 0.7 t))))))
+
+(def ^:private signed-gradient
+  "Colour range of signed values with `:midpoint` 0: blue - white - red."
+  [[33 102 172] [247 247 247] [178 24 43]])
+
+(defn- colour-scale
+  "The colour scale of a field: viridis, or blue - white - red centred at 0 when `diverging?`; fixed to `colour-domain`
+  and titled `value` when given."
+  [colour-domain diverging? value]
+  (cond-> (if diverging? {:range signed-gradient :midpoint 0.0} {:range magnitude-gradient})
+    colour-domain (assoc :domain colour-domain)
+    value (assoc :title value)))
 
 (defn- points-chart
-  "Scatter of `[x y]` pairs: small translucent dark-red dots; `size` and `alpha` (0-255) override the default 4 and
+  "Scatter of `[x y]` pairs: small translucent near-black dots; `size` and `alpha` (0-255) override the default 5 and
   170, e.g. smaller and fainter dots for thousands of samples."
   ([points] (points-chart points nil nil))
   ([points size alpha]
@@ -100,7 +120,7 @@
   (mapv (fn [i] [(format label-format i) (fn [x] (f i x))]) indices))
 
 (defn- path-charts
-  "Lines through the rows `{:x :y :path}` in data order with markers, dark red, told apart by the dash and the marker
+  "Lines through the rows `{:x :y :path}` in data order with markers, near-black, told apart by the dash and the marker
   shape of `:path` (a field owns the colour scale, so the paths can't be coloured by label)."
   [path-rows]
   [(chart/line {:data path-rows :order :data :mapping {:x :x :y :y :dash :path :group :path}
@@ -126,9 +146,9 @@
   "A scalar field over a rectangle coloured by value with a colour bar, antialiased. `source` - a function of a point
   `[x y]` sampled over `:domain` `{:x [lo hi] :y [lo hi]}` (required then), or a grid `{:xs :ys :vss}` (`(get-in vss
   [i j])` - the value at `(xs[i], ys[j])`, drawn bilinear between the nodes). Options: `:points` (`[x y]` pairs drawn
-  as dots, e.g. the nodes; `:point-size` and `:point-alpha` (0-255) change the dots, e.g. for many samples), `:paths` (`[label points]` pairs: each sequence of `[x y]` drawn in order as a dark-red
+  as dots, e.g. the nodes; `:point-size` and `:point-alpha` (0-255) change the dots, e.g. for many samples), `:paths` (`[label points]` pairs: each sequence of `[x y]` drawn in order as a near-black
   line with markers, told apart by dash and marker shape, e.g. the iterates of methods), `:colour-domain` `[lo hi]` (fixes the colour scale, e.g. to compare maps; values outside are drawn at its ends), `:diverging?`
-  (blue - white - red with white at 0, for signed errors), `:title`, `:x`, `:y`, `:value` (the colour bar title),
+  (blue - white - red with white at 0, for signed errors; default viridis), `:title`, `:x`, `:y`, `:value` (the colour bar title),
   `:iso?` (equal axis scales, default true), `:width` (500), `:height` (500)."
   [source {:keys [domain points point-size point-alpha paths colour-domain diverging? value iso? width height]
            :or {iso? true width 500 height 500} :as options}]
@@ -137,27 +157,25 @@
                 (chart/field {:data (map #(update % :value (partial clamp-to colour-domain)) (grid-rows source))
                               :mapping {:x :x :y :y :value :value} :antialias true})
                 (chart/field {:f (fn [^Vec2 p] (clamp-to colour-domain (source [(.x p) (.y p)]))) :domain domain :antialias true}))
-        colour (cond-> {}
-                 colour-domain (assoc :domain colour-domain)
-                 diverging? (assoc :range [[33 102 172] [247 247 247] [178 24 43]] :midpoint 0.0)
-                 value (assoc :title value))]
+        colour (colour-scale colour-domain diverging? value)]
     (render (cond-> {:charts (cond-> [chart]
                                (seq path-rows) (into (path-charts path-rows))
                                (seq points) (conj (points-chart points point-size point-alpha)))
-                     :labels (cond-> (labels options) (seq path-rows) (assoc :dash "" :shape ""))}
-              (seq colour) (assoc :scales {:color colour})
+                     :labels (cond-> (labels options) (seq path-rows) (assoc :dash "" :shape ""))
+                     :scales {:color colour}}
               iso? (assoc :aspect :iso))
             width height)))
 
 (defn surface
   "A function `f` of a point `[x y]` as a shaded 3D surface over `:domain` `{:x [lo hi] :y [lo hi]}` (required),
-  coloured by height. Options: `:z-domain` `[lo hi]` (clips the surface, e.g. near a singularity), `:n` (grid points
+  coloured by height (viridis). Options: `:z-domain` `[lo hi]` (clips the surface, e.g. near a singularity), `:n` (grid points
   per axis, default 40), `:view` (cljplot2 view, default azimuth -40, elevation 30), `:title`, `:x`, `:y`, `:z` (axis
   titles), `:width` (600), `:height` (500)."
   [f {:keys [domain z-domain n view z width height] :or {n 40 width 600 height 500} :as options}]
   (render {:charts [(chart/surface {:f (fn [[x y]] (f [x y])) :n n
                                     :domain (cond-> domain z-domain (assoc :z z-domain))
                                     :view (or view {:azimuth -40 :elevation 30})})]
+           :scales {:color {:range magnitude-gradient}}
            :labels (cond-> (labels options) z (assoc :z z))}
           width height))
 
@@ -414,10 +432,7 @@
                          row (grid-rows (grid-of source))]
                      (-> row (update :value (partial clamp-to colour-domain)) (assoc :method label)))
         point-rows (for [label facet-labels [x y] points] {:x x :y y :method label})
-        colour (cond-> {}
-                 colour-domain (assoc :domain colour-domain)
-                 diverging? (assoc :range [[33 102 172] [247 247 247] [178 24 43]] :midpoint 0.0)
-                 value (assoc :title value))
+        colour (colour-scale colour-domain diverging? value)
         rows (facet-rows (count sources) columns)
         {gxs :xs gys :ys} (grid-of (second (first sources)))
         aspect (m// (m/- (double (apply max gys)) (double (apply min gys)))
@@ -431,7 +446,7 @@
                                                           :mapping {:x :x :y :y :facet :method}})))
              :facets {:columns columns}
              :aspect :iso
-             :scales (cond-> (facet-order facet-labels) (seq colour) (assoc :color colour))
+             :scales (assoc (facet-order facet-labels) :color colour)
              :labels (labels options)}
             (long width)
             (long (or height (m/min 800.0 fitted-height))))))
