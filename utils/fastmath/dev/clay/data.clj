@@ -286,13 +286,30 @@
         by-method (group-by :method results)]
     (mapv (fn [method]
             (let [rs (by-method method)]
-              [method (into (array-map) ;; at most 8 groups keep their order
-                            (for [g groups
+              [method (apply array-map
+                            (mapcat identity
+                                    (for [g groups
                                   :let [errors (for [r rs :when (= g (group-fn r))]
                                                  (m/min 1.0 (scalar-error (:value r) (double (:truth r)))))]
-                                  :when (seq errors)]
-                              [g (reduce max errors)]))]))
+                                          :when (seq errors)]
+                                      [g (reduce max errors)])))]))
           methods)))
+
+(defn error-quantiles-scalar
+  "The median and the largest absolute error of each method over all its problems: `[method {\"median\" e
+  \"largest\" e}]` pairs for `fastmath.dev.clay.charts/error-dots`, methods in the order of `results` (maps as in
+  [[errors-scalar]]). Errors are capped at 1, so a failure counts as 1."
+  [results]
+  (let [by-method (group-by :method results)]
+    (mapv (fn [method]
+            (let [errors (vec (sort (map (fn [r] (m/min 1.0 (scalar-error (:value r) (double (:truth r)))))
+                                         (by-method method))))
+                  n (count errors)
+                  median (if (odd? n)
+                           (errors (quot n 2))
+                           (m/* 0.5 (m/+ (double (errors (dec (quot n 2)))) (double (errors (quot n 2))))))]
+              [method (array-map "median" median "largest" (peek errors))]))
+          (distinct (map :method results)))))
 
 (defn recording
   "A function calling `f` that records each call: `[g calls]`, `g` - the recording function of one argument, `calls`

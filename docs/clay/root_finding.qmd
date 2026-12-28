@@ -24,8 +24,23 @@ code-block-background: true
 # Root finding {.unnumbered}
 
 `fastmath.solver` solves equations $f(x) = 0$ in one variable: inverse functions and quantiles, intersections of
-curves, equilibria, implicit equations, all the roots of a polynomial. The solvers take the function and an
-interval $[a, b]$ on which $f$ changes the sign, and return the root as a double.
+curves, equilibria, implicit equations, all the roots of a polynomial. The page covers:
+
+
+* **Finding a root**: `find-root`, the entry point to the 12 solvers, and `find-roots` for all the roots in an
+  interval.
+
+* **Bracketing methods**: bisection, regula falsi, Illinois, Pegasus, Ridders, Brent, TOMS 748, Muller - they keep
+  an interval with a sign change and cannot fail on a continuous function.
+
+* **Open methods**: secant and Muller's parabola without the bracket - faster, but they can diverge.
+* **Derivative methods**: Newton and Halley with derivatives written by hand, by finite differences or by automatic
+  differentiation.
+
+* **Fixed points**: `fixed-point` for $g(x) = x$, plain iteration and Steffensen's acceleration.
+* **Brackets**: `find-bracket`, an interval with a sign change around a point.
+* **Polynomials**: `quadratic`, `cubic` and `polyroot` (all the complex roots), without an interval.
+* **Multiple roots**, a **Comparison** of the solvers on the Alefeld-Potra-Shi test set, and **Use cases**.
 
 
 ::: {.sourceClojure}
@@ -47,16 +62,6 @@ $$f(x) = x^3 - 2x - 5$$
 :::
 
 
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title root-finding
-
-```
-:::
-
-
 ::: {.clay-image}
 ![](root_finding_files/image0.png)
 :::
@@ -68,12 +73,19 @@ Book chart without :title root-finding
 ::: {.callout-tip title="Defined functions"}
 
 - [`find-root`](#ref-fastmath-solver--find_root)
+- [`find-roots`](#ref-fastmath-solver--find_roots)
 - [`solvers`](#ref-fastmath-solver--solvers)
 :::
 
-`find-root` is the entry point for every solver: it finds a root of $f$ on $[a, b]$ where $f(a)$ and $f(b)$ have
-opposite signs. The option `:solver` selects the method (see the next sections), the default is Brent's method.
-`solvers` maps the keywords of `:solver` to the solver functions, which take the arguments of `find-root`.
+`find-root` finds a root of $f$ on $[a, b]$ where $f(a)$ and $f(b)$ have opposite signs, with the solver selected by
+`:solver`:
+
+
+* bracketing ([Bracketing methods](#bracketing-methods)): `:brent` (the default), `:bisection`, `:regula-falsi`,
+  `:illinois`, `:pegasus`, `:ridders`, `:toms748`, `:muller`,
+
+* open ([Open methods](#open-methods)): `:secant`, `:muller2`,
+* with derivatives ([Derivative methods](#derivative-methods)): `:newton`, `:halley`.
 
 The search stops when the root is located within the tolerance
 
@@ -82,19 +94,31 @@ $$\text{abs} + \text{rel}\,|x|$$
 The default relative tolerance is four machine epsilons, the resolution of doubles at any scale of the root. The
 value of $f$ never stops the search, so a function with tiny values is solved as accurately as any other.
 
+The calls:
+
+
+* `(find-root f lower upper)` and `(find-root f lower upper options)` return the root as a double, or a map with
+  `:info? true`,
+
+* `(find-roots f lower upper)` and `(find-roots f lower upper options)` return all the roots in the interval, a
+  vector in ascending order (see [All the roots](#all-the-roots)),
+
+* `solvers` is a map from the keywords of `:solver` to the solver functions, which take the arguments of
+  `find-root`.
+
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `f` | the function | a function of a number returning a number, with a sign change on the interval |
 | `lower`, `upper` | the interval $[a, b]$ | finite numbers; reversed ends are swapped |
-| `:solver` | the method | a key of `solvers`, default `:brent` |
+| `:solver` | the method | `:brent` (default), `:bisection`, `:regula-falsi`, `:illinois`, `:pegasus`, `:ridders`, `:toms748`, `:muller`, `:secant`, `:muller2`, `:newton`, `:halley` |
 | `:absolute-accuracy` | absolute tolerance of the root | default `1e-300` |
 | `:relative-accuracy` | tolerance relative to the root | default $4\epsilon \approx 8.9\cdot 10^{-16}$ |
 | `:max-iters` | limit of evaluations of `f` | integer, default 1200; exceeding it is a failure |
-| `:initial-value` | the first point, inside the interval | number; used by `:brent`, `:muller`, `:newton`, `:halley` |
-| `:df`, `:d2f` | the derivatives for `:newton` and `:halley` | functions, default finite differences (see *Derivative methods*) |
+| `:initial-value` | the first point, strictly inside the interval | number; used by `:brent`, `:muller`, `:newton`, `:halley`, ignored by the others |
+| `:df`, `:d2f` | the first and the second derivative for `:newton` (`:df`) and `:halley` (both) | functions of a number, default central finite differences (see [Derivative methods](#derivative-methods)) |
 | `:info?` | return a map instead of the root, and the status of a failure instead of throwing | `false` (default), `true` |
 
-`find-root` returns the root as a double. With `:info? true` it returns a map:
+With `:info? true` `find-root` returns a map:
 
 
 * `:root` - the root, `NaN` after a failure,
@@ -108,7 +132,7 @@ The statuses of a failure:
 * `:max-evals` - the limit of evaluations is reached,
 * `:nan` - `f` returned `NaN`,
 * `:invalid-result` - `f` returned a non-number,
-* `:diverged` - an open method ran away (see *Open methods*).
+* `:diverged` - an open method ran away (see [Open methods](#open-methods)).
 
 Without `:info?` a failure throws `ex-info` with the status in its data.
 
@@ -118,17 +142,35 @@ Without `:info?` a failure throws `ex-info` with the status in its data.
 ::: {.sourceClojure}
 ```clojure
 (solver/find-root wallis 2.0 3.0) ;; => 2.0945514815423265
-(solver/find-root wallis 3.0 2.0) ;; => 2.0945514815423265
 (solver/find-root wallis 2.0 3.0 {:solver :toms748}) ;; => 2.0945514815423265
 (solver/find-root wallis 2.0 3.0 {:solver :bisection, :absolute-accuracy 0.001, :relative-accuracy 0.0}) ;; => 2.0947265625
 (solver/find-root wallis 2.0 3.0 {:solver :bisection, :relative-accuracy 1.0E-6}) ;; => 2.094552993774414
 ((solver/solvers :ridders) wallis 2.0 3.0 {}) ;; => 2.094551481542327
-(solver/ridders wallis 2.0 3.0) ;; => 2.094551481542327
+(solver/find-roots m/sin 0.0 10.0) ;; => [0.0 3.141592653589787 6.283185307179586 9.424777960769372]
 ```
 :::
 
 
 :::
+
+Reversed ends give the same root:
+
+
+::: {.sourceClojure}
+```clojure
+(solver/find-root wallis 3.0 2.0)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+2.0945514815423265
+
+```
+:::
+
 
 
 #### The details of a solve
@@ -136,7 +178,7 @@ Without `:info?` a failure throws `ex-info` with the status in its data.
 A procedure for an unknown function:
 
 1. Plot $f$ or tabulate it to see the roots.
-2. Find an interval with a sign change, by hand or with `find-bracket` (see *Brackets and all roots*).
+2. Find an interval with a sign change, by hand or with `find-bracket` (see [Brackets](#brackets)).
 3. Call `find-root`, with `:info? true` to see the cost and the status.
 
 
@@ -217,6 +259,68 @@ The limit of evaluations reached by bisection:
 
 
 
+#### All the roots
+
+`find-roots` divides the interval into `:samples` parts and solves every part with a sign change with `find-root`.
+A grid point where $f = 0$ is a root. A pole (a sign change through infinity) is dropped: a solution where $|f|$ is
+larger than at both ends of its part.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `f`, `lower`, `upper` | the function and the interval | as `find-root` |
+| `:samples` | the number of parts | integer $\ge 1$, default 1000 |
+| `:max-iters` | limit of evaluations per root | integer, default 1200 |
+| `:absolute-accuracy` | absolute tolerance of each root | default $10^{-15}\max(|a|, |b|)$, so the search of a pole ends quickly |
+| other options of `find-root` | passed to every solve | `:solver`, `:relative-accuracy`, `:df`, `:d2f`; `:info?` and `:initial-value` are ignored |
+
+It returns a vector of the roots in ascending order, empty when there is none. The poles of $\tan x$ are dropped,
+its roots $0, \pi, 2\pi, 3\pi$ stay:
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(solver/find-roots m/tan 0.0 10.0) ;; => [0.0 3.141592653589793 6.283185307179586 9.42477796076938]
+(solver/find-roots m/sin 0.0 10.0 {:solver :bisection, :relative-accuracy 1.0E-4}) ;; => [0.0 3.1415625 6.283125 9.424375000000001]
+(solver/find-roots wallis -5.0 0.0) ;; => []
+```
+:::
+
+
+:::
+
+Close roots need enough parts. The function $\cos x^2 + \cos^2 x$ on $[0, 10]$ (from the Roots.jl documentation)
+has 32 roots; 50 parts miss most of them, because a part with two roots has no sign change:
+
+
+::: {.sourceClojure}
+```clojure
+(defn close-roots [x] (+ (m/cos (* x x)) (m/sq (m/cos x))))
+```
+:::
+
+
+::: {.clay-image}
+![](root_finding_files/image1.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(count (solver/find-roots close-roots 0.0 10.0)) ;; => 32
+(count (solver/find-roots close-roots 0.0 10.0 {:samples 50})) ;; => 18
+(count (solver/find-roots close-roots 0.0 10.0 {:samples 10000})) ;; => 32
+```
+:::
+
+
+:::
+
+
 ## Bracketing methods
 
 ::: {.callout-tip title="Defined functions"}
@@ -232,22 +336,25 @@ The limit of evaluations reached by bisection:
 :::
 
 A bracketing method keeps an interval $[a, b]$ with $f(a) f(b) < 0$ and shrinks it. It cannot fail on a continuous
-function with a sign change. The methods differ in the next point $x$ inside the bracket:
+function with a sign change. Each takes `(solver f lower upper)` or `(solver f lower upper options)` and returns
+the root as `find-root` does; they differ in the next point $x$ inside the bracket:
 
 
-* `bisection` takes the midpoint and gains one bit of the root per evaluation.
-* `regula-falsi` takes the root of the secant through the ends. One end may stay fixed, then the convergence is
-  slow.
+* `(bisection f lower upper)` - the midpoint; one bit of the root per evaluation.
+* `(regula-falsi f lower upper)` - the root of the secant through the ends. One end may stay fixed, then the
+  convergence is slow.
 
-* `illinois` and `pegasus` are the regula falsi with the value at a fixed end scaled down.
-* `ridders` takes the root of an exponential fitted through the ends and the midpoint.
-* `brent` (the default) uses inverse quadratic interpolation through the last three points, with bisection whenever
-  it does not shrink the bracket fast enough.
+* `(illinois f lower upper)`, `(pegasus f lower upper)` - the regula falsi with the value at a fixed end scaled
+  down.
 
-* `toms748` is Alefeld, Potra and Shi's Algorithm 748, with inverse cubic interpolation and double-length secant
-  steps.
+* `(ridders f lower upper)` - the root of an exponential fitted through the ends and the midpoint.
+* `(brent f lower upper)` - inverse quadratic interpolation through the last three points, with bisection whenever
+  it does not shrink the bracket fast enough; the default of `find-root`.
 
-* `muller` takes the root of the parabola through three points, inside the bracket.
+* `(toms748 f lower upper)` - Alefeld, Potra and Shi's Algorithm 748: inverse cubic interpolation and double-length
+  secant steps.
+
+* `(muller f lower upper)` - the root of the parabola through three points, inside the bracket.
 
 The midpoint and the secant point:
 
@@ -261,8 +368,33 @@ Ridders' point from the midpoint $c$:
 
 $$x = c + (c - a)\frac{\operatorname{sign}(f(a) - f(b))\, f(c)}{\sqrt{f(c)^2 - f(a) f(b)}}$$
 
-The parameters and the result are those of `find-root` (without `:solver`). `:initial-value` is used by `brent`
-and `muller`.
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `f` | the function | a function of a number with a sign change on the interval |
+| `lower`, `upper` | the bracket $[a, b]$ | finite numbers |
+| `:initial-value` | `brent`, `muller`: the first point | a number strictly inside the bracket |
+| `:absolute-accuracy`, `:relative-accuracy`, `:max-iters`, `:info?` | tolerances, limit and result | as [`find-root`](#finding-a-root) |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(solver/bisection wallis 2.0 3.0) ;; => 2.094551481542327
+(solver/regula-falsi wallis 2.0 3.0) ;; => 2.0945514815423265
+(solver/illinois wallis 2.0 3.0) ;; => 2.0945514815423265
+(solver/pegasus wallis 2.0 3.0) ;; => 2.0945514815423283
+(solver/ridders wallis 2.0 3.0) ;; => 2.094551481542327
+(solver/brent wallis 2.0 3.0) ;; => 2.0945514815423265
+(solver/brent wallis 2.0 3.0 {:initial-value 2.1}) ;; => 2.0945514815423265
+(solver/toms748 wallis 2.0 3.0) ;; => 2.0945514815423265
+(solver/muller wallis 2.0 3.0) ;; => 2.0945514815423265
+(solver/bisection wallis 2.0 3.0 {:info? true}) ;; => {:root 2.094551481542327, :evaluations 50, :status :converged}
+```
+:::
+
+
+:::
 
 
 #### The cost on Wallis's cubic
@@ -278,7 +410,7 @@ and `muller`.
 | brent | 2.0945514815423265 | 10 |
 | toms748 | 2.0945514815423265 | 10 |
 
-`:initial-value` starts Brent's method near the root:
+`:initial-value` starts Brent's method near the root and saves evaluations:
 
 
 ::: {.sourceClojure}
@@ -308,18 +440,8 @@ of $f$, the ends of the interval are the first two points):
 * `regula-falsi` keeps one end and converges linearly,
 * the other methods converge superlinearly.
 
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title root-finding
-
-```
-:::
-
-
 ::: {.clay-image}
-![](root_finding_files/image1.png)
+![](root_finding_files/image2.png)
 :::
 
 
@@ -336,13 +458,39 @@ The open methods drop the bracket to converge faster near a simple root. They su
 starting interval:
 
 
-* `secant` iterates the secant step from the ends of the interval (order 1.62),
-* `muller2` takes the root of the parabola through the last three points (order 1.84).
+* `(secant f lower upper)` - the secant step from the ends of the interval, then from the last two points
+  (order 1.62):
 
-$$x_{k+1} = x_k - f(x_k)\frac{x_k - x_{k-1}}{f(x_k) - f(x_{k-1})}$$
+  $$x_{k+1} = x_k - f(x_k)\frac{x_k - x_{k-1}}{f(x_k) - f(x_{k-1})}$$
+
+
+* `(muller2 f lower upper)` - the root of the parabola through the last three points (order 1.84).
 
 They can run away from the root. The status is then `:diverged`. The secant may evaluate $f$ outside the interval,
-but the result has to lie in it. The parameters and the result are those of `find-root`.
+but the result has to lie in it.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `f` | the function | a function of a number, smooth near the root |
+| `lower`, `upper` | the starting points, the root inside | finite numbers |
+| `:absolute-accuracy`, `:relative-accuracy`, `:max-iters`, `:info?` | tolerances, limit and result | as [`find-root`](#finding-a-root) |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(solver/secant wallis 2.0 3.0) ;; => 2.0945514815423265
+(solver/muller2 wallis 2.0 3.0) ;; => 2.0945514815423265
+(solver/secant wallis 2.0 3.0 {:info? true}) ;; => {:root 2.0945514815423265, :evaluations 12, :status :converged}
+```
+:::
+
+
+:::
+
+The secant on $\arctan 10x$ over $[-1, 3]$ overshoots on the flat tails and diverges. Brent's method keeps the
+bracket and finds the root 0:
 
 | solver | function | root | evaluations | status |
 |:--|:--|:--|:--|:--|
@@ -352,9 +500,6 @@ but the result has to lie in it. The parameters and the result are those of `fin
 | secant | atan 10x | NaN | 11 | diverged |
 | muller2 | atan 10x | 0.000000000000 | 14 | converged |
 | brent | atan 10x | 0.000000000000 | 11 | converged |
-
-The secant on $\arctan 10x$ over $[-1, 3]$ overshoots on the flat tails and diverges. Brent's method keeps the
-bracket and finds the root 0.
 
 
 ## Derivative methods
@@ -366,23 +511,91 @@ bracket and finds the root 0.
 :::
 
 Newton's and Halley's methods use the derivatives of $f$ for quadratic and cubic convergence. They pay off when the
-derivatives are cheap or known in closed form:
+derivatives are cheap or known:
 
-$$x_{k+1} = x_k - \frac{f}{f'} \qquad (\text{Newton})$$
 
-$$x_{k+1} = x_k - \frac{2 f f'}{2 f'^2 - f f''} \qquad (\text{Halley})$$
+* `(newton f lower upper)`, `(newton f lower upper options)` - the tangent step with $f'$ (`:df`):
 
-Both keep the bracket. A step outside it, or a zero or invalid derivative, is replaced by bisection. Without `:df`
-and `:d2f` the derivatives are central finite differences, whose evaluations of $f$ count. The other parameters and
-the result are those of `find-root`.
+  $$x_{k+1} = x_k - \frac{f}{f'}$$
+
+
+* `(halley f lower upper)`, `(halley f lower upper options)` - the step with $f'$ and $f''$ (`:df`, `:d2f`):
+
+  $$x_{k+1} = x_k - \frac{2 f f'}{2 f'^2 - f f''}$$
+
+Both keep the bracket. A step outside it, or a zero or invalid derivative, is replaced by bisection.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `f` | the function | a function of a number with a sign change on the interval |
+| `lower`, `upper` | the bracket | finite numbers |
+| `:df` | the derivative $f'$ | a function of a number; default central finite differences of `f`, their evaluations counted |
+| `:d2f` | `halley`: the second derivative $f''$ | a function of a number; default finite differences |
+| `:initial-value` | the first point | a number strictly inside the bracket |
+| `:absolute-accuracy`, `:relative-accuracy`, `:max-iters`, `:info?` | tolerances, limit and result | as [`find-root`](#finding-a-root) |
+
+The derivatives can come from three sources:
+
+
+* written by hand: $f'(x) = 3x^2 - 2$, $f''(x) = 6x$ for Wallis's cubic,
+* finite differences of [Derivatives](calculus.derivatives.html), `calc/derivative`, for any function,
+* [Automatic differentiation](calculus.autodiff.html), `ad/derivative`, exact, for a function written with the
+  `ad/` operations (which also accept plain numbers, so the same function is the `f` of the solver).
+
+
+::: {.sourceClojure}
+```clojure
+(def wallis-df (fn [x] (- (* 3.0 x x) 2.0)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def wallis-d2f (fn [x] (* 6.0 x)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn wallis-ad [x] (ad/- (ad/* x x x) (ad/* 2.0 x) 5.0))
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(solver/newton wallis 2.0 3.0) ;; => 2.0945514815423283
+(solver/newton wallis 2.0 3.0 {:df wallis-df}) ;; => 2.0945514815423283
+(solver/newton wallis 2.0 3.0 {:df (calc/derivative wallis)}) ;; => 2.0945514815423283
+(solver/newton wallis-ad 2.0 3.0 {:df (ad/derivative wallis-ad)}) ;; => 2.0945514815423283
+(solver/halley wallis 2.0 3.0 {:df wallis-df, :d2f wallis-d2f}) ;; => 2.0945514815423283
+(solver/halley wallis-ad 2.0 3.0 {:df (ad/derivative wallis-ad), :d2f (ad/derivative wallis-ad 2)}) ;; => 2.0945514815423283
+```
+:::
+
+
+:::
+
+The cost of each source. `:evaluations` counts the calls of `f` by the solver: the default derivatives are counted,
+the calls of `f` inside a `:df` given as `calc/derivative` are not, so that row hides two calls per step:
 
 | solver | derivatives | root | evaluations |
 |:--|:--|:--|:--|
-| newton | finite differences | 2.0945514815423283 | 35 |
-| newton | `:df` | 2.0945514815423283 | 11 |
-| newton | `:df`, `:initial-value 2.9` | 2.0945514815423265 | 12 |
-| halley | finite differences | 2.0945514815423283 | 37 |
-| halley | `:df`, `:d2f` | 2.0945514815423283 | 9 |
+| newton | default (finite differences) | 2.0945514815423283 | 35 |
+| newton | `:df` by hand | 2.0945514815423283 | 11 |
+| newton | `:df` by `calc/derivative` | 2.0945514815423283 | 11 |
+| newton | `:df` by `ad/derivative` | 2.0945514815423283 | 11 |
+| newton | `:df` by hand, `:initial-value 2.9` | 2.0945514815423265 | 12 |
+| halley | default (finite differences) | 2.0945514815423283 | 37 |
+| halley | `:df`, `:d2f` by hand | 2.0945514815423283 | 9 |
+| halley | `:df`, `:d2f` by `ad/derivative` | 2.0945514815423283 | 9 |
 
 
 ## Fixed points
@@ -392,23 +605,36 @@ the result are those of `find-root`.
 - [`fixed-point`](#ref-fastmath-solver--fixed_point)
 :::
 
-`fixed-point` solves $g(x) = x$, the natural form of many equilibrium and self-consistency equations, by the
-iteration
+`fixed-point` solves $g(x) = x$, the natural form of many equilibrium and self-consistency equations. The calls
+`(fixed-point g x0)` and `(fixed-point g x0 options)` return the fixed point as a double, or the map of `find-root`
+with `:info? true`. Two methods:
 
-$$x_{k+1} = g(x_k)$$
 
-It converges when $|g'| < 1$ near the solution, linearly with the rate $|g'|$. The Steffensen acceleration
-(`:steffensen?`) extrapolates every two steps with Aitken's $\Delta^2$:
+* **plain (Picard) iteration** (the default) repeats
 
-$$x_{k+1} = x_k - \frac{(g(x_k) - x_k)^2}{g(g(x_k)) - 2g(x_k) + x_k}$$
+  $$x_{k+1} = g(x_k)$$
 
-The step size is the only stopping rule, so a slow iteration stops with an error larger than the tolerance.
+
+* **Steffensen's method** (`:steffensen? true`) applies Aitken's $\Delta^2$ extrapolation to every three values
+  $x_k, g(x_k), g(g(x_k))$. With the forward differences $\Delta x_k = x_{k+1} - x_k$ and
+  $\Delta^2 x_k = x_{k+2} - 2x_{k+1} + x_k$ the extrapolated value is $x_k - (\Delta x_k)^2 / \Delta^2 x_k$:
+
+  $$x_{k+1} = x_k - \frac{(g(x_k) - x_k)^2}{g(g(x_k)) - 2g(x_k) + x_k}$$
+
+Near a fixed point $x^*$ the error of the plain iteration is multiplied by $g'(x^*)$ in every step:
+
+
+* $|g'(x^*)| < 1$ - an **attractor**: the error shrinks, linearly with the rate $|g'(x^*)|$,
+* $|g'(x^*)| > 1$ - a **repeller**: the error grows and the iteration runs away, from any start except $x^*$.
+
+Steffensen's method converges quadratically near a simple fixed point, attracting or repelling. The step size is
+the only stopping rule, so a slow iteration stops with an error larger than the tolerance.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `g` | the function | a function of a number returning a number |
 | `x0` | the start | a finite number |
-| `:steffensen?` | Aitken extrapolation, two evaluations per step | `false` (default), `true` |
+| `:steffensen?` | Aitken's extrapolation, two evaluations per step | `false` (default) - plain iteration, `true` - Steffensen's method |
 | `:absolute-accuracy`, `:relative-accuracy` | the tolerance of the step | as in `find-root` |
 | `:max-iters` | limit of evaluations | integer, default 1200 |
 | `:info?` | return the map of `find-root` | `false` (default), `true` |
@@ -422,55 +648,54 @@ The solution of $\cos x = x$, the Dottie number $0.7390851332151607\dots$:
 ```clojure
 (solver/fixed-point m/cos 1.0) ;; => 0.7390851332151609
 (solver/fixed-point m/cos 1.0 {:steffensen? true}) ;; => 0.7390851332151607
+(solver/fixed-point m/cos 1.0 {:relative-accuracy 1.0E-6}) ;; => 0.7390848683867142
 ```
 :::
 
 
 :::
 
-| options | root | evaluations | status |
+$\cos$ attracts: $|g'(x^*)| = \sin 0.739 \approx 0.67$, the staircase spirals into the crossing. $2x$ repels its
+fixed point 0: $|g'| = 2$, the staircase leaves it:
+
+::: {.clay-image}
+![](root_finding_files/image3.png)
+:::
+
+
+| function and options | root | evaluations | status |
 |:--|:--|:--|:--|
 | $\cos x$ {} | 0.7390851332151609 | 88 | converged |
 | $\cos x$ {:steffensen? true} | 0.7390851332151607 | 10 | converged |
 | $\cos x$ {:relative-accuracy 1.0E-6} | 0.7390848683867142 | 35 | converged |
 | $\cos x$ {:max-iters 10} | NaN | 10 | max-evals |
 | $2x$ {} | NaN | 1024 | diverged |
+| $2x$ {:steffensen? true} | 0.0000000000000000 | 4 | converged |
 
-$2x$ has the fixed point 0, but $|g'| = 2$ and the iteration runs away from it.
+The plain iteration of $2x$ diverges. Steffensen's method finds the repelling fixed point 0 in a few steps: the
+extrapolation of $1, 2, 4$ is exactly 0.
 
 
-## Brackets and all roots
+## Brackets
 
 ::: {.callout-tip title="Defined functions"}
 
 - [`find-bracket`](#ref-fastmath-solver--find_bracket)
-- [`find-roots`](#ref-fastmath-solver--find_roots)
 :::
 
-The bracketing methods need an interval with a sign change, and they find one root:
-
-
-* `find-bracket` searches an interval with a sign change around a point $x_0$. The end with the smaller $|f|$ moves
-  out by a growing step.
-
-* `find-roots` finds all the roots in an interval. It divides it into `:samples` parts and solves every part with a
-  sign change. A pole (a sign change through infinity) is dropped.
+The bracketing methods need an interval with a sign change. `(find-bracket f x0)` and
+`(find-bracket f x0 options)` search one around the point $x_0$: the end with the smaller $|f|$ moves out by a
+growing step. They return a vector `[a b]` with a sign change, ready for `find-root`, and throw when the search
+fails.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
-| `x0` | `find-bracket`: the point | a finite number |
-| `:step` | `find-bracket`: half-width of the first interval | positive, default $0.1\max(1, |x_0|)$ |
-| `:factor` | `find-bracket`: growth of the interval per step | $> 1$, default 1.6 |
-| `:lower`, `:upper` | `find-bracket`: limits of the search | numbers, default none |
-| `:max-iters` | `find-bracket`: limit of evaluations; `find-roots`: per root | integer, default 200 (`find-bracket`) |
-| `:samples` | `find-roots`: number of parts | integer $\ge 1$, default 1000 |
-| options of `find-root` | `find-roots`: passed to every solve | `:info?` and `:initial-value` ignored; default `:absolute-accuracy` $10^{-15}\max(|a|, |b|)$ |
-
-The results:
-
-
-* `find-bracket` - a vector `[a b]` with a sign change, ready for `find-root`,
-* `find-roots` - a vector of the roots in ascending order, empty when there is none.
+| `f` | the function | a function of a number |
+| `x0` | the point | a finite number |
+| `:step` | half-width of the first interval | positive, default $0.1\max(1, |x_0|)$ |
+| `:factor` | growth of the interval per step | $> 1$, default 1.6 |
+| `:lower`, `:upper` | limits of the search | numbers, default none |
+| `:max-iters` | limit of evaluations | integer, default 200 |
 
 ::: {.callout-note title="Examples"}
 
@@ -481,9 +706,6 @@ The results:
 (solver/find-bracket wallis 0.0 {:step 1.0}) ;; => [-4.2 9.32]
 (solver/find-bracket wallis 0.0 {:factor 3.0}) ;; => [-3.1000000000000005 9.700000000000001]
 (apply solver/find-root wallis (solver/find-bracket wallis 0.0)) ;; => 2.0945514815423265
-(solver/find-roots m/sin 0.0 10.0) ;; => [0.0 3.141592653589787 6.283185307179586 9.424777960769372]
-(solver/find-roots m/tan 0.0 10.0) ;; => [0.0 3.141592653589793 6.283185307179586 9.42477796076938]
-(solver/find-roots m/sin 0.0 10.0 {:solver :bisection, :relative-accuracy 1.0E-4}) ;; => [0.0 3.1415625 6.283125 9.424375000000001]
 ```
 :::
 
@@ -510,49 +732,6 @@ A search limited to $[-1, 1]$, where Wallis's cubic has no sign change:
 
 
 
-#### Close roots
-
-Close roots need enough parts. The function $\cos x^2 + \cos^2 x$ on $[0, 10]$ (from the Roots.jl documentation)
-with its 32 roots:
-
-
-::: {.sourceClojure}
-```clojure
-(defn close-roots [x] (+ (m/cos (* x x)) (m/sq (m/cos x))))
-```
-:::
-
-
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title root-finding
-
-```
-:::
-
-
-::: {.clay-image}
-![](root_finding_files/image2.png)
-:::
-
-
-::: {.callout-note title="Examples"}
-
-
-::: {.sourceClojure}
-```clojure
-(count (solver/find-roots close-roots 0.0 10.0)) ;; => 32
-(count (solver/find-roots close-roots 0.0 10.0 {:samples 50})) ;; => 18
-(count (solver/find-roots close-roots 0.0 10.0 {:samples 10000})) ;; => 32
-```
-:::
-
-
-:::
-
-
 ## Polynomials
 
 ::: {.callout-tip title="Defined functions"}
@@ -565,9 +744,12 @@ Book chart without :title root-finding
 Polynomial equations have dedicated solvers, which need no interval and find every root:
 
 
-* `quadratic` returns the real roots of $ax^2 + bx + c$,
-* `cubic` returns the real roots of $ax^3 + bx^2 + cx + d$,
-* `polyroot` returns all the complex roots of $c_0 + c_1 z + \dots + c_n z^n$.
+* `(quadratic a b c)` returns the real roots of $ax^2 + bx + c$: a `Vec2` in ascending order, `NaN` in the places
+  of missing roots,
+
+* `(cubic a b c d)` returns the real roots of $ax^3 + bx^2 + cx + d$: a `Vec3` in the same way,
+* `(polyroot coeffs)` and `(polyroot coeffs options)` return all the complex roots of $c_0 + c_1 z + \dots + c_n z^n$:
+  a vector of the $n$ roots as `Vec2` (complex numbers), the real ones first in ascending order.
 
 The quadratic formula is evaluated without cancellation and with the coefficients scaled by a power of two, so no
 overflow occurs:
@@ -580,17 +762,10 @@ coefficients.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
-| `a`, `b`, `c`, `d` | `quadratic`, `cubic`: the coefficients | numbers; `a = 0` lowers the degree |
+| `a`, `b`, `c`, `d` | `quadratic`, `cubic`: the coefficients, the highest power first | numbers; `a = 0` lowers the degree |
 | `coeffs` | `polyroot`: $c_0, \dots, c_n$ in ascending order | a sequence or array of reals, `Vec2` or `[re im]` (complex), or a polynomial object of `fastmath.polynomials` |
 | `:max-iters` | `polyroot`: limit of sweeps over the roots | integer, default 1200 |
 | `:info?` | `polyroot`: return a map with the accuracy of each root | `false` (default), `true` |
-
-The results:
-
-
-* `quadratic` - a `Vec2` of the real roots in ascending order, `NaN` in the places of missing roots,
-* `cubic` - a `Vec3` in the same way,
-* `polyroot` - a vector of the $n$ roots as `Vec2` (complex numbers), the real ones first in ascending order.
 
 With `:info? true` `polyroot` returns a map:
 
@@ -667,8 +842,8 @@ The accuracy of the roots of $z^5 - 1$:
 
 #### Polynomial objects
 
-`polyroot` accepts the polynomial objects of `fastmath.polynomials` directly. The roots of the Chebyshev polynomial
-$T_5$ are the Chebyshev nodes $\cos\frac{(2k - 1)\pi}{10}$:
+`polyroot` accepts the polynomial objects of [Polynomials](polynomials.html) directly. The roots of the Chebyshev
+polynomial $T_5$ are the Chebyshev nodes $\cos\frac{(2k - 1)\pi}{10}$:
 
 
 ::: {.sourceClojure}
@@ -762,18 +937,8 @@ The roots of $z^7 - 2z^3 + z - 1$ on its domain colouring (the hue is the argume
 :::
 
 
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title root-finding
-
-```
-:::
-
-
 ::: {.clay-image}
-![](root_finding_files/image3.png)
+![](root_finding_files/image4.png)
 :::
 
 
@@ -810,6 +975,8 @@ The roots of Wilkinson's polynomial $\prod_{k=1}^{20}(x - k)$ near 15 have condi
 
 
 ## Multiple roots of functions
+
+A multiple root of a general function slows every solver, and a root of even multiplicity cannot be bracketed:
 
 ::: {.callout-important title="Possible issue: a flat root"}
 
@@ -884,33 +1051,13 @@ transcribed in Roots.jl), several of them for two or three values of their param
 
 The functions, each on its interval or on the part given in the title (the dot is the root):
 
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title root-finding
-
-```
-:::
-
-
-::: {.clay-image}
-![](root_finding_files/image4.png)
-:::
-
-
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title root-finding
-
-```
-:::
-
-
 ::: {.clay-image}
 ![](root_finding_files/image5.png)
+:::
+
+
+::: {.clay-image}
+![](root_finding_files/image6.png)
 :::
 
 
@@ -930,6 +1077,13 @@ The solvers sorted by the number of roots found within $10^{-10}$, then by the e
 | muller2 | 22 / 29 | 8.527e-14 | 457 |
 | regula-falsi | 22 / 29 | 1.137e-13 | 9720 |
 | secant | 10 / 29 | 3.553e-14 | 1264 |
+
+The median and the largest error of each solver over the 31 problems (a failure, and an error above 1, count as 1):
+
+::: {.clay-image}
+![](root_finding_files/image7.png)
+:::
+
 
 The evaluations per problem ("failed": an error or a root farther than $10^{-10}$):
 
@@ -1002,7 +1156,15 @@ The quantile $q$ of a distribution solves $F(q) = p$ for its cumulative distribu
 
 ::: {.sourceClojure}
 ```clojure
-(solver/find-root (fn [q] (- (r/cdf normal q) 0.975)) -10.0 10.0)
+(def q975 (solver/find-root (fn [q] (- (r/cdf normal q) 0.975)) -10.0 10.0))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+q975
 ```
 :::
 
@@ -1030,6 +1192,11 @@ The quantile $q$ of a distribution solves $F(q) = p$ for its cumulative distribu
 1.959963984540054
 
 ```
+:::
+
+
+::: {.clay-image}
+![](root_finding_files/image8.png)
 :::
 
 
@@ -1084,6 +1251,13 @@ $[M - e, M + e]$:
 :::
 
 
+The eccentric anomaly over a whole orbit for three eccentricities; the larger $e$, the farther $E$ from $M$:
+
+::: {.clay-image}
+![](root_finding_files/image9.png)
+:::
+
+
 
 ## Reference
 
@@ -1129,6 +1303,35 @@ Throws `ex-info` for an invalid argument or option, and for a failed solve: no s
 See also [`find-roots`](#ref-fastmath-solver--find_roots), [`find-bracket`](#ref-fastmath-solver--find_bracket), [`solvers`](#ref-fastmath-solver--solvers), [`fixed-point`](#ref-fastmath-solver--fixed_point).
 
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/solver.clj#L81){.reference-source}
+
+
+##### `find-roots` {#ref-fastmath-solver--find_roots .reference-entry}
+
+::: {.reference-arglists}
+`(find-roots f lower upper)`  
+`(find-roots f lower upper options)`  
+:::
+
+Finds all the roots of `f` on the interval `[lower, upper]` that are sign changes at the resolution of a grid.
+
+The interval is divided into `:samples` equal parts; every part with a sign change is solved by [`find-root`](#ref-fastmath-solver--find_root), and a grid point with `f = 0` is a root. A pole is a sign change too, but it is not a root: a solution where the absolute value of `f` is larger than at both ends of its part is dropped.
+
+Parameters:
+
+
+- `f` (function): a function of one number returning a number.
+- `lower`, `upper` (finite numbers): ends of the interval, `lower < upper`.
+- `options` (map, optional):
+    - `:samples` - the number of parts, an integer not less than `1`, default `1000`.
+    - all the options of [`find-root`](#ref-fastmath-solver--find_root); `:max-iters` applies to every root separately, `:info?` and `:initial-value` are not supported and ignored. The default `:absolute-accuracy` is `1e-15 * max(|lower|, |upper|)`, so that the search of a pole, which attracts the solver, ends quickly.
+
+Returns a vector of the roots in ascending order, empty when there is none. A root inside a part where the function changes the sign twice (two close roots), and a root of an even multiplicity (a touch of zero without a sign change) are missed: raise `:samples` to resolve close roots. Parts where `f` is `NaN` at an end are skipped.
+
+Throws `ex-info` for an invalid argument or option, and the failures of [`find-root`](#ref-fastmath-solver--find_root) for a part (for example `:max-evals`).
+
+See also [`find-root`](#ref-fastmath-solver--find_root), [`find-bracket`](#ref-fastmath-solver--find_bracket).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/solver.clj#L177){.reference-source}
 
 
 ##### `solvers` {#ref-fastmath-solver--solvers .reference-entry}
@@ -1542,7 +1745,7 @@ See also [`fastmath.solver/find-root`](#ref-fastmath-solver--find_root), [`fastm
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/solver.clj#L52){.reference-source}
 
 
-### Brackets and all roots {.unnumbered}
+### Brackets {.unnumbered}
 
 ##### `find-bracket` {#ref-fastmath-solver--find_bracket .reference-entry}
 
@@ -1571,35 +1774,6 @@ Throws `ex-info` for an invalid argument, with the status `:no-bracket` when bot
 See also [`find-root`](#ref-fastmath-solver--find_root), [`find-roots`](#ref-fastmath-solver--find_roots).
 
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/solver.clj#L124){.reference-source}
-
-
-##### `find-roots` {#ref-fastmath-solver--find_roots .reference-entry}
-
-::: {.reference-arglists}
-`(find-roots f lower upper)`  
-`(find-roots f lower upper options)`  
-:::
-
-Finds all the roots of `f` on the interval `[lower, upper]` that are sign changes at the resolution of a grid.
-
-The interval is divided into `:samples` equal parts; every part with a sign change is solved by [`find-root`](#ref-fastmath-solver--find_root), and a grid point with `f = 0` is a root. A pole is a sign change too, but it is not a root: a solution where the absolute value of `f` is larger than at both ends of its part is dropped.
-
-Parameters:
-
-
-- `f` (function): a function of one number returning a number.
-- `lower`, `upper` (finite numbers): ends of the interval, `lower < upper`.
-- `options` (map, optional):
-    - `:samples` - the number of parts, an integer not less than `1`, default `1000`.
-    - all the options of [`find-root`](#ref-fastmath-solver--find_root); `:max-iters` applies to every root separately, `:info?` and `:initial-value` are not supported and ignored. The default `:absolute-accuracy` is `1e-15 * max(|lower|, |upper|)`, so that the search of a pole, which attracts the solver, ends quickly.
-
-Returns a vector of the roots in ascending order, empty when there is none. A root inside a part where the function changes the sign twice (two close roots), and a root of an even multiplicity (a touch of zero without a sign change) are missed: raise `:samples` to resolve close roots. Parts where `f` is `NaN` at an end are skipped.
-
-Throws `ex-info` for an invalid argument or option, and the failures of [`find-root`](#ref-fastmath-solver--find_root) for a part (for example `:max-evals`).
-
-See also [`find-root`](#ref-fastmath-solver--find_root), [`find-bracket`](#ref-fastmath-solver--find_bracket).
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/solver.clj#L177){.reference-source}
 
 
 ### Polynomials {.unnumbered}

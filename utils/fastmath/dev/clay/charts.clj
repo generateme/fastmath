@@ -113,6 +113,25 @@
                scales (assoc :scales scales))
              width height))))
 
+(defn cobweb
+  "The cobweb diagram of the iteration `x(k+1) = g(x(k))`: the curve of `g` (labelled `:label`, default \"g(x)\") and
+  the line `y = x` over `:domain`, and the staircase from `x0` (vertical to the curve, horizontal to the line) for
+  `:steps` iterations (default 10) in near-black. A fixed point is a crossing of the curve and the line. Options:
+  `:y-domain` (clips the drawing, e.g. for a diverging iteration), `:title`, `:x`, `:y`, `:width` (500), `:height` (500)."
+  [g x0 {:keys [domain steps label width height] :or {steps 10 label "g(x)" width 500 height 500} :as options}]
+  (let [iterates (take (inc (long steps)) (iterate (fn [x] (double (g x))) (double x0)))
+        stairs (cons {:x (first iterates) :y (first iterates)}
+                     (mapcat (fn [[x y]] [{:x x :y y} {:x y :y y}]) (partition 2 1 iterates)))
+        scales (y-scales options)]
+    (render (cond-> {:charts [(chart/function {:f [[label g] ["y = x" identity]] :domain domain
+                                               :mapping {:color :function}})
+                              (chart/line {:data stairs :order :data :mapping {:x :x :y :y} :color point-colour
+                                           :line-width 1.5})
+                              (points-chart [[(first iterates) (first iterates)]])]
+                     :labels (assoc (labels options) :color "")}
+              scales (assoc :scales scales))
+            width height)))
+
 (defn family
   "Labelled functions of a family indexed by an integer, for [[functions]]: `[(format label-format i) (fn [x] (f i x))]`
   for each `i` of `indices`, e.g. `(family \"$T_%d$\" poly/eval-chebyshev-T (range 6))`."
