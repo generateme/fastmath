@@ -21,7 +21,12 @@
 ;; * `cubature` is deterministic and adaptive, accurate for smooth integrands in a few dimensions,
 ;; * `vegas` is a Monte Carlo method with a statistical error, for many dimensions or rough integrands.
 ;;
-;; Both take the integrand as a function of one argument, the point, and the bounds as sequences.
+;; Both take the integrand as a function of one argument, the point, and the bounds as sequences. The page covers:
+;;
+;; * **Cubature**: the Genz-Malik rule, its limits and options, infinite bounds, convergence.
+;; * **VEGAS**: importance and stratified sampling, the adaptation of the samples, the options, many dimensions,
+;;   missed peaks.
+;; * **Comparison** of both on test integrals, and **Use cases** (the probability of a region).
 
 (require '[fastmath.calculus :as calc]
          '[fastmath.random :as r])
@@ -35,7 +40,8 @@
 (def box-lower [(- m/PI) (- m/PI)])
 (def box-upper [m/PI m/PI])
 
-(charts/field crescent {:domain {:x [(- m/PI) m/PI] :y [(- m/PI) m/PI]} :x "$x$" :y "$y$" :value "$f$"})
+(charts/field crescent {:domain {:x [(- m/PI) m/PI] :y [(- m/PI) m/PI]} :x "$x$" :y "$y$" :value "$f$"
+                        :title "The crescent integrand"})
 
 ;; Its integral, computed with high precision, is:
 
@@ -53,7 +59,11 @@
 ;; $$E \le \max(\text{rel}\,|I|, \text{abs})$$
 ;;
 ;; The number of points of one box grows like $2^d$, so the method suits a few dimensions, up to about 7. Infinite
-;; bounds are substituted as in `integrate`. A one-dimensional box goes to the Gauss-Kronrod rule of `integrate`.
+;; bounds are substituted as in `integrate` (see [Univariate integration](calculus.integration.html)). A
+;; one-dimensional box goes to the Gauss-Kronrod rule of `integrate`.
+;;
+;; The calls `(cubature f lower upper)` and `(cubature f lower upper options)` return the integral as a double (the
+;; best estimate when a limit stopped it), or a map with `:info? true`.
 
 (book/parameters [{:name "`f`" :meaning "the integrand" :values "a function of a vector of doubles returning a double"}
                   {:name "`lower`, `upper`" :meaning "the bounds $a_i$, $b_i$" :values "sequences of numbers or infinities of equal length; a reversed dimension changes the sign"}
@@ -64,8 +74,7 @@
                   {:name "`:abs`" :meaning "absolute tolerance" :values "default `1e-7`"}
                   {:name "`:info?`" :meaning "return a map with the details instead of the value" :values "`false` (default), `true`"}])
 
-;; `cubature` returns the integral as a double, the best estimate when a limit stopped it. With `:info? true` it
-;; returns a map:
+;; The map of `:info? true`:
 ;;
 ;; * `:result` - the value of the integral,
 ;; * `:error` - the error estimate,
@@ -101,7 +110,7 @@
 ;; #### Convergence
 
 ;; The error against the evaluations for tolerances `:rel` from $10^{-2}$ to $10^{-10}$ (with `:abs 0`, no limit of
-;; rounds, at most $2\cdot 10^5$ evaluations) on the Genz integrands over $[0, 1]^2$ (see *Comparison*):
+;; rounds, at most $2\cdot 10^5$ evaluations) on the Genz integrands over $[0, 1]^2$ (see [Comparison](#comparison)):
 ;;
 ;; * the oscillatory and corner-peak integrands converge fastest,
 ;; * the sharp product peak, the kink (continuous) and the jump (discontinuous) need 10 to 100 times more evaluations
@@ -119,7 +128,8 @@
                      distinct
                      (sort-by first))])))
 
-(charts/series cubature-convergence {:log-x? true :log-y? true :x "evaluations" :y "absolute error"})
+(charts/series cubature-convergence {:log-x? true :log-y? true :x "evaluations" :y "absolute error"
+                                    :title "Error of cubature against evaluations on the 2D Genz integrands"})
 
 ;; ## VEGAS
 
@@ -165,14 +175,15 @@
                   {:name "`:beta`" :meaning "damping of the stratification" :values "number $\\ge 0$, default 0.75"}
                   {:name "`:rel`" :meaning "relative accuracy of $\\sigma$" :values "default `5e-4`"}
                   {:name "`:abs`" :meaning "absolute accuracy of $\\sigma$" :values "default `5e-4`"}
-                  {:name "`:random-sequence`" :meaning "source of the samples" :values "`:uniform` (default), low discrepancy `:r2`, `:sobol`, `:halton`"}
-                  {:name "`:jitter`" :meaning "jitter of a low-discrepancy sequence" :values "default 0.75"}
+                  {:name "`:random-sequence`" :meaning "source of the samples" :values "`:uniform` (default) - independent random points; the low-discrepancy sequences, which cover the box more evenly: `:r2` - Roberts' R2 additive recurrence (at most 15 dimensions), `:sobol` - Sobol (1000), `:halton` - Halton (40)"}
+                  {:name "`:jitter`" :meaning "the amount of random noise added to the points of a low-discrepancy sequence (breaks its regular pattern, see `fastmath.random/jittered-sequence-generator`); 0 - the plain sequence" :values "number $\\ge 0$, default 0.75"}
                   {:name "`:rng`" :meaning "random number generator, seed it to reproduce a result" :values "`fastmath.random/rng`, default a new generator per call"}
                   {:name "`:info?`" :meaning "return a map with the details instead of the value" :values "`false` (default), `true`"}
                   {:name "`:record-data?`" :meaning "store the samples and the grid of every iteration (with `:info?`)" :values "`false` (default), `true`"}])
 
-;; The iterations stop when $\sigma \le \max(\text{rel}\,|I|, \text{abs})$, or after `:max-iters` iterations. `vegas`
-;; returns the estimate as a double. With `:info? true` it returns a map:
+;; The iterations stop when $\sigma \le \max(\text{rel}\,|I|, \text{abs})$, or after `:max-iters` iterations. The calls
+;; `(vegas f lower upper)` and `(vegas f lower upper options)` return the estimate as a double, or a map with
+;; `:info? true`:
 ;;
 ;; * `:result` - the estimate $I$,
 ;; * `:sd` - its standard deviation $\sigma$,
@@ -197,8 +208,8 @@
 
 ;; #### Adaptation
 
-;; The samples of the iterations 1, 3 and 10 (5000 samples each, a grid of 20 intervals), for the original VEGAS
-;; (`:nstrats 1`, top row) and VEGAS+ with 10 strata per dimension (bottom row). The grid of VEGAS concentrates the
+;; The samples of the iterations 1, 3 and 10 (rows; 5000 samples each, a grid of 20 intervals), for the original VEGAS
+;; (`:nstrats 1`, left) and VEGAS+ with 10 strata per dimension (right). The grid of VEGAS concentrates the
 ;; samples in the rectangles where $f$ is large and leaves the rest almost empty. The strata of VEGAS+ keep a share of
 ;; samples in every hypercube and follow the crescent more closely.
 
@@ -212,13 +223,16 @@
 
 ^:kindly/hide-code
 (def adaptation
-  (for [[label options] [["VEGAS" {:nstrats 1}] ["VEGAS+" {:nstrats 10}]]
-        :let [data (adaptation-samples options)]
-        i [0 2 9]]
-    (charts/field crescent {:domain {:x [(- m/PI) m/PI] :y [(- m/PI) m/PI]} :title (str label ", iteration " (inc i))
-                            :points (:samples (nth data i)) :point-size 2 :point-alpha 60})))
+  (let [runs (for [[label options] [["VEGAS" {:nstrats 1}] ["VEGAS+" {:nstrats 10}]]]
+               [label (adaptation-samples options)])]
+    (for [i [0 2 9] [label data] runs]
+      [(str label ", iteration " (inc i)) (:samples (nth data i))])))
 
-(charts/arrange (vec adaptation) {:columns 3 :height 640})
+(charts/field-panels (mapv (fn [[label _]] [label crescent]) adaptation)
+                     {:domain {:x [(- m/PI) m/PI] :y [(- m/PI) m/PI]} :columns 2 :n 60
+                      :facet-points (into {} adaptation) :point-size 2 :point-alpha 60
+                      :width 560 :height 800 :value "$f$" :x "$x$" :y "$y$"
+                      :title "Samples of VEGAS and VEGAS+ in the iterations 1, 3 and 10"})
 
 ;; #### Options
 
@@ -309,35 +323,41 @@
 (charts/arrange (mapv (fn [family] (let [{:keys [label f]} (problems/genz family 2)]
                                      (charts/field f {:domain {:x [0.0 1.0] :y [0.0 1.0]} :title label})))
                       problems/genz-families)
-                {:columns 3 :height 640})
+                {:columns 3 :height 640 :title "The Genz integrands over the unit square"})
 
 ;; The random walk integrand grows without bound towards four corners of the box, where $\cos x \cos y \cos z = 1$:
 ;; $(0, 0, 0)$, $(\pi, \pi, 0)$, $(\pi, 0, \pi)$ and $(0, \pi, \pi)$. Its slice at $z = 0.3$ shows two of the peaks:
 
 (charts/surface (fn [[x y]] (problems/gsl-walk [x y 0.3]))
-                {:domain {:x [0.0 m/PI] :y [0.0 m/PI]} :x "$x$" :y "$y$" :z "$f(x, y, 0.3)$"})
+                {:domain {:x [0.0 m/PI] :y [0.0 m/PI]} :x "$x$" :y "$y$" :z "$f(x, y, 0.3)$"
+                 :title "The random walk integrand at z = 0.3"})
 
 ^:kindly/hide-code
 (def multi-problems
   (concat (for [d [2 3] family problems/genz-families
                 :let [{:keys [label] :as p} (problems/genz family d)]]
-            (assoc p :label (str label " " d "D")))
-          [{:label "crescent 2D" :f crescent :lower box-lower :upper box-upper :truth (problems/truth :crescent-2d)}
-           {:label "exp-norm 2D" :f problems/exp-norm :lower [-1.0 -1.0] :upper [3.0 3.0] :truth (m/sq problems/exp-norm-1d)}
-           {:label "GSL walk 3D" :f problems/gsl-walk :lower [0.0 0.0 0.0] :upper [m/PI m/PI m/PI] :truth problems/gsl-walk-truth}]))
+            (assoc p :label (str label " " d "D") :group (str "Genz " d "D")))
+          [{:label "crescent 2D" :group "smooth" :f crescent :lower box-lower :upper box-upper :truth (problems/truth :crescent-2d)}
+           {:label "exp-norm 2D" :group "smooth" :f problems/exp-norm :lower [-1.0 -1.0] :upper [3.0 3.0] :truth (m/sq problems/exp-norm-1d)}
+           {:label "GSL walk 3D" :group "singular" :f problems/gsl-walk :lower [0.0 0.0 0.0] :upper [m/PI m/PI m/PI] :truth problems/gsl-walk-truth}]))
 
 ^:kindly/hide-code
 (def multi-comparison
-  (vec (for [{:keys [label f lower upper truth]} multi-problems
+  (vec (for [{:keys [label group f lower upper truth]} multi-problems
              [method run] [["cubature" #(calc/cubature f lower upper {:info? true :max-evals 1000000})]
                            ["vegas" #(calc/vegas f lower upper {:info? true :rng (r/rng :mersenne 21)})]
                            ["vegas, :nstrats 1" #(calc/vegas f lower upper {:info? true :nstrats 1 :rng (r/rng :mersenne 21)})]]
              :let [{:keys [result evaluations]} (try (run) (catch Exception _ {:result nil}))]]
-         {:method method :problem label :value result :truth truth :evaluations evaluations})))
+         {:method method :problem label :group group :value result :truth truth :evaluations evaluations})))
 
 ;; The methods sorted by the number of integrals with an error at most $10^{-4}$:
 
 (book/table ["method" "error at most 1e-4" "largest error of these" "evaluations"] (data/errors-summary multi-comparison 1.0e-4))
+
+;; The largest error of each method per group of integrals (a failure and an error above 1 are drawn at 1):
+
+(charts/error-dots (data/error-measures-scalar multi-comparison :group)
+                   {:title "Largest error per group of integrals" :x "absolute error (log scale)"})
 
 ;; The errors and the evaluations of each integral:
 
@@ -375,6 +395,9 @@
 
 (defn in-disk-density [[x y]]
   (if (<= (+ (* x x) (* y y)) 1.0) (/ (m/exp (* -0.5 (+ (* x x) (* y y)))) m/TWO_PI) 0.0))
+
+(charts/field in-disk-density {:domain {:x [-1.0 1.0] :y [-1.0 1.0]} :x "$x$" :y "$y$" :value "density"
+                               :title "The integrand: the normal density inside the unit disk"})
 
 (calc/vegas in-disk-density [-1 -1] [1 1] {:rng (r/rng :mersenne 8) :info? true})
 

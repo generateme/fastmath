@@ -275,6 +275,25 @@
        (mapv (fn [{:keys [method solved n max evaluations]}]
                [method (str solved " / " n) (if (m/nan? max) "" (sci max)) (str evaluations)]))))
 
+(defn error-measures-scalar
+  "The largest absolute error of each method per group of problems: `[method {group error}]` pairs for
+  `fastmath.dev.clay.charts/error-dots`, methods in the order of `results`, groups in the order of their first
+  appearance. `results` - maps as in [[errors-scalar]]; `group-fn` - a function of a result map returning its group
+  (e.g. the kind of the integral). Errors are capped at 1, so a failure (a `nil` or non-finite value) is drawn at 1."
+  [results group-fn]
+  (let [groups (distinct (map group-fn results))
+        methods (distinct (map :method results))
+        by-method (group-by :method results)]
+    (mapv (fn [method]
+            (let [rs (by-method method)]
+              [method (into (array-map) ;; at most 8 groups keep their order
+                            (for [g groups
+                                  :let [errors (for [r rs :when (= g (group-fn r))]
+                                                 (m/min 1.0 (scalar-error (:value r) (double (:truth r)))))]
+                                  :when (seq errors)]
+                              [g (reduce max errors)]))]))
+          methods)))
+
 (defn recording
   "A function calling `f` that records each call: `[g calls]`, `g` - the recording function of one argument, `calls`
   - an atom with the vector of `[x (f x)]` pairs in call order."

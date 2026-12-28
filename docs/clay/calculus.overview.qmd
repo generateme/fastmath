@@ -23,22 +23,40 @@ code-block-background: true
 
 # Calculus {.unnumbered}
 
-`fastmath.calculus` computes integrals and derivatives numerically, from values of a function or from samples.
-Use it when a closed form is unknown or too complicated: areas, probabilities, moments, sensitivities, slopes and
-curvatures.
+`fastmath.calculus` computes integrals and derivatives numerically, from values of a function or from samples;
+`fastmath.calculus.autodiff` computes exact derivatives of functions written with its operations. Use them when a
+closed form is unknown or too complicated: areas, probabilities, moments, sensitivities, slopes and curvatures.
 
-The pages of this part:
+The methods, by page:
 
 
-* **Overview** (this page): choosing a method, the common conventions.
-* **Integration**: integrals of functions of one variable and of samples.
-* **Multidimensional integration**: integrals over boxes in several variables.
-* **Derivatives**: finite differences, Richardson extrapolation, gradients, Hessians, divided differences.
+* [Univariate integration](calculus.integration.html) - `integrate` of a function of one variable with six rules:
+  adaptive Gauss-Kronrod (the default, with an error estimate), Gauss-Legendre, Romberg, Simpson, trapezoid and
+  midpoint; infinite bounds by substitution; `integrate-samples` of data with the trapezoid or Simpson rule, total
+  or running.
+
+* [Multidimensional integration](calculus.multidimensional.html) - `cubature`, an adaptive deterministic rule for
+  smooth integrands in a few dimensions, and `vegas`, Monte Carlo integration with importance and stratified
+  sampling for many dimensions or rough integrands.
+
+* [Derivatives](calculus.derivatives.html) - finite differences of any order and accuracy (`derivative`, `f'`,
+  `f''`, `f'''`), Richardson extrapolation of any limit (`extrapolate`), `gradient`, `jacobian`, `hessian`,
+  `hessian-diagonal`, `laplacian`, and divided differences (`divided`, `divided-all`).
+
+* [Automatic differentiation](calculus.autodiff.html) - exact derivatives with dual numbers: `derivative` of any
+  order, `gradient`, `jacobian`, `hessian`, the products `jvp` and `hvp`, user rules.
+
+* [AutoDiff functions](calculus.autodiff_functions.html) - the about 190 differentiable functions: elementary,
+  special, piecewise.
+
+This page: choosing a method, the conventions, examples of every function, a comparison of the methods and a use
+case.
 
 
 ::: {.sourceClojure}
 ```clojure
-(require '[fastmath.calculus :as calc])
+(require '[fastmath.calculus :as calc]
+         '[fastmath.calculus.autodiff :as ad])
 ```
 :::
 
@@ -49,58 +67,98 @@ The pages of this part:
 The kind of the input decides the function:
 
 
-* **A function of one variable**: `integrate` (*Integration*).
+* **A function of one variable**: `integrate`.
   * The default `:gauss-kronrod` rule is adaptive, estimates its error, handles singularities at the ends and
     infinite bounds.
 
   * `:gauss-legendre`, `:romberg`, `:simpson`, `:midpoint` and `:trapezoid` suit smooth integrands.
-* **Samples** $y_i$ at points $x_i$: `integrate-samples` (*Integration*).
-* **A function of several variables** (*Multidimensional integration*):
+* **Samples** $y_i$ at points $x_i$: `integrate-samples`.
+* **A function of several variables**:
   * `cubature` is deterministic and adaptive, for smooth integrands in a few dimensions,
-  * `vegas` is a Monte Carlo method with a statistical error, for many dimensions or rough integrands.
-* **A derivative** (*Derivatives*):
-  * `derivative` and `f'`, `f''`, `f'''` of a function of one variable,
+  * `vegas` has a statistical error, for many dimensions or rough integrands.
+* **A derivative of any function** (a library call, a simulation, an integral): finite differences, which lose
+  digits to the step.
+
+  * `derivative` (any order, accuracy and stencil) and `f'`, `f''`, `f'''` of a function of one variable,
   * `gradient`, `jacobian`, `hessian`, `hessian-diagonal` and `laplacian` of a function of several variables,
-  * `extrapolate` for any limit $h \to 0$ of an approximation with a step $h$,
-  * `divided` and `divided-all` for divided differences, also with repeated nodes.
+  * `derivative` with `:extrapolate? true` recovers most of the lost digits, away from the edge of the domain.
+* **A derivative of a function written with the `ad/` operations**: automatic differentiation, exact up to the
+  rounding.
+
+  * `ad/derivative` (any order) of a function of one variable,
+  * `ad/gradient`, `ad/jacobian`, `ad/hessian` of a function of several variables,
+  * `ad/jvp`, `ad/hvp` - directional derivatives without the full matrices.
+* **A limit** $h \to 0$ of an approximation with a step $h$ (a series, a removable singularity): `extrapolate`.
+* **Divided differences**, also with repeated nodes: `divided` and `divided-all`.
 
 
 ## Conventions
 
-The integrators share their conventions:
+
+#### Integrators
+
+`integrate`, `cubature` and `vegas` share their conventions:
 
 
 * The result is a double.
-* `:info? true` returns a map with the result, the number of calls of the integrand (`:evaluations`), the
-  iterations and the error estimate.
-
-* A limit reached without convergence is reported in `:fail?` of that map, not by an exception.
-* Infinite bounds are mapped to a finite interval by a substitution.
 * Reversed bounds change the sign of the result.
+* Infinite bounds are mapped to a finite interval by a substitution.
+* A limit reached without convergence is reported in `:fail?` of the `:info?` map, not by an exception.
 * A `nil` option is a missing option: its default is used.
-
-The derivatives return functions of the point. An optional second argument is an explicit step.
-
-::: {.callout-note title="Examples"}
+* `:info? true` returns a map with the result, the number of calls of the integrand (`:evaluations`) and the
+  iterations. The error measure differs: `:error` (an estimate) of the Gauss-Kronrod rule and of `cubature`, `:sd`
+  (the standard deviation) of `vegas`, none of the five other rules of `integrate`.
 
 
 ::: {.sourceClojure}
 ```clojure
-(calc/integrate m/sin 0.0 m/PI) ;; => 2.0
-(calc/integrate m/sin m/PI 0.0) ;; => -2.0
-(calc/integrate (fn [x] (m/exp (- x))) 0.0 ##Inf) ;; => 0.9999999999999999
-(calc/integrate m/sin 0.0 m/PI {:rel nil}) ;; => 2.0
-((calc/derivative m/sin) 0.0) ;; => 0.9999999999961501
-((calc/derivative m/sin) 0.0 0.1) ;; => 0.9983341664682815
-((calc/derivative m/sin 2) (/ m/PI 2)) ;; => -0.9999999934224412
-((calc/gradient (fn [[x y]] (* x y))) [2.0 3.0]) ;; => [2.9999999999960445 2.000000000058962]
+(calc/integrate m/sin m/PI 0.0)
 ```
 :::
 
 
+
+::: {.printedClojure}
+```clojure
+-2.0
+
+```
 :::
 
-The map of `:info? true`:
+
+
+::: {.sourceClojure}
+```clojure
+(calc/cubature (fn [[x y]] (* x y)) [1 0] [0 1])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+-0.25
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(calc/integrate m/sin 0.0 m/PI {:rel nil})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+2.0
+
+```
+:::
+
 
 
 ::: {.sourceClojure}
@@ -125,7 +183,187 @@ The map of `:info? true`:
 
 
 
+::: {.sourceClojure}
+```clojure
+(calc/integrate m/sin 0.0 m/PI {:integrator :romberg :info? true})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:result 2.000000000001321,
+ :iterations 6,
+ :evaluations 33,
+ :integrator :romberg,
+ :fail? false}
+
+```
+:::
+
+
+`integrate-samples` integrates data: it returns a double, or a vector of running integrals with
+`:cumulative? true`. It has no `:info?`.
+
+
+::: {.sourceClojure}
+```clojure
+(calc/integrate-samples [0 1 4 9 16] 1.0 {:cumulative? true})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.0 0.5 3.0 9.5 22.0]
+
+```
+:::
+
+
+
+#### Derivatives
+
+The finite-difference constructors (`derivative`, `f'`, `f''`, `f'''`, `gradient`, `jacobian`, `hessian`,
+`hessian-diagonal`, `laplacian`) return functions of the point. An optional second argument of the returned
+function is an explicit step. A `nil` option is a missing option.
+
+
+::: {.sourceClojure}
+```clojure
+((calc/derivative m/sin) 0.0)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.9999999999961501
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+((calc/derivative m/sin) 0.0 0.1)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.9983341664682815
+
+```
+:::
+
+
+`extrapolate` returns a function of `x`, the limit of $g(x, h)$ for $h \to 0$:
+
+
+::: {.sourceClojure}
+```clojure
+((calc/extrapolate (fn [x h] (/ (m/sin (* x h)) h))) 2.0)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+1.9999999999999796
+
+```
+:::
+
+
+`divided` returns a double, `divided-all` the levels of the table as a list of lists:
+
+
+::: {.sourceClojure}
+```clojure
+(calc/divided-all (fn [x] (* x x)) [0 1 2])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+((1.0) (1.0 3.0) (0.0 1.0 4.0))
+
+```
+:::
+
+
+The automatic-differentiation constructors (`ad/derivative`, `ad/gradient`, `ad/jacobian`, `ad/hessian`,
+`ad/jvp`, `ad/hvp`) return functions of the point too, for a function written with the `ad/` operations:
+
+
+::: {.sourceClojure}
+```clojure
+((ad/derivative ad/sin) 0.0)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+1.0
+
+```
+:::
+
+
+
+## Examples
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(calc/integrate m/sin 0.0 m/PI) ;; => 2.0
+(calc/integrate (fn [x] (m/exp (- x))) 0.0 ##Inf) ;; => 0.9999999999999999
+(calc/integrate-samples [0 1 4 9 16] 1.0 {:method :simpson}) ;; => 21.333333333333332
+(calc/cubature (fn [[x y]] (* x y)) [0 0] [1 1]) ;; => 0.25
+(calc/vegas (fn [v] (* (aget v 0) (aget v 1))) [0 0] [1 1] {:rng (r/rng :mersenne 1)}) ;; => 0.2499416618776534
+((calc/derivative m/sin 2) m/HALF_PI) ;; => -0.9999999934224412
+((calc/f' m/exp) 1.0) ;; => 2.7182818284774863
+((calc/f'' m/exp) 1.0) ;; => 2.7182817731064266
+((calc/f''' m/exp) 1.0) ;; => 2.7182828760857176
+((calc/extrapolate (calc/fx->gx+h (fn [x] (/ (m/sin x) x)))) 0.0) ;; => 1.0000000000014748
+((calc/extrapolate (calc/fx->gx-h (fn [x] (/ (m/sin x) x)))) 0.0) ;; => 1.0000000000014748
+((calc/gradient (fn [[x y]] (* x y))) [2.0 3.0]) ;; => [2.9999999999960445 2.000000000058962]
+((calc/jacobian (fn [[x y]] [(* x y) (+ x y)])) [2.0 3.0]) ;; => [[2.999999999996044 2.000000000058962] [1.000000000029481 1.000000000029481]]
+((calc/hessian (fn [[x y]] (* x x y))) [1.0 2.0]) ;; => [[3.9999999736897647 2.0000000131866624] [2.0000000131866624 2.1073424255447017E-8]]
+(seq ((calc/hessian-diagonal (fn [[x y]] (* x x y))) [1.0 2.0])) ;; => (3.9999999736897647 2.1073424255447017E-8)
+((calc/laplacian (fn [[x y]] (+ (* x x) (* y y)))) [1.0 2.0]) ;; => 4.00000010013031
+(calc/divided (fn [x] (* x x x)) [0 1 2 3]) ;; => 1.0
+((ad/derivative (fn [x] (ad/* x (ad/sin x))) 2) 1.0) ;; => 0.23913362692838303
+((ad/gradient (fn [[x y]] (ad/* x y))) [2.0 3.0]) ;; => [3.0 2.0]
+((ad/jacobian (fn [[x y]] [(ad/* x y) (ad/+ x y)])) [2.0 3.0]) ;; => [[3.0 2.0] [1.0 1.0]]
+((ad/hessian (fn [[x y]] (ad/* x x y))) [1.0 2.0]) ;; => [[4.0 2.0] [2.0 0.0]]
+((ad/jvp (fn [[x y]] (ad/* x y))) [2.0 3.0] [1.0 0.0]) ;; => 3.0
+((ad/hvp (fn [[x y]] (ad/* x x y))) [1.0 2.0] [1.0 0.0]) ;; => [4.0 2.0]
+```
+:::
+
+
+:::
+
+
 ## Comparison
+
+
+#### Integration
 
 The four ways to integrate a function of one variable on the Genz test integrands over $[0, 1]$:
 
@@ -133,7 +371,7 @@ The four ways to integrate a function of one variable on the Genz test integrand
 * `integrate` with the default Gauss-Kronrod rule,
 * `cubature` on the one-dimensional box,
 * `vegas` with its default accuracy (seeded),
-* `integrate-samples` (Simpson, on the *Integration* page) with 101 equally spaced samples.
+* `integrate-samples` (Simpson) with 101 equally spaced samples.
 
 Each family has the difficulty $a = 5$ and the offset $u = 0.3$:
 
@@ -145,18 +383,13 @@ Each family has the difficulty $a = 5$ and the offset $u = 0.3$:
 * continuous: $e^{-a|x - u|}$, a kink at $u$,
 * discontinuous: $e^{a x}$ for $x \le u$, $0$ otherwise.
 
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title calculus.overview
-
-```
+::: {.clay-image}
+![](calculus.overview_files/image0.png)
 :::
 
 
 ::: {.clay-image}
-![](calculus.overview_files/image0.png)
+![](calculus.overview_files/image1.png)
 :::
 
 
@@ -167,47 +400,40 @@ Book chart without :title calculus.overview
 | integrate-samples | 5 / 6 | 1.652e-07 | 606 |
 | vegas | 1 / 6 | 3.065e-07 | 90000 |
 
-The errors per integrand:
-
-| method | integrand | value | error | evaluations |
-|:--|:--|:--|:--|:--|
-| cubature | product-peak | 11.3764519552 | 0.000e+00 | 60 |
-| integrate | product-peak | 11.3764519552 | 0.000e+00 | 75 |
-| integrate | gaussian | 0.348482932105 | 0.000e+00 | 75 |
-| cubature | corner-peak | 0.166666666667 | 2.776e-17 | 60 |
-| integrate | corner-peak | 0.166666666667 | 2.776e-17 | 75 |
-| integrate | oscillatory | -0.0769907698388 | 5.551e-17 | 15 |
-| cubature | oscillatory | -0.0769907698388 | 5.551e-17 | 30 |
-| cubature | gaussian | 0.348482932105 | 5.551e-17 | 30 |
-| integrate | continuous | 0.349334492908 | 1.622e-09 | 345 |
-| integrate-samples | oscillatory | -0.0769907725129 | 2.674e-09 | 101 |
-| integrate | discontinuous | 0.696337807706 | 6.362e-09 | 765 |
-| integrate-samples | gaussian | 0.348482925482 | 6.623e-09 | 101 |
-| integrate-samples | continuous | 0.349334503412 | 1.213e-08 | 101 |
-| cubature | continuous | 0.349334517234 | 2.595e-08 | 270 |
-| cubature | discontinuous | 0.696337777455 | 3.661e-08 | 660 |
-| integrate-samples | product-peak | 11.3764518798 | 7.541e-08 | 101 |
-| integrate-samples | corner-peak | 0.166666831845 | 1.652e-07 | 101 |
-| vegas | oscillatory | -0.0769904633639 | 3.065e-07 | 15000 |
-| vegas | gaussian | 0.348481322193 | 1.610e-06 | 15000 |
-| vegas | corner-peak | 0.166668431843 | 1.765e-06 | 15000 |
-| vegas | continuous | 0.349330902597 | 3.589e-06 | 15000 |
-| vegas | discontinuous | 0.696326683380 | 1.113e-05 | 15000 |
-| vegas | product-peak | 11.3764187397 | 3.322e-05 | 15000 |
-| integrate-samples | discontinuous | 0.711276801807 | 1.494e-02 | 101 |
-
 The results:
 
 
 * `integrate` and `cubature` meet their default tolerances (relative $10^{-8}$ and $10^{-7}$) on every integrand,
   the kink and the jump included.
 
-* The smooth integrands take one or a few applications of the rule.
 * The Simpson rule on fixed samples is as good as the samples allow. It is close on the smooth integrands and wrong
   in the second digit at the jump, which falls between two samples.
 
-* `vegas` stops when its standard deviation meets the default accuracy $5 \cdot 10^{-4}$. Its 15000 random samples
-  give errors of $10^{-7}$ to $10^{-5}$.
+* `vegas` stops when its standard deviation meets the default accuracy $5 \cdot 10^{-4}$. Its random samples give
+  errors of $10^{-7}$ to $10^{-4}$.
+
+Each integration page compares its methods in detail.
+
+
+#### Derivatives
+
+The first derivative of five functions at three points each, by the default central difference, the extrapolated
+central difference and automatic differentiation (an error 0 is drawn at $10^{-17}$):
+
+::: {.clay-image}
+![](calculus.overview_files/image2.png)
+:::
+
+
+The results:
+
+
+* automatic differentiation is exact up to the rounding,
+* the default central difference has errors from $10^{-11}$ to $10^{-8}$,
+* the extrapolated central difference reaches $10^{-16}$ to $10^{-14}$, but fails (`NaN`, drawn at 1) near the edge
+  of the domain, $\log$ at 0.1 and $\sqrt{x}$ at 0.01, where its first step 0.5 leaves the domain.
+
+[Derivatives](calculus.derivatives.html) compares the stencils in detail.
 
 
 ## Use cases
@@ -217,7 +443,8 @@ The results:
 
 The area enclosed by $\sin x$ and $x/2$ for $x \ge 0$. The procedure:
 
-1. Find the crossings, the roots of $\sin x - x/2$ (`fastmath.solver/find-roots`, see *Root finding*).
+1. Find the crossings, the roots of $\sin x - x/2$ (`fastmath.solver/find-roots`, see
+   [Root finding](root_finding.html)).
 2. Integrate $|\sin x - x/2|$ between the first and the last crossing.
 
 
@@ -270,23 +497,15 @@ crossings
 :::
 
 
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title calculus.overview
-
-```
-:::
-
-
 ::: {.clay-image}
-![](calculus.overview_files/image1.png)
+![](calculus.overview_files/image3.png)
 :::
 
 
 
 ## Reference
+
+### `fastmath.calculus` {.unnumbered}
 
 Integration and differentiation of functions, divided differences and integration of sampled data.
 
@@ -311,6 +530,45 @@ Derivatives (finite differences):
 * [`gradient`](calculus.derivatives.html#ref-fastmath-calculus--gradient), [`jacobian`](calculus.derivatives.html#ref-fastmath-calculus--jacobian), [`hessian`](calculus.derivatives.html#ref-fastmath-calculus--hessian), [`hessian-diagonal`](calculus.derivatives.html#ref-fastmath-calculus--hessian_diagonal), [`laplacian`](calculus.derivatives.html#ref-fastmath-calculus--laplacian) - derivatives of multivariate functions.
 
 Divided differences, including repeated nodes (Hermite): [`divided`](calculus.derivatives.html#ref-fastmath-calculus--divided), [`divided-all`](calculus.derivatives.html#ref-fastmath-calculus--divided_all).
+
+### `fastmath.calculus.autodiff` {.unnumbered}
+
+Forward-mode automatic differentiation with tagged dual numbers.
+
+A dual number carries a value and its partial derivatives (perturbations), one for each input differentiated at once. Arithmetic and elementary functions defined in this namespace propagate the perturbations by the rules of calculus, so a function built from them computes its derivative alongside its value, exactly up to the floating point rounding. The design follows ForwardDiff.jl.
+
+Every call of a derivative creates a fresh tag and marks its perturbation with it. Duals with different tags never mix their perturbations, which makes nested derivatives (a derivative of a function which itself takes a derivative) correct and avoids perturbation confusion. A dual with a newer tag is the outer layer, its value and partials can be duals with older tags.
+
+A function to differentiate has to use the operations of this namespace instead of `clojure.core` or `fastmath.core` arithmetic. Numeric equality is [`==`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--_EQ__EQ_); `clojure.core/=` compares duals structurally (tag, value and partials), consistently with their hash, so duals can be used in sets and as map keys. All operations accept plain numbers and duals, a number is treated as a constant and coerced to a double. A `Dual` is not a `java.lang.Number`, so it can not be passed silently to a primitive function, which would drop the perturbation.
+
+Defined functions:
+
+
+- derivatives: [`derivative`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--derivative), [`gradient`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--gradient), [`jacobian`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--jacobian), [`hessian`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--hessian),
+- derivative products: [`jvp`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--jvp), [`hvp`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--hvp),
+- arithmetic: [`+`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--_PLUS_), [`-`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--_), [`*`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--_STAR_), [`/`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--_SLASH_), [`sum`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--sum), [`prod`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--prod),
+- elementary functions: [`sin`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sin), [`cos`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cos), [`tan`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--tan), [`asin`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--asin), [`acos`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--acos), [`atan`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--atan), [`atan2`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--atan2), [`sinh`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sinh), [`cosh`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cosh), [`tanh`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--tanh), [`asinh`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--asinh), [`acosh`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--acosh), [`atanh`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--atanh), [`exp`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--exp), [`expm1`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--expm1), [`log`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log), [`log1p`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log1p), [`log2`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log2), [`log10`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log10), [`pow`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--pow), [`sqrt`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sqrt), [`cbrt`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cbrt), [`sq`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sq), [`hypot`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--hypot),
+- reciprocal and inverse trigonometric and hyperbolic functions: [`sec`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sec), [`csc`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--csc), [`cot`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cot), [`sech`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sech), [`csch`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--csch), [`coth`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--coth), [`asec`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--asec), [`acsc`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--acsc), [`acot`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--acot), [`asech`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--asech), [`acsch`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--acsch), [`acoth`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--acoth),
+- pi-scaled functions: [`sinpi`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sinpi), [`cospi`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cospi), [`tanpi`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--tanpi), [`cotpi`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cotpi), [`secpi`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--secpi), [`cscpi`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cscpi), [`sinc`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sinc),
+- exponential and logarithmic variants: [`exp2`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--exp2), [`exp10`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--exp10), [`logb`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--logb), [`ln`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--ln), [`xlogx`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--xlogx), [`xlogy`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--xlogy), [`xlog1py`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--xlog1py), [`log1pexp`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log1pexp), [`logexpm1`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--logexpm1), [`log1mexp`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log1mexp), [`log1pmx`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log1pmx), [`log1psq`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log1psq), [`logcosh`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--logcosh), [`exprel`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--exprel), [`expexp`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--expexp), [`cexpexp`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cexpexp), [`cloglog`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cloglog), [`loglog`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--loglog),
+- sigmoid and log-sum-exp: [`sigmoid`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sigmoid), [`logit`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--logit), [`logaddexp`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--logaddexp), [`logsubexp`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--logsubexp), [`logsumexp`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--logsumexp), [`smooth-max`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--smooth_max),
+- piecewise functions: [`abs`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--abs), [`min`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--min), [`max`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--max), [`signum`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--signum), [`floor`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--floor), [`ceil`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--ceil), [`trunc`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--trunc), [`rint`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--rint), [`round`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--round), [`sgn`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sgn), [`frac`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--frac), [`sfrac`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sfrac), [`mod`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--mod), [`rem`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--rem), [`copy-sign`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--copy_sign),
+- powers and convenience functions: [`cb`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cb), [`pow2`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--pow2), [`pow3`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--pow3), [`pow10`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--pow10), [`spow`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spow), [`safe-sqrt`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--safe_sqrt), [`fma`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--fma), [`muladd`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--muladd), [`lerp`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--lerp), [`smoothstep`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--smoothstep), [`norm`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--norm),
+- gamma and beta functions: [`gamma`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--gamma), [`log-gamma`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log_gamma), [`log-gamma-1p`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log_gamma_1p), [`inv-gamma-1pm1`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--inv_gamma_1pm1), [`digamma`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--digamma), [`trigamma`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--trigamma), [`polygamma`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--polygamma), [`beta`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--beta), [`log-beta`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log_beta), [`lower-incomplete-gamma`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--lower_incomplete_gamma), [`upper-incomplete-gamma`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--upper_incomplete_gamma), [`regularized-gamma-p`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--regularized_gamma_p), [`regularized-gamma-q`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--regularized_gamma_q), [`incomplete-beta`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--incomplete_beta), [`regularized-beta`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--regularized_beta),
+- error functions and Lambert W: [`erf`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--erf), [`erfc`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--erfc), [`inv-erf`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--inv_erf), [`inv-erfc`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--inv_erfc), [`lambert-W`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--lambert_W), [`lambert-W-1`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--lambert_W_1),
+- exponential, logarithmic and trigonometric integrals: [`E0`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--E0), [`E1`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--E1), [`En`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--En), [`Ei`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--Ei), [`Ein`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--Ein), [`Si`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--Si), [`si`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--si), [`Ci`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--Ci), [`Cin`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--Cin), [`li`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--li), [`Li`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--Li),
+- Bessel functions: [`bessel-J`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_J), [`bessel-J0`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_J0), [`bessel-J1`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_J1), [`bessel-Y`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_Y), [`bessel-Y0`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_Y0), [`bessel-Y1`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_Y1), [`bessel-I`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_I), [`bessel-I0`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_I0), [`bessel-I1`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_I1), [`bessel-K`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_K), [`bessel-K0`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_K0), [`bessel-K1`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_K1), [`bessel-K-half-odd`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_K_half_odd), [`bessel-K-half-odd-scaled`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_K_half_odd_scaled),
+- spherical Bessel functions: [`spherical-bessel-j`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_j), [`spherical-bessel-j0`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_j0), [`spherical-bessel-j1`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_j1), [`spherical-bessel-j2`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_j2), [`spherical-bessel-y`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_y), [`spherical-bessel-y0`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_y0), [`spherical-bessel-y1`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_y1), [`spherical-bessel-y2`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_y2), [`spherical-bessel-1-i`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_1_i), [`spherical-bessel-1-i0`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_1_i0), [`spherical-bessel-1-i1`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_1_i1), [`spherical-bessel-1-i2`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_1_i2), [`spherical-bessel-2-i`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_2_i), [`spherical-bessel-2-i0`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_2_i0), [`spherical-bessel-2-i1`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_2_i1), [`spherical-bessel-2-i2`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_2_i2), [`spherical-bessel-k`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_k), [`spherical-bessel-k0`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_k0), [`spherical-bessel-k1`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_k1), [`spherical-bessel-k2`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_k2),
+- Airy functions: [`airy-Ai`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--airy_Ai), [`airy-Ai'`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--airy_Ai_SINGLEQUOTE_), [`airy-Bi`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--airy_Bi), [`airy-Bi'`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--airy_Bi_SINGLEQUOTE_),
+- Jacobi elliptic functions and inverses: [`jacobi-sn`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_sn), [`jacobi-cn`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_cn), [`jacobi-dn`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_dn), [`jacobi-sc`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_sc), [`jacobi-sd`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_sd), [`jacobi-cs`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_cs), [`jacobi-cd`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_cd), [`jacobi-ds`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_ds), [`jacobi-dc`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_dc), [`jacobi-ns`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_ns), [`jacobi-nc`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_nc), [`jacobi-nd`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_nd), [`jacobi-am`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_am), [`jacobi-asn`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_asn), [`jacobi-acn`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_acn), [`jacobi-adn`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_adn), [`jacobi-asc`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_asc), [`jacobi-asd`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_asd), [`jacobi-acs`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_acs), [`jacobi-acd`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_acd), [`jacobi-ads`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_ads), [`jacobi-adc`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_adc), [`jacobi-ans`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_ans), [`jacobi-anc`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_anc), [`jacobi-and`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_and),
+- incomplete elliptic integrals: [`elliptic-F`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--elliptic_F), [`elliptic-E`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--elliptic_E), [`elliptic-D`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--elliptic_D), [`elliptic-PI`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--elliptic_PI),
+- functions with derivatives given by the user: [`rule`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--rule),
+- comparisons: [`<`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--_LT_), [`<=`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--_LT__EQ_), [`>`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--_GT_), [`>=`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--_GT__EQ_), [`==`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--_EQ__EQ_),
+- duals: [`dual`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--dual), [`primal`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--primal), [`scalar`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--scalar).
+
+The values of the functions are the values of `fastmath.core` and `fastmath.special`, the derivatives follow DiffRules.jl. Where a function is not defined (its value is `NaN` for arguments which are not `NaN`, for example [`acosh`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--acosh) below `1`) all its derivatives are `NaN`. At the kinks of the piecewise functions the derivatives are those of ForwardDiff.jl, at the jumps (of [`frac`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--frac), [`sfrac`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sfrac), [`mod`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--mod), [`rem`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--rem)) they are `NaN`. The shape parameters of the incomplete gamma and beta functions, the orders of [`polygamma`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--polygamma), [`En`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--En) and the Bessel functions, the sharpness of [`smooth-max`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--smooth_max) and the elliptic parameter `m` (and characteristic `n`) have no derivative: a dual depending on the variables there throws, a constant (or a dual with zero partials) is accepted.
+
+Limitations: a function returning a function can not be differentiated (it throws). A dual which escapes its derivative call (stored in an atom, a cache or a lazy sequence realized later) is detected only when it flows into the result of an enclosing derivative, which then throws. An escaped dual used only in a comparison (a branch) is not detected and can silently give a wrong derivative, as can a dual left over from a finished, unrelated derivative call, or a dual of an earlier pass of the same [`gradient`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--gradient), [`jacobian`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--jacobian), [`hessian`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--hessian) or [`hvp`](calculus.autodiff.html#ref-fastmath-calculus-autodiff--hvp) call reused in a later pass: such duals have older tags and are treated as constants.
 
 
 ```{=html}

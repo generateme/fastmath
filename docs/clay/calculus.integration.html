@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Integration – Fastmath documentation</title>
+<title>Univariate integration – Fastmath documentation</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -150,7 +150,7 @@ window.Quarto = {
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./calculus.overview.html">Calculus</a></li><li class="breadcrumb-item"><a href="./calculus.integration.html">Integration</a></li></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./calculus.overview.html">Calculus</a></li><li class="breadcrumb-item"><a href="./calculus.integration.html">Univariate integration</a></li></ol></nav>
         <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
@@ -205,7 +205,7 @@ window.Quarto = {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./calculus.integration.html" class="sidebar-item-text sidebar-link active">
- <span class="menu-text">Integration</span></a>
+ <span class="menu-text">Univariate integration</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -218,6 +218,18 @@ window.Quarto = {
   <div class="sidebar-item-container"> 
   <a href="./calculus.derivatives.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Derivatives</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Automatic differentiation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.autodiff_functions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">AutoDiff functions</span></a>
   </div>
 </li>
       </ul>
@@ -338,7 +350,7 @@ window.Quarto = {
     <h2 id="toc-title">Table of contents</h2>
    
   <ul>
-  <li><a href="#univariate-integration" id="toc-univariate-integration" class="nav-link active" data-scroll-target="#univariate-integration">Univariate integration</a>
+  <li><a href="#integrate" id="toc-integrate" class="nav-link active" data-scroll-target="#integrate"><code>integrate</code></a>
   <ul>
   <li><a href="#the-details-of-an-integral" id="toc-the-details-of-an-integral" class="nav-link" data-scroll-target="#the-details-of-an-integral">The details of an integral</a></li>
   <li><a href="#limits" id="toc-limits" class="nav-link" data-scroll-target="#limits">Limits</a></li>
@@ -357,7 +369,6 @@ window.Quarto = {
   <li><a href="#oscillating-integrands" id="toc-oscillating-integrands" class="nav-link" data-scroll-target="#oscillating-integrands">Oscillating integrands</a></li>
   </ul></li>
   <li><a href="#simpson-trapezoid-and-midpoint" id="toc-simpson-trapezoid-and-midpoint" class="nav-link" data-scroll-target="#simpson-trapezoid-and-midpoint">Simpson, trapezoid and midpoint</a></li>
-  <li><a href="#a-custom-integrator" id="toc-a-custom-integrator" class="nav-link" data-scroll-target="#a-custom-integrator">A custom integrator</a></li>
   <li><a href="#convergence" id="toc-convergence" class="nav-link" data-scroll-target="#convergence">Convergence</a></li>
   </ul></li>
   <li><a href="#integration-of-samples" id="toc-integration-of-samples" class="nav-link" data-scroll-target="#integration-of-samples">Integration of samples</a>
@@ -372,7 +383,7 @@ window.Quarto = {
   </ul></li>
   <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
   <ul>
-  <li><a href="#univariate-integration-1" id="toc-univariate-integration-1" class="nav-link" data-scroll-target="#univariate-integration-1">Univariate integration</a>
+  <li><a href="#integrate-1" id="toc-integrate-1" class="nav-link" data-scroll-target="#integrate-1"><code>integrate</code></a>
   <ul>
   <li><a href="#ref-fastmath-calculus--integrate" id="toc-ref-fastmath-calculus--integrate" class="nav-link" data-scroll-target="#ref-fastmath-calculus--integrate"><code>integrate</code></a></li>
   </ul></li>
@@ -387,9 +398,9 @@ window.Quarto = {
 <!-- main -->
 <main class="content" id="quarto-document-content">
 
-<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./calculus.overview.html">Calculus</a></li><li class="breadcrumb-item"><a href="./calculus.integration.html">Integration</a></li></ol></nav>
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./calculus.overview.html">Calculus</a></li><li class="breadcrumb-item"><a href="./calculus.integration.html">Univariate integration</a></li></ol></nav>
 <div class="quarto-title">
-<h1 class="title">Integration</h1>
+<h1 class="title">Univariate integration</h1>
 </div>
 
 
@@ -418,12 +429,28 @@ window.Quarto = {
 </style>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
 <script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
-<p>Definite integrals <span class="math inline">\(\int_a^b f(x)\,dx\)</span> of functions of one variable, and integrals of sampled data. Use them when the antiderivative is unknown or has no closed form: probabilities and moments of densities, areas, arc lengths, averages, normalising constants.</p>
+<p>Definite integrals <span class="math inline">\(\int_a^b f(x)\,dx\)</span> of functions of one variable, and integrals of sampled data. Use them when the antiderivative is unknown or has no closed form: probabilities and moments of densities, areas, arc lengths, averages, normalising constants. The page covers:</p>
+<ul>
+<li><strong><code>integrate</code></strong>: the entry point, tolerances, limits, infinite bounds, the details of a result.</li>
+<li><strong>Integrators</strong>: the six rules of <code>:integrator</code> with their options and their convergence.</li>
+<li><strong>Integration of samples</strong>: <code>integrate-samples</code>, the trapezoid and Simpson rules on data, running integrals.</li>
+<li><strong>Comparison</strong> of the integrators on integrals with closed forms, and <strong>Use cases</strong> (moments of a density, arc length).</li>
+</ul>
+<p>The methods:</p>
+<ul>
+<li><p><code>:gauss-kronrod</code> (default) - adaptive Gauss-Kronrod quadrature: divides the interval where the error is large, estimates its error, handles singularities at the ends and infinite bounds,</p></li>
+<li><p><code>:gauss-legendre</code> - the Gauss-Legendre rule on <span class="math inline">\(2^k\)</span> equal pieces, exact for polynomials of degree <span class="math inline">\(2n-1\)</span> on a piece,</p></li>
+<li><p><code>:romberg</code> - the trapezoid rule with halved steps, extrapolated to the step 0,</p></li>
+<li><p><code>:simpson</code> - parabolas through consecutive points, halved steps,</p></li>
+<li><p><code>:trapezoid</code> - segments between the points, halved steps,</p></li>
+<li><p><code>:midpoint</code> - the value in the middle of each step, steps divided by three,</p></li>
+<li><p><code>integrate-samples</code> with <code>:method :trapezoid</code> or <code>:simpson</code> - the same rules on fixed samples <span class="math inline">\((x_i, y_i)\)</span>.</p></li>
+</ul>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.calculus <span class="at">:as</span> calc])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<section id="univariate-integration" class="level2">
-<h2 class="anchored" data-anchor-id="univariate-integration">Univariate integration</h2>
+<section id="integrate" class="level2">
+<h2 class="anchored" data-anchor-id="integrate"><code>integrate</code></h2>
 <div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -441,17 +468,19 @@ window.Quarto = {
 </div>
 <p><code>integrate</code> is the entry point for every univariate integral. It evaluates <span class="math inline">\(f\)</span> at chosen points and sums the weighted values. The option <code>:integrator</code> selects the rule:</p>
 <p><span class="math display">\[\int_a^b f(x)\,dx \approx \sum_{i} w_i\, f(x_i)\]</span></p>
-<p>The default <code>:gauss-kronrod</code> rule is adaptive: it refines the points where the error is large and estimates its own error. The other five rules come from Apache Commons Math and refine everywhere (see <em>Integrators</em> below). Every rule stops when its error measure meets the tolerance</p>
+<p>The default <code>:gauss-kronrod</code> rule is adaptive: it refines the points where the error is large and estimates its own error. The other five rules come from Apache Commons Math and refine everywhere (see <a href="#integrators">Integrators</a>). Every rule stops when its error measure meets the tolerance</p>
 <p><span class="math display">\[E \le \max(\text{rel}\,|I|, \text{abs})\]</span></p>
-<p>or when a limit of iterations or evaluations is reached. An infinite bound is replaced by a finite one with a substitution, for <span class="math inline">\([a, \infty)\)</span> and <span class="math inline">\((-\infty, \infty)\)</span>:</p>
-<p><span class="math display">\[x = a + \frac{t}{1 - t},\ t \in [0, 1) \qquad\qquad x = \frac{t}{1 - t^2},\ t \in (-1, 1)\]</span></p>
+<p>or when a limit of iterations or evaluations is reached. An infinite bound is replaced by a finite one with a substitution <span class="math inline">\(x = x(t)\)</span>, and the integrand by <span class="math inline">\(f(x(t))\,x'(t)\)</span>:</p>
+<p><span class="math display">\[[a, \infty):\ x = a + \frac{t}{1 - t},\ \ x' = \frac{1}{(1-t)^2},\ \ t \in [0, 1)\]</span></p>
+<p><span class="math display">\[(-\infty, b]:\ x = b + \frac{t}{1 + t},\ \ x' = \frac{1}{(1+t)^2},\ \ t \in (-1, 0]\]</span></p>
+<p><span class="math display">\[(-\infty, \infty):\ x = \frac{t}{1 - t^2},\ \ x' = \frac{1 + t^2}{(1-t^2)^2},\ \ t \in (-1, 1)\]</span></p>
 <p>Reversed bounds change the sign of the result.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(integrate f)</code> - over <span class="math inline">\([0, 1]\)</span>,</li>
+<li><code>(integrate f lower upper)</code> and <code>(integrate f lower upper options)</code> - over <span class="math inline">\([a, b]\)</span>, returning the integral as a double, or a map with <code>:info? true</code>.</li>
+</ul>
 <table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">Parameter</th>
@@ -473,7 +502,7 @@ window.Quarto = {
 <tr class="odd">
 <td style="text-align: left;"><code>:integrator</code></td>
 <td style="text-align: left;">the rule</td>
-<td style="text-align: left;"><code>:gauss-kronrod</code> (default), <code>:gauss-legendre</code>, <code>:romberg</code>, <code>:simpson</code>, <code>:midpoint</code>, <code>:trapezoid</code>, or an Apache Commons Math <code>UnivariateIntegrator</code></td>
+<td style="text-align: left;"><code>:gauss-kronrod</code> (default), <code>:gauss-legendre</code>, <code>:romberg</code>, <code>:simpson</code>, <code>:midpoint</code>, <code>:trapezoid</code> (see <a href="#integrators">Integrators</a>), or a Commons Math <code>UnivariateIntegrator</code> instance, which keeps its own tolerances and limits (only <code>:max-evals</code> and <code>:info?</code> apply)</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:rel</code></td>
@@ -502,8 +531,7 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<p>The options of single integrators are described in <em>Integrators</em>.</p>
-<p><code>integrate</code> returns the integral as a double. With <code>:info? true</code> it returns a map:</p>
+<p>The options of single integrators are described in <a href="#integrators">Integrators</a>. With <code>:info? true</code> <code>integrate</code> returns a map:</p>
 <ul>
 <li><code>:result</code> - the value of the integral,</li>
 <li><code>:error</code> - the error estimate (Gauss-Kronrod only),</li>
@@ -526,11 +554,12 @@ window.Quarto = {
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(calc/integrate m/sin <span class="fl">0.0</span> m/PI) <span class="co">;; =&gt; 2.0</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>(calc/integrate m/sin m/PI <span class="fl">0.0</span>) <span class="co">;; =&gt; -2.0</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>(calc/integrate (<span class="kw">fn</span> [x] (<span class="kw">/</span> (m/sqrt x))) <span class="fl">0.0</span> <span class="fl">1.0</span>) <span class="co">;; =&gt; 1.9999999891094182</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>(calc/integrate (<span class="kw">fn</span> [x] (m/exp (<span class="kw">-</span> (<span class="kw">*</span> x x)))) <span class="at">##</span>-Inf <span class="at">##</span>Inf) <span class="co">;; =&gt; 1.7724538509055137</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>(calc/integrate m/sin <span class="fl">0.0</span> m/PI {<span class="at">:integrator</span> <span class="at">:romberg</span>}) <span class="co">;; =&gt; 2.000000000001321</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>(calc/integrate m/sin <span class="fl">0.0</span> m/PI {<span class="at">:rel</span> <span class="fl">0.001</span>, <span class="at">:abs</span> <span class="fl">0.0</span>}) <span class="co">;; =&gt; 2.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>(calc/integrate m/sq) <span class="co">;; =&gt; 0.3333333333333333</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>(calc/integrate m/sin m/PI <span class="fl">0.0</span>) <span class="co">;; =&gt; -2.0</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>(calc/integrate (<span class="kw">fn</span> [x] (<span class="kw">/</span> (m/sqrt x))) <span class="fl">0.0</span> <span class="fl">1.0</span>) <span class="co">;; =&gt; 1.9999999891094182</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>(calc/integrate (<span class="kw">fn</span> [x] (m/exp (<span class="kw">-</span> (<span class="kw">*</span> x x)))) <span class="at">##</span>-Inf <span class="at">##</span>Inf) <span class="co">;; =&gt; 1.7724538509055137</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>(calc/integrate m/sin <span class="fl">0.0</span> m/PI {<span class="at">:integrator</span> <span class="at">:romberg</span>}) <span class="co">;; =&gt; 2.000000000001321</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>(calc/integrate m/sin <span class="fl">0.0</span> m/PI {<span class="at">:rel</span> <span class="fl">0.001</span>, <span class="at">:abs</span> <span class="fl">0.0</span>}) <span class="co">;; =&gt; 2.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -595,10 +624,14 @@ window.Quarto = {
 </section>
 <section id="integrators" class="level2">
 <h2 class="anchored" data-anchor-id="integrators">Integrators</h2>
-<p>The six rules of <code>:integrator</code>, each with its own options. The adaptive Gauss-Kronrod rule is the default and the most reliable. The others suit smooth integrands on finite intervals.</p>
+<p>The six rules of <code>:integrator</code>, each with its own options:</p>
+<ul>
+<li><code>:gauss-kronrod</code> - the default and the most reliable, adaptive, with an error estimate,</li>
+<li><code>:gauss-legendre</code>, <code>:romberg</code>, <code>:simpson</code>, <code>:trapezoid</code>, <code>:midpoint</code> - the rules of Apache Commons Math, refined everywhere until two successive estimates agree; they suit smooth integrands on finite intervals.</li>
+</ul>
 <section id="gauss-kronrod" class="level3">
 <h3 class="anchored" data-anchor-id="gauss-kronrod">Gauss-Kronrod</h3>
-<p>The adaptive Gauss-Kronrod rule (a port of QuadGK.jl) handles singularities at the ends, infinite bounds, kinks and peaks. Its rule of order <span class="math inline">\(n\)</span> evaluates <span class="math inline">\(f\)</span> at <span class="math inline">\(2n + 1\)</span> points of an interval:</p>
+<p>The adaptive Gauss-Kronrod rule (a port of QuadGK.jl) handles singularities at the ends, infinite bounds, kinks and peaks. Its rule of order <span class="math inline">\(n\)</span> evaluates <span class="math inline">\(f\)</span> at <span class="math inline">\(2n + 1\)</span> points of an interval <span class="math inline">\([a, b]\)</span>, the nodes <span class="math inline">\(x_i\)</span> of <span class="math inline">\([-1, 1]\)</span> mapped to <span class="math inline">\(\frac{b-a}{2}x_i + \frac{a+b}{2}\)</span>:</p>
 <ul>
 <li>the <span class="math inline">\(n\)</span> Gauss points give the Gauss rule <span class="math inline">\(G_n\)</span>, exact for polynomials of degree <span class="math inline">\(2n - 1\)</span>,</li>
 <li>all the points give the Kronrod rule <span class="math inline">\(K_{2n+1}\)</span>, exact up to degree <span class="math inline">\(3n + 1\)</span>.</li>
@@ -768,7 +801,9 @@ window.Quarto = {
 <h3 class="anchored" data-anchor-id="gauss-legendre">Gauss-Legendre</h3>
 <p><code>:gauss-legendre</code> applies the <span class="math inline">\(n\)</span>-point Gauss-Legendre rule (<code>:integration-points</code>, default 7) to <span class="math inline">\(2^k\)</span> equal pieces, doubling them until two successive estimates agree:</p>
 <p><span class="math display">\[\int_{-1}^{1} f(x)\,dx \approx \sum_{i=1}^{n} w_i\, f(x_i)\]</span></p>
-<p>(<span class="math inline">\(x_i\)</span> - the roots of the Legendre polynomial <span class="math inline">\(P_n\)</span>). It is exact for polynomials of degree <span class="math inline">\(2n - 1\)</span> and does not evaluate the ends.</p>
+<p>(<span class="math inline">\(x_i\)</span> - the roots of the Legendre polynomial <span class="math inline">\(P_n\)</span>, <span class="math inline">\(w_i\)</span> - their weights). A piece <span class="math inline">\([a, b]\)</span> is mapped to <span class="math inline">\([-1, 1]\)</span>:</p>
+<p><span class="math display">\[\int_a^b f(x)\,dx \approx \frac{b-a}{2} \sum_{i=1}^{n} w_i\, f\!\left(\frac{b-a}{2}x_i + \frac{a+b}{2}\right)\]</span></p>
+<p>and the estimate is the sum over the pieces. It is exact for polynomials of degree <span class="math inline">\(2n - 1\)</span> and does not evaluate the ends.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -963,39 +998,15 @@ window.Quarto = {
 </div>
 </div>
 </section>
-<section id="a-custom-integrator" class="level3">
-<h3 class="anchored" data-anchor-id="a-custom-integrator">A custom integrator</h3>
-<p>An instance of a Commons Math <code>UnivariateIntegrator</code> keeps its own tolerances and iteration limits. Only <code>:max-evals</code> and <code>:info?</code> are used:</p>
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(calc/integrate m/sin <span class="fl">0.0</span> m/PI {<span class="at">:integrator</span> (SimpsonIntegrator. <span class="fl">1.0e-10</span> <span class="fl">1.0e-10</span> <span class="dv">3</span> <span class="dv">30</span>)})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fl">2.000000000000977</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-</section>
 <section id="convergence" class="level3">
 <h3 class="anchored" data-anchor-id="convergence">Convergence</h3>
 <p>The error against the number of evaluations, for tolerances <code>:rel</code> from <span class="math inline">\(10^{-2}\)</span> to <span class="math inline">\(10^{-12}\)</span> (with <code>:abs 0</code> and at most <span class="math inline">\(10^6\)</span> evaluations), on four integrands:</p>
 <ul>
-<li>a smooth integrand,</li>
-<li>a singular derivative at an end,</li>
-<li>an infinite interval,</li>
-<li>an oscillating integrand.</li>
+<li><code>exp-cos</code> - a smooth integrand, <span class="math inline">\(\int_0^{\pi/2} e^t\cos t\,dt = \frac{e^{\pi/2} - 1}{2}\)</span>,</li>
+<li><code>quarter-circle</code> - a singular derivative at an end, <span class="math inline">\(\int_0^1 \sqrt{1-t^2}\,dt = \frac{\pi}{4}\)</span>,</li>
+<li><code>half-gaussian</code> - an infinite interval, <span class="math inline">\(\int_0^\infty e^{-t^2/2}\,dt = \sqrt{\pi/2}\)</span>,</li>
+<li><code>cos-200</code> - an oscillating integrand, <span class="math inline">\(\int_0^1 \cos 200x\,dx = \frac{\sin 200}{200}\)</span>.</li>
 </ul>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title calculus.integration
-</code></pre>
-</div>
-</div>
 <div class="clay-image">
 <p><img src="calculus.integration_files/image0.png" class="img-fluid"></p>
 </div>
@@ -1003,7 +1014,7 @@ window.Quarto = {
 <ul>
 <li><p>Gauss-Kronrod and Gauss-Legendre reach the rounding level on the smooth integrand with a few dozen evaluations.</p></li>
 <li><p>The singular derivative of <span class="math inline">\(\sqrt{1-t^2}\)</span> at 1 slows every rule. The adaptive Gauss-Kronrod rule refines only near the end and stays the cheapest.</p></li>
-<li><p>Romberg and Simpson stop on <span class="math inline">\(\cos 200x\)</span> with a wrong value at loose tolerances (see <em>Oscillating integrands</em>).</p></li>
+<li><p>Romberg and Simpson stop on <span class="math inline">\(\cos 200x\)</span> with a wrong value at loose tolerances (see <a href="#oscillating-integrands">Oscillating integrands</a>).</p></li>
 </ul>
 </section>
 </section>
@@ -1055,7 +1066,7 @@ window.Quarto = {
 <tr class="odd">
 <td style="text-align: left;"><code>:method</code></td>
 <td style="text-align: left;">the rule</td>
-<td style="text-align: left;"><code>:trapezoid</code> (default), <code>:simpson</code></td>
+<td style="text-align: left;"><code>:trapezoid</code> (default) - segments between the samples; <code>:simpson</code> - parabolas through three consecutive samples</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:cumulative?</code></td>
@@ -1076,22 +1087,27 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(calc/integrate-samples [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">9</span> <span class="dv">16</span>]) <span class="co">;; =&gt; 22.0</span></span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>(calc/integrate-samples [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">9</span> <span class="dv">16</span>] <span class="fl">1.0</span> {<span class="at">:method</span> <span class="at">:simpson</span>}) <span class="co">;; =&gt; 21.333333333333332</span></span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>(calc/integrate-samples [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">9</span> <span class="dv">16</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] {<span class="at">:cumulative</span>? <span class="va">true</span>}) <span class="co">;; =&gt; [0.0 0.5 3.0 9.5 22.0]</span></span>
-<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>(calc/integrate-samples [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">9</span> <span class="dv">16</span>] <span class="fl">0.5</span> {<span class="at">:method</span> <span class="at">:simpson</span>, <span class="at">:cumulative</span>? <span class="va">true</span>}) <span class="co">;; =&gt; [0.0 0.16666666666666666 1.3333333333333333 4.5 10.666666666666666]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(calc/integrate-samples [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">9</span> <span class="dv">16</span>]) <span class="co">;; =&gt; 22.0</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>(calc/integrate-samples [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">9</span> <span class="dv">16</span>] <span class="fl">1.0</span> {<span class="at">:method</span> <span class="at">:simpson</span>}) <span class="co">;; =&gt; 21.333333333333332</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>(calc/integrate-samples [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">9</span> <span class="dv">16</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] {<span class="at">:cumulative</span>? <span class="va">true</span>}) <span class="co">;; =&gt; [0.0 0.5 3.0 9.5 22.0]</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>(calc/integrate-samples [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">9</span> <span class="dv">16</span>] <span class="fl">0.5</span> {<span class="at">:method</span> <span class="at">:simpson</span>, <span class="at">:cumulative</span>? <span class="va">true</span>}) <span class="co">;; =&gt; [0.0 0.16666666666666666 1.3333333333333333 4.5 10.666666666666666]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
+<p>The calls:</p>
+<ul>
+<li><code>(integrate-samples ys)</code> - samples with the spacing 1,</li>
+<li><code>(integrate-samples ys x-or-dx)</code> and <code>(integrate-samples ys x-or-dx options)</code> - with the points or the spacing.</li>
+</ul>
 <p>The samples above are <span class="math inline">\(x^2\)</span> at <span class="math inline">\(0, 1, \dots, 4\)</span>. The Simpson rule is exact for this quadratic (the integral is <span class="math inline">\(64/3\)</span>), the trapezoid rule overestimates it.</p>
 <section id="a-running-integral" class="level4">
 <h4 class="anchored" data-anchor-id="a-running-integral">A running integral</h4>
 <p>The running integral of <span class="math inline">\(\cos x\)</span> sampled at 9 irregular points (joined by segments), against <span class="math inline">\(\sin x\)</span>:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sample-xs </span>[<span class="fl">0.0</span> <span class="fl">0.3</span> <span class="fl">0.9</span> <span class="fl">1.4</span> <span class="fl">2.2</span> <span class="fl">2.8</span> <span class="fl">3.5</span> <span class="fl">4.4</span> <span class="fl">5.0</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sample-xs </span>[<span class="fl">0.0</span> <span class="fl">0.3</span> <span class="fl">0.9</span> <span class="fl">1.4</span> <span class="fl">2.2</span> <span class="fl">2.8</span> <span class="fl">3.5</span> <span class="fl">4.4</span> <span class="fl">5.0</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sample-ys </span>(<span class="kw">map</span> m/cos sample-xs))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sample-ys </span>(<span class="kw">map</span> m/cos sample-xs))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="data-table">
 <div class="table-responsive">
@@ -1144,23 +1160,9 @@ window.Quarto = {
 </div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> cumulative-points</span></span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  [method]</span>
-<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">map</span> <span class="kw">vector</span> sample-xs (calc/integrate-samples sample-ys sample-xs {<span class="at">:method</span> method <span class="at">:cumulative</span>? <span class="va">true</span>})))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title calculus.integration
-</code></pre>
-</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> cumulative-points</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  [method]</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">map</span> <span class="kw">vector</span> sample-xs (calc/integrate-samples sample-ys sample-xs {<span class="at">:method</span> method <span class="at">:cumulative</span>? <span class="va">true</span>})))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="calculus.integration_files/image1.png" class="img-fluid"></p>
@@ -1284,20 +1286,6 @@ window.Quarto = {
 </tbody>
 </table>
 <p>The integrands, each on the interval given in its title (the singular ends and the infinite intervals are cut):</p>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title calculus.integration
-</code></pre>
-</div>
-</div>
 <div class="clay-image">
 <p><img src="calculus.integration_files/image2.png" class="img-fluid"></p>
 </div>
@@ -1350,6 +1338,10 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
+<p>The largest error of each integrator per kind of integral (a failure and an error above 1 are drawn at 1):</p>
+<div class="clay-image">
+<p><img src="calculus.integration_files/image3.png" class="img-fluid"></p>
+</div>
 <p>The absolute error of each integral (“failed”: <code>NaN</code>, a reached limit):</p>
 <table class="caption-top table">
 <colgroup>
@@ -1556,42 +1548,53 @@ window.Quarto = {
 <li>Integrate <span class="math inline">\(x\,p(x)\)</span> for the mean and <span class="math inline">\(x^2 p(x)\)</span> for the second moment, which gives the variance (here 3 and 3).</li>
 </ol>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> unnormalised </span>(<span class="kw">fn</span> [x] (<span class="kw">*</span> x x (m/exp (<span class="kw">-</span> x)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> unnormalised </span>(<span class="kw">fn</span> [x] (<span class="kw">*</span> x x (m/exp (<span class="kw">-</span> x)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> Z </span>(calc/integrate unnormalised <span class="fl">0.0</span> <span class="at">##</span>Inf))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> Z </span>(calc/integrate unnormalised <span class="fl">0.0</span> <span class="at">##</span>Inf))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> density </span>[x] (<span class="kw">/</span> (unnormalised x) Z))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> density </span>[x] (<span class="kw">/</span> (unnormalised x) Z))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> mean </span>(calc/integrate (<span class="kw">fn</span> [x] (<span class="kw">*</span> x (density x))) <span class="fl">0.0</span> <span class="at">##</span>Inf))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> mean </span>(calc/integrate (<span class="kw">fn</span> [x] (<span class="kw">*</span> x (density x))) <span class="fl">0.0</span> <span class="at">##</span>Inf))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> variance </span>(<span class="kw">-</span> (calc/integrate (<span class="kw">fn</span> [x] (<span class="kw">*</span> x x (density x))) <span class="fl">0.0</span> <span class="at">##</span>Inf) (<span class="kw">*</span> mean mean)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> variance </span>(<span class="kw">-</span> (calc/integrate (<span class="kw">fn</span> [x] (<span class="kw">*</span> x x (density x))) <span class="fl">0.0</span> <span class="at">##</span>Inf) (<span class="kw">*</span> mean mean)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>[Z mean variance]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>[Z mean variance]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">2.0000000000000204</span> <span class="fl">2.9999999999999694</span> <span class="fl">3.0000000000000604</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">2.0000000000000204</span> <span class="fl">2.9999999999999694</span> <span class="fl">3.0000000000000604</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The normalising constant <span class="math inline">\(Z\)</span> is the shaded area under the unnormalised density:</p>
+<div class="clay-image">
+<p><img src="calculus.integration_files/image4.png" class="img-fluid"></p>
 </div>
 </section>
 <section id="arc-length" class="level4">
 <h4 class="anchored" data-anchor-id="arc-length">Arc length</h4>
 <p>The length of a curve <span class="math inline">\(y = g(x)\)</span> over <span class="math inline">\([a, b]\)</span> is <span class="math inline">\(\int_a^b \sqrt{1 + g'(x)^2}\,dx\)</span>. For <span class="math inline">\(g = \sin\)</span> over <span class="math inline">\([0, \pi]\)</span>, with the derivative <span class="math inline">\(\cos\)</span>, the length is <span class="math inline">\(3.820197789\dots\)</span>:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(calc/integrate (<span class="kw">fn</span> [x] (m/sqrt (<span class="kw">inc</span> (m/sq (m/cos x))))) <span class="fl">0.0</span> m/PI)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> arc-integrand </span>[x] (m/sqrt (<span class="kw">inc</span> (m/sq (m/cos x)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(calc/integrate arc-integrand <span class="fl">0.0</span> m/PI)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fl">3.820197789027713</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="fl">3.820197789027713</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The length is the shaded area under the integrand <span class="math inline">\(\sqrt{1 + \cos^2 x}\)</span>:</p>
+<div class="clay-image">
+<p><img src="calculus.integration_files/image5.png" class="img-fluid"></p>
 </div>
 </section>
 </section>
 <section id="reference" class="level2">
 <h2 class="anchored" data-anchor-id="reference">Reference</h2>
-<section id="univariate-integration-1" class="level3 unnumbered">
-<h3 class="unnumbered anchored" data-anchor-id="univariate-integration-1">Univariate integration</h3>
+<section id="integrate-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="integrate-1"><code>integrate</code></h3>
 <section id="ref-fastmath-calculus--integrate" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus--integrate"><code>integrate</code></h5>
 <div class="reference-arglists">

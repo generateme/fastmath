@@ -1,0 +1,1233 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Automatic differentiation {.unnumbered}
+
+`fastmath.calculus.autodiff` computes exact derivatives (up to the floating point rounding) of functions written with
+its own operations. Use it instead of the finite differences of [Derivatives](calculus.derivatives.html) when you
+can write the function yourself: Newton's method, gradients for optimisation, Hessians for standard errors,
+sensitivities. The page covers:
+
+
+* **Dual numbers**: how the derivatives are carried, `dual`, `primal`, `scalar`.
+* **Derivative**: derivatives of any order of a function of one variable, scalar or vector valued, nesting.
+* **Several variables**: `gradient`, `jacobian`, `hessian`.
+* **Derivative products**: `jvp` and `hvp`, directional derivatives without the full matrices.
+* **Arithmetic and comparisons**: the operations replacing `clojure.core`, branches on duals.
+* **User rules**: `rule`, a function with a derivative given by hand.
+* **Limitations**, **Comparison** with finite differences and **Use cases**.
+
+The differentiable functions (elementary, special, piecewise) are listed in
+[AutoDiff functions](calculus.autodiff_functions.html).
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.calculus.autodiff :as ad])
+```
+:::
+
+
+
+## Dual numbers
+
+::: {.callout-tip title="Defined functions"}
+
+- [`dual`](#ref-fastmath-calculus-autodiff--dual)
+- [`primal`](#ref-fastmath-calculus-autodiff--primal)
+- [`scalar`](#ref-fastmath-calculus-autodiff--scalar)
+:::
+
+A dual number $a + b\varepsilon$ with $\varepsilon^2 = 0$ carries a value $a$ and a derivative $b$. Every operation
+follows the chain rule:
+
+$$f(a + b\varepsilon) = f(a) + f'(a)\,b\,\varepsilon$$
+
+A derivative call seeds its variable with $b = 1$, evaluates the function on the dual and reads $f'$ from the
+result. A dual holds one partial per variable differentiated at once, and a tag: every derivative call creates a new
+tag, so the derivatives of nested calls never mix (no perturbation confusion). A newer tag is the outer layer: its
+value and partials can be duals with older tags.
+
+
+* `(dual tag value partials)` creates a dual, for experiments and tests. A dual created by hand with the tag of a
+  running derivative call corrupts it, so derivative calls create their own.
+
+* `(primal x)` returns the value without the outermost perturbation (a dual with an older tag for nested duals).
+* `(scalar x)` returns the value as a double, all perturbations removed.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `tag` | the tag of the perturbation | integer $\ge 0$, larger than the tags of the duals inside |
+| `value` | the value $a$ | number or dual |
+| `partials` | the partial derivatives $b$ | non-empty sequence of numbers or duals |
+| `x` | `primal`, `scalar`: the argument | number or dual |
+
+$\sin$ of the dual $2 + \varepsilon$ carries $\sin 2$ and $\cos 2$:
+
+
+::: {.sourceClojure}
+```clojure
+(def two (ad/dual 1 2.0 [1.0]))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(ad/sin two)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#dual[1 0.9092974268256817 [-0.4161468365471424]]
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(ad/primal (ad/sin two)) ;; => 0.9092974268256817
+(ad/scalar (ad/* two two)) ;; => 4.0
+(ad/primal 3) ;; => 3.0
+```
+:::
+
+
+:::
+
+
+## Derivative
+
+::: {.callout-tip title="Defined functions"}
+
+- [`derivative`](#ref-fastmath-calculus-autodiff--derivative)
+:::
+
+`derivative` returns the $n$-th derivative of a function of one variable. The order $n$ is computed by $n$ nested
+dual evaluations, so the cost grows about three times per order.
+
+
+* `(derivative f)` and `(derivative f n)` return a function of `x`: the derivative, a double (a dual when `x` is a
+  dual of an enclosing derivative).
+
+* A vector valued `f` gives the vector of the derivatives of its elements.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `f` | the function | number or dual -> number or dual, or a sequential of them; built from the operations of `ad/` |
+| `n` | the order | integer $\ge 0$, default 1; 0 returns `f` |
+
+
+::: {.sourceClojure}
+```clojure
+(defn xsinx [x] (ad/* x (ad/sin x)))
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((ad/derivative xsinx) 1.0) ;; => 1.3817732906760363
+((ad/derivative xsinx 2) 1.0) ;; => 0.23913362692838303
+((ad/derivative xsinx 0) 1.0) ;; => 0.8414709848078965
+((ad/derivative (fn [x] 3.0)) 1.0) ;; => 0.0
+((ad/derivative (fn [x] [(ad/sin x) (ad/cos x)])) 0.0) ;; => [1.0 -0.0]
+```
+:::
+
+
+:::
+
+$x \sin x$ and its first three derivatives, all from the same function:
+
+::: {.clay-image}
+![](calculus.autodiff_files/image0.png)
+:::
+
+
+
+#### Nesting
+
+A function can call a derivative itself. $\frac{d}{dx}\left[x \cdot \frac{d}{dy}(x y)\right] = \frac{d}{dx} x^2 = 2x$,
+equal to 2 at $x = 1$:
+
+
+::: {.sourceClojure}
+```clojure
+((ad/derivative (fn [x] (ad/* x ((ad/derivative (fn [y] (ad/* x y))) 2.0)))) 1.0)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+2.0
+
+```
+:::
+
+
+
+## Several variables
+
+::: {.callout-tip title="Defined functions"}
+
+- [`gradient`](#ref-fastmath-calculus-autodiff--gradient)
+- [`jacobian`](#ref-fastmath-calculus-autodiff--jacobian)
+- [`hessian`](#ref-fastmath-calculus-autodiff--hessian)
+:::
+
+Each returns a function of a point (any sequence of numbers or a `double[]`):
+
+
+* `(gradient f)`, `(gradient f options)` - the vector $\nabla f$ of a scalar function,
+* `(jacobian f)`, `(jacobian f options)` - the matrix $J_{ji} = \partial f_j / \partial x_i$ of a vector function, a
+  vector of rows,
+
+* `(hessian f)`, `(hessian f options)` - the matrix $H_{ij} = \partial^2 f / \partial x_i \partial x_j$, the
+  Jacobian of the gradient.
+
+The inputs are differentiated in passes: each pass calls `f` once with a chunk of inputs replaced by duals. The
+result does not depend on the chunk size, the speed does: small chunks suit functions in which each operation uses
+few inputs.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `f` | the function of a point | vector of numbers or duals -> number or dual (a sequential of them for `jacobian`) |
+| `:chunk-size` | inputs per pass | integer $\ge 1$, default: $n$ inputs split evenly into chunks of at most 8 |
+
+$f(x, y) = x^2 \sin y$ has $\nabla f = (2x\sin y,\ x^2\cos y)$ and
+$H = \begin{pmatrix} 2\sin y & 2x\cos y \\ 2x\cos y & -x^2\sin y \end{pmatrix}$. At $(1, 2)$:
+
+
+::: {.sourceClojure}
+```clojure
+(defn x2siny [[x y]] (ad/* x x (ad/sin y)))
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((ad/gradient x2siny) [1.0 2.0]) ;; => [1.8185948536513634 -0.4161468365471424]
+((ad/gradient x2siny {:chunk-size 1}) [1.0 2.0]) ;; => [1.8185948536513634 -0.4161468365471424]
+((ad/hessian x2siny) [1.0 2.0]) ;; => [[1.8185948536513634 -0.8322936730942848] [-0.8322936730942848 -0.9092974268256817]]
+((ad/jacobian (fn [[x y]] [(ad/* x y) (ad/+ x y) (ad/sin x)])) [1.0 2.0]) ;; => [[2.0 1.0] [1.0 1.0] [0.5403023058681398 0.0]]
+[(* 2.0 (m/sin 2.0)) (m/cos 2.0)] ;; => [1.8185948536513634 -0.4161468365471424]
+```
+:::
+
+
+:::
+
+
+## Derivative products
+
+::: {.callout-tip title="Defined functions"}
+
+- [`jvp`](#ref-fastmath-calculus-autodiff--jvp)
+- [`hvp`](#ref-fastmath-calculus-autodiff--hvp)
+:::
+
+Products of a derivative matrix with a direction $v$, without the matrix:
+
+
+* `(jvp f)` returns a function of a point `x` and a direction `v`: $J v$ for a vector function, the directional
+  derivative $\nabla f \cdot v$ for a scalar one. One pass of `f`, whatever the number of inputs.
+
+* `(hvp f)`, `(hvp f options)` return a function of `x` and `v`: $H v$, the `jvp` of the gradient. Its cost is about
+  one gradient, the full Hessian costs $n$/`:chunk-size` of them.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `f` | the function of a point | as `gradient` (`hvp`), or scalar or vector valued (`jvp`) |
+| `:chunk-size` | `hvp`: chunk size of the inner gradient | as `gradient` |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((ad/jvp x2siny) [1.0 2.0] [1.0 1.0]) ;; => 1.402448017104221
+((ad/hvp x2siny) [1.0 2.0] [1.0 0.0]) ;; => [1.8185948536513634 -0.8322936730942848]
+(reduce + (map * ((ad/gradient x2siny) [1.0 2.0]) [1.0 1.0])) ;; => 1.402448017104221
+```
+:::
+
+
+:::
+
+
+## Arithmetic and comparisons
+
+::: {.callout-tip title="Defined functions"}
+::: {layout-ncol=2}
+::: {}
+**arithmetic**
+
+
+- [`+`](#ref-fastmath-calculus-autodiff--_PLUS_)
+- [`-`](#ref-fastmath-calculus-autodiff--_)
+- [`*`](#ref-fastmath-calculus-autodiff--_STAR_)
+- [`/`](#ref-fastmath-calculus-autodiff--_SLASH_)
+- [`sum`](#ref-fastmath-calculus-autodiff--sum)
+- [`prod`](#ref-fastmath-calculus-autodiff--prod)
+:::
+
+::: {}
+**comparisons**
+
+
+- [`<`](#ref-fastmath-calculus-autodiff--_LT_)
+- [`<=`](#ref-fastmath-calculus-autodiff--_LT__EQ_)
+- [`>`](#ref-fastmath-calculus-autodiff--_GT_)
+- [`>=`](#ref-fastmath-calculus-autodiff--_GT__EQ_)
+- [`==`](#ref-fastmath-calculus-autodiff--_EQ__EQ_)
+:::
+:::
+:::
+
+A function to differentiate uses these operations instead of `clojure.core` or `fastmath.core`: they accept numbers
+and duals, a number is a constant. A `Dual` is not a `java.lang.Number`, so a primitive function such as `m/sin`
+throws instead of silently dropping the derivative:
+
+
+::: {.sourceClojure}
+```clojure
+(try ((ad/derivative m/sin) 1.0) (catch Exception e (ex-message e)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+"class fastmath.calculus.autodiff.dual.Dual cannot be cast to class java.lang.Number (fastmath.calculus.autodiff.dual.Dual is in unnamed module of loader clojure.lang.DynamicClassLoader @57b1a9b2; java.lang.Number is in module java.base of loader 'bootstrap')"
+
+```
+:::
+
+
+
+* `(+ ...)`, `(- ...)`, `(* ...)`, `(/ ...)` take any number of arguments (`-` and `/` at least one), `(sum xs)` and
+  `(prod xs)` a sequence.
+
+* `(< x ...)`, `(<= x ...)`, `(> x ...)`, `(>= x ...)`, `(== x ...)` compare the values first, then, at equal
+  values, the partials of the newest tag. A branch taken at a tie follows the direction of the perturbation: the
+  derivative is one-sided.
+
+* `clojure.core/=` compares duals structurally (tag, value, partials), so duals work in sets and as map keys;
+  `scalar` compares values only.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(ad/+ 1 2 3) ;; => 6.0
+(ad/sum [1 2 3]) ;; => 6.0
+(ad/== 2.0 (ad/dual 1 2.0 [0.0])) ;; => true
+(ad/== 2.0 (ad/dual 1 2.0 [1.0])) ;; => false
+(= (ad/dual 1 2.0 [1.0]) (ad/dual 1 2.0 [1.0])) ;; => true
+```
+:::
+
+
+:::
+
+The branch `x < 0` of $|x|$ written by hand, at the tie $x = 0$: the perturbation is positive, so the branch
+$x$ is taken and the derivative is the right one, 1:
+
+
+::: {.sourceClojure}
+```clojure
+((ad/derivative (fn [x] (if (ad/< x 0.0) (ad/- x) x))) 0.0)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+1.0
+
+```
+:::
+
+
+
+## User rules
+
+::: {.callout-tip title="Defined functions"}
+
+- [`rule`](#ref-fastmath-calculus-autodiff--rule)
+:::
+
+`rule` turns a function that is not built from `ad/` operations (a Java method, a library call) into a
+differentiable one, given its derivative.
+
+
+* `(rule f df)` - a function of one argument with the derivative `df`,
+* `(rule f dfx dfy)` - a function of two arguments with the partial derivatives `dfx` and `dfy`.
+
+The derivative is first order only: the function works in `derivative` of order 1, `gradient`, `jacobian` and `jvp`,
+and throws in `hessian`, `hvp` and higher orders. A `nil` derivative marks an argument without one: a constant is
+accepted there, a variable throws.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `f` | the value | a function of one or two doubles returning a number |
+| `df` | the derivative | a function of a double, or `nil` |
+| `dfx`, `dfy` | the partial derivatives | functions of two doubles, or `nil` |
+
+
+::: {.sourceClojure}
+```clojure
+(def hypot-rule (ad/rule (fn [x y] (Math/hypot x y))
+                         (fn [x y] (/ x (Math/hypot x y)))
+                         (fn [x y] (/ y (Math/hypot x y)))))
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((ad/gradient (fn [[x y]] (hypot-rule x y))) [3.0 4.0]) ;; => [0.6 0.8]
+(hypot-rule 3.0 4.0) ;; => 5.0
+```
+:::
+
+
+:::
+
+A second derivative of a rule throws:
+
+
+::: {.sourceClojure}
+```clojure
+(try ((ad/derivative (ad/rule (fn [x] (* x x)) (fn [x] (* 2.0 x))) 2) 3.0) (catch Exception e (ex-message e)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+"A function made with rule supports first-order derivatives only."
+
+```
+:::
+
+
+
+## Limitations
+
+
+* A function returning a function can not be differentiated (it throws).
+* The orders of Bessel functions, `polygamma` and `En`, the shape parameters of the incomplete gamma and beta
+  functions, the elliptic parameter and the sharpness of `smooth-max` have no derivative: a variable there throws.
+
+* Where a function is not defined (`NaN` value) all its derivatives are `NaN`. At the jumps of `frac`, `sfrac`,
+  `mod`, `rem` they are `NaN`, at the kinks of `abs`, `min`, `max` one-sided.
+
+* A dual which escapes its derivative call (an atom, a cache, a lazy sequence realised later) is detected only when it
+  reaches the result of an enclosing derivative. Used only in a comparison it silently gives a wrong derivative.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(try ((ad/derivative (fn [x] (fn [y] x))) 1.0) (catch Exception e (ex-message e))) ;; => "Derivative of a function returning a function is not supported."
+(try ((ad/derivative (fn [n] (ad/bessel-J n 1.0))) 2.0) (catch Exception e (ex-message e))) ;; => "The derivative of bessel-J in the argument order is not available."
+((ad/derivative ad/acosh) 0.5) ;; => ##NaN
+((ad/derivative ad/frac) 1.0) ;; => ##NaN
+```
+:::
+
+
+:::
+
+
+## Comparison
+
+The first derivative of $x \sin x$ over $[-6, 6]$, exact against finite differences of
+[Derivatives](calculus.derivatives.html) at their default steps:
+
+::: {.clay-image}
+![](calculus.autodiff_files/image1.png)
+:::
+
+
+The results:
+
+
+* automatic differentiation agrees with the closed form $\sin x + x\cos x$ to the last bit here (error 0, drawn at
+  $10^{-17}$),
+
+* the extrapolated central difference reaches $10^{-13}$, the default central difference $10^{-10}$, the forward
+  difference of accuracy 1 $10^{-7}$,
+
+* the price of exactness: the function has to be written with `ad/` operations, and every operation carries its
+  partials.
+
+
+## Use cases
+
+
+#### Newton's method
+
+Newton's iteration $x_{k+1} = x_k - f(x_k)/f'(x_k)$ needs the derivative. The root of $f(x) = x^3 - 2x - 5$
+(Wallis' equation, $2.0945514815\dots$). The procedure:
+
+1. Write $f$ with `ad/` operations.
+2. Create $f'$ with `derivative`.
+3. Iterate until the step is below the tolerance.
+
+
+::: {.sourceClojure}
+```clojure
+(defn wallis [x] (ad/- (ad/* x x x) (ad/* 2.0 x) 5.0))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def wallis' (ad/derivative wallis))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn newton [f df x0]
+  (loop [x (double x0) k 0]
+    (let [step (/ (double (f x)) (double (df x)))]
+      (if (or (< (m/abs step) 1.0e-15) (== k 50)) [x k] (recur (- x step) (inc k))))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(newton wallis wallis' 2.0)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[2.0945514815423265 4]
+
+```
+:::
+
+
+
+#### Standard errors of estimates
+
+The standard errors of maximum likelihood estimates are the square roots of the diagonal of the inverse Hessian of
+the negative log-likelihood. For normal data the estimates are the mean and the standard deviation $\sigma$
+(divided by $n$), with the standard errors $\sigma/\sqrt{n}$ and $\sigma/\sqrt{2n}$. The procedure:
+
+1. Write the negative log-likelihood of the parameters $(\mu, \sigma)$ with `ad/` operations.
+2. Take its Hessian at the estimates with `hessian`.
+3. Invert it and take the square roots of the diagonal.
+
+
+::: {.sourceClojure}
+```clojure
+(def sample [4.2 5.1 3.9 6.0 5.5 4.8 5.2 4.4])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn neg-log-likelihood [[mu sigma]]
+  (ad/sum (map (fn [x] (ad/+ (ad/log sigma) (ad/* 0.5 (ad/sq (ad// (ad/- x mu) sigma))))) sample)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def n (count sample))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def mu-hat (/ (reduce + sample) n))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def sigma-hat (m/sqrt (/ (reduce + (map #(m/sq (- % mu-hat)) sample)) n)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def H ((ad/hessian neg-log-likelihood) [mu-hat sigma-hat]))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+H
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[[18.55744835085176 -9.325873406851315E-15]
+ [-9.325873406851315E-15 37.11489670170352]]
+
+```
+:::
+
+
+The Hessian is diagonal up to the rounding ($\partial^2/\partial\mu\,\partial\sigma = 0$ at the estimates), so
+the inverse is the reciprocal of the diagonal. The standard errors and their closed forms:
+
+
+::: {.sourceClojure}
+```clojure
+[(m/sqrt (/ (get-in H [0 0]))) (m/sqrt (/ (get-in H [1 1])))]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.23213513036591424 0.1641443248333612]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(/ sigma-hat (m/sqrt n)) (/ sigma-hat (m/sqrt (* 2 n)))]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.2321351303659142 0.1641443248333612]
+
+```
+:::
+
+
+
+## Reference
+
+### Dual numbers {.unnumbered}
+
+##### `dual` {#ref-fastmath-calculus-autodiff--dual .reference-entry}
+
+::: {.reference-arglists}
+`(dual tag value partials)`  
+:::
+
+Creates a dual number with the given tag, value and partial derivatives.
+
+Duals are created by [`derivative`](#ref-fastmath-calculus-autodiff--derivative), this function is meant for tests and experiments.
+
+Warning: the tags of this function and the tags created by [`derivative`](#ref-fastmath-calculus-autodiff--derivative) are the same numbers. A dual created here with a tag of a running derivative call is mixed with its perturbation and gives a wrong derivative (perturbation confusion). Do not use duals created here inside a function being differentiated.
+
+Parameters:
+
+
+- `tag` (integer >= 0): the tag of the perturbation. Tags created by [`derivative`](#ref-fastmath-calculus-autodiff--derivative) are positive and grow with each call.
+- `value` (number or dual): the value. A number is coerced to a double.
+- `partials` (non-empty sequence of numbers or duals): the partial derivatives, numbers are coerced to doubles.
+
+All duals found in `value` and `partials` must have tags smaller than `tag`. Duals with the same tag, combined in one computation, must have the same number of partials, otherwise the operation throws `ex-info`.
+
+Returns a `Dual`.
+
+Throws `ex-info` with `{:option :value :expected}` when `tag` is negative, `partials` is empty or a nested dual has a tag not smaller than `tag`.
+
+See also [`primal`](#ref-fastmath-calculus-autodiff--primal), [`scalar`](#ref-fastmath-calculus-autodiff--scalar), [`derivative`](#ref-fastmath-calculus-autodiff--derivative).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L63){.reference-source}
+
+
+##### `primal` {#ref-fastmath-calculus-autodiff--primal .reference-entry}
+
+::: {.reference-arglists}
+`(primal x)`  
+:::
+
+Value of a dual without its outermost perturbation.
+
+Parameters:
+
+
+- `x` (number or dual).
+
+Returns the value of `x`, which is a dual with an older tag for a nested dual. A number is returned as a double.
+
+See also [`scalar`](#ref-fastmath-calculus-autodiff--scalar), [`dual`](#ref-fastmath-calculus-autodiff--dual).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L93){.reference-source}
+
+
+##### `scalar` {#ref-fastmath-calculus-autodiff--scalar .reference-entry}
+
+::: {.reference-arglists}
+`(scalar x)`  
+:::
+
+Value of a number or a dual with all perturbations removed.
+
+Parameters:
+
+
+- `x` (number or dual).
+
+Returns a double. Use it to branch on the value of a dual when the perturbations should be ignored, see [`<`](#ref-fastmath-calculus-autodiff--_LT_) for the comparisons which take them into account.
+
+See also [`primal`](#ref-fastmath-calculus-autodiff--primal), [`dual`](#ref-fastmath-calculus-autodiff--dual).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L106){.reference-source}
+
+
+### Derivative {.unnumbered}
+
+##### `derivative` {#ref-fastmath-calculus-autodiff--derivative .reference-entry}
+
+::: {.reference-arglists}
+`(derivative f)`  
+`(derivative f n)`  
+:::
+
+Creates the `n`-th derivative of a univariate function `f`, scalar or vector valued, with forward-mode automatic differentiation.
+
+The function `f` has to be built from the operations of this namespace ([`+`](#ref-fastmath-calculus-autodiff--_PLUS_), [`*`](#ref-fastmath-calculus-autodiff--_STAR_), [`sin`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sin), [`pow`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--pow), ...), which accept numbers and duals; the derivative is exact up to the floating point rounding. Derivatives can be nested: `f` can call a derivative itself, every call of the returned function uses a fresh tag, so the perturbations of different derivative calls are not confused.
+
+Parameters:
+
+
+- `f` (function): number or dual -> number or dual, or a sequential (vector, list, lazy sequence) of numbers or duals.
+- `n` (integer >= 0): the order of the derivative (default: `1`). For `0` the function `f` itself is returned. A fractional `n` is truncated.
+
+Returns a function of `x` (a number or a dual) returning the derivative: a double, or a dual when `x` is a dual of an enclosing derivative. For a vector valued `f` the derivative is a vector of the derivatives of the elements (`[]` for an empty result), of every order `n`. The derivative of a function which does not depend on `x` is `0.0`. The vector types of `fastmath.vector` hold doubles only and can not carry duals, a vector valued `f` returns a Clojure sequential instead (a vector, a list or a lazy sequence).
+
+Throws `ex-info` with `{:option :value :expected}` when `n` is negative. The returned function throws `ex-info` when `f` returns a function (derivatives of functions returning functions are not supported), when it returns something else than a number, a dual or a sequential of them (for example a `double[]` or a map), when an element of a sequential result is not a number or a dual, and when a dual of a finished derivative call (stored in an atom, a cache or a lazy sequence) leaks into the result. An escaped dual which only takes part in a comparison is not detected.
+
+The order `n` is computed by `n` nested derivatives, every level multiplies the number of terms carried by the duals, so the cost grows geometrically with `n` (about three times per order for a typical expression).
+
+See also [`fastmath.calculus/derivative`](calculus.derivatives.html#ref-fastmath-calculus--derivative) (finite differences), [`jacobian`](#ref-fastmath-calculus-autodiff--jacobian), [`jvp`](#ref-fastmath-calculus-autodiff--jvp), [`dual`](#ref-fastmath-calculus-autodiff--dual).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2864){.reference-source}
+
+
+### Several variables {.unnumbered}
+
+##### `gradient` {#ref-fastmath-calculus-autodiff--gradient .reference-entry}
+
+::: {.reference-arglists}
+`(gradient f)`  
+`(gradient f options)`  
+:::
+
+Creates the gradient (vector of the first partial derivatives) of a multivariate scalar function `f` with forward-mode automatic differentiation.
+
+The function `f` receives a vector and has to be built from the operations of this namespace. The gradient is exact up to the floating point rounding. Gradients can be nested with other derivatives: every pass uses a fresh tag.
+
+The inputs are differentiated in passes over chunks of at most `:chunk-size` inputs, each pass calls `f` once with the inputs of the chunk replaced by duals. The default chunk size splits `n` inputs evenly into chunks of at most 8. Small chunks are faster for sparse functions (each operation depends on few inputs), larger for dense ones. The result does not depend on the chunk size, except at a tie of a comparison (see [`<`](#ref-fastmath-calculus-autodiff--_LT_)): a tie is decided by the partial derivatives, so a branch taken at a tie can depend on the chunk. Also where a partial derivative is infinite: in one pass the infinite factor multiplies the zero partials of the other inputs of the chunk, `0 * Inf` is `NaN` (as in ForwardDiff.jl), so the derivatives in these inputs are `NaN`, while with `:chunk-size` `1` they are not; for example the gradient of `sqrt(x) y` at `[0 1]` is `[Inf NaN]`, or `[Inf 0]` with one input per pass.
+
+Parameters:
+
+
+- `f` (function): vector of numbers or duals -> number or dual.
+- `options` (map, optional):
+  - `:chunk-size` - the number of inputs differentiated in one pass, an integer >= 1, clamped to the number of inputs (default: balanced chunks of at most 8).
+
+Returns a function of a point `v` (any sequence of numbers or duals, or a `double[]`) returning the gradient as a vector: of doubles, or of duals when `v` contains duals of an enclosing derivative. The gradient of the empty point is `[]` and `f` is not called.
+
+Throws `ex-info` with `{:option :value :expected}` when `:chunk-size` is less than 1. The returned function throws `ex-info` when `f` returns something else than a number or a dual, and when a dual of a finished derivative call leaks into the result of an enclosing derivative. A dual of an earlier pass of the same call, reused in a later pass, is not detected and is treated as a constant.
+
+See also [`jacobian`](#ref-fastmath-calculus-autodiff--jacobian), [`hessian`](#ref-fastmath-calculus-autodiff--hessian), [`derivative`](#ref-fastmath-calculus-autodiff--derivative), [`fastmath.calculus/gradient`](calculus.derivatives.html#ref-fastmath-calculus--gradient) (finite differences).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2884){.reference-source}
+
+
+##### `jacobian` {#ref-fastmath-calculus-autodiff--jacobian .reference-entry}
+
+::: {.reference-arglists}
+`(jacobian f)`  
+`(jacobian f options)`  
+:::
+
+Creates the Jacobian matrix of a vector valued function `f` with forward-mode automatic differentiation.
+
+The function `f` receives a vector and has to be built from the operations of this namespace. The Jacobian is exact up to the floating point rounding.
+
+The inputs are differentiated in passes over chunks of at most `:chunk-size` inputs, each pass calls `f` once with the inputs of the chunk replaced by duals. The default chunk size splits `n` inputs evenly into chunks of at most 8. Small chunks are faster for sparse functions (each operation depends on few inputs), larger for dense ones. The result does not depend on the chunk size, except at a tie of a comparison (see [`<`](#ref-fastmath-calculus-autodiff--_LT_)): a tie is decided by the partial derivatives, so a branch taken at a tie can depend on the chunk. Also where a partial derivative is infinite: in one pass the infinite factor multiplies the zero partials of the other inputs of the chunk, `0 * Inf` is `NaN` (as in ForwardDiff.jl), so the derivatives in these inputs are `NaN`, while with `:chunk-size` `1` they are not; for example the gradient of `sqrt(x) y` at `[0 1]` is `[Inf NaN]`, or `[Inf 0]` with one input per pass.
+
+Parameters:
+
+
+- `f` (function): vector of `n` numbers or duals -> sequential of `m` numbers or duals.
+- `options` (map, optional): as in [`gradient`](#ref-fastmath-calculus-autodiff--gradient)
+  - `:chunk-size` - the number of inputs differentiated in one pass, an integer >= 1 (default: balanced chunks of at most 8).
+
+Returns a function of a point `v` (any sequence of numbers or duals, or a `double[]`) returning the matrix as a vector of `m` rows, each a vector of `n` partial derivatives `d f_j / d x_i`: doubles, or duals when `v` contains duals of an enclosing derivative. For the empty point `f` is called once and the result is a vector of `m` empty rows. The vector types of `fastmath.vector` hold doubles only and can not carry duals, `f` returns a Clojure sequential instead (a vector, a list or a lazy sequence).
+
+Throws `ex-info` with `{:option :value :expected}` when `:chunk-size` is less than 1. The returned function throws `ex-info` when `f` returns something else than a sequential (a number, a `double[]`, a function), when an element of the result is not a number or a dual, when the number of values changes between the passes, and when a dual of a finished derivative call leaks into the result of an enclosing derivative. A dual of an earlier pass of the same call, reused in a later pass, is not detected and is treated as a constant.
+
+See also [`gradient`](#ref-fastmath-calculus-autodiff--gradient), [`hessian`](#ref-fastmath-calculus-autodiff--hessian), [`fastmath.calculus/jacobian`](calculus.derivatives.html#ref-fastmath-calculus--jacobian) (finite differences).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2905){.reference-source}
+
+
+##### `hessian` {#ref-fastmath-calculus-autodiff--hessian .reference-entry}
+
+::: {.reference-arglists}
+`(hessian f)`  
+`(hessian f options)`  
+:::
+
+Creates the Hessian matrix (the second partial derivatives) of a multivariate scalar function `f` with forward-mode automatic differentiation.
+
+The Hessian is computed as the Jacobian of the gradient (nested forward mode), it is exact up to the floating point rounding. The matrix is symmetric up to the rounding, the symmetry is not enforced.
+
+The inputs are differentiated in passes over chunks of at most `:chunk-size` inputs, each pass calls `f` once with the inputs of the chunk replaced by duals. The default chunk size splits `n` inputs evenly into chunks of at most 8. Small chunks are faster for sparse functions (each operation depends on few inputs), larger for dense ones. The result does not depend on the chunk size, except at a tie of a comparison (see [`<`](#ref-fastmath-calculus-autodiff--_LT_)): a tie is decided by the partial derivatives, so a branch taken at a tie can depend on the chunk. Also where a partial derivative is infinite: in one pass the infinite factor multiplies the zero partials of the other inputs of the chunk, `0 * Inf` is `NaN` (as in ForwardDiff.jl), so the derivatives in these inputs are `NaN`, while with `:chunk-size` `1` they are not; for example the gradient of `sqrt(x) y` at `[0 1]` is `[Inf NaN]`, or `[Inf 0]` with one input per pass. The same chunk size is used for the gradient and for the Jacobian.
+
+Parameters:
+
+
+- `f` (function): vector of numbers or duals -> number or dual.
+- `options` (map, optional):
+  - `:chunk-size` - the number of inputs differentiated in one pass, an integer >= 1 (default: balanced chunks of at most 8).
+
+Returns a function of a point `v` (any sequence of numbers or duals, or a `double[]`) returning the matrix as a vector of vectors: of doubles, or of duals when `v` contains duals of an enclosing derivative. The Hessian of the empty point is `[]` and `f` is not called.
+
+Throws `ex-info` with `{:option :value :expected}` when `:chunk-size` is less than 1. The returned function throws `ex-info` when `f` returns something else than a number or a dual, and when a dual of a finished derivative call leaks into the result of an enclosing derivative. A dual of an earlier pass of the same call, reused in a later pass, is not detected and is treated as a constant.
+
+See also [`gradient`](#ref-fastmath-calculus-autodiff--gradient), [`jacobian`](#ref-fastmath-calculus-autodiff--jacobian), [`fastmath.calculus/hessian`](calculus.derivatives.html#ref-fastmath-calculus--hessian) (finite differences).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2926){.reference-source}
+
+
+### Derivative products {.unnumbered}
+
+##### `jvp` {#ref-fastmath-calculus-autodiff--jvp .reference-entry}
+
+::: {.reference-arglists}
+`(jvp f)`  
+:::
+
+Creates the Jacobian-vector product (the directional derivative) of a multivariate function `f` with forward-mode automatic differentiation.
+
+For a scalar function the product is the directional derivative, the gradient times the direction; for a vector valued function it is the Jacobian matrix times the direction. It is computed in one pass, without the gradient or the Jacobian: `f` is called once with every input `x_i` replaced by a dual with the single partial `v_i`. A partial derivative which is infinite in an input with a zero direction gives `NaN` (`0 * Inf`), as in ForwardDiff.jl. The result is exact up to the floating point rounding, it can differ from the product of [`gradient`](#ref-fastmath-calculus-autodiff--gradient) or [`jacobian`](#ref-fastmath-calculus-autodiff--jacobian) and the direction in the last bits (a different order of the summation). Products can be nested with other derivatives: every call uses a fresh tag.
+
+Parameters:
+
+
+- `f` (function): vector of `n` numbers or duals -> number or dual, or a sequential of `m` numbers or duals.
+
+Returns a function of a point `x` and a direction `v` (both any sequence of `n` numbers or duals, or a `double[]`) returning the product: a double for a scalar `f`, a vector of `m` elements for a vector valued `f`; duals when `x` or `v` contain duals of an enclosing derivative. For the empty point `f` is called once and the product is `0.0` (or a vector of zeros). The vector types of `fastmath.vector` hold doubles only and can not carry duals, a vector valued `f` returns a Clojure sequential instead (a vector, a list or a lazy sequence).
+
+The returned function throws `ex-info` with `{:count-x :count-v}` when `x` and `v` have different lengths, and `ex-info` when `f` returns something else than a number, a dual or a sequential of them (a function, a `double[]`), and when a dual of a finished derivative call leaks into the result of an enclosing derivative.
+
+See also [`hvp`](#ref-fastmath-calculus-autodiff--hvp), [`gradient`](#ref-fastmath-calculus-autodiff--gradient), [`jacobian`](#ref-fastmath-calculus-autodiff--jacobian).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2947){.reference-source}
+
+
+##### `hvp` {#ref-fastmath-calculus-autodiff--hvp .reference-entry}
+
+::: {.reference-arglists}
+`(hvp f)`  
+`(hvp f options)`  
+:::
+
+Creates the Hessian-vector product of a multivariate scalar function `f` with forward-mode automatic differentiation.
+
+The product is computed as the Jacobian-vector product ([`jvp`](#ref-fastmath-calculus-autodiff--jvp)) of the [`gradient`](#ref-fastmath-calculus-autodiff--gradient) (nested forward mode), without the Hessian matrix: its cost is about one gradient of duals, the cost of the full [`hessian`](#ref-fastmath-calculus-autodiff--hessian) is about `n / chunk-size` of them. The result is exact up to the floating point rounding, it can differ from the product of [`hessian`](#ref-fastmath-calculus-autodiff--hessian) and the direction in the last bits.
+
+Parameters:
+
+
+- `f` (function): vector of numbers or duals -> number or dual.
+- `options` (map, optional): options of the inner [`gradient`](#ref-fastmath-calculus-autodiff--gradient)
+  - `:chunk-size` - the number of inputs differentiated in one pass, an integer >= 1 (default: balanced chunks of at most 8).
+
+Returns a function of a point `x` and a direction `v` (both any sequence of `n` numbers or duals, or a `double[]`) returning the product as a vector of `n` elements: doubles, or duals when `x` or `v` contain duals of an enclosing derivative. The product for the empty point is `[]` and `f` is not called.
+
+Throws `ex-info` with `{:option :value :expected}` when `:chunk-size` is less than 1. The returned function throws as [`jvp`](#ref-fastmath-calculus-autodiff--jvp) and [`gradient`](#ref-fastmath-calculus-autodiff--gradient) do.
+
+See also [`jvp`](#ref-fastmath-calculus-autodiff--jvp), [`hessian`](#ref-fastmath-calculus-autodiff--hessian), [`gradient`](#ref-fastmath-calculus-autodiff--gradient).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2963){.reference-source}
+
+
+### Arithmetic and comparisons {.unnumbered}
+
+##### `+` {#ref-fastmath-calculus-autodiff--_PLUS_ .reference-entry}
+
+::: {.reference-arglists}
+`(+)`  
+`(+ x)`  
+`(+ x y)`  
+`(+ x y & more)`  
+:::
+
+Sum of numbers and duals.
+
+Parameters:
+
+
+- zero or more numbers or duals.
+
+Returns `0.0` for no arguments, the argument for one argument (a number coerced to a double), otherwise the sum. The result is a double when all arguments are numbers, otherwise a dual.
+
+See also [`-`](#ref-fastmath-calculus-autodiff--_), [`*`](#ref-fastmath-calculus-autodiff--_STAR_), [`/`](#ref-fastmath-calculus-autodiff--_SLASH_).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L121){.reference-source}
+
+
+##### `-` {#ref-fastmath-calculus-autodiff--_ .reference-entry}
+
+::: {.reference-arglists}
+`(- x)`  
+`(- x y)`  
+`(- x y & more)`  
+:::
+
+Difference of numbers and duals, or negation of a single argument.
+
+Parameters:
+
+
+- one or more numbers or duals.
+
+Returns the negation of one argument, otherwise the first argument minus the rest. The result is a double when all arguments are numbers, otherwise a dual.
+
+See also [`+`](#ref-fastmath-calculus-autodiff--_PLUS_), [`*`](#ref-fastmath-calculus-autodiff--_STAR_), [`/`](#ref-fastmath-calculus-autodiff--_SLASH_).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L136){.reference-source}
+
+
+##### `*` {#ref-fastmath-calculus-autodiff--_STAR_ .reference-entry}
+
+::: {.reference-arglists}
+`(*)`  
+`(* x)`  
+`(* x y)`  
+`(* x y & more)`  
+:::
+
+Product of numbers and duals.
+
+Parameters:
+
+
+- zero or more numbers or duals.
+
+Returns `1.0` for no arguments, the argument for one argument (a number coerced to a double), otherwise the product. The result is a double when all arguments are numbers, otherwise a dual.
+
+See also [`+`](#ref-fastmath-calculus-autodiff--_PLUS_), [`-`](#ref-fastmath-calculus-autodiff--_), [`/`](#ref-fastmath-calculus-autodiff--_SLASH_).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L150){.reference-source}
+
+
+##### `/` {#ref-fastmath-calculus-autodiff--_SLASH_ .reference-entry}
+
+::: {.reference-arglists}
+`(/ x)`  
+`(/ x y)`  
+`(/ x y & more)`  
+:::
+
+Quotient of numbers and duals, or reciprocal of a single argument.
+
+Parameters:
+
+
+- one or more numbers or duals.
+
+Returns the reciprocal of one argument, otherwise the first argument divided by the rest. Division by zero follows the floating point rules (`Inf` or `NaN`). The result is a double when all arguments are numbers, otherwise a dual.
+
+See also [`+`](#ref-fastmath-calculus-autodiff--_PLUS_), [`-`](#ref-fastmath-calculus-autodiff--_), [`*`](#ref-fastmath-calculus-autodiff--_STAR_).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L165){.reference-source}
+
+
+##### `sum` {#ref-fastmath-calculus-autodiff--sum .reference-entry}
+
+::: {.reference-arglists}
+`(sum xs)`  
+:::
+
+Sum of a sequence of numbers and duals.
+
+The elements are added from left to right, the same as `(apply + xs)`, so the value and the derivatives match the sum written with [`+`](#ref-fastmath-calculus-autodiff--_PLUS_). They match ForwardDiff.jl `sum` for up to 15 elements; from 16 elements Julia adds in a different order, which can differ in the last bits.
+
+Parameters:
+
+
+- `xs` (sequence of numbers and duals, a `double[]` or `nil`).
+
+Returns `0.0` for an empty sequence or `nil`, the element for one element (a number coerced to a double, `-0.0` is kept), otherwise the sum. The result is a double when all elements are numbers, otherwise a dual. The partial derivative in every element is `1`.
+
+Throws `ex-info` with `{:option :value :expected}` when `xs` is not a sequence (for example a number).
+
+See also [`prod`](#ref-fastmath-calculus-autodiff--prod), [`+`](#ref-fastmath-calculus-autodiff--_PLUS_), [`logsumexp`](calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--logsumexp).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L179){.reference-source}
+
+
+##### `prod` {#ref-fastmath-calculus-autodiff--prod .reference-entry}
+
+::: {.reference-arglists}
+`(prod xs)`  
+:::
+
+Product of a sequence of numbers and duals.
+
+The elements are multiplied from left to right, the same as `(apply * xs)`, so the value and the derivatives match the product written with [`*`](#ref-fastmath-calculus-autodiff--_STAR_). They match ForwardDiff.jl `prod` for up to 15 elements; from 16 elements Julia multiplies in a different order, which can differ in the last bits. The derivatives are finite where elements are zero: the partial derivative in an element is the product of the other elements (at `[0 2 3]` the gradient is `[6 0 0]`). An infinite element times a zero gives the value `NaN`; the derivatives there depend on the chunk of [`gradient`](#ref-fastmath-calculus-autodiff--gradient): with the default chunk size all are `NaN` (at `[Inf 2 0]` the gradient is `[NaN NaN NaN]`), with `:chunk-size` `1` only some (`[0 NaN Inf]`), see the infinite partial derivatives in [`gradient`](#ref-fastmath-calculus-autodiff--gradient).
+
+Parameters:
+
+
+- `xs` (sequence of numbers and duals, a `double[]` or `nil`).
+
+Returns `1.0` for an empty sequence or `nil`, the element for one element (a number coerced to a double), otherwise the product. The result is a double when all elements are numbers, otherwise a dual.
+
+Throws `ex-info` with `{:option :value :expected}` when `xs` is not a sequence (for example a number).
+
+See also [`sum`](#ref-fastmath-calculus-autodiff--sum), [`*`](#ref-fastmath-calculus-autodiff--_STAR_).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L195){.reference-source}
+
+
+##### `<` {#ref-fastmath-calculus-autodiff--_LT_ .reference-entry}
+
+::: {.reference-arglists}
+`(< _)`  
+`(< x y)`  
+`(< x y & more)`  
+:::
+
+Are the arguments strictly increasing?
+
+Numbers and duals are compared lexicographically: first the values, then, for equal values, the partial derivatives of the newest tag, a constant having zero partials. A dual is therefore not equal to its value when its partials are not zero, and a comparison at a tie follows the direction of the perturbation (a branch on `x < 0` at `x = 0` gives the one-sided derivative in the direction of the perturbation). Any comparison with `NaN` is false. To compare values only, use [`scalar`](#ref-fastmath-calculus-autodiff--scalar).
+
+Parameters:
+
+
+- one or more numbers or duals.
+
+Returns `true` for one argument, otherwise whether the relation holds for each consecutive pair.
+
+See also [`<=`](#ref-fastmath-calculus-autodiff--_LT__EQ_), [`>`](#ref-fastmath-calculus-autodiff--_GT_), [`>=`](#ref-fastmath-calculus-autodiff--_GT__EQ_), [`==`](#ref-fastmath-calculus-autodiff--_EQ__EQ_).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2780){.reference-source}
+
+
+##### `<=` {#ref-fastmath-calculus-autodiff--_LT__EQ_ .reference-entry}
+
+::: {.reference-arglists}
+`(<= _)`  
+`(<= x y)`  
+`(<= x y & more)`  
+:::
+
+Are the arguments non-decreasing?
+
+Numbers and duals are compared lexicographically: first the values, then, for equal values, the partial derivatives of the newest tag, a constant having zero partials. A dual is therefore not equal to its value when its partials are not zero, and a comparison at a tie follows the direction of the perturbation (a branch on `x < 0` at `x = 0` gives the one-sided derivative in the direction of the perturbation). Any comparison with `NaN` is false. To compare values only, use [`scalar`](#ref-fastmath-calculus-autodiff--scalar).
+
+Parameters:
+
+
+- one or more numbers or duals.
+
+Returns `true` for one argument, otherwise whether the relation holds for each consecutive pair.
+
+See also [`<`](#ref-fastmath-calculus-autodiff--_LT_), [`>`](#ref-fastmath-calculus-autodiff--_GT_), [`>=`](#ref-fastmath-calculus-autodiff--_GT__EQ_), [`==`](#ref-fastmath-calculus-autodiff--_EQ__EQ_).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2796){.reference-source}
+
+
+##### `>` {#ref-fastmath-calculus-autodiff--_GT_ .reference-entry}
+
+::: {.reference-arglists}
+`(> _)`  
+`(> x y)`  
+`(> x y & more)`  
+:::
+
+Are the arguments strictly decreasing?
+
+Numbers and duals are compared lexicographically: first the values, then, for equal values, the partial derivatives of the newest tag, a constant having zero partials. A dual is therefore not equal to its value when its partials are not zero, and a comparison at a tie follows the direction of the perturbation (a branch on `x < 0` at `x = 0` gives the one-sided derivative in the direction of the perturbation). Any comparison with `NaN` is false. To compare values only, use [`scalar`](#ref-fastmath-calculus-autodiff--scalar).
+
+Parameters:
+
+
+- one or more numbers or duals.
+
+Returns `true` for one argument, otherwise whether the relation holds for each consecutive pair.
+
+See also [`<`](#ref-fastmath-calculus-autodiff--_LT_), [`<=`](#ref-fastmath-calculus-autodiff--_LT__EQ_), [`>=`](#ref-fastmath-calculus-autodiff--_GT__EQ_), [`==`](#ref-fastmath-calculus-autodiff--_EQ__EQ_).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2812){.reference-source}
+
+
+##### `>=` {#ref-fastmath-calculus-autodiff--_GT__EQ_ .reference-entry}
+
+::: {.reference-arglists}
+`(>= _)`  
+`(>= x y)`  
+`(>= x y & more)`  
+:::
+
+Are the arguments non-increasing?
+
+Numbers and duals are compared lexicographically: first the values, then, for equal values, the partial derivatives of the newest tag, a constant having zero partials. A dual is therefore not equal to its value when its partials are not zero, and a comparison at a tie follows the direction of the perturbation (a branch on `x < 0` at `x = 0` gives the one-sided derivative in the direction of the perturbation). Any comparison with `NaN` is false. To compare values only, use [`scalar`](#ref-fastmath-calculus-autodiff--scalar).
+
+Parameters:
+
+
+- one or more numbers or duals.
+
+Returns `true` for one argument, otherwise whether the relation holds for each consecutive pair.
+
+See also [`<`](#ref-fastmath-calculus-autodiff--_LT_), [`<=`](#ref-fastmath-calculus-autodiff--_LT__EQ_), [`>`](#ref-fastmath-calculus-autodiff--_GT_), [`==`](#ref-fastmath-calculus-autodiff--_EQ__EQ_).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2828){.reference-source}
+
+
+##### `==` {#ref-fastmath-calculus-autodiff--_EQ__EQ_ .reference-entry}
+
+::: {.reference-arglists}
+`(== _)`  
+`(== x y)`  
+`(== x y & more)`  
+:::
+
+Are the arguments numerically equal, including their partial derivatives?
+
+This is the numeric comparison of the tower of numbers and duals. `clojure.core/=` is the structural equality of objects instead: two duals are `=` when they have the same tag, value and partials, a dual is never `=` to a number, and the numbers inside are compared as by `clojure.core/=` (`0.0` equals `-0.0`, `NaN` is not equal to another `NaN` object).
+
+Numbers and duals are compared lexicographically: first the values, then, for equal values, the partial derivatives of the newest tag, a constant having zero partials. A dual is therefore not equal to its value when its partials are not zero, and a comparison at a tie follows the direction of the perturbation (a branch on `x < 0` at `x = 0` gives the one-sided derivative in the direction of the perturbation). Any comparison with `NaN` is false. To compare values only, use [`scalar`](#ref-fastmath-calculus-autodiff--scalar).
+
+Parameters:
+
+
+- one or more numbers or duals.
+
+Returns `true` for one argument, otherwise whether the relation holds for each consecutive pair.
+
+See also [`<`](#ref-fastmath-calculus-autodiff--_LT_), [`<=`](#ref-fastmath-calculus-autodiff--_LT__EQ_), [`>`](#ref-fastmath-calculus-autodiff--_GT_), [`>=`](#ref-fastmath-calculus-autodiff--_GT__EQ_), [`scalar`](#ref-fastmath-calculus-autodiff--scalar).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2844){.reference-source}
+
+
+### User rules {.unnumbered}
+
+##### `rule` {#ref-fastmath-calculus-autodiff--rule .reference-entry}
+
+::: {.reference-arglists}
+`(rule f df)`  
+`(rule f dfx dfy)`  
+:::
+
+Creates a function with a derivative given by the user, which accepts numbers and duals like the functions of this namespace.
+
+Use it for a function which is not built from the operations of this namespace (a primitive function, a library call), when its derivative is known. The derivative is first order only: the created function works in [`derivative`](#ref-fastmath-calculus-autodiff--derivative) of order `1`, [`gradient`](#ref-fastmath-calculus-autodiff--gradient), [`jacobian`](#ref-fastmath-calculus-autodiff--jacobian) and [`jvp`](#ref-fastmath-calculus-autodiff--jvp), and throws in nested derivatives ([`derivative`](#ref-fastmath-calculus-autodiff--derivative) of order `2` or more, [`hessian`](#ref-fastmath-calculus-autodiff--hessian), [`hvp`](#ref-fastmath-calculus-autodiff--hvp)), which would need the derivative of the derivative.
+
+Parameters:
+
+
+- `f` (function): the value, a function of one or two doubles returning a number.
+- `df` (function or `nil`): the derivative of a function of one argument, a function of a double returning a number.
+- `dfx`, `dfy` (functions or `nil`): the partial derivatives of a function of two arguments in the first and the second argument, functions of two doubles returning numbers.
+
+A derivative given as `nil` means that the function has no derivative in this argument: a dual depending on the variables there throws, a constant (or a dual with zero partials) is accepted.
+
+Returns a function of one argument (for `f` and `df`) or two arguments (for `f`, `dfx` and `dfy`). Called with numbers only, it returns `(f x)` or `(f x y)` with the arguments coerced to doubles. Called with duals, the value and the derivatives are evaluated at the values of the arguments and the result is a dual; where the value is `NaN` for arguments which are not `NaN`, the derivatives are `NaN`.
+
+Throws `ex-info` with `{:option :value :expected}` when `f` or a derivative is neither a function (`fn?`: not a keyword, a map, a vector or a var) nor `nil` (`f` can not be `nil`). The created function throws `ex-info` with `{:tag}` in a nested derivative, and `ex-info` with `{:function :argument}` for a dual depending on the variables in an argument without a derivative.
+
+See also [`derivative`](#ref-fastmath-calculus-autodiff--derivative), [`gradient`](#ref-fastmath-calculus-autodiff--gradient).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2740){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/calculus/autodiff.clj">clay/calculus/autodiff.clj</a></small></small></pre></div>
+```

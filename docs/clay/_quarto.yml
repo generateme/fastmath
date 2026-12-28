@@ -13,7 +13,7 @@ book:
   - index.qmd
   - polynomials.qmd
   - part: Calculus
-    chapters: [calculus.overview.qmd, calculus.integration.qmd, calculus.multidimensional.qmd, calculus.derivatives.qmd]
+    chapters: [calculus.overview.qmd, calculus.integration.qmd, calculus.multidimensional.qmd, calculus.derivatives.qmd, calculus.autodiff.qmd, calculus.autodiff_functions.qmd]
   - root_finding.qmd
   - part: Kernels
     chapters: [kernels.overview.qmd, kernels.rbf.qmd, kernels.vector.qmd, kernels.density.qmd, kernels.windows.qmd]

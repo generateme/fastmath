@@ -260,6 +260,32 @@
               scales (assoc :scales scales))
             width height)))
 
+(declare samples)
+
+(defn area
+  "Curves with the region of an integral shaded. `fs` - a function or `[label f]` pairs sampled over `:domain`; the
+  region lies over `:interval` `[a b]` (default: the domain) between the first two curves, or between the only curve
+  and 0. Options: `:shade` (the legend entry of the region, default \"integral\"), `:points` (`[x y]` pairs drawn as
+  dots, e.g. the crossings), `:n` (samples, 200), `:y-domain`, `:title`, `:x`, `:y`, `:width` (700), `:height` (400)."
+  [fs {:keys [domain interval shade points n width height] :or {shade "integral" n 200 width 700 height 400} :as options}]
+  (let [curves (if (fn? fs) [["f" fs]] fs)
+        [[_ f1] [_ f2]] curves
+        lower-curve (or f2 (constantly 0.0))
+        [a b] (or interval domain)
+        line-rows (for [[label f] curves x (samples domain n)] {:x x :y (f x) :curve label})
+        shade-rows (for [x (samples [a b] n)
+                         :let [y1 (double (f1 x)) y2 (double (lower-curve x))]]
+                     {:x x :ymin (m/min y1 y2) :ymax (m/max y1 y2) :curve shade})
+        scales (y-scales options)]
+    (render (cond-> {:charts (cond-> [(chart/ribbon {:data shade-rows :mapping {:x :x :ymin :ymin :ymax :ymax :color :curve}
+                                                     :alpha 0.35})
+                                      (chart/line {:data line-rows :mapping {:x :x :y :y :color :curve} :line-width 2})]
+                               (seq points) (conj (points-chart points)))
+                     :labels (assoc (labels options) :color "")}
+              true (assoc-in [:scales :color :domain] (conj (mapv first curves) shade))
+              scales (update :scales merge scales))
+            width height)))
+
 (defn variogram
   "Empirical semivariograms as points (`:h` against `:gamma`, see `fastmath.kernel.variogram/empirical`) with fitted
   models as curves. `empiricals` - one empirical variogram or a vector of `[label empirical]` pairs. Options: `:models`
@@ -417,9 +443,11 @@
   "One facet per `[label source]` pair, all over one rectangle with shared axes and one colour scale (e.g. error maps
   of several methods). `source` - a function of a point `[x y]` sampled on an `:n` x `:n` grid over `:domain`
   (`{:x [lo hi] :y [lo hi]}`), or a grid `{:xs :ys :vss}`. Options: `:columns` (default 3), `:n` (default 80),
-  `:points` (drawn in every facet), `:colour-domain`, `:diverging?`, `:value`, `:x`, `:y`, `:width` (default 1000),
+  `:points` (drawn in every facet), `:facet-points` (a map label -> `[x y]` pairs drawn in that facet only, e.g. the
+  samples of each iteration), `:point-size`, `:point-alpha` (0-255, of the points), `:colour-domain`, `:diverging?`,
+  `:value`, `:x`, `:y`, `:width` (default 1000),
   `:height` (default: fitted to the aspect of the rectangle, at most 800)."
-  [sources {:keys [domain columns n points colour-domain diverging? value width height]
+  [sources {:keys [domain columns n points facet-points point-size point-alpha colour-domain diverging? value width height]
             :or {columns 3 n 80 width 1000} :as options}]
   (let [facet-labels (mapv first sources)
         columns (m/long-min (long columns) (count sources))
@@ -431,7 +459,8 @@
         value-rows (for [[label source] sources
                          row (grid-rows (grid-of source))]
                      (-> row (update :value (partial clamp-to colour-domain)) (assoc :method label)))
-        point-rows (for [label facet-labels [x y] points] {:x x :y y :method label})
+        point-rows (concat (for [label facet-labels [x y] points] {:x x :y y :method label})
+                           (for [[label pts] facet-points [x y] pts] {:x x :y y :method label}))
         colour (colour-scale colour-domain diverging? value)
         rows (facet-rows (count sources) columns)
         {gxs :xs gys :ys} (grid-of (second (first sources)))
@@ -442,8 +471,9 @@
         fitted-height (m/+ 50.0 (m/* rows (m/+ 50.0 (m/* aspect (m// (m/- (double width) 130.0) columns)))))]
     (render {:charts (cond-> [(chart/field {:data value-rows :antialias true
                                             :mapping {:x :x :y :y :value :value :facet :method}})]
-                       (seq points) (conj (chart/scatter {:data point-rows :size charts-point-size :color point-colour
-                                                          :mapping {:x :x :y :y :facet :method}})))
+                       (seq point-rows) (conj (chart/scatter {:data point-rows :size (or point-size charts-point-size)
+                                                              :color (if point-alpha (assoc point-colour 3 point-alpha) point-colour)
+                                                              :mapping {:x :x :y :y :facet :method}})))
              :facets {:columns columns}
              :aspect :iso
              :scales (assoc (facet-order facet-labels) :color colour)

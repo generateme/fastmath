@@ -1,6 +1,7 @@
 ^:kindly/hide-code
 (ns calculus.derivatives
   (:require [fastmath.calculus :as calc]
+            [fastmath.calculus.autodiff :as ad]
             [fastmath.core :as m]
             [fastmath.dev.clay.book :as book]
             [fastmath.dev.clay.charts :as charts]
@@ -14,7 +15,17 @@
 
 ;; Numerical derivatives of functions known only through their values, for example a simulation, an integral or an
 ;; interpolated curve: slopes and sensitivities, gradients for optimisation, Jacobians for systems of equations,
-;; Hessians for curvature. Each constructor returns a function of the point.
+;; Hessians for curvature. Each constructor returns a function of the point. The page covers:
+;;
+;; * **Finite differences**: `derivative` of any order and accuracy, `f'`, `f''`, `f'''`, the choice of the step.
+;; * **Richardson extrapolation**: `extrapolate` of any approximation $g(x, h)$ to $h \to 0$, with `fx->gx+h` and
+;;   `fx->gx-h` for one-sided limits; derivatives, series, limits.
+;; * **Several variables**: `gradient`, `jacobian`, `hessian`, `hessian-diagonal`, `laplacian`.
+;; * **Divided differences**: `divided`, `divided-all`, Newton's form, Hermite interpolation.
+;; * **Comparison** of the stencils with [Automatic differentiation](calculus.autodiff.html), and **Use cases**.
+;;
+;; When the function can be written with the operations of `fastmath.calculus.autodiff`,
+;; [Automatic differentiation](calculus.autodiff.html) gives exact derivatives instead.
 
 (require '[fastmath.calculus :as calc])
 
@@ -56,19 +67,18 @@
 ;;
 ;; $$h = \epsilon^{1/(n + acc)} \max(1, |x|/10)$$
 ;;
-;; `f'`, `f''` and `f'''` are `derivative` of the orders 1 to 3 with the default options.
+;; The calls:
+;;
+;; * `(derivative f)`, `(derivative f n)`, `(derivative f n options)` return the function `d` of the $n$-th derivative:
+;;   `(d x)` with the step of the options, `(d x h)` with the absolute step `h` (not positive: automatic).
+;; * `(f' f)`, `(f'' f)`, `(f''' f)` are `derivative` of the orders 1 to 3 with the default options.
 
 (book/parameters [{:name "`f`" :meaning "the function" :values "a function of a double returning a double"}
                   {:name "`n`" :meaning "the order of the derivative" :values "integer $\\ge 0$, default 1; 0 returns `f`"}
                   {:name "`:acc`" :meaning "order of accuracy" :values "integer $\\ge 1$, default 2; an odd value is raised to the next even one for `:central`"}
                   {:name "`:h`" :meaning "the step" :values "number $\\ge 0$, default 0 (automatic)"}
-                  {:name "`:method`" :meaning "the stencil" :values "`:central` (default), `:forward`, `:backward`"}
+                  {:name "`:method`" :meaning "the stencil" :values "`:central` (default) - symmetric, $k = -p, \\dots, p$; `:forward` - $k \\ge 0$, right of the point; `:backward` - $k \\le 0$, left of the point"}
                   {:name "`:extrapolate?`" :meaning "Richardson extrapolation of the difference to $h \\to 0$ (see *Richardson extrapolation*)" :values "`false` (default), `true`, or a map of options of `extrapolate`"}])
-
-;; `derivative` returns a function:
-;;
-;; * `(d x)` - the derivative at `x` with the step of the options,
-;; * `(d x h)` - with the absolute step `h` (not positive: automatic).
 
 (book/examples
  ((calc/derivative xsinx) 1.0)
@@ -90,7 +100,7 @@
 
 (charts/error-chart (vec (for [n [1 2 3]]
                            [(str "order " n) (calc/derivative xsinx n) (nth xsinx-derivatives (dec n))]))
-                    {:domain [-6.0 6.0] :x "$x$"})
+                    {:domain [-6.0 6.0] :x "$x$" :title "Errors of the default derivatives of x sin x"})
 
 ;; #### The step
 
@@ -112,7 +122,8 @@
                                            ["backward, :acc 1" {:method :backward :acc 1}]]
                           :let [d (calc/derivative m/exp 1 options)]]
                       [label (map (fn [h] [h (m/abs (- (d 1.0 h) m/E))]) steps)]))
-               {:log-x? true :log-y? true :markers? false :x "step $h$" :y "absolute error"})
+               {:log-x? true :log-y? true :markers? false :x "step $h$" :y "absolute error"
+                :title "Error of the derivative of exp at 1 against the step"})
 
 ;; The default steps for these cases and the errors at them:
 
@@ -158,11 +169,13 @@
 ;; It stops when the error estimate is small or starts to grow. The method is a port of Richardson.jl. For a limit at
 ;; infinity the argument `x` is `##Inf` and $g(0, 1/h)$ is evaluated.
 ;;
-;; `fx->gx+h` and `fx->gx-h` turn a function $f(x)$ into $g(x, h) = f(x + h)$ or $f(x - h)$. With them
-;; `extrapolate` computes the limit of $f$ at a point from the right or from the left.
+;; The calls:
+;;
+;; * `(extrapolate g)`, `(extrapolate g options)` return a function of `x`, the estimated limit.
+;; * `(fx->gx+h f)` and `(fx->gx-h f)` turn a function $f(x)$ of one double into $g(x, h) = f(x + h)$ or $f(x - h)$.
+;;   With them `extrapolate` computes the limit of $f$ at a point from the right or from the left.
 
 (book/parameters [{:name "`g`" :meaning "the function $g(x, h)$" :values "a function of two doubles, finite at the steps used"}
-                  {:name "`f`" :meaning "`fx->gx+h`, `fx->gx-h`: a function of one double" :values "a function of a double"}
                   {:name "`:contract`" :meaning "the factor $c$ of the steps" :values "$(0, 1)$, default 0.5"}
                   {:name "`:power`" :meaning "the power $p$ of the leading error term" :values "number, default 1.0 (2.0 for central differences)"}
                   {:name "`:init-h`" :meaning "the first step" :values "a nonzero number, default 0.5"}
@@ -171,7 +184,7 @@
                   {:name "`:max-evals`" :meaning "limit of evaluations of `g`" :values "integer $\\ge 1$, default `Integer/MAX_VALUE`"}
                   {:name "`:tol`" :meaning "stop when the error estimate grows by more than this factor" :values "number, default 2.0"}])
 
-;; `extrapolate` returns a function of `x`, the estimated limit. The procedure:
+;; The procedure:
 ;;
 ;; 1. Write $g(x, h)$, or build it from $f$ with `fx->gx+h` or `fx->gx-h`.
 ;; 2. Create the extrapolated function with `extrapolate`.
@@ -269,19 +282,19 @@
 ;; $$\frac{\partial^2 f}{\partial x_i \partial x_j} \approx \frac{f_{++} - f_{+-} - f_{-+} + f_{--}}{4 h_i h_j}$$
 ;;
 ;; where $f_{\pm\pm} = f(x \pm h_i e_i \pm h_j e_j)$.
+;;
+;; Each constructor returns a function of a point (any sequence of numbers), with an optional explicit step as the
+;; second argument:
+;;
+;; * `(gradient f)`, `(gradient f options)` - a vector of doubles; options `:acc`, `:h`,
+;; * `(jacobian f)`, `(jacobian f options)` - a vector of rows, one per component of `f`; options `:acc`, `:h`,
+;; * `(hessian f)`, `(hessian f options)` - a symmetric matrix as a vector of vectors; option `:h`,
+;; * `(hessian-diagonal f)`, `(hessian-diagonal f options)` - the diagonal as a `double[]`; option `:h`,
+;; * `(laplacian f)`, `(laplacian f options)` - a double; option `:h`.
 
 (book/parameters [{:name "`f`" :meaning "the function of a point" :values "a function of a vector of doubles returning a double (a sequence of numbers for `jacobian`)"}
-                  {:name "`:acc`" :meaning "`gradient`, `jacobian`: order of accuracy" :values "integer $\\ge 1$, default 2"}
-                  {:name "`:h`" :meaning "the step of every coordinate" :values "number $\\ge 0$, default 0 (automatic per coordinate)"}])
-
-;; Each constructor returns a function of a point (any sequence of numbers), with an optional explicit step as the
-;; second argument. The results:
-;;
-;; * `gradient` - a vector of doubles,
-;; * `jacobian` - a vector of rows, one per component of the function,
-;; * `hessian` - a symmetric matrix as a vector of vectors,
-;; * `hessian-diagonal` - a `double[]`,
-;; * `laplacian` - a double.
+                  {:name "`:acc`" :meaning "`gradient`, `jacobian`: order of accuracy of the central difference" :values "integer $\\ge 1$, default 2"}
+                  {:name "`:h`" :meaning "the step of every coordinate" :values "number $\\ge 0$, default 0 (automatic per coordinate, $\\epsilon^{1/(1+acc)}$ or $\\epsilon^{1/4}$ times $\\max(1, |x_i|/10)$)"}])
 
 ;; #### A function of two variables
 
@@ -333,16 +346,14 @@
 ;; $f[x_0, \dots, x_n] = f^{(n)}(\xi)/n!$ for some $\xi$ between the nodes. For $k + 1$ equal nodes the value is
 ;; $f^{(k)}(x)/k!$ (Hermite, or confluent, divided differences). The derivatives come from `:derivatives`, or are
 ;; approximated by extrapolated finite differences.
+;;
+;; * `(divided f xs)`, `(divided f xs options)` return $f[x_0, \dots, x_n]$, a double.
+;; * `(divided-all f xs)`, `(divided-all f xs options)` return all the levels of the table as a list of lists, from
+;;   the top level $f[x_0, \dots, x_n]$ down to the values $f(x_i)$.
 
 (book/parameters [{:name "`f`" :meaning "the function of a node" :values "a function, or a vector or map (lookup by the node) for distinct nodes"}
                   {:name "`xs`" :meaning "the nodes $x_i$" :values "numbers, at least one, equal nodes adjacent"}
                   {:name "`:derivatives`" :meaning "the derivatives $f', f'', \\dots$ for repeated nodes" :values "a sequence of functions, up to the longest run of equal nodes minus one; default: finite differences"}])
-
-;; The results:
-;;
-;; * `divided` - $f[x_0, \dots, x_n]$, a double,
-;; * `divided-all` - all the levels of the table as a list of lists, from the top level $f[x_0, \dots, x_n]$ down to
-;;   the values $f(x_i)$.
 
 (book/examples
  (calc/divided (fn [x] (* x x x)) [0 1 2 3])
@@ -391,25 +402,26 @@ newton-coefficients
 hermite-coefficients
 
 (charts/functions [["Hermite cubic" (fn [x] (newton-form hermite-nodes hermite-coefficients x))] ["sin" m/sin]]
-                  {:domain [-0.5 2.1] :points [[0.0 0.0] [m/HALF_PI 1.0]]})
+                  {:domain [-0.5 2.1] :points [[0.0 0.0] [m/HALF_PI 1.0]] :title "The Hermite cubic of sin at 0 and pi/2"
+                   :x "$x$" :y "$y$"})
 
 ;; ## Comparison
 
-;; The first derivative with each stencil and with extrapolation, at the default steps, on functions with known
-;; derivatives at three points each:
+;; The first derivative with each stencil and with extrapolation, at the default steps, and with
+;; [Automatic differentiation](calculus.autodiff.html), on functions with known derivatives at three points each:
 
 ^:kindly/hide-code
 (def test-functions
-  [["exp" m/exp m/exp [-1.0 0.5 3.0]]
-   ["sin" m/sin m/cos [0.1 1.0 10.0]]
-   ["log" m/log (fn [x] (/ x)) [0.1 1.0 50.0]]
-   ["x sin x" xsinx (first xsinx-derivatives) [-2.0 1.0 4.0]]
-   ["atan" m/atan (fn [x] (/ (inc (* x x)))) [-3.0 0.0 0.5]]])
+  [["exp" m/exp m/exp [-1.0 0.5 3.0] ad/exp]
+   ["sin" m/sin m/cos [0.1 1.0 10.0] ad/sin]
+   ["log" m/log (fn [x] (/ x)) [0.1 1.0 50.0] ad/log]
+   ["x sin x" xsinx (first xsinx-derivatives) [-2.0 1.0 4.0] (fn [x] (ad/* x (ad/sin x)))]
+   ["atan" m/atan (fn [x] (/ (inc (* x x)))) [-3.0 0.0 0.5] ad/atan]])
 
 (charts/panels (mapv (fn [[label f]] [label f]) test-functions)
                {:domains {"exp" [-1.5 3.5] "sin" [0.0 11.0] "log" [0.05 50.0] "x sin x" [-3.0 5.0] "atan" [-3.5 1.0]}
                 :facet-points (into {} (map (fn [[label f _ xs]] [label (map (fn [x] [x (f x)]) xs)])) test-functions)
-                :columns 3 :height 500})
+                :columns 3 :height 500 :title "The test functions and their points" :x "$x$" :y "$f(x)$"})
 
 ^:kindly/hide-code
 (def derivative-methods
@@ -426,13 +438,31 @@ hermite-coefficients
   (vec (for [[method options] derivative-methods
              [label f df xs] test-functions
              x xs]
-         {:method method :problem (str label " at " x) :value ((calc/derivative f 1 options) x) :truth (df x)})))
+         {:method method :problem (str label " at " x) :function label :value ((calc/derivative f 1 options) x)
+          :truth (df x)})))
+
+^:kindly/hide-code
+(def autodiff-comparison
+  (vec (for [[label _ df xs adf] test-functions
+             x xs]
+         {:method "autodiff" :problem (str label " at " x) :function label :value ((ad/derivative adf) x)
+          :truth (df x)})))
+
+^:kindly/hide-code
+(def all-comparison (into derivative-comparison autodiff-comparison))
 
 (book/table ["method" "error at most 1e-10" "largest error of these"]
-            (map #(subvec % 0 3) (data/errors-summary derivative-comparison 1.0e-10)))
+            (map #(subvec % 0 3) (data/errors-summary all-comparison 1.0e-10)))
 
-(let [order (map first (data/errors-summary derivative-comparison 1.0e-10))
-      by-key (into {} (map (juxt (juxt :method :problem) identity)) derivative-comparison)]
+;; The largest error of each method per function (an error is capped at 1):
+
+(charts/error-dots (data/error-measures-scalar all-comparison :function)
+                   {:title "Largest error of the first derivative per function" :x "absolute error (log scale)"})
+
+;; The errors at each point:
+
+(let [order (map first (data/errors-summary all-comparison 1.0e-10))
+      by-key (into {} (map (juxt (juxt :method :problem) identity)) all-comparison)]
   (book/table (cons "derivative of" order)
               (for [[label _ _ xs] test-functions x xs
                     :let [problem (str label " at " x)]]
@@ -442,8 +472,11 @@ hermite-coefficients
 
 ;; The results:
 ;;
+;; * automatic differentiation is exact up to the rounding,
 ;; * a higher accuracy gains several digits over the default central difference,
-;; * the extrapolated central difference is the most accurate, near the rounding level,
+;; * the extrapolated central difference is the most accurate of the finite differences, near the rounding level,
+;;   except near the edge of the domain: its first step 0.5 takes $\log$ at 0.1 to negative arguments, and the result
+;;   is `NaN` (a smaller `:init-h` in the `:extrapolate?` map avoids it),
 ;; * the one-sided stencils of accuracy 1 give about half of the digits.
 
 ;; ## Use cases

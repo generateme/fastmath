@@ -205,7 +205,7 @@ window.Quarto = {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./calculus.integration.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Integration</span></a>
+ <span class="menu-text">Univariate integration</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -218,6 +218,18 @@ window.Quarto = {
   <div class="sidebar-item-container"> 
   <a href="./calculus.derivatives.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Derivatives</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Automatic differentiation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.autodiff_functions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">AutoDiff functions</span></a>
   </div>
 </li>
       </ul>
@@ -339,13 +351,26 @@ window.Quarto = {
    
   <ul>
   <li><a href="#choosing-a-method" id="toc-choosing-a-method" class="nav-link active" data-scroll-target="#choosing-a-method">Choosing a method</a></li>
-  <li><a href="#conventions" id="toc-conventions" class="nav-link" data-scroll-target="#conventions">Conventions</a></li>
-  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a></li>
+  <li><a href="#conventions" id="toc-conventions" class="nav-link" data-scroll-target="#conventions">Conventions</a>
+  <ul>
+  <li><a href="#integrators" id="toc-integrators" class="nav-link" data-scroll-target="#integrators">Integrators</a></li>
+  <li><a href="#derivatives" id="toc-derivatives" class="nav-link" data-scroll-target="#derivatives">Derivatives</a></li>
+  </ul></li>
+  <li><a href="#examples" id="toc-examples" class="nav-link" data-scroll-target="#examples">Examples</a></li>
+  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a>
+  <ul>
+  <li><a href="#integration" id="toc-integration" class="nav-link" data-scroll-target="#integration">Integration</a></li>
+  <li><a href="#derivatives-1" id="toc-derivatives-1" class="nav-link" data-scroll-target="#derivatives-1">Derivatives</a></li>
+  </ul></li>
   <li><a href="#use-cases" id="toc-use-cases" class="nav-link" data-scroll-target="#use-cases">Use cases</a>
   <ul>
   <li><a href="#the-area-between-two-curves" id="toc-the-area-between-two-curves" class="nav-link" data-scroll-target="#the-area-between-two-curves">The area between two curves</a></li>
   </ul></li>
-  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#fastmath.calculus" id="toc-fastmath.calculus" class="nav-link" data-scroll-target="#fastmath.calculus"><code>fastmath.calculus</code></a></li>
+  <li><a href="#fastmath.calculus.autodiff" id="toc-fastmath.calculus.autodiff" class="nav-link" data-scroll-target="#fastmath.calculus.autodiff"><code>fastmath.calculus.autodiff</code></a></li>
+  </ul></li>
   </ul>
 </nav>
     </div>
@@ -383,53 +408,151 @@ window.Quarto = {
 </style>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
 <script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
-<p><code>fastmath.calculus</code> computes integrals and derivatives numerically, from values of a function or from samples. Use it when a closed form is unknown or too complicated: areas, probabilities, moments, sensitivities, slopes and curvatures.</p>
-<p>The pages of this part:</p>
+<p><code>fastmath.calculus</code> computes integrals and derivatives numerically, from values of a function or from samples; <code>fastmath.calculus.autodiff</code> computes exact derivatives of functions written with its operations. Use them when a closed form is unknown or too complicated: areas, probabilities, moments, sensitivities, slopes and curvatures.</p>
+<p>The methods, by page:</p>
 <ul>
-<li><strong>Overview</strong> (this page): choosing a method, the common conventions.</li>
-<li><strong>Integration</strong>: integrals of functions of one variable and of samples.</li>
-<li><strong>Multidimensional integration</strong>: integrals over boxes in several variables.</li>
-<li><strong>Derivatives</strong>: finite differences, Richardson extrapolation, gradients, Hessians, divided differences.</li>
+<li><p><a href="calculus.integration.html">Univariate integration</a> - <code>integrate</code> of a function of one variable with six rules: adaptive Gauss-Kronrod (the default, with an error estimate), Gauss-Legendre, Romberg, Simpson, trapezoid and midpoint; infinite bounds by substitution; <code>integrate-samples</code> of data with the trapezoid or Simpson rule, total or running.</p></li>
+<li><p><a href="calculus.multidimensional.html">Multidimensional integration</a> - <code>cubature</code>, an adaptive deterministic rule for smooth integrands in a few dimensions, and <code>vegas</code>, Monte Carlo integration with importance and stratified sampling for many dimensions or rough integrands.</p></li>
+<li><p><a href="calculus.derivatives.html">Derivatives</a> - finite differences of any order and accuracy (<code>derivative</code>, <code>f'</code>, <code>f''</code>, <code>f'''</code>), Richardson extrapolation of any limit (<code>extrapolate</code>), <code>gradient</code>, <code>jacobian</code>, <code>hessian</code>, <code>hessian-diagonal</code>, <code>laplacian</code>, and divided differences (<code>divided</code>, <code>divided-all</code>).</p></li>
+<li><p><a href="calculus.autodiff.html">Automatic differentiation</a> - exact derivatives with dual numbers: <code>derivative</code> of any order, <code>gradient</code>, <code>jacobian</code>, <code>hessian</code>, the products <code>jvp</code> and <code>hvp</code>, user rules.</p></li>
+<li><p><a href="calculus.autodiff_functions.html">AutoDiff functions</a> - the about 190 differentiable functions: elementary, special, piecewise.</p></li>
 </ul>
+<p>This page: choosing a method, the conventions, examples of every function, a comparison of the methods and a use case.</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.calculus <span class="at">:as</span> calc])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.calculus <span class="at">:as</span> calc]</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>         '[fastmath.calculus.autodiff <span class="at">:as</span> ad])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <section id="choosing-a-method" class="level2">
 <h2 class="anchored" data-anchor-id="choosing-a-method">Choosing a method</h2>
 <p>The kind of the input decides the function:</p>
 <ul>
-<li><strong>A function of one variable</strong>: <code>integrate</code> (<em>Integration</em>).
+<li><p><strong>A function of one variable</strong>: <code>integrate</code>.</p>
 <ul>
 <li><p>The default <code>:gauss-kronrod</code> rule is adaptive, estimates its error, handles singularities at the ends and infinite bounds.</p></li>
 <li><p><code>:gauss-legendre</code>, <code>:romberg</code>, <code>:simpson</code>, <code>:midpoint</code> and <code>:trapezoid</code> suit smooth integrands.</p></li>
 </ul></li>
-<li><strong>Samples</strong> <span class="math inline">\(y_i\)</span> at points <span class="math inline">\(x_i\)</span>: <code>integrate-samples</code> (<em>Integration</em>).</li>
-<li><strong>A function of several variables</strong> (<em>Multidimensional integration</em>):
+<li><p><strong>Samples</strong> <span class="math inline">\(y_i\)</span> at points <span class="math inline">\(x_i\)</span>: <code>integrate-samples</code>.</p></li>
+<li><p><strong>A function of several variables</strong>:</p>
 <ul>
 <li><code>cubature</code> is deterministic and adaptive, for smooth integrands in a few dimensions,</li>
-<li><code>vegas</code> is a Monte Carlo method with a statistical error, for many dimensions or rough integrands.</li>
+<li><code>vegas</code> has a statistical error, for many dimensions or rough integrands.</li>
 </ul></li>
-<li><strong>A derivative</strong> (<em>Derivatives</em>):
+<li><p><strong>A derivative of any function</strong> (a library call, a simulation, an integral): finite differences, which lose digits to the step.</p>
 <ul>
-<li><code>derivative</code> and <code>f'</code>, <code>f''</code>, <code>f'''</code> of a function of one variable,</li>
+<li><code>derivative</code> (any order, accuracy and stencil) and <code>f'</code>, <code>f''</code>, <code>f'''</code> of a function of one variable,</li>
 <li><code>gradient</code>, <code>jacobian</code>, <code>hessian</code>, <code>hessian-diagonal</code> and <code>laplacian</code> of a function of several variables,</li>
-<li><code>extrapolate</code> for any limit <span class="math inline">\(h \to 0\)</span> of an approximation with a step <span class="math inline">\(h\)</span>,</li>
-<li><code>divided</code> and <code>divided-all</code> for divided differences, also with repeated nodes.</li>
+<li><code>derivative</code> with <code>:extrapolate? true</code> recovers most of the lost digits, away from the edge of the domain.</li>
 </ul></li>
+<li><p><strong>A derivative of a function written with the <code>ad/</code> operations</strong>: automatic differentiation, exact up to the rounding.</p>
+<ul>
+<li><code>ad/derivative</code> (any order) of a function of one variable,</li>
+<li><code>ad/gradient</code>, <code>ad/jacobian</code>, <code>ad/hessian</code> of a function of several variables,</li>
+<li><code>ad/jvp</code>, <code>ad/hvp</code> - directional derivatives without the full matrices.</li>
+</ul></li>
+<li><p><strong>A limit</strong> <span class="math inline">\(h \to 0\)</span> of an approximation with a step <span class="math inline">\(h\)</span> (a series, a removable singularity): <code>extrapolate</code>.</p></li>
+<li><p><strong>Divided differences</strong>, also with repeated nodes: <code>divided</code> and <code>divided-all</code>.</p></li>
 </ul>
 </section>
 <section id="conventions" class="level2">
 <h2 class="anchored" data-anchor-id="conventions">Conventions</h2>
-<p>The integrators share their conventions:</p>
+<section id="integrators" class="level4">
+<h4 class="anchored" data-anchor-id="integrators">Integrators</h4>
+<p><code>integrate</code>, <code>cubature</code> and <code>vegas</code> share their conventions:</p>
 <ul>
-<li><p>The result is a double.</p></li>
-<li><p><code>:info? true</code> returns a map with the result, the number of calls of the integrand (<code>:evaluations</code>), the iterations and the error estimate.</p></li>
-<li><p>A limit reached without convergence is reported in <code>:fail?</code> of that map, not by an exception.</p></li>
-<li><p>Infinite bounds are mapped to a finite interval by a substitution.</p></li>
-<li><p>Reversed bounds change the sign of the result.</p></li>
-<li><p>A <code>nil</code> option is a missing option: its default is used.</p></li>
+<li>The result is a double.</li>
+<li>Reversed bounds change the sign of the result.</li>
+<li>Infinite bounds are mapped to a finite interval by a substitution.</li>
+<li>A limit reached without convergence is reported in <code>:fail?</code> of the <code>:info?</code> map, not by an exception.</li>
+<li>A <code>nil</code> option is a missing option: its default is used.</li>
+<li><code>:info? true</code> returns a map with the result, the number of calls of the integrand (<code>:evaluations</code>) and the iterations. The error measure differs: <code>:error</code> (an estimate) of the Gauss-Kronrod rule and of <code>cubature</code>, <code>:sd</code> (the standard deviation) of <code>vegas</code>, none of the five other rules of <code>integrate</code>.</li>
 </ul>
-<p>The derivatives return functions of the point. An optional second argument is an explicit step.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(calc/integrate m/sin m/PI <span class="fl">0.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>-<span class="fl">2.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(calc/cubature (<span class="kw">fn</span> [[x y]] (<span class="kw">*</span> x y)) [<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">1</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>-<span class="fl">0.25</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(calc/integrate m/sin <span class="fl">0.0</span> m/PI {<span class="at">:rel</span> <span class="va">nil</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fl">2.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(calc/integrate m/sin <span class="fl">0.0</span> m/PI {<span class="at">:info</span>? <span class="va">true</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:result</span> <span class="fl">2.0</span>,</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:error</span> <span class="fl">1.7905676941154525E-12</span>,</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:evaluations</span> <span class="dv">15</span>,</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:iterations</span> <span class="dv">1</span>,</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:subdivisions</span> <span class="dv">1</span>,</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a> <span class="at">:fail</span>? <span class="va">false</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(calc/integrate m/sin <span class="fl">0.0</span> m/PI {<span class="at">:integrator</span> <span class="at">:romberg</span> <span class="at">:info</span>? <span class="va">true</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:result</span> <span class="fl">2.000000000001321</span>,</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:iterations</span> <span class="dv">6</span>,</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:evaluations</span> <span class="dv">33</span>,</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:integrator</span> <span class="at">:romberg</span>,</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:fail</span>? <span class="va">false</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>integrate-samples</code> integrates data: it returns a double, or a vector of running integrals with <code>:cumulative? true</code>. It has no <code>:info?</code>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(calc/integrate-samples [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">9</span> <span class="dv">16</span>] <span class="fl">1.0</span> {<span class="at">:cumulative</span>? <span class="va">true</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.0</span> <span class="fl">0.5</span> <span class="fl">3.0</span> <span class="fl">9.5</span> <span class="fl">22.0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="derivatives" class="level4">
+<h4 class="anchored" data-anchor-id="derivatives">Derivatives</h4>
+<p>The finite-difference constructors (<code>derivative</code>, <code>f'</code>, <code>f''</code>, <code>f'''</code>, <code>gradient</code>, <code>jacobian</code>, <code>hessian</code>, <code>hessian-diagonal</code>, <code>laplacian</code>) return functions of the point. An optional second argument of the returned function is an explicit step. A <code>nil</code> option is a missing option.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>((calc/derivative m/sin) <span class="fl">0.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.9999999999961501</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>((calc/derivative m/sin) <span class="fl">0.0</span> <span class="fl">0.1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.9983341664682815</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>extrapolate</code> returns a function of <code>x</code>, the limit of <span class="math inline">\(g(x, h)\)</span> for <span class="math inline">\(h \to 0\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>((calc/extrapolate (<span class="kw">fn</span> [x h] (<span class="kw">/</span> (m/sin (<span class="kw">*</span> x h)) h))) <span class="fl">2.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fl">1.9999999999999796</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>divided</code> returns a double, <code>divided-all</code> the levels of the table as a list of lists:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(calc/divided-all (<span class="kw">fn</span> [x] (<span class="kw">*</span> x x)) [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>((<span class="fl">1.0</span>) (<span class="fl">1.0</span> <span class="fl">3.0</span>) (<span class="fl">0.0</span> <span class="fl">1.0</span> <span class="fl">4.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The automatic-differentiation constructors (<code>ad/derivative</code>, <code>ad/gradient</code>, <code>ad/jacobian</code>, <code>ad/hessian</code>, <code>ad/jvp</code>, <code>ad/hvp</code>) return functions of the point too, for a function written with the <code>ad/</code> operations:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>((ad/derivative ad/sin) <span class="fl">0.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fl">1.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="examples" class="level2">
+<h2 class="anchored" data-anchor-id="examples">Examples</h2>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -441,38 +564,43 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(calc/integrate m/sin <span class="fl">0.0</span> m/PI) <span class="co">;; =&gt; 2.0</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>(calc/integrate m/sin m/PI <span class="fl">0.0</span>) <span class="co">;; =&gt; -2.0</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>(calc/integrate (<span class="kw">fn</span> [x] (m/exp (<span class="kw">-</span> x))) <span class="fl">0.0</span> <span class="at">##</span>Inf) <span class="co">;; =&gt; 0.9999999999999999</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>(calc/integrate m/sin <span class="fl">0.0</span> m/PI {<span class="at">:rel</span> <span class="va">nil</span>}) <span class="co">;; =&gt; 2.0</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>((calc/derivative m/sin) <span class="fl">0.0</span>) <span class="co">;; =&gt; 0.9999999999961501</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>((calc/derivative m/sin) <span class="fl">0.0</span> <span class="fl">0.1</span>) <span class="co">;; =&gt; 0.9983341664682815</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>((calc/derivative m/sin <span class="dv">2</span>) (<span class="kw">/</span> m/PI <span class="dv">2</span>)) <span class="co">;; =&gt; -0.9999999934224412</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>((calc/gradient (<span class="kw">fn</span> [[x y]] (<span class="kw">*</span> x y))) [<span class="fl">2.0</span> <span class="fl">3.0</span>]) <span class="co">;; =&gt; [2.9999999999960445 2.000000000058962]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(calc/integrate m/sin <span class="fl">0.0</span> m/PI) <span class="co">;; =&gt; 2.0</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>(calc/integrate (<span class="kw">fn</span> [x] (m/exp (<span class="kw">-</span> x))) <span class="fl">0.0</span> <span class="at">##</span>Inf) <span class="co">;; =&gt; 0.9999999999999999</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>(calc/integrate-samples [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">4</span> <span class="dv">9</span> <span class="dv">16</span>] <span class="fl">1.0</span> {<span class="at">:method</span> <span class="at">:simpson</span>}) <span class="co">;; =&gt; 21.333333333333332</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>(calc/cubature (<span class="kw">fn</span> [[x y]] (<span class="kw">*</span> x y)) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">1</span>]) <span class="co">;; =&gt; 0.25</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>(calc/vegas (<span class="kw">fn</span> [v] (<span class="kw">*</span> (<span class="kw">aget</span> v <span class="dv">0</span>) (<span class="kw">aget</span> v <span class="dv">1</span>))) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">1</span>] {<span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)}) <span class="co">;; =&gt; 0.2499416618776534</span></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>((calc/derivative m/sin <span class="dv">2</span>) m/HALF_PI) <span class="co">;; =&gt; -0.9999999934224412</span></span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>((calc/f' m/exp) <span class="fl">1.0</span>) <span class="co">;; =&gt; 2.7182818284774863</span></span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>((calc/f<span class="at">''</span> m/exp) <span class="fl">1.0</span>) <span class="co">;; =&gt; 2.7182817731064266</span></span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>((calc/f<span class="at">'''</span> m/exp) <span class="fl">1.0</span>) <span class="co">;; =&gt; 2.7182828760857176</span></span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>((calc/extrapolate (calc/fx-&gt;gx+h (<span class="kw">fn</span> [x] (<span class="kw">/</span> (m/sin x) x)))) <span class="fl">0.0</span>) <span class="co">;; =&gt; 1.0000000000014748</span></span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>((calc/extrapolate (calc/fx-&gt;gx-h (<span class="kw">fn</span> [x] (<span class="kw">/</span> (m/sin x) x)))) <span class="fl">0.0</span>) <span class="co">;; =&gt; 1.0000000000014748</span></span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>((calc/gradient (<span class="kw">fn</span> [[x y]] (<span class="kw">*</span> x y))) [<span class="fl">2.0</span> <span class="fl">3.0</span>]) <span class="co">;; =&gt; [2.9999999999960445 2.000000000058962]</span></span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>((calc/jacobian (<span class="kw">fn</span> [[x y]] [(<span class="kw">*</span> x y) (<span class="kw">+</span> x y)])) [<span class="fl">2.0</span> <span class="fl">3.0</span>]) <span class="co">;; =&gt; [[2.999999999996044 2.000000000058962] [1.000000000029481 1.000000000029481]]</span></span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a>((calc/hessian (<span class="kw">fn</span> [[x y]] (<span class="kw">*</span> x x y))) [<span class="fl">1.0</span> <span class="fl">2.0</span>]) <span class="co">;; =&gt; [[3.9999999736897647 2.0000000131866624] [2.0000000131866624 2.1073424255447017E-8]]</span></span>
+<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> ((calc/hessian-diagonal (<span class="kw">fn</span> [[x y]] (<span class="kw">*</span> x x y))) [<span class="fl">1.0</span> <span class="fl">2.0</span>])) <span class="co">;; =&gt; (3.9999999736897647 2.1073424255447017E-8)</span></span>
+<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a>((calc/laplacian (<span class="kw">fn</span> [[x y]] (<span class="kw">+</span> (<span class="kw">*</span> x x) (<span class="kw">*</span> y y)))) [<span class="fl">1.0</span> <span class="fl">2.0</span>]) <span class="co">;; =&gt; 4.00000010013031</span></span>
+<span id="cb24-17"><a href="#cb24-17" aria-hidden="true" tabindex="-1"></a>(calc/divided (<span class="kw">fn</span> [x] (<span class="kw">*</span> x x x)) [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>]) <span class="co">;; =&gt; 1.0</span></span>
+<span id="cb24-18"><a href="#cb24-18" aria-hidden="true" tabindex="-1"></a>((ad/derivative (<span class="kw">fn</span> [x] (ad/* x (ad/sin x))) <span class="dv">2</span>) <span class="fl">1.0</span>) <span class="co">;; =&gt; 0.23913362692838303</span></span>
+<span id="cb24-19"><a href="#cb24-19" aria-hidden="true" tabindex="-1"></a>((ad/gradient (<span class="kw">fn</span> [[x y]] (ad/* x y))) [<span class="fl">2.0</span> <span class="fl">3.0</span>]) <span class="co">;; =&gt; [3.0 2.0]</span></span>
+<span id="cb24-20"><a href="#cb24-20" aria-hidden="true" tabindex="-1"></a>((ad/jacobian (<span class="kw">fn</span> [[x y]] [(ad/* x y) (ad/+ x y)])) [<span class="fl">2.0</span> <span class="fl">3.0</span>]) <span class="co">;; =&gt; [[3.0 2.0] [1.0 1.0]]</span></span>
+<span id="cb24-21"><a href="#cb24-21" aria-hidden="true" tabindex="-1"></a>((ad/hessian (<span class="kw">fn</span> [[x y]] (ad/* x x y))) [<span class="fl">1.0</span> <span class="fl">2.0</span>]) <span class="co">;; =&gt; [[4.0 2.0] [2.0 0.0]]</span></span>
+<span id="cb24-22"><a href="#cb24-22" aria-hidden="true" tabindex="-1"></a>((ad/jvp (<span class="kw">fn</span> [[x y]] (ad/* x y))) [<span class="fl">2.0</span> <span class="fl">3.0</span>] [<span class="fl">1.0</span> <span class="fl">0.0</span>]) <span class="co">;; =&gt; 3.0</span></span>
+<span id="cb24-23"><a href="#cb24-23" aria-hidden="true" tabindex="-1"></a>((ad/hvp (<span class="kw">fn</span> [[x y]] (ad/* x x y))) [<span class="fl">1.0</span> <span class="fl">2.0</span>] [<span class="fl">1.0</span> <span class="fl">0.0</span>]) <span class="co">;; =&gt; [4.0 2.0]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
-</div>
-<p>The map of <code>:info? true</code>:</p>
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(calc/integrate m/sin <span class="fl">0.0</span> m/PI {<span class="at">:info</span>? <span class="va">true</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:result</span> <span class="fl">2.0</span>,</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:error</span> <span class="fl">1.7905676941154525E-12</span>,</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:evaluations</span> <span class="dv">15</span>,</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:iterations</span> <span class="dv">1</span>,</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:subdivisions</span> <span class="dv">1</span>,</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a> <span class="at">:fail</span>? <span class="va">false</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="comparison" class="level2">
 <h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
+<section id="integration" class="level4">
+<h4 class="anchored" data-anchor-id="integration">Integration</h4>
 <p>The four ways to integrate a function of one variable on the Genz test integrands over <span class="math inline">\([0, 1]\)</span>:</p>
 <ul>
 <li><code>integrate</code> with the default Gauss-Kronrod rule,</li>
 <li><code>cubature</code> on the one-dimensional box,</li>
 <li><code>vegas</code> with its default accuracy (seeded),</li>
-<li><code>integrate-samples</code> (Simpson, on the <em>Integration</em> page) with 101 equally spaced samples.</li>
+<li><code>integrate-samples</code> (Simpson) with 101 equally spaced samples.</li>
 </ul>
 <p>Each family has the difficulty <span class="math inline">\(a = 5\)</span> and the offset <span class="math inline">\(u = 0.3\)</span>:</p>
 <ul>
@@ -483,22 +611,11 @@ window.Quarto = {
 <li>continuous: <span class="math inline">\(e^{-a|x - u|}\)</span>, a kink at <span class="math inline">\(u\)</span>,</li>
 <li>discontinuous: <span class="math inline">\(e^{a x}\)</span> for <span class="math inline">\(x \le u\)</span>, <span class="math inline">\(0\)</span> otherwise.</li>
 </ul>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title calculus.overview
-</code></pre>
-</div>
-</div>
 <div class="clay-image">
 <p><img src="calculus.overview_files/image0.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="calculus.overview_files/image1.png" class="img-fluid"></p>
 </div>
 <table class="caption-top table">
 <colgroup>
@@ -542,195 +659,28 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<p>The errors per integrand:</p>
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th style="text-align: left;">method</th>
-<th style="text-align: left;">integrand</th>
-<th style="text-align: left;">value</th>
-<th style="text-align: left;">error</th>
-<th style="text-align: left;">evaluations</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;">cubature</td>
-<td style="text-align: left;">product-peak</td>
-<td style="text-align: left;">11.3764519552</td>
-<td style="text-align: left;">0.000e+00</td>
-<td style="text-align: left;">60</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">integrate</td>
-<td style="text-align: left;">product-peak</td>
-<td style="text-align: left;">11.3764519552</td>
-<td style="text-align: left;">0.000e+00</td>
-<td style="text-align: left;">75</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">integrate</td>
-<td style="text-align: left;">gaussian</td>
-<td style="text-align: left;">0.348482932105</td>
-<td style="text-align: left;">0.000e+00</td>
-<td style="text-align: left;">75</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">cubature</td>
-<td style="text-align: left;">corner-peak</td>
-<td style="text-align: left;">0.166666666667</td>
-<td style="text-align: left;">2.776e-17</td>
-<td style="text-align: left;">60</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">integrate</td>
-<td style="text-align: left;">corner-peak</td>
-<td style="text-align: left;">0.166666666667</td>
-<td style="text-align: left;">2.776e-17</td>
-<td style="text-align: left;">75</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">integrate</td>
-<td style="text-align: left;">oscillatory</td>
-<td style="text-align: left;">-0.0769907698388</td>
-<td style="text-align: left;">5.551e-17</td>
-<td style="text-align: left;">15</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">cubature</td>
-<td style="text-align: left;">oscillatory</td>
-<td style="text-align: left;">-0.0769907698388</td>
-<td style="text-align: left;">5.551e-17</td>
-<td style="text-align: left;">30</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">cubature</td>
-<td style="text-align: left;">gaussian</td>
-<td style="text-align: left;">0.348482932105</td>
-<td style="text-align: left;">5.551e-17</td>
-<td style="text-align: left;">30</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">integrate</td>
-<td style="text-align: left;">continuous</td>
-<td style="text-align: left;">0.349334492908</td>
-<td style="text-align: left;">1.622e-09</td>
-<td style="text-align: left;">345</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">integrate-samples</td>
-<td style="text-align: left;">oscillatory</td>
-<td style="text-align: left;">-0.0769907725129</td>
-<td style="text-align: left;">2.674e-09</td>
-<td style="text-align: left;">101</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">integrate</td>
-<td style="text-align: left;">discontinuous</td>
-<td style="text-align: left;">0.696337807706</td>
-<td style="text-align: left;">6.362e-09</td>
-<td style="text-align: left;">765</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">integrate-samples</td>
-<td style="text-align: left;">gaussian</td>
-<td style="text-align: left;">0.348482925482</td>
-<td style="text-align: left;">6.623e-09</td>
-<td style="text-align: left;">101</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">integrate-samples</td>
-<td style="text-align: left;">continuous</td>
-<td style="text-align: left;">0.349334503412</td>
-<td style="text-align: left;">1.213e-08</td>
-<td style="text-align: left;">101</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">cubature</td>
-<td style="text-align: left;">continuous</td>
-<td style="text-align: left;">0.349334517234</td>
-<td style="text-align: left;">2.595e-08</td>
-<td style="text-align: left;">270</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">cubature</td>
-<td style="text-align: left;">discontinuous</td>
-<td style="text-align: left;">0.696337777455</td>
-<td style="text-align: left;">3.661e-08</td>
-<td style="text-align: left;">660</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">integrate-samples</td>
-<td style="text-align: left;">product-peak</td>
-<td style="text-align: left;">11.3764518798</td>
-<td style="text-align: left;">7.541e-08</td>
-<td style="text-align: left;">101</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">integrate-samples</td>
-<td style="text-align: left;">corner-peak</td>
-<td style="text-align: left;">0.166666831845</td>
-<td style="text-align: left;">1.652e-07</td>
-<td style="text-align: left;">101</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">vegas</td>
-<td style="text-align: left;">oscillatory</td>
-<td style="text-align: left;">-0.0769904633639</td>
-<td style="text-align: left;">3.065e-07</td>
-<td style="text-align: left;">15000</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">vegas</td>
-<td style="text-align: left;">gaussian</td>
-<td style="text-align: left;">0.348481322193</td>
-<td style="text-align: left;">1.610e-06</td>
-<td style="text-align: left;">15000</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">vegas</td>
-<td style="text-align: left;">corner-peak</td>
-<td style="text-align: left;">0.166668431843</td>
-<td style="text-align: left;">1.765e-06</td>
-<td style="text-align: left;">15000</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">vegas</td>
-<td style="text-align: left;">continuous</td>
-<td style="text-align: left;">0.349330902597</td>
-<td style="text-align: left;">3.589e-06</td>
-<td style="text-align: left;">15000</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">vegas</td>
-<td style="text-align: left;">discontinuous</td>
-<td style="text-align: left;">0.696326683380</td>
-<td style="text-align: left;">1.113e-05</td>
-<td style="text-align: left;">15000</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">vegas</td>
-<td style="text-align: left;">product-peak</td>
-<td style="text-align: left;">11.3764187397</td>
-<td style="text-align: left;">3.322e-05</td>
-<td style="text-align: left;">15000</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">integrate-samples</td>
-<td style="text-align: left;">discontinuous</td>
-<td style="text-align: left;">0.711276801807</td>
-<td style="text-align: left;">1.494e-02</td>
-<td style="text-align: left;">101</td>
-</tr>
-</tbody>
-</table>
 <p>The results:</p>
 <ul>
 <li><p><code>integrate</code> and <code>cubature</code> meet their default tolerances (relative <span class="math inline">\(10^{-8}\)</span> and <span class="math inline">\(10^{-7}\)</span>) on every integrand, the kink and the jump included.</p></li>
-<li><p>The smooth integrands take one or a few applications of the rule.</p></li>
 <li><p>The Simpson rule on fixed samples is as good as the samples allow. It is close on the smooth integrands and wrong in the second digit at the jump, which falls between two samples.</p></li>
-<li><p><code>vegas</code> stops when its standard deviation meets the default accuracy <span class="math inline">\(5 \cdot 10^{-4}\)</span>. Its 15000 random samples give errors of <span class="math inline">\(10^{-7}\)</span> to <span class="math inline">\(10^{-5}\)</span>.</p></li>
+<li><p><code>vegas</code> stops when its standard deviation meets the default accuracy <span class="math inline">\(5 \cdot 10^{-4}\)</span>. Its random samples give errors of <span class="math inline">\(10^{-7}\)</span> to <span class="math inline">\(10^{-4}\)</span>.</p></li>
 </ul>
+<p>Each integration page compares its methods in detail.</p>
+</section>
+<section id="derivatives-1" class="level4">
+<h4 class="anchored" data-anchor-id="derivatives-1">Derivatives</h4>
+<p>The first derivative of five functions at three points each, by the default central difference, the extrapolated central difference and automatic differentiation (an error 0 is drawn at <span class="math inline">\(10^{-17}\)</span>):</p>
+<div class="clay-image">
+<p><img src="calculus.overview_files/image2.png" class="img-fluid"></p>
+</div>
+<p>The results:</p>
+<ul>
+<li>automatic differentiation is exact up to the rounding,</li>
+<li>the default central difference has errors from <span class="math inline">\(10^{-11}\)</span> to <span class="math inline">\(10^{-8}\)</span>,</li>
+<li>the extrapolated central difference reaches <span class="math inline">\(10^{-16}\)</span> to <span class="math inline">\(10^{-14}\)</span>, but fails (<code>NaN</code>, drawn at 1) near the edge of the domain, <span class="math inline">\(\log\)</span> at 0.1 and <span class="math inline">\(\sqrt{x}\)</span> at 0.01, where its first step 0.5 leaves the domain.</li>
+</ul>
+<p><a href="calculus.derivatives.html">Derivatives</a> compares the stencils in detail.</p>
+</section>
 </section>
 <section id="use-cases" class="level2">
 <h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
@@ -738,48 +688,36 @@ window.Quarto = {
 <h4 class="anchored" data-anchor-id="the-area-between-two-curves">The area between two curves</h4>
 <p>The area enclosed by <span class="math inline">\(\sin x\)</span> and <span class="math inline">\(x/2\)</span> for <span class="math inline">\(x \ge 0\)</span>. The procedure:</p>
 <ol type="1">
-<li>Find the crossings, the roots of <span class="math inline">\(\sin x - x/2\)</span> (<code>fastmath.solver/find-roots</code>, see <em>Root finding</em>).</li>
+<li>Find the crossings, the roots of <span class="math inline">\(\sin x - x/2\)</span> (<code>fastmath.solver/find-roots</code>, see <a href="root_finding.html">Root finding</a>).</li>
 <li>Integrate <span class="math inline">\(|\sin x - x/2|\)</span> between the first and the last crossing.</li>
 </ol>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> gap </span>(<span class="kw">fn</span> [x] (<span class="kw">-</span> (m/sin x) (<span class="kw">/</span> x <span class="fl">2.0</span>))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> gap </span>(<span class="kw">fn</span> [x] (<span class="kw">-</span> (m/sin x) (<span class="kw">/</span> x <span class="fl">2.0</span>))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> crossings </span>(solver/find-roots gap <span class="fl">0.0</span> <span class="fl">4.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> crossings </span>(solver/find-roots gap <span class="fl">0.0</span> <span class="fl">4.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>crossings</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>crossings</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.0</span> <span class="fl">1.895494267033981</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.0</span> <span class="fl">1.895494267033981</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(calc/integrate (<span class="kw">fn</span> [x] (m/abs (gap x))) (<span class="kw">first</span> crossings) (<span class="kw">last</span> crossings))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(calc/integrate (<span class="kw">fn</span> [x] (m/abs (gap x))) (<span class="kw">first</span> crossings) (<span class="kw">last</span> crossings))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.4207978950529467</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title calculus.overview
-</code></pre>
-</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.4207978950529467</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
-<p><img src="calculus.overview_files/image1.png" class="img-fluid"></p>
+<p><img src="calculus.overview_files/image3.png" class="img-fluid"></p>
 </div>
 </section>
 </section>
 <section id="reference" class="level2">
 <h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="fastmath.calculus" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="fastmath.calculus"><code>fastmath.calculus</code></h3>
 <p>Integration and differentiation of functions, divided differences and integration of sampled data.</p>
 <p>Integration of functions:</p>
 <ul>
@@ -797,10 +735,44 @@ window.Quarto = {
 <li><a href="calculus.derivatives.html#ref-fastmath-calculus--gradient"><code>gradient</code></a>, <a href="calculus.derivatives.html#ref-fastmath-calculus--jacobian"><code>jacobian</code></a>, <a href="calculus.derivatives.html#ref-fastmath-calculus--hessian"><code>hessian</code></a>, <a href="calculus.derivatives.html#ref-fastmath-calculus--hessian_diagonal"><code>hessian-diagonal</code></a>, <a href="calculus.derivatives.html#ref-fastmath-calculus--laplacian"><code>laplacian</code></a> - derivatives of multivariate functions.</li>
 </ul>
 <p>Divided differences, including repeated nodes (Hermite): <a href="calculus.derivatives.html#ref-fastmath-calculus--divided"><code>divided</code></a>, <a href="calculus.derivatives.html#ref-fastmath-calculus--divided_all"><code>divided-all</code></a>.</p>
+</section>
+<section id="fastmath.calculus.autodiff" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="fastmath.calculus.autodiff"><code>fastmath.calculus.autodiff</code></h3>
+<p>Forward-mode automatic differentiation with tagged dual numbers.</p>
+<p>A dual number carries a value and its partial derivatives (perturbations), one for each input differentiated at once. Arithmetic and elementary functions defined in this namespace propagate the perturbations by the rules of calculus, so a function built from them computes its derivative alongside its value, exactly up to the floating point rounding. The design follows ForwardDiff.jl.</p>
+<p>Every call of a derivative creates a fresh tag and marks its perturbation with it. Duals with different tags never mix their perturbations, which makes nested derivatives (a derivative of a function which itself takes a derivative) correct and avoids perturbation confusion. A dual with a newer tag is the outer layer, its value and partials can be duals with older tags.</p>
+<p>A function to differentiate has to use the operations of this namespace instead of <code>clojure.core</code> or <code>fastmath.core</code> arithmetic. Numeric equality is <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--_EQ__EQ_"><code>==</code></a>; <code>clojure.core/=</code> compares duals structurally (tag, value and partials), consistently with their hash, so duals can be used in sets and as map keys. All operations accept plain numbers and duals, a number is treated as a constant and coerced to a double. A <code>Dual</code> is not a <code>java.lang.Number</code>, so it can not be passed silently to a primitive function, which would drop the perturbation.</p>
+<p>Defined functions:</p>
+<ul>
+<li>derivatives: <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--derivative"><code>derivative</code></a>, <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--gradient"><code>gradient</code></a>, <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--jacobian"><code>jacobian</code></a>, <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--hessian"><code>hessian</code></a>,</li>
+<li>derivative products: <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--jvp"><code>jvp</code></a>, <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--hvp"><code>hvp</code></a>,</li>
+<li>arithmetic: <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--_PLUS_"><code>+</code></a>, <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--_"><code>-</code></a>, <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--_STAR_"><code>*</code></a>, <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--_SLASH_"><code>/</code></a>, <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--sum"><code>sum</code></a>, <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--prod"><code>prod</code></a>,</li>
+<li>elementary functions: <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sin"><code>sin</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cos"><code>cos</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--tan"><code>tan</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--asin"><code>asin</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--acos"><code>acos</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--atan"><code>atan</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--atan2"><code>atan2</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sinh"><code>sinh</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cosh"><code>cosh</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--tanh"><code>tanh</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--asinh"><code>asinh</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--acosh"><code>acosh</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--atanh"><code>atanh</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--exp"><code>exp</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--expm1"><code>expm1</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log"><code>log</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log1p"><code>log1p</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log2"><code>log2</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log10"><code>log10</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--pow"><code>pow</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sqrt"><code>sqrt</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cbrt"><code>cbrt</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sq"><code>sq</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--hypot"><code>hypot</code></a>,</li>
+<li>reciprocal and inverse trigonometric and hyperbolic functions: <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sec"><code>sec</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--csc"><code>csc</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cot"><code>cot</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sech"><code>sech</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--csch"><code>csch</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--coth"><code>coth</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--asec"><code>asec</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--acsc"><code>acsc</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--acot"><code>acot</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--asech"><code>asech</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--acsch"><code>acsch</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--acoth"><code>acoth</code></a>,</li>
+<li>pi-scaled functions: <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sinpi"><code>sinpi</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cospi"><code>cospi</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--tanpi"><code>tanpi</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cotpi"><code>cotpi</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--secpi"><code>secpi</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cscpi"><code>cscpi</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sinc"><code>sinc</code></a>,</li>
+<li>exponential and logarithmic variants: <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--exp2"><code>exp2</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--exp10"><code>exp10</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--logb"><code>logb</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--ln"><code>ln</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--xlogx"><code>xlogx</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--xlogy"><code>xlogy</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--xlog1py"><code>xlog1py</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log1pexp"><code>log1pexp</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--logexpm1"><code>logexpm1</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log1mexp"><code>log1mexp</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log1pmx"><code>log1pmx</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log1psq"><code>log1psq</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--logcosh"><code>logcosh</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--exprel"><code>exprel</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--expexp"><code>expexp</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cexpexp"><code>cexpexp</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cloglog"><code>cloglog</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--loglog"><code>loglog</code></a>,</li>
+<li>sigmoid and log-sum-exp: <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sigmoid"><code>sigmoid</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--logit"><code>logit</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--logaddexp"><code>logaddexp</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--logsubexp"><code>logsubexp</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--logsumexp"><code>logsumexp</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--smooth_max"><code>smooth-max</code></a>,</li>
+<li>piecewise functions: <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--abs"><code>abs</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--min"><code>min</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--max"><code>max</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--signum"><code>signum</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--floor"><code>floor</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--ceil"><code>ceil</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--trunc"><code>trunc</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--rint"><code>rint</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--round"><code>round</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sgn"><code>sgn</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--frac"><code>frac</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sfrac"><code>sfrac</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--mod"><code>mod</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--rem"><code>rem</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--copy_sign"><code>copy-sign</code></a>,</li>
+<li>powers and convenience functions: <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--cb"><code>cb</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--pow2"><code>pow2</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--pow3"><code>pow3</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--pow10"><code>pow10</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spow"><code>spow</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--safe_sqrt"><code>safe-sqrt</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--fma"><code>fma</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--muladd"><code>muladd</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--lerp"><code>lerp</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--smoothstep"><code>smoothstep</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--norm"><code>norm</code></a>,</li>
+<li>gamma and beta functions: <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--gamma"><code>gamma</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log_gamma"><code>log-gamma</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log_gamma_1p"><code>log-gamma-1p</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--inv_gamma_1pm1"><code>inv-gamma-1pm1</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--digamma"><code>digamma</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--trigamma"><code>trigamma</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--polygamma"><code>polygamma</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--beta"><code>beta</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--log_beta"><code>log-beta</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--lower_incomplete_gamma"><code>lower-incomplete-gamma</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--upper_incomplete_gamma"><code>upper-incomplete-gamma</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--regularized_gamma_p"><code>regularized-gamma-p</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--regularized_gamma_q"><code>regularized-gamma-q</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--incomplete_beta"><code>incomplete-beta</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--regularized_beta"><code>regularized-beta</code></a>,</li>
+<li>error functions and Lambert W: <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--erf"><code>erf</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--erfc"><code>erfc</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--inv_erf"><code>inv-erf</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--inv_erfc"><code>inv-erfc</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--lambert_W"><code>lambert-W</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--lambert_W_1"><code>lambert-W-1</code></a>,</li>
+<li>exponential, logarithmic and trigonometric integrals: <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--E0"><code>E0</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--E1"><code>E1</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--En"><code>En</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--Ei"><code>Ei</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--Ein"><code>Ein</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--Si"><code>Si</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--si"><code>si</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--Ci"><code>Ci</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--Cin"><code>Cin</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--li"><code>li</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--Li"><code>Li</code></a>,</li>
+<li>Bessel functions: <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_J"><code>bessel-J</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_J0"><code>bessel-J0</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_J1"><code>bessel-J1</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_Y"><code>bessel-Y</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_Y0"><code>bessel-Y0</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_Y1"><code>bessel-Y1</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_I"><code>bessel-I</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_I0"><code>bessel-I0</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_I1"><code>bessel-I1</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_K"><code>bessel-K</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_K0"><code>bessel-K0</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_K1"><code>bessel-K1</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_K_half_odd"><code>bessel-K-half-odd</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--bessel_K_half_odd_scaled"><code>bessel-K-half-odd-scaled</code></a>,</li>
+<li>spherical Bessel functions: <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_j"><code>spherical-bessel-j</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_j0"><code>spherical-bessel-j0</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_j1"><code>spherical-bessel-j1</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_j2"><code>spherical-bessel-j2</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_y"><code>spherical-bessel-y</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_y0"><code>spherical-bessel-y0</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_y1"><code>spherical-bessel-y1</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_y2"><code>spherical-bessel-y2</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_1_i"><code>spherical-bessel-1-i</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_1_i0"><code>spherical-bessel-1-i0</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_1_i1"><code>spherical-bessel-1-i1</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_1_i2"><code>spherical-bessel-1-i2</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_2_i"><code>spherical-bessel-2-i</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_2_i0"><code>spherical-bessel-2-i0</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_2_i1"><code>spherical-bessel-2-i1</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_2_i2"><code>spherical-bessel-2-i2</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_k"><code>spherical-bessel-k</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_k0"><code>spherical-bessel-k0</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_k1"><code>spherical-bessel-k1</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--spherical_bessel_k2"><code>spherical-bessel-k2</code></a>,</li>
+<li>Airy functions: <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--airy_Ai"><code>airy-Ai</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--airy_Ai_SINGLEQUOTE_"><code>airy-Ai'</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--airy_Bi"><code>airy-Bi</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--airy_Bi_SINGLEQUOTE_"><code>airy-Bi'</code></a>,</li>
+<li>Jacobi elliptic functions and inverses: <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_sn"><code>jacobi-sn</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_cn"><code>jacobi-cn</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_dn"><code>jacobi-dn</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_sc"><code>jacobi-sc</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_sd"><code>jacobi-sd</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_cs"><code>jacobi-cs</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_cd"><code>jacobi-cd</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_ds"><code>jacobi-ds</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_dc"><code>jacobi-dc</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_ns"><code>jacobi-ns</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_nc"><code>jacobi-nc</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_nd"><code>jacobi-nd</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_am"><code>jacobi-am</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_asn"><code>jacobi-asn</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_acn"><code>jacobi-acn</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_adn"><code>jacobi-adn</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_asc"><code>jacobi-asc</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_asd"><code>jacobi-asd</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_acs"><code>jacobi-acs</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_acd"><code>jacobi-acd</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_ads"><code>jacobi-ads</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_adc"><code>jacobi-adc</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_ans"><code>jacobi-ans</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_anc"><code>jacobi-anc</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--jacobi_and"><code>jacobi-and</code></a>,</li>
+<li>incomplete elliptic integrals: <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--elliptic_F"><code>elliptic-F</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--elliptic_E"><code>elliptic-E</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--elliptic_D"><code>elliptic-D</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--elliptic_PI"><code>elliptic-PI</code></a>,</li>
+<li>functions with derivatives given by the user: <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--rule"><code>rule</code></a>,</li>
+<li>comparisons: <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--_LT_"><code>&lt;</code></a>, <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--_LT__EQ_"><code>&lt;=</code></a>, <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--_GT_"><code>&gt;</code></a>, <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--_GT__EQ_"><code>&gt;=</code></a>, <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--_EQ__EQ_"><code>==</code></a>,</li>
+<li>duals: <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--dual"><code>dual</code></a>, <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--primal"><code>primal</code></a>, <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--scalar"><code>scalar</code></a>.</li>
+</ul>
+<p>The values of the functions are the values of <code>fastmath.core</code> and <code>fastmath.special</code>, the derivatives follow DiffRules.jl. Where a function is not defined (its value is <code>NaN</code> for arguments which are not <code>NaN</code>, for example <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--acosh"><code>acosh</code></a> below <code>1</code>) all its derivatives are <code>NaN</code>. At the kinks of the piecewise functions the derivatives are those of ForwardDiff.jl, at the jumps (of <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--frac"><code>frac</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sfrac"><code>sfrac</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--mod"><code>mod</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--rem"><code>rem</code></a>) they are <code>NaN</code>. The shape parameters of the incomplete gamma and beta functions, the orders of <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--polygamma"><code>polygamma</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--En"><code>En</code></a> and the Bessel functions, the sharpness of <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--smooth_max"><code>smooth-max</code></a> and the elliptic parameter <code>m</code> (and characteristic <code>n</code>) have no derivative: a dual depending on the variables there throws, a constant (or a dual with zero partials) is accepted.</p>
+<p>Limitations: a function returning a function can not be differentiated (it throws). A dual which escapes its derivative call (stored in an atom, a cache or a lazy sequence realized later) is detected only when it flows into the result of an enclosing derivative, which then throws. An escaped dual used only in a comparison (a branch) is not detected and can silently give a wrong derivative, as can a dual left over from a finished, unrelated derivative call, or a dual of an earlier pass of the same <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--gradient"><code>gradient</code></a>, <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--jacobian"><code>jacobian</code></a>, <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--hessian"><code>hessian</code></a> or <a href="calculus.autodiff.html#ref-fastmath-calculus-autodiff--hvp"><code>hvp</code></a> call reused in a later pass: such duals have older tags and are treated as constants.</p>
 <div style="background-color:grey;height:2px;width:100%;"></div>
 <div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/calculus/overview.clj">clay/calculus/overview.clj</a></small></small></pre></div>
 
 
+</section>
 </section>
 
 </main> <!-- /main -->
@@ -1211,8 +1183,8 @@ window.Quarto = {
       </a>          
   </div>
   <div class="nav-page nav-page-next">
-      <a href="./calculus.integration.html" class="pagination-link" aria-label="Integration">
-        <span class="nav-page-text">Integration</span> <i class="bi bi-arrow-right-short"></i>
+      <a href="./calculus.integration.html" class="pagination-link" aria-label="Univariate integration">
+        <span class="nav-page-text">Univariate integration</span> <i class="bi bi-arrow-right-short"></i>
       </a>
   </div>
 </nav>

@@ -7,23 +7,40 @@
             [fastmath.dev.clay.charts :as charts]
             [fastmath.dev.clay.data :as data]
             [fastmath.dev.clay.problems :as problems]
-            [fastmath.dev.clay.reference :as reference])
-  (:import [org.apache.commons.math3.analysis.integration SimpsonIntegrator]))
+            [fastmath.dev.clay.reference :as reference]))
 
 ^:kindly/hide-code
 (book/chapter! 'fastmath.calculus)
 
-;; # Integration {.unnumbered}
+;; # Univariate integration {.unnumbered}
 
 ;; Definite integrals $\int_a^b f(x)\,dx$ of functions of one variable, and integrals of sampled data. Use them when
 ;; the antiderivative is unknown or has no closed form: probabilities and moments of densities, areas, arc lengths,
-;; averages, normalising constants.
+;; averages, normalising constants. The page covers:
+;;
+;; * **`integrate`**: the entry point, tolerances, limits, infinite bounds, the details of a result.
+;; * **Integrators**: the six rules of `:integrator` with their options and their convergence.
+;; * **Integration of samples**: `integrate-samples`, the trapezoid and Simpson rules on data, running integrals.
+;; * **Comparison** of the integrators on integrals with closed forms, and **Use cases** (moments of a density, arc
+;;   length).
+;;
+;; The methods:
+;;
+;; * `:gauss-kronrod` (default) - adaptive Gauss-Kronrod quadrature: divides the interval where the error is large,
+;;   estimates its error, handles singularities at the ends and infinite bounds,
+;; * `:gauss-legendre` - the Gauss-Legendre rule on $2^k$ equal pieces, exact for polynomials of degree $2n-1$ on a
+;;   piece,
+;; * `:romberg` - the trapezoid rule with halved steps, extrapolated to the step 0,
+;; * `:simpson` - parabolas through consecutive points, halved steps,
+;; * `:trapezoid` - segments between the points, halved steps,
+;; * `:midpoint` - the value in the middle of each step, steps divided by three,
+;; * `integrate-samples` with `:method :trapezoid` or `:simpson` - the same rules on fixed samples $(x_i, y_i)$.
 
 (require '[fastmath.calculus :as calc])
 
-;; ## Univariate integration
+;; ## `integrate`
 
-(book/defined-functions "Univariate integration" '[integrate])
+(book/defined-functions "`integrate`" '[integrate])
 
 ;; `integrate` is the entry point for every univariate integral. It evaluates $f$ at chosen points and sums the
 ;; weighted values. The option `:integrator` selects the rule:
@@ -31,30 +48,39 @@
 ;; $$\int_a^b f(x)\,dx \approx \sum_{i} w_i\, f(x_i)$$
 ;;
 ;; The default `:gauss-kronrod` rule is adaptive: it refines the points where the error is large and estimates its
-;; own error. The other five rules come from Apache Commons Math and refine everywhere (see *Integrators* below). Every
+;; own error. The other five rules come from Apache Commons Math and refine everywhere (see [Integrators](#integrators)). Every
 ;; rule stops when its error measure meets the tolerance
 ;;
 ;; $$E \le \max(\text{rel}\,|I|, \text{abs})$$
 ;;
 ;; or when a limit of iterations or evaluations is reached. An infinite bound is replaced by a finite one with a
-;; substitution, for $[a, \infty)$ and $(-\infty, \infty)$:
+;; substitution $x = x(t)$, and the integrand by $f(x(t))\,x'(t)$:
 ;;
-;; $$x = a + \frac{t}{1 - t},\ t \in [0, 1) \qquad\qquad x = \frac{t}{1 - t^2},\ t \in (-1, 1)$$
+;; $$[a, \infty):\ x = a + \frac{t}{1 - t},\ \ x' = \frac{1}{(1-t)^2},\ \ t \in [0, 1)$$
+;;
+;; $$(-\infty, b]:\ x = b + \frac{t}{1 + t},\ \ x' = \frac{1}{(1+t)^2},\ \ t \in (-1, 0]$$
+;;
+;; $$(-\infty, \infty):\ x = \frac{t}{1 - t^2},\ \ x' = \frac{1 + t^2}{(1-t^2)^2},\ \ t \in (-1, 1)$$
 ;;
 ;; Reversed bounds change the sign of the result.
+;;
+;; The calls:
+;;
+;; * `(integrate f)` - over $[0, 1]$,
+;; * `(integrate f lower upper)` and `(integrate f lower upper options)` - over $[a, b]$, returning the integral as a
+;;   double, or a map with `:info? true`.
 
 (book/parameters [{:name "`f`" :meaning "the integrand" :values "a function of a double returning a double, finite inside the interval"}
                   {:name "`lower`, `upper`" :meaning "the bounds $a$, $b$" :values "numbers, `##-Inf`, `##Inf` (default `0.0`, `1.0`)"}
-                  {:name "`:integrator`" :meaning "the rule" :values "`:gauss-kronrod` (default), `:gauss-legendre`, `:romberg`, `:simpson`, `:midpoint`, `:trapezoid`, or an Apache Commons Math `UnivariateIntegrator`"}
+                  {:name "`:integrator`" :meaning "the rule" :values "`:gauss-kronrod` (default), `:gauss-legendre`, `:romberg`, `:simpson`, `:midpoint`, `:trapezoid` (see [Integrators](#integrators)), or a Commons Math `UnivariateIntegrator` instance, which keeps its own tolerances and limits (only `:max-evals` and `:info?` apply)"}
                   {:name "`:rel`" :meaning "relative tolerance" :values "default `1e-8` (Gauss-Kronrod), `1e-6` (the others)"}
                   {:name "`:abs`" :meaning "absolute tolerance" :values "default `1e-8` (Gauss-Kronrod), `1e-15` (the others)"}
                   {:name "`:max-iters`" :meaning "limit of iterations" :values "integer, default 64 (32 for Romberg)"}
                   {:name "`:max-evals`" :meaning "limit of calls of `f`" :values "integer, default `Integer/MAX_VALUE` (Gauss-Kronrod), $10^7$ (the others)"}
                   {:name "`:info?`" :meaning "return a map with the details instead of the value" :values "`false` (default), `true`"}])
 
-;; The options of single integrators are described in *Integrators*.
-;;
-;; `integrate` returns the integral as a double. With `:info? true` it returns a map:
+;; The options of single integrators are described in [Integrators](#integrators). With `:info? true` `integrate`
+;; returns a map:
 ;;
 ;; * `:result` - the value of the integral,
 ;; * `:error` - the error estimate (Gauss-Kronrod only),
@@ -68,6 +94,7 @@
 
 (book/examples
  (calc/integrate m/sin 0.0 m/PI)
+ (calc/integrate m/sq)
  (calc/integrate m/sin m/PI 0.0)
  (calc/integrate (fn [x] (/ (m/sqrt x))) 0.0 1.0)
  (calc/integrate (fn [x] (m/exp (- (* x x)))) ##-Inf ##Inf)
@@ -102,13 +129,17 @@
 
 ;; ## Integrators
 
-;; The six rules of `:integrator`, each with its own options. The adaptive Gauss-Kronrod rule is the default and the
-;; most reliable. The others suit smooth integrands on finite intervals.
+;; The six rules of `:integrator`, each with its own options:
+;;
+;; * `:gauss-kronrod` - the default and the most reliable, adaptive, with an error estimate,
+;; * `:gauss-legendre`, `:romberg`, `:simpson`, `:trapezoid`, `:midpoint` - the rules of Apache Commons Math, refined
+;;   everywhere until two successive estimates agree; they suit smooth integrands on finite intervals.
 
 ;; ### Gauss-Kronrod
 
 ;; The adaptive Gauss-Kronrod rule (a port of QuadGK.jl) handles singularities at the ends, infinite bounds, kinks and
-;; peaks. Its rule of order $n$ evaluates $f$ at $2n + 1$ points of an interval:
+;; peaks. Its rule of order $n$ evaluates $f$ at $2n + 1$ points of an interval $[a, b]$, the nodes $x_i$ of $[-1, 1]$
+;; mapped to $\frac{b-a}{2}x_i + \frac{a+b}{2}$:
 ;;
 ;; * the $n$ Gauss points give the Gauss rule $G_n$, exact for polynomials of degree $2n - 1$,
 ;; * all the points give the Kronrod rule $K_{2n+1}$, exact up to degree $3n + 1$.
@@ -170,8 +201,13 @@
 ;;
 ;; $$\int_{-1}^{1} f(x)\,dx \approx \sum_{i=1}^{n} w_i\, f(x_i)$$
 ;;
-;; ($x_i$ - the roots of the Legendre polynomial $P_n$). It is exact for polynomials of degree $2n - 1$ and does not
-;; evaluate the ends.
+;; ($x_i$ - the roots of the Legendre polynomial $P_n$, $w_i$ - their weights). A piece $[a, b]$ is mapped to
+;; $[-1, 1]$:
+;;
+;; $$\int_a^b f(x)\,dx \approx \frac{b-a}{2} \sum_{i=1}^{n} w_i\, f\!\left(\frac{b-a}{2}x_i + \frac{a+b}{2}\right)$$
+;;
+;; and the estimate is the sum over the pieces. It is exact for polynomials of degree $2n - 1$ and does not evaluate
+;; the ends.
 
 (book/parameters [{:name "`:integration-points`" :meaning "the number of points $n$" :values "integer $\\ge 1$, default 7"}
                   {:name "`:min-iters`" :meaning "minimum of refinements" :values "integer, default 3, below `:max-iters`"}])
@@ -229,22 +265,15 @@
  (calc/integrate m/exp 0.0 1.0 {:integrator :simpson :min-iters 6})
  (calc/integrate m/exp 0.0 1.0 {:integrator :midpoint}))
 
-;; ### A custom integrator
-
-;; An instance of a Commons Math `UnivariateIntegrator` keeps its own tolerances and iteration limits. Only
-;; `:max-evals` and `:info?` are used:
-
-(calc/integrate m/sin 0.0 m/PI {:integrator (SimpsonIntegrator. 1.0e-10 1.0e-10 3 30)})
-
 ;; ### Convergence
 
 ;; The error against the number of evaluations, for tolerances `:rel` from $10^{-2}$ to $10^{-12}$ (with `:abs 0` and
 ;; at most $10^6$ evaluations), on four integrands:
 ;;
-;; * a smooth integrand,
-;; * a singular derivative at an end,
-;; * an infinite interval,
-;; * an oscillating integrand.
+;; * `exp-cos` - a smooth integrand, $\int_0^{\pi/2} e^t\cos t\,dt = \frac{e^{\pi/2} - 1}{2}$,
+;; * `quarter-circle` - a singular derivative at an end, $\int_0^1 \sqrt{1-t^2}\,dt = \frac{\pi}{4}$,
+;; * `half-gaussian` - an infinite interval, $\int_0^\infty e^{-t^2/2}\,dt = \sqrt{\pi/2}$,
+;; * `cos-200` - an oscillating integrand, $\int_0^1 \cos 200x\,dx = \frac{\sin 200}{200}$.
 
 ^:kindly/hide-code
 (def integrators [:gauss-kronrod :gauss-legendre :romberg :simpson :midpoint :trapezoid])
@@ -255,8 +284,8 @@
 ^:kindly/hide-code
 (def convergence
   (vec (for [id [:exp-cos :quarter-circle :half-gaussian :cos-200]
-             :let [{:keys [f lower upper truth label]} (problem id)]]
-         [label (vec (for [integrator integrators]
+             :let [{:keys [f lower upper truth]} (problem id)]]
+         [(name id) (vec (for [integrator integrators]
                        [(name integrator)
                         (->> (range 2 13)
                              (keep (fn [k] (let [{:keys [result evaluations]}
@@ -268,15 +297,16 @@
                              distinct
                              (sort-by first))]))])))
 
-(charts/series-panels convergence {:log-x? true :log-y? true :x "evaluations" :y "absolute error" :columns 1
-                                   :height 800})
+(charts/series-panels convergence {:log-x? true :log-y? true :x "evaluations" :y "absolute error" :columns 2
+                                   :height 700 :title "Error against evaluations of the six integrators"})
 
 ;; The panels show:
 ;;
 ;; * Gauss-Kronrod and Gauss-Legendre reach the rounding level on the smooth integrand with a few dozen evaluations.
 ;; * The singular derivative of $\sqrt{1-t^2}$ at 1 slows every rule. The adaptive Gauss-Kronrod rule refines only
 ;;   near the end and stays the cheapest.
-;; * Romberg and Simpson stop on $\cos 200x$ with a wrong value at loose tolerances (see *Oscillating integrands*).
+;; * Romberg and Simpson stop on $\cos 200x$ with a wrong value at loose tolerances (see
+;;   [Oscillating integrands](#oscillating-integrands)).
 
 ;; ## Integration of samples
 
@@ -296,7 +326,7 @@
 
 (book/parameters [{:name "`ys`" :meaning "the samples $y_i$" :values "a sequence or `double[]` of numbers"}
                   {:name "`x-or-dx`" :meaning "the points $x_i$, or their equal spacing" :values "a sequence of numbers as long as `ys`, or a number (default `1.0`)"}
-                  {:name "`:method`" :meaning "the rule" :values "`:trapezoid` (default), `:simpson`"}
+                  {:name "`:method`" :meaning "the rule" :values "`:trapezoid` (default) - segments between the samples; `:simpson` - parabolas through three consecutive samples"}
                   {:name "`:cumulative?`" :meaning "return the running integral" :values "`false` (default), `true`"}])
 
 ;; It returns the integral as a double, or with `:cumulative? true` a vector as long as `ys`: the integral from the
@@ -308,6 +338,11 @@
  (calc/integrate-samples [0 1 4 9 16] [0 1 2 3 4] {:cumulative? true})
  (calc/integrate-samples [0 1 4 9 16] 0.5 {:method :simpson :cumulative? true}))
 
+;; The calls:
+;;
+;; * `(integrate-samples ys)` - samples with the spacing 1,
+;; * `(integrate-samples ys x-or-dx)` and `(integrate-samples ys x-or-dx options)` - with the points or the spacing.
+;;
 ;; The samples above are $x^2$ at $0, 1, \dots, 4$. The Simpson rule is exact for this quadratic (the integral is
 ;; $64/3$), the trapezoid rule overestimates it.
 
@@ -326,7 +361,8 @@
 
 (charts/panels [["trapezoid" [["running integral" (apply interp/linear (apply map vector (cumulative-points :trapezoid)))]]]
                 ["simpson" [["running integral" (apply interp/linear (apply map vector (cumulative-points :simpson)))]]]]
-               {:truth m/sin :domain [0.0 5.0]})
+               {:truth m/sin :domain [0.0 5.0] :title "Running integrals of cos from 9 samples against sin"
+                :x "$x$" :y "$\\int_0^x \\cos t\\,dt$"})
 
 ;; ## Comparison
 
@@ -349,20 +385,25 @@
 
 (charts/panels (mapv (juxt display-label :f) problems/integrals-1d)
                {:domains (into {} (map (juxt display-label :display)) problems/integrals-1d)
-                :columns 3 :height 800 :x "$x$" :y "$f(x)$"})
+                :columns 3 :height 800 :x "$x$" :y "$f(x)$" :title "The integrands of the comparison"})
 
 ^:kindly/hide-code
 (def comparison
-  (vec (for [{:keys [id f lower upper truth]} problems/integrals-1d
+  (vec (for [{:keys [id f lower upper truth kind]} problems/integrals-1d
              integrator integrators
              :let [{:keys [result evaluations]} (calc/integrate f lower upper {:integrator integrator :info? true
                                                                                 :max-evals 1000000})]]
-         {:method (name integrator) :problem id :value result :truth truth :evaluations evaluations})))
+         {:method (name integrator) :problem id :kind kind :value result :truth truth :evaluations evaluations})))
 
 ;; The integrators sorted by the number of integrals with an error at most $10^{-6}$, then by the evaluations of all
 ;; runs:
 
 (book/table ["integrator" "solved" "largest error of the solved" "evaluations"] (data/errors-summary comparison 1.0e-6))
+
+;; The largest error of each integrator per kind of integral (a failure and an error above 1 are drawn at 1):
+
+(charts/error-dots (data/error-measures-scalar comparison (comp name :kind))
+                   {:title "Largest error per kind of integral" :x "absolute error (log scale)"})
 
 ;; The absolute error of each integral ("failed": `NaN`, a reached limit):
 
@@ -404,12 +445,24 @@
 
 [Z mean variance]
 
+;; The normalising constant $Z$ is the shaded area under the unnormalised density:
+
+(charts/area unnormalised {:domain [0.0 15.0] :shade "Z" :title "The area Z under x² exp(-x)" :x "$x$"
+                           :y "$x^2 e^{-x}$"})
+
 ;; #### Arc length
 
 ;; The length of a curve $y = g(x)$ over $[a, b]$ is $\int_a^b \sqrt{1 + g'(x)^2}\,dx$. For $g = \sin$ over
 ;; $[0, \pi]$, with the derivative $\cos$, the length is $3.820197789\dots$:
 
-(calc/integrate (fn [x] (m/sqrt (inc (m/sq (m/cos x))))) 0.0 m/PI)
+(defn arc-integrand [x] (m/sqrt (inc (m/sq (m/cos x)))))
+
+(calc/integrate arc-integrand 0.0 m/PI)
+
+;; The length is the shaded area under the integrand $\sqrt{1 + \cos^2 x}$:
+
+(charts/area [["sqrt(1 + cos² x)" arc-integrand]] {:domain [0.0 m/PI] :shade "length"
+                                                   :title "The arc length of sin on [0, π]" :x "$x$" :y "$y$"})
 
 ;; ## Reference
 

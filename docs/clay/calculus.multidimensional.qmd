@@ -31,7 +31,14 @@ are available:
 * `cubature` is deterministic and adaptive, accurate for smooth integrands in a few dimensions,
 * `vegas` is a Monte Carlo method with a statistical error, for many dimensions or rough integrands.
 
-Both take the integrand as a function of one argument, the point, and the bounds as sequences.
+Both take the integrand as a function of one argument, the point, and the bounds as sequences. The page covers:
+
+
+* **Cubature**: the Genz-Malik rule, its limits and options, infinite bounds, convergence.
+* **VEGAS**: importance and stratified sampling, the adaptation of the samples, the options, many dimensions,
+  missed peaks.
+
+* **Comparison** of both on test integrals, and **Use cases** (the probability of a region).
 
 
 ::: {.sourceClojure}
@@ -66,16 +73,6 @@ $$f(x, y) = e^{-2(\cos y - x^2/2)^2 - \cos(x + 1)}$$
 ::: {.sourceClojure}
 ```clojure
 (def box-upper [m/PI m/PI])
-```
-:::
-
-
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title calculus.multidimensional
-
 ```
 :::
 
@@ -120,7 +117,11 @@ with the largest fourth difference of $f$, until
 $$E \le \max(\text{rel}\,|I|, \text{abs})$$
 
 The number of points of one box grows like $2^d$, so the method suits a few dimensions, up to about 7. Infinite
-bounds are substituted as in `integrate`. A one-dimensional box goes to the Gauss-Kronrod rule of `integrate`.
+bounds are substituted as in `integrate` (see [Univariate integration](calculus.integration.html)). A
+one-dimensional box goes to the Gauss-Kronrod rule of `integrate`.
+
+The calls `(cubature f lower upper)` and `(cubature f lower upper options)` return the integral as a double (the
+best estimate when a limit stopped it), or a map with `:info? true`.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
@@ -133,8 +134,7 @@ bounds are substituted as in `integrate`. A one-dimensional box goes to the Gaus
 | `:abs` | absolute tolerance | default `1e-7` |
 | `:info?` | return a map with the details instead of the value | `false` (default), `true` |
 
-`cubature` returns the integral as a double, the best estimate when a limit stopped it. With `:info? true` it
-returns a map:
+The map of `:info? true`:
 
 
 * `:result` - the value of the integral,
@@ -201,22 +201,12 @@ A bivariate normal density with the means $(-1, 1)$ integrates to 1 over the pla
 #### Convergence
 
 The error against the evaluations for tolerances `:rel` from $10^{-2}$ to $10^{-10}$ (with `:abs 0`, no limit of
-rounds, at most $2\cdot 10^5$ evaluations) on the Genz integrands over $[0, 1]^2$ (see *Comparison*):
+rounds, at most $2\cdot 10^5$ evaluations) on the Genz integrands over $[0, 1]^2$ (see [Comparison](#comparison)):
 
 
 * the oscillatory and corner-peak integrands converge fastest,
 * the sharp product peak, the kink (continuous) and the jump (discontinuous) need 10 to 100 times more evaluations
   for the same error, because the boxes have to shrink around the peak and the lines where $f$ is not smooth.
-
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title calculus.multidimensional
-
-```
-:::
-
 
 ::: {.clay-image}
 ![](calculus.multidimensional_files/image1.png)
@@ -275,14 +265,15 @@ falls like $1/\sqrt{N}$ in any dimension. The method is from Lepage (2021).
 | `:beta` | damping of the stratification | number $\ge 0$, default 0.75 |
 | `:rel` | relative accuracy of $\sigma$ | default `5e-4` |
 | `:abs` | absolute accuracy of $\sigma$ | default `5e-4` |
-| `:random-sequence` | source of the samples | `:uniform` (default), low discrepancy `:r2`, `:sobol`, `:halton` |
-| `:jitter` | jitter of a low-discrepancy sequence | default 0.75 |
+| `:random-sequence` | source of the samples | `:uniform` (default) - independent random points; the low-discrepancy sequences, which cover the box more evenly: `:r2` - Roberts' R2 additive recurrence (at most 15 dimensions), `:sobol` - Sobol (1000), `:halton` - Halton (40) |
+| `:jitter` | the amount of random noise added to the points of a low-discrepancy sequence (breaks its regular pattern, see `fastmath.random/jittered-sequence-generator`); 0 - the plain sequence | number $\ge 0$, default 0.75 |
 | `:rng` | random number generator, seed it to reproduce a result | `fastmath.random/rng`, default a new generator per call |
 | `:info?` | return a map with the details instead of the value | `false` (default), `true` |
 | `:record-data?` | store the samples and the grid of every iteration (with `:info?`) | `false` (default), `true` |
 
-The iterations stop when $\sigma \le \max(\text{rel}\,|I|, \text{abs})$, or after `:max-iters` iterations. `vegas`
-returns the estimate as a double. With `:info? true` it returns a map:
+The iterations stop when $\sigma \le \max(\text{rel}\,|I|, \text{abs})$, or after `:max-iters` iterations. The calls
+`(vegas f lower upper)` and `(vegas f lower upper options)` return the estimate as a double, or a map with
+`:info? true`:
 
 
 * `:result` - the estimate $I$,
@@ -342,8 +333,8 @@ The same seed gives the same estimate. The map of one run:
 
 #### Adaptation
 
-The samples of the iterations 1, 3 and 10 (5000 samples each, a grid of 20 intervals), for the original VEGAS
-(`:nstrats 1`, top row) and VEGAS+ with 10 strata per dimension (bottom row). The grid of VEGAS concentrates the
+The samples of the iterations 1, 3 and 10 (rows; 5000 samples each, a grid of 20 intervals), for the original VEGAS
+(`:nstrats 1`, left) and VEGAS+ with 10 strata per dimension (right). The grid of VEGAS concentrates the
 samples in the rectangles where $f$ is large and leaves the rest almost empty. The strata of VEGAS+ keep a share of
 samples in every hypercube and follow the crescent more closely.
 
@@ -483,16 +474,6 @@ The Genz integrands over $[0, 1]^2$, each with its own colour scale:
 The random walk integrand grows without bound towards four corners of the box, where $\cos x \cos y \cos z = 1$:
 $(0, 0, 0)$, $(\pi, \pi, 0)$, $(\pi, 0, \pi)$ and $(0, \pi, \pi)$. Its slice at $z = 0.3$ shows two of the peaks:
 
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title calculus.multidimensional
-
-```
-:::
-
-
 ::: {.clay-image}
 ![](calculus.multidimensional_files/image4.png)
 :::
@@ -505,6 +486,13 @@ The methods sorted by the number of integrals with an error at most $10^{-4}$:
 | cubature | 12 / 15 | 5.760e-05 | 47764 |
 | vegas | 4 / 15 | 8.844e-05 | 564695 |
 | vegas, :nstrats 1 | 2 / 15 | 2.812e-05 | 1000200 |
+
+The largest error of each method per group of integrals (a failure and an error above 1 are drawn at 1):
+
+::: {.clay-image}
+![](calculus.multidimensional_files/image5.png)
+:::
+
 
 The errors and the evaluations of each integral:
 
@@ -558,6 +546,11 @@ $1 - e^{-1/2} \approx 0.3935$. The procedure:
 (defn in-disk-density [[x y]]
   (if (<= (+ (* x x) (* y y)) 1.0) (/ (m/exp (* -0.5 (+ (* x x) (* y y)))) m/TWO_PI) 0.0))
 ```
+:::
+
+
+::: {.clay-image}
+![](calculus.multidimensional_files/image6.png)
 :::
 
 

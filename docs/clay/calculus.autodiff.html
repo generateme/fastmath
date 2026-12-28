@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Automatic differentiation – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./calculus.autodiff_functions.html" rel="next">
+<link href="./calculus.derivatives.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-390a396b3f73b84e2e3dca8825b9b0df.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./calculus.overview.html">Calculus</a></li><li class="breadcrumb-item"><a href="./calculus.autodiff.html">Automatic differentiation</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Fastmath documentation</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./polynomials.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Polynomials</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Calculus</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Calculus</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.integration.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Univariate integration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.multidimensional.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Multidimensional integration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.derivatives.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Derivatives</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.autodiff.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Automatic differentiation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.autodiff_functions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">AutoDiff functions</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./root_finding.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Root finding</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Kernels</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Kernels</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.rbf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Radial basis functions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.vector.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Vector kernels</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.density.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Kernel density estimation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.windows.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Windows</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Interpolation</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Interpolation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.one_d.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1D interpolation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.smoothing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Smoothing and isotonic regression</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.grid_2d.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2D grids</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.scattered.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Scattered data</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.variograms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Variograms and kriging</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.gp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Gaussian processes</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.extrapolation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Extrapolation</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#dual-numbers" id="toc-dual-numbers" class="nav-link active" data-scroll-target="#dual-numbers">Dual numbers</a></li>
+  <li><a href="#derivative" id="toc-derivative" class="nav-link" data-scroll-target="#derivative">Derivative</a>
+  <ul>
+  <li><a href="#nesting" id="toc-nesting" class="nav-link" data-scroll-target="#nesting">Nesting</a></li>
+  </ul></li>
+  <li><a href="#several-variables" id="toc-several-variables" class="nav-link" data-scroll-target="#several-variables">Several variables</a></li>
+  <li><a href="#derivative-products" id="toc-derivative-products" class="nav-link" data-scroll-target="#derivative-products">Derivative products</a></li>
+  <li><a href="#arithmetic-and-comparisons" id="toc-arithmetic-and-comparisons" class="nav-link" data-scroll-target="#arithmetic-and-comparisons">Arithmetic and comparisons</a></li>
+  <li><a href="#user-rules" id="toc-user-rules" class="nav-link" data-scroll-target="#user-rules">User rules</a></li>
+  <li><a href="#limitations" id="toc-limitations" class="nav-link" data-scroll-target="#limitations">Limitations</a></li>
+  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a></li>
+  <li><a href="#use-cases" id="toc-use-cases" class="nav-link" data-scroll-target="#use-cases">Use cases</a>
+  <ul>
+  <li><a href="#newtons-method" id="toc-newtons-method" class="nav-link" data-scroll-target="#newtons-method">Newton’s method</a></li>
+  <li><a href="#standard-errors-of-estimates" id="toc-standard-errors-of-estimates" class="nav-link" data-scroll-target="#standard-errors-of-estimates">Standard errors of estimates</a></li>
+  </ul></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#dual-numbers-1" id="toc-dual-numbers-1" class="nav-link" data-scroll-target="#dual-numbers-1">Dual numbers</a>
+  <ul>
+  <li><a href="#ref-fastmath-calculus-autodiff--dual" id="toc-ref-fastmath-calculus-autodiff--dual" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--dual"><code>dual</code></a></li>
+  <li><a href="#ref-fastmath-calculus-autodiff--primal" id="toc-ref-fastmath-calculus-autodiff--primal" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--primal"><code>primal</code></a></li>
+  <li><a href="#ref-fastmath-calculus-autodiff--scalar" id="toc-ref-fastmath-calculus-autodiff--scalar" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--scalar"><code>scalar</code></a></li>
+  </ul></li>
+  <li><a href="#derivative-1" id="toc-derivative-1" class="nav-link" data-scroll-target="#derivative-1">Derivative</a>
+  <ul>
+  <li><a href="#ref-fastmath-calculus-autodiff--derivative" id="toc-ref-fastmath-calculus-autodiff--derivative" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--derivative"><code>derivative</code></a></li>
+  </ul></li>
+  <li><a href="#several-variables-1" id="toc-several-variables-1" class="nav-link" data-scroll-target="#several-variables-1">Several variables</a>
+  <ul>
+  <li><a href="#ref-fastmath-calculus-autodiff--gradient" id="toc-ref-fastmath-calculus-autodiff--gradient" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--gradient"><code>gradient</code></a></li>
+  <li><a href="#ref-fastmath-calculus-autodiff--jacobian" id="toc-ref-fastmath-calculus-autodiff--jacobian" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--jacobian"><code>jacobian</code></a></li>
+  <li><a href="#ref-fastmath-calculus-autodiff--hessian" id="toc-ref-fastmath-calculus-autodiff--hessian" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--hessian"><code>hessian</code></a></li>
+  </ul></li>
+  <li><a href="#derivative-products-1" id="toc-derivative-products-1" class="nav-link" data-scroll-target="#derivative-products-1">Derivative products</a>
+  <ul>
+  <li><a href="#ref-fastmath-calculus-autodiff--jvp" id="toc-ref-fastmath-calculus-autodiff--jvp" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--jvp"><code>jvp</code></a></li>
+  <li><a href="#ref-fastmath-calculus-autodiff--hvp" id="toc-ref-fastmath-calculus-autodiff--hvp" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--hvp"><code>hvp</code></a></li>
+  </ul></li>
+  <li><a href="#arithmetic-and-comparisons-1" id="toc-arithmetic-and-comparisons-1" class="nav-link" data-scroll-target="#arithmetic-and-comparisons-1">Arithmetic and comparisons</a>
+  <ul>
+  <li><a href="#ref-fastmath-calculus-autodiff--_PLUS_" id="toc-ref-fastmath-calculus-autodiff--_PLUS_" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--_PLUS_"><code>+</code></a></li>
+  <li><a href="#ref-fastmath-calculus-autodiff--_" id="toc-ref-fastmath-calculus-autodiff--_" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--_"><code>-</code></a></li>
+  <li><a href="#ref-fastmath-calculus-autodiff--_STAR_" id="toc-ref-fastmath-calculus-autodiff--_STAR_" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--_STAR_"><code>*</code></a></li>
+  <li><a href="#ref-fastmath-calculus-autodiff--_SLASH_" id="toc-ref-fastmath-calculus-autodiff--_SLASH_" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--_SLASH_"><code>/</code></a></li>
+  <li><a href="#ref-fastmath-calculus-autodiff--sum" id="toc-ref-fastmath-calculus-autodiff--sum" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--sum"><code>sum</code></a></li>
+  <li><a href="#ref-fastmath-calculus-autodiff--prod" id="toc-ref-fastmath-calculus-autodiff--prod" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--prod"><code>prod</code></a></li>
+  <li><a href="#ref-fastmath-calculus-autodiff--_LT_" id="toc-ref-fastmath-calculus-autodiff--_LT_" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--_LT_"><code>&lt;</code></a></li>
+  <li><a href="#ref-fastmath-calculus-autodiff--_LT__EQ_" id="toc-ref-fastmath-calculus-autodiff--_LT__EQ_" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--_LT__EQ_"><code>&lt;=</code></a></li>
+  <li><a href="#ref-fastmath-calculus-autodiff--_GT_" id="toc-ref-fastmath-calculus-autodiff--_GT_" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--_GT_"><code>&gt;</code></a></li>
+  <li><a href="#ref-fastmath-calculus-autodiff--_GT__EQ_" id="toc-ref-fastmath-calculus-autodiff--_GT__EQ_" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--_GT__EQ_"><code>&gt;=</code></a></li>
+  <li><a href="#ref-fastmath-calculus-autodiff--_EQ__EQ_" id="toc-ref-fastmath-calculus-autodiff--_EQ__EQ_" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--_EQ__EQ_"><code>==</code></a></li>
+  </ul></li>
+  <li><a href="#user-rules-1" id="toc-user-rules-1" class="nav-link" data-scroll-target="#user-rules-1">User rules</a>
+  <ul>
+  <li><a href="#ref-fastmath-calculus-autodiff--rule" id="toc-ref-fastmath-calculus-autodiff--rule" class="nav-link" data-scroll-target="#ref-fastmath-calculus-autodiff--rule"><code>rule</code></a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./calculus.overview.html">Calculus</a></li><li class="breadcrumb-item"><a href="./calculus.autodiff.html">Automatic differentiation</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Automatic differentiation</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<p><code>fastmath.calculus.autodiff</code> computes exact derivatives (up to the floating point rounding) of functions written with its own operations. Use it instead of the finite differences of <a href="calculus.derivatives.html">Derivatives</a> when you can write the function yourself: Newton’s method, gradients for optimisation, Hessians for standard errors, sensitivities. The page covers:</p>
+<ul>
+<li><strong>Dual numbers</strong>: how the derivatives are carried, <code>dual</code>, <code>primal</code>, <code>scalar</code>.</li>
+<li><strong>Derivative</strong>: derivatives of any order of a function of one variable, scalar or vector valued, nesting.</li>
+<li><strong>Several variables</strong>: <code>gradient</code>, <code>jacobian</code>, <code>hessian</code>.</li>
+<li><strong>Derivative products</strong>: <code>jvp</code> and <code>hvp</code>, directional derivatives without the full matrices.</li>
+<li><strong>Arithmetic and comparisons</strong>: the operations replacing <code>clojure.core</code>, branches on duals.</li>
+<li><strong>User rules</strong>: <code>rule</code>, a function with a derivative given by hand.</li>
+<li><strong>Limitations</strong>, <strong>Comparison</strong> with finite differences and <strong>Use cases</strong>.</li>
+</ul>
+<p>The differentiable functions (elementary, special, piecewise) are listed in <a href="calculus.autodiff_functions.html">AutoDiff functions</a>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.calculus.autodiff <span class="at">:as</span> ad])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="dual-numbers" class="level2">
+<h2 class="anchored" data-anchor-id="dual-numbers">Dual numbers</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-calculus-autodiff--dual"><code>dual</code></a></li>
+<li><a href="#ref-fastmath-calculus-autodiff--primal"><code>primal</code></a></li>
+<li><a href="#ref-fastmath-calculus-autodiff--scalar"><code>scalar</code></a></li>
+</ul>
+</div>
+</div>
+<p>A dual number <span class="math inline">\(a + b\varepsilon\)</span> with <span class="math inline">\(\varepsilon^2 = 0\)</span> carries a value <span class="math inline">\(a\)</span> and a derivative <span class="math inline">\(b\)</span>. Every operation follows the chain rule:</p>
+<p><span class="math display">\[f(a + b\varepsilon) = f(a) + f'(a)\,b\,\varepsilon\]</span></p>
+<p>A derivative call seeds its variable with <span class="math inline">\(b = 1\)</span>, evaluates the function on the dual and reads <span class="math inline">\(f'\)</span> from the result. A dual holds one partial per variable differentiated at once, and a tag: every derivative call creates a new tag, so the derivatives of nested calls never mix (no perturbation confusion). A newer tag is the outer layer: its value and partials can be duals with older tags.</p>
+<ul>
+<li><p><code>(dual tag value partials)</code> creates a dual, for experiments and tests. A dual created by hand with the tag of a running derivative call corrupts it, so derivative calls create their own.</p></li>
+<li><p><code>(primal x)</code> returns the value without the outermost perturbation (a dual with an older tag for nested duals).</p></li>
+<li><p><code>(scalar x)</code> returns the value as a double, all perturbations removed.</p></li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>tag</code></td>
+<td style="text-align: left;">the tag of the perturbation</td>
+<td style="text-align: left;">integer <span class="math inline">\(\ge 0\)</span>, larger than the tags of the duals inside</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>value</code></td>
+<td style="text-align: left;">the value <span class="math inline">\(a\)</span></td>
+<td style="text-align: left;">number or dual</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>partials</code></td>
+<td style="text-align: left;">the partial derivatives <span class="math inline">\(b\)</span></td>
+<td style="text-align: left;">non-empty sequence of numbers or duals</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>x</code></td>
+<td style="text-align: left;"><code>primal</code>, <code>scalar</code>: the argument</td>
+<td style="text-align: left;">number or dual</td>
+</tr>
+</tbody>
+</table>
+<p><span class="math inline">\(\sin\)</span> of the dual <span class="math inline">\(2 + \varepsilon\)</span> carries <span class="math inline">\(\sin 2\)</span> and <span class="math inline">\(\cos 2\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> two </span>(ad/dual <span class="dv">1</span> <span class="fl">2.0</span> [<span class="fl">1.0</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(ad/sin two)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>#dual[<span class="dv">1</span> <span class="fl">0.9092974268256817</span> [-<span class="fl">0.4161468365471424</span>]]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(ad/primal (ad/sin two)) <span class="co">;; =&gt; 0.9092974268256817</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>(ad/scalar (ad/* two two)) <span class="co">;; =&gt; 4.0</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>(ad/primal <span class="dv">3</span>) <span class="co">;; =&gt; 3.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="derivative" class="level2">
+<h2 class="anchored" data-anchor-id="derivative">Derivative</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-calculus-autodiff--derivative"><code>derivative</code></a></li>
+</ul>
+</div>
+</div>
+<p><code>derivative</code> returns the <span class="math inline">\(n\)</span>-th derivative of a function of one variable. The order <span class="math inline">\(n\)</span> is computed by <span class="math inline">\(n\)</span> nested dual evaluations, so the cost grows about three times per order.</p>
+<ul>
+<li><p><code>(derivative f)</code> and <code>(derivative f n)</code> return a function of <code>x</code>: the derivative, a double (a dual when <code>x</code> is a dual of an enclosing derivative).</p></li>
+<li><p>A vector valued <code>f</code> gives the vector of the derivatives of its elements.</p></li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>f</code></td>
+<td style="text-align: left;">the function</td>
+<td style="text-align: left;">number or dual -&gt; number or dual, or a sequential of them; built from the operations of <code>ad/</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>n</code></td>
+<td style="text-align: left;">the order</td>
+<td style="text-align: left;">integer <span class="math inline">\(\ge 0\)</span>, default 1; 0 returns <code>f</code></td>
+</tr>
+</tbody>
+</table>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> xsinx </span>[x] (ad/* x (ad/sin x)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>((ad/derivative xsinx) <span class="fl">1.0</span>) <span class="co">;; =&gt; 1.3817732906760363</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>((ad/derivative xsinx <span class="dv">2</span>) <span class="fl">1.0</span>) <span class="co">;; =&gt; 0.23913362692838303</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>((ad/derivative xsinx <span class="dv">0</span>) <span class="fl">1.0</span>) <span class="co">;; =&gt; 0.8414709848078965</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>((ad/derivative (<span class="kw">fn</span> [x] <span class="fl">3.0</span>)) <span class="fl">1.0</span>) <span class="co">;; =&gt; 0.0</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>((ad/derivative (<span class="kw">fn</span> [x] [(ad/sin x) (ad/cos x)])) <span class="fl">0.0</span>) <span class="co">;; =&gt; [1.0 -0.0]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p><span class="math inline">\(x \sin x\)</span> and its first three derivatives, all from the same function:</p>
+<div class="clay-image">
+<p><img src="calculus.autodiff_files/image0.png" class="img-fluid"></p>
+</div>
+<section id="nesting" class="level4">
+<h4 class="anchored" data-anchor-id="nesting">Nesting</h4>
+<p>A function can call a derivative itself. <span class="math inline">\(\frac{d}{dx}\left[x \cdot \frac{d}{dy}(x y)\right] = \frac{d}{dx} x^2 = 2x\)</span>, equal to 2 at <span class="math inline">\(x = 1\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>((ad/derivative (<span class="kw">fn</span> [x] (ad/* x ((ad/derivative (<span class="kw">fn</span> [y] (ad/* x y))) <span class="fl">2.0</span>)))) <span class="fl">1.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fl">2.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="several-variables" class="level2">
+<h2 class="anchored" data-anchor-id="several-variables">Several variables</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-calculus-autodiff--gradient"><code>gradient</code></a></li>
+<li><a href="#ref-fastmath-calculus-autodiff--jacobian"><code>jacobian</code></a></li>
+<li><a href="#ref-fastmath-calculus-autodiff--hessian"><code>hessian</code></a></li>
+</ul>
+</div>
+</div>
+<p>Each returns a function of a point (any sequence of numbers or a <code>double[]</code>):</p>
+<ul>
+<li><p><code>(gradient f)</code>, <code>(gradient f options)</code> - the vector <span class="math inline">\(\nabla f\)</span> of a scalar function,</p></li>
+<li><p><code>(jacobian f)</code>, <code>(jacobian f options)</code> - the matrix <span class="math inline">\(J_{ji} = \partial f_j / \partial x_i\)</span> of a vector function, a vector of rows,</p></li>
+<li><p><code>(hessian f)</code>, <code>(hessian f options)</code> - the matrix <span class="math inline">\(H_{ij} = \partial^2 f / \partial x_i \partial x_j\)</span>, the Jacobian of the gradient.</p></li>
+</ul>
+<p>The inputs are differentiated in passes: each pass calls <code>f</code> once with a chunk of inputs replaced by duals. The result does not depend on the chunk size, the speed does: small chunks suit functions in which each operation uses few inputs.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>f</code></td>
+<td style="text-align: left;">the function of a point</td>
+<td style="text-align: left;">vector of numbers or duals -&gt; number or dual (a sequential of them for <code>jacobian</code>)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:chunk-size</code></td>
+<td style="text-align: left;">inputs per pass</td>
+<td style="text-align: left;">integer <span class="math inline">\(\ge 1\)</span>, default: <span class="math inline">\(n\)</span> inputs split evenly into chunks of at most 8</td>
+</tr>
+</tbody>
+</table>
+<p><span class="math inline">\(f(x, y) = x^2 \sin y\)</span> has <span class="math inline">\(\nabla f = (2x\sin y,\ x^2\cos y)\)</span> and <span class="math inline">\(H = \begin{pmatrix} 2\sin y &amp; 2x\cos y \\ 2x\cos y &amp; -x^2\sin y \end{pmatrix}\)</span>. At <span class="math inline">\((1, 2)\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> x2siny </span>[[x y]] (ad/* x x (ad/sin y)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>((ad/gradient x2siny) [<span class="fl">1.0</span> <span class="fl">2.0</span>]) <span class="co">;; =&gt; [1.8185948536513634 -0.4161468365471424]</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>((ad/gradient x2siny {<span class="at">:chunk-size</span> <span class="dv">1</span>}) [<span class="fl">1.0</span> <span class="fl">2.0</span>]) <span class="co">;; =&gt; [1.8185948536513634 -0.4161468365471424]</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>((ad/hessian x2siny) [<span class="fl">1.0</span> <span class="fl">2.0</span>]) <span class="co">;; =&gt; [[1.8185948536513634 -0.8322936730942848] [-0.8322936730942848 -0.9092974268256817]]</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>((ad/jacobian (<span class="kw">fn</span> [[x y]] [(ad/* x y) (ad/+ x y) (ad/sin x)])) [<span class="fl">1.0</span> <span class="fl">2.0</span>]) <span class="co">;; =&gt; [[2.0 1.0] [1.0 1.0] [0.5403023058681398 0.0]]</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>[(<span class="kw">*</span> <span class="fl">2.0</span> (m/sin <span class="fl">2.0</span>)) (m/cos <span class="fl">2.0</span>)] <span class="co">;; =&gt; [1.8185948536513634 -0.4161468365471424]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="derivative-products" class="level2">
+<h2 class="anchored" data-anchor-id="derivative-products">Derivative products</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-calculus-autodiff--jvp"><code>jvp</code></a></li>
+<li><a href="#ref-fastmath-calculus-autodiff--hvp"><code>hvp</code></a></li>
+</ul>
+</div>
+</div>
+<p>Products of a derivative matrix with a direction <span class="math inline">\(v\)</span>, without the matrix:</p>
+<ul>
+<li><p><code>(jvp f)</code> returns a function of a point <code>x</code> and a direction <code>v</code>: <span class="math inline">\(J v\)</span> for a vector function, the directional derivative <span class="math inline">\(\nabla f \cdot v\)</span> for a scalar one. One pass of <code>f</code>, whatever the number of inputs.</p></li>
+<li><p><code>(hvp f)</code>, <code>(hvp f options)</code> return a function of <code>x</code> and <code>v</code>: <span class="math inline">\(H v\)</span>, the <code>jvp</code> of the gradient. Its cost is about one gradient, the full Hessian costs <span class="math inline">\(n\)</span>/<code>:chunk-size</code> of them.</p></li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>f</code></td>
+<td style="text-align: left;">the function of a point</td>
+<td style="text-align: left;">as <code>gradient</code> (<code>hvp</code>), or scalar or vector valued (<code>jvp</code>)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:chunk-size</code></td>
+<td style="text-align: left;"><code>hvp</code>: chunk size of the inner gradient</td>
+<td style="text-align: left;">as <code>gradient</code></td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>((ad/jvp x2siny) [<span class="fl">1.0</span> <span class="fl">2.0</span>] [<span class="fl">1.0</span> <span class="fl">1.0</span>]) <span class="co">;; =&gt; 1.402448017104221</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>((ad/hvp x2siny) [<span class="fl">1.0</span> <span class="fl">2.0</span>] [<span class="fl">1.0</span> <span class="fl">0.0</span>]) <span class="co">;; =&gt; [1.8185948536513634 -0.8322936730942848]</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>(<span class="kw">reduce</span> <span class="kw">+</span> (<span class="kw">map</span> <span class="kw">*</span> ((ad/gradient x2siny) [<span class="fl">1.0</span> <span class="fl">2.0</span>]) [<span class="fl">1.0</span> <span class="fl">1.0</span>])) <span class="co">;; =&gt; 1.402448017104221</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="arithmetic-and-comparisons" class="level2">
+<h2 class="anchored" data-anchor-id="arithmetic-and-comparisons">Arithmetic and comparisons</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="quarto-layout-panel" data-layout-ncol="2">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<p><strong>arithmetic</strong></p>
+<ul>
+<li><a href="#ref-fastmath-calculus-autodiff--_PLUS_"><code>+</code></a></li>
+<li><a href="#ref-fastmath-calculus-autodiff--_"><code>-</code></a></li>
+<li><a href="#ref-fastmath-calculus-autodiff--_STAR_"><code>*</code></a></li>
+<li><a href="#ref-fastmath-calculus-autodiff--_SLASH_"><code>/</code></a></li>
+<li><a href="#ref-fastmath-calculus-autodiff--sum"><code>sum</code></a></li>
+<li><a href="#ref-fastmath-calculus-autodiff--prod"><code>prod</code></a></li>
+</ul>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<p><strong>comparisons</strong></p>
+<ul>
+<li><a href="#ref-fastmath-calculus-autodiff--_LT_"><code>&lt;</code></a></li>
+<li><a href="#ref-fastmath-calculus-autodiff--_LT__EQ_"><code>&lt;=</code></a></li>
+<li><a href="#ref-fastmath-calculus-autodiff--_GT_"><code>&gt;</code></a></li>
+<li><a href="#ref-fastmath-calculus-autodiff--_GT__EQ_"><code>&gt;=</code></a></li>
+<li><a href="#ref-fastmath-calculus-autodiff--_EQ__EQ_"><code>==</code></a></li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+<p>A function to differentiate uses these operations instead of <code>clojure.core</code> or <code>fastmath.core</code>: they accept numbers and duals, a number is a constant. A <code>Dual</code> is not a <code>java.lang.Number</code>, so a primitive function such as <code>m/sin</code> throws instead of silently dropping the derivative:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> ((ad/derivative m/sin) <span class="fl">1.0</span>) (<span class="kw">catch</span> Exception <span class="kw">e</span> (ex-message <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="st">"class fastmath.calculus.autodiff.dual.Dual cannot be cast to class java.lang.Number (fastmath.calculus.autodiff.dual.Dual is in unnamed module of loader clojure.lang.DynamicClassLoader @57b1a9b2; java.lang.Number is in module java.base of loader 'bootstrap')"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<ul>
+<li><p><code>(+ ...)</code>, <code>(- ...)</code>, <code>(* ...)</code>, <code>(/ ...)</code> take any number of arguments (<code>-</code> and <code>/</code> at least one), <code>(sum xs)</code> and <code>(prod xs)</code> a sequence.</p></li>
+<li><p><code>(&lt; x ...)</code>, <code>(&lt;= x ...)</code>, <code>(&gt; x ...)</code>, <code>(&gt;= x ...)</code>, <code>(== x ...)</code> compare the values first, then, at equal values, the partials of the newest tag. A branch taken at a tie follows the direction of the perturbation: the derivative is one-sided.</p></li>
+<li><p><code>clojure.core/=</code> compares duals structurally (tag, value, partials), so duals work in sets and as map keys; <code>scalar</code> compares values only.</p></li>
+</ul>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(ad/+ <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>) <span class="co">;; =&gt; 6.0</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>(ad/sum [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>]) <span class="co">;; =&gt; 6.0</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>(ad/== <span class="fl">2.0</span> (ad/dual <span class="dv">1</span> <span class="fl">2.0</span> [<span class="fl">0.0</span>])) <span class="co">;; =&gt; true</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>(ad/== <span class="fl">2.0</span> (ad/dual <span class="dv">1</span> <span class="fl">2.0</span> [<span class="fl">1.0</span>])) <span class="co">;; =&gt; false</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>(<span class="kw">=</span> (ad/dual <span class="dv">1</span> <span class="fl">2.0</span> [<span class="fl">1.0</span>]) (ad/dual <span class="dv">1</span> <span class="fl">2.0</span> [<span class="fl">1.0</span>])) <span class="co">;; =&gt; true</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>The branch <code>x &lt; 0</code> of <span class="math inline">\(|x|\)</span> written by hand, at the tie <span class="math inline">\(x = 0\)</span>: the perturbation is positive, so the branch <span class="math inline">\(x\)</span> is taken and the derivative is the right one, 1:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>((ad/derivative (<span class="kw">fn</span> [x] (<span class="kw">if</span> (ad/&lt; x <span class="fl">0.0</span>) (ad/- x) x))) <span class="fl">0.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fl">1.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="user-rules" class="level2">
+<h2 class="anchored" data-anchor-id="user-rules">User rules</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-calculus-autodiff--rule"><code>rule</code></a></li>
+</ul>
+</div>
+</div>
+<p><code>rule</code> turns a function that is not built from <code>ad/</code> operations (a Java method, a library call) into a differentiable one, given its derivative.</p>
+<ul>
+<li><code>(rule f df)</code> - a function of one argument with the derivative <code>df</code>,</li>
+<li><code>(rule f dfx dfy)</code> - a function of two arguments with the partial derivatives <code>dfx</code> and <code>dfy</code>.</li>
+</ul>
+<p>The derivative is first order only: the function works in <code>derivative</code> of order 1, <code>gradient</code>, <code>jacobian</code> and <code>jvp</code>, and throws in <code>hessian</code>, <code>hvp</code> and higher orders. A <code>nil</code> derivative marks an argument without one: a constant is accepted there, a variable throws.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>f</code></td>
+<td style="text-align: left;">the value</td>
+<td style="text-align: left;">a function of one or two doubles returning a number</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>df</code></td>
+<td style="text-align: left;">the derivative</td>
+<td style="text-align: left;">a function of a double, or <code>nil</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>dfx</code>, <code>dfy</code></td>
+<td style="text-align: left;">the partial derivatives</td>
+<td style="text-align: left;">functions of two doubles, or <code>nil</code></td>
+</tr>
+</tbody>
+</table>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> hypot-rule </span>(ad/rule (<span class="kw">fn</span> [x y] (Math/hypot x y))</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>                         (<span class="kw">fn</span> [x y] (<span class="kw">/</span> x (Math/hypot x y)))</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>                         (<span class="kw">fn</span> [x y] (<span class="kw">/</span> y (Math/hypot x y)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>((ad/gradient (<span class="kw">fn</span> [[x y]] (hypot-rule x y))) [<span class="fl">3.0</span> <span class="fl">4.0</span>]) <span class="co">;; =&gt; [0.6 0.8]</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>(hypot-rule <span class="fl">3.0</span> <span class="fl">4.0</span>) <span class="co">;; =&gt; 5.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>A second derivative of a rule throws:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> ((ad/derivative (ad/rule (<span class="kw">fn</span> [x] (<span class="kw">*</span> x x)) (<span class="kw">fn</span> [x] (<span class="kw">*</span> <span class="fl">2.0</span> x))) <span class="dv">2</span>) <span class="fl">3.0</span>) (<span class="kw">catch</span> Exception <span class="kw">e</span> (ex-message <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="st">"A function made with rule supports first-order derivatives only."</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="limitations" class="level2">
+<h2 class="anchored" data-anchor-id="limitations">Limitations</h2>
+<ul>
+<li><p>A function returning a function can not be differentiated (it throws).</p></li>
+<li><p>The orders of Bessel functions, <code>polygamma</code> and <code>En</code>, the shape parameters of the incomplete gamma and beta functions, the elliptic parameter and the sharpness of <code>smooth-max</code> have no derivative: a variable there throws.</p></li>
+<li><p>Where a function is not defined (<code>NaN</code> value) all its derivatives are <code>NaN</code>. At the jumps of <code>frac</code>, <code>sfrac</code>, <code>mod</code>, <code>rem</code> they are <code>NaN</code>, at the kinks of <code>abs</code>, <code>min</code>, <code>max</code> one-sided.</p></li>
+<li><p>A dual which escapes its derivative call (an atom, a cache, a lazy sequence realised later) is detected only when it reaches the result of an enclosing derivative. Used only in a comparison it silently gives a wrong derivative.</p></li>
+</ul>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> ((ad/derivative (<span class="kw">fn</span> [x] (<span class="kw">fn</span> [y] x))) <span class="fl">1.0</span>) (<span class="kw">catch</span> Exception <span class="kw">e</span> (ex-message <span class="kw">e</span>))) <span class="co">;; =&gt; "Derivative of a function returning a function is not supported."</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> ((ad/derivative (<span class="kw">fn</span> [n] (ad/bessel-J n <span class="fl">1.0</span>))) <span class="fl">2.0</span>) (<span class="kw">catch</span> Exception <span class="kw">e</span> (ex-message <span class="kw">e</span>))) <span class="co">;; =&gt; "The derivative of bessel-J in the argument order is not available."</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>((ad/derivative ad/acosh) <span class="fl">0.5</span>) <span class="co">;; =&gt; ##NaN</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>((ad/derivative ad/frac) <span class="fl">1.0</span>) <span class="co">;; =&gt; ##NaN</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="comparison" class="level2">
+<h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
+<p>The first derivative of <span class="math inline">\(x \sin x\)</span> over <span class="math inline">\([-6, 6]\)</span>, exact against finite differences of <a href="calculus.derivatives.html">Derivatives</a> at their default steps:</p>
+<div class="clay-image">
+<p><img src="calculus.autodiff_files/image1.png" class="img-fluid"></p>
+</div>
+<p>The results:</p>
+<ul>
+<li><p>automatic differentiation agrees with the closed form <span class="math inline">\(\sin x + x\cos x\)</span> to the last bit here (error 0, drawn at <span class="math inline">\(10^{-17}\)</span>),</p></li>
+<li><p>the extrapolated central difference reaches <span class="math inline">\(10^{-13}\)</span>, the default central difference <span class="math inline">\(10^{-10}\)</span>, the forward difference of accuracy 1 <span class="math inline">\(10^{-7}\)</span>,</p></li>
+<li><p>the price of exactness: the function has to be written with <code>ad/</code> operations, and every operation carries its partials.</p></li>
+</ul>
+</section>
+<section id="use-cases" class="level2">
+<h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
+<section id="newtons-method" class="level4">
+<h4 class="anchored" data-anchor-id="newtons-method">Newton’s method</h4>
+<p>Newton’s iteration <span class="math inline">\(x_{k+1} = x_k - f(x_k)/f'(x_k)\)</span> needs the derivative. The root of <span class="math inline">\(f(x) = x^3 - 2x - 5\)</span> (Wallis’ equation, <span class="math inline">\(2.0945514815\dots\)</span>). The procedure:</p>
+<ol type="1">
+<li>Write <span class="math inline">\(f\)</span> with <code>ad/</code> operations.</li>
+<li>Create <span class="math inline">\(f'\)</span> with <code>derivative</code>.</li>
+<li>Iterate until the step is below the tolerance.</li>
+</ol>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> wallis </span>[x] (ad/- (ad/* x x x) (ad/* <span class="fl">2.0</span> x) <span class="fl">5.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> wallis' </span>(ad/derivative wallis))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> newton </span>[f df x0]</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">loop</span> [x (<span class="kw">double</span> x0) k <span class="dv">0</span>]</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">let</span> [step (<span class="kw">/</span> (<span class="kw">double</span> (f x)) (<span class="kw">double</span> (df x)))]</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">if</span> (<span class="kw">or</span> (<span class="kw">&lt;</span> (m/abs step) <span class="fl">1.0e-15</span>) (<span class="kw">==</span> k <span class="dv">50</span>)) [x k] (<span class="kw">recur</span> (<span class="kw">-</span> x step) (<span class="kw">inc</span> k))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(newton wallis wallis' <span class="fl">2.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">2.0945514815423265</span> <span class="dv">4</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="standard-errors-of-estimates" class="level4">
+<h4 class="anchored" data-anchor-id="standard-errors-of-estimates">Standard errors of estimates</h4>
+<p>The standard errors of maximum likelihood estimates are the square roots of the diagonal of the inverse Hessian of the negative log-likelihood. For normal data the estimates are the mean and the standard deviation <span class="math inline">\(\sigma\)</span> (divided by <span class="math inline">\(n\)</span>), with the standard errors <span class="math inline">\(\sigma/\sqrt{n}\)</span> and <span class="math inline">\(\sigma/\sqrt{2n}\)</span>. The procedure:</p>
+<ol type="1">
+<li>Write the negative log-likelihood of the parameters <span class="math inline">\((\mu, \sigma)\)</span> with <code>ad/</code> operations.</li>
+<li>Take its Hessian at the estimates with <code>hessian</code>.</li>
+<li>Invert it and take the square roots of the diagonal.</li>
+</ol>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sample </span>[<span class="fl">4.2</span> <span class="fl">5.1</span> <span class="fl">3.9</span> <span class="fl">6.0</span> <span class="fl">5.5</span> <span class="fl">4.8</span> <span class="fl">5.2</span> <span class="fl">4.4</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> neg-log-likelihood </span>[[mu sigma]]</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>  (ad/sum (<span class="kw">map</span> (<span class="kw">fn</span> [x] (ad/+ (ad/log sigma) (ad/* <span class="fl">0.5</span> (ad/sq (ad// (ad/- x mu) sigma))))) sample)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> n </span>(<span class="kw">count</span> sample))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> mu-hat </span>(<span class="kw">/</span> (<span class="kw">reduce</span> <span class="kw">+</span> sample) n))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sigma-hat </span>(m/sqrt (<span class="kw">/</span> (<span class="kw">reduce</span> <span class="kw">+</span> (<span class="kw">map</span> #(m/sq (<span class="kw">-</span> <span class="va">%</span> mu-hat)) sample)) n)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> H </span>((ad/hessian neg-log-likelihood) [mu-hat sigma-hat]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>H</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">18.55744835085176</span> -<span class="fl">9.325873406851315E-15</span>]</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a> [-<span class="fl">9.325873406851315E-15</span> <span class="fl">37.11489670170352</span>]]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The Hessian is diagonal up to the rounding (<span class="math inline">\(\partial^2/\partial\mu\,\partial\sigma = 0\)</span> at the estimates), so the inverse is the reciprocal of the diagonal. The standard errors and their closed forms:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>[(m/sqrt (<span class="kw">/</span> (<span class="kw">get-in</span> H [<span class="dv">0</span> <span class="dv">0</span>]))) (m/sqrt (<span class="kw">/</span> (<span class="kw">get-in</span> H [<span class="dv">1</span> <span class="dv">1</span>])))]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.23213513036591424</span> <span class="fl">0.1641443248333612</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>[(<span class="kw">/</span> sigma-hat (m/sqrt n)) (<span class="kw">/</span> sigma-hat (m/sqrt (<span class="kw">*</span> <span class="dv">2</span> n)))]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.2321351303659142</span> <span class="fl">0.1641443248333612</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="dual-numbers-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="dual-numbers-1">Dual numbers</h3>
+<section id="ref-fastmath-calculus-autodiff--dual" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--dual"><code>dual</code></h5>
+<div class="reference-arglists">
+<p><code>(dual tag value partials)</code></p>
+</div>
+<p>Creates a dual number with the given tag, value and partial derivatives.</p>
+<p>Duals are created by <a href="#ref-fastmath-calculus-autodiff--derivative"><code>derivative</code></a>, this function is meant for tests and experiments.</p>
+<p>Warning: the tags of this function and the tags created by <a href="#ref-fastmath-calculus-autodiff--derivative"><code>derivative</code></a> are the same numbers. A dual created here with a tag of a running derivative call is mixed with its perturbation and gives a wrong derivative (perturbation confusion). Do not use duals created here inside a function being differentiated.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>tag</code> (integer &gt;= 0): the tag of the perturbation. Tags created by <a href="#ref-fastmath-calculus-autodiff--derivative"><code>derivative</code></a> are positive and grow with each call.</li>
+<li><code>value</code> (number or dual): the value. A number is coerced to a double.</li>
+<li><code>partials</code> (non-empty sequence of numbers or duals): the partial derivatives, numbers are coerced to doubles.</li>
+</ul>
+<p>All duals found in <code>value</code> and <code>partials</code> must have tags smaller than <code>tag</code>. Duals with the same tag, combined in one computation, must have the same number of partials, otherwise the operation throws <code>ex-info</code>.</p>
+<p>Returns a <code>Dual</code>.</p>
+<p>Throws <code>ex-info</code> with <code>{:option :value :expected}</code> when <code>tag</code> is negative, <code>partials</code> is empty or a nested dual has a tag not smaller than <code>tag</code>.</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--primal"><code>primal</code></a>, <a href="#ref-fastmath-calculus-autodiff--scalar"><code>scalar</code></a>, <a href="#ref-fastmath-calculus-autodiff--derivative"><code>derivative</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L63" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-calculus-autodiff--primal" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--primal"><code>primal</code></h5>
+<div class="reference-arglists">
+<p><code>(primal x)</code></p>
+</div>
+<p>Value of a dual without its outermost perturbation.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>x</code> (number or dual).</li>
+</ul>
+<p>Returns the value of <code>x</code>, which is a dual with an older tag for a nested dual. A number is returned as a double.</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--scalar"><code>scalar</code></a>, <a href="#ref-fastmath-calculus-autodiff--dual"><code>dual</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L93" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-calculus-autodiff--scalar" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--scalar"><code>scalar</code></h5>
+<div class="reference-arglists">
+<p><code>(scalar x)</code></p>
+</div>
+<p>Value of a number or a dual with all perturbations removed.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>x</code> (number or dual).</li>
+</ul>
+<p>Returns a double. Use it to branch on the value of a dual when the perturbations should be ignored, see <a href="#ref-fastmath-calculus-autodiff--_LT_"><code>&lt;</code></a> for the comparisons which take them into account.</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--primal"><code>primal</code></a>, <a href="#ref-fastmath-calculus-autodiff--dual"><code>dual</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L106" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="derivative-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="derivative-1">Derivative</h3>
+<section id="ref-fastmath-calculus-autodiff--derivative" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--derivative"><code>derivative</code></h5>
+<div class="reference-arglists">
+<p><code>(derivative f)</code><br>
+<code>(derivative f n)</code></p>
+</div>
+<p>Creates the <code>n</code>-th derivative of a univariate function <code>f</code>, scalar or vector valued, with forward-mode automatic differentiation.</p>
+<p>The function <code>f</code> has to be built from the operations of this namespace (<a href="#ref-fastmath-calculus-autodiff--_PLUS_"><code>+</code></a>, <a href="#ref-fastmath-calculus-autodiff--_STAR_"><code>*</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--sin"><code>sin</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--pow"><code>pow</code></a>, …), which accept numbers and duals; the derivative is exact up to the floating point rounding. Derivatives can be nested: <code>f</code> can call a derivative itself, every call of the returned function uses a fresh tag, so the perturbations of different derivative calls are not confused.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>f</code> (function): number or dual -&gt; number or dual, or a sequential (vector, list, lazy sequence) of numbers or duals.</li>
+<li><code>n</code> (integer &gt;= 0): the order of the derivative (default: <code>1</code>). For <code>0</code> the function <code>f</code> itself is returned. A fractional <code>n</code> is truncated.</li>
+</ul>
+<p>Returns a function of <code>x</code> (a number or a dual) returning the derivative: a double, or a dual when <code>x</code> is a dual of an enclosing derivative. For a vector valued <code>f</code> the derivative is a vector of the derivatives of the elements (<code>[]</code> for an empty result), of every order <code>n</code>. The derivative of a function which does not depend on <code>x</code> is <code>0.0</code>. The vector types of <code>fastmath.vector</code> hold doubles only and can not carry duals, a vector valued <code>f</code> returns a Clojure sequential instead (a vector, a list or a lazy sequence).</p>
+<p>Throws <code>ex-info</code> with <code>{:option :value :expected}</code> when <code>n</code> is negative. The returned function throws <code>ex-info</code> when <code>f</code> returns a function (derivatives of functions returning functions are not supported), when it returns something else than a number, a dual or a sequential of them (for example a <code>double[]</code> or a map), when an element of a sequential result is not a number or a dual, and when a dual of a finished derivative call (stored in an atom, a cache or a lazy sequence) leaks into the result. An escaped dual which only takes part in a comparison is not detected.</p>
+<p>The order <code>n</code> is computed by <code>n</code> nested derivatives, every level multiplies the number of terms carried by the duals, so the cost grows geometrically with <code>n</code> (about three times per order for a typical expression).</p>
+<p>See also <a href="calculus.derivatives.html#ref-fastmath-calculus--derivative"><code>fastmath.calculus/derivative</code></a> (finite differences), <a href="#ref-fastmath-calculus-autodiff--jacobian"><code>jacobian</code></a>, <a href="#ref-fastmath-calculus-autodiff--jvp"><code>jvp</code></a>, <a href="#ref-fastmath-calculus-autodiff--dual"><code>dual</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2864" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="several-variables-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="several-variables-1">Several variables</h3>
+<section id="ref-fastmath-calculus-autodiff--gradient" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--gradient"><code>gradient</code></h5>
+<div class="reference-arglists">
+<p><code>(gradient f)</code><br>
+<code>(gradient f options)</code></p>
+</div>
+<p>Creates the gradient (vector of the first partial derivatives) of a multivariate scalar function <code>f</code> with forward-mode automatic differentiation.</p>
+<p>The function <code>f</code> receives a vector and has to be built from the operations of this namespace. The gradient is exact up to the floating point rounding. Gradients can be nested with other derivatives: every pass uses a fresh tag.</p>
+<p>The inputs are differentiated in passes over chunks of at most <code>:chunk-size</code> inputs, each pass calls <code>f</code> once with the inputs of the chunk replaced by duals. The default chunk size splits <code>n</code> inputs evenly into chunks of at most 8. Small chunks are faster for sparse functions (each operation depends on few inputs), larger for dense ones. The result does not depend on the chunk size, except at a tie of a comparison (see <a href="#ref-fastmath-calculus-autodiff--_LT_"><code>&lt;</code></a>): a tie is decided by the partial derivatives, so a branch taken at a tie can depend on the chunk. Also where a partial derivative is infinite: in one pass the infinite factor multiplies the zero partials of the other inputs of the chunk, <code>0 * Inf</code> is <code>NaN</code> (as in ForwardDiff.jl), so the derivatives in these inputs are <code>NaN</code>, while with <code>:chunk-size</code> <code>1</code> they are not; for example the gradient of <code>sqrt(x) y</code> at <code>[0 1]</code> is <code>[Inf NaN]</code>, or <code>[Inf 0]</code> with one input per pass.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>f</code> (function): vector of numbers or duals -&gt; number or dual.</li>
+<li><code>options</code> (map, optional):
+<ul>
+<li><code>:chunk-size</code> - the number of inputs differentiated in one pass, an integer &gt;= 1, clamped to the number of inputs (default: balanced chunks of at most 8).</li>
+</ul></li>
+</ul>
+<p>Returns a function of a point <code>v</code> (any sequence of numbers or duals, or a <code>double[]</code>) returning the gradient as a vector: of doubles, or of duals when <code>v</code> contains duals of an enclosing derivative. The gradient of the empty point is <code>[]</code> and <code>f</code> is not called.</p>
+<p>Throws <code>ex-info</code> with <code>{:option :value :expected}</code> when <code>:chunk-size</code> is less than 1. The returned function throws <code>ex-info</code> when <code>f</code> returns something else than a number or a dual, and when a dual of a finished derivative call leaks into the result of an enclosing derivative. A dual of an earlier pass of the same call, reused in a later pass, is not detected and is treated as a constant.</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--jacobian"><code>jacobian</code></a>, <a href="#ref-fastmath-calculus-autodiff--hessian"><code>hessian</code></a>, <a href="#ref-fastmath-calculus-autodiff--derivative"><code>derivative</code></a>, <a href="calculus.derivatives.html#ref-fastmath-calculus--gradient"><code>fastmath.calculus/gradient</code></a> (finite differences).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2884" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-calculus-autodiff--jacobian" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--jacobian"><code>jacobian</code></h5>
+<div class="reference-arglists">
+<p><code>(jacobian f)</code><br>
+<code>(jacobian f options)</code></p>
+</div>
+<p>Creates the Jacobian matrix of a vector valued function <code>f</code> with forward-mode automatic differentiation.</p>
+<p>The function <code>f</code> receives a vector and has to be built from the operations of this namespace. The Jacobian is exact up to the floating point rounding.</p>
+<p>The inputs are differentiated in passes over chunks of at most <code>:chunk-size</code> inputs, each pass calls <code>f</code> once with the inputs of the chunk replaced by duals. The default chunk size splits <code>n</code> inputs evenly into chunks of at most 8. Small chunks are faster for sparse functions (each operation depends on few inputs), larger for dense ones. The result does not depend on the chunk size, except at a tie of a comparison (see <a href="#ref-fastmath-calculus-autodiff--_LT_"><code>&lt;</code></a>): a tie is decided by the partial derivatives, so a branch taken at a tie can depend on the chunk. Also where a partial derivative is infinite: in one pass the infinite factor multiplies the zero partials of the other inputs of the chunk, <code>0 * Inf</code> is <code>NaN</code> (as in ForwardDiff.jl), so the derivatives in these inputs are <code>NaN</code>, while with <code>:chunk-size</code> <code>1</code> they are not; for example the gradient of <code>sqrt(x) y</code> at <code>[0 1]</code> is <code>[Inf NaN]</code>, or <code>[Inf 0]</code> with one input per pass.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>f</code> (function): vector of <code>n</code> numbers or duals -&gt; sequential of <code>m</code> numbers or duals.</li>
+<li><code>options</code> (map, optional): as in <a href="#ref-fastmath-calculus-autodiff--gradient"><code>gradient</code></a>
+<ul>
+<li><code>:chunk-size</code> - the number of inputs differentiated in one pass, an integer &gt;= 1 (default: balanced chunks of at most 8).</li>
+</ul></li>
+</ul>
+<p>Returns a function of a point <code>v</code> (any sequence of numbers or duals, or a <code>double[]</code>) returning the matrix as a vector of <code>m</code> rows, each a vector of <code>n</code> partial derivatives <code>d f_j / d x_i</code>: doubles, or duals when <code>v</code> contains duals of an enclosing derivative. For the empty point <code>f</code> is called once and the result is a vector of <code>m</code> empty rows. The vector types of <code>fastmath.vector</code> hold doubles only and can not carry duals, <code>f</code> returns a Clojure sequential instead (a vector, a list or a lazy sequence).</p>
+<p>Throws <code>ex-info</code> with <code>{:option :value :expected}</code> when <code>:chunk-size</code> is less than 1. The returned function throws <code>ex-info</code> when <code>f</code> returns something else than a sequential (a number, a <code>double[]</code>, a function), when an element of the result is not a number or a dual, when the number of values changes between the passes, and when a dual of a finished derivative call leaks into the result of an enclosing derivative. A dual of an earlier pass of the same call, reused in a later pass, is not detected and is treated as a constant.</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--gradient"><code>gradient</code></a>, <a href="#ref-fastmath-calculus-autodiff--hessian"><code>hessian</code></a>, <a href="calculus.derivatives.html#ref-fastmath-calculus--jacobian"><code>fastmath.calculus/jacobian</code></a> (finite differences).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2905" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-calculus-autodiff--hessian" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--hessian"><code>hessian</code></h5>
+<div class="reference-arglists">
+<p><code>(hessian f)</code><br>
+<code>(hessian f options)</code></p>
+</div>
+<p>Creates the Hessian matrix (the second partial derivatives) of a multivariate scalar function <code>f</code> with forward-mode automatic differentiation.</p>
+<p>The Hessian is computed as the Jacobian of the gradient (nested forward mode), it is exact up to the floating point rounding. The matrix is symmetric up to the rounding, the symmetry is not enforced.</p>
+<p>The inputs are differentiated in passes over chunks of at most <code>:chunk-size</code> inputs, each pass calls <code>f</code> once with the inputs of the chunk replaced by duals. The default chunk size splits <code>n</code> inputs evenly into chunks of at most 8. Small chunks are faster for sparse functions (each operation depends on few inputs), larger for dense ones. The result does not depend on the chunk size, except at a tie of a comparison (see <a href="#ref-fastmath-calculus-autodiff--_LT_"><code>&lt;</code></a>): a tie is decided by the partial derivatives, so a branch taken at a tie can depend on the chunk. Also where a partial derivative is infinite: in one pass the infinite factor multiplies the zero partials of the other inputs of the chunk, <code>0 * Inf</code> is <code>NaN</code> (as in ForwardDiff.jl), so the derivatives in these inputs are <code>NaN</code>, while with <code>:chunk-size</code> <code>1</code> they are not; for example the gradient of <code>sqrt(x) y</code> at <code>[0 1]</code> is <code>[Inf NaN]</code>, or <code>[Inf 0]</code> with one input per pass. The same chunk size is used for the gradient and for the Jacobian.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>f</code> (function): vector of numbers or duals -&gt; number or dual.</li>
+<li><code>options</code> (map, optional):
+<ul>
+<li><code>:chunk-size</code> - the number of inputs differentiated in one pass, an integer &gt;= 1 (default: balanced chunks of at most 8).</li>
+</ul></li>
+</ul>
+<p>Returns a function of a point <code>v</code> (any sequence of numbers or duals, or a <code>double[]</code>) returning the matrix as a vector of vectors: of doubles, or of duals when <code>v</code> contains duals of an enclosing derivative. The Hessian of the empty point is <code>[]</code> and <code>f</code> is not called.</p>
+<p>Throws <code>ex-info</code> with <code>{:option :value :expected}</code> when <code>:chunk-size</code> is less than 1. The returned function throws <code>ex-info</code> when <code>f</code> returns something else than a number or a dual, and when a dual of a finished derivative call leaks into the result of an enclosing derivative. A dual of an earlier pass of the same call, reused in a later pass, is not detected and is treated as a constant.</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--gradient"><code>gradient</code></a>, <a href="#ref-fastmath-calculus-autodiff--jacobian"><code>jacobian</code></a>, <a href="calculus.derivatives.html#ref-fastmath-calculus--hessian"><code>fastmath.calculus/hessian</code></a> (finite differences).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2926" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="derivative-products-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="derivative-products-1">Derivative products</h3>
+<section id="ref-fastmath-calculus-autodiff--jvp" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--jvp"><code>jvp</code></h5>
+<div class="reference-arglists">
+<p><code>(jvp f)</code></p>
+</div>
+<p>Creates the Jacobian-vector product (the directional derivative) of a multivariate function <code>f</code> with forward-mode automatic differentiation.</p>
+<p>For a scalar function the product is the directional derivative, the gradient times the direction; for a vector valued function it is the Jacobian matrix times the direction. It is computed in one pass, without the gradient or the Jacobian: <code>f</code> is called once with every input <code>x_i</code> replaced by a dual with the single partial <code>v_i</code>. A partial derivative which is infinite in an input with a zero direction gives <code>NaN</code> (<code>0 * Inf</code>), as in ForwardDiff.jl. The result is exact up to the floating point rounding, it can differ from the product of <a href="#ref-fastmath-calculus-autodiff--gradient"><code>gradient</code></a> or <a href="#ref-fastmath-calculus-autodiff--jacobian"><code>jacobian</code></a> and the direction in the last bits (a different order of the summation). Products can be nested with other derivatives: every call uses a fresh tag.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>f</code> (function): vector of <code>n</code> numbers or duals -&gt; number or dual, or a sequential of <code>m</code> numbers or duals.</li>
+</ul>
+<p>Returns a function of a point <code>x</code> and a direction <code>v</code> (both any sequence of <code>n</code> numbers or duals, or a <code>double[]</code>) returning the product: a double for a scalar <code>f</code>, a vector of <code>m</code> elements for a vector valued <code>f</code>; duals when <code>x</code> or <code>v</code> contain duals of an enclosing derivative. For the empty point <code>f</code> is called once and the product is <code>0.0</code> (or a vector of zeros). The vector types of <code>fastmath.vector</code> hold doubles only and can not carry duals, a vector valued <code>f</code> returns a Clojure sequential instead (a vector, a list or a lazy sequence).</p>
+<p>The returned function throws <code>ex-info</code> with <code>{:count-x :count-v}</code> when <code>x</code> and <code>v</code> have different lengths, and <code>ex-info</code> when <code>f</code> returns something else than a number, a dual or a sequential of them (a function, a <code>double[]</code>), and when a dual of a finished derivative call leaks into the result of an enclosing derivative.</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--hvp"><code>hvp</code></a>, <a href="#ref-fastmath-calculus-autodiff--gradient"><code>gradient</code></a>, <a href="#ref-fastmath-calculus-autodiff--jacobian"><code>jacobian</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2947" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-calculus-autodiff--hvp" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--hvp"><code>hvp</code></h5>
+<div class="reference-arglists">
+<p><code>(hvp f)</code><br>
+<code>(hvp f options)</code></p>
+</div>
+<p>Creates the Hessian-vector product of a multivariate scalar function <code>f</code> with forward-mode automatic differentiation.</p>
+<p>The product is computed as the Jacobian-vector product (<a href="#ref-fastmath-calculus-autodiff--jvp"><code>jvp</code></a>) of the <a href="#ref-fastmath-calculus-autodiff--gradient"><code>gradient</code></a> (nested forward mode), without the Hessian matrix: its cost is about one gradient of duals, the cost of the full <a href="#ref-fastmath-calculus-autodiff--hessian"><code>hessian</code></a> is about <code>n / chunk-size</code> of them. The result is exact up to the floating point rounding, it can differ from the product of <a href="#ref-fastmath-calculus-autodiff--hessian"><code>hessian</code></a> and the direction in the last bits.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>f</code> (function): vector of numbers or duals -&gt; number or dual.</li>
+<li><code>options</code> (map, optional): options of the inner <a href="#ref-fastmath-calculus-autodiff--gradient"><code>gradient</code></a>
+<ul>
+<li><code>:chunk-size</code> - the number of inputs differentiated in one pass, an integer &gt;= 1 (default: balanced chunks of at most 8).</li>
+</ul></li>
+</ul>
+<p>Returns a function of a point <code>x</code> and a direction <code>v</code> (both any sequence of <code>n</code> numbers or duals, or a <code>double[]</code>) returning the product as a vector of <code>n</code> elements: doubles, or duals when <code>x</code> or <code>v</code> contain duals of an enclosing derivative. The product for the empty point is <code>[]</code> and <code>f</code> is not called.</p>
+<p>Throws <code>ex-info</code> with <code>{:option :value :expected}</code> when <code>:chunk-size</code> is less than 1. The returned function throws as <a href="#ref-fastmath-calculus-autodiff--jvp"><code>jvp</code></a> and <a href="#ref-fastmath-calculus-autodiff--gradient"><code>gradient</code></a> do.</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--jvp"><code>jvp</code></a>, <a href="#ref-fastmath-calculus-autodiff--hessian"><code>hessian</code></a>, <a href="#ref-fastmath-calculus-autodiff--gradient"><code>gradient</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2963" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="arithmetic-and-comparisons-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="arithmetic-and-comparisons-1">Arithmetic and comparisons</h3>
+<section id="ref-fastmath-calculus-autodiff--_PLUS_" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--_PLUS_"><code>+</code></h5>
+<div class="reference-arglists">
+<p><code>(+)</code><br>
+<code>(+ x)</code><br>
+<code>(+ x y)</code><br>
+<code>(+ x y &amp; more)</code></p>
+</div>
+<p>Sum of numbers and duals.</p>
+<p>Parameters:</p>
+<ul>
+<li>zero or more numbers or duals.</li>
+</ul>
+<p>Returns <code>0.0</code> for no arguments, the argument for one argument (a number coerced to a double), otherwise the sum. The result is a double when all arguments are numbers, otherwise a dual.</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--_"><code>-</code></a>, <a href="#ref-fastmath-calculus-autodiff--_STAR_"><code>*</code></a>, <a href="#ref-fastmath-calculus-autodiff--_SLASH_"><code>/</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L121" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-calculus-autodiff--_" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--_"><code>-</code></h5>
+<div class="reference-arglists">
+<p><code>(- x)</code><br>
+<code>(- x y)</code><br>
+<code>(- x y &amp; more)</code></p>
+</div>
+<p>Difference of numbers and duals, or negation of a single argument.</p>
+<p>Parameters:</p>
+<ul>
+<li>one or more numbers or duals.</li>
+</ul>
+<p>Returns the negation of one argument, otherwise the first argument minus the rest. The result is a double when all arguments are numbers, otherwise a dual.</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--_PLUS_"><code>+</code></a>, <a href="#ref-fastmath-calculus-autodiff--_STAR_"><code>*</code></a>, <a href="#ref-fastmath-calculus-autodiff--_SLASH_"><code>/</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L136" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-calculus-autodiff--_STAR_" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--_STAR_"><code>*</code></h5>
+<div class="reference-arglists">
+<p><code>(*)</code><br>
+<code>(* x)</code><br>
+<code>(* x y)</code><br>
+<code>(* x y &amp; more)</code></p>
+</div>
+<p>Product of numbers and duals.</p>
+<p>Parameters:</p>
+<ul>
+<li>zero or more numbers or duals.</li>
+</ul>
+<p>Returns <code>1.0</code> for no arguments, the argument for one argument (a number coerced to a double), otherwise the product. The result is a double when all arguments are numbers, otherwise a dual.</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--_PLUS_"><code>+</code></a>, <a href="#ref-fastmath-calculus-autodiff--_"><code>-</code></a>, <a href="#ref-fastmath-calculus-autodiff--_SLASH_"><code>/</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L150" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-calculus-autodiff--_SLASH_" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--_SLASH_"><code>/</code></h5>
+<div class="reference-arglists">
+<p><code>(/ x)</code><br>
+<code>(/ x y)</code><br>
+<code>(/ x y &amp; more)</code></p>
+</div>
+<p>Quotient of numbers and duals, or reciprocal of a single argument.</p>
+<p>Parameters:</p>
+<ul>
+<li>one or more numbers or duals.</li>
+</ul>
+<p>Returns the reciprocal of one argument, otherwise the first argument divided by the rest. Division by zero follows the floating point rules (<code>Inf</code> or <code>NaN</code>). The result is a double when all arguments are numbers, otherwise a dual.</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--_PLUS_"><code>+</code></a>, <a href="#ref-fastmath-calculus-autodiff--_"><code>-</code></a>, <a href="#ref-fastmath-calculus-autodiff--_STAR_"><code>*</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L165" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-calculus-autodiff--sum" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--sum"><code>sum</code></h5>
+<div class="reference-arglists">
+<p><code>(sum xs)</code></p>
+</div>
+<p>Sum of a sequence of numbers and duals.</p>
+<p>The elements are added from left to right, the same as <code>(apply + xs)</code>, so the value and the derivatives match the sum written with <a href="#ref-fastmath-calculus-autodiff--_PLUS_"><code>+</code></a>. They match ForwardDiff.jl <code>sum</code> for up to 15 elements; from 16 elements Julia adds in a different order, which can differ in the last bits.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (sequence of numbers and duals, a <code>double[]</code> or <code>nil</code>).</li>
+</ul>
+<p>Returns <code>0.0</code> for an empty sequence or <code>nil</code>, the element for one element (a number coerced to a double, <code>-0.0</code> is kept), otherwise the sum. The result is a double when all elements are numbers, otherwise a dual. The partial derivative in every element is <code>1</code>.</p>
+<p>Throws <code>ex-info</code> with <code>{:option :value :expected}</code> when <code>xs</code> is not a sequence (for example a number).</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--prod"><code>prod</code></a>, <a href="#ref-fastmath-calculus-autodiff--_PLUS_"><code>+</code></a>, <a href="calculus.autodiff_functions.html#ref-fastmath-calculus-autodiff--logsumexp"><code>logsumexp</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L179" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-calculus-autodiff--prod" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--prod"><code>prod</code></h5>
+<div class="reference-arglists">
+<p><code>(prod xs)</code></p>
+</div>
+<p>Product of a sequence of numbers and duals.</p>
+<p>The elements are multiplied from left to right, the same as <code>(apply * xs)</code>, so the value and the derivatives match the product written with <a href="#ref-fastmath-calculus-autodiff--_STAR_"><code>*</code></a>. They match ForwardDiff.jl <code>prod</code> for up to 15 elements; from 16 elements Julia multiplies in a different order, which can differ in the last bits. The derivatives are finite where elements are zero: the partial derivative in an element is the product of the other elements (at <code>[0 2 3]</code> the gradient is <code>[6 0 0]</code>). An infinite element times a zero gives the value <code>NaN</code>; the derivatives there depend on the chunk of <a href="#ref-fastmath-calculus-autodiff--gradient"><code>gradient</code></a>: with the default chunk size all are <code>NaN</code> (at <code>[Inf 2 0]</code> the gradient is <code>[NaN NaN NaN]</code>), with <code>:chunk-size</code> <code>1</code> only some (<code>[0 NaN Inf]</code>), see the infinite partial derivatives in <a href="#ref-fastmath-calculus-autodiff--gradient"><code>gradient</code></a>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (sequence of numbers and duals, a <code>double[]</code> or <code>nil</code>).</li>
+</ul>
+<p>Returns <code>1.0</code> for an empty sequence or <code>nil</code>, the element for one element (a number coerced to a double), otherwise the product. The result is a double when all elements are numbers, otherwise a dual.</p>
+<p>Throws <code>ex-info</code> with <code>{:option :value :expected}</code> when <code>xs</code> is not a sequence (for example a number).</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--sum"><code>sum</code></a>, <a href="#ref-fastmath-calculus-autodiff--_STAR_"><code>*</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L195" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-calculus-autodiff--_LT_" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--_LT_"><code>&lt;</code></h5>
+<div class="reference-arglists">
+<p><code>(&lt; _)</code><br>
+<code>(&lt; x y)</code><br>
+<code>(&lt; x y &amp; more)</code></p>
+</div>
+<p>Are the arguments strictly increasing?</p>
+<p>Numbers and duals are compared lexicographically: first the values, then, for equal values, the partial derivatives of the newest tag, a constant having zero partials. A dual is therefore not equal to its value when its partials are not zero, and a comparison at a tie follows the direction of the perturbation (a branch on <code>x &lt; 0</code> at <code>x = 0</code> gives the one-sided derivative in the direction of the perturbation). Any comparison with <code>NaN</code> is false. To compare values only, use <a href="#ref-fastmath-calculus-autodiff--scalar"><code>scalar</code></a>.</p>
+<p>Parameters:</p>
+<ul>
+<li>one or more numbers or duals.</li>
+</ul>
+<p>Returns <code>true</code> for one argument, otherwise whether the relation holds for each consecutive pair.</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--_LT__EQ_"><code>&lt;=</code></a>, <a href="#ref-fastmath-calculus-autodiff--_GT_"><code>&gt;</code></a>, <a href="#ref-fastmath-calculus-autodiff--_GT__EQ_"><code>&gt;=</code></a>, <a href="#ref-fastmath-calculus-autodiff--_EQ__EQ_"><code>==</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2780" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-calculus-autodiff--_LT__EQ_" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--_LT__EQ_"><code>&lt;=</code></h5>
+<div class="reference-arglists">
+<p><code>(&lt;= _)</code><br>
+<code>(&lt;= x y)</code><br>
+<code>(&lt;= x y &amp; more)</code></p>
+</div>
+<p>Are the arguments non-decreasing?</p>
+<p>Numbers and duals are compared lexicographically: first the values, then, for equal values, the partial derivatives of the newest tag, a constant having zero partials. A dual is therefore not equal to its value when its partials are not zero, and a comparison at a tie follows the direction of the perturbation (a branch on <code>x &lt; 0</code> at <code>x = 0</code> gives the one-sided derivative in the direction of the perturbation). Any comparison with <code>NaN</code> is false. To compare values only, use <a href="#ref-fastmath-calculus-autodiff--scalar"><code>scalar</code></a>.</p>
+<p>Parameters:</p>
+<ul>
+<li>one or more numbers or duals.</li>
+</ul>
+<p>Returns <code>true</code> for one argument, otherwise whether the relation holds for each consecutive pair.</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--_LT_"><code>&lt;</code></a>, <a href="#ref-fastmath-calculus-autodiff--_GT_"><code>&gt;</code></a>, <a href="#ref-fastmath-calculus-autodiff--_GT__EQ_"><code>&gt;=</code></a>, <a href="#ref-fastmath-calculus-autodiff--_EQ__EQ_"><code>==</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2796" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-calculus-autodiff--_GT_" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--_GT_"><code>&gt;</code></h5>
+<div class="reference-arglists">
+<p><code>(&gt; _)</code><br>
+<code>(&gt; x y)</code><br>
+<code>(&gt; x y &amp; more)</code></p>
+</div>
+<p>Are the arguments strictly decreasing?</p>
+<p>Numbers and duals are compared lexicographically: first the values, then, for equal values, the partial derivatives of the newest tag, a constant having zero partials. A dual is therefore not equal to its value when its partials are not zero, and a comparison at a tie follows the direction of the perturbation (a branch on <code>x &lt; 0</code> at <code>x = 0</code> gives the one-sided derivative in the direction of the perturbation). Any comparison with <code>NaN</code> is false. To compare values only, use <a href="#ref-fastmath-calculus-autodiff--scalar"><code>scalar</code></a>.</p>
+<p>Parameters:</p>
+<ul>
+<li>one or more numbers or duals.</li>
+</ul>
+<p>Returns <code>true</code> for one argument, otherwise whether the relation holds for each consecutive pair.</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--_LT_"><code>&lt;</code></a>, <a href="#ref-fastmath-calculus-autodiff--_LT__EQ_"><code>&lt;=</code></a>, <a href="#ref-fastmath-calculus-autodiff--_GT__EQ_"><code>&gt;=</code></a>, <a href="#ref-fastmath-calculus-autodiff--_EQ__EQ_"><code>==</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2812" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-calculus-autodiff--_GT__EQ_" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--_GT__EQ_"><code>&gt;=</code></h5>
+<div class="reference-arglists">
+<p><code>(&gt;= _)</code><br>
+<code>(&gt;= x y)</code><br>
+<code>(&gt;= x y &amp; more)</code></p>
+</div>
+<p>Are the arguments non-increasing?</p>
+<p>Numbers and duals are compared lexicographically: first the values, then, for equal values, the partial derivatives of the newest tag, a constant having zero partials. A dual is therefore not equal to its value when its partials are not zero, and a comparison at a tie follows the direction of the perturbation (a branch on <code>x &lt; 0</code> at <code>x = 0</code> gives the one-sided derivative in the direction of the perturbation). Any comparison with <code>NaN</code> is false. To compare values only, use <a href="#ref-fastmath-calculus-autodiff--scalar"><code>scalar</code></a>.</p>
+<p>Parameters:</p>
+<ul>
+<li>one or more numbers or duals.</li>
+</ul>
+<p>Returns <code>true</code> for one argument, otherwise whether the relation holds for each consecutive pair.</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--_LT_"><code>&lt;</code></a>, <a href="#ref-fastmath-calculus-autodiff--_LT__EQ_"><code>&lt;=</code></a>, <a href="#ref-fastmath-calculus-autodiff--_GT_"><code>&gt;</code></a>, <a href="#ref-fastmath-calculus-autodiff--_EQ__EQ_"><code>==</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2828" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-calculus-autodiff--_EQ__EQ_" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--_EQ__EQ_"><code>==</code></h5>
+<div class="reference-arglists">
+<p><code>(== _)</code><br>
+<code>(== x y)</code><br>
+<code>(== x y &amp; more)</code></p>
+</div>
+<p>Are the arguments numerically equal, including their partial derivatives?</p>
+<p>This is the numeric comparison of the tower of numbers and duals. <code>clojure.core/=</code> is the structural equality of objects instead: two duals are <code>=</code> when they have the same tag, value and partials, a dual is never <code>=</code> to a number, and the numbers inside are compared as by <code>clojure.core/=</code> (<code>0.0</code> equals <code>-0.0</code>, <code>NaN</code> is not equal to another <code>NaN</code> object).</p>
+<p>Numbers and duals are compared lexicographically: first the values, then, for equal values, the partial derivatives of the newest tag, a constant having zero partials. A dual is therefore not equal to its value when its partials are not zero, and a comparison at a tie follows the direction of the perturbation (a branch on <code>x &lt; 0</code> at <code>x = 0</code> gives the one-sided derivative in the direction of the perturbation). Any comparison with <code>NaN</code> is false. To compare values only, use <a href="#ref-fastmath-calculus-autodiff--scalar"><code>scalar</code></a>.</p>
+<p>Parameters:</p>
+<ul>
+<li>one or more numbers or duals.</li>
+</ul>
+<p>Returns <code>true</code> for one argument, otherwise whether the relation holds for each consecutive pair.</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--_LT_"><code>&lt;</code></a>, <a href="#ref-fastmath-calculus-autodiff--_LT__EQ_"><code>&lt;=</code></a>, <a href="#ref-fastmath-calculus-autodiff--_GT_"><code>&gt;</code></a>, <a href="#ref-fastmath-calculus-autodiff--_GT__EQ_"><code>&gt;=</code></a>, <a href="#ref-fastmath-calculus-autodiff--scalar"><code>scalar</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2844" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="user-rules-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="user-rules-1">User rules</h3>
+<section id="ref-fastmath-calculus-autodiff--rule" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-calculus-autodiff--rule"><code>rule</code></h5>
+<div class="reference-arglists">
+<p><code>(rule f df)</code><br>
+<code>(rule f dfx dfy)</code></p>
+</div>
+<p>Creates a function with a derivative given by the user, which accepts numbers and duals like the functions of this namespace.</p>
+<p>Use it for a function which is not built from the operations of this namespace (a primitive function, a library call), when its derivative is known. The derivative is first order only: the created function works in <a href="#ref-fastmath-calculus-autodiff--derivative"><code>derivative</code></a> of order <code>1</code>, <a href="#ref-fastmath-calculus-autodiff--gradient"><code>gradient</code></a>, <a href="#ref-fastmath-calculus-autodiff--jacobian"><code>jacobian</code></a> and <a href="#ref-fastmath-calculus-autodiff--jvp"><code>jvp</code></a>, and throws in nested derivatives (<a href="#ref-fastmath-calculus-autodiff--derivative"><code>derivative</code></a> of order <code>2</code> or more, <a href="#ref-fastmath-calculus-autodiff--hessian"><code>hessian</code></a>, <a href="#ref-fastmath-calculus-autodiff--hvp"><code>hvp</code></a>), which would need the derivative of the derivative.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>f</code> (function): the value, a function of one or two doubles returning a number.</li>
+<li><code>df</code> (function or <code>nil</code>): the derivative of a function of one argument, a function of a double returning a number.</li>
+<li><code>dfx</code>, <code>dfy</code> (functions or <code>nil</code>): the partial derivatives of a function of two arguments in the first and the second argument, functions of two doubles returning numbers.</li>
+</ul>
+<p>A derivative given as <code>nil</code> means that the function has no derivative in this argument: a dual depending on the variables there throws, a constant (or a dual with zero partials) is accepted.</p>
+<p>Returns a function of one argument (for <code>f</code> and <code>df</code>) or two arguments (for <code>f</code>, <code>dfx</code> and <code>dfy</code>). Called with numbers only, it returns <code>(f x)</code> or <code>(f x y)</code> with the arguments coerced to doubles. Called with duals, the value and the derivatives are evaluated at the values of the arguments and the result is a dual; where the value is <code>NaN</code> for arguments which are not <code>NaN</code>, the derivatives are <code>NaN</code>.</p>
+<p>Throws <code>ex-info</code> with <code>{:option :value :expected}</code> when <code>f</code> or a derivative is neither a function (<code>fn?</code>: not a keyword, a map, a vector or a var) nor <code>nil</code> (<code>f</code> can not be <code>nil</code>). The created function throws <code>ex-info</code> with <code>{:tag}</code> in a nested derivative, and <code>ex-info</code> with <code>{:function :argument}</code> for a dual depending on the variables in an argument without a derivative.</p>
+<p>See also <a href="#ref-fastmath-calculus-autodiff--derivative"><code>derivative</code></a>, <a href="#ref-fastmath-calculus-autodiff--gradient"><code>gradient</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/calculus/autodiff.clj#L2740" class="reference-source">source</a></p>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/calculus/autodiff.clj">clay/calculus/autodiff.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./calculus.derivatives.html" class="pagination-link" aria-label="Derivatives">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Derivatives</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./calculus.autodiff_functions.html" class="pagination-link" aria-label="AutoDiff functions">
+        <span class="nav-page-text">AutoDiff functions</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

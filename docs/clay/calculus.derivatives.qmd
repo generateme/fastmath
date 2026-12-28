@@ -25,7 +25,19 @@ code-block-background: true
 
 Numerical derivatives of functions known only through their values, for example a simulation, an integral or an
 interpolated curve: slopes and sensitivities, gradients for optimisation, Jacobians for systems of equations,
-Hessians for curvature. Each constructor returns a function of the point.
+Hessians for curvature. Each constructor returns a function of the point. The page covers:
+
+
+* **Finite differences**: `derivative` of any order and accuracy, `f'`, `f''`, `f'''`, the choice of the step.
+* **Richardson extrapolation**: `extrapolate` of any approximation $g(x, h)$ to $h \to 0$, with `fx->gx+h` and
+  `fx->gx-h` for one-sided limits; derivatives, series, limits.
+
+* **Several variables**: `gradient`, `jacobian`, `hessian`, `hessian-diagonal`, `laplacian`.
+* **Divided differences**: `divided`, `divided-all`, Newton's form, Hermite interpolation.
+* **Comparison** of the stencils with [Automatic differentiation](calculus.autodiff.html), and **Use cases**.
+
+When the function can be written with the operations of `fastmath.calculus.autodiff`,
+[Automatic differentiation](calculus.autodiff.html) gives exact derivatives instead.
 
 
 ::: {.sourceClojure}
@@ -93,7 +105,13 @@ $\epsilon/h^n$ ($\epsilon$ - the machine epsilon). The default step balances bot
 
 $$h = \epsilon^{1/(n + acc)} \max(1, |x|/10)$$
 
-`f'`, `f''` and `f'''` are `derivative` of the orders 1 to 3 with the default options.
+The calls:
+
+
+* `(derivative f)`, `(derivative f n)`, `(derivative f n options)` return the function `d` of the $n$-th derivative:
+  `(d x)` with the step of the options, `(d x h)` with the absolute step `h` (not positive: automatic).
+
+* `(f' f)`, `(f'' f)`, `(f''' f)` are `derivative` of the orders 1 to 3 with the default options.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
@@ -101,14 +119,8 @@ $$h = \epsilon^{1/(n + acc)} \max(1, |x|/10)$$
 | `n` | the order of the derivative | integer $\ge 0$, default 1; 0 returns `f` |
 | `:acc` | order of accuracy | integer $\ge 1$, default 2; an odd value is raised to the next even one for `:central` |
 | `:h` | the step | number $\ge 0$, default 0 (automatic) |
-| `:method` | the stencil | `:central` (default), `:forward`, `:backward` |
+| `:method` | the stencil | `:central` (default) - symmetric, $k = -p, \dots, p$; `:forward` - $k \ge 0$, right of the point; `:backward` - $k \le 0$, left of the point |
 | `:extrapolate?` | Richardson extrapolation of the difference to $h \to 0$ (see *Richardson extrapolation*) | `false` (default), `true`, or a map of options of `extrapolate` |
-
-`derivative` returns a function:
-
-
-* `(d x)` - the derivative at `x` with the step of the options,
-* `(d x h)` - with the absolute step `h` (not positive: automatic).
 
 ::: {.callout-note title="Examples"}
 
@@ -138,16 +150,6 @@ $$h = \epsilon^{1/(n + acc)} \max(1, |x|/10)$$
 The absolute errors of the first three derivatives of $x \sin x$ with the default options. Each order loses two to
 three digits:
 
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title calculus.derivatives
-
-```
-:::
-
-
 ::: {.clay-image}
 ![](calculus.derivatives_files/image0.png)
 :::
@@ -164,16 +166,6 @@ The error of the first derivative of $e^x$ at $x = 1$ against the step $h$:
 
 A higher accuracy has its minimum at a larger step and a smaller error. The one-sided stencils of accuracy 1 are the
 least accurate.
-
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title calculus.derivatives
-
-```
-:::
-
 
 ::: {.clay-image}
 ![](calculus.derivatives_files/image1.png)
@@ -244,13 +236,16 @@ $$T_{i,k} = T_{i,k-1} + \frac{T_{i,k-1} - T_{i-1,k-1}}{c^{-pk} - 1}$$
 It stops when the error estimate is small or starts to grow. The method is a port of Richardson.jl. For a limit at
 infinity the argument `x` is `##Inf` and $g(0, 1/h)$ is evaluated.
 
-`fx->gx+h` and `fx->gx-h` turn a function $f(x)$ into $g(x, h) = f(x + h)$ or $f(x - h)$. With them
-`extrapolate` computes the limit of $f$ at a point from the right or from the left.
+The calls:
+
+
+* `(extrapolate g)`, `(extrapolate g options)` return a function of `x`, the estimated limit.
+* `(fx->gx+h f)` and `(fx->gx-h f)` turn a function $f(x)$ of one double into $g(x, h) = f(x + h)$ or $f(x - h)$.
+  With them `extrapolate` computes the limit of $f$ at a point from the right or from the left.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `g` | the function $g(x, h)$ | a function of two doubles, finite at the steps used |
-| `f` | `fx->gx+h`, `fx->gx-h`: a function of one double | a function of a double |
 | `:contract` | the factor $c$ of the steps | $(0, 1)$, default 0.5 |
 | `:power` | the power $p$ of the leading error term | number, default 1.0 (2.0 for central differences) |
 | `:init-h` | the first step | a nonzero number, default 0.5 |
@@ -259,7 +254,7 @@ infinity the argument `x` is `##Inf` and $g(0, 1/h)$ is evaluated.
 | `:max-evals` | limit of evaluations of `g` | integer $\ge 1$, default `Integer/MAX_VALUE` |
 | `:tol` | stop when the error estimate grows by more than this factor | number, default 2.0 |
 
-`extrapolate` returns a function of `x`, the estimated limit. The procedure:
+The procedure:
 
 1. Write $g(x, h)$, or build it from $f$ with `fx->gx+h` or `fx->gx-h`.
 2. Create the extrapolated function with `extrapolate`.
@@ -531,21 +526,21 @@ $$\frac{\partial^2 f}{\partial x_i \partial x_j} \approx \frac{f_{++} - f_{+-} -
 
 where $f_{\pm\pm} = f(x \pm h_i e_i \pm h_j e_j)$.
 
+Each constructor returns a function of a point (any sequence of numbers), with an optional explicit step as the
+second argument:
+
+
+* `(gradient f)`, `(gradient f options)` - a vector of doubles; options `:acc`, `:h`,
+* `(jacobian f)`, `(jacobian f options)` - a vector of rows, one per component of `f`; options `:acc`, `:h`,
+* `(hessian f)`, `(hessian f options)` - a symmetric matrix as a vector of vectors; option `:h`,
+* `(hessian-diagonal f)`, `(hessian-diagonal f options)` - the diagonal as a `double[]`; option `:h`,
+* `(laplacian f)`, `(laplacian f options)` - a double; option `:h`.
+
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `f` | the function of a point | a function of a vector of doubles returning a double (a sequence of numbers for `jacobian`) |
-| `:acc` | `gradient`, `jacobian`: order of accuracy | integer $\ge 1$, default 2 |
-| `:h` | the step of every coordinate | number $\ge 0$, default 0 (automatic per coordinate) |
-
-Each constructor returns a function of a point (any sequence of numbers), with an optional explicit step as the
-second argument. The results:
-
-
-* `gradient` - a vector of doubles,
-* `jacobian` - a vector of rows, one per component of the function,
-* `hessian` - a symmetric matrix as a vector of vectors,
-* `hessian-diagonal` - a `double[]`,
-* `laplacian` - a double.
+| `:acc` | `gradient`, `jacobian`: order of accuracy of the central difference | integer $\ge 1$, default 2 |
+| `:h` | the step of every coordinate | number $\ge 0$, default 0 (automatic per coordinate, $\epsilon^{1/(1+acc)}$ or $\epsilon^{1/4}$ times $\max(1, |x_i|/10)$) |
 
 
 #### A function of two variables
@@ -666,18 +661,16 @@ $f[x_0, \dots, x_n] = f^{(n)}(\xi)/n!$ for some $\xi$ between the nodes. For $k 
 $f^{(k)}(x)/k!$ (Hermite, or confluent, divided differences). The derivatives come from `:derivatives`, or are
 approximated by extrapolated finite differences.
 
+
+* `(divided f xs)`, `(divided f xs options)` return $f[x_0, \dots, x_n]$, a double.
+* `(divided-all f xs)`, `(divided-all f xs options)` return all the levels of the table as a list of lists, from
+  the top level $f[x_0, \dots, x_n]$ down to the values $f(x_i)$.
+
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `f` | the function of a node | a function, or a vector or map (lookup by the node) for distinct nodes |
 | `xs` | the nodes $x_i$ | numbers, at least one, equal nodes adjacent |
 | `:derivatives` | the derivatives $f', f'', \dots$ for repeated nodes | a sequence of functions, up to the longest run of equal nodes minus one; default: finite differences |
-
-The results:
-
-
-* `divided` - $f[x_0, \dots, x_n]$, a double,
-* `divided-all` - all the levels of the table as a list of lists, from the top level $f[x_0, \dots, x_n]$ down to
-  the values $f(x_i)$.
 
 ::: {.callout-note title="Examples"}
 
@@ -816,16 +809,6 @@ hermite-coefficients
 :::
 
 
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title calculus.derivatives
-
-```
-:::
-
-
 ::: {.clay-image}
 ![](calculus.derivatives_files/image2.png)
 :::
@@ -834,18 +817,8 @@ Book chart without :title calculus.derivatives
 
 ## Comparison
 
-The first derivative with each stencil and with extrapolation, at the default steps, on functions with known
-derivatives at three points each:
-
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title calculus.derivatives
-
-```
-:::
-
+The first derivative with each stencil and with extrapolation, at the default steps, and with
+[Automatic differentiation](calculus.autodiff.html), on functions with known derivatives at three points each:
 
 ::: {.clay-image}
 ![](calculus.derivatives_files/image3.png)
@@ -854,6 +827,7 @@ Book chart without :title calculus.derivatives
 
 | method | error at most 1e-10 | largest error of these |
 |:--|:--|:--|
+| autodiff | 15 / 15 | 0.000e+00 |
 | central, :acc 4 | 14 / 15 | 1.055e-12 |
 | central, :acc 6 | 14 / 15 | 2.173e-13 |
 | forward, :acc 4 | 14 / 15 | 9.964e-12 |
@@ -862,29 +836,42 @@ Book chart without :title calculus.derivatives
 | backward, :acc 2 | 12 / 15 | 7.932e-11 |
 | forward, :acc 1 | 2 / 15 | 6.309e-12 |
 
-| derivative of | central, :acc 4 | central, :acc 6 | forward, :acc 4 | central, extrapolated | central, :acc 2 | backward, :acc 2 | forward, :acc 1 |
-|:--|:--|:--|:--|:--|:--|:--|:--|
-| exp at -1.0 | 2.0e-14 | 7.5e-15 | 2.2e-13 | 3.1e-15 | 3.1e-12 | 2.6e-11 | 5.7e-09 |
-| exp at 0.5 | 2.3e-13 | 6.0e-15 | 4.6e-13 | 1.1e-15 | 1.3e-11 | 7.9e-11 | 1.2e-08 |
-| exp at 3.0 | 8.1e-13 | 7.8e-14 | 3.3e-12 | 2.1e-14 | 6.0e-10 | 9.7e-10 | 4.1e-07 |
-| sin at 0.1 | 1.2e-14 | 3.6e-15 | 1.8e-13 | 0.0e+00 | 4.1e-12 | 6.0e-12 | 1.9e-10 |
-| sin at 1.0 | 5.4e-14 | 1.4e-14 | 2.0e-13 | 5.6e-16 | 1.2e-11 | 1.2e-11 | 1.7e-09 |
-| sin at 10.0 | 1.1e-12 | 2.2e-13 | 5.6e-12 | 1.1e-16 | 1.3e-10 | 2.9e-10 | 5.9e-08 |
-| log at 0.1 | 1.4e-08 | 1.1e-06 | 7.8e-08 | NaN | 7.7e-09 | 1.5e-08 | 5.5e-07 |
-| log at 1.0 | 2.3e-13 | 1.2e-13 | 1.7e-12 | 2.2e-16 | 2.5e-12 | 2.5e-12 | 1.3e-09 |
-| log at 50.0 | 6.5e-14 | 1.1e-14 | 3.8e-14 | 8.3e-16 | 5.9e-13 | 1.8e-11 | 3.0e-09 |
-| x sin x at -2.0 | 1.8e-13 | 1.2e-14 | 9.4e-13 | 3.4e-15 | 7.1e-12 | 1.6e-11 | 1.4e-08 |
-| x sin x at 1.0 | 9.9e-14 | 4.9e-15 | 2.1e-12 | 6.7e-16 | 2.7e-11 | 7.9e-12 | 1.1e-08 |
-| x sin x at 4.0 | 3.1e-13 | 7.5e-14 | 1.0e-11 | 9.8e-15 | 7.0e-11 | 7.0e-11 | 3.2e-08 |
-| atan at -3.0 | 6.3e-14 | 9.2e-15 | 8.0e-13 | 2.7e-15 | 2.9e-12 | 2.9e-12 | 5.9e-09 |
-| atan at 0.0 | 1.4e-13 | 1.1e-13 | 8.3e-13 | 1.1e-16 | 7.7e-12 | 1.5e-11 | 0.0e+00 |
-| atan at 0.5 | 1.5e-13 | 5.6e-14 | 4.2e-13 | 1.8e-15 | 4.9e-13 | 2.3e-11 | 6.3e-12 |
+The largest error of each method per function (an error is capped at 1):
+
+::: {.clay-image}
+![](calculus.derivatives_files/image4.png)
+:::
+
+
+The errors at each point:
+
+| derivative of | autodiff | central, :acc 4 | central, :acc 6 | forward, :acc 4 | central, extrapolated | central, :acc 2 | backward, :acc 2 | forward, :acc 1 |
+|:--|:--|:--|:--|:--|:--|:--|:--|:--|
+| exp at -1.0 | 0.0e+00 | 2.0e-14 | 7.5e-15 | 2.2e-13 | 3.1e-15 | 3.1e-12 | 2.6e-11 | 5.7e-09 |
+| exp at 0.5 | 0.0e+00 | 2.3e-13 | 6.0e-15 | 4.6e-13 | 1.1e-15 | 1.3e-11 | 7.9e-11 | 1.2e-08 |
+| exp at 3.0 | 0.0e+00 | 8.1e-13 | 7.8e-14 | 3.3e-12 | 2.1e-14 | 6.0e-10 | 9.7e-10 | 4.1e-07 |
+| sin at 0.1 | 0.0e+00 | 1.2e-14 | 3.6e-15 | 1.8e-13 | 0.0e+00 | 4.1e-12 | 6.0e-12 | 1.9e-10 |
+| sin at 1.0 | 0.0e+00 | 5.4e-14 | 1.4e-14 | 2.0e-13 | 5.6e-16 | 1.2e-11 | 1.2e-11 | 1.7e-09 |
+| sin at 10.0 | 0.0e+00 | 1.1e-12 | 2.2e-13 | 5.6e-12 | 1.1e-16 | 1.3e-10 | 2.9e-10 | 5.9e-08 |
+| log at 0.1 | 0.0e+00 | 1.4e-08 | 1.1e-06 | 7.8e-08 | NaN | 7.7e-09 | 1.5e-08 | 5.5e-07 |
+| log at 1.0 | 0.0e+00 | 2.3e-13 | 1.2e-13 | 1.7e-12 | 2.2e-16 | 2.5e-12 | 2.5e-12 | 1.3e-09 |
+| log at 50.0 | 0.0e+00 | 6.5e-14 | 1.1e-14 | 3.8e-14 | 8.3e-16 | 5.9e-13 | 1.8e-11 | 3.0e-09 |
+| x sin x at -2.0 | 0.0e+00 | 1.8e-13 | 1.2e-14 | 9.4e-13 | 3.4e-15 | 7.1e-12 | 1.6e-11 | 1.4e-08 |
+| x sin x at 1.0 | 0.0e+00 | 9.9e-14 | 4.9e-15 | 2.1e-12 | 6.7e-16 | 2.7e-11 | 7.9e-12 | 1.1e-08 |
+| x sin x at 4.0 | 0.0e+00 | 3.1e-13 | 7.5e-14 | 1.0e-11 | 9.8e-15 | 7.0e-11 | 7.0e-11 | 3.2e-08 |
+| atan at -3.0 | 0.0e+00 | 6.3e-14 | 9.2e-15 | 8.0e-13 | 2.7e-15 | 2.9e-12 | 2.9e-12 | 5.9e-09 |
+| atan at 0.0 | 0.0e+00 | 1.4e-13 | 1.1e-13 | 8.3e-13 | 1.1e-16 | 7.7e-12 | 1.5e-11 | 0.0e+00 |
+| atan at 0.5 | 0.0e+00 | 1.5e-13 | 5.6e-14 | 4.2e-13 | 1.8e-15 | 4.9e-13 | 2.3e-11 | 6.3e-12 |
 
 The results:
 
 
+* automatic differentiation is exact up to the rounding,
 * a higher accuracy gains several digits over the default central difference,
-* the extrapolated central difference is the most accurate, near the rounding level,
+* the extrapolated central difference is the most accurate of the finite differences, near the rounding level,
+  except near the edge of the domain: its first step 0.5 takes $\log$ at 0.1 to negative arguments, and the result
+  is `NaN` (a smaller `:init-h` in the `:extrapolate?` map avoids it),
+
 * the one-sided stencils of accuracy 1 give about half of the digits.
 
 
