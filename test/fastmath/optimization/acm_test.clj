@@ -229,6 +229,16 @@
   ;; stop-fitness: stops as soon as the value is below it
   (let [[_ val] (himmelblau-min seeded-cmaes {:stop-fitness 1.0})]
     (t/is (< val 1.0)))
+  ;; the default (no stop value) doesn't end runs of negative values or maximizations after the first generation
+  (let [shifted (fn [v] (- (p/himmelblau v) 100.0))
+        run (fn [goal f opts] (sut/cmaes f (merge {:bounds hb :goal goal :rng (r/rng :jdk 1) :stats? true} opts)))]
+    (t/is (> (:iterations (run :minimize shifted {})) 1))
+    (t/is (< (m/abs (+ 100.0 (:value (run :minimize shifted {})))) 1.0e-6))
+    (t/is (= 1 (:iterations (run :minimize shifted {:stop-fitness 1.0e-10}))) "the old default stops at once")
+    (let [neg (fn [v] (- 100.0 (p/himmelblau v)))]
+      (t/is (< (m/abs (- 100.0 (:value (run :maximize neg {})))) 1.0e-6))
+      ;; maximizing, the run stops above the stop value
+      (t/is (= 1 (:iterations (run :maximize neg {:stop-fitness 1.0}))))))
   ;; the generator makes the run reproducible: same seed, same result, other seed, other result
   (let [run (fn [seed] (himmelblau-min sut/cmaes {:rng (r/rng :jdk seed) :stats? true}))]
     (t/is (= (run 42) (run 42)))

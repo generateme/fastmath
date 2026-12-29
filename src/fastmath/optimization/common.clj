@@ -1,4 +1,4 @@
-(ns fastmath.optimization.common
+(ns ^:no-doc fastmath.optimization.common
   "Internal helpers shared by [[fastmath.optimization]], [[fastmath.optimization.acm]] and [[fastmath.optimization.lbfgsb]].
 
   The namespace is not part of the public API and may change without notice. It collects the option handling that every optimizer backend needs, so that each backend validates its input in exactly the same way.

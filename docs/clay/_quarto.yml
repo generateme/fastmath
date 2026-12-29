@@ -19,5 +19,7 @@ book:
     chapters: [kernels.overview.qmd, kernels.rbf.qmd, kernels.vector.qmd, kernels.density.qmd, kernels.windows.qmd]
   - part: Interpolation
     chapters: [interpolation.overview.qmd, interpolation.one_d.qmd, interpolation.smoothing.qmd, interpolation.grid_2d.qmd, interpolation.scattered.qmd, interpolation.variograms.qmd, interpolation.gp.qmd, interpolation.extrapolation.qmd]
+  - part: Optimization
+    chapters: [optimization.overview.qmd, optimization.local.qmd, optimization.global.qmd, optimization.bayesian.qmd, optimization.linear.qmd]
   favicon: clay/resources/favicon.png
   title: Fastmath documentation

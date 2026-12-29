@@ -547,7 +547,10 @@
       (t/is (every? (fn [[x y]] (and (<= -5.0 x 5.0) (<= -5.0 y 5.0))) (:xs s)) "points are in the bounds")
       (t/is (= (:y s) (f (:x s))) "y is the value at x")
       (t/is (= (:y s) (apply max (:ys s))) "y is the best value")
-      (t/is (= (f (:util-best s)) (first (:ys s))) "the maximum of the utility function is evaluated (the newest value is the first one)"))
+      (t/is (vector? (:xs s)))
+      (t/is (vector? (:ys s)))
+      (t/is (= (:util-best s) (peek (:xs s))) "the point of the step is the last one")
+      (t/is (= (f (:util-best s)) (peek (:ys s))) "the maximum of the utility function is evaluated"))
     ;; the best value does not decrease
     (t/is (apply <= (map :y taken)))))
 
@@ -555,15 +558,22 @@
   (let [f    (fn [v] (- (p/himmelblau v)))
         step (fn [opts] (nth (sut/bayesian-optimization f (merge {:bounds hb :warm-up 50} opts)) 1))]
     (doseq [opts [{:utility-function-type :ucb} {:utility-function-type :ei} {:utility-function-type :poi}
-                  #_#_#_{:utility-function-type :log-ucb} {:utility-function-type :log-ei} {:utility-function-type :log-poi}
+                  {:utility-function-type :log-ucb} {:utility-function-type :log-ei} {:utility-function-type :log-poi}
                   {:utility-function-type :ucb :utility-param 1.0} {:utility-function-type :ei :utility-param 0.1}
-                  #_#_{:utility-function-type :log-ucb :utility-param 1.0} {:utility-function-type :log-ei :utility-param 0.1}
+                  {:utility-function-type :log-ucb :utility-param 1.0} {:utility-function-type :log-ei :utility-param 0.1}
                   {:kernel :gaussian} {:kscale 2.0} {:jitter 0.1} {:noise 1.0e-4} {:normalize? false}
                   {:init-points 1} {:init-points 5} {:init-points [[0 0] [1 1] [2 2]]} {:optimizer-params {:max-iters 100}}]]
       (let [s (step opts)]
         (t/is (map? s) (pr-str opts))
         (t/is (<= (:y s) 0.0) (pr-str opts))))
-    (t/is (= 7 (count (:xs (step {:init-points [[0 0] [1 1] [2 2] [3 2] [-3 2]]})))) "5 given points and 2 steps"))
+    (t/is (= 7 (count (:xs (step {:init-points [[0 0] [1 1] [2 2] [3 2] [-3 2]]})))) "5 given points and 2 steps")
+    ;; the order of evaluation for generated and given initial points: initial points first, in their order
+    (doseq [init [3 [[0 0] [1 1] [2 2]] '([0 0] [1 1] [2 2])]]
+      (let [steps (take 2 (sut/bayesian-optimization f {:bounds hb :warm-up 50 :init-points init :rng (r/rng :jdk 1)}))
+            [s1 s2] steps]
+        (t/is (= (:xs s1) (pop (:xs s2))) (pr-str init))
+        (t/is (= (:util-best s2) (peek (:xs s2))) (pr-str init))
+        (when (sequential? init) (t/is (= (map vec init) (take 3 (map vec (:xs s1)))) (pr-str init))))))
   ;; every optimizer of the utility function, also these without constraints and one dimensional brent
   (doseq [optimizer (remove #{:bobyqa} multivariate-methods)
           :let      [s (nth (sut/bayesian-optimization (fn [v] (- (p/himmelblau v))) {:bounds hb :warm-up 50 :optimizer optimizer}) 2)]]
@@ -626,7 +636,24 @@
   (doseq [n [1 2 4 5 7]]
     (t/is (= {:count n} (ex-data-of #(sut/linear-optimization [1 1 0] (take n (cycle [[1 1] :<= 4])) {:non-negative? true}))) (str n)))
   ;; the unknown relation is found anywhere in the constraints
-  (t/is (= :bad (:relation (ex-data-of #(sut/linear-optimization [1 1 0] [[1 1] :<= 4 [1 0] :bad 2] {:non-negative? true}))))))
+  (t/is (= :bad (:relation (ex-data-of #(sut/linear-optimization [1 1 0] [[1 1] :<= 4 [1 0] :bad 2] {:non-negative? true})))))
+  ;; coefficients: at most one per variable of the target (the [1 1] probe: one variable, two coefficients)
+  (t/is (= {:side :left :coefficients 2 :variables 1}
+           (ex-data-of #(sut/linear-optimization [1 1] [[1 1] :<= 4 [1] :>= 0] {:goal :maximize}))))
+  (t/is (= {:side :left :coefficients 3 :variables 2}
+           (ex-data-of #(sut/linear-optimization [1 1 0] [[1 1 1] :<= 4] {:goal :maximize :non-negative? true}))))
+  (t/is (= {:side :left :coefficients 3 :variables 2}
+           (ex-data-of #(sut/linear-optimization [1 1 0] [[1 1 1 0] :<= [0 0 1]] {:non-negative? true}))))
+  (t/is (= {:side :right :coefficients 3 :variables 2}
+           (ex-data-of #(sut/linear-optimization [1 1 0] [[1 1 0] :<= [0 0 0 1]] {:non-negative? true}))))
+  ;; the offending constraint is found anywhere
+  (t/is (= 3 (:coefficients (ex-data-of #(sut/linear-optimization [1 1 0] [[1 0] :<= 3 [0 1 1] :<= 3] {:non-negative? true})))))
+  ;; equal and fewer coefficients are valid, the missing ones are zeros
+  (t/is (m/delta-eq 6.0 (second (sut/linear-optimization [1 1 0] [[1] :<= 4 [0 1] :<= 2] {:goal :maximize :non-negative? true}))))
+  (t/is (m/delta-eq 4.0 (second (sut/linear-optimization [1 1 0] [[1 0] :<= [0 -1 4]] {:goal :maximize :non-negative? true}))))
+  ;; a target without coefficients
+  (doseq [target [[] [0]]]
+    (t/is (= {:target target} (ex-data-of #(sut/linear-optimization target [[1] :<= 4]))) (pr-str target))))
 
 (t/deftest linear-optimization-options
   (let [target      [-1 4 0]

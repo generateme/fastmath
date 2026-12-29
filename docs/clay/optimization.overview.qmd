@@ -1,0 +1,1122 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Optimization {.unnumbered}
+
+`fastmath.optimization` finds the minimum or the maximum of a function: parameters of a model fitted to data,
+a likelihood maximised, a cost or an error minimised, the best setting of an expensive experiment, a linear
+program. This page covers:
+
+
+* **Minimizing and maximizing**: `minimize`, `maximize` and `optimize`, the entry points to the nine methods, their
+  common options and the `:stats?` maps.
+
+* **Methods**: what each method needs and gives, and the page where it is described.
+* **Procedures around a method**: `minimizer` and `maximizer` for many runs from chosen points, `scan-and-minimize`
+  and `scan-and-maximize` for a search of the whole domain.
+
+* **Recording evaluations**: a few lines which show where a method evaluated the function.
+* A **Comparison** of all the methods on the Rosenbrock function, and a **Use case**: a maximum likelihood fit.
+
+The pages of this part:
+
+
+* [Local methods](optimization.local.html): Brent, Nelder-Mead and the multidirectional simplex, Powell, BOBYQA,
+  the conjugate gradient and L-BFGS-B, with the gradient from finite differences, by hand or by automatic
+  differentiation.
+
+* [Global methods](optimization.global.html): CMA-ES and the shuffled complex evolution for functions with many
+  local minima.
+
+* [Bayesian optimization](optimization.bayesian.html): `bayesian-optimization` for expensive functions.
+* [Linear programming](optimization.linear.html): `linear-optimization`, the simplex method.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.optimization :as opt])
+```
+:::
+
+
+The running example is the Rosenbrock function, a curved valley with the minimum $f(1, 1) = 0$ at its flat
+bottom:
+
+$$f(x, y) = (1 - x)^2 + 100\,(y - x^2)^2$$
+
+
+::: {.sourceClojure}
+```clojure
+(defn rosenbrock [[x y]] (+ (m/sq (- 1.0 x)) (* 100.0 (m/sq (- y (* x x))))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def rosenbrock-bounds [[-2.0 2.0] [-1.0 3.0]])
+```
+:::
+
+
+The map shows $\log_{10}(1 + f)$, so the valley is visible:
+
+::: {.clay-image}
+![](optimization.overview_files/image0.png)
+:::
+
+
+
+## Minimizing and maximizing
+
+::: {.callout-tip title="Defined functions"}
+
+- [`minimize`](#ref-fastmath-optimization--minimize)
+- [`maximize`](#ref-fastmath-optimization--maximize)
+- [`optimize`](#ref-fastmath-optimization--optimize)
+:::
+
+`minimize` finds a point where a function has its smallest value, `maximize` its largest one. The method is the
+first argument. A minimum is local: the smallest value in a neighbourhood. Local methods (the
+[Local methods](optimization.local.html) page) find the one nearest to the start. Global methods
+([Global methods](optimization.global.html)) and the scan ([Scan and optimize](#scan-and-optimize)) search for the
+smallest one of a box.
+
+The calls:
+
+
+* `(minimize method f options)` returns `[point value]`, the point of the minimum and the value of `f` there,
+* `(maximize method f options)` returns `[point value]` of the maximum,
+* `(optimize method f options)` returns the same, with the goal from `:goal` of `options`.
+
+With `:stats? true` the result is a map (see [The statistics](#the-statistics)).
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `method` | the algorithm | `:brent`, `:nelder-mead`, `:multidirectional-simplex`, `:powell`, `:bobyqa`, `:conjugate-gradient` (also `:non-linear-conjugate-gradient`), `:lbfgsb` ([optimization/local.clj](optimization.local.html)), `:cmaes`, `:sceua` ([optimization/global.clj](optimization.global.html)) |
+| `f` | the function | a function of the point returning a number; the point is one sequence (`:vector-arg? true`) or separate arguments |
+| `:bounds` | the box searched | `[[lo hi] ...]`, one pair per dimension; required by `:brent`, `:bobyqa`, `:lbfgsb`, `:cmaes`, `:sceua`; for the other methods it only sets the start and the initial step |
+| `:initial` | the starting point | a sequence of numbers (a number for `:brent`), default the middle of `:bounds` |
+| `:goal` | minimum or maximum (`optimize` only) | `:minimize` (default) - the smallest value, `:maximize` - the largest value |
+| `:vector-arg?` | how `f` receives the point | `true` - one sequence (default), `false` - separate arguments (default for `:brent`, which receives a number) |
+| `:gradient` | the gradient of `f` (`:lbfgsb`, `:conjugate-gradient`) | a function of the point returning a sequence, default finite differences ([Gradients](optimization.local.html#gradients)) |
+| `:max-evals` | limit of evaluations of `f` | integer, default 10000; exceeding it throws (`:lbfgsb` has no limit) |
+| `:max-iters` | limit of iterations | integer; exceeding it throws, except `:lbfgsb`, `:cmaes` and `:sceua`, which return the best point found |
+| `:stats?` | the form of the result | `false` - `[point value]` (default), `true` - a map |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(opt/minimize :nelder-mead rosenbrock {:bounds rosenbrock-bounds}) ;; => [[0.9999944990889711 0.9999889709872123] 3.03341203771397E-11]
+(opt/minimize :lbfgsb rosenbrock {:bounds rosenbrock-bounds, :initial [-1.5 2.5]}) ;; => [[0.9999999997652602 0.9999999995271982] 5.620648793478426E-20]
+(opt/maximize :brent m/sin {:bounds [[0.0 3.0]]}) ;; => [1.5707963267358214 1.0]
+(opt/optimize :brent m/sin {:bounds [[0.0 3.0]], :goal :maximize}) ;; => [1.5707963267358214 1.0]
+(opt/minimize :powell (fn [x y] (rosenbrock [x y])) {:initial [0.0 0.0], :vector-arg? false}) ;; => [[1.0000193802111004 1.000032331176285] 7.992128545227155E-10]
+```
+:::
+
+
+:::
+
+The value is the value of `f`, also when maximizing:
+
+
+::: {.sourceClojure}
+```clojure
+(opt/maximize :bobyqa (fn [[x y]] (- 2.0 (m/sq x) (m/sq y))) {:bounds [[-1.0 1.0] [-1.0 1.0]]})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[[0.0 0.0] 2.0]
+
+```
+:::
+
+
+A method stops when the value changes less than its tolerance, so the point is accurate to about the square root
+of the tolerance, the value to the tolerance itself:
+
+
+::: {.sourceClojure}
+```clojure
+(opt/minimize :nelder-mead rosenbrock {:bounds rosenbrock-bounds :initial [-1.5 2.5]})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[[0.9999957324001483 0.9999912013080487] 2.515618475951453E-11]
+
+```
+:::
+
+
+A limit too small throws:
+
+
+::: {.sourceClojure}
+```clojure
+(try (opt/minimize :nelder-mead rosenbrock {:bounds rosenbrock-bounds :max-evals 50})
+     (catch Exception e (ex-message e)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+"illegal state: maximal count (50) exceeded: evaluations"
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(try (opt/minimize :nelder-mead rosenbrock {:bounds rosenbrock-bounds :max-iters 10})
+     (catch Exception e (ex-message e)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+"illegal state: maximal count (10) exceeded: iterations"
+
+```
+:::
+
+
+An unknown method throws `ex-info` with the allowed values:
+
+
+::: {.sourceClojure}
+```clojure
+(try (opt/minimize :bfgs rosenbrock {:bounds rosenbrock-bounds})
+     (catch Exception e (ex-data e)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:method :bfgs,
+ :allowed
+ #{:cmaes
+   :non-linear-conjugate-gradient
+   :lbfgsb
+   :powell
+   :nelder-mead
+   :brent
+   :multidirectional-simplex
+   :conjugate-gradient
+   :bobyqa
+   :sceua}}
+
+```
+:::
+
+
+
+#### The statistics
+
+`:stats? true` returns a map. The Apache Commons Math methods (`:brent`, `:nelder-mead`,
+`:multidirectional-simplex`, `:powell`, `:bobyqa`, `:conjugate-gradient`, `:cmaes`) give:
+
+
+* `:point`, `:value` - the result,
+* `:evaluations` - the number of calls of `f` (without the calls of a finite difference gradient),
+* `:iterations` - the number of iterations (always 0 for `:bobyqa`),
+* `:lo`, `:hi` - the interval searched, `:brent` only.
+
+
+::: {.sourceClojure}
+```clojure
+(opt/minimize :nelder-mead rosenbrock {:bounds rosenbrock-bounds :stats? true})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:point [0.9999944990889711 0.9999889709872123],
+ :value 3.03341203771397E-11,
+ :evaluations 94,
+ :iterations 46}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(opt/minimize :brent m/sin {:bounds [[2.0 6.0]] :stats? true})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:point 4.7123889803975185,
+ :value -1.0,
+ :evaluations 10,
+ :iterations 9,
+ :lo 2.0,
+ :hi 6.0}
+
+```
+:::
+
+
+`:lbfgsb` gives:
+
+
+* `:point`, `:value` - the result,
+* `:iterations` - the number of iterations,
+* `:gradient` - the gradient at the point,
+* `:status` - why it stopped: `:converged` (the gradient is small), `:stalled` (the value stopped changing) or
+  `:max-iterations`.
+
+
+::: {.sourceClojure}
+```clojure
+(opt/minimize :lbfgsb rosenbrock {:bounds rosenbrock-bounds :stats? true})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:point [0.9999999997907054 0.9999999995809976],
+ :value 4.382129740546109E-20,
+ :iterations 25,
+ :gradient (1.4666967629289464E-10 -8.265610418665163E-11),
+ :status :converged}
+
+```
+:::
+
+
+`:sceua` gives:
+
+
+* `:point`, `:value`, `:evaluations`, `:iterations` (loops),
+* `:status` - `:converged-range` (the population shrank), `:converged-improvement` (the best value stopped
+  improving) or `:max-iterations`,
+
+* `:complexes` - the number of complexes in the last loop.
+
+
+::: {.sourceClojure}
+```clojure
+(opt/minimize :sceua rosenbrock {:bounds rosenbrock-bounds :stats? true :rng (r/rng :jdk 1)})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:point [0.9999685074473297 0.999934677027362],
+ :value 1.5388070524551811E-9,
+ :evaluations 932,
+ :iterations 21,
+ :status :converged-range,
+ :complexes 5}
+
+```
+:::
+
+
+
+## Methods
+
+The methods differ in what they need (bounds, a gradient) and what they are for (one minimum near a start, or
+the smallest one of a box). The method-specific options are described with each method.
+
+| method | dimensions | bounds | derivatives | search | page |
+|:--|:--|:--|:--|:--|:--|
+| `:brent` | 1 | required, an interval | none | local | [Brent](optimization.local.html#brents-method) |
+| `:nelder-mead` | any | optional, the size of the initial simplex | none | local | [Simplex methods](optimization.local.html#simplex-methods) |
+| `:multidirectional-simplex` | any | optional, the size of the initial simplex | none | local | [Simplex methods](optimization.local.html#simplex-methods) |
+| `:powell` | any | optional, only the default start | none | local | [Powell](optimization.local.html#powells-method) |
+| `:bobyqa` | 2 or more | required, constraints | none | local | [BOBYQA](optimization.local.html#bobyqa) |
+| `:conjugate-gradient` | any | optional, only the default start | gradient | local | [Conjugate gradient](optimization.local.html#conjugate-gradient) |
+| `:lbfgsb` | any | required, constraints, infinite with `:initial` | gradient | local | [L-BFGS-B](optimization.local.html#l-bfgs-b) |
+| `:cmaes` | any | required, constraints | none | global, random | [CMA-ES](optimization.global.html#cma-es) |
+| `:sceua` | any | required, constraints | none | global, random | [Shuffled complex evolution](optimization.global.html#shuffled-complex-evolution) |
+
+A procedure to choose:
+
+1. One variable: `:brent`.
+2. A smooth function with a gradient (by hand or automatic differentiation): `:lbfgsb`, `:conjugate-gradient`
+   without bounds.
+3. A smooth function without a gradient: `:bobyqa` in a box, `:nelder-mead` or `:powell` without bounds; `:lbfgsb`
+   with finite differences is often the fastest.
+4. Many local minima: `:cmaes`, `:sceua`, or the scan (see [Scan and optimize](#scan-and-optimize)).
+5. Every evaluation is expensive (seconds or more): `bayesian-optimization`
+   ([Bayesian optimization](optimization.bayesian.html)).
+6. A linear function with linear constraints: `linear-optimization`
+   ([Linear programming](optimization.linear.html)).
+
+
+## Procedures around a method
+
+
+#### Starting points
+
+::: {.callout-tip title="Defined functions"}
+
+- [`minimizer`](#ref-fastmath-optimization--minimizer)
+- [`maximizer`](#ref-fastmath-optimization--maximizer)
+:::
+
+`minimizer` and `maximizer` fix the method, the function and the options. The returned function runs the search
+from a given start, so several starts are one `map`.
+
+The calls:
+
+
+* `(minimizer method f options)` returns a function of the initial point; it returns what `minimize` returns,
+* `(maximizer method f options)` returns the same for `maximize`.
+
+The initial point replaces `:initial` of `options`, `nil` means the default start.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `method`, `f`, `options` | as `minimize` | see [Minimizing and maximizing](#minimizing-and-maximizing) |
+| the argument of the result | the initial point | a sequence of numbers (a number for `:brent`), `nil` - the default |
+
+Himmelblau's function has four minima with the value 0:
+
+$$f(x, y) = (x^2 + y - 11)^2 + (x + y^2 - 7)^2$$
+
+
+::: {.sourceClojure}
+```clojure
+(defn himmelblau [[x y]] (+ (m/sq (+ (* x x) y -11.0)) (m/sq (+ x (* y y) -7.0))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def himmelblau-minimizer (opt/minimizer :lbfgsb himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]]}))
+```
+:::
+
+
+Four starts give the four minima:
+
+
+::: {.sourceClojure}
+```clojure
+(def himmelblau-starts [[4.0 4.0] [-4.0 4.0] [-4.0 -4.0] [4.0 -4.0]])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def himmelblau-minima (map himmelblau-minimizer himmelblau-starts))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+himmelblau-minima
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+([[-2.80511808681686 3.131312518084458] 1.6800369714908557E-18]
+ [[-2.805118087139041 3.131312518284232] 1.164461579585286E-18]
+ [[-3.7793102533700016 -3.283185991274658] 6.814686610367784E-21]
+ [[-2.8051180869544377 3.1313125182420523] 3.0320643309031635E-21])
+
+```
+:::
+
+
+::: {.clay-image}
+![](optimization.overview_files/image1.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(himmelblau-minimizer nil) ;; => [[3.000000000137409 1.9999999998168476] 7.655318493008114E-19]
+((opt/maximizer :brent m/sin {:bounds [[0.0 7.0]]}) 1.0) ;; => [1.5707963268152423 1.0]
+```
+:::
+
+
+:::
+
+
+#### Scan and optimize
+
+::: {.callout-tip title="Defined functions"}
+
+- [`scan-and-minimize`](#ref-fastmath-optimization--scan_and_minimize)
+- [`scan-and-maximize`](#ref-fastmath-optimization--scan_and_maximize)
+- [`scan-and-optimize`](#ref-fastmath-optimization--scan_and_optimize)
+:::
+
+The scan searches a whole box: it evaluates `f` at `:N` points spread over the box, starts the method from the best
+`:n` of them in parallel and returns the best result. Use it for a cheap function with several minima.
+
+The calls:
+
+
+* `(scan-and-minimize method f options)` returns the best `[point value]` (a map with `:stats?`), `nil` when every
+  run failed,
+
+* `(scan-and-maximize method f options)` returns the same for the maximum,
+* `(scan-and-optimize method f options)` returns the same with the goal from `:goal`.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `method`, `f` | as `minimize` | see [Minimizing and maximizing](#minimizing-and-maximizing) |
+| `:bounds` | the box scanned, required | finite `[[lo hi] ...]` |
+| `:N` | the number of scanned points | integer, default 100, at least $4.5 + d\log_2 d$ in $d$ dimensions |
+| `:n` | the number of runs | a fraction of `:N` when at most 1 (default 0.05), else the count; at least 1 |
+| `:jitter` | the randomness of the scanned points | 0 - a regular low discrepancy sequence, 1 - fully jittered, default 0.25 |
+| `:parallel?` | run the searches in parallel | `true` (default; `f` must be thread safe), `false` - one after another |
+| `:rng` | the random generator of the scan and of the runs | a generator of `fastmath.random/rng`; seed it to repeat a result, default a new one per call |
+| `:take-last-n` | how many results | 0 or 1 - the best one (default), more - the best `n` results, best first |
+| `:goal` | minimum or maximum (`scan-and-optimize` only) | `:minimize` (default), `:maximize` |
+| other options | the options of the method | `:initial` is replaced by the scanned points |
+
+The four best results on Himmelblau's function are the four minima:
+
+
+::: {.sourceClojure}
+```clojure
+(opt/scan-and-minimize :lbfgsb himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]] :N 200 :n 20 :take-last-n 4
+                                            :rng (r/rng :jdk 1)})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+([[-2.805118086953546 3.1313125182500006] 3.4611291938094523E-23]
+ [[3.58442834033317 -1.84812652696373] 3.950065735068069E-22]
+ [[-3.7793102533828034 -3.2831859912895593] 1.5091020188493411E-21]
+ [[-2.805118086944529 3.1313125182504304] 2.191303471555869E-21])
+
+```
+:::
+
+
+The same seed gives the same result, in parallel and one after another:
+
+
+::: {.sourceClojure}
+```clojure
+(= (opt/scan-and-minimize :cmaes himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]] :rng (r/rng :jdk 3)})
+   (opt/scan-and-minimize :cmaes himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]] :rng (r/rng :jdk 3) :parallel? false}))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(opt/scan-and-minimize :nelder-mead himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]], :N 50, :n 3, :rng (r/rng :jdk 2)}) ;; => [[3.5844285138333714 -1.8481263020332035] 2.590054200056316E-12]
+(opt/scan-and-maximize :brent m/sin {:bounds [[0.0 20.0]], :rng (r/rng :jdk 2)}) ;; => [14.137166941681667 1.0]
+(opt/scan-and-optimize :powell himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]], :goal :minimize, :n 0.1, :jitter 0.0, :rng (r/rng :jdk 2)}) ;; => [[-2.8051180862946694 3.131312513974894] 7.456801300651882E-16]
+```
+:::
+
+
+:::
+
+A run which throws (a limit exceeded) is skipped; when every run fails the result is `nil`:
+
+
+::: {.sourceClojure}
+```clojure
+(opt/scan-and-minimize :nelder-mead himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]] :max-evals 5 :rng (r/rng :jdk 2)})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+nil
+
+```
+:::
+
+
+
+## Recording evaluations
+
+A method calls `f` many times. A wrapper which stores each point shows where: the path of the search, the cost of
+a method. These lines are all that is needed, the point is copied into a vector because the methods pass an array:
+
+
+::: {.sourceClojure}
+```clojure
+(defn recorded
+  "`f` which stores every evaluated point, and the atom with the points."
+  [f]
+  (let [points (atom [])]
+    [(fn [p] (swap! points conj (vec p)) (f p)) points]))
+```
+:::
+
+
+The evaluations of Nelder-Mead and of L-BFGS-B on the Rosenbrock function from $(-1.5, 2.5)$:
+
+
+::: {.sourceClojure}
+```clojure
+(def nelder-mead-points
+  (let [[f points] (recorded rosenbrock)]
+    (opt/minimize :nelder-mead f {:bounds rosenbrock-bounds :initial [-1.5 2.5]})
+    @points))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def lbfgsb-points
+  (let [[f points] (recorded rosenbrock)]
+    (opt/minimize :lbfgsb f {:bounds rosenbrock-bounds :initial [-1.5 2.5]})
+    @points))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(count nelder-mead-points) (count lbfgsb-points)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[186 465]
+
+```
+:::
+
+
+::: {.clay-image}
+![](optimization.overview_files/image2.png)
+:::
+
+
+Each finite difference gradient of L-BFGS-B evaluates two neighbours per variable around the point, so its points
+form small clusters.
+
+
+## Comparison
+
+Every method from $(-1.5, 2.5)$ on the Rosenbrock function (`:brent` takes one variable and is left out): the
+error of the value (the minimum is 0), the distance of the point from $(1, 1)$, and the number of evaluations
+counted by `recorded`.
+
+
+::: {.sourceClojure}
+```clojure
+(def comparison
+  (for [method comparison-methods]
+    (let [[f points] (recorded rosenbrock)
+          [[x y] value] (opt/minimize method f {:bounds rosenbrock-bounds :initial [-1.5 2.5] :rng (r/rng :jdk 1)
+                                                :max-evals 100000 :max-iters 100000})]
+      {:method method :value value :distance (m/hypot (- x 1.0) (- y 1.0)) :evaluations (count @points)})))
+```
+:::
+
+
+| method | value | distance from (1, 1) | evaluations |
+|:--|:--|:--|:--|
+| :nelder-mead | 2.515618475951453E-11 | 9.779027996046166E-6 | 186 |
+| :multidirectional-simplex | 1.84742494027112E-8 | 3.03836267545951E-4 | 21427 |
+| :powell | 3.7092224256166865E-10 | 4.0980699725035045E-5 | 683 |
+| :bobyqa | 1.8402134011025074E-19 | 9.597252146439836E-10 | 131 |
+| :conjugate-gradient | 2.2943154219668976E-13 | 1.071911122959885E-6 | 1089 |
+| :lbfgsb | 5.620648793478426E-20 | 5.27867697175973E-10 | 465 |
+| :cmaes | 3.6482024656848393E-11 | 1.1493086691706851E-5 | 960 |
+| :sceua | 2.626241046025239E-11 | 6.063153766589166E-6 | 1037 |
+
+::: {.clay-image}
+![](optimization.overview_files/image3.png)
+:::
+
+
+BOBYQA and L-BFGS-B reach the rounding level, with 131 and 465 evaluations; most evaluations of L-BFGS-B go to the
+finite difference gradient (see [Gradients](optimization.local.html#gradients)). The multidirectional simplex
+needs over twenty thousand for a much larger error: the simplex keeps its shape and crawls along the curved valley.
+
+
+## Use cases
+
+
+#### Maximum likelihood
+
+The eruption times of the Old Faithful geyser form two groups. A mixture of two normal distributions models
+them: a weight $w$ of the first component and the means and standard deviations of both. The fit maximises the log
+likelihood.
+
+1. Read the data.
+2. Write the log likelihood as a function of the parameter vector.
+3. Maximise it in a box of sensible parameters with a method for smooth functions.
+4. Plot the fitted density over the data.
+
+The data:
+
+
+::: {.sourceClojure}
+```clojure
+(def eruptions (map :eruptions (data/dataset :faithful)))
+```
+:::
+
+
+Data: Old Faithful geyser eruptions, R datasets package `faithful` (Hardle 1991; Azzalini & Bowman 1990); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/faithful.csv).
+
+The log likelihood of the mixture:
+
+
+::: {.sourceClojure}
+```clojure
+(defn mixture [[w mu1 sd1 mu2 sd2]]
+  (r/distribution :mixture {:distrs [(r/distribution :normal {:mu mu1 :sd sd1})
+                                     (r/distribution :normal {:mu mu2 :sd sd2})]
+                            :weights [w (- 1.0 w)]}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn log-likelihood [params] (r/log-likelihood (mixture params) eruptions))
+```
+:::
+
+
+The maximum, with BOBYQA in a box:
+
+
+::: {.sourceClojure}
+```clojure
+(def fitted
+  (opt/maximize :bobyqa log-likelihood {:bounds [[0.05 0.95] [1.0 6.0] [0.05 2.0] [1.0 6.0] [0.05 2.0]]
+                                        :initial [0.5 2.0 0.5 4.0 0.5]}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+fitted
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[[0.3484046300841621
+  2.0186078092443007
+  0.2356217635536806
+  4.273343406855918
+  0.4370631491196143]
+ -276.3600404957339]
+
+```
+:::
+
+
+::: {.clay-image}
+![](optimization.overview_files/image4.png)
+:::
+
+
+
+## Reference
+
+### `fastmath.optimization` {.unnumbered}
+
+Minimization and maximization of functions with various optimization methods, Bayesian optimization and linear programming.
+
+Functions are optimized by name of a method: call [`minimize`](#ref-fastmath-optimization--minimize) or [`maximize`](#ref-fastmath-optimization--maximize) with the method, the function and an options map. [`minimizer`](#ref-fastmath-optimization--minimizer) and [`maximizer`](#ref-fastmath-optimization--maximizer) create a function which runs the optimization for a given initial point, [`scan-and-minimize`](#ref-fastmath-optimization--scan_and_minimize) and [`scan-and-maximize`](#ref-fastmath-optimization--scan_and_maximize) scan the search domain first and then run many optimizations in parallel from the best points. [`bayesian-optimization`](optimization.bayesian.html#ref-fastmath-optimization--bayesian_optimization) optimizes expensive functions and [`linear-optimization`](optimization.linear.html#ref-fastmath-optimization--linear_optimization) solves linear programs.
+
+Methods:
+
+
+- `:brent` - one dimension, local, derivative free (Apache Commons Math).
+- `:bobyqa` - box constrained, derivative free, two or more dimensions (Apache Commons Math).
+- `:cmaes` - box constrained evolution strategy, derivative free, stochastic (Apache Commons Math).
+- `:sceua` - box constrained global search with shuffled complex evolution, derivative free, stochastic, needs many evaluations of the function (see `fastmath.optimization.sceua`).
+- `:nelder-mead`, `:multidirectional-simplex`, `:powell` - unconstrained, derivative free (Apache Commons Math).
+- `:conjugate-gradient` (also `:non-linear-conjugate-gradient`) - unconstrained conjugate gradient, numerical or given gradient (Apache Commons Math).
+- `:lbfgsb` - box constrained quasi-Newton L-BFGS-B, numerical or given gradient (see `fastmath.optimization.lbfgsb`).
+
+The functions of the methods are documented in `fastmath.optimization.acm`, `fastmath.optimization.lbfgsb` and `fastmath.optimization.sceua`, where all their options are described.
+
+Options common to all methods:
+
+
+- `:bounds` - sequence of `[lo hi]` pairs, one for each dimension (`[lo hi]` for one dimension). Required by `:brent`, `:bobyqa`, `:cmaes`, `:sceua` and `:lbfgsb`, optional for the other methods where they only set the size of the initial simplex or the initial point. Bounds are validated: no NaN, `lo <= hi`, their number matches the initial point. `:brent` needs exactly one finite interval with `lo < hi`, `:bobyqa` and `:cmaes` finite bounds, `:sceua` and the simplex methods finite bounds with `lo < hi`. Infinite bounds are allowed by `:lbfgsb` when `:initial` is given.
+- `:initial` - the initial point, default: the middle of the bounds. `:sceua` has no default: the point joins the initial population when it is given.
+- `:goal` - `:minimize` (default) or `:maximize`. [`minimize`](#ref-fastmath-optimization--minimize) and [`maximize`](#ref-fastmath-optimization--maximize) set it.
+- `:vector-arg?` - `true`: the function receives the point as one sequence, `false`: as separate arguments. Default: `true`, but `false` for `:brent`, which receives a number. Whichever the form, the point is treated as a sequence of numbers (it can be an array, a vector or a lazy sequence depending on the method).
+- `:gradient` - function of the point, always one sequence, returning the gradient of the function as a sequence of numbers. It is the gradient of the function itself, also when maximizing. Used by `:lbfgsb` and `:conjugate-gradient` only and ignored by the other methods. Default: finite differences with step `:gradient-h`.
+- `:max-evals`, `:max-iters` - limits of the numbers of evaluations and iterations. Exceeding a limit throws an exception, except for `:lbfgsb` (maximum of iterations is not an error, no limit of evaluations), `:cmaes` and `:sceua` (maximum of iterations is not an error, maximum of evaluations throws `ex-info`).
+- `:stats?` - return a map with additional information instead of `[point value]`. The map depends on the method: `:point`, `:value`, `:evaluations` and `:iterations` for the Apache Commons Math methods (`:brent` adds `:lo` and `:hi`, the searched interval) and for linear optimization, `:point`, `:value`, `:iterations`, `:gradient` and `:status` for `:lbfgsb`, and `:point`, `:value`, `:evaluations`, `:iterations`, `:status` and `:complexes` for `:sceua`.
+
+The result is always `[point value]`, where `value` is the value of the function, also when maximizing.
+
+Unknown methods, goals and option values (for example formulas or line searches) throw `ex-info` with the allowed values in the exception data.
+
+Scan and optimize: the `scan-and-...` functions evaluate the function at `:N` points of a jittered low discrepancy sequence, start the optimization from the best `:n` fraction of them in parallel, and return the best result. Optimization runs which fail with an exception are skipped.
+
+Bayesian optimization: [`bayesian-optimization`](optimization.bayesian.html#ref-fastmath-optimization--bayesian_optimization) can be used for optimizing expensive to evaluate black box functions. Refer to this [article](http://krasserm.github.io/2018/03/21/bayesian-optimization/) or this [article](https://nextjournal.com/a/LKqpdDdxiggRyHhqDG5FH?token=Ss1Qq3MzHWN8ZyEt9UC1ZZ)
+
+Linear optimization: [`linear-optimization`](optimization.linear.html#ref-fastmath-optimization--linear_optimization) solves linear programs with the simplex method.
+
+### `fastmath.optimization.acm` {.unnumbered}
+
+Optimizers from the Apache Commons Math library.
+
+Every optimizer is a function of the objective and an options map, `(optimizer f opts)`. Calls are independent: nothing is shared between them, so the same optimizer can be called from many threads.
+
+Optimizers:
+
+
+- [`brent`](optimization.local.html#ref-fastmath-optimization-acm--brent) - one dimensional, searches an interval.
+- [`bobyqa`](optimization.local.html#ref-fastmath-optimization-acm--bobyqa) - derivative free, box constrained, two or more dimensions.
+- [`cmaes`](optimization.global.html#ref-fastmath-optimization-acm--cmaes) - derivative free evolutionary strategy, box constrained.
+- [`nelder-mead`](optimization.local.html#ref-fastmath-optimization-acm--nelder_mead) and [`multidirectional-simplex`](optimization.local.html#ref-fastmath-optimization-acm--multidirectional_simplex) - derivative free simplex methods, unconstrained. Bounds only set the size of the initial simplex.
+- [`powell`](optimization.local.html#ref-fastmath-optimization-acm--powell) - derivative free direction set method, unconstrained.
+- [`non-linear-conjugate-gradient`](optimization.local.html#ref-fastmath-optimization-acm--non_linear_conjugate_gradient) - conjugate gradient method, unconstrained, with the gradient given by the user or approximated numerically.
+
+Common options of all optimizers:
+
+
+- `:bounds` - sequence of `[lo hi]` pairs, one for each dimension. What is required and what is allowed depends on the optimizer, every bound needs `lo < hi`; an infinite bound is allowed only where the optimizer supports it.
+- `:initial` - the initial point, default: the middle of the bounds.
+- `:goal` - `:minimize` (default) or `:maximize`.
+- `:vector-arg?` - when `true`, the objective receives the point as one sequence (a `double[]`), when `false` as separate arguments. Default: `true`, only [`brent`](optimization.local.html#ref-fastmath-optimization-acm--brent) defaults to `false` and receives a number.
+- `:max-evals`, `:max-iters` - limits on the number of evaluations and iterations, default: `10000` each. Exceeding a limit throws an exception. The exceptions are [`cmaes`](optimization.global.html#ref-fastmath-optimization-acm--cmaes), which stops after `:max-iters` iterations and returns the best point found, and ignores `:max-evals`, and [`bobyqa`](optimization.local.html#ref-fastmath-optimization-acm--bobyqa), which does not count iterations.
+- `:stats?` - return a map with additional information, default: `false`.
+
+The result is `[point value]`, where `point` is a vector (a number for [`brent`](optimization.local.html#ref-fastmath-optimization-acm--brent) with `:vector-arg?` set to `false`). With `:stats?` it is a map with `:point`, `:value`, `:evaluations` and `:iterations` + `:lo`/`:hi` for [`brent`](optimization.local.html#ref-fastmath-optimization-acm--brent). The value is always the value of the objective, also when maximizing.
+
+Invalid options and bounds throw `ex-info`. Errors reported by Apache Commons Math (limits exceeded, convergence failures) are thrown as they are.
+
+### `fastmath.optimization.lbfgsb` {.unnumbered}
+
+Box constrained minimization and maximization with the L-BFGS-B algorithm.
+
+The namespace wraps the Java implementation of L-BFGS-B bundled with the library. The algorithm is a limited-memory quasi-Newton method which works with lower and upper bounds on every variable and needs the gradient of the objective. The gradient can be given by the user or is approximated with finite differences.
+
+The single optimizer function is [`lbfgsb`](optimization.local.html#ref-fastmath-optimization-lbfgsb--lbfgsb). The algorithm settings (memory size, tolerances, line search) are built by [`parameters`](optimization.local.html#ref-fastmath-optimization-lbfgsb--parameters) from the same options map.
+
+Bounds are always required and are validated before the optimization starts. Infinite bounds are allowed when the initial point is given. The objective function is never evaluated outside of the bounds, also when the gradient is approximated numerically. A non-finite objective value or gradient stops the optimization with an exception.
+
+### `fastmath.optimization.sceua` {.unnumbered}
+
+Shuffled Complex Evolution (SCE-UA), a global optimizer for box constrained problems.
+
+The method keeps a population of points sampled from the bounds. In every loop the population is sorted, divided into complexes and every complex is evolved independently by the competitive complex evolution: a few points are drawn from the complex, with a probability higher for better points, and the worst of them is replaced by a reflection or a contraction of the centroid of the others, or by a random point when both fail. Then the complexes are merged and shuffled again. The shuffling spreads the information found by every complex over the whole population. Optionally the number of complexes shrinks during the run, and the population is repaired when it collapses into a subspace (see the option `:pca-recovery?` of [`sceua`](optimization.global.html#ref-fastmath-optimization-sceua--sceua)).
+
+The optimizer is a function of the objective and an options map, `(sceua f opts)`. A call keeps its state to itself, so the function can be called from many threads.
+
+The algorithm is described in Duan, Sorooshian and Gupta (1992), Effective and efficient global optimization for conceptual rainfall-runoff models, Water Resources Research 28(4), 1015-1031, and in Duan, Sorooshian and Gupta (1994), A shuffled complex evolution approach for effective and efficient global minimization, Journal of Optimization Theory and Applications 76(3), 501-521. The repair of a collapsed population follows the idea of Chu, Gao and Sorooshian (2010), Water Resources Research 46(9).
+
+Functions:
+
+
+- [`sceua`](optimization.global.html#ref-fastmath-optimization-sceua--sceua) - the optimizer.
+
+### Minimizing and maximizing {.unnumbered}
+
+##### `minimize` {#ref-fastmath-optimization--minimize .reference-entry}
+
+::: {.reference-arglists}
+`(minimize method f options)`  
+:::
+
+Minimizes the function `f` with the given method.
+
+Parameters:
+
+
+- `method` (keyword): optimization method, one of `:brent`, `:bobyqa`, `:cmaes`, `:sceua`, `:nelder-mead`, `:multidirectional-simplex`, `:powell`, `:conjugate-gradient` and `:lbfgsb`.
+- `f` (function): the function to minimize.
+- `options` (map): options of the method, see `fastmath.optimization`. `:goal` is overridden.
+
+Returns `[point value]`, or a map when `:stats?` is `true`. `point` is a vector (a number for `:brent`) and `value` is the value of `f` at the point.
+
+Throws `ex-info` for an unknown method or option value, and for invalid bounds. Exceeding `:max-evals` or `:max-iters` throws an exception.
+
+See also [`maximize`](#ref-fastmath-optimization--maximize), [`minimizer`](#ref-fastmath-optimization--minimizer), [`scan-and-minimize`](#ref-fastmath-optimization--scan_and_minimize).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization.clj#L132){.reference-source}
+
+
+##### `maximize` {#ref-fastmath-optimization--maximize .reference-entry}
+
+::: {.reference-arglists}
+`(maximize method f options)`  
+:::
+
+Maximizes the function `f` with the given method.
+
+Parameters:
+
+
+- `method` (keyword): optimization method, one of `:brent`, `:bobyqa`, `:cmaes`, `:sceua`, `:nelder-mead`, `:multidirectional-simplex`, `:powell`, `:conjugate-gradient` and `:lbfgsb`.
+- `f` (function): the function to maximize.
+- `options` (map): options of the method, see `fastmath.optimization`. `:goal` is overridden.
+
+Returns `[point value]`, or a map when `:stats?` is `true`. `point` is a vector (a number for `:brent`) and `value` is the value of `f` at the point.
+
+Throws `ex-info` for an unknown method or option value, and for invalid bounds. Exceeding `:max-evals` or `:max-iters` throws an exception.
+
+See also [`minimize`](#ref-fastmath-optimization--minimize), [`maximizer`](#ref-fastmath-optimization--maximizer), [`scan-and-maximize`](#ref-fastmath-optimization--scan_and_maximize).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization.clj#L149){.reference-source}
+
+
+##### `optimize` {#ref-fastmath-optimization--optimize .reference-entry}
+
+::: {.reference-arglists}
+`(optimize method f options)`  
+:::
+
+Optimizes the function `f` with the given method. The goal is taken from the options.
+
+Parameters:
+
+
+- `method` (keyword): optimization method, see `fastmath.optimization`.
+- `f` (function): the function to optimize.
+- `options` (map): options of the method, see `fastmath.optimization`. `:goal` is `:minimize` (default) or `:maximize`.
+
+Returns `[point value]`, or a map when `:stats?` is `true`.
+
+Throws `ex-info` for an unknown method, goal or option value, and for invalid bounds.
+
+See also [`minimize`](#ref-fastmath-optimization--minimize), [`maximize`](#ref-fastmath-optimization--maximize).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization.clj#L115){.reference-source}
+
+
+### Starting points {.unnumbered}
+
+##### `minimizer` {#ref-fastmath-optimization--minimizer .reference-entry}
+
+::: {.reference-arglists}
+`(minimizer method f options)`  
+:::
+
+Creates a function which minimizes the function `f` from a given initial point.
+
+Parameters:
+
+
+- `method` (keyword): optimization method, see `fastmath.optimization`.
+- `f` (function): the function to minimize.
+- `options` (map): options of the method, see `fastmath.optimization`. `:goal` is overridden.
+
+Returns a function of one argument, the initial point (a sequence of numbers, a number for `:brent`) or `nil` for the default one. The initial point replaces `:initial` of `options`. The function returns the result of [`minimize`](#ref-fastmath-optimization--minimize). The function has no zero-arity.
+
+Throws `ex-info` for an unknown method. The other options are validated when the returned function is called.
+
+See also [`maximizer`](#ref-fastmath-optimization--maximizer), [`minimize`](#ref-fastmath-optimization--minimize), [`scan-and-minimize`](#ref-fastmath-optimization--scan_and_minimize).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization.clj#L79){.reference-source}
+
+
+##### `maximizer` {#ref-fastmath-optimization--maximizer .reference-entry}
+
+::: {.reference-arglists}
+`(maximizer method f options)`  
+:::
+
+Creates a function which maximizes the function `f` from a given initial point.
+
+Parameters:
+
+
+- `method` (keyword): optimization method, see `fastmath.optimization`.
+- `f` (function): the function to maximize.
+- `options` (map): options of the method, see `fastmath.optimization`. `:goal` is overridden.
+
+Returns a function of one argument, the initial point (a sequence of numbers, a number for `:brent`) or `nil` for the default one. The initial point replaces `:initial` of `options`. The function returns the result of [`maximize`](#ref-fastmath-optimization--maximize). The function has no zero-arity.
+
+Throws `ex-info` for an unknown method. The other options are validated when the returned function is called.
+
+See also [`minimizer`](#ref-fastmath-optimization--minimizer), [`maximize`](#ref-fastmath-optimization--maximize), [`scan-and-maximize`](#ref-fastmath-optimization--scan_and_maximize).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization.clj#L96){.reference-source}
+
+
+### Scan and optimize {.unnumbered}
+
+##### `scan-and-minimize` {#ref-fastmath-optimization--scan_and_minimize .reference-entry}
+
+::: {.reference-arglists}
+`(scan-and-minimize method f opts)`  
+:::
+
+Scans the search domain and minimizes the function in parallel from the best scanned points.
+
+Parameters:
+
+
+- `method` (keyword): optimization method, see `fastmath.optimization`.
+- `f` (function): the function to minimize.
+- `opts` (map): `:bounds` (required), the options of the method and the scan options `:N`, `:n`, `:jitter`, `:parallel?`, `:rng`, `:take-last-n`, see [`scan-and-optimize`](#ref-fastmath-optimization--scan_and_optimize). `:goal` is overridden.
+
+Returns the best result of the form of [`minimize`](#ref-fastmath-optimization--minimize), or `nil` when all runs failed. Points where `f` is not finite are dropped from the scan (fewer than `:N` points are used when there are not enough finite values), and `ex-info` is thrown when `f` is not finite on any scanned point.
+
+See also [`scan-and-maximize`](#ref-fastmath-optimization--scan_and_maximize), [`scan-and-optimize`](#ref-fastmath-optimization--scan_and_optimize).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization.clj#L257){.reference-source}
+
+
+##### `scan-and-maximize` {#ref-fastmath-optimization--scan_and_maximize .reference-entry}
+
+::: {.reference-arglists}
+`(scan-and-maximize method f opts)`  
+:::
+
+Scans the search domain and maximizes the function in parallel from the best scanned points.
+
+Parameters:
+
+
+- `method` (keyword): optimization method, see `fastmath.optimization`.
+- `f` (function): the function to maximize.
+- `opts` (map): `:bounds` (required), the options of the method and the scan options `:N`, `:n`, `:jitter`, `:parallel?`, `:rng`, `:take-last-n`, see [`scan-and-optimize`](#ref-fastmath-optimization--scan_and_optimize). `:goal` is overridden.
+
+Returns the best result of the form of [`maximize`](#ref-fastmath-optimization--maximize), or `nil` when all runs failed. Points where `f` is not finite are dropped from the scan (fewer than `:N` points are used when there are not enough finite values), and `ex-info` is thrown when `f` is not finite on any scanned point.
+
+See also [`scan-and-minimize`](#ref-fastmath-optimization--scan_and_minimize), [`scan-and-optimize`](#ref-fastmath-optimization--scan_and_optimize).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization.clj#L272){.reference-source}
+
+
+##### `scan-and-optimize` {#ref-fastmath-optimization--scan_and_optimize .reference-entry}
+
+::: {.reference-arglists}
+`(scan-and-optimize method f {:keys [bounds N n jitter parallel? vector-arg? goal take-last-n stats? rng], :or {parallel? true}, :as opts})`  
+:::
+
+Scans the search domain with a low discrepancy sequence and optimizes the function in parallel from the best scanned points.
+
+The function is evaluated at `:N` points of a jittered low discrepancy sequence (see `fastmath.random/jittered-sequence-generator`). The best of them are the initial points of the optimization with the given method. Use it for cheap functions with many local extrema.
+
+Parameters:
+
+
+- `method` (keyword): optimization method, see `fastmath.optimization`.
+- `f` (function): the function to optimize.
+- `opts` (map): all options of the method, see `fastmath.optimization` (`:initial` is replaced by the scanned points) and:
+  - `:bounds` (required) - the domain to scan, validated for the method. Infinite bounds are not allowed.
+  - `:goal` - `:minimize` (default) or `:maximize`.
+  - `:N` - number of scanned points, default: `100`. At least `4.5 + d log2 d` points are used for `d` dimensions.
+  - `:n` - number of optimization runs: a fraction of `:N` when not greater than `1.0` (default: `0.05`), otherwise the number itself. At least one run is made.
+  - `:jitter` - jitter of the sequence generator, default: `0.25`.
+  - `:parallel?` - run the optimizations in parallel, default: `true`. The function has to be thread safe.
+  - `:vector-arg?` - how the function receives the point, see `fastmath.optimization`.
+  - `:rng` - random number generator (see `fastmath.random/rng`) which draws the scanned points. Every optimization run gets its own `:rng`, a new generator seeded from this one in the order of the scanned points, so the runs of stochastic methods (`:cmaes`, ...) never share a generator, also in parallel mode. The given generator itself is not passed to the methods. Seed it to reproduce a result, the same seeded generator gives the same result with `:parallel?` `true` and `false`. Default: a new `JDKRandomGenerator` for every call. Throws `ex-info` for a value which is not a generator.
+  - `:take-last-n` - when greater than `1`, return the best `:take-last-n` results as a sequence, default: `0`.
+  - `:stats?` - return maps with additional information instead of `[point value]`.
+
+Returns the best result of the form of [`minimize`](#ref-fastmath-optimization--minimize) (`[point value]` or a map). With `:take-last-n` returns a sequence of results sorted from the best one. Returns `nil` (an empty sequence) when all optimization runs failed.
+
+Runs which throw an exception, for example when a limit is exceeded, are skipped. Exceptions of the evaluation of the scanned points, an unknown method and invalid bounds or options throw.
+
+Scanned points where the function is `NaN` or infinite are dropped, at most `1000 N` points are tried. When fewer than `N` points have a finite value, the optimization starts from the found ones. When there is none, `ex-info` is thrown (`:type :invalid-input`, `:attempts` and `:N` in the data).
+
+See also [`scan-and-minimize`](#ref-fastmath-optimization--scan_and_minimize), [`scan-and-maximize`](#ref-fastmath-optimization--scan_and_maximize), [`minimize`](#ref-fastmath-optimization--minimize).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization.clj#L201){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/optimization/overview.clj">clay/optimization/overview.clj</a></small></small></pre></div>
+```

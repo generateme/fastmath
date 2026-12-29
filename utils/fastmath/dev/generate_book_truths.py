@@ -9,7 +9,7 @@
 # (the output path is relative to this file)
 
 import os
-from mpmath import mp, mpf, mpc, quad, findroot, sin, cos, exp, log, sqrt, atan, erf, pi, gamma, euler, e, inf
+from mpmath import mp, mpf, mpc, quad, findroot, diff, sin, cos, exp, log, sqrt, atan, erf, pi, gamma, euler, e, inf
 
 mp.dps = 40
 
@@ -150,6 +150,48 @@ for n in [5, 20]:
     closed = (b - sqrt(b ** 2 - 4 * n ** 2)) / (2 * n ** 2)
     numeric = findroot(lambda x: (1 + (1 - n) ** 2) * x - (1 - n * x) ** 2, (0, 1), solver="anderson")
     check(f"aps-7-{int(n)}", closed, numeric)
+
+# ---- minima of the Optimization pages: closed forms checked at the minimizer, the others from a root of the gradient
+
+def grad_root(f, x0):
+    n = len(x0)
+    g = [(lambda i: (lambda *x: diff(lambda *y: f(*y), x, tuple(1 if j == i else 0 for j in range(n)))))(i) for i in range(n)]
+    if n == 1:
+        return [findroot(g[0], x0[0])]
+    return list(findroot(g, x0))
+
+zero_minima = {
+    "opt-rosenbrock": (lambda x, y: (1 - x) ** 2 + 100 * (y - x * x) ** 2, (1, 1)),
+    "opt-beale": (lambda x, y: (mpf("1.5") - x + x * y) ** 2 + (mpf("2.25") - x + x * y ** 2) ** 2 + (mpf("2.625") - x + x * y ** 3) ** 2, (3, mpf("0.5"))),
+    "opt-booth": (lambda x, y: (x + 2 * y - 7) ** 2 + (2 * x + y - 5) ** 2, (1, 3)),
+    "opt-matyas": (lambda x, y: mpf("0.26") * (x * x + y * y) - mpf("0.48") * x * y, (0, 0)),
+    "opt-himmelblau": (lambda x, y: (x * x + y - 11) ** 2 + (x + y * y - 7) ** 2, (3, 2)),
+    "opt-rastrigin": (lambda x, y: 20 + x * x - 10 * cos(2 * pi * x) + y * y - 10 * cos(2 * pi * y), (0, 0)),
+}
+for name, (f, x0) in zero_minima.items():
+    check(name, mpf(0), f(*[mpf(v) for v in x0]))
+
+branin = lambda x, y: (y - mpf("5.1") / (4 * pi ** 2) * x * x + 5 / pi * x - 6) ** 2 + 10 * (1 - 1 / (8 * pi)) * cos(x) + 10
+check("opt-branin", 5 / (4 * pi), branin(*grad_root(branin, (mpf("3.14"), mpf("2.27")))))
+
+mccormick = lambda x, y: sin(x + y) + (x - y) ** 2 - mpf("1.5") * x + mpf("2.5") * y + 1
+# grad = 0: cos(x + y) = -1/2 and x - y = 1, the minimum at x + y = -2 pi / 3
+mx = (1 - 2 * pi / 3) / 2
+check("opt-mccormick", mccormick(mx, mx - 1), mccormick(*grad_root(mccormick, (mpf("-0.547"), mpf("-1.547")))))
+
+camel = lambda x, y: (4 - mpf("2.1") * x * x + x ** 4 / 3) * x * x + x * y + (-4 + 4 * y * y) * y * y
+truths["opt-six-hump-camel"] = camel(*grad_root(camel, (mpf("0.0898"), mpf("-0.7126"))))
+
+gavana02 = lambda x: sin(x) + sin(10 * x / 3)
+truths["opt-gavana-02"] = gavana02(*grad_root(gavana02, (mpf("5.1457"),)))
+
+# the minimum of the egg holder lies on the edge x = 512: a root of the derivative in y
+eggholder = lambda x, y: -(y + 47) * sin(sqrt(abs(x / 2 + y + 47))) - x * sin(sqrt(abs(x - (y + 47))))
+ey = findroot(lambda y: diff(lambda t: eggholder(mpf(512), t), y), mpf("404.23"))
+truths["opt-eggholder"] = eggholder(mpf(512), ey)
+
+ackley = lambda x, y: -20 * exp(-mpf("0.2") * sqrt((x * x + y * y) / 2)) - exp((cos(2 * pi * x) + cos(2 * pi * y)) / 2) + 20 + e
+check("opt-ackley", mpf(0), ackley(mpf(0), mpf(0)), tol=mpf(10) ** -35)
 
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "clay", "data", "truths.edn")
 with open(out, "w") as fh:

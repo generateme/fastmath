@@ -199,7 +199,7 @@
     - `:vector-arg?` - default: `true`.
     - `:sigma` - initial standard deviation as a fraction of the range of every dimension, default: `0.2`.
     - `:population-size` - number of candidates in every generation, default: `ceil(4 + 3 ln n)` for `n` dimensions.
-    - `:stop-fitness` - stop when the objective value is below this value, default: `1.0e-10`.
+    - `:stop-fitness` - stop when the objective value is below this value (above it when maximizing), default: `nil` (no such test).
     - `:active-cma?` - use the active covariance matrix update, default: `true`.
     - `:diagonal-only` - number of initial iterations with a diagonal covariance matrix only, default: `0`.
     - `:check-feasible-count` - number of resampling attempts for a candidate outside of the bounds, default: `0`.
@@ -214,13 +214,16 @@
 
   See also [[bobyqa]], [[powell]], [[fastmath.optimization/minimize]]."
   [f {:keys [stop-fitness active-cma? diagonal-only check-feasible-count rng ^double rel ^double abs population-size sigma max-iters stats?]
-      :or {stop-fitness 1.0e-10 active-cma? true diagonal-only 0 check-feasible-count 0
+      :or {active-cma? true diagonal-only 0 check-feasible-count 0
            rel 1.0e-10 abs 1.0e-10 sigma 0.2}
       :as opts}]
   (let [{:keys [bounds goal data f]} (multivariate-base :cmaes f opts)
         population-size (CMAESOptimizer$PopulationSize. (int (or population-size (m/ceil (m/+ 4.0 (m/* 3.0 (m/log (count bounds))))))))
         sigma (CMAESOptimizer$Sigma. (bounds->steps bounds sigma))
-        ^CMAESOptimizer co (CMAESOptimizer. (int (or max-iters 10000)) (double stop-fitness) (boolean active-cma?)
+        ;; Apache Commons Math stops when the internal fitness (-f when maximizing) is below the stop value (negated when maximizing):
+        ;; an infinite value on the side of the goal disables the test
+        stop-fitness (double (or stop-fitness (if (= goal GoalType/MAXIMIZE) ##Inf ##-Inf)))
+        ^CMAESOptimizer co (CMAESOptimizer. (int (or max-iters 10000)) stop-fitness (boolean active-cma?)
                                             (int diagonal-only) (int check-feasible-count)
                                             (or rng (JDKRandomGenerator.)) false (SimpleValueChecker. rel abs))]
     (common/multivariate-optimize co (into [goal (objective-function f) (simple-bounds bounds) population-size sigma] data) stats?)))

@@ -235,6 +235,69 @@
               scales (assoc :scales scales))
             width height)))
 
+;; feasible regions of two variables
+
+(defn- clip-half-plane
+  "The polygon `vertices` (`[x y]` in order) clipped to the half-plane `a x + b y <= c` (Sutherland-Hodgman)."
+  [vertices [a b c]]
+  (let [a (double a) b (double b) c (double c)]
+    (vec (mapcat (fn [[^double px ^double py] [^double qx ^double qy]]
+                   (let [sp (m/- (m/+ (m/* a px) (m/* b py)) c)
+                         sq (m/- (m/+ (m/* a qx) (m/* b qy)) c)
+                         t (m// sp (m/- sp sq))
+                         cross [(m/+ px (m/* t (m/- qx px))) (m/+ py (m/* t (m/- qy py)))]
+                         q [qx qy]]
+                     (cond
+                       (and (m/<= sp 0.0) (m/<= sq 0.0)) [q]
+                       (m/<= sp 0.0) [cross]
+                       (m/<= sq 0.0) [cross q]
+                       :else [])))
+                 vertices (concat (rest vertices) [(first vertices)])))))
+
+(defn- line-in-rectangle
+  "The segment of the line `a x + b y = c` inside the rectangle `{:x [lo hi] :y [lo hi]}`, `nil` when it misses it."
+  [[a b c] {[x0 x1] :x [y0 y1] :y}]
+  (let [a (double a) b (double b) c (double c)
+        x0 (double x0) x1 (double x1) y0 (double y0) y1 (double y1)
+        eps (m/* 1.0e-9 (m/+ (m/- x1 x0) (m/- y1 y0)))
+        inside? (fn [[x y]] (and (m/<= (m/- x0 eps) (double x) (m/+ x1 eps)) (m/<= (m/- y0 eps) (double y) (m/+ y1 eps))))
+        candidates (concat (when-not (m/zero? b) (for [^double x [x0 x1]] [x (m// (m/- c (m/* a x)) b)]))
+                           (when-not (m/zero? a) (for [^double y [y0 y1]] [(m// (m/- c (m/* b y)) a) y])))
+        hits (sort (distinct (filter inside? candidates)))]
+    (when (m/>= (count hits) 2)
+      [(first hits) (last hits)])))
+
+(defn feasible-region
+  "The feasible region of a linear program in two variables over the rectangle `:domain` `{:x [lo hi] :y [lo hi]}`
+  (required): the intersection of the half-planes shaded, the boundary line of each constraint coloured by its label.
+  `constraints` - `[label [a b c]]` pairs, the half-plane `a x + b y <= c` (write `>=` as `<=` with the signs changed,
+  an equality as two half-planes with one label). Options: `:objective` `[a b]` with `:levels` (values `v`: dashed grey
+  lines `a x + b y = v`, e.g. through the optimum), `:points` (`[x y]` pairs drawn as dots, e.g. the optimum or the
+  vertices), `:title`, `:x`, `:y`, `:width` (550), `:height` (default: fitted to the aspect of the domain, at most 800)."
+  [constraints {:keys [domain objective levels points width height] :or {width 550} :as options}]
+  (let [{[x0 x1] :x [y0 y1] :y} domain
+        rectangle [[x0 y0] [x1 y0] [x1 y1] [x0 y1]]
+        region (reduce clip-half-plane rectangle (map second constraints))
+        boundary (for [[label h] constraints :let [[[xa ya] [xb yb]] (line-in-rectangle h domain)] :when xa]
+                   {:x xa :y ya :xend xb :yend yb :constraint label})
+        level-rows (when objective
+                     (for [v levels :let [[a b] objective [[xa ya] [xb yb]] (line-in-rectangle [a b v] domain)] :when xa]
+                       {:x xa :y ya :xend xb :yend yb}))]
+    (render {:charts (cond-> []
+                       (m/>= (count region) 3) (conj (chart/polygon {:data (map (fn [[x y]] {:x x :y y}) region)
+                                                                     :mapping {:x :x :y :y} :color [120 160 200] :alpha 0.35}))
+                       (seq level-rows) (conj (chart/segment {:data level-rows :mapping {:x :x :y :y :xend :xend :yend :yend}
+                                                              :color [120 120 120] :dash [5 4]}))
+                       (seq boundary) (conj (chart/segment {:data boundary :line-width 2
+                                                            :mapping {:x :x :y :y :xend :xend :yend :yend :color :constraint}}))
+                       (seq points) (conj (points-chart points 9 230)))
+             :scales {:x {:domain [x0 x1]} :y {:domain [y0 y1]} :color {:domain (vec (distinct (map first constraints)))}}
+             :aspect :iso
+             :labels (assoc (labels options) :color "")}
+            width
+            (long (or height (m/min 800.0 (m/+ 110.0 (m/* (m/- (double width) 170.0)
+                                                         (m// (m/- (double y1) (double y0)) (m/- (double x1) (double x0)))))))))))
+
 (defn domain-colouring
   "The domain colouring of a complex function `f` (`Vec2` -> `Vec2`) over `:domain` `{:x [lo hi] :y [lo hi]}`:
   hue - the argument, brightness - the magnitude, antialiased. Options: `:points` (complex numbers drawn as dots, e.g. roots),

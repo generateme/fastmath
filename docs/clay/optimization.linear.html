@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Linear programming – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./optimization.bayesian.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-390a396b3f73b84e2e3dca8825b9b0df.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./optimization.overview.html">Optimization</a></li><li class="breadcrumb-item"><a href="./optimization.linear.html">Linear programming</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Fastmath documentation</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./polynomials.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Polynomials</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Calculus</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Calculus</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.integration.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Univariate integration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.multidimensional.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Multidimensional integration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.derivatives.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Derivatives</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Automatic differentiation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.autodiff_functions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">AutoDiff functions</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./root_finding.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Root finding</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Kernels</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Kernels</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.rbf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Radial basis functions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.vector.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Vector kernels</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.density.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Kernel density estimation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.windows.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Taper windows</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Interpolation</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Interpolation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.one_d.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1D interpolation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.smoothing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Smoothing and isotonic regression</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.grid_2d.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2D grids</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.scattered.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Scattered data</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.variograms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Variograms and kriging</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.gp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Gaussian processes</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./interpolation.extrapolation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Extrapolation</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Optimization</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./optimization.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Optimization</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./optimization.local.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Local methods</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./optimization.global.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Global methods</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./optimization.bayesian.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Bayesian optimization</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./optimization.linear.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Linear programming</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#linear-optimization" id="toc-linear-optimization" class="nav-link active" data-scroll-target="#linear-optimization">Linear optimization</a></li>
+  <li><a href="#infeasible-and-unbounded-problems" id="toc-infeasible-and-unbounded-problems" class="nav-link" data-scroll-target="#infeasible-and-unbounded-problems">Infeasible and unbounded problems</a></li>
+  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a></li>
+  <li><a href="#use-cases" id="toc-use-cases" class="nav-link" data-scroll-target="#use-cases">Use cases</a>
+  <ul>
+  <li><a href="#the-cheapest-diet" id="toc-the-cheapest-diet" class="nav-link" data-scroll-target="#the-cheapest-diet">The cheapest diet</a></li>
+  </ul></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#linear-optimization-1" id="toc-linear-optimization-1" class="nav-link" data-scroll-target="#linear-optimization-1">Linear optimization</a>
+  <ul>
+  <li><a href="#ref-fastmath-optimization--linear_optimization" id="toc-ref-fastmath-optimization--linear_optimization" class="nav-link" data-scroll-target="#ref-fastmath-optimization--linear_optimization"><code>linear-optimization</code></a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./optimization.overview.html">Optimization</a></li><li class="breadcrumb-item"><a href="./optimization.linear.html">Linear programming</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Linear programming</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<p>A linear program minimizes or maximizes a linear function of several variables subject to linear equalities and inequalities: production plans, diets, transport, scheduling, assignments. <code>linear-optimization</code> solves it with the simplex method of Apache Commons Math. This page covers:</p>
+<ul>
+<li><p><strong>Linear optimization</strong>: the target, the two forms of constraints, the options and the feasible region of a problem in two variables.</p></li>
+<li><p><strong>Infeasible and unbounded problems</strong>: what is thrown.</p></li>
+<li><p>A <strong>Comparison</strong> of the pivot rules on the Klee-Minty cubes, and a <strong>Use case</strong>: the cheapest diet.</p></li>
+</ul>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.optimization <span class="at">:as</span> opt])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="linear-optimization" class="level2">
+<h2 class="anchored" data-anchor-id="linear-optimization">Linear optimization</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-optimization--linear_optimization"><code>linear-optimization</code></a></li>
+</ul>
+</div>
+</div>
+<p>The problem: find <span class="math inline">\(x = (x_1, \dots, x_n)\)</span> which minimizes (or maximizes) the target</p>
+<p><span class="math display">\[f(x) = a_1 x_1 + \dots + a_n x_n + c\]</span></p>
+<p>subject to constraints, each of the form</p>
+<p><span class="math display">\[b_1 x_1 + \dots + b_n x_n \;R\; d\]</span></p>
+<p>where <span class="math inline">\(R\)</span> is <span class="math inline">\(\le\)</span>, <span class="math inline">\(\ge\)</span> or <span class="math inline">\(=\)</span>. The constraints cut out a convex polygon (a polytope in more dimensions), the feasible region. The optimum lies at one of its vertices; the simplex method walks from vertex to vertex while the target improves.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(linear-optimization target constraints)</code> returns <code>[point value]</code>, the minimum,</li>
+<li><code>(linear-optimization target constraints options)</code> returns <code>[point value]</code>, or a map with <code>:stats? true</code>.</li>
+</ul>
+<p>The target is the vector <code>[a1 ... an c]</code>, the constant last. The constraints are one flat sequence of triplets <code>left R right</code>:</p>
+<ul>
+<li><code>[b1 ... bk] R d</code> - the left side has coefficients only, <code>d</code> is a number,</li>
+<li><code>[b1 ... bk c1] R [e1 ... el c2]</code> - both sides are linear functions with their constants last.</li>
+</ul>
+<p>A side may have fewer coefficients than the target has variables, the missing ones are zeros.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>target</code></td>
+<td style="text-align: left;">the target function</td>
+<td style="text-align: left;"><code>[a1 ... an c]</code>, at least one coefficient and the constant</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>constraints</code></td>
+<td style="text-align: left;">the constraints</td>
+<td style="text-align: left;">a flat sequence of triplets <code>left R right</code>, a multiple of 3 elements; at most <span class="math inline">\(n\)</span> coefficients on a side</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>R</code></td>
+<td style="text-align: left;">the relation</td>
+<td style="text-align: left;"><code>&lt;=</code> (also <code>:&lt;=</code>, <code>:leq</code>), <code>&gt;=</code> (also <code>:&gt;=</code>, <code>:geq</code>), <code>=</code> (also <code>:=</code>, <code>:eq</code>), symbols or keywords</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:goal</code></td>
+<td style="text-align: left;">minimum or maximum</td>
+<td style="text-align: left;"><code>:minimize</code> (default) - the smallest value, <code>:maximize</code> - the largest value</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:non-negative?</code></td>
+<td style="text-align: left;">restrict every variable to <span class="math inline">\(x_i \ge 0\)</span></td>
+<td style="text-align: left;"><code>false</code> (default) - free variables, <code>true</code> - non-negative variables</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:rule</code></td>
+<td style="text-align: left;">the pivot rule: which variable enters the basis</td>
+<td style="text-align: left;"><code>:dantzig</code> (default) - the largest improvement of the target, <code>:bland</code> - the smallest index, never cycles</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:max-iters</code></td>
+<td style="text-align: left;">the limit of iterations</td>
+<td style="text-align: left;">integer, default 10000; exceeding it throws</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:epsilon</code></td>
+<td style="text-align: left;">the tolerance of the optimality test</td>
+<td style="text-align: left;">default <code>1e-6</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:max-ulps</code></td>
+<td style="text-align: left;">the tolerance of the comparison of doubles, in units of the last place</td>
+<td style="text-align: left;">default 10</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:cut-off</code></td>
+<td style="text-align: left;">pivot elements smaller than this are zeros</td>
+<td style="text-align: left;">default <code>1e-10</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:stats?</code></td>
+<td style="text-align: left;">the form of the result</td>
+<td style="text-align: left;"><code>false</code> - <code>[point value]</code> (default), <code>true</code> - a map with <code>:point</code>, <code>:value</code>, <code>:iterations</code> and <code>:evaluations</code> (always 0)</td>
+</tr>
+</tbody>
+</table>
+<p>The running example: maximize <span class="math inline">\(3x + 2y\)</span> subject to</p>
+<ul>
+<li><span class="math inline">\(x + y \le 4\)</span>,</li>
+<li><span class="math inline">\(x + 3y \le 6\)</span>,</li>
+<li><span class="math inline">\(x \le 3\)</span>,</li>
+<li><span class="math inline">\(x \ge 0\)</span> and <span class="math inline">\(y \ge 0\)</span>.</li>
+</ul>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> target </span>[<span class="dv">3</span> <span class="dv">2</span> <span class="dv">0</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> constraints </span>[[<span class="dv">1</span> <span class="dv">1</span>] :&lt;= <span class="dv">4</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>                  [<span class="dv">1</span> <span class="dv">3</span>] :&lt;= <span class="dv">6</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>                  [<span class="dv">1</span> <span class="dv">0</span>] :&lt;= <span class="dv">3</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> optimum </span>(opt/linear-optimization target constraints {<span class="at">:goal</span> <span class="at">:maximize</span> <span class="at">:non-negative</span>? <span class="va">true</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>optimum</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">3.0</span> <span class="fl">1.0</span>] <span class="fl">11.0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The feasible region is shaded, the dashed lines are the levels <span class="math inline">\(3x + 2y = v\)</span>; the optimum is the vertex on the highest level which touches the region. The half-planes are written as <span class="math inline">\(a x + b y \le c\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> half-planes </span>[[<span class="st">"x + y ≤ 4"</span> [<span class="dv">1</span> <span class="dv">1</span> <span class="dv">4</span>]] [<span class="st">"x + 3y ≤ 6"</span> [<span class="dv">1</span> <span class="dv">3</span> <span class="dv">6</span>]] [<span class="st">"x ≤ 3"</span> [<span class="dv">1</span> <span class="dv">0</span> <span class="dv">3</span>]] [<span class="st">"x ≥ 0"</span> [-<span class="dv">1</span> <span class="dv">0</span> <span class="dv">0</span>]] [<span class="st">"y ≥ 0"</span> [<span class="dv">0</span> -<span class="dv">1</span> <span class="dv">0</span>]]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="optimization.linear_files/image0.png" class="img-fluid"></p>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(opt/linear-optimization target constraints {<span class="at">:goal</span> <span class="at">:maximize</span>, <span class="at">:non-negative</span>? <span class="va">true</span>}) <span class="co">;; =&gt; [[3.0 1.0] 11.0]</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>(opt/linear-optimization [<span class="dv">3</span> <span class="dv">2</span> <span class="dv">0</span>] (quote [[<span class="dv">1</span> <span class="dv">1</span>] <span class="kw">&lt;=</span> <span class="dv">4</span> [<span class="dv">1</span> <span class="dv">3</span>] <span class="kw">&lt;=</span> <span class="dv">6</span> [<span class="dv">1</span> <span class="dv">0</span>] <span class="kw">&lt;=</span> <span class="dv">3</span> [<span class="dv">1</span> <span class="dv">0</span>] <span class="kw">&gt;=</span> <span class="dv">0</span> [<span class="dv">0</span> <span class="dv">1</span>] <span class="kw">&gt;=</span> <span class="dv">0</span>]) {<span class="at">:goal</span> <span class="at">:maximize</span>}) <span class="co">;; =&gt; [[3.0 1.0] 11.0]</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>(opt/linear-optimization [<span class="dv">3</span> <span class="dv">2</span> <span class="dv">0</span>] [[<span class="dv">1</span> <span class="dv">1</span>] <span class="at">:leq</span> <span class="dv">4</span> [<span class="dv">1</span> <span class="dv">3</span>] <span class="at">:leq</span> <span class="dv">6</span> [<span class="dv">1</span>] <span class="at">:leq</span> <span class="dv">3</span>] {<span class="at">:goal</span> <span class="at">:maximize</span>, <span class="at">:non-negative</span>? <span class="va">true</span>}) <span class="co">;; =&gt; [[3.0 1.0] 11.0]</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>(opt/linear-optimization [<span class="dv">3</span> <span class="dv">2</span> <span class="dv">10</span>] constraints {<span class="at">:goal</span> <span class="at">:maximize</span>, <span class="at">:non-negative</span>? <span class="va">true</span>}) <span class="co">;; =&gt; [[3.0 1.0] 21.0]</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>(opt/linear-optimization [<span class="dv">3</span> <span class="dv">2</span> <span class="dv">0</span>] [[<span class="dv">1</span> <span class="dv">0</span> <span class="dv">0</span>] :&lt;= [<span class="dv">0</span> -<span class="dv">1</span> <span class="dv">4</span>] [<span class="dv">1</span> <span class="dv">3</span>] :&lt;= <span class="dv">6</span> [<span class="dv">1</span> <span class="dv">0</span>] :&lt;= <span class="dv">3</span>] {<span class="at">:goal</span> <span class="at">:maximize</span>, <span class="at">:non-negative</span>? <span class="va">true</span>}) <span class="co">;; =&gt; [[3.0 1.0] 11.0]</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>(opt/linear-optimization [<span class="dv">3</span> <span class="dv">2</span> <span class="dv">0</span>] [[<span class="dv">1</span> <span class="dv">1</span>] := <span class="dv">4</span> [<span class="dv">1</span> <span class="dv">3</span>] :&lt;= <span class="dv">6</span>] {<span class="at">:non-negative</span>? <span class="va">true</span>}) <span class="co">;; =&gt; [[3.0 1.0] 11.0]</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>(opt/linear-optimization target constraints {<span class="at">:goal</span> <span class="at">:maximize</span>, <span class="at">:non-negative</span>? <span class="va">true</span>, <span class="at">:rule</span> <span class="at">:bland</span>}) <span class="co">;; =&gt; [[3.0 1.0] 11.0]</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>(opt/linear-optimization target constraints {<span class="at">:goal</span> <span class="at">:maximize</span>, <span class="at">:non-negative</span>? <span class="va">true</span>, <span class="at">:epsilon</span> <span class="fl">1.0E-9</span>, <span class="at">:max-ulps</span> <span class="dv">5</span>, <span class="at">:cut-off</span> <span class="fl">1.0E-12</span>}) <span class="co">;; =&gt; [[3.0 1.0] 11.0]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>The second form puts a linear function on both sides. <span class="math inline">\(x \le 4 - y\)</span> is the first constraint again:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(opt/linear-optimization [<span class="dv">3</span> <span class="dv">2</span> <span class="dv">0</span>] [[<span class="dv">1</span> <span class="dv">0</span> <span class="dv">0</span>] :&lt;= [<span class="dv">0</span> -<span class="dv">1</span> <span class="dv">4</span>] [<span class="dv">1</span> <span class="dv">3</span>] :&lt;= <span class="dv">6</span> [<span class="dv">1</span> <span class="dv">0</span>] :&lt;= <span class="dv">3</span>] {<span class="at">:goal</span> <span class="at">:maximize</span> <span class="at">:non-negative</span>? <span class="va">true</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">3.0</span> <span class="fl">1.0</span>] <span class="fl">11.0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Without <code>:non-negative?</code> the variables are free. The minimum of the same target stops at the lower bounds <span class="math inline">\(-1\)</span> written as constraints; with <code>:non-negative?</code> the bounds <span class="math inline">\(x, y \ge 0\)</span> apply as well:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(opt/linear-optimization [<span class="dv">3</span> <span class="dv">2</span> <span class="dv">0</span>] [[<span class="dv">1</span> <span class="dv">1</span>] :&lt;= <span class="dv">4</span> [<span class="dv">1</span> <span class="dv">3</span>] :&lt;= <span class="dv">6</span> [<span class="dv">1</span> <span class="dv">0</span>] :&lt;= <span class="dv">3</span> [<span class="dv">1</span> <span class="dv">0</span>] :&gt;= -<span class="dv">1</span> [<span class="dv">0</span> <span class="dv">1</span>] :&gt;= -<span class="dv">1</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>[[-<span class="fl">1.0</span> -<span class="fl">1.0</span>] -<span class="fl">5.0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(opt/linear-optimization [<span class="dv">3</span> <span class="dv">2</span> <span class="dv">0</span>] [[<span class="dv">1</span> <span class="dv">1</span>] :&lt;= <span class="dv">4</span> [<span class="dv">1</span> <span class="dv">3</span>] :&lt;= <span class="dv">6</span> [<span class="dv">1</span> <span class="dv">0</span>] :&lt;= <span class="dv">3</span> [<span class="dv">1</span> <span class="dv">0</span>] :&gt;= -<span class="dv">1</span> [<span class="dv">0</span> <span class="dv">1</span>] :&gt;= -<span class="dv">1</span>] {<span class="at">:non-negative</span>? <span class="va">true</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">0.0</span> <span class="fl">0.0</span>] <span class="fl">0.0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The statistics:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(opt/linear-optimization target constraints {<span class="at">:goal</span> <span class="at">:maximize</span> <span class="at">:non-negative</span>? <span class="va">true</span> <span class="at">:stats</span>? <span class="va">true</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:point</span> [<span class="fl">3.0</span> <span class="fl">1.0</span>], <span class="at">:value</span> <span class="fl">11.0</span>, <span class="at">:evaluations</span> <span class="dv">0</span>, <span class="at">:iterations</span> <span class="dv">2</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A limit of iterations too small throws:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (opt/linear-optimization target constraints {<span class="at">:goal</span> <span class="at">:maximize</span> <span class="at">:non-negative</span>? <span class="va">true</span> <span class="at">:max-iters</span> <span class="dv">1</span>})</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">catch</span> Exception <span class="kw">e</span> (ex-message <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="st">"illegal state: maximal count (1) exceeded: iterations"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A constraint with more coefficients than the target has variables throws <code>ex-info</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (opt/linear-optimization [<span class="dv">3</span> <span class="dv">2</span> <span class="dv">0</span>] [[<span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span>] :&lt;= <span class="dv">4</span>] {<span class="at">:goal</span> <span class="at">:maximize</span> <span class="at">:non-negative</span>? <span class="va">true</span>})</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">catch</span> Exception <span class="kw">e</span> (ex-data <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:side</span> <span class="at">:left</span>, <span class="at">:coefficients</span> <span class="dv">3</span>, <span class="at">:variables</span> <span class="dv">2</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>So does an unknown relation, a sequence which isn’t made of triplets, and a target without coefficients:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (opt/linear-optimization target [[<span class="dv">1</span> <span class="dv">1</span>] :&lt; <span class="dv">4</span>]) (<span class="kw">catch</span> Exception <span class="kw">e</span> (ex-data <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:relation</span> :&lt;, <span class="at">:allowed</span> [:&lt;= <span class="kw">=</span> <span class="at">:eq</span> <span class="kw">&lt;=</span> <span class="at">:geq</span> :&gt;= <span class="kw">&gt;=</span> <span class="at">:leq</span> :=]}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (opt/linear-optimization target [[<span class="dv">1</span> <span class="dv">1</span>] :&lt;= <span class="dv">4</span> [<span class="dv">1</span> <span class="dv">3</span>]]) (<span class="kw">catch</span> Exception <span class="kw">e</span> (ex-data <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:count</span> <span class="dv">4</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (opt/linear-optimization [<span class="dv">5</span>] [[<span class="dv">1</span>] :&lt;= <span class="dv">4</span>]) (<span class="kw">catch</span> Exception <span class="kw">e</span> (ex-data <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:target</span> [<span class="dv">5</span>]}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="infeasible-and-unbounded-problems" class="level2">
+<h2 class="anchored" data-anchor-id="infeasible-and-unbounded-problems">Infeasible and unbounded problems</h2>
+<div class="callout callout-style-default callout-important callout-titled" title="Possible issue: no solution">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Possible issue: no solution
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>An empty feasible region and a target which improves without end have no optimum. Both throw the exceptions of Apache Commons Math, not <code>ex-info</code>.</p>
+<p>Infeasible: <span class="math inline">\(x + y \le 1\)</span> and <span class="math inline">\(x + y \ge 3\)</span> with <span class="math inline">\(x, y \ge 0\)</span>.</p>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>[org.apache.commons.math3.optim.linear.NoFeasibleSolutionException</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a> <span class="st">"no feasible solution"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Unbounded: maximize <span class="math inline">\(x + y\)</span> with <span class="math inline">\(x - y \le 1\)</span> and <span class="math inline">\(x, y \ge 0\)</span>.</p>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>[org.apache.commons.math3.optim.linear.UnboundedSolutionException</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a> <span class="st">"unbounded solution"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="optimization.linear_files/image1.png" class="img-fluid"></p>
+</div>
+<p>Catch both, or check the problem: every variable bounded by the constraints in the direction of the goal.</p>
+</div>
+</div>
+</section>
+<section id="comparison" class="level2">
+<h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
+<p>The Klee-Minty cube of dimension <span class="math inline">\(n\)</span> makes the Dantzig rule visit all <span class="math inline">\(2^n\)</span> vertices: maximize</p>
+<p><span class="math display">\[\sum_{j=1}^{n} 2^{n-j} x_j\]</span></p>
+<p>subject to, for <span class="math inline">\(i = 1, \dots, n\)</span>,</p>
+<p><span class="math display">\[\sum_{j=1}^{i-1} 2^{i-j+1} x_j + x_i \le 5^i\]</span></p>
+<p>and <span class="math inline">\(x \ge 0\)</span>. The maximum is <span class="math inline">\(5^n\)</span> at <span class="math inline">\(x = (0, \dots, 0, 5^n)\)</span>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> klee-minty </span>[n]</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>  [(<span class="kw">conj</span> (<span class="kw">mapv</span> (<span class="kw">fn</span> [j] (m/pow <span class="fl">2.0</span> (<span class="kw">-</span> n j))) (<span class="kw">range</span> <span class="dv">1</span> (<span class="kw">inc</span> n))) <span class="fl">0.0</span>)</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>   (<span class="kw">mapcat</span> (<span class="kw">fn</span> [i] [(<span class="kw">conj</span> (<span class="kw">mapv</span> (<span class="kw">fn</span> [j] (m/pow <span class="fl">2.0</span> (<span class="kw">+</span> (<span class="kw">-</span> i j) <span class="dv">1</span>))) (<span class="kw">range</span> <span class="dv">1</span> i)) <span class="fl">1.0</span>) :&lt;= (m/pow <span class="fl">5.0</span> i)])</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>           (<span class="kw">range</span> <span class="dv">1</span> (<span class="kw">inc</span> n)))])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> klee-minty-runs</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [rule [<span class="at">:dantzig</span> <span class="at">:bland</span>] n (<span class="kw">range</span> <span class="dv">2</span> <span class="dv">9</span>)]</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">let</span> [[target constraints] (klee-minty n)</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>          {<span class="at">:keys</span> [value iterations]} (opt/linear-optimization target constraints {<span class="at">:goal</span> <span class="at">:maximize</span> <span class="at">:non-negative</span>? <span class="va">true</span></span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>                                                                                   <span class="at">:rule</span> rule <span class="at">:stats</span>? <span class="va">true</span>})]</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>      {<span class="at">:rule</span> rule <span class="at">:n</span> n <span class="at">:iterations</span> iterations <span class="at">:error</span> (m/abs (<span class="kw">-</span> (<span class="kw">/</span> value (m/pow <span class="fl">5.0</span> n)) <span class="fl">1.0</span>))})))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="optimization.linear_files/image2.png" class="img-fluid"></p>
+</div>
+<p>Dantzig’s rule takes <span class="math inline">\(2^n - 1\)</span> iterations, Bland’s rule far fewer here. Both find the maximum exactly; the largest relative error over all runs:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">apply</span> <span class="kw">max</span> (<span class="kw">map</span> <span class="at">:error</span> klee-minty-runs))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="use-cases" class="level2">
+<h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
+<section id="the-cheapest-diet" class="level4">
+<h4 class="anchored" data-anchor-id="the-cheapest-diet">The cheapest diet</h4>
+<p>Choose daily amounts of foods with the smallest cost which give enough energy, protein and calcium.</p>
+<ol type="1">
+<li>Write the foods: cost and nutrients per portion.</li>
+<li>Write the requirements as constraints, one per nutrient, the amounts limited per food.</li>
+<li>Minimize the cost with non-negative amounts.</li>
+<li>Check which requirements are tight.</li>
+</ol>
+<p>Cost (per portion), energy (kcal), protein (g) and calcium (mg) of six foods:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> foods</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>  [{<span class="at">:food</span> <span class="st">"oatmeal"</span> <span class="at">:cost</span> <span class="fl">0.30</span> <span class="at">:energy</span> <span class="dv">110</span> <span class="at">:protein</span> <span class="dv">4</span> <span class="at">:calcium</span> <span class="dv">2</span>}</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>   {<span class="at">:food</span> <span class="st">"chicken"</span> <span class="at">:cost</span> <span class="fl">2.40</span> <span class="at">:energy</span> <span class="dv">205</span> <span class="at">:protein</span> <span class="dv">32</span> <span class="at">:calcium</span> <span class="dv">12</span>}</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>   {<span class="at">:food</span> <span class="st">"eggs"</span> <span class="at">:cost</span> <span class="fl">1.30</span> <span class="at">:energy</span> <span class="dv">160</span> <span class="at">:protein</span> <span class="dv">13</span> <span class="at">:calcium</span> <span class="dv">54</span>}</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>   {<span class="at">:food</span> <span class="st">"milk"</span> <span class="at">:cost</span> <span class="fl">0.90</span> <span class="at">:energy</span> <span class="dv">160</span> <span class="at">:protein</span> <span class="dv">8</span> <span class="at">:calcium</span> <span class="dv">285</span>}</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>   {<span class="at">:food</span> <span class="st">"cherry pie"</span> <span class="at">:cost</span> <span class="fl">2.00</span> <span class="at">:energy</span> <span class="dv">420</span> <span class="at">:protein</span> <span class="dv">4</span> <span class="at">:calcium</span> <span class="dv">22</span>}</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>   {<span class="at">:food</span> <span class="st">"pork and beans"</span> <span class="at">:cost</span> <span class="fl">1.90</span> <span class="at">:energy</span> <span class="dv">260</span> <span class="at">:protein</span> <span class="dv">14</span> <span class="at">:calcium</span> <span class="dv">80</span>}])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">food</th>
+<th style="text-align: left;">cost</th>
+<th style="text-align: left;">energy</th>
+<th style="text-align: left;">protein</th>
+<th style="text-align: left;">calcium</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">oatmeal</td>
+<td style="text-align: left;">0.3</td>
+<td style="text-align: left;">110</td>
+<td style="text-align: left;">4</td>
+<td style="text-align: left;">2</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">chicken</td>
+<td style="text-align: left;">2.4</td>
+<td style="text-align: left;">205</td>
+<td style="text-align: left;">32</td>
+<td style="text-align: left;">12</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">eggs</td>
+<td style="text-align: left;">1.3</td>
+<td style="text-align: left;">160</td>
+<td style="text-align: left;">13</td>
+<td style="text-align: left;">54</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">milk</td>
+<td style="text-align: left;">0.9</td>
+<td style="text-align: left;">160</td>
+<td style="text-align: left;">8</td>
+<td style="text-align: left;">285</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">cherry pie</td>
+<td style="text-align: left;">2.0</td>
+<td style="text-align: left;">420</td>
+<td style="text-align: left;">4</td>
+<td style="text-align: left;">22</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">pork and beans</td>
+<td style="text-align: left;">1.9</td>
+<td style="text-align: left;">260</td>
+<td style="text-align: left;">14</td>
+<td style="text-align: left;">80</td>
+</tr>
+</tbody>
+</table>
+<p>At least 2000 kcal, 55 g of protein and 800 mg of calcium, at most four portions of each food:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> requirements </span>{<span class="at">:energy</span> <span class="dv">2000</span> <span class="at">:protein</span> <span class="dv">55</span> <span class="at">:calcium</span> <span class="dv">800</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> diet-constraints</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">concat</span> (<span class="kw">mapcat</span> (<span class="kw">fn</span> [[nutrient amount]] [(<span class="kw">mapv</span> nutrient foods) :&gt;= amount]) requirements)</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>          (<span class="kw">mapcat</span> (<span class="kw">fn</span> [i] [(<span class="kw">assoc</span> (<span class="kw">vec</span> (<span class="kw">repeat</span> (<span class="kw">count</span> foods) <span class="dv">0</span>)) i <span class="dv">1</span>) :&lt;= <span class="dv">4</span>]) (<span class="kw">range</span> (<span class="kw">count</span> foods)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> diet </span>(opt/linear-optimization (<span class="kw">conj</span> (<span class="kw">mapv</span> <span class="at">:cost</span> foods) <span class="dv">0</span>) diet-constraints {<span class="at">:non-negative</span>? <span class="va">true</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The portions and the cost of a day:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>[(<span class="kw">zipmap</span> (<span class="kw">map</span> <span class="at">:food</span> foods) (<span class="kw">first</span> diet)) (<span class="kw">second</span> diet)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>[{<span class="st">"oatmeal"</span> <span class="fl">4.0</span>,</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"chicken"</span> <span class="fl">0.0</span>,</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"eggs"</span> <span class="fl">0.0</span>,</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"milk"</span> <span class="fl">3.727941176470589</span>,</span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"cherry pie"</span> <span class="fl">2.2941176470588234</span>,</span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"pork and beans"</span> <span class="fl">0.0</span>}</span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a> <span class="fl">9.143382352941178</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The nutrients of the diet against the requirements: energy and protein are tight, calcium has a surplus.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">for</span> [[nutrient amount] requirements]</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>  [nutrient (<span class="kw">reduce</span> <span class="kw">+</span> (<span class="kw">map</span> (<span class="kw">fn</span> [food x] (<span class="kw">*</span> (nutrient food) x)) foods (<span class="kw">first</span> diet))) amount])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>([<span class="at">:energy</span> <span class="fl">2000.0</span> <span class="dv">2000</span>]</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a> [<span class="at">:protein</span> <span class="fl">55.0</span> <span class="dv">55</span>]</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a> [<span class="at">:calcium</span> <span class="fl">1120.9338235294122</span> <span class="dv">800</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="linear-optimization-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="linear-optimization-1">Linear optimization</h3>
+<section id="ref-fastmath-optimization--linear_optimization" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization--linear_optimization"><code>linear-optimization</code></h5>
+<div class="reference-arglists">
+<p><code>(linear-optimization target constraints)</code><br>
+<code>(linear-optimization target constraints {:keys [goal epsilon max-ulps cut-off rule non-negative? max-iters stats?], :or {goal :minimize, epsilon 1.0E-6, max-ulps 10, cut-off 1.0E-10, rule :dantzig, non-negative? false}})</code></p>
+</div>
+<p>Solves a linear programming problem using the simplex method.</p>
+<p>The objective is a linear function of any number of variables subject to a set of linear equality or inequality constraints. This is a distinct, specialized solver and does not go through <a href="optimization.overview.html#ref-fastmath-optimization--minimize"><code>minimize</code></a>/<a href="optimization.overview.html#ref-fastmath-optimization--maximize"><code>maximize</code></a>/<a href="optimization.overview.html#ref-fastmath-optimization--minimizer"><code>minimizer</code></a>/<a href="optimization.overview.html#ref-fastmath-optimization--maximizer"><code>maximizer</code></a>; use <a href="optimization.bayesian.html#ref-fastmath-optimization--bayesian_optimization"><code>bayesian-optimization</code></a> or the general optimizers for nonlinear problems.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>target</code> (vector of numbers): coefficients of the objective function with the constant term as the last value. <code>[a1 a2 a3 ... c]</code> represents <code>f(x1,x2,x3,...) = a1*x1 + a2*x2 + a3*x3 + ... + c</code>.</li>
+<li><code>constraints</code> (flat sequence): a concatenation of triplets <code>left R right</code>, each of one of the following forms:
+<ul>
+<li><code>[a1 a2 a3 ...] R n</code> — means <code>a1*x1 + a2*x2 + a3*x3 + ... R n</code>, where <code>n</code> is a number.</li>
+<li><code>[a1 a2 a3 ... ca] R [b1 b2 b3 ... cb]</code> — means <code>a1*x1 + a2*x2 + a3*x3 + ... + ca R b1*x1 + b2*x2 + b3*x3 + ... + cb</code>.</li>
+<li><code>R</code> is the relationship: <code>&lt;=</code>, <code>&gt;=</code> or <code>=</code> (as symbols or keywords), or <code>:leq</code>, <code>:geq</code> or <code>:eq</code>. Nothing else is accepted.</li>
+</ul></li>
+<li><code>options</code> (optional map):
+<ul>
+<li><code>:goal</code> — <code>:minimize</code> (default) or <code>:maximize</code>.</li>
+<li><code>:rule</code> — pivot selection rule, <code>:dantzig</code> (default) or <code>:bland</code>.</li>
+<li><code>:max-iters</code> — maximum number of iterations, default <code>10000</code>. Exceeding it throws an exception.</li>
+<li><code>:non-negative?</code> — when <code>true</code>, restrict all variables to non-negative values, default <code>false</code>.</li>
+<li><code>:epsilon</code> — convergence tolerance, default <code>1.0e-6</code>.</li>
+<li><code>:max-ulps</code> — allowed floating point comparison tolerance expressed in ulps, default <code>10</code>.</li>
+<li><code>:cut-off</code> — pivot elements smaller than this value are treated as zero, default <code>1.0e-10</code>.</li>
+<li><code>:stats?</code> — when <code>true</code>, return a map with the iteration count, default <code>false</code>.</li>
+</ul></li>
+</ul>
+<p>Returns a pair <code>[point value]</code>, where <code>point</code> is a vector of optimal variable values and <code>value</code> is the optimal objective function value. When <code>:stats?</code> is set to <code>true</code>, returns instead a map with <code>:point</code>, <code>:value</code>, <code>:evaluations</code> (always <code>0</code>) and <code>:iterations</code>.</p>
+<p>Every three consecutive values of <code>constraints</code> are treated as one triplet, so the collection must contain a multiple of three elements matching the pattern above. Throws <code>ex-info</code> otherwise, for a <code>target</code> without coefficients, for a constraint with more coefficients than the target has variables (missing coefficients are zeros), and for an unknown relationship, <code>:goal</code> or <code>:rule</code>. Infeasible and unbounded problems throw the exceptions of Apache Commons Math.</p>
+<p>For example <code>(linear-optimization [-1 4 0] [[-3 1] :&lt;= 6 [-1 -2] :&gt;= -4 [0 1] :&gt;= -3])</code> returns <code>[[9.999999999999995 -3.0] -21.999999999999993]</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization.clj#L513" class="reference-source">source</a></p>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/optimization/linear.clj">clay/optimization/linear.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./optimization.bayesian.html" class="pagination-link" aria-label="Bayesian optimization">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Bayesian optimization</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

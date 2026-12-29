@@ -23,7 +23,7 @@
   - `:vector-arg?` - `true`: the function receives the point as one sequence, `false`: as separate arguments. Default: `true`, but `false` for `:brent`, which receives a number. Whichever the form, the point is treated as a sequence of numbers (it can be an array, a vector or a lazy sequence depending on the method).
   - `:gradient` - function of the point, always one sequence, returning the gradient of the function as a sequence of numbers. It is the gradient of the function itself, also when maximizing. Used by `:lbfgsb` and `:conjugate-gradient` only and ignored by the other methods. Default: finite differences with step `:gradient-h`.
   - `:max-evals`, `:max-iters` - limits of the numbers of evaluations and iterations. Exceeding a limit throws an exception, except for `:lbfgsb` (maximum of iterations is not an error, no limit of evaluations), `:cmaes` and `:sceua` (maximum of iterations is not an error, maximum of evaluations throws `ex-info`).
-  - `:stats?` - return a map with additional information instead of `[point value]`. The map depends on the method: `:point`, `:value`, `:evaluations` and `:iterations` for the Apache Commons Math methods and for linear optimization, `:point`, `:value`, `:iterations`, `:gradient` and `:status` for `:lbfgsb`, and `:point`, `:value`, `:evaluations`, `:iterations`, `:status` and `:complexes` for `:sceua`.
+  - `:stats?` - return a map with additional information instead of `[point value]`. The map depends on the method: `:point`, `:value`, `:evaluations` and `:iterations` for the Apache Commons Math methods (`:brent` adds `:lo` and `:hi`, the searched interval) and for linear optimization, `:point`, `:value`, `:iterations`, `:gradient` and `:status` for `:lbfgsb`, and `:point`, `:value`, `:evaluations`, `:iterations`, `:status` and `:complexes` for `:sceua`.
 
   The result is always `[point value]`, where `value` is the value of the function, also when maximizing.
 
@@ -286,6 +286,8 @@
 
 ;; bo
 
+;; a utility function is a function of the Gaussian process, the point, the best value and the mean and the standard deviation of the visited values
+
 (defmulti ^:private utility-function (fn [t & _] t))
 
 (defmethod utility-function :default [t _]
@@ -293,42 +295,61 @@
 
 (defmethod utility-function :ucb
   [_ ^double kappa]
-  (fn [gp x _]
+  (fn [gp x _ _ _]
     (let [[^double mean ^double stddev] (gp/predict gp x true)]
       (m/+ mean (m/* kappa stddev)))))
+
+(defn- log-softplus
+  "Logarithm of `log(1 + exp(u))`, finite for every finite `u`."
+  ^double [^double u]
+  (if (m/< u -30.0) u (m/log (m/log1pexp u))))
 
 (defmethod utility-function :log-ucb
   [_ ^double kappa]
   (let [ucb (utility-function :ucb kappa)]
-    (fn [gp x ^double y-max]
-      (m/log (m/+ m/MACHINE-EPSILON (double (ucb gp x y-max)))))))
+    (fn [gp x _ y-mean y-sd]
+      (log-softplus (m// (m/- (double (ucb gp x nil nil nil)) (double y-mean)) (double y-sd))))))
 
 (defmethod utility-function :ei
   [_ ^double xi]
-  (fn [gp x ^double y-max]
+  (fn [gp x y-best _ _]
     (let [[^double mean ^double stddev] (gp/predict gp x true)
-          diff (m/- mean y-max xi)
-          z (m// diff stddev)]
-      (m/+ (m/* diff (r/cdf r/default-normal z))
-           (m/* stddev (r/pdf r/default-normal z))))))
+          diff (m/- mean (double y-best) xi)]
+      (if (m/pos? stddev)
+        (let [z (m// diff stddev)]
+          (m/+ (m/* diff (r/cdf r/default-normal z))
+               (m/* stddev (r/pdf r/default-normal z))))
+        (m/max diff 0.0)))))
 
 (defmethod utility-function :log-ei
   [_ ^double xi]
   (let [ei (utility-function :ei xi)]
-    (fn [gp x ^double y-max]
-      (m/log (m/+ m/MACHINE-EPSILON (double (ei gp x y-max)))))))
+    (fn [gp x y-best _ _]
+      (m/log (m/+ m/MACHINE-EPSILON (double (ei gp x y-best nil nil)))))))
 
 (defmethod utility-function :poi
   [_ ^double xi]
-  (fn [gp x ^double y-max]
-    (let [[^double mean ^double stddev] (gp/predict gp x true)]
-      (r/cdf r/default-normal (m// (m/- mean y-max xi) stddev)))))
+  (fn [gp x y-best _ _]
+    (let [[^double mean ^double stddev] (gp/predict gp x true)
+          diff (m/- mean (double y-best) xi)]
+      (if (m/pos? stddev)
+        (r/cdf r/default-normal (m// diff stddev))
+        (if (m/pos? diff) 1.0 0.0)))))
 
 (defmethod utility-function :log-poi
   [_ ^double xi]
   (let [poi (utility-function :poi xi)]
-    (fn [gp x ^double y-max]
-      (m/log (m/+ m/MACHINE-EPSILON (double (poi gp x y-max)))))))
+    (fn [gp x y-best _ _]
+      (m/log (m/+ m/MACHINE-EPSILON (double (poi gp x y-best nil nil)))))))
+
+(defn- mean-and-sd
+  "Mean and sample standard deviation of the visited values, the standard deviation is `1.0` for one value or constant values."
+  [ys]
+  (let [n (count ys)
+        mean (m// (double (reduce m/+ 0.0 ys)) n)
+        ss (double (reduce (fn [^double acc ^double y] (m/+ acc (m/sq (m/- y mean)))) 0.0 ys))
+        sd (if (m/> n 1) (m/sqrt (m// ss (m/long-dec n))) 0.0)]
+    [mean (if (m/pos? sd) sd 1.0)]))
 
 (defn- gen-sequence
   [init-points bounds jitter rng]
@@ -341,11 +362,16 @@
          (map int-fn))))
 
 (defn- initial-values
+  "Evaluates `f` at the initial points and returns the points and their values as vectors. Throws `ex-info` when there is no initial point."
   [f init-points bounds jitter rng]
-  (let [pts (if (sequential? init-points)
-              init-points
-              (gen-sequence init-points bounds jitter rng))]
-    [pts (map f pts)]))
+  (when-not (if (sequential? init-points)
+              (seq init-points)
+              (and (integer? init-points) (m/pos? (long init-points))))
+    (throw (ex-info "`:init-points` should be a positive integer or a non-empty sequence of points" {:init-points init-points})))
+  (let [pts (vec (if (sequential? init-points)
+                   init-points
+                   (gen-sequence init-points bounds jitter rng)))]
+    [pts (mapv f pts)]))
 
 (defn- bayesian-step-fn
   [f util-fn warm-up bounds gp jitter optimizer optimizer-params rng]
@@ -355,9 +381,10 @@
                                         :bounds bounds :jitter jitter :parallel? false
                                         :vector-arg? true :stats? false :take-last-n 0
                                         :rng rng})]
-    (fn [{:keys [x ^double y xs ys]}]
-      (let [curr-gp (gp xs ys)
-            curr-util (fn [r] (util-fn curr-gp (vec r) y))
+    (fn [{:keys [x ^double y xs ys fitted-gp]}]
+      (let [curr-gp (or fitted-gp (gp xs ys))
+            [y-mean y-sd] (mean-and-sd ys)
+            curr-util (fn [r] (util-fn curr-gp (vec r) y y-mean y-sd))
             ;; unconstrained optimizers (powell, nelder-mead, ...) can leave the bounds: the point is moved back
             bx (mapv (fn [^double x [^double lo ^double hi]] (m/constrain x lo hi))
                      (or (first (scan-and-maximize optimizer curr-util params))
@@ -385,28 +412,28 @@
   - `opts` (map):
     - `:bounds` (required) - sequence of `[lo hi]` pairs, one for each dimension, validated for the `:optimizer`. Infinite bounds are not allowed.
     - `:vector-arg?` - how `f` receives the point, default: `true`. The utility function is always optimized with sequences, so any `:optimizer` works, including `:brent`.
-    - `:warm-up` - number of scanned points used to find the maximum of the utility function, default: `1000` for every dimension.
-    - `:init-points` - number of initial evaluations before the optimization starts, default: `3`. The points are selected with a jittered low discrepancy sequence generator (see [[fastmath.random/jittered-sequence-generator]]). A sequence of points can be given instead.
-    - `:utility-function-type` - `:ei` (default), `:ucb` or `:poi`, and their log versions: `:log-ei`, `:log-ucb` and `:log-poi`
-    - `:utility-param` - parameter of the utility function: `kappa` for `:ucb` (default: `2.576`), `xi` for `:ei` and `:poi` (default: `0.001`).
-    - `:kernel` - kernel of the Gaussian process, a keyword or a kernel, default: `:matern-52`, see [[fastmath.kernel]].
-    - `:kscale` - scaling factor of the kernel, default: `1.0`.
+    - `:warm-up` - number of scanned points used to find the maximum of the utility function, a positive integer, default: `1000` for every dimension. At least `4.5 + d log2 d` points are scanned for `d` dimensions.
+    - `:init-points` - number of initial evaluations before the optimization starts, a positive integer, default: `3`. The points are selected with a jittered low discrepancy sequence generator (see [[fastmath.random/jittered-sequence-generator]]). A non-empty sequence of points can be given instead.
+    - `:utility-function-type` - `:ei` (default, expected improvement), `:ucb` (upper confidence bound) or `:poi` (probability of improvement), and their log versions: `:log-ei`, `:log-ucb` and `:log-poi`. With the posterior mean `mu` and standard deviation `sigma` at a point and the best value `y-best`: `:ucb` is `mu + kappa sigma`; `:ei` is `(mu - y-best - xi) Phi(z) + sigma phi(z)` and `:poi` is `Phi(z)` with `z = (mu - y-best - xi) / sigma` (where `sigma` is `0`, `:ei` is `max(mu - y-best - xi, 0)` and `:poi` is `1` or `0`). `:log-ei` and `:log-poi` are the logarithms of the values shifted by the machine epsilon. `:log-ucb` is `log(log(1 + exp(u)))` with `u = (mu + kappa sigma - mean) / sd`, where `mean` and `sd` are the mean and the sample standard deviation of the visited values (`sd` is `1` for one or constant values): finite for any values of `f`, with the maximum at the same point as `:ucb`.
+    - `:utility-param` - parameter of the utility function: `kappa` for `:ucb` and `:log-ucb` (default: `2.576`), `xi` for `:ei`, `:poi`, `:log-ei` and `:log-poi` (default: `0.001`).
+    - `:kernel` - kernel of the Gaussian process, a keyword registered for [[fastmath.kernel/kernel]] or a kernel function, default: `:matern-52`.
+    - `:kscale` - scaling factor of the kernel, a positive number, default: `1.0`.
     - `:jitter` - jitter of the sequence generators, default: `0.25`.
-    - `:noise` - noise (lambda) of the Gaussian process, default: `1.0e-8`.
-    - `:normalize?` - normalize data in the Gaussian process, default: `true`.
-    - `:optimizer` - method used to optimize the utility function, default: `:cmaes` for one dimension and `:lbfgsb` otherwise. A point found outside of the bounds by a method without constraints is moved to the bounds.
+    - `:noise` - noise variance of the Gaussian process (see [[fastmath.interpolation.gp/gaussian-process]]), not negative, default: `1.0e-8`.
+    - `:normalize?` - normalize the values in the Gaussian process, default: `true` (the default of [[fastmath.interpolation.gp/gaussian-process]] is `false`).
+    - `:optimizer` - method used to optimize the utility function, default: `:lbfgsb`. A point found outside of the bounds by a method without constraints is moved to the bounds.
     - `:optimizer-params` - options of the optimizer. The scan options and `:vector-arg?`, `:stats?`, `:take-last-n` and `:rng` are set by the function.
     - `:rng` - random number generator (see [[fastmath.random/rng]]) which draws the initial points and, through the scan of the utility function, the scanned points and the generators of the optimizer runs (see [[scan-and-optimize]]). Seed it to reproduce a result. Default: a new `JDKRandomGenerator` for every call. The returned lazy sequence uses the generator when its steps are realized, so realize it from one thread. Throws `ex-info` for a value which is not a generator.
 
   Returns a lazy sequence of consecutive steps. Every step is a map with:
 
   - `:x` - the best visited point, `:y` - its value,
-  - `:xs` - all visited points, `:ys` - their values,
+  - `:xs` - all visited points in the order of evaluation (the initial points first, the point of the step last), `:ys` - their values, both vectors,
   - `:gp` - the current Gaussian process regression,
   - `:util-fn` - the current utility function,
   - `:util-best` - the maximum of the utility function, the point evaluated in the step.
 
-  Throws `ex-info` for invalid bounds and an unknown `:utility-function-type` or `:optimizer`, and when the maximum of the utility function cannot be found (all runs of the optimizer failed). The scan of the utility function drops the points where it is not finite (see [[scan-and-optimize]]); when it is not finite on any scanned point (for example a Gaussian process with `NaN` predictions), `ex-info` is thrown (`:type :invalid-input`) instead of the scan running forever.
+  Throws `ex-info`, before any step is realized, for invalid bounds, an unknown `:utility-function-type`, `:optimizer` or `:kernel`, invalid `:init-points` or `:warm-up`, and invalid options of the Gaussian process (`:kscale`, `:noise`). Throws `ex-info` when the maximum of the utility function cannot be found (all runs of the optimizer failed). The scan of the utility function drops the points where it is not finite (see [[scan-and-optimize]]); when it is not finite on any scanned point (for example a Gaussian process with `NaN` predictions), `ex-info` is thrown (`:type :invalid-input`) instead of the scan running forever.
 
   See also [[scan-and-maximize]], [[maximize]]."
   [f {:keys [^long warm-up init-points bounds utility-function-type utility-param kernel kscale
@@ -425,17 +452,25 @@
                    (throw (ex-info "Provide search bounds." {:optimizer optimizer :bounds bounds})))
         f (common/->vector-fn f (common/resolve-vector-arg? :bayesian-optimization vector-arg?))
         warm-up (or warm-up (m/* (count bounds) 1000))
-        utility-param (double (or utility-param (if (#{:ei :poi} utility-function-type) 0.001 2.576)))
-        kernel (if (keyword? kernel) (k/kernel kernel) kernel)
+        _ (when-not (and (integer? warm-up) (m/pos? (long warm-up)))
+            (throw (ex-info "`:warm-up` should be a positive integer" {:warm-up warm-up})))
+        utility-param (double (or utility-param (if (#{:ei :poi :log-ei :log-poi} utility-function-type) 0.001 2.576)))
+        util-fn (utility-function utility-function-type utility-param)
+        kernel (if (keyword? kernel)
+                 (if (contains? (methods k/kernel) kernel)
+                   (k/kernel kernel)
+                   (common/throw-unknown :kernel kernel (set (keys (methods k/kernel)))))
+                 kernel)
         [xs ys] (initial-values f init-points bounds jitter rng)
         [maxx maxy] (first (sort-by second m/> (map vector xs ys)))
-        util-fn (utility-function utility-function-type utility-param)
         gp #(gp/gaussian-process %1 %2 {:normalize? normalize? :kernel kernel :kscale kscale :noise noise})
         step-fn (bayesian-step-fn f util-fn warm-up bounds gp jitter optimizer optimizer-params rng)]
+    ;; the first process is fitted here: invalid options of the process throw before any step
     (rest (iterate step-fn {:x maxx
                             :y maxy
                             :xs xs
-                            :ys ys}))))
+                            :ys ys
+                            :fitted-gp (gp xs ys)}))))
 
 ;; linear optimization
 
@@ -449,16 +484,24 @@
   (or (relations relation)
       (common/throw-unknown :relation relation (vec (keys relations)))))
 
+(defn- coefficients-array
+  "Returns the coefficients of one side of a constraint as an array of `variables` values, the missing ones are zeros. Throws `ex-info` when there are more coefficients than variables."
+  [side coefficients ^long variables]
+  (let [n (count coefficients)]
+    (when (m/> n variables)
+      (throw (ex-info (str "A constraint has " n " coefficients on its " (name side) " side, the target has " variables " variables")
+                      {:side side :coefficients n :variables variables})))
+    (m/seq->double-array (concat coefficients (repeat (m/long-sub variables n) 0.0)))))
+
 (defn- build-constraint
-  ^LinearConstraint [[left relation right]]
+  ^LinearConstraint [^long variables [left relation right]]
   (let [relationship (constraint-relation relation)]
     (if (number? right)
-      (LinearConstraint. (m/seq->double-array left) relationship (double right))
-      (LinearConstraint. (m/seq->double-array (butlast left))
-                         (double (last left))
-                         relationship
-                         (m/seq->double-array (butlast right))
-                         (double (last right))))))
+      (let [^doubles lhs (coefficients-array :left left variables)]
+        (LinearConstraint. lhs relationship (double right)))
+      (let [^doubles lhs (coefficients-array :left (butlast left) variables)
+            ^doubles rhs (coefficients-array :right (butlast right) variables)]
+        (LinearConstraint. lhs (double (last left)) relationship rhs (double (last right)))))))
 
 (defn- pivot-rule
   ^PivotSelectionRule [rule]
@@ -491,7 +534,7 @@
 
   Returns a pair `[point value]`, where `point` is a vector of optimal variable values and `value` is the optimal objective function value. When `:stats?` is set to `true`, returns instead a map with `:point`, `:value`, `:evaluations` (always `0`) and `:iterations`.
 
-  Every three consecutive values of `constraints` are treated as one triplet, so the collection must contain a multiple of three elements matching the pattern above. Throws `ex-info` otherwise, and for an unknown relationship, `:goal` or `:rule`. Infeasible and unbounded problems throw the exceptions of Apache Commons Math.
+  Every three consecutive values of `constraints` are treated as one triplet, so the collection must contain a multiple of three elements matching the pattern above. Throws `ex-info` otherwise, for a `target` without coefficients, for a constraint with more coefficients than the target has variables (missing coefficients are zeros), and for an unknown relationship, `:goal` or `:rule`. Infeasible and unbounded problems throw the exceptions of Apache Commons Math.
 
   For example `(linear-optimization [-1 4 0] [[-3 1] :<= 6 [-1 -2] :>= -4 [0 1] :>= -3])` returns `[[9.999999999999995 -3.0] -21.999999999999993]`."
   ([target constraints] (linear-optimization target constraints {}))
@@ -501,7 +544,10 @@
                              rule :dantzig non-negative? false}}]
    (when-not (m/zero? (m/rem (count constraints) 3))
      (throw (ex-info "Constraints should be a sequence of triplets: left, relation, right" {:count (count constraints)})))
-   (let [goal (common/goal-type goal)
+   (when (m/< (count target) 2)
+     (throw (ex-info "The target should contain at least one coefficient and the constant term" {:target target})))
+   (let [variables (m/long-dec (count target))
+         goal (common/goal-type goal)
          rule (pivot-rule rule)
          max-iter (common/max-iter max-iters)
          non-negative? (NonNegativeConstraint. non-negative?)
@@ -509,7 +555,7 @@
                                           (double (last target)))
          constraints (->> constraints
                           (partition 3)
-                          ^java.util.Collection (map build-constraint)
+                          ^java.util.Collection (mapv (partial build-constraint variables))
                           (LinearConstraintSet.))
          ^BaseOptimizer solver (SimplexSolver. epsilon max-ulps cut-off)]
      (common/multivariate-optimize solver [goal rule max-iter non-negative? target constraints] stats?))))

@@ -1,4 +1,4 @@
-(ns fastmath.optimization.problems
+(ns ^:no-doc fastmath.optimization.problems
   "A collection of test functions for optimization with known global minima.
 
   Univariate problems follow the collection of one dimensional global optimization problems by Gavana (https://infinity77.net/global_optimization/test_functions_1d.html). For every problem there are three functions: `problemNN` takes a number and returns the value, `problemNN-bounds` returns the search domain as a vector with one `[lo hi]` pair, and `dproblemNN` is the derivative, which takes a sequence with one number (the form used by the optimizers) and returns a vector with the derivative. The numbers follow the collection, so some of them are missing.
