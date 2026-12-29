@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file. This change
 
 ### Added
 
+* `fastmath.distance/cosine-distance`
 * `fastmath.polynomials/integrate` (antiderivative of any order, definite integral), `compose`, `divide` (quotient and remainder), `polynomial->ratio-polynomial` (exact values of double coefficients), `ratio-polynomial->polynomial`
 * `fastmath.interpolation/loess` returns a `Loess` record: `(f x true)` gives `[fit stderr]` (hat matrix of the local fits, as R `predict.loess(se = TRUE)`), with `:sigma`, `:df`, `:trace`; `fastmath.interpolation/bootstrap` - bootstrap band of any 1D interpolator / smoother (`Bootstrap` record, `(f x level)`; samples from `fastmath.stats.bootstrap`, `:ci` percentile / basic / normal / bc)
 * `fastmath.interpolation/kriging` returns `[value sd]` for `(f x true)` - the kriging standard deviation (gstat `var1.var` is `sd^2`)
@@ -49,6 +50,8 @@ All notable changes to this project will be documented in this file. This change
 
 ### Fixed
 
+* `fastmath.vector/dist-emd` (and `fastmath.distance/earth-movers`, clustering `:earth-movers`) adds the last cumulative term (mass difference), as Commons Math; `dist-ang` is exact for parallel vectors (was NaN); `sim-cos` is clamped to [-1,1]
+* `fastmath.distance`: points of different sizes throw `ex-info` (were truncated); `weierstrass` without cancellation (was NaN at equal points); `minkowski` `##Inf` is Chebyshev, `p <= 0` throws; `euclidean`, `cosine`, `angular` handle overflow and underflow; `canberra-1d` 0 for two zeros; `discrete` counts NaN pairs equal; `->acm-distance` works with `apply`; `mahalanobis-sq` caches only the last inverse
 * `fastmath.calculus/integrate` throws `ex-info` for `:min-iters` below 2 of `:simpson` and `:midpoint` (Commons Math returned a wrong result)
 * `fastmath.solver` `:regula-falsi`, `:illinois`, `:pegasus`, `:newton`, `:halley` no longer creep by bisection after the root is found (an interpolated point on an end of the bracket steps one tolerance inside)
 * `fastmath.polynomials` Laguerre, Hermite, Meixner-Pollaczek and Bessel evaluators return the signed infinity at once where the value provably overflows (seconds at a degree near 2^31 before)
@@ -174,6 +177,7 @@ All notable changes to this project will be documented in this file. This change
 * `fastmath.solver/find-root`: `:relative-accuracy` and `:absolute-accuracy` were swapped, a function value below 1e-15 stopped the search at a non-root, `:secant`, `:muller2` and `:regula-falsi` returned a non-root or failed on ordinary functions; `quadratic` returned `nil` against its docstring, overflowed outside of 1e+-150 and returned `[NaN -0.0]` for `(1 0 0)`; `cubic` threw for `a = 0`, lost real roots near a multiple root and was only normwise accurate
 ### Changed
 
+* `fastmath.distance/shoenberg-transform` renamed to `schoenberg-transform`
 * implementation namespaces `fastmath.interpolation.*` (except `fastmath.interpolation.gp`) are `^:no-doc`; use `fastmath.interpolation`
 * implementation namespaces `fastmath.calculus.*` (except `fastmath.calculus.autodiff`) and `fastmath.solver.*` are `^:no-doc`; use `fastmath.calculus` and `fastmath.solver`
 * implementation namespaces `fastmath.kernel.rbf`, `.vector`, `.density`, `.window` are `^:no-doc`; use `fastmath.kernel`

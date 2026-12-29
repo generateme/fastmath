@@ -1442,24 +1442,34 @@
     (sum (prot/emult num denom))))
 
 (defn dist-emd
-  "Earth Mover's Distance (1d, exact): the minimal total amount of pairwise-index-wise value that must be moved between corresponding elements of `v1` and `v2` to turn one into the other.
+  "Earth Mover's Distance (1d, exact): the sum of absolute differences of the cumulative sums of `v1` and `v2`, `sum_i |sum_{j<=i} (v1_j - v2_j)|`.
 
-  Assumes `v1` and `v2` are sequences of the same length representing values over the same ordered set of positions (e.g. histogram bins)."
+  `v1` and `v2` are values over the same ordered positions (e.g. histogram bins). The last term is the mass difference, so vectors of unequal total mass have a positive distance (as Apache Commons Math `EarthMoversDistance`)."
   ^double [v1 v2]
   (first (reduce (fn [[^double s ^double l] [^double a ^double b]]
-                   [(m/+ s (m/abs l)) (m/- (m/+ a l) b)]) [0.0 0.0] (map vector v1 v2))))
+                   (let [l (m/- (m/+ a l) b)]
+                     [(m/+ s (m/abs l)) l])) [0.0 0.0] (map vector v1 v2))))
 
 (defn dist-ang
-  "Angular distance: the angle between `v1` and `v2` (see [[angle-between]]), scaled to `[0,1]` by dividing by π."
+  "Angular distance: the angle between `v1` and `v2` (see [[angle-between]]), scaled to `[0,1]` by dividing by π.
+
+  Computed from the unit vectors as `2 atan2(|u1-u2|, |u1+u2|)`, accurate also for (nearly) parallel vectors: `0.0` for `v` and `3v`. Returns `##NaN` if either vector is zero."
   ^double [v1 v2]
-  (m/* (m/acos (m// (dot v1 v2) (m/* (mag v1) (mag v2)))) m/M_1_PI))
+  (let [m1 (mag v1)
+        m2 (mag v2)]
+    (if (or (m/zero? m1) (m/zero? m2))
+      ##NaN
+      (let [u1 (prot/mult v1 (m// m1))
+            u2 (prot/mult v2 (m// m2))]
+        (m/* 2.0 m/M_1_PI (m/atan2 (mag (prot/sub u1 u2)) (mag (prot/add u1 u2))))))))
 
 (defn sim-cos
-  "Cosine similarity: the cosine of the angle between `v1` and `v2`, ranging from `-1` (opposite direction) to `1` (same direction), `0` when perpendicular.
+  "Cosine similarity: the cosine of the angle between `v1` and `v2`, ranging from `-1` (opposite direction) to `1` (same direction), `0` when perpendicular. The result is clamped to `[-1,1]` against rounding.
 
   Returns `##NaN` if either vector is zero (undefined direction)."
   ^double [v1 v2]
-  (m// (dot v1 v2) (m/* (mag v1) (mag v2))))
+  (let [c (m// (dot v1 v2) (m/* (mag v1) (mag v2)))]
+    (if (m/nan? c) c (m/constrain c -1.0 1.0))))
 
 (def ^{:doc "Map of available named distance functions, keyed by the keyword accepted by [[distance]]: `:euclidean`/`:euclide` and `:euclidean-sq`/`:euclid-sq` (aliases for [[dist]]/[[dist-sq]]), `:abs` ([[dist-abs]]), `:cheb`/`:chebyshev` ([[dist-cheb]]), `:canberra` ([[dist-canberra]]), `:emd` ([[dist-emd]]), `:angular` ([[dist-ang]]), `:discrete` ([[dist-discrete]])."}
   distances {:euclide dist

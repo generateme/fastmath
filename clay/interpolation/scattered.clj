@@ -143,7 +143,7 @@
 
 ;; #### Distance
 
-;; `:distance` changes the geometry of the influence of a node (`fastmath.distance`). It shows on a few nodes with a
+;; `:distance` changes the geometry of the influence of a node ([Distances](utilities.distance.html)). It shows on a few nodes with a
 ;; large power, `:p 8`, where Shepard is close to the value of the nearest node: the cells around the nodes have the
 ;; borders of each metric:
 

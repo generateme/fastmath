@@ -1,97 +1,267 @@
 (ns fastmath.distance
-  "Various distance functions"
+  "Distance functions between numbers, vectors and sequences, and transformations of distances.
+
+  A distance takes two points and returns a non-negative double. Points are anything [[fastmath.vector]] accepts: `Vec2`, `Vec3`, `Vec4`, `double[]`, Clojure sequences of numbers. Both points must have the same number of elements, otherwise `ex-info` is thrown.
+
+  True metrics (non-negative, symmetric, `d(x,y) = 0` only for `x = y`, triangle inequality): [[euclidean]], [[manhattan]], [[chebyshev]], [[minkowski]] with `p >= 1`, [[canberra]], [[discrete]], [[angular]] (on directions), [[weierstrass]], [[periodic-euclidean]], [[mahalanobis]] with a positive definite covariance, [[haversine]] and [[earth-movers]]. Not metrics: [[euclidean-sq]], [[minkowski]] with `p < 1`, [[cosine-distance]] (no triangle inequality). [[cosine]] is a similarity, not a distance.
+
+  Transformations: [[bound]] and [[schoenberg-transform]] map a metric into a bounded metric. [[->acm-distance]] wraps a function as an Apache Commons Math `DistanceMeasure`.
+
+  Most vector distances delegate to [[fastmath.vector]] (`dist`, `dist-abs`, ...), which skips the length check; [[euclidean]], [[cosine]], [[cosine-distance]] and [[angular]] also handle points whose plain computation overflows or underflows."
   (:require [fastmath.core :as m]
             [fastmath.vector :as v]
             [fastmath.matrix :as mat])
-  (:import [clojure.lang IFn]
+  (:import [clojure.lang IFn AFn]
            [org.apache.commons.math3.ml.distance DistanceMeasure]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
 
+(defn- check-sizes!
+  "Throws `ex-info` when the points `v1` and `v2` differ in size."
+  [v1 v2]
+  (let [s1 (v/size v1)
+        s2 (v/size v2)]
+    (when-not (m/== s1 s2)
+      (throw (ex-info (str "Points should have the same number of elements, got " s1 " and " s2 ".")
+                      {:sizes [s1 s2]})))))
+
+(defn- rescaled
+  "`v` divided by its largest absolute element (unchanged when that is zero or not finite)."
+  [v]
+  (let [s (v/mx (v/abs v))]
+    (if (and (m/pos? s) (m/valid-double? s)) (v/div v s) v)))
+
 ;; static distances
 
-(defn euclidean-1d "Euclidean distance for doubles" ^double [^double v1 ^double v2] (m/abs (m/- v1 v2)))
-(defn euclidean-sq-1d "Squared Euclidean distance for doubles" ^double [^double v1 ^double v2] (m/sq (m/- v1 v2)))
-(defn canberra-1d "Canberra distance for doubles" ^double [^double v1 ^double v2] (m// (m/abs (m/- v1 v2))
-                                                                                  (m/+ (m/abs v1) (m/abs v2))))
+(defn euclidean-1d
+  "Euclidean distance between two numbers, `|v1 - v2|`."
+  ^double [^double v1 ^double v2] (m/abs (m/- v1 v2)))
 
-(defn euclidean "Euclidean distance" ^double [v1 v2] (v/dist v1 v2))
-(defn manhattan "Manhattan distance" ^double [v1 v2] (v/dist-abs v1 v2))
-(defn chebyshev "Chebyshev distance" ^double [v1 v2] (v/dist-cheb v1 v2))
-(defn canberra "Canberra distance" ^double [v1 v2] (v/dist-canberra v1 v2))
-(defn earth-movers "Earth-Movers distance" ^double [v1 v2] (v/dist-emd v1 v2))
-(defn euclidean-sq "Squared Euclidean distance" ^double [v1 v2] (v/dist-sq v1 v2))
-(defn discrete "Discrete distance" ^double [v1 v2] (v/dist-discrete v1 v2))
-(defn cosine "Cosine similarity" ^double [v1 v2] (v/sim-cos v1 v2))
-(defn angular "Angular distance" ^double [v1 v2] (v/dist-ang v1 v2))
-(defn weierstrass "Weierstrass metric" ^double [v1 v2] (m/acosh (m/- (m/* (m/sqrt (m/inc (v/magsq v1)))
-                                                                   (m/sqrt (m/inc (v/magsq v2))))
-                                                                (v/dot v1 v2))))
+(defn euclidean-sq-1d
+  "Squared Euclidean distance between two numbers, `(v1 - v2)^2`. Not a metric."
+  ^double [^double v1 ^double v2] (m/sq (m/- v1 v2)))
 
-(defn haversine "Haversine distance" ^double [lat-lon1 lat-lon2] (m/haversine-dist lat-lon1 lat-lon2))
+(defn canberra-1d
+  "Canberra distance between two numbers, `|v1 - v2| / (|v1| + |v2|)`, in `[0,1]`; `0.0` when both are zero.
 
-(defn periodic-euclidean "Euclidean distance with periodic boundaries"
-  [v1 v2 w]
-  (let [ws (vec (if (number? w) (repeat (count v1) w) w))
+  See also [[canberra]]."
+  ^double [^double v1 ^double v2]
+  (let [denom (m/+ (m/abs v1) (m/abs v2))]
+    (if (m/zero? denom) 0.0 (m// (m/abs (m/- v1 v2)) denom))))
+
+(defn euclidean
+  "Euclidean distance between points `v1` and `v2`, `sqrt(sum (v1_i - v2_i)^2)`.
+
+  Points whose plain computation overflows (`##Inf`) or underflows (below `1e-150`) are rescaled by their largest absolute difference, so `[1e200 1e200]` and `[0 0]` are `1.414e200` apart. Throws `ex-info` for points of different sizes.
+
+  See also [[euclidean-sq]], [[minkowski]]."
+  ^double [v1 v2]
+  (check-sizes! v1 v2)
+  (let [d (v/dist v1 v2)]
+    (if (or (m/inf? d) (m/< d 1.0e-150))
+      (let [diff (v/sub v1 v2)
+            s (v/mx (v/abs diff))]
+        (if (and (m/pos? s) (m/valid-double? s)) (m/* s (v/mag (v/div diff s))) d))
+      d)))
+
+(defn manhattan
+  "Manhattan (city block, L1) distance between points `v1` and `v2`, `sum |v1_i - v2_i|`. Throws `ex-info` for points of different sizes."
+  ^double [v1 v2] (check-sizes! v1 v2) (v/dist-abs v1 v2))
+
+(defn chebyshev
+  "Chebyshev (L-infinity) distance between points `v1` and `v2`, `max |v1_i - v2_i|`. Throws `ex-info` for points of different sizes."
+  ^double [v1 v2] (check-sizes! v1 v2) (v/dist-cheb v1 v2))
+
+(defn canberra
+  "Canberra distance between points `v1` and `v2`, `sum |v1_i - v2_i| / (|v1_i| + |v2_i|)`; a pair of zeros contributes `0.0`. Throws `ex-info` for points of different sizes.
+
+  See also [[canberra-1d]]."
+  ^double [v1 v2] (check-sizes! v1 v2) (v/dist-canberra v1 v2))
+
+(defn earth-movers
+  "Earth mover's distance (1d) between points `v1` and `v2` seen as masses over the same ordered positions: `sum_i |sum_{j<=i} (v1_j - v2_j)|`.
+
+  The last term is the total mass difference, so points of unequal mass have a positive distance (as Apache Commons Math `EarthMoversDistance`). Throws `ex-info` for points of different sizes."
+  ^double [v1 v2] (check-sizes! v1 v2) (v/dist-emd v1 v2))
+
+(defn euclidean-sq
+  "Squared Euclidean distance between points `v1` and `v2`, `sum (v1_i - v2_i)^2`. Not a metric (no triangle inequality). Throws `ex-info` for points of different sizes."
+  ^double [v1 v2] (check-sizes! v1 v2) (v/dist-sq v1 v2))
+
+(defn discrete
+  "Discrete (Hamming) distance between points `v1` and `v2`: the number of positions with different values. Two `##NaN`s at a position count as equal. Throws `ex-info` for points of different sizes."
+  ^double [v1 v2]
+  (check-sizes! v1 v2)
+  (double (reduce m/+ 0 (map (fn [^double a ^double b]
+                               (if (or (m/== a b) (and (m/nan? a) (m/nan? b))) 0 1))
+                             (v/vec->seq v1) (v/vec->seq v2)))))
+
+(defn cosine
+  "Cosine similarity of points `v1` and `v2`, `(v1 . v2) / (|v1| |v2|)`, in `[-1,1]`: `1` for the same direction, `0` for perpendicular, `-1` for opposite. A similarity, not a distance.
+
+  Returns `##NaN` when either point is zero. Points whose plain computation overflows or underflows are rescaled. Throws `ex-info` for points of different sizes.
+
+  See also [[cosine-distance]], [[angular]]."
+  ^double [v1 v2]
+  (check-sizes! v1 v2)
+  (let [c (v/sim-cos v1 v2)]
+    (if (m/nan? c) (v/sim-cos (rescaled v1) (rescaled v2)) c)))
+
+(defn cosine-distance
+  "Cosine distance of points `v1` and `v2`, `1 - cosine`, in `[0,2]`. Not a metric (no triangle inequality); [[angular]] is the metric on directions.
+
+  Returns `##NaN` when either point is zero. Throws `ex-info` for points of different sizes.
+
+  See also [[cosine]]."
+  ^double [v1 v2] (m/- 1.0 (cosine v1 v2)))
+
+(defn angular
+  "Angular distance of points `v1` and `v2`: the angle between them divided by π, in `[0,1]`. A metric on directions: `0.0` for `v` and `3v`.
+
+  Returns `##NaN` when either point is zero. Points are rescaled by their largest absolute element first, so huge and tiny points work. Throws `ex-info` for points of different sizes.
+
+  See also [[cosine]]."
+  ^double [v1 v2]
+  (check-sizes! v1 v2)
+  (v/dist-ang (rescaled v1) (rescaled v2)))
+
+(defn weierstrass
+  "Weierstrass metric of points `v1` and `v2`, `acosh(sqrt(1 + |v1|^2) sqrt(1 + |v2|^2) - v1 . v2)`: the hyperbolic distance in the Weierstrass (hyperboloid) model.
+
+  Computed in a form without cancellation, `0.0` for equal points also far from the origin. Throws `ex-info` for points of different sizes."
+  ^double [v1 v2]
+  (check-sizes! v1 v2)
+  (let [n1 (m/sqrt (m/inc (v/magsq v1)))
+        n2 (m/sqrt (m/inc (v/magsq v2)))
+        dn (m// (v/dot (v/sub v1 v2) (v/add v1 v2)) (m/+ n1 n2))
+        u (m/max 0.0 (m/* 0.5 (m/- (v/dist-sq v1 v2) (m/sq dn))))]
+    (m/log1p (m/+ u (m/sqrt (m/* u (m/+ u 2.0)))))))
+
+(defn haversine
+  "Great-circle distance between two `[latitude longitude]` points (radians) on the unit sphere, by the haversine formula. Multiply by the radius for other spheres."
+  ^double [lat-lon1 lat-lon2] (m/haversine-dist lat-lon1 lat-lon2))
+
+(defn periodic-euclidean
+  "Euclidean distance between points `v1` and `v2` with periodic boundaries (on a torus): each difference is taken modulo its period, the shorter way around.
+
+  - `w`: the period, a number for all dimensions or a sequence with one period per dimension.
+
+  Throws `ex-info` for points of different sizes or a period sequence of another size."
+  ^double [v1 v2 w]
+  (check-sizes! v1 v2)
+  (let [ws (vec (if (number? w) (repeat (v/size v1) w) w))
+        _ (check-sizes! v1 ws)
         a1 (mapv (fn [^double x ^double m] (m/mod x m)) (v/abs (v/sub v1 v2)) ws)
         a2 (v/sub ws a1)]
     (v/mag (v/emn a1 a2))))
 
 (defn- covariance->inverse-matrix [cov] (-> (mat/mat->RealMatrix (m/seq->double-double-array cov))
                                             (mat/inverse)))
-(def ^:private mem-covariance->inverse-matrix (memoize covariance->inverse-matrix))
+
+(def ^:private last-inverse
+  "The last covariance of the 3-arity [[mahalanobis-sq]] and its inverse, `[cov inverse]`."
+  (atom nil))
+
+(defn- cached-inverse
+  "The inverse of `cov`, reused while the 3-arity [[mahalanobis-sq]] gets the same covariance."
+  [cov]
+  (let [[c inv] @last-inverse]
+    (if (= c cov)
+      inv
+      (let [inv (covariance->inverse-matrix cov)]
+        (reset! last-inverse [cov inv])
+        inv))))
+
+(defn- mahalanobis-sq-with
+  ^double [S-1 x mean]
+  (check-sizes! x mean)
+  (let [diff (m/seq->double-array (v/sub x mean))]
+    (v/dot diff (mat/mulv S-1 diff))))
 
 (defn mahalanobis-sq
-  "Squared Mahalonobis distance for given covariance (seq of seqs) matrix."
+  "Squared Mahalanobis distance of point `x` from `mean` for covariance matrix `cov` (sequence of rows): `(x - mean)^T cov^-1 (x - mean)`.
+
+  - `[cov]`: returns a function of `x` and `mean`, with the inverse computed once.
+  - `[x mean cov]`: the value; the inverse of the last covariance is reused.
+
+  `cov` should be symmetric positive definite; an indefinite one can give a negative value, a singular one throws. Throws `ex-info` when `x` and `mean` differ in size.
+
+  See also [[mahalanobis]]."
   ([cov] (let [S-1 (covariance->inverse-matrix cov)]
-           (fn ^double [x mean]
-             (let [diff (m/seq->double-array (v/sub x mean))]
-               (v/dot diff (mat/mulv S-1 diff))))))
-  (^double [x mean cov] (let [S-1 (mem-covariance->inverse-matrix cov)
-                              diff (m/seq->double-array (v/sub x mean))]
-                          (v/dot diff (mat/mulv S-1 diff)))))
+           (fn ^double [x mean] (mahalanobis-sq-with S-1 x mean))))
+  (^double [x mean cov] (mahalanobis-sq-with (cached-inverse cov) x mean)))
 
 (defn mahalanobis
-  "Mahalonobis distance for given covariance (seq of seqs) matrix."
+  "Mahalanobis distance of point `x` from `mean` for covariance matrix `cov`, the square root of [[mahalanobis-sq]]. A metric for a symmetric positive definite `cov`.
+
+  - `[cov]`: returns a function of `x` and `mean`.
+  - `[x mean cov]`: the value."
   ([cov] (let [m (mahalanobis-sq cov)]
-           (fn ^double [x mean] (v/sqrt (m x mean)))))
+           (fn ^double [x mean] (m/sqrt (m x mean)))))
   (^double [x mean cov] (m/sqrt (mahalanobis-sq x mean cov))))
 
+(defn- check-order!
+  [^double p]
+  (when-not (m/pos? p)
+    (throw (ex-info (str "Minkowski order p should be positive, got " p ".") {:p p}))))
+
+(defn- minkowski-value
+  ^double [v1 v2 ^double p weights]
+  (check-sizes! v1 v2)
+  (when weights (check-sizes! v1 weights))
+  (let [ws (or weights (repeat 1.0))]
+    (if (m/inf? p)
+      (reduce m/max 0.0 (map (fn [^double w ^double xx ^double yy]
+                               (if (m/pos? w) (m/abs (m/- xx yy)) 0.0)) ws (v/vec->seq v1) (v/vec->seq v2)))
+      (m/pow (reduce m/+ 0.0 (map (fn [^double w ^double xx ^double yy]
+                                    (m/* w (m/pow (m/abs (m/- xx yy)) p))) ws (v/vec->seq v1) (v/vec->seq v2)))
+             (m// p)))))
+
 (defn minkowski
-  "Minkowski distance for order `p` and optional `weights` for each dimension."
-  ([v1 v2 ^double p]
-   (m/pow (reduce m/+ 0.0 (map (fn [^double xx ^double yy]
-                                 (m/pow (m/abs (m/- xx yy)) p)) v1 v2)) (m// p)))
-  ([v1 v2 ^double p weights]
-   (m/pow (reduce m/+ 0.0 (map (fn [^double w ^double xx ^double yy]
-                                 (m/* w (m/pow (m/abs (m/- xx yy)) p))) weights v1 v2)) (m// p)))
-  ([^double p weights]
-   (let [rp (m// p)]
-     (fn ^double [v1 v2]
-       (m/pow (reduce m/+ 0.0 (map (fn [^double w ^double xx ^double yy]
-                                     (m/* w (m/pow (m/abs (m/- xx yy)) p))) weights v1 v2)) rp))))
-  ([^double p]
-   (let [rp (m// p)]
-     (fn ^double [v1 v2]
-       (m/pow (reduce m/+ 0.0 (map (fn [^double xx ^double yy]
-                                     (m/pow (m/abs (m/- xx yy)) p)) v1 v2)) rp)))))
+  "Minkowski distance of order `p` between points `v1` and `v2`, `(sum w_i |v1_i - v2_i|^p)^(1/p)`, with optional `weights` `w_i` (default `1`).
+
+  - `p`: positive order; `1` is [[manhattan]], `2` is [[euclidean]], `##Inf` is [[chebyshev]] (over positions with a positive weight). For `p < 1` the result is not a metric (no triangle inequality).
+  - `[v1 v2 p]`, `[v1 v2 p weights]`: the value.
+  - `[p]`, `[p weights]`: a function of `v1` and `v2`.
+
+  Throws `ex-info` for `p <= 0`, points of different sizes or weights of another size."
+  (^double [v1 v2 ^double p] (check-order! p) (minkowski-value v1 v2 p nil))
+  (^double [v1 v2 ^double p weights] (check-order! p) (minkowski-value v1 v2 p weights))
+  ([^double p weights] (check-order! p) (fn ^double [v1 v2] (minkowski-value v1 v2 p weights)))
+  ([^double p] (check-order! p) (fn ^double [v1 v2] (minkowski-value v1 v2 p nil))))
+
 ;;
 
 (defn bound
-  "Create relative distance function to be bound by a `diameter` (default: by `1.0`)."
+  "Bounded version of a `distance` function: `diameter * d / (1 + d)`, in `[0, diameter)`; `diameter` for an infinite distance.
+
+  - `diameter`: the bound, default `1.0`.
+
+  A metric stays a metric. Returns a function of two points.
+
+  See also [[schoenberg-transform]]."
   ([distance] (bound distance 1.0))
   ([distance ^double diameter]
-   (fn ^double [v1 v2] (let [d (double (distance v1 v2))] (m// (m/* diameter d) (m/inc d))))))
+   (fn ^double [v1 v2] (let [d (double (distance v1 v2))]
+                         (if (m/pos-inf? d) diameter (m// (m/* diameter d) (m/inc d)))))))
 
-(defn shoenberg-transform
-  "Create relative distance function by applying Shoenberg transform."
-  ([distance] (shoenberg-transform distance 1.0))
+(defn schoenberg-transform
+  "Schoenberg transform of a `distance` function: `1 - exp(-lambda * d)`, in `[0,1)`.
+
+  - `lambda`: positive scale, default `1.0`.
+
+  A metric stays a metric. Returns a function of two points.
+
+  See also [[bound]]."
+  ([distance] (schoenberg-transform distance 1.0))
   ([distance ^double lambda]
    (fn ^double [v1 v2] (m/- 1.0 (m/exp (m/* -1.0 lambda ^double (distance v1 v2)))))))
 
 (defn ->acm-distance
-  "Create DistanceMeasure Apache Commons Math object based on given distance function."
+  "Wraps a `distance` function as an Apache Commons Math `DistanceMeasure`, also callable as a Clojure function of two points.
+
+  A `DistanceMeasure` given as `distance` is wrapped so that it accepts any points [[fastmath.vector]] converts to `double[]`."
   [distance]
   (if (instance? DistanceMeasure distance)
 
@@ -100,9 +270,11 @@
       (compute [_ x y] (.compute ^DistanceMeasure distance (v/vec->array x) (v/vec->array y)))
 
       IFn
-      (invoke [_ x y] (.compute ^DistanceMeasure distance (v/vec->array x) (v/vec->array y))))
+      (invoke [_ x y] (.compute ^DistanceMeasure distance (v/vec->array x) (v/vec->array y)))
+      (applyTo [this args] (AFn/applyToHelper this args)))
 
     (reify
-      IFn (invoke [_ x y] (distance x y))
+      IFn
+      (invoke [_ x y] (distance x y))
+      (applyTo [this args] (AFn/applyToHelper this args))
       DistanceMeasure (compute [_ x y] (distance x y)))))
-

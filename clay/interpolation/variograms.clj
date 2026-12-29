@@ -168,7 +168,7 @@
 ;;
 ;; * `:bins` and `:cutoff` change the resolution and the reach,
 ;; * `:diagonal-den` sets the default cutoff as a fraction of the diagonal,
-;; * `:distance` replaces the Euclidean distance of the pairs,
+;; * `:distance` replaces the Euclidean distance of the pairs ([Distances](utilities.distance.html)),
 ;; * `:quantile` sets the level of the `:quantile` estimator.
 
 (charts/variogram-panels [[":bins 30" (vgram/empirical xss log-zinc {:bins 30})]

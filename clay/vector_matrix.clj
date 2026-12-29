@@ -574,7 +574,7 @@
 ;;     *   `dist-ang`: Computes the angular distance, which is the angle between normalized vectors, scaled to the range $[0, 1]$ by dividing by $\pi$. $\frac{1}{\pi} \operatorname{acos}(\frac{\mathbf{u} \cdot \mathbf{v}}{\Vert \mathbf{u} \Vert \Vert \mathbf{v} \Vert})$.
 ;;     *   `sim-cos`: Computes the cosine similarity between two vectors. This is the cosine of the angle between them. $\frac{\mathbf{u} \cdot \mathbf{v}}{\Vert \mathbf{u} \Vert \Vert \mathbf{v} \Vert}$. A value of 1 indicates identical direction, -1 opposite, and 0 orthogonality.
 ;; *   **Distance Map**:
-;;     *   `distances`: A map where keys are keywords (e.g., `:euclid`, `:abs`) and values are the corresponding distance functions. Useful for selecting metrics programmatically.
+;;     *   `distances`: A map where keys are keywords (e.g., `:euclidean`, `:abs`) and values are the corresponding distance functions. Useful for selecting metrics programmatically.
 
 (utls/examples-note
   (v/dist V2 (v/vec2 0 0))

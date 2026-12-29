@@ -178,7 +178,7 @@
   (t/is (m/approx-eq 6.0 (sut/dist-abs v2-in1 v2-in2)))
   (t/is (m/approx-eq 4.0 (sut/dist-cheb v2-in1 v2-in2)))
   (t/is (m/approx-eq 2.0 (sut/dist-discrete v2-in1 v2-in2)))
-  (t/is (m/approx-eq 4.0 (sut/dist-emd v2-in1 v2-in2)))
+  (t/is (m/approx-eq 6.0 (sut/dist-emd v2-in1 v2-in2)))
   (t/is (m/approx-eq 1.3333333 (sut/dist-canberra v2-in1 v2-in2)))
   (t/is (m/approx-eq 0.390812 (sut/dist-ang v2-in1 v2-in2)))
 
