@@ -249,11 +249,22 @@
 
 ;; checks
 
+(declare marron-wand-ids marron-wand-pdf)
+
+(def marron-wand-check-points
+  "The points where `utils/fastmath/dev/generate_book_truths.py` evaluates the Marron-Wand densities (truths
+  `:mw-<id>-<i>`), the same list as `MW_POINTS` there."
+  [-2.5 -1.5 -1.0 -0.5 -0.25 0.0 0.25 0.5 1.0 1.5 2.5])
+
 (defn check-truths
   "The closed forms of this namespace against `clay/data/truths.edn`: rows `[id closed mpmath relative-difference]`
-  whose difference exceeds 1e-14 (none when all agree)."
+  whose difference exceeds 1e-14 (none when all agree). The Marron-Wand densities are compared at
+  [[marron-wand-check-points]] with an independent transcription of the paper in the mpmath script."
   []
-  (let [pairs (concat (for [d [1 2 3] family genz-families :let [{:keys [id truth]} (genz family d)]] [id truth])
+  (let [pairs (concat
+               (for [id marron-wand-ids
+                     [i x] (map-indexed vector marron-wand-check-points)]
+                 [(keyword (str "mw-" (name id) "-" i)) ((marron-wand-pdf id) x)]) (for [d [1 2 3] family genz-families :let [{:keys [id truth]} (genz family d)]] [id truth])
                       (map (juxt :id :truth) integrals-1d)
                       [[:exp-norm-1d exp-norm-1d] [:exp-norm-2d (m/sq exp-norm-1d)] [:exp-norm-16d (m/pow exp-norm-1d 16.0)]
                        [:gsl-walk gsl-walk-truth] [:ball-volume (m/* (m// 4.0 3.0) m/PI)]]

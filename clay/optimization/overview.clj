@@ -425,7 +425,7 @@ himmelblau-minima
 fitted
 
 (charts/functions [["fitted mixture" (fn [x] (r/pdf (mixture (first fitted)) x))]]
-                  {:domain [1.0 6.0] :points (map (fn [x] [x 0.0]) eruptions) :x "eruption time [min]" :y "density"
+                  {:domain [1.0 6.0] :rug eruptions :x "eruption time [min]" :y "density"
                    :title "Old Faithful eruptions: the fitted mixture of two normal distributions"})
 
 ;; ## Reference

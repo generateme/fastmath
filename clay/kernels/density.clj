@@ -437,7 +437,7 @@ modes
 tail-probability
 
 (charts/area [["density" (:kde precip-kde)]] {:domain [0 80] :interval [50 (:mx precip-kde)] :shade "above 50"
-                                             :points (map (fn [x] [x 0.0]) rainfall)
+                                             :rug rainfall
                                              :x "precipitation (in)" :y "density"
                                              :title "The probability above 50 inches"})
 

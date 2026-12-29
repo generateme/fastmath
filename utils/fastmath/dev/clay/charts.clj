@@ -83,6 +83,11 @@
                            :color (if alpha (assoc point-colour 3 alpha) point-colour)}
                     outline? (merge point-outline)))))
 
+(defn- rug-chart
+  "Short near-black ticks at the values `xs` along the bottom of the panel (a sample under a curve)."
+  [xs]
+  (chart/rug {:data (map (fn [x] {:x x}) xs) :mapping {:x :x} :color [25 25 25] :line-width 1}))
+
 (defn- y-scales
   "Position scales of the options `:x-domain`, `:y-domain`, `:log-x?` and `:log-y?` (logarithmic axes), nil when none
   is given."
@@ -98,12 +103,13 @@
   "Curves of functions of one double sampled over `:domain`.
 
   `fs` - a function, or a vector of `[label f]` pairs (a legend shows the labels of two or more curves). Options: `:domain` `[lo hi]`
-  (required), `:points` (`[x y]` pairs drawn as dots, e.g. the nodes), `:y-domain` `[lo hi]` (clips the curves),
+  (required), `:points` (`[x y]` pairs drawn as dots, e.g. the nodes), `:rug` (numbers drawn as ticks along the x axis,
+  e.g. the sample under a density), `:y-domain` `[lo hi]` (clips the curves),
   `:residuals` (a function: grey segments from each of `:points` to its value), `:log-y?`, `:log-x?` (logarithmic
   axes; a logarithmic x needs a positive `:domain`),
   `:title`, `:x`, `:y` (axis labels), `:width` (700), `:height` (400)."
   ([fs] (functions fs {}))
-  ([fs {:keys [domain points residuals width height] :or {width 700 height 400} :as options}]
+  ([fs {:keys [domain points rug residuals width height] :or {width 700 height 400} :as options}]
    (let [labelled? (and (vector? fs) (vector? (first fs)))
          single? (and labelled? (== 1 (count fs)))
          scales (y-scales options)]
@@ -113,7 +119,8 @@
                                                                            points)
                                                                 :mapping {:x :x :y :y :xend :xend :yend :yend}
                                                                 :color [150 150 150]}))
-                                (seq points) (conj (points-chart points)))
+                                (seq points) (conj (points-chart points))
+                                (seq rug) (conj (rug-chart rug)))
                       :labels (cond-> (labels options) labelled? (assoc :color ""))}
                single? (assoc :legend false)
                scales (assoc :scales scales))
@@ -388,8 +395,8 @@
   "Curves with the region of an integral shaded. `fs` - a function or `[label f]` pairs sampled over `:domain`; the
   region lies over `:interval` `[a b]` (default: the domain) between the first two curves, or between the only curve
   and 0. Options: `:shade` (the legend entry of the region, default \"integral\"), `:points` (`[x y]` pairs drawn as
-  dots, e.g. the crossings), `:n` (samples, 200), `:y-domain`, `:title`, `:x`, `:y`, `:width` (700), `:height` (400)."
-  [fs {:keys [domain interval shade points n width height] :or {shade "integral" n 200 width 700 height 400} :as options}]
+  dots, e.g. the crossings), `:rug` (numbers drawn as ticks along the x axis), `:n` (samples, 200), `:y-domain`, `:title`, `:x`, `:y`, `:width` (700), `:height` (400)."
+  [fs {:keys [domain interval shade points rug n width height] :or {shade "integral" n 200 width 700 height 400} :as options}]
   (let [curves (if (fn? fs) [["f" fs]] fs)
         [[_ f1] [_ f2]] curves
         lower-curve (or f2 (constantly 0.0))
@@ -402,7 +409,8 @@
     (render (cond-> {:charts (cond-> [(chart/ribbon {:data shade-rows :mapping {:x :x :ymin :ymin :ymax :ymax :color :curve}
                                                      :alpha 0.35})
                                       (chart/line {:data line-rows :mapping {:x :x :y :y :color :curve} :line-width 2})]
-                               (seq points) (conj (points-chart points)))
+                               (seq points) (conj (points-chart points))
+                               (seq rug) (conj (rug-chart rug)))
                      :labels (assoc (labels options) :color "")}
               true (assoc-in [:scales :color :domain] (conj (mapv first curves) shade))
               scales (update :scales merge scales))
