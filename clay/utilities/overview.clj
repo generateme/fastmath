@@ -4,7 +4,7 @@
             [fastmath.dev.clay.reference :as reference]))
 
 ^:kindly/hide-code
-(book/chapter! 'fastmath.distance 'fastmath.grid)
+(book/chapter! 'fastmath.distance 'fastmath.grid 'fastmath.easings)
 
 ;; # Utilities {.unnumbered}
 
@@ -15,6 +15,7 @@
 ;;   transformations of metrics.
 ;; * [Grids](utilities.grid.html): `fastmath.grid`, square, triangle, rhombus and hexagonal cells, from points to
 ;;   cells and back.
+;; * [Easings](utilities.easings.html): `fastmath.easings`, shapes of transitions in time for animations and gradients.
 ;;
 ;; This page holds the namespace descriptions in its Reference.
 

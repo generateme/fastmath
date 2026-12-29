@@ -33,6 +33,8 @@ easing functions, plane curves and floating point numbers with error bounds. Eac
 * [Grids](utilities.grid.html): `fastmath.grid`, square, triangle, rhombus and hexagonal cells, from points to
   cells and back.
 
+* [Easings](utilities.easings.html): `fastmath.easings`, shapes of transitions in time for animations and gradients.
+
 This page holds the namespace descriptions in its Reference.
 
 
@@ -70,6 +72,16 @@ Terms:
 A grid is created by [`grid`](utilities.grid.html#ref-fastmath-grid--grid) from a cell type, a size and an optional translation vector. Triangle cells come in pairs sharing an anchor: even `q` has its apex at the anchor and its base at larger y (pointy topped with the y axis down), odd `q` has its top side from the anchor to larger x; the third coordinate of the anchor is `0` or `1` respectively.
 
 Hexagonal grids follow https://www.redblobgames.com/grids/hexagons/
+
+### `fastmath.easings` {.unnumbered}
+
+Easing functions: maps of the unit interval onto itself which shape a transition in time, as in animations and gradients.
+
+An easing takes the progress `t` in `[0,1]` and returns the eased progress, `0` at `t = 0` and `1` at `t = 1`. Each family comes in three variants: `-in` (slow start), `-out` (slow end, `out(t) = 1 - in(1 - t)`) and `-in-out` (slow start and end, the in variant on the first half and the out variant on the second). The formulas are those of d3-ease (version 3); `back`, `elastic` and `poly` take parameters.
+
+Families: [`linear`](utilities.easings.html#ref-fastmath-easings--linear), `back` (overshoot), `bounce`, `circle`, `cubic`, `elastic` (oscillation), `exp`, `poly` (any power), `quad`, `sin`. [`easings-list`](utilities.easings.html#ref-fastmath-easings--easings_list) maps their keyword names to the functions. [`out`](utilities.easings.html#ref-fastmath-easings--out), [`in-out`](utilities.easings.html#ref-fastmath-easings--in_out) and [`reflect`](utilities.easings.html#ref-fastmath-easings--reflect) build new easings from an in easing.
+
+Values outside `[0,1]` extrapolate the formulas, some of them to `NaN` (`circle`).
 
 
 ```{=html}

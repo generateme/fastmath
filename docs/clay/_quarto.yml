@@ -12,7 +12,7 @@ book:
   chapters:
   - index.qmd
   - part: Utilities
-    chapters: [utilities.overview.qmd, utilities.distance.qmd, utilities.grid.qmd]
+    chapters: [utilities.overview.qmd, utilities.distance.qmd, utilities.grid.qmd, utilities.easings.qmd]
   favicon: clay/resources/favicon.png
   title: Fastmath documentation
   sidebar: {collapse-level: 1}

@@ -50,6 +50,7 @@ All notable changes to this project will be documented in this file. This change
 
 ### Fixed
 
+* `fastmath.easings`: `exp` and `elastic` end exactly at 0 and 1 (rescaled as d3-ease 3), an elastic amplitude below 1 is clamped in the swing too, `sin-in` and `back` end exactly; `reflect` throws for a center outside (0,1)
 * `fastmath.grid`: a point on a negative row boundary of `:rhombus` got the wrong cell; `corners` accepts `x y`; `grid` throws `ex-info` for a size that is not positive and finite
 * `fastmath.vector/dist-emd` (and `fastmath.distance/earth-movers`, clustering `:earth-movers`) adds the last cumulative term (mass difference), as Commons Math; `dist-ang` is exact for parallel vectors (was NaN); `sim-cos` is clamped to [-1,1]
 * `fastmath.distance`: points of different sizes throw `ex-info` (were truncated); `weierstrass` without cancellation (was NaN at equal points); `minkowski` `##Inf` is Chebyshev, `p <= 0` throws; `euclidean`, `cosine`, `angular` handle overflow and underflow; `canberra-1d` 0 for two zeros; `discrete` counts NaN pairs equal; `->acm-distance` works with `apply`; `mahalanobis-sq` caches only the last inverse
@@ -178,6 +179,8 @@ All notable changes to this project will be documented in this file. This change
 * `fastmath.solver/find-root`: `:relative-accuracy` and `:absolute-accuracy` were swapped, a function value below 1e-15 stopped the search at a non-root, `:secant`, `:muller2` and `:regula-falsi` returned a non-root or failed on ordinary functions; `quadratic` returned `nil` against its docstring, overflowed outside of 1e+-150 and returned `[NaN -0.0]` for `(1 0 0)`; `cubic` threw for `a = 0`, lost real roots near a multiple root and was only normwise accurate
 ### Changed
 
+* `fastmath.easings/easings-list` contains `:linear` and no longer the combinators `:out`, `:in-out`, `:reflect`
+* `fastmath.easings` `elastic-in`, `elastic-out`, `elastic-in-out` take `[amplitude period t]` and return the value (the 2-arity returned a function)
 * `fastmath.distance/shoenberg-transform` renamed to `schoenberg-transform`
 * implementation namespaces `fastmath.interpolation.*` (except `fastmath.interpolation.gp`) are `^:no-doc`; use `fastmath.interpolation`
 * implementation namespaces `fastmath.calculus.*` (except `fastmath.calculus.autodiff`) and `fastmath.solver.*` are `^:no-doc`; use `fastmath.calculus` and `fastmath.solver`

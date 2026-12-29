@@ -1,7 +1,11 @@
 (ns fastmath.easings
-  "Easing functions.
+  "Easing functions: maps of the unit interval onto itself which shape a transition in time, as in animations and gradients.
 
-  List of all are in [[easings-list]]."
+  An easing takes the progress `t` in `[0,1]` and returns the eased progress, `0` at `t = 0` and `1` at `t = 1`. Each family comes in three variants: `-in` (slow start), `-out` (slow end, `out(t) = 1 - in(1 - t)`) and `-in-out` (slow start and end, the in variant on the first half and the out variant on the second). The formulas are those of d3-ease (version 3); `back`, `elastic` and `poly` take parameters.
+
+  Families: [[linear]], `back` (overshoot), `bounce`, `circle`, `cubic`, `elastic` (oscillation), `exp`, `poly` (any power), `quad`, `sin`. [[easings-list]] maps their keyword names to the functions. [[out]], [[in-out]] and [[reflect]] build new easings from an in easing.
+
+  Values outside `[0,1]` extrapolate the formulas, some of them to `NaN` (`circle`)."
   (:require [fastmath.core :as m]))
 
 (set! *unchecked-math* :warn-on-boxed)
@@ -17,47 +21,57 @@
 
 ;;
 
+(defn linear
+  "Linear easing, the identity: `t`."
+  ^double [^double t] t)
+(add-name linear)
+
+;; back
+
 (def ^{:const true :private true :tag 'double} ease-back-s 1.70158)
 
-;;
-
-(defn linear
-  "Linear easing (identity)"
-  ^double [^double t] t)
-
 (defn back-in
-  "BackIn easing.
+  "Back-in easing: goes below `0` before rising to `1`, `t^2 (t + s (t - 1))`.
 
-  Parameter `s` (default: 1.70158) defines overshoot."
+  - `[t]`: overshoot `s` = 1.70158 (a 10% undershoot).
+  - `[s t]`: the overshoot `s` (non-negative, `0` is cubic).
+
+  Returns the eased value, exactly `0` and `1` at the ends."
   (^double [^double t] (back-in ease-back-s t))
   (^double [^double s ^double t]
-   (m/* t t (m/- (m/* (m/inc s) t) s))))
+   (m/* t t (m/+ t (m/* s (m/dec t))))))
 (add-name back-in)
 
 (defn back-out
-  "BackOut easing.
+  "Back-out easing: overshoots `1` before settling, `1 - back-in(1 - t)`.
 
-  Parameter `s` (default: 1.70158) defines overshoot."
+  - `[t]`: overshoot `s` = 1.70158 (a 10% overshoot).
+  - `[s t]`: the overshoot `s`.
+
+  Returns the eased value, exactly `0` and `1` at the ends."
   (^double [^double t] (back-out ease-back-s t))
   (^double [^double s ^double t]
-   (let [t- (m/dec t)]
-     (m/inc (m/* t- t- (m/+ (m/* (m/inc s) t-) s))))))
+   (let [u (m/dec t)]
+     (m/inc (m/* u u (m/+ u (m/* s (m/inc u))))))))
 (add-name back-out)
 
 (defn back-in-out
-  "BackInOut easing.
+  "Back-in-out easing: [[back-in]] on the first half, [[back-out]] on the second.
 
-  Parameter `s` (default: 1.70158) defines overshoot."
+  - `[t]`: overshoot `s` = 1.70158 (about 5% on each side, d3 convention; Penner scales `s` by 1.525 for 10%).
+  - `[s t]`: the overshoot `s`.
+
+  Returns the eased value, exactly `0` and `1` at the ends."
   (^double [^double t] (back-in-out ease-back-s t))
   (^double [^double s ^double t]
    (let [t2 (m/+ t t)]
      (if (m/< t2 1.0)
-       (m/* 0.5 t2 t2 (m/- (m/* (m/inc s) t2) s))
-       (let [t- (m/- t2 2.0)]
-         (m// (m/+ 2.0 (m/* t- t- (m/+ (m/* (m/inc s) t-) s))) 2.0))))))
+       (m/* 0.5 t2 t2 (m/+ t2 (m/* s (m/dec t2))))
+       (let [u (m/- t2 2.0)]
+         (m/* 0.5 (m/+ 2.0 (m/* u u (m/+ u (m/* s (m/inc u)))))))))))
 (add-name back-in-out)
 
-;;
+;; bounce
 
 (def ^{:const true :private true :tag 'double} b1 (m// 4.0 11.0))
 (def ^{:const true :private true :tag 'double} b2 (m// 6.0 11.0))
@@ -71,7 +85,7 @@
 (def ^{:const true :private true :tag 'double} b0 (m// (m// b1) b1))
 
 (defn bounce-out
-  "BounceOut easing"
+  "Bounce-out easing: rises to `1` and bounces three times with decreasing height, like a dropped ball (four parabolic arcs)."
   ^double [^double t]
   (cond
     (m/< t b1) (m/* b0 t t)
@@ -81,263 +95,281 @@
 (add-name bounce-out)
 
 (defn bounce-in
-  "BounceIn easing"
+  "Bounce-in easing: the bounces of [[bounce-out]] at the start, `1 - bounce-out(1 - t)`."
   ^double [^double t]
   (m/- 1.0 (bounce-out (m/- 1.0 t))))
 (add-name bounce-in)
 
 (defn bounce-in-out
-  "BounceInOut easing"
+  "Bounce-in-out easing: [[bounce-in]] on the first half, [[bounce-out]] on the second."
   ^double [^double t]
   (let [t2 (m/+ t t)]
     (m/* 0.5 (if (m/< t 0.5)
-             (m/- 1.0 (bounce-out (m/- 1.0 t2)))
-             (m/inc (bounce-out (m/dec t2)))))))
+               (m/- 1.0 (bounce-out (m/- 1.0 t2)))
+               (m/inc (bounce-out (m/dec t2)))))))
 (add-name bounce-in-out)
 
-;;
+;; circle
 
 (defn circle-in
-  "CircleIn easing"
+  "Circle-in easing: a quarter circle, `1 - sqrt(1 - t^2)`. `NaN` for `|t| > 1`."
   ^double [^double t]
   (m/- 1.0 (m/sqrt (m/- 1.0 (m/* t t)))))
 (add-name circle-in)
 
 (defn circle-out
-  "CircleIn easing"
+  "Circle-out easing: a quarter circle, `sqrt(1 - (t - 1)^2)`. `NaN` outside `[0,2]`."
   ^double [^double t]
   (let [t- (m/dec t)]
     (m/sqrt (m/- 1.0 (m/* t- t-)))))
 (add-name circle-out)
 
 (defn circle-in-out
-  "CircleInOut easing"
+  "Circle-in-out easing: [[circle-in]] on the first half, [[circle-out]] on the second."
   ^double [^double t]
   (let [t2 (m/+ t t)]
     (m/* 0.5 (if (m/< t 0.5)
-             (m/- 1.0 (m/sqrt (m/- 1.0 (m/* t2 t2))))
-             (let [t- (m/- t2 2.0)]
-               (m/inc (m/sqrt (m/- 1.0 (m/* t- t-)))))))))
+               (m/- 1.0 (m/sqrt (m/- 1.0 (m/* t2 t2))))
+               (let [t- (m/- t2 2.0)]
+                 (m/inc (m/sqrt (m/- 1.0 (m/* t- t-)))))))))
 (add-name circle-in-out)
 
-;;
+;; cubic
 
 (defn cubic-in
-  "CubicIn easing"
+  "Cubic-in easing: `t^3`."
   ^double [^double t]
   (m/* t t t))
 (add-name cubic-in)
 
 (defn cubic-out
-  "CubicOut easing"
+  "Cubic-out easing: `1 + (t - 1)^3`."
   ^double [^double t]
   (let [t- (m/dec t)]
     (m/inc (m/* t- t- t-))))
 (add-name cubic-out)
 
 (defn cubic-in-out
-  "CubicInOut easing"
+  "Cubic-in-out easing: [[cubic-in]] on the first half, [[cubic-out]] on the second."
   ^double [^double t]
   (let [t2 (m/+ t t)]
     (m/* 0.5 (if (m/< t 0.5)
-             (m/* t2 t2 t2)
-             (let [t- (m/- t2 2.0)]
-               (m/+ 2.0 (m/* t- t- t-)))))))
+               (m/* t2 t2 t2)
+               (let [t- (m/- t2 2.0)]
+                 (m/+ 2.0 (m/* t- t- t-)))))))
 (add-name cubic-in-out)
 
-;;
+;; exponential decay rescaled to [0,1], d3-ease `tpmt`
 
-(defn- calc-elastic-factor
-  "Calculate elastic factor for given `amplitude` (default: 1.0) and `period` (default: 0.3)."
-  (^double [] (calc-elastic-factor 1.0 0.3))
-  (^double [^double amplitude ^double period]
-   (m/* (m// period m/TWO_PI) (m/asin (m// (m/max 1.0 amplitude))))))
+(def ^{:const true :private true :tag 'double} tpmt-scale (m// 1024.0 1023.0))
 
-(def ^{:const true :private true :tag 'double} elastic-s (calc-elastic-factor))
-(def ^{:const true :private true :tag 'double} elastic-period (m// 0.3 m/TWO_PI))
+(defn- tpmt
+  "`2^(-10 x)` rescaled so that it is exactly `1` at `x = 0` and `0` at `x = 1`."
+  ^double [^double x]
+  (m/* (m/- (m/pow 2.0 (m/* -10.0 x)) 0.0009765625) tpmt-scale))
+
+;; elastic
+
+(def ^{:const true :private true :tag 'double} elastic-default-period (m// 0.3 m/TWO_PI))
+(def ^{:const true :private true :tag 'double} elastic-default-shift (m/* (m/asin 1.0) elastic-default-period))
+
+(defn- elastic-params
+  "`[a p s]` of an elastic easing: amplitude at least `1`, period divided by 2π, phase shift."
+  [^double amplitude ^double period]
+  (let [a (m/max 1.0 amplitude)
+        p (m// period m/TWO_PI)]
+    [a p (m/* (m/asin (m// a)) p)]))
 
 (defn elastic-in
-  "ElasticIn.
+  "Elastic-in easing: an oscillation growing exponentially toward `1`, like a stretched spring.
 
-  When called with `t` parameter, returns easing value (for `amplitude=1.0` and `period=0.3`).
-  When called with `amplitude` and `period` returns custom easing function."
+  - `[t]`: amplitude `1` and period `0.3`.
+  - `[amplitude period t]`: `amplitude` (raised to `1` when smaller) is the height of the largest swing, `period` the length of one oscillation in units of `t`.
+
+  Returns the eased value, exactly `0` and `1` at the ends (exponential rescaled as in d3-ease 3)."
   (^double [^double t]
    (let [t- (m/dec t)]
-     (m/* (m/pow 2.0 (m/* 10.0 t-)) (m/sin (m// (m/- elastic-s t-) elastic-period)))))
-  ([^double amplitude ^double period]
-   (let [p (m// period m/TWO_PI)
-         s (calc-elastic-factor amplitude period)]
-     (fn ^double [^double t]
-       (let [t- (m/dec t)] 
-         (m/* amplitude (m/pow 2.0 (m/* 10.0 t-)) (m/sin (m// (m/- s t-) p))))))))
+     (m/* (tpmt (m/- t-)) (m/sin (m// (m/- elastic-default-shift t-) elastic-default-period)))))
+  (^double [^double amplitude ^double period ^double t]
+   (let [[^double a ^double p ^double s] (elastic-params amplitude period)
+         t- (m/dec t)]
+     (m/* a (tpmt (m/- t-)) (m/sin (m// (m/- s t-) p))))))
 (add-name elastic-in)
 
 (defn elastic-out
-  "ElasticOut.
+  "Elastic-out easing: overshoots and oscillates around `1` with decaying swings, `1 - elastic-in(1 - t)`.
 
-  When called with `t` parameter, returns easing value (for `amplitude=1.0` and `period=0.3`).
-  When called with `amplitude` and `period` returns custom easing function."
+  - `[t]`: amplitude `1` and period `0.3`.
+  - `[amplitude period t]`: see [[elastic-in]].
+
+  Returns the eased value, exactly `0` and `1` at the ends."
   (^double [^double t]
-   (m/- 1.0 (m/* (m/pow 2.0 (m/* -10.0 t)) (m/sin (m// (m/+ elastic-s t) elastic-period)))))
-  ([^double amplitude ^double period]
-   (let [p (m// period m/TWO_PI)
-         s (calc-elastic-factor amplitude period)]
-     (fn ^double [^double t]
-       (m/- 1.0 (m/* amplitude (m/pow 2.0 (m/* -10.0 t)) (m/sin (m// (m/+ s t) p))))))))
+   (m/- 1.0 (m/* (tpmt t) (m/sin (m// (m/+ elastic-default-shift t) elastic-default-period)))))
+  (^double [^double amplitude ^double period ^double t]
+   (let [[^double a ^double p ^double s] (elastic-params amplitude period)]
+     (m/- 1.0 (m/* a (tpmt t) (m/sin (m// (m/+ s t) p)))))))
 (add-name elastic-out)
 
 (defn elastic-in-out
-  "ElasticInOut.
+  "Elastic-in-out easing: [[elastic-in]] on the first half, [[elastic-out]] on the second.
 
-  When called with `t` parameter, returns easing value (for `amplitude=1.0` and `period=0.3`).
-  When called with `amplitude` and `period` returns custom easing function."
+  - `[t]`: amplitude `1` and period `0.3` (d3 convention; Penner uses `0.45` here).
+  - `[amplitude period t]`: see [[elastic-in]].
+
+  Returns the eased value, exactly `0` and `1` at the ends."
   (^double [^double t]
    (let [t2 (m/dec (m/+ t t))]
      (m/* 0.5 (if (m/neg? t2)
-              (m/* (m/pow 2.0 (m/* 10.0 t2)) (m/sin (m// (m/- elastic-s t2) elastic-period)))
-              (m/- 2.0 (m/* (m/pow 2.0 (m/* -10.0 t2)) (m/sin (m// (m/+ elastic-s t2) elastic-period))))))))
-  ([^double amplitude ^double period]
-   (let [p (m// period m/TWO_PI)
-         s (calc-elastic-factor amplitude period)]
-     (fn ^double [^double t]
-       (let [t2 (m/dec (m/+ t t))]
-         (m/* 0.5 (if (m/neg? t2)
-                  (m/* amplitude (m/pow 2.0 (m/* 10.0 t2)) (m/sin (m// (m/- s t2) p)))
-                  (m/- 2.0 (m/* amplitude (m/pow 2.0 (m/* -10.0 t2)) (m/sin (m// (m/+ s t2) p)))))))))))
+                (m/* (tpmt (m/- t2)) (m/sin (m// (m/- elastic-default-shift t2) elastic-default-period)))
+                (m/- 2.0 (m/* (tpmt t2) (m/sin (m// (m/+ elastic-default-shift t2) elastic-default-period))))))))
+  (^double [^double amplitude ^double period ^double t]
+   (let [[^double a ^double p ^double s] (elastic-params amplitude period)
+         t2 (m/dec (m/+ t t))]
+     (m/* 0.5 (if (m/neg? t2)
+                (m/* a (tpmt (m/- t2)) (m/sin (m// (m/- s t2) p)))
+                (m/- 2.0 (m/* a (tpmt t2) (m/sin (m// (m/+ s t2) p)))))))))
 (add-name elastic-in-out)
 
-;;
+;; exp
 
 (defn exp-in
-  "ExpIn easing"
+  "Exponential-in easing: `2^(10 (t - 1))`, rescaled to be exactly `0` at `t = 0` and `1` at `t = 1` (d3-ease 3)."
   ^double [^double t]
-  (m/pow 2.0 (m/- (m/* 10.0 t) 10.0)))
+  (tpmt (m/- 1.0 t)))
 (add-name exp-in)
 
 (defn exp-out
-  "ExpOut easing"
+  "Exponential-out easing: `1 - 2^(-10 t)`, rescaled to be exactly `0` at `t = 0` and `1` at `t = 1` (d3-ease 3)."
   ^double [^double t]
-  (m/- 1.0 (m/pow 2.0 (m/* -10.0 t))))
+  (m/- 1.0 (tpmt t)))
 (add-name exp-out)
 
 (defn exp-in-out
-  "ExpInOut easing"
+  "Exponential-in-out easing: [[exp-in]] on the first half, [[exp-out]] on the second."
   ^double [^double t]
   (let [t2 (m/+ t t)]
     (m/* 0.5 (if (m/< t 0.5)
-             (m/pow 2.0 (m/- (m/* 10.0 t2) 10.0))
-             (m/- 2.0 (m/pow 2.0 (m/- 10.0 (m/* 10.0 t2))))))))
+               (tpmt (m/- 1.0 t2))
+               (m/- 2.0 (tpmt (m/dec t2)))))))
 (add-name exp-in-out)
 
-;;
+;; poly
 
 (defn poly-in
-  "PolyIn easing.
+  "Polynomial-in easing: `t^e`.
 
-  Optional exponent `e` defaults to 3.0."
+  - `[t]`: exponent `e` = 3 (cubic).
+  - `[e t]`: the exponent `e`, positive; `1` is linear, `2` quadratic."
   (^double [^double t] (m/pow t 3.0))
   (^double [^double e ^double t] (m/pow t e)))
 (add-name poly-in)
 
 (defn poly-out
-  "PolyOut easing.
+  "Polynomial-out easing: `1 - (1 - t)^e`.
 
-  Optional exponent `e` defaults to 3.0."
+  - `[t]`: exponent `e` = 3.
+  - `[e t]`: the exponent `e`, positive."
   (^double [^double t] (m/- 1.0 (m/pow (m/- 1.0 t) 3.0)))
   (^double [^double e ^double t] (m/- 1.0 (m/pow (m/- 1.0 t) e))))
 (add-name poly-out)
 
 (defn poly-in-out
-  "PolyInOut easing.
+  "Polynomial-in-out easing: [[poly-in]] on the first half, [[poly-out]] on the second.
 
-  Optional exponent `e` defaults to 3.0."
+  - `[t]`: exponent `e` = 3.
+  - `[e t]`: the exponent `e`, positive."
   (^double [^double t]
    (let [t2 (m/+ t t)]
      (m/* 0.5 (if (m/< t 0.5)
-              (m/pow t2 3.0)
-              (m/- 2.0 (m/pow (m/- 2.0 t2) 3.0))))))
+                (m/pow t2 3.0)
+                (m/- 2.0 (m/pow (m/- 2.0 t2) 3.0))))))
   (^double [^double e ^double t]
    (let [t2 (m/+ t t)]
      (m/* 0.5 (if (m/< t 0.5)
-              (m/pow t2 e)
-              (m/- 2.0 (m/pow (m/- 2.0 t2) e)))))))
+                (m/pow t2 e)
+                (m/- 2.0 (m/pow (m/- 2.0 t2) e)))))))
 (add-name poly-in-out)
 
-;;
+;; quad
 
 (defn quad-in
-  "QuadIn easing"
+  "Quadratic-in easing: `t^2`."
   ^double [^double t]
   (m/* t t))
 (add-name quad-in)
 
 (defn quad-out
-  "QuadOut easing"
+  "Quadratic-out easing: `t (2 - t)`."
   ^double [^double t]
   (m/* t (m/- 2.0 t)))
 (add-name quad-out)
 
 (defn quad-in-out
-  "QuadInOut easing"
+  "Quadratic-in-out easing: [[quad-in]] on the first half, [[quad-out]] on the second."
   ^double [^double t]
   (let [t2 (m/+ t t)]
     (m/* 0.5 (if (m/< t 0.5)
-             (m/* t2 t2)
-             (let [t- (m/dec t2)]
-               (m/inc (m/* t- (m/- 2.0 t-))))))))
+               (m/* t2 t2)
+               (let [t- (m/dec t2)]
+                 (m/inc (m/* t- (m/- 2.0 t-))))))))
 (add-name quad-in-out)
 
-;;
-
+;; sin
 
 (defn sin-in
-  "SinIn easing"
+  "Sine-in easing: `1 - cos(t π/2)`, exactly `1` at `t = 1`."
   ^double [^double t]
-  (m/- 1.0 (m/cos (m/* t m/HALF_PI))))
+  (if (m/== t 1.0) 1.0 (m/- 1.0 (m/cos (m/* t m/HALF_PI)))))
 (add-name sin-in)
 
 (defn sin-out
-  "SinOut easing"
+  "Sine-out easing: `sin(t π/2)`."
   ^double [^double t]
   (m/sin (m/* t m/HALF_PI)))
 (add-name sin-out)
 
 (defn sin-in-out
-  "SinInOut easing"
+  "Sine-in-out easing: `(1 - cos(t π)) / 2`."
   ^double [^double t]
   (m/* 0.5 (m/- 1.0 (m/cos (m/* t m/PI)))))
 (add-name sin-in-out)
 
-
-;;
+;; combinators
 
 (defn out
-  "Create out easing for given `easing` function."
-  [easeing]
+  "Out version of an `easing` function: `1 - easing(1 - t)`, e.g. [[cubic-out]] from [[cubic-in]].
+
+  Returns an easing function of `t`."
+  [easing]
   (fn ^double [^double t]
-    (m/- 1.0 ^double (easeing (m/- 1.0 t)))))
-(add-name out)
+    (m/- 1.0 ^double (easing (m/- 1.0 t)))))
 
 (defn in-out
-  "Create in-out easing for given `easing` function."
-  [easeing]
+  "In-out version of an `easing` function: `easing` compressed to the first half and its [[out]] version to the second, e.g. [[cubic-in-out]] from [[cubic-in]].
+
+  Returns an easing function of `t`."
+  [easing]
   (fn ^double [^double t]
     (m/* 0.5 (if (m/< t 0.5)
-               ^double (easeing (m/* 2.0 t))
-               (m/- 2.0 ^double (easeing (m/* 2.0 (m/- 1.0 t))))))))
-(add-name in-out)
+               ^double (easing (m/* 2.0 t))
+               (m/- 2.0 ^double (easing (m/* 2.0 (m/- 1.0 t))))))))
 
 (defn reflect
-  "Create in-out easing for given `easing` function and `center`."
+  "Reflected version of an `easing` function around `center`: `easing` scaled to `[0, center]` and its point reflection to `[center, 1]`, so the result passes through `(center, center)`. With `center` `0.5` it is the [[in-out]] version.
+
+  - `center`: in the open interval `(0,1)`, otherwise `ex-info` is thrown.
+
+  Returns an easing function of `t`."
   [easing ^double center]
+  (when-not (m/< 0.0 center 1.0)
+    (throw (ex-info (str "Center of reflect should be in (0,1), got " center ".") {:center center})))
   (fn ^double [^double t]
     (if (m/< t center)
       (m/* center ^double (easing (m// t center)))
       (let [center- (m/- 1.0 center)]
         (m/- 1.0 (m/* center- ^double (easing (m// (m/- 1.0 t) center-))))))))
-(add-name reflect)
 
 ;;
 
-(def ^{:doc "Map of easing names (as keywords) and functions."}
+(def ^{:doc "Map of the easing names (keywords, e.g. `:cubic-in`) to the easing functions of `t`, with the default parameters. The combinators [[out]], [[in-out]] and [[reflect]] are not included."}
   easings-list @easings-list-atom)
