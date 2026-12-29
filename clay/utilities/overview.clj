@@ -4,7 +4,7 @@
             [fastmath.dev.clay.reference :as reference]))
 
 ^:kindly/hide-code
-(book/chapter! 'fastmath.distance 'fastmath.grid 'fastmath.easings)
+(book/chapter! 'fastmath.distance 'fastmath.grid 'fastmath.easings 'fastmath.curves)
 
 ;; # Utilities {.unnumbered}
 
@@ -16,6 +16,8 @@
 ;; * [Grids](utilities.grid.html): `fastmath.grid`, square, triangle, rhombus and hexagonal cells, from points to
 ;;   cells and back.
 ;; * [Easings](utilities.easings.html): `fastmath.easings`, shapes of transitions in time for animations and gradients.
+;; * [Curves](utilities.curves.html): `fastmath.curves`, parametric plane curves: astroids, Lissajous figures, trochoids,
+;;   superellipses, the superformula.
 ;;
 ;; This page holds the namespace descriptions in its Reference.
 

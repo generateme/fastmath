@@ -439,11 +439,12 @@
 
 (defn curve
   "A parametric curve `f` of `t` (returning `[x y]`) over `:t` `[lo hi]`, with optional `:points` (`[x y]` pairs drawn
-  as dots joined by a dashed polygon, e.g. control points). Options: `:title`, `:x`, `:y`, `:iso?` (default true),
-  `:width` (500), `:height` (500)."
-  [f {:keys [t points iso? width height] :or {iso? true width 500 height 500} :as options}]
+  as dots joined by a dashed polygon, e.g. control points). Options: `:samples` (number of samples of `t`, cljplot2
+  default 500; more for long ranges of `t`), `:title`, `:x`, `:y`, `:iso?` (default true), `:width` (500), `:height` (500)."
+  [f {:keys [t points samples iso? width height] :or {iso? true width 500 height 500} :as options}]
   (let [rows (map (fn [[x y]] {:x x :y y}) points)]
-    (render (cond-> {:charts (cond-> [(chart/function {:parametric f :t t :line-width 2.5})]
+    (render (cond-> {:charts (cond-> [(chart/function (cond-> {:parametric f :t t :line-width 2.5}
+                                                        samples (assoc :sample-step {:count samples})))]
                                (seq rows) (into [(chart/line {:data rows :mapping {:x :x :y :y} :order :data
                                                               :dash [4 4] :color [120 120 120]})
                                                  (chart/scatter {:data rows :mapping {:x :x :y :y} :size 9

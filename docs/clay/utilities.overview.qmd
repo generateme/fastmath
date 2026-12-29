@@ -34,6 +34,8 @@ easing functions, plane curves and floating point numbers with error bounds. Eac
   cells and back.
 
 * [Easings](utilities.easings.html): `fastmath.easings`, shapes of transitions in time for animations and gradients.
+* [Curves](utilities.curves.html): `fastmath.curves`, parametric plane curves: astroids, Lissajous figures, trochoids,
+  superellipses, the superformula.
 
 This page holds the namespace descriptions in its Reference.
 
@@ -82,6 +84,16 @@ An easing takes the progress `t` in `[0,1]` and returns the eased progress, `0` 
 Families: [`linear`](utilities.easings.html#ref-fastmath-easings--linear), `back` (overshoot), `bounce`, `circle`, `cubic`, `elastic` (oscillation), `exp`, `poly` (any power), `quad`, `sin`. [`easings-list`](utilities.easings.html#ref-fastmath-easings--easings_list) maps their keyword names to the functions. [`out`](utilities.easings.html#ref-fastmath-easings--out), [`in-out`](utilities.easings.html#ref-fastmath-easings--in_out) and [`reflect`](utilities.easings.html#ref-fastmath-easings--reflect) build new easings from an in easing.
 
 Values outside `[0,1]` extrapolate the formulas, some of them to `NaN` (`circle`).
+
+### `fastmath.curves` {.unnumbered}
+
+Parametric plane curves: functions of the parameter `t` returning a point `Vec2`.
+
+A curve is created by [`curve`](utilities.curves.html#ref-fastmath-curves--curve) from its name and parameters; [`parametrization`](utilities.curves.html#ref-fastmath-curves--parametrization) completes a partial map of parameters with defaults, random for the shape parameters. [`curves-list`](utilities.curves.html#ref-fastmath-curves--curves_list) lists the names. [`add`](utilities.curves.html#ref-fastmath-curves--add) and [`mult`](utilities.curves.html#ref-fastmath-curves--mult) combine two curves.
+
+Curves: `:archimedean-spiral`, `:astroid`, `:astroid-pedal-curve`, `:butterfly`, `:cardioid-pedal-curve`, `:cycloid`, `:epitrochoid`, `:hypotrochoid`, `:lemniscate`, `:limacon`, `:lissajous`, `:logarithmic-spiral`, `:piriform`, `:rose`, `:superellipse`, `:superellipse-general` (Lamé curves), `:superformula`, `:superformula-general` (Gielis). Each curve's parameters are listed in the docstring of [`curve`](utilities.curves.html#ref-fastmath-curves--curve).
+
+Random parameters come from the `:rng` of the parameter map; without it a fresh generator is created, so pass a seeded `:rng` to reproduce them.
 
 
 ```{=html}

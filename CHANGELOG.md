@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file. This change
 
 ### Added
 
+* `fastmath.curves` curves `:epitrochoid`, `:rose`, `:archimedean-spiral`, `:logarithmic-spiral`, `:lemniscate`, `:limacon`, `:butterfly`, `:cycloid`; `:delta` (phase) of `:lissajous`
 * `fastmath.distance/cosine-distance`
 * `fastmath.polynomials/integrate` (antiderivative of any order, definite integral), `compose`, `divide` (quotient and remainder), `polynomial->ratio-polynomial` (exact values of double coefficients), `ratio-polynomial->polynomial`
 * `fastmath.interpolation/loess` returns a `Loess` record: `(f x true)` gives `[fit stderr]` (hat matrix of the local fits, as R `predict.loess(se = TRUE)`), with `:sigma`, `:df`, `:trace`; `fastmath.interpolation/bootstrap` - bootstrap band of any 1D interpolator / smoother (`Bootstrap` record, `(f x level)`; samples from `fastmath.stats.bootstrap`, `:ci` percentile / basic / normal / bc)
@@ -179,6 +180,7 @@ All notable changes to this project will be documented in this file. This change
 * `fastmath.solver/find-root`: `:relative-accuracy` and `:absolute-accuracy` were swapped, a function value below 1e-15 stopped the search at a non-root, `:secant`, `:muller2` and `:regula-falsi` returned a non-root or failed on ordinary functions; `quadratic` returned `nil` against its docstring, overflowed outside of 1e+-150 and returned `[NaN -0.0]` for `(1 0 0)`; `cubic` threw for `a = 0`, lost real roots near a multiple root and was only normwise accurate
 ### Changed
 
+* `fastmath.curves`: `:superellipse` and `:superellipse-general` are Lamé curves (were copies of the superformula); `parametrization` draws only missing keys from `:rng` (a fresh generator when missing), `nil` means the default; an unknown curve throws `ex-info`; random shape parameters avoid degenerate values; `curve` and `parametrization` are functions (were multimethods)
 * `fastmath.easings/easings-list` contains `:linear` and no longer the combinators `:out`, `:in-out`, `:reflect`
 * `fastmath.easings` `elastic-in`, `elastic-out`, `elastic-in-out` take `[amplitude period t]` and return the value (the 2-arity returned a function)
 * `fastmath.distance/shoenberg-transform` renamed to `schoenberg-transform`

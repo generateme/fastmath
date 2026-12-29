@@ -150,6 +150,12 @@ ul.task-list li input[type="checkbox"] {
  <span class="menu-text">Easings</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.curves.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Curves</span></a>
+  </div>
+</li>
       </ul>
   </li>
     </ul>
@@ -167,6 +173,7 @@ ul.task-list li input[type="checkbox"] {
   <li><a href="#fastmath.distance" id="toc-fastmath.distance" class="nav-link" data-scroll-target="#fastmath.distance"><code>fastmath.distance</code></a></li>
   <li><a href="#fastmath.grid" id="toc-fastmath.grid" class="nav-link" data-scroll-target="#fastmath.grid"><code>fastmath.grid</code></a></li>
   <li><a href="#fastmath.easings" id="toc-fastmath.easings" class="nav-link" data-scroll-target="#fastmath.easings"><code>fastmath.easings</code></a></li>
+  <li><a href="#fastmath.curves" id="toc-fastmath.curves" class="nav-link" data-scroll-target="#fastmath.curves"><code>fastmath.curves</code></a></li>
   </ul></li>
   </ul>
 </nav>
@@ -210,6 +217,7 @@ ul.task-list li input[type="checkbox"] {
 <li><p><a href="utilities.distance.html">Distances</a>: <code>fastmath.distance</code>, metrics between numbers, vectors and sequences, and transformations of metrics.</p></li>
 <li><p><a href="utilities.grid.html">Grids</a>: <code>fastmath.grid</code>, square, triangle, rhombus and hexagonal cells, from points to cells and back.</p></li>
 <li><p><a href="utilities.easings.html">Easings</a>: <code>fastmath.easings</code>, shapes of transitions in time for animations and gradients.</p></li>
+<li><p><a href="utilities.curves.html">Curves</a>: <code>fastmath.curves</code>, parametric plane curves: astroids, Lissajous figures, trochoids, superellipses, the superformula.</p></li>
 </ul>
 <p>This page holds the namespace descriptions in its Reference.</p>
 <section id="reference" class="level2">
@@ -245,6 +253,13 @@ ul.task-list li input[type="checkbox"] {
 <p>An easing takes the progress <code>t</code> in <code>[0,1]</code> and returns the eased progress, <code>0</code> at <code>t = 0</code> and <code>1</code> at <code>t = 1</code>. Each family comes in three variants: <code>-in</code> (slow start), <code>-out</code> (slow end, <code>out(t) = 1 - in(1 - t)</code>) and <code>-in-out</code> (slow start and end, the in variant on the first half and the out variant on the second). The formulas are those of d3-ease (version 3); <code>back</code>, <code>elastic</code> and <code>poly</code> take parameters.</p>
 <p>Families: <a href="utilities.easings.html#ref-fastmath-easings--linear"><code>linear</code></a>, <code>back</code> (overshoot), <code>bounce</code>, <code>circle</code>, <code>cubic</code>, <code>elastic</code> (oscillation), <code>exp</code>, <code>poly</code> (any power), <code>quad</code>, <code>sin</code>. <a href="utilities.easings.html#ref-fastmath-easings--easings_list"><code>easings-list</code></a> maps their keyword names to the functions. <a href="utilities.easings.html#ref-fastmath-easings--out"><code>out</code></a>, <a href="utilities.easings.html#ref-fastmath-easings--in_out"><code>in-out</code></a> and <a href="utilities.easings.html#ref-fastmath-easings--reflect"><code>reflect</code></a> build new easings from an in easing.</p>
 <p>Values outside <code>[0,1]</code> extrapolate the formulas, some of them to <code>NaN</code> (<code>circle</code>).</p>
+</section>
+<section id="fastmath.curves" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="fastmath.curves"><code>fastmath.curves</code></h3>
+<p>Parametric plane curves: functions of the parameter <code>t</code> returning a point <code>Vec2</code>.</p>
+<p>A curve is created by <a href="utilities.curves.html#ref-fastmath-curves--curve"><code>curve</code></a> from its name and parameters; <a href="utilities.curves.html#ref-fastmath-curves--parametrization"><code>parametrization</code></a> completes a partial map of parameters with defaults, random for the shape parameters. <a href="utilities.curves.html#ref-fastmath-curves--curves_list"><code>curves-list</code></a> lists the names. <a href="utilities.curves.html#ref-fastmath-curves--add"><code>add</code></a> and <a href="utilities.curves.html#ref-fastmath-curves--mult"><code>mult</code></a> combine two curves.</p>
+<p>Curves: <code>:archimedean-spiral</code>, <code>:astroid</code>, <code>:astroid-pedal-curve</code>, <code>:butterfly</code>, <code>:cardioid-pedal-curve</code>, <code>:cycloid</code>, <code>:epitrochoid</code>, <code>:hypotrochoid</code>, <code>:lemniscate</code>, <code>:limacon</code>, <code>:lissajous</code>, <code>:logarithmic-spiral</code>, <code>:piriform</code>, <code>:rose</code>, <code>:superellipse</code>, <code>:superellipse-general</code> (Lamé curves), <code>:superformula</code>, <code>:superformula-general</code> (Gielis). Each curve’s parameters are listed in the docstring of <a href="utilities.curves.html#ref-fastmath-curves--curve"><code>curve</code></a>.</p>
+<p>Random parameters come from the <code>:rng</code> of the parameter map; without it a fresh generator is created, so pass a seeded <code>:rng</code> to reproduce them.</p>
 <div style="background-color:grey;height:2px;width:100%;"></div>
 <div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/utilities/overview.clj">clay/utilities/overview.clj</a></small></small></pre></div>
 
