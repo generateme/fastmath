@@ -376,8 +376,8 @@
 
 (book/parameters [{:name "`empirical-variogram`" :meaning "the bins `{:h :gamma :n}`" :values "the result of `empirical`"}
                   {:name "`semivariogram-model`" :meaning "the model" :values "a model keyword (`:spherical`, `:matern`, ...) or an RBF kernel (wrapped by `rbf->variogram`)"}
-                  {:name "`:estimation`" :meaning "the loss $\\ell$ of a bin, see *Estimation* above" :values "`:sq` (default), `:abs`, `:soft`, `:huber`, `:cauchy`, `:atan`"}
-                  {:name "`:weights`" :meaning "the weights $w_k$ of the bins, see *Weights* above" :values "`:n` (default), `nil`, `:nh`, `:nhh`, `:nh+`, `:nhh+`, `:nexp`, `:nsqrt`, `:ngg`, `:ngg2`, a sequence or a function of $h$"}
+                  {:name "`:estimation`" :meaning "the loss $\\ell$ of a bin, see [Estimation](#estimation-the-loss-of-a-bin) above" :values "`:sq` (default), `:abs`, `:soft`, `:huber`, `:cauchy`, `:atan`"}
+                  {:name "`:weights`" :meaning "the weights $w_k$ of the bins, see [Weights](#weights-which-lags-matter) above" :values "`:n` (default), `nil`, `:nh`, `:nhh`, `:nh+`, `:nhh+`, `:nexp`, `:nsqrt`, `:ngg`, `:ngg2`, a sequence or a function of $h$"}
                   {:name "`:defaults`" :meaning "parameters fixed at the given values" :values "a map of `:nugget`, `:psill`, `:range`, `:beta`"}
                   {:name "`:parameter`" :meaning "the order (`:H` of `tplstable`) of a shape-order model" :values "positive"}
                   {:name "`:bounds`" :meaning "the search bounds" :values "a map of `[lo hi]` per parameter, default: nugget up to 5 times the smallest gamma, psill up to 5 times the largest, range up to the largest lag"}
@@ -613,7 +613,7 @@
                        [":error 0.2" zinc-error] ["no drift" zinc-no-drift] ["manhattan" zinc-manhattan]
                        ["automatic fit" auto-kriging]])
 
-(charts/field-panels kriging-variants {:domain meuse-domain :columns 4 :n 60 :colour-domain [4.0 7.6] :value "log zinc"
+(charts/field-panels kriging-variants {:domain meuse-domain :columns 3 :n 60 :colour-domain [4.0 7.6] :value "log zinc"
                                        :x "x (m)" :y "y (m)" :title "Kriging of log zinc by variant"})
 
 ;; The standard deviations, on one colour scale (`NaN` without the drift, so that variant is left out):

@@ -85,6 +85,8 @@ Audit is a proces of verification of numerical correctness and completeness of g
 
 Use `obisdian` vault to store all information about the development process: findings, spec, progress log, overview and maybe other related files documenting the process.
 
+Book pages: before each visual review, go through the pre-review checklist in the vault (`Topics/Fastmath/Book/Pre-review Checklist.md`, scripts in `utils/fastmath/dev/clay/check/`); library additions need the user's acceptance, one by one.
+
 ### Writing tests
 
 - For a reference values in tests you can use (with caution):

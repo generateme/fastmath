@@ -547,8 +547,8 @@ with a sill well below 1 they fit almost as the squares do.
 |:--|:--|:--|
 | `empirical-variogram` | the bins `{:h :gamma :n}` | the result of `empirical` |
 | `semivariogram-model` | the model | a model keyword (`:spherical`, `:matern`, ...) or an RBF kernel (wrapped by `rbf->variogram`) |
-| `:estimation` | the loss $\ell$ of a bin, see *Estimation* above | `:sq` (default), `:abs`, `:soft`, `:huber`, `:cauchy`, `:atan` |
-| `:weights` | the weights $w_k$ of the bins, see *Weights* above | `:n` (default), `nil`, `:nh`, `:nhh`, `:nh+`, `:nhh+`, `:nexp`, `:nsqrt`, `:ngg`, `:ngg2`, a sequence or a function of $h$ |
+| `:estimation` | the loss $\ell$ of a bin, see [Estimation](#estimation-the-loss-of-a-bin) above | `:sq` (default), `:abs`, `:soft`, `:huber`, `:cauchy`, `:atan` |
+| `:weights` | the weights $w_k$ of the bins, see [Weights](#weights-which-lags-matter) above | `:n` (default), `nil`, `:nh`, `:nhh`, `:nh+`, `:nhh+`, `:nexp`, `:nsqrt`, `:ngg`, `:ngg2`, a sequence or a function of $h$ |
 | `:defaults` | parameters fixed at the given values | a map of `:nugget`, `:psill`, `:range`, `:beta` |
 | `:parameter` | the order (`:H` of `tplstable`) of a shape-order model | positive |
 | `:bounds` | the search bounds | a map of `[lo hi]` per parameter, default: nugget up to 5 times the smallest gamma, psill up to 5 times the largest, range up to the largest lag |

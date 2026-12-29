@@ -120,7 +120,7 @@ The calls:
 | `:acc` | order of accuracy | integer $\ge 1$, default 2; an odd value is raised to the next even one for `:central` |
 | `:h` | the step | number $\ge 0$, default 0 (automatic) |
 | `:method` | the stencil | `:central` (default) - symmetric, $k = -p, \dots, p$; `:forward` - $k \ge 0$, right of the point; `:backward` - $k \le 0$, left of the point |
-| `:extrapolate?` | Richardson extrapolation of the difference to $h \to 0$ (see *Richardson extrapolation*) | `false` (default), `true`, or a map of options of `extrapolate` |
+| `:extrapolate?` | Richardson extrapolation of the difference to $h \to 0$ (see [Richardson extrapolation](#richardson-extrapolation)) | `false` (default), `true`, or a map of options of `extrapolate` |
 
 ::: {.callout-note title="Examples"}
 

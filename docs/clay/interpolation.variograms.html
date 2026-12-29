@@ -2070,11 +2070,6 @@ window.Quarto = {
 <p><span class="math display">\[\ell(r) = \begin{cases} r^2 &amp; \texttt{:sq} \\ |r| &amp; \texttt{:abs} \\ 2\left(\sqrt{1 + r^2} - 1\right) &amp; \texttt{:soft} \\ r^2 \text{ for } |r| \le 1, \quad 2|r| - 1 \text{ beyond} &amp; \texttt{:huber} \\ \log\left(1 + r^2\right) &amp; \texttt{:cauchy} \\ \arctan\left(r^2\right) &amp; \texttt{:atan} \end{cases}\]</span></p>
 <p>The robust losses differ from the squares only for <span class="math inline">\(|r|\)</span> near 1 and above, in the units of <span class="math inline">\(\gamma\)</span>: on a variogram with a sill well below 1 they fit almost as the squares do.</p>
 <table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">Parameter</th>
@@ -2095,12 +2090,12 @@ window.Quarto = {
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:estimation</code></td>
-<td style="text-align: left;">the loss <span class="math inline">\(\ell\)</span> of a bin, see <em>Estimation</em> above</td>
+<td style="text-align: left;">the loss <span class="math inline">\(\ell\)</span> of a bin, see <a href="#estimation-the-loss-of-a-bin">Estimation</a> above</td>
 <td style="text-align: left;"><code>:sq</code> (default), <code>:abs</code>, <code>:soft</code>, <code>:huber</code>, <code>:cauchy</code>, <code>:atan</code></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:weights</code></td>
-<td style="text-align: left;">the weights <span class="math inline">\(w_k\)</span> of the bins, see <em>Weights</em> above</td>
+<td style="text-align: left;">the weights <span class="math inline">\(w_k\)</span> of the bins, see <a href="#weights-which-lags-matter">Weights</a> above</td>
 <td style="text-align: left;"><code>:n</code> (default), <code>nil</code>, <code>:nh</code>, <code>:nhh</code>, <code>:nh+</code>, <code>:nhh+</code>, <code>:nexp</code>, <code>:nsqrt</code>, <code>:ngg</code>, <code>:ngg2</code>, a sequence or a function of <span class="math inline">\(h\)</span></td>
 </tr>
 <tr class="odd">

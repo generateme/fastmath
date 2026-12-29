@@ -112,7 +112,7 @@
      ["density" (fn [x] (/ (density x) (density 0.0)))]
      ["window" (fn [x] (/ (window (/ x 6.0)) (window 0.0)))]]))
 
-(charts/panels gaussians {:domain [-3 3] :truth bell :columns 4 :x "$x$" :y "value"
+(charts/panels gaussians {:domain [-3 3] :truth bell :columns 2 :x "$x$" :y "value"
                           :title "The Gaussian bell in the four families"})
 
 ;; The differences from $e^{-x^2/2}$ on $[-3, 3]$ are rounding errors:

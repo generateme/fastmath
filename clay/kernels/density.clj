@@ -112,7 +112,7 @@
 ;; * `:extent` is the distance beyond which the estimate is zero.
 
 (charts/panels (for [nm (:kde k/kernel-list)] [(name nm) (get-in k/kde-data [nm :kernel])])
-               {:domain [-3 3] :columns 5 :x "$x$" :y "$K(x)$" :title "The density kernels"})
+               {:domain [-3 3] :columns 3 :x "$x$" :y "$K(x)$" :title "The density kernels"})
 
 (book/table ["kernel" "k2" "x2k" "efficiency" "nrd-scale" "radius"]
             (for [nm (:kde k/kernel-list)
@@ -337,7 +337,7 @@
 ;; integrated squared error $\int (\hat f - f)^2$ over $[-3, 3]$, averaged over the samples.
 
 (charts/panels (for [id problems/marron-wand-ids] [(problems/marron-wand-labels id) (problems/marron-wand-pdf id)])
-               {:domain [-3 3] :columns 4 :free-y? true :x "$x$" :y "$f(x)$" :title "Seven Marron-Wand densities"})
+               {:domain [-3 3] :columns 3 :free-y? true :x "$x$" :y "$f(x)$" :title "Seven Marron-Wand densities"})
 
 (def comparison-selectors [:nrd :nrd0 :sj :sj-dpi :lscv :lcv :rlcv])
 
@@ -358,7 +358,7 @@
                  [(problems/marron-wand-labels id)
                   (conj (vec (for [s [:nrd :sj :lcv]] [(name s) (k/kernel-density :gaussian xs s)]))
                         ["truth" (problems/marron-wand-pdf id)])])
-               {:domain [-3 3] :columns 4 :free-y? true :x "$x$" :y "density"
+               {:domain [-3 3] :columns 3 :free-y? true :x "$x$" :y "density"
                 :title "Estimates from one sample of 200 points"})
 
 ;; The mean integrated squared errors, one colour per density:

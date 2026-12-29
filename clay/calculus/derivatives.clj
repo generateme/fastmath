@@ -78,7 +78,7 @@
                   {:name "`:acc`" :meaning "order of accuracy" :values "integer $\\ge 1$, default 2; an odd value is raised to the next even one for `:central`"}
                   {:name "`:h`" :meaning "the step" :values "number $\\ge 0$, default 0 (automatic)"}
                   {:name "`:method`" :meaning "the stencil" :values "`:central` (default) - symmetric, $k = -p, \\dots, p$; `:forward` - $k \\ge 0$, right of the point; `:backward` - $k \\le 0$, left of the point"}
-                  {:name "`:extrapolate?`" :meaning "Richardson extrapolation of the difference to $h \\to 0$ (see *Richardson extrapolation*)" :values "`false` (default), `true`, or a map of options of `extrapolate`"}])
+                  {:name "`:extrapolate?`" :meaning "Richardson extrapolation of the difference to $h \\to 0$ (see [Richardson extrapolation](#richardson-extrapolation))" :values "`false` (default), `true`, or a map of options of `extrapolate`"}])
 
 (book/examples
  ((calc/derivative xsinx) 1.0)
