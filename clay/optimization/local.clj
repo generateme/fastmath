@@ -61,12 +61,14 @@
     @points))
 
 ^:kindly/hide-code
-(defn rosenbrock-paths
-  "The Rosenbrock map with paths."
+(defn rosenbrock-panels
+  "One Rosenbrock map per method, each with the evaluated points of its method; `paths` - `[method points]` pairs."
   [paths title]
-  (charts/field (fn [x] (m/log10 (inc (p/rosenbrock x))))
-                {:domain {:x [-2 2] :y [-1 3]} :paths paths :x "$x$" :y "$y$" :value "$\\log_{10}(1 + f)$"
-                 :width 600 :title (str title ", log colour scale")}))
+  (let [log-rosenbrock (fn [x] (m/log10 (inc (p/rosenbrock x))))]
+    (charts/field-panels (mapv (fn [[method]] [method log-rosenbrock]) paths)
+                         {:domain {:x [-2 2] :y [-1 3]} :columns (count paths) :width (if (= 1 (count paths)) 600 1000) :height (if (= 1 (count paths)) 470 520)
+                          :facet-paths (into {} (map (fn [[method points]] [method [["evaluations" points]]]) paths))
+                          :x "$x$" :y "$y$" :value "$\\log_{10}(1 + f)$" :title (str title ", log colour scale")})))
 
 ;; The maps colour $\log_{10}(1 + f)$: the values reach about 2500 on the box, the logarithm shows the valley and the
 ;; shift keeps the minimum at 0.
@@ -147,9 +149,9 @@ brent-results
                   {:name "`:sigma`" :meaning "shrinkage, Nelder-Mead" :values "default 0.5"}
                   {:name "`:rel`, `:abs`" :meaning "the tolerance of the change of the value" :values "defaults `1e-10`"}])
 
-(rosenbrock-paths [["nelder-mead" (evaluated-points :nelder-mead {})]
-                   ["multidirectional" (take 300 (evaluated-points :multidirectional-simplex {:max-evals 100000 :max-iters 100000}))]]
-                  "Evaluated points of the simplex methods (the first 300 of the multidirectional simplex)")
+(rosenbrock-panels [["nelder-mead" (evaluated-points :nelder-mead {})]
+                    ["multidirectional" (take 300 (evaluated-points :multidirectional-simplex {:max-evals 100000 :max-iters 100000}))]]
+                   "Evaluated points of the simplex methods (the first 300 of the multidirectional simplex)")
 
 ;; The number of evaluations:
 
@@ -183,7 +185,7 @@ brent-results
                   {:name "`:rel`, `:abs`" :meaning "the tolerance of the change of the value" :values "defaults `1e-10`"}
                   {:name "`:line-rel`, `:line-abs`" :meaning "the tolerance of each line search" :values "defaults the square roots of `:rel` and `:abs`"}])
 
-(rosenbrock-paths [["powell" (evaluated-points :powell {})]] "Evaluated points of Powell's method")
+(rosenbrock-panels [["powell" (evaluated-points :powell {})]] "Evaluated points of Powell's method")
 
 (book/examples
  (opt/minimize :powell p/rosenbrock {:initial start})
@@ -209,7 +211,7 @@ brent-results
                   {:name "`:initial-radius`" :meaning "the first trust region radius" :values "`:inferred` (default) - half of the widest range, `:default` - the Apache Commons Math default 10, a number"}
                   {:name "`:stopping-radius`" :meaning "the radius at which it stops" :values "default `1e-8`"}])
 
-(rosenbrock-paths [["bobyqa" (evaluated-points :bobyqa {})]] "Evaluated points of BOBYQA")
+(rosenbrock-panels [["bobyqa" (evaluated-points :bobyqa {})]] "Evaluated points of BOBYQA")
 
 (book/examples
  (opt/minimize :bobyqa p/rosenbrock {:bounds rosenbrock-bounds :initial start})
@@ -246,8 +248,8 @@ brent-results
                   {:name "`:rel`, `:abs`" :meaning "the tolerance of the change of the value" :values "defaults `1e-10`"}
                   {:name "`:line-rel`, `:line-abs`" :meaning "the tolerance of each line search" :values "defaults the square roots of `:rel` and `:abs`"}])
 
-(rosenbrock-paths [["conjugate gradient" (evaluated-points :conjugate-gradient {})]]
-                  "Evaluated points of the conjugate gradient method")
+(rosenbrock-panels [["conjugate gradient" (evaluated-points :conjugate-gradient {})]]
+                   "Evaluated points of the conjugate gradient method")
 
 (book/examples
  (opt/minimize :conjugate-gradient p/rosenbrock {:initial start})
@@ -289,7 +291,7 @@ brent-results
                   {:name "`:wolfe`, `:weak-wolfe?`" :meaning "the curvature condition of a step" :values "`:wolfe` default 0.9; `:weak-wolfe?` `true` (default) - weak, `false` - strong"}
                   {:name "`:debug?`" :meaning "print the progress" :values "`false` (default), `true` - to the standard output, for every call"}])
 
-(rosenbrock-paths [["lbfgsb" (evaluated-points :lbfgsb {})]] "Evaluated points of L-BFGS-B")
+(rosenbrock-panels [["lbfgsb" (evaluated-points :lbfgsb {})]] "Evaluated points of L-BFGS-B")
 
 ;; The statistics tell why the method stopped:
 
