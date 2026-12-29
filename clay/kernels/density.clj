@@ -5,6 +5,7 @@
             [fastmath.calculus :as calc]
             [fastmath.solver :as solver]
             [fastmath.stats :as stats]
+            [fastmath.random :as r]
             [fastmath.dev.clay.book :as book]
             [fastmath.dev.clay.charts :as charts]
             [fastmath.dev.clay.data :as data]
@@ -26,6 +27,12 @@
 ;; $$\hat f(x) = \frac{1}{n h} \sum_{i=1}^n K\left(\frac{x - x_i}{h}\right)$$
 ;;
 ;; The bandwidth decides the result much more than the kernel.
+;;
+;; The page estimates a density with `kernel-density`, describes the kernels and their constants (`kde-data`),
+;; selects the bandwidth with `bandwidth`, speeds up large samples by binning, adds confidence intervals
+;; (`kernel-density-ci`) and estimates densities in two dimensions (`kernel-density-2d`). A comparison measures the
+;; bandwidth selectors on normal mixtures; the use cases count the groups of galaxies and compute a probability
+;; without a parametric model.
 
 (require '[fastmath.kernel :as k])
 
@@ -44,20 +51,28 @@
 (book/defined-functions "Estimating a density" '[kernel-density])
 
 ;; `kernel-density` returns the estimate $\hat f$ as a function of one double. The evaluation is exact: every data
-;; point within the radius of the kernel contributes.
+;; point within the radius of the kernel contributes. The calls:
+;;
+;; * `(kernel-density kernel data)` - the bandwidth `:nrd`,
+;; * `(kernel-density kernel data bandwidth)` - a bandwidth, a selector or a map of parameters,
+;; * `(kernel-density kernel data bandwidth info?)` - with `info? true` a map with the details.
 
 (book/parameters [{:name "`kernel`" :meaning "the kernel $K$" :values "a keyword of `(:kde kernel-list)` or a function of a double"}
                   {:name "`data`" :meaning "the sample $x_i$" :values "a non-empty sequence of finite numbers"}
-                  {:name "`bandwidth`" :meaning "the bandwidth $h$, or the parameters" :values "a number, a selector keyword (see *Bandwidth*) or a map; default `:nrd`"}
-                  {:name "`:bandwidth`" :meaning "the bandwidth $h$ in the map" :values "a number or a selector keyword"}
-                  {:name "`:bandwidth-options`" :meaning "the options of the selector" :values "a map, see `bandwidth`"}
-                  {:name "`:binned?`" :meaning "evaluation on a binned sample (see *Binned estimation*)" :values "`false` (default), `true`, a positive number"}
-                  {:name "`:radius`, `:extent`" :meaning "for a custom kernel: the distance beyond which it is not evaluated, and beyond which the density is zero" :values "positive doubles, default `##Inf` and 5"}
+                  {:name "`bandwidth`" :meaning "the bandwidth $h$, or the parameters" :values "a number, a selector keyword (see [Bandwidth](#bandwidth)) or a map of the keys below; default `:nrd`"}
                   {:name "`info?`" :meaning "return a map with the details" :values "`false` (default), `true`"}])
+
+;; The keys of the map `bandwidth`:
+
+(book/parameters [{:name "`:bandwidth`" :meaning "the bandwidth $h$" :values "a number or a selector keyword, default `:nrd`"}
+                  {:name "`:bandwidth-options`" :meaning "the options of the selector" :values "a map, see [Bandwidth](#bandwidth)"}
+                  {:name "`:binned?`" :meaning "evaluation on a binned sample (see [Binned estimation](#binned-estimation))" :values "`false` (default), `true` (bins $h/5$), a positive number $q$ (bins $h/q$)"}
+                  {:name "`:radius`, `:extent`" :meaning "for a custom kernel: the distance beyond which it is not evaluated, and beyond which the density is zero" :values "positive doubles, default `##Inf` and 5"}])
 
 (def faithful-kde (k/kernel-density :epanechnikov eruptions :nrd-adjust))
 
-(charts/functions faithful-kde {:domain [1 6] :x "eruption time (min)" :y "density"})
+(charts/functions faithful-kde {:domain [1 6] :x "eruption time (min)" :y "density"
+                                :title "Eruption times, Epanechnikov kernel"})
 
 (book/examples
  (faithful-kde 2.0)
@@ -97,7 +112,7 @@
 ;; * `:extent` is the distance beyond which the estimate is zero.
 
 (charts/panels (for [nm (:kde k/kernel-list)] [(name nm) (get-in k/kde-data [nm :kernel])])
-               {:domain [-3 3] :columns 5 :x "$x$" :y "$K(x)$"})
+               {:domain [-3 3] :columns 5 :x "$x$" :y "$K(x)$" :title "The density kernels"})
 
 (book/table ["kernel" "k2" "x2k" "efficiency" "nrd-scale" "radius"]
             (for [nm (:kde k/kernel-list)
@@ -110,7 +125,8 @@
 
 (charts/functions (vec (for [nm [:gaussian :epanechnikov :triweight :cosine]]
                     [(name nm) (k/kernel-density nm eruptions :nrd-adjust)]))
-                  {:domain [1 6] :x "eruption time (min)" :y "density"})
+                  {:domain [1 6] :x "eruption time (min)" :y "density"
+                   :title "Four kernels with the bandwidth :nrd-adjust"})
 
 ;; A custom kernel is a function of a double. Without `:radius` it is evaluated at every data point:
 
@@ -125,11 +141,15 @@
 
 (book/defined-functions "Bandwidth" '[bandwidth])
 
-;; `bandwidth` estimates $h$ from the data. The density functions call it for a selector keyword. Too small a
-;; bandwidth makes the estimate noisy, too large merges the modes:
+;; `bandwidth` estimates $h$ from the data. The density functions call it for a selector keyword. The calls:
+;;
+;; * `(bandwidth kernel data h)` - the bandwidth of the selector `h`, or `h` itself for a number,
+;; * `(bandwidth kernel data h opts)` - with the options of the map `opts`.
+;;
+;; Too small a bandwidth makes the estimate noisy, too large merges the modes:
 
 (charts/functions (vec (for [h [0.05 0.2 0.8]] [(str "h " h) (k/kernel-density :gaussian eruptions h)]))
-                  {:domain [1 6] :x "eruption time (min)" :y "density"})
+                  {:domain [1 6] :x "eruption time (min)" :y "density" :title "Three bandwidths, Gaussian kernel"})
 
 ;; The selectors:
 ;;
@@ -149,8 +169,11 @@
 
 (book/parameters [{:name "`kernel`" :meaning "the kernel" :values "a keyword or a function (not for `:nrd-adjust`, `:sj`, `:sj-dpi`)"}
                   {:name "`data`" :meaning "the sample" :values "finite numbers, at least 2 for a selector"}
-                  {:name "`h`" :meaning "a bandwidth or a selector" :values "a number (returned as it is), a selector keyword, `nil` (`:nrd`)"}
-                  {:name "`:info?`" :meaning "return a map" :values "`false` (default), `true`"}
+                  {:name "`h`" :meaning "a bandwidth or a selector" :values "a number (returned as it is), a selector keyword, `nil` (`:nrd`)"}])
+
+;; The keys of `opts`:
+
+(book/parameters [                  {:name "`:info?`" :meaning "return a map" :values "`false` (default), `true`"}
                   {:name "`:bounds`" :meaning "the cross-validation search interval, factors of $s$" :values "`[lo hi]`, default `[0.01 5.0]`"}
                   {:name "`:grid`" :meaning "the number of log-spaced bandwidths searched first" :values "at least 3, default 60 (30 above 5000 points)"}
                   {:name "`:bins`" :meaning "the bins of `:sj`, `:sj-dpi`" :values "an integer in [2, 10000], default 1000"}
@@ -165,7 +188,7 @@
             (for [s selectors] [(str "`" s "`") (format "%.4f" (k/bandwidth :gaussian eruptions s))]))
 
 (charts/panels (for [s [:nrd :sj :lcv :rlcv]] [(name s) (k/kernel-density :gaussian eruptions s)])
-               {:domain [1 6] :columns 2 :x "eruption time (min)" :y "density"})
+               {:domain [1 6] :columns 2 :x "eruption time (min)" :y "density" :title "Four selectors"})
 
 ;; The options of the selectors:
 
@@ -213,7 +236,7 @@
 
 (charts/error-chart [["binned? true (h/5)" (k/kernel-density :gaussian large-sample {:bandwidth 0.05 :binned? true}) exact-claw]
                      ["binned? 20 (h/20)" (k/kernel-density :gaussian large-sample {:bandwidth 0.05 :binned? 20}) exact-claw]]
-                    {:domain [-3 3] :x "$x$"})
+                    {:domain [-3 3] :x "$x$" :title "Binned against exact estimate, 100000 points"})
 
 ;; ## Confidence intervals
 
@@ -225,7 +248,11 @@
 ;; $$\hat f(x) \pm z_{1-\alpha/2} \sqrt{\frac{k_2\, \hat f(x)}{n h}}$$
 ;;
 ;; The bias of the estimate is ignored, so the interval covers the expected estimate, not the true density. The
-;; result is a function returning `[fx lower upper]`.
+;; result is a function returning `[fx lower upper]`. The calls:
+;;
+;; * `(kernel-density-ci kernel data)` - the bandwidth `:nrd`, 95% intervals,
+;; * `(kernel-density-ci kernel data bandwidth-or-params)` - a bandwidth, a selector or the map of `kernel-density`
+;;   with `:alpha`.
 
 (book/parameters [{:name "`kernel`" :meaning "the kernel" :values "a keyword of `(:kde kernel-list)` (the roughness $k_2$ is needed)"}
                   {:name "`data`" :meaning "the sample" :values "as `kernel-density`"}
@@ -237,21 +264,22 @@
 
 (charts/band [["95%" (comp first faithful-ci) (fn [x] (rest (faithful-ci x)))]
               ["50%" (comp first faithful-ci-50) (fn [x] (rest (faithful-ci-50 x)))]]
-             {:domain [1 6] :x "eruption time (min)" :y "density"})
+             {:domain [1 6] :x "eruption time (min)" :y "density" :title "Confidence intervals, eruption times"})
 
 (book/examples
  (faithful-ci 3.0)
  (faithful-ci-50 3.0))
 
+(def galaxies-ci (k/kernel-density-ci :gaussian (map :velocity (data/dataset :galaxies)) :sj))
+
 (book/possible-issue
  "the lower bound below zero"
  "The interval is symmetric, so it goes below zero where the estimate is small compared with its standard error, in the tails and for a small sample. The lower bound is not clipped. The 82 velocities of galaxies (km/s), Gaussian kernel, `:sj`:"
- (charts/band [["95%" (comp first (k/kernel-density-ci :gaussian (map :velocity (data/dataset :galaxies)) :sj))
-                (fn [x] (rest ((k/kernel-density-ci :gaussian (map :velocity (data/dataset :galaxies)) :sj) x)))]]
-              {:domain [5000 40000] :x "velocity (km/s)" :y "density"})
+ (charts/band [["95%" (comp first galaxies-ci) (fn [x] (rest (galaxies-ci x)))]]
+              {:domain [5000 40000] :x "velocity (km/s)" :y "density" :title "95% interval, galaxy velocities"})
  (data/source-note :galaxies)
  "Clip the lower bound at 0 when it is reported:"
- ((k/kernel-density-ci :gaussian (map :velocity (data/dataset :galaxies)) :sj) 12000.0))
+ (galaxies-ci 12000.0))
 
 ;; ## Two dimensions
 
@@ -261,7 +289,13 @@
 ;;
 ;; $$\hat f(x, y) = \frac{1}{n h_x h_y} \sum_i K\left(\frac{x - x_i}{h_x}\right) K\left(\frac{y - y_i}{h_y}\right)$$
 ;;
-;; The default `:nrd` on both axes is the default of `MASS::kde2d` in R.
+;; The default `:nrd` on both axes is the default of `MASS::kde2d` in R. The calls:
+;;
+;; * `(kernel-density-2d kernel xs ys)` - the bandwidth `:nrd` on both axes,
+;; * `(kernel-density-2d kernel xs ys bandwidth)` - a specification, a pair or a map,
+;; * `(kernel-density-2d kernel xs ys bandwidth info?)` - with `info? true` a map with the details.
+;;
+;; The density is called as `(f x y)`.
 
 (book/parameters [{:name "`kernel`" :meaning "the kernel $K$ on both axes" :values "a keyword or a function of a double"}
                   {:name "`xs`, `ys`" :meaning "the coordinates" :values "finite numbers, the same count"}
@@ -278,7 +312,7 @@
 
 (charts/field (fn [[x y]] (faithful-2d x y)) {:domain {:x [1 6] :y [35 100]} :points (map vector eruptions waiting)
                                               :iso? false :width 700 :x "eruption time (min)" :y "waiting (min)"
-                                              :value "density"})
+                                              :value "density" :title "Old Faithful, 2D density"})
 
 (book/examples
  (faithful-2d 2.0 55.0)
@@ -303,12 +337,12 @@
 ;; integrated squared error $\int (\hat f - f)^2$ over $[-3, 3]$, averaged over the samples.
 
 (charts/panels (for [id problems/marron-wand-ids] [(problems/marron-wand-labels id) (problems/marron-wand-pdf id)])
-               {:domain [-3 3] :columns 4 :free-y? true :x "$x$" :y "$f(x)$"})
+               {:domain [-3 3] :columns 4 :free-y? true :x "$x$" :y "$f(x)$" :title "Seven Marron-Wand densities"})
 
 (def comparison-selectors [:nrd :nrd0 :sj :sj-dpi :lscv :lcv :rlcv])
 
 ^:kindly/hide-code
-(defn- ise [f g] (calc/integrate (fn [x] (m/sq (- (f x) (g x)))) -3.0 3.0 {:subdivisions 100}))
+(defn ise [f g] (calc/integrate (fn [x] (m/sq (- (f x) (g x)))) -3.0 3.0 {:subdivisions 100}))
 
 (def mean-ise
   (into {} (for [id problems/marron-wand-ids
@@ -324,9 +358,17 @@
                  [(problems/marron-wand-labels id)
                   (conj (vec (for [s [:nrd :sj :lcv]] [(name s) (k/kernel-density :gaussian xs s)]))
                         ["truth" (problems/marron-wand-pdf id)])])
-               {:domain [-3 3] :columns 4 :free-y? true :x "$x$"})
+               {:domain [-3 3] :columns 4 :free-y? true :x "$x$" :y "density"
+                :title "Estimates from one sample of 200 points"})
 
-;; The mean integrated squared errors, the smallest of each row in bold:
+;; The mean integrated squared errors, one colour per density:
+
+(charts/error-dots (for [s comparison-selectors]
+                     [(name s) (into (array-map) (for [id problems/marron-wand-ids]
+                                                   [(problems/marron-wand-labels id) (mean-ise [id s])]))])
+                   {:title "Mean integrated squared error of the selectors" :x "MISE (log scale)"})
+
+;; The same errors, the smallest of each row in bold:
 
 (book/table (cons "density" (map name comparison-selectors))
             (for [id problems/marron-wand-ids
@@ -369,14 +411,16 @@
 modes
 
 (charts/functions galaxies-kde {:domain [5000 38000] :points (map (fn [x] [x (galaxies-kde x)]) modes)
-                                :x "velocity (km/s)" :y "density"})
+                                :x "velocity (km/s)" :y "density" :title "Galaxy velocities and the modes"})
 
 ;; #### A probability without a model
 
-;; The share of US cities with more than 50 inches of rain a year: the integral of the density from 50 on.
+;; The share of US cities with more than 50 inches of rain a year: the integral of the density from 50 on. The
+;; procedure:
 ;;
 ;; 1. Estimate the density.
 ;; 2. Integrate it over the support from 50 on (`:info? true` gives the support).
+;; 3. Compare it with the share in the data and with a normal model.
 
 (def precip (data/dataset :precip))
 
@@ -384,13 +428,60 @@ modes
 
 (data/source-note :precip)
 
-(def precip-kde (k/kernel-density :epanechnikov (map :precipitation precip) :sj true))
+(def rainfall (map :precipitation precip))
 
-(calc/integrate (:kde precip-kde) 50.0 (:mx precip-kde))
+(def precip-kde (k/kernel-density :epanechnikov rainfall :sj true))
 
-;; The share in the data:
+(def tail-probability (calc/integrate (:kde precip-kde) 50.0 (:mx precip-kde)))
 
-(/ (count (filter (fn [{:keys [precipitation]}] (> precipitation 50.0)) precip)) (double (count precip)))
+tail-probability
+
+(charts/area [["density" (:kde precip-kde)]] {:domain [0 80] :interval [50 (:mx precip-kde)] :shade "above 50"
+                                             :points (map (fn [x] [x 0.0]) rainfall)
+                                             :x "precipitation (in)" :y "density"
+                                             :title "The probability above 50 inches"})
+
+;; The share in the data is 6 of 70 cities, with the standard error $\sqrt{p(1-p)/n}$:
+
+(def above-50 (/ (count (filter (fn [x] (> x 50.0)) rainfall)) (double (count rainfall))))
+
+[above-50 (m/sqrt (/ (* above-50 (- 1.0 above-50)) (count rainfall)))]
+
+;; The estimate is 40% higher than the share. Two causes:
+;;
+;; * **Smoothing across the threshold.** Each city spreads its mass over $\pm h$ around its value, $h = 8.7$ here
+;;   (the support of the Epanechnikov kernel). Nine cities lie between 44.7 and 49.2, just below 50, and part of
+;;   their mass falls above 50. Mass moves the other way too, but less: the six cities above 50 lie 4.5 to 17 inches
+;;   from the threshold, the nine below it 0.8 to 5.3.
+;; * **The bandwidth.** `:sj` chooses $h$ for the whole density, not for a tail probability. A smaller $h$ moves the
+;;   estimate to the share in the data, a larger one towards a smooth model.
+;;
+;; The cities near 50:
+
+(sort (filter (fn [x] (< 44.0 x 60.0)) rainfall))
+
+;; The probability for a range of bandwidths, against the share in the data and a normal model fitted by the mean
+;; and the standard deviation:
+
+(def normal-model (- 1.0 (r/cdf (r/distribution :normal {:mu (stats/mean rainfall) :sd (stats/stddev rainfall)}) 50.0)))
+
+(defn tail-for [h]
+  (let [{:keys [kde mx]} (k/kernel-density :epanechnikov rainfall h true)]
+    (calc/integrate kde 50.0 mx)))
+
+(def bandwidths (m/slice-range 0.5 14.0 28))
+
+(charts/series [["KDE" (map (fn [h] [h (tail-for h)]) bandwidths)]
+                ["share in the data" [[0.5 above-50] [14.0 above-50]]]
+                ["normal model" [[0.5 normal-model] [14.0 normal-model]]]]
+               {:x "bandwidth h (in)" :y "probability above 50 in" :markers? false
+                :title "Tail probability against the bandwidth"})
+
+normal-model
+
+;; The estimate starts at the count (no smoothing) for a small $h$ and grows with $h$; it reaches the normal model (one
+;; smooth shape for all data) at $h \approx 12$ and passes it beyond. Near a threshold with many observations on one side, report it with a
+;; smaller bandwidth or next to the share in the data.
 
 ;; ## Reference
 

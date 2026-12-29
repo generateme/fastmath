@@ -5,7 +5,11 @@
             [fastmath.vector :as v]
             [fastmath.matrix :as mat]
             [fastmath.random :as r]
+            [fastmath.stats :as stats]
             [fastmath.interpolation :as interp]
+            [fastmath.interpolation.gp :as gp]
+            [fastmath.signal :as sig]
+            [clojure.string :as str]
             [fastmath.dev.clay.book :as book]
             [fastmath.dev.clay.charts :as charts]
             [fastmath.dev.clay.data :as data]
@@ -20,21 +24,41 @@
 ;; ridge regression, kernel PCA) use it in place of a dot product, Gaussian processes and kriging use it as a
 ;; covariance. Most kernels of this page depend on the distance of the points only (stationary kernels); the others
 ;; on the dot product or on the coordinates.
+;;
+;; The page creates a kernel with `kernel` (the distance, the definiteness), converts a radial function with
+;; `rbf->kernel`, combines kernels (`sum`, `product`, `wmean`, `scale`, `exp`) and shows the families: dot product,
+;; decaying, Matérn and geometric, oscillating, conditionally positive definite, componentwise and histogram kernels.
+;; It then draws Gaussian process priors, lists the functions of fastmath which take a kernel, compares the Gram
+;; matrices of all kernels and smooths data with three kernel regressions.
 
 (require '[fastmath.kernel :as k])
 
 ^:kindly/hide-code
-(defn- slice
+(defn slice
   "The slice k(x, y0) of a kernel as a function of x."
   ([kernel] (slice kernel 0.0))
   ([kernel y0] (fn [x] (kernel x y0))))
+
+^:kindly/hide-code
+(defn family-charts
+  "One chart per `[title curves]` entry (`curves` - a function or `[label f]` pairs), each with its own legend."
+  [entries {:keys [domain columns x y y-domain]}]
+  (charts/arrange (for [[title curves] entries]
+                    (charts/functions curves (cond-> {:domain domain :title title :x x :y y}
+                                               y-domain (assoc :y-domain y-domain))))
+                  {:columns columns}))
 
 ;; ## Creating a vector kernel
 
 (book/defined-functions "Creating a vector kernel" '[kernel])
 
 ;; `kernel` returns the kernel of a family chosen by a keyword, a function of two points. The points are numbers or
-;; sequences of numbers of one length.
+;; sequences of numbers of one length. The calls:
+;;
+;; * `(kernel k)` - the family or preset `k` with its default parameters,
+;; * `(kernel k params)` - with the parameters of the map `params`.
+;;
+;; The kernel is called as `(f x y)` and returns a double.
 
 (book/parameters [{:name "`k`" :meaning "the family or a preset" :values "a keyword of `(:vector kernel-list)`"}
                   {:name "`params`" :meaning "the parameters of the family" :values "a map or `nil`, see the families below"}
@@ -54,7 +78,8 @@
 
 (charts/field-panels [["euclidean" (fn [p] ((k/kernel :laplacian) p [0 0]))]
                       ["manhattan" (fn [p] ((k/kernel :laplacian {:distance v/dist-abs}) p [0 0]))]]
-                     {:domain {:x [-2 2] :y [-2 2]} :columns 2 :value "$k(x, 0)$"})
+                     {:domain {:x [-2 2] :y [-2 2]} :columns 2 :value "$k(x, 0)$"
+                      :title "The Laplacian kernel around the origin" :x "$x_1$" :y "$x_2$"})
 
 (book/examples
  ((k/kernel :laplacian) [0 0] [1 1])
@@ -68,13 +93,94 @@
 
 (book/table ["class" "kernels"]
             [["positive definite" "`:linear`, `:polynomial` (integer $p$, $\\alpha, c \\ge 0$), `:gaussian`, `:exponential`, `:laplacian`, `:cauchy`, `:rational-quadratic`, `:inverse-multiquadratic`, `:pearson`, `:matern`, `:generalized-t-student` ($0 < p \\le 2$), `:spline`, `:b-spline`, `:anova`, `:chi-square`, `:histogram`, `:generalized-histogram`, `:hellinger`"]
-             ["positive definite in low dimensions" "`:geometric` ($\\le n$), `:wave` ($\\le 3$), `:periodic`, `:hyperbolic-secant` (1D), `:dirichlet` (integer $n$)"]
+             ["positive definite in low dimensions" "`:geometric` ($\\le n$), `:wave` ($\\le 3$), `:periodic` (1D, see [Comparison](#comparison)), `:hyperbolic-secant` (1D), `:dirichlet` (integer $n$)"]
              ["conditionally positive definite" "`:power`, `:log` ($0 < p \\le 2$), `:chi-square2`, the negated `:multiquadratic`"]
              ["not positive definite" "`:hyperbolic-tangent`, `:bessel` in general"]])
 
 ;; All registered names:
 
 (:vector k/kernel-list)
+
+;; ## From a radial function to a vector kernel
+
+(book/defined-functions "From a radial function to a vector kernel" '[rbf->kernel])
+
+;; A [radial basis function](kernels.rbf.html) depends on a distance only. `rbf->kernel` composes it with a distance
+;; of two points, so it can be used wherever a vector kernel is expected:
+;;
+;; $$K(x, y) = \varphi(d(x, y))$$
+;;
+;; The calls:
+;;
+;; * `(rbf->kernel rbf-kernel)` - with the euclidean distance,
+;; * `(rbf->kernel rbf-kernel distance)` - with the distance function `distance`.
+
+(book/parameters [{:name "`rbf-kernel`" :meaning "the radial function $\\varphi$" :values "a function of one double, e.g. from `rbf`"}
+                  {:name "`distance`" :meaning "the distance $d$" :values "a function of two points (default: euclidean, `fastmath.vector/dist`)"}])
+
+;; The Gaussian RBF $e^{-(r/s)^2}$ with the scale $s = \sqrt{2}$ is the Gaussian vector kernel
+;; $e^{-d^2/(2\sigma^2)}$ with $\sigma = 1$:
+
+(book/examples
+ ((k/rbf->kernel (k/rbf :gaussian {:scale m/SQRT2})) [0 0] [1 1])
+ ((k/kernel :gaussian) [0 0] [1 1]))
+
+;; The manhattan distance gives $d = 2$ between the same points instead of $\sqrt{2}$:
+
+((k/rbf->kernel (k/rbf :gaussian {:scale m/SQRT2}) v/dist-abs) [0 0] [1 1])
+
+;; ## Combinators
+
+(book/defined-functions "Combinators" '[sum product mult wmean scale exp])
+
+;; Combinators build a new kernel from the values of other kernels, for example a covariance with a trend and a
+;; periodic part. They take kernels, functions `(f x y)`, and return a kernel. The calls:
+;;
+;; * `(sum k1 k2 ...)` - $k_1(x, y) + k_2(x, y) + \dots$, one kernel or more,
+;; * `(product k1 k2 ...)` and its alias `(mult k1 k2 ...)` - $k_1(x, y)\, k_2(x, y) \cdots$,
+;; * `(wmean kernels)` and `(wmean kernels weights)` - $\sum_i w_i k_i(x, y) / \sum_i w_i$, all weights 1 by default,
+;; * `(scale k factor)` - $c\, k(x, y)$,
+;; * `(exp k)` and `(exp k t)` - $e^{t\, k(x, y)}$, $t = 1$ by default.
+;;
+;; The sum, the product, the weighted mean with non-negative weights, the scaling with $c \ge 0$ and the exponential
+;; with $t \ge 0$ of positive definite kernels are positive definite.
+
+(book/parameters [{:name "`k1`, `k2`, ..." :meaning "the kernels of `sum`, `product`, `mult`" :values "functions of two arguments returning a double, at least one"}
+                  {:name "`kernels`" :meaning "the kernels of `wmean`" :values "a sequence of such functions, at least one"}
+                  {:name "`weights`" :meaning "the weights $w_i$ of `wmean`" :values "finite numbers, one per kernel, non-zero sum (default: all 1)"}
+                  {:name "`k`" :meaning "the kernel of `scale` and `exp`" :values "a function of two arguments returning a double"}
+                  {:name "`factor`" :meaning "the multiplier $c$ of `scale`" :values "a double"}
+                  {:name "`t`" :meaning "the multiplier inside the exponential of `exp`" :values "a double (default 1)"}])
+
+;; The slices $k(x, 0)$ of a Gaussian, a periodic kernel and their combinations. The product is a locally periodic
+;; kernel: periodic near 0, decaying further away.
+
+(def gaussian-2 (k/kernel :gaussian {:sigma 2.0}))
+(def periodic (k/kernel :periodic {:periodicity 1.5}))
+
+(family-charts [["gaussian, periodic" [["gaussian" (slice gaussian-2)] ["periodic" (slice periodic)]]]
+                ["sum, product" [["sum" (slice (k/sum gaussian-2 periodic))]
+                                 ["product" (slice (k/product gaussian-2 periodic))]]]
+                ["wmean, weights [1 3]" (slice (k/wmean [gaussian-2 periodic] [1 3]))]
+                ["scale 0.5, exp with t = 2" [["scale" (slice (k/scale gaussian-2 0.5))]
+                                             ["exp" (slice (k/exp gaussian-2 2.0))]]]]
+               {:domain [-6 6] :columns 2 :x "$x$" :y "$k(x, 0)$"})
+
+(book/examples
+ ((k/sum gaussian-2 periodic) 1.0 0.0)
+ ((k/product gaussian-2 periodic) 1.0 0.0)
+ ((k/mult gaussian-2 periodic) 1.0 0.0)
+ ((k/wmean [gaussian-2 periodic]) 1.0 0.0)
+ ((k/wmean [gaussian-2 periodic] [1 3]) 1.0 0.0)
+ ((k/scale gaussian-2 0.5) 1.0 0.0)
+ ((k/exp gaussian-2) 1.0 0.0)
+ ((k/exp gaussian-2 2.0) 1.0 0.0))
+
+(book/warning "Checked arguments"
+              "`sum`, `product` and `wmean` throw `ex-info` when an argument is not a function. `wmean` also throws when the numbers of kernels and weights differ, or the weights are not finite or sum to zero.")
+
+(try (k/wmean [gaussian-2 periodic] [1 -1])
+     (catch clojure.lang.ExceptionInfo e (ex-message e)))
 
 ;; ## Dot product kernels
 
@@ -91,13 +197,13 @@
 
 ;; The slices $k(x, 1)$:
 
-(charts/panels [["linear" (slice (k/kernel :linear) 1.0)]
+(family-charts [["linear" (slice (k/kernel :linear) 1.0)]
                 ["polynomial" [["p 2" (slice (k/kernel :polynomial) 1.0)]
                                ["p 3, c 1" (slice (k/kernel :polynomial {:p 3 :c 1}) 1.0)]
                                ["p 2, alpha 0.5" (slice (k/kernel :polynomial {:alpha 0.5}) 1.0)]]]
                 ["hyperbolic tangent" [["alpha 1" (slice (k/kernel :hyperbolic-tangent) 1.0)]
                                        ["alpha 2, c -1" (slice (k/kernel :hyperbolic-tangent {:alpha 2 :c -1}) 1.0)]]]]
-               {:domain [-2 2] :columns 3 :free-y? true :x "$x$" :y "$k(x, 1)$"})
+               {:domain [-2 2] :columns 3 :x "$x$" :y "$k(x, 1)$"})
 
 (book/examples
  ((k/kernel :linear) [1 2] [3 4])
@@ -128,7 +234,7 @@
 
 ;; The slices $k(x, 0)$, each family with a sweep of its parameters:
 
-(charts/panels [["gaussian" [["sigma 0.5" (slice (k/kernel :gaussian {:sigma 0.5}))]
+(family-charts [["gaussian" [["sigma 0.5" (slice (k/kernel :gaussian {:sigma 0.5}))]
                              ["sigma 1" (slice (k/kernel :gaussian))]
                              ["sigma 2" (slice (k/kernel :gaussian {:sigma 2}))]]]
                 ["exponential" [["sigma 0.5" (slice (k/kernel :exponential {:sigma 0.5}))]
@@ -156,10 +262,10 @@
                             ["omega 1" (slice (k/kernel :pearson))]
                             ["omega 10" (slice (k/kernel :pearson {:omega 10}))]
                             ["omega 1, sigma 2" (slice (k/kernel :pearson {:sigma 2}))]]]]
-               {:domain [-4 4] :columns 3 :x "$x$" :y "$k(x, 0)$" :legend? false})
+               {:domain [-4 4] :columns 3 :x "$x$" :y "$k(x, 0)$"})
 
-;; The curves of a facet follow the order of the parameter values in the formulas above: the first value is the
-;; narrowest peak except for `:inverse-multiquadratic`, whose peak value $1/c$ falls with $c$.
+;; The first value of each parameter gives the narrowest peak, except for `:inverse-multiquadratic`, whose peak value
+;; $1/c$ falls with $c$.
 
 (book/examples
  ((k/kernel :gaussian) [0 0] [1 0])
@@ -189,7 +295,7 @@
                   {:name "`:n`" :meaning "the dimension of the balls of `:geometric`" :values "an integer $\\ge 1$, required"}
                   {:name "`:r`" :meaning "the radius of the balls, the support is $2r$" :values "a positive double, default 1"}])
 
-(charts/panels [["matern" [["order 1" (slice (k/kernel :matern-12))]
+(family-charts [["matern" [["order 1" (slice (k/kernel :matern-12))]
                            ["order 3" (slice (k/kernel :matern-32))]
                            ["order 5" (slice (k/kernel :matern-52))]
                            ["order 5, theta 2" (slice (k/kernel :matern {:order 5 :theta 2}))]]]
@@ -224,7 +330,7 @@
                   {:name "`:order`" :meaning "the order $\\nu$ of `:bessel2`" :values "a double, default 0"}
                   {:name "`:degree`" :meaning "the exponent of `:bessel2`" :values "a double, default 1"}])
 
-(charts/panels [["periodic" [["sigma 1, P 1" (slice (k/kernel :periodic))]
+(family-charts [["periodic" [["sigma 1, P 1" (slice (k/kernel :periodic))]
                              ["sigma 0.5, P 1" (slice (k/kernel :periodic {:sigma 0.5}))]
                              ["sigma 1, P 2.5" (slice (k/kernel :periodic {:periodicity 2.5}))]]]
                 ["wave" [["sigma 0.5" (slice (k/kernel :wave {:sigma 0.5}))]
@@ -236,7 +342,7 @@
                             ["order 1" (slice (k/kernel :bessel2 {:order 1}))]
                             ["degree 2" (slice (k/kernel :bessel2 {:degree 2}))]
                             ["sigma 2" (slice (k/kernel :bessel2 {:sigma 2}))]]]]
-               {:domain [-6 6] :columns 2 :free-y? true :x "$x$" :y "$k(x, 0)$"})
+               {:domain [-6 6] :columns 2 :x "$x$" :y "$k(x, 0)$"})
 
 (book/examples
  ((k/kernel :periodic) [0] [1.0])
@@ -259,14 +365,14 @@
 (book/parameters [{:name "`:p`" :meaning "the exponent $p$, conditionally positive definite for $0 < p \\le 2$" :values "a double, default 2"}
                   {:name "`:c`" :meaning "the shift $c$ of `:multiquadratic`, a distance" :values "a double, default 1"}])
 
-(charts/panels [["power" [["p 0.5" (slice (k/kernel :power {:p 0.5}))]
+(family-charts [["power" [["p 0.5" (slice (k/kernel :power {:p 0.5}))]
                           ["p 1" (slice (k/kernel :power {:p 1}))]
                           ["p 2" (slice (k/kernel :power))]]]
                 ["log" [["p 1" (slice (k/kernel :log {:p 1}))]
                         ["p 2" (slice (k/kernel :log))]]]
                 ["multiquadratic" [["c 0.5" (slice (k/kernel :multiquadratic {:c 0.5}))]
                                    ["c 1" (slice (k/kernel :multiquadratic))]]]]
-               {:domain [-3 3] :columns 3 :free-y? true :x "$x$" :y "$k(x, 0)$"})
+               {:domain [-3 3] :columns 3 :x "$x$" :y "$k(x, 0)$"})
 
 (book/examples
  ((k/kernel :power) [0 0] [1 1])
@@ -289,7 +395,7 @@
                   {:name "`:d`" :meaning "the power of the terms of `:anova`" :values "a double, default 1"}
                   {:name "`:n`" :meaning "the degree parameter of `:b-spline` (degree $2n+1$), the order of `:dirichlet`" :values "a double, default 2 (`:b-spline`), 1 (`:dirichlet`)"}])
 
-(charts/panels [["anova" [["default" (slice (k/kernel :anova) 1.0)]
+(family-charts [["anova" [["default" (slice (k/kernel :anova) 1.0)]
                           ["sigma 3" (slice (k/kernel :anova {:sigma 3}) 1.0)]
                           ["k 2" (slice (k/kernel :anova {:k 2}) 1.0)]
                           ["d 3" (slice (k/kernel :anova {:d 3}) 1.0)]]]
@@ -299,9 +405,9 @@
                 ["dirichlet" [["n 1" (slice (k/kernel :dirichlet))]
                               ["n 3" (slice (k/kernel :dirichlet {:n 3}))]]]
                 ["spline" (slice (k/kernel :spline) 1.0)]]
-               {:domain [0 4] :columns 2 :free-y? true :x "$x$" :y "$k(x, y)$"})
+               {:domain [0 4] :columns 2 :x "$x$" :y "$k(x, y)$"})
 
-;; The facets show $k(x, 1)$ for `:anova` and `:spline` and $k(x, 0)$ for the others.
+;; The charts show $k(x, 1)$ for `:anova` and `:spline` and $k(x, 0)$ for the others.
 
 (book/examples
  ((k/kernel :anova) [1 2] [1 3])
@@ -323,13 +429,13 @@
 
 (book/parameters [{:name "`:p`" :meaning "the exponent $p$ of `:generalized-histogram`" :values "a positive double, default 2"}])
 
-(charts/panels [["chi-square" (slice (k/kernel :chi-square) 1.0)]
+(family-charts [["chi-square" (slice (k/kernel :chi-square) 1.0)]
                 ["chi-square2" (slice (k/kernel :chi-square2) 1.0)]
                 ["histogram" (slice (k/kernel :histogram) 1.0)]
                 ["generalized histogram" [["p 0.5" (slice (k/kernel :generalized-histogram {:p 0.5}) 1.0)]
                                           ["p 2" (slice (k/kernel :generalized-histogram) 1.0)]]]
                 ["hellinger" (slice (k/kernel :hellinger) 1.0)]]
-               {:domain [0 3] :columns 3 :free-y? true :x "$x$" :y "$k(x, 1)$"})
+               {:domain [0 3] :columns 3 :x "$x$" :y "$k(x, 1)$"})
 
 (def histogram-a [3 0 5 2])
 (def histogram-b [2 1 4 2])
@@ -344,32 +450,27 @@
 ;; ## Gaussian process priors
 
 ;; A positive definite stationary kernel is the covariance of a Gaussian process: the functions it draws show what
-;; the kernel assumes about the data (smoothness, scale, periodicity). The *Gaussian processes* page of the
-;; Interpolation part fits them to data. A sample at the points $x_1, \dots, x_n$ is
+;; the kernel assumes about the data (smoothness, scale, periodicity). The
+;; [Gaussian processes](interpolation.gp.html) page of the Interpolation part fits them to data.
 ;;
-;; $$f = L z, \qquad L L^T = K + \varepsilon I, \qquad z \sim N(0, I)$$
+;; `fastmath.interpolation.gp/prior-samples` draws them: a model of `gp/gaussian-process` carries the kernel, the
+;; training data do not take part in the prior. The procedure:
 ;;
-;; with the Gram matrix $K$ and a small $\varepsilon$ for the rounding errors. The procedure:
-;;
-;; 1. Choose the points.
-;; 2. Build the Gram matrix of the kernel and its Cholesky factor $L$.
-;; 3. Multiply $L$ by vectors of standard normal numbers, the same vectors for every kernel.
+;; 1. Create a model with the kernel, here from one dummy point.
+;; 2. Choose the points.
+;; 3. Draw samples with a seeded generator.
 
 (def grid (vec (m/slice-range 0.0 10.0 120)))
 
-(def normal-vectors (let [rng (r/rng :mersenne 3)]
-                      (vec (repeatedly 3 (fn [] (vec (repeatedly (count grid) #(r/grandom rng))))))))
+(defn prior-model [kernel] (gp/gaussian-process [0.0] [0.0] {:kernel kernel}))
 
-(defn prior-samples [kernel]
-  (let [K (mat/rows->RealMatrix (for [x grid] (for [y grid] (+ (kernel x y) (if (== x y) 1.0e-8 0.0)))))
-        L (mat/decomposition-component (mat/cholesky-decomposition K) :L)]
-    (mapv (fn [z] (seq (mat/mulv L (double-array z)))) normal-vectors)))
+(defn prior-curves [kernel]
+  (let [rng (r/rng :mersenne 3)
+        model (prior-model kernel)]
+    (vec (for [i (range 3)]
+           [(str "sample " (inc i)) (interp/linear grid (gp/prior-samples model grid rng))]))))
 
-;; The samples of a kernel as curves (linear between the 120 points):
-
-^:kindly/hide-code
-(defn- sample-curves [kernel]
-  (vec (map-indexed (fn [i ys] [(str "sample " (inc i)) (interp/linear grid ys)]) (prior-samples kernel))))
+;; The samples of each kernel as curves (linear between the 120 points):
 
 (charts/panels (for [[label kernel] [["gaussian" (k/kernel :gaussian)]
                                      ["exponential" (k/kernel :exponential {:sigma 1.5})]
@@ -382,24 +483,49 @@
                                                                                  (k/kernel :gaussian {:sigma 4}))]
                                      ["sum: linear × 0.05 + gaussian" (k/sum (k/scale (k/kernel :linear) 0.05)
                                                                             (k/kernel :gaussian))]]]
-                 [label (sample-curves kernel)])
-               {:domain [0 10] :columns 3 :x "$x$" :y "$f(x)$"})
+                 [label (prior-curves kernel)])
+               {:domain [0 10] :columns 3 :x "$x$" :y "$f(x)$" :title "Prior samples of nine kernels"})
 
-;; The Gaussian samples are smooth, the exponential ones rough. The Matérn orders lie between. The last two facets use
-;; the combinators of the *Overview*: a locally periodic kernel and a linear trend plus a smooth deviation.
+;; The Gaussian samples are smooth, the exponential ones rough. The Matérn orders lie between. The last two charts
+;; use the [combinators](#combinators): a locally periodic kernel and a linear trend plus a smooth deviation.
+
+(book/examples
+ (gp/prior-samples (prior-model (k/kernel :matern-32)) [0.0 0.5 1.0] (r/rng :mersenne 1)))
+
+;; ## Using a vector kernel
+
+;; Functions of fastmath which take a vector kernel:
+;;
+;; * `fastmath.interpolation/gp` and `fastmath.interpolation.gp/gaussian-process` - Gaussian process regression,
+;;   the kernel is the covariance (`:kernel`), see [Gaussian processes](interpolation.gp.html).
+;; * `fastmath.optimization/bayesian-optimization` - the Gaussian process of the surrogate model, `:kernel` is a
+;;   kernel or a keyword of `kernel` (default `:matern-52`).
+;; * `fastmath.signal/kernel-smoothing-filter` - a Nadaraya-Watson smoother of evenly spaced samples, with the
+;;   weights $k(0, i\,\text{step})$.
+;;
+;; The [use case](#use-cases) below writes kernel regressions by hand.
+
+(def xs [0.0 1.0 2.0 3.0 4.0])
+(def ys [0.0 0.8 0.9 0.1 -0.7])
+
+(book/examples
+ ((interp/gp xs ys (k/kernel :matern-52)) 1.5)
+ (gp/predict (gp/gaussian-process xs ys {:kernel (k/kernel :matern-52) :noise 0.01}) 1.5 true)
+ ((sig/kernel-smoothing-filter (k/kernel :gaussian) 5) [0.0 0.0 1.0 0.0 0.0]))
 
 ;; ## Comparison
 
 ;; The Gram matrices of all registered kernels on 40 random points of the square $[0, 3]^2$. A negative eigenvalue
-;; shows that the kernel is not positive definite on these points; the table lists the smallest and the largest
-;; eigenvalue. The kernels need no parameters except `:geometric` (here $n = 3$).
+;; shows that the kernel is not positive definite on these points. The kernels need no parameters except
+;; `:geometric` (here $n = 3$).
 
 (def points (let [rng (r/rng :mersenne 9)] (vec (repeatedly 40 (fn [] [(r/drandom rng 0 3) (r/drandom rng 0 3)])))))
 
 ;; The points over the Gaussian kernel centred at the first of them:
 
 (charts/field (fn [p] ((k/kernel :gaussian) p (first points))) {:domain {:x [0 3] :y [0 3]} :points points
-                                                                 :value "$k(x, x_1)$"})
+                                                                 :value "$k(x, x_1)$" :x "$x_1$" :y "$x_2$"
+                                                                 :title "The 40 points over a Gaussian kernel"})
 
 (defn gram [kernel xs]
   (mat/rows->RealMatrix (for [x xs] (for [y xs] (kernel x y)))))
@@ -417,35 +543,62 @@
                                 {:title (name nm) :value "$K_{ij}$" :x "$i$" :y "$j$"}))
                 {:columns 2 :height 800})
 
-(book/table ["kernel" "smallest eigenvalue" "largest eigenvalue" "negative eigenvalue"]
-            (->> (:vector k/kernel-list)
-                 (map (fn [nm] (let [kernel (if (= nm :geometric) (k/kernel nm {:n 3}) (k/kernel nm))
-                                     [lo hi] (eigenvalue-range kernel points)]
-                                 [(str "`" nm "`") lo hi])))
-                 (sort-by second)
-                 (map (fn [[nm lo hi]] [nm (format "%.3e" lo) (format "%.3e" hi)
-                                        (if (< lo (* -1.0e-10 (m/abs hi))) "yes" "")]))))
+;; The class of the smallest eigenvalue $\lambda_{\min}$ relative to the largest $\lambda_{\max}$:
+;;
+;; * **negative** - below $-10^{-10} \lambda_{\max}$, the kernel is not positive definite on these points,
+;; * **rounding** - negative, but of the order of the rounding error of the eigenvalues,
+;; * **positive** - the kernel is positive definite on these points; a small value means an ill-conditioned matrix.
+;;
+;; Kernels with equal matrices under the default parameters share a row: the presets, `:cauchy`,
+;; `:rational-quadratic` and `:generalized-t-student` ($1/(1 + d^2)$ by default), `:bessel` and `:bessel2`
+;; ($J_0(d)$ by default).
 
-;; A positive definite kernel can still give tiny negative eigenvalues of the order of the rounding error, these are
-;; not marked.
+(def eigenvalues
+  (->> (:vector k/kernel-list)
+       (map (fn [nm] [nm (eigenvalue-range (if (= nm :geometric) (k/kernel nm {:n 3}) (k/kernel nm)) points)]))
+       (group-by second)
+       (map (fn [[[lo hi] entries]]
+              {:names (str/join ", " (map (comp name first) entries))
+               :lo lo :hi hi
+               :class (cond (< lo (* -1.0e-10 (m/abs hi))) "negative"
+                            (neg? lo) "rounding"
+                            :else "positive")}))
+       (sort-by :lo)))
+
+(charts/error-dots (for [{:keys [names lo hi class]} eigenvalues] [names {class (/ (m/abs lo) hi)}])
+                   {:title "Smallest eigenvalue of the Gram matrix" :x "$|\\lambda_{\\min}| / \\lambda_{\\max}$ (log scale)"})
+
+(book/table ["kernels" "smallest eigenvalue" "largest eigenvalue" "class"]
+            (for [{:keys [names lo hi class]} eigenvalues]
+              [names (format "%.3e" lo) (format "%.3e" hi) class]))
+
+;; The periodic kernel is in the class negative: with the euclidean distance it is positive definite in 1D only, these
+;; points are in 2D. The rows of the class rounding are singular or nearly singular matrices, for example the linear
+;; kernel has rank 2 in the plane and the polynomial kernel ($p = 2$, $c = 0$) rank 3.
 
 ;; ## Use cases
 
-;; #### Kernel ridge regression
+;; #### Kernel regression
 
-;; Kernel ridge regression fits a smooth function to noisy data: a linear model in the space of the kernel, with a
-;; penalty $\lambda$ on the norm. The fitted function is
+;; Three regressions smooth noisy data with one kernel, the Gaussian with $\sigma = 2$ ms. Each estimate is a weighted
+;; sum of the observations:
 ;;
-;; $$\hat f(x) = \sum_i \alpha_i k(x, x_i), \qquad (K + \lambda I)\alpha = y$$
+;; * **Nadaraya-Watson** - the mean of the observations $y_i$ weighted by $k(x, x_i)$,
+;;   $$\hat f(x) = \frac{\sum_i k(x, x_i)\, y_i}{\sum_i k(x, x_i)}$$
+;; * **Kernel ridge regression** - a linear model in the space of the kernel with the penalty $\lambda$,
+;;   $$\hat f(x) = \sum_i \alpha_i k(x, x_i), \qquad (K + \lambda I)\alpha = y$$
+;; * **Gaussian process** - the posterior mean of a zero mean process with the covariance $s\,k$ and the noise variance
+;;   $\sigma^2$ is the formula of kernel ridge regression with $\lambda = \sigma^2 / s$; the process adds the posterior
+;;   standard deviation, in the units of the data when the signal variance $s$ (`:kscale`) matches them.
 ;;
 ;; The procedure:
 ;;
-;; 1. Take the data.
-;; 2. Build the Gram matrix of a kernel and add $\lambda$ to the diagonal.
-;; 3. Solve for the weights $\alpha$.
-;; 4. Evaluate $\hat f$.
+;; 1. Take the data, the head accelerations of a simulated motorcycle crash.
+;; 2. Create the kernel.
+;; 3. Write the two estimators and fit the Gaussian process.
+;; 4. Compare them.
 ;;
-;; The data, the motorcycle crash accelerations:
+;; The data:
 
 (def mcycle (data/dataset :mcycle))
 
@@ -456,29 +609,62 @@
 (def times (mapv :times mcycle))
 (def accel (mapv :accel mcycle))
 
-;; The regularised Gram matrix of a Gaussian kernel with $\sigma = 2$ ms:
+;; The kernel:
 
 (def kernel (k/kernel :gaussian {:sigma 2.0}))
 
-(defn regularised-gram [lambda]
-  (mat/rows->RealMatrix (for [[i x] (map-indexed vector times)]
-                          (for [[j y] (map-indexed vector times)]
-                            (+ (kernel x y) (if (== i j) lambda 0.0))))))
+;; The Nadaraya-Watson estimator:
 
-;; The weights and the fitted function, for two penalties:
+(defn nadaraya-watson [xs ys]
+  (fn [x]
+    (let [ws (map (fn [xi] (kernel x xi)) xs)]
+      (/ (reduce + (map * ws ys)) (reduce + ws)))))
+
+;; Kernel ridge regression, the weights $\alpha$ from the regularised Gram matrix:
 
 (defn ridge-fit [lambda]
-  (let [alpha (v/vec->seq (mat/solve (regularised-gram lambda) (v/vec->RealVector accel)))]
+  (let [K (mat/rows->RealMatrix (for [[i x] (map-indexed vector times)]
+                                  (for [[j y] (map-indexed vector times)]
+                                    (+ (kernel x y) (if (== i j) lambda 0.0)))))
+        alpha (v/vec->seq (mat/solve K (v/vec->RealVector accel)))]
     (fn [x] (reduce + (map (fn [a xi] (* a (kernel x xi))) alpha times)))))
 
-(charts/functions [["lambda 0.1" (ridge-fit 0.1)] ["lambda 10" (ridge-fit 10.0)]]
-                  {:domain [2 58] :points (map vector times accel) :x "time (ms)" :y "acceleration (g)"})
+;; The Gaussian process with the signal variance $s$ of the data and the noise variance $\sigma^2 = 10 s$, so
+;; $\lambda = 10$:
 
-;; The small penalty follows the noise, the large one shrinks the fit towards 0 where the data are sparse. At 20 ms:
+(def signal-variance (stats/variance accel))
 
-((ridge-fit 0.1) 20.0)
+signal-variance
+
+(def gp-10 (gp/gaussian-process times accel {:kernel kernel :kscale signal-variance :noise (* 10.0 signal-variance)}))
+
+;; Nadaraya-Watson against kernel ridge regression with two penalties. The small penalty follows the noise, the
+;; large one shrinks the fit towards 0 where the data are sparse (the zero mean of the model); Nadaraya-Watson is a
+;; local mean and does not shrink:
+
+(charts/functions [["Nadaraya-Watson" (nadaraya-watson times accel)]
+                   ["ridge, lambda 0.1" (ridge-fit 0.1)]
+                   ["ridge, lambda 10" (ridge-fit 10.0)]]
+                  {:domain [2 58] :points (map vector times accel) :x "time (ms)" :y "acceleration (g)"
+                   :title "Kernel regressions of the motorcycle data"})
+
+;; The Gaussian process with the 95% band of its mean:
+
+(charts/band [["GP mean, lambda 10" (fn [x] (gp/predict gp-10 x))
+               (fn [x] (let [[mu sd] (gp/predict gp-10 x true)] [(- mu (* 1.96 sd)) (+ mu (* 1.96 sd))]))]]
+             {:domain [2 58] :points (map vector times accel) :x "time (ms)" :y "acceleration (g)"
+              :title "Gaussian process with the 95% band of the mean"})
+
+;; The band is narrowest around 20 ms, where the data are densest, and widest at the ends of the range. The ridge fit
+;; and the Gaussian process mean agree to rounding at 20 ms:
 
 ((ridge-fit 10.0) 20.0)
+
+(gp/predict gp-10 20.0)
+
+;; Nadaraya-Watson at 20 ms:
+
+((nadaraya-watson times accel) 20.0)
 
 ;; ## Reference
 

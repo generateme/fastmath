@@ -24,9 +24,14 @@ code-block-background: true
 # Radial basis functions {.unnumbered}
 
 A radial basis function (RBF) $\varphi(r)$ is a function of the distance $r$ from a centre. Sums of shifted copies
-$\sum_i w_i \varphi(\lVert x - x_i \rVert)$ interpolate scattered data in any dimension (`fastmath.interpolation/rbf`),
-and $\varphi(d(x, y))$ is a vector kernel (`rbf->kernel`) or the correlation of a variogram
-(`fastmath.kernel.variogram/rbf->variogram`).
+$\sum_i w_i \varphi(\lVert x - x_i \rVert)$ interpolate scattered data in any dimension.
+
+The page creates an RBF with `rbf` and chooses a family by its support, definiteness and smoothness. It shows how
+the functions are used: in scattered data interpolation, as vector kernels and as variograms. The families follow
+in three groups: positive definite global functions (Gaussian, Matérn, generalized multiquadratic,
+Gaussians-Laguerre, Poisson, Whittaker), conditionally positive definite ones (linear, radial powers, thin plate
+splines, shifted surface splines) and compactly supported ones (truncated power, Wendland, Wu, Gneiting). A
+comparison interpolates a smooth and a kinked function, a use case builds a surface from scattered points.
 
 
 ::: {.sourceClojure}
@@ -44,8 +49,14 @@ and $\varphi(d(x, y))$ is a vector kernel (`rbf->kernel`) or the correlation of 
 - [`rbf`](#ref-fastmath-kernel--rbf)
 :::
 
-`rbf` returns the function $\varphi$ of a family, chosen by a keyword. Every family takes `:scale` $s$: the
-function sees $\rho = r/s$, so a larger scale widens a decaying function (or the support of a compact one).
+`rbf` returns the function $\varphi$ of a family, chosen by a keyword. The calls:
+
+
+* `(rbf k)` - the family or preset `k` with its default parameters,
+* `(rbf k params)` - with the parameters of the map `params`.
+
+Every family takes `:scale` $s$: the function sees $\rho = r/s$, so a larger scale widens a decaying function (or
+the support of a compact one).
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
@@ -192,23 +203,49 @@ A preset such as `:matern-c2` is its family with some parameters fixed (`:order 
 
 
 
-## Gaussian and linear
+## Using an RBF
 
-The Gaussian is smooth and positive definite in every dimension. The linear function is the distance itself, the
-simplest conditionally (negative) definite function:
-
-$$\varphi(r) = e^{-\rho^2} \quad \texttt{:gaussian}$$
-$$\varphi(r) = |\rho| \quad \texttt{:linear}$$
+An RBF is a function of one double. Three functions of fastmath turn it into a model:
 
 
-::: {.callout-note}
-## stderr
-```
-Book chart without :title kernels.rbf
+* `fastmath.interpolation/rbf` - scattered data interpolation, $\sum_i w_i \varphi(\lVert x - x_i \rVert)$ plus an
+  optional polynomial drift, see [Scattered data](interpolation.scattered.html),
 
+* `rbf->kernel` - a vector kernel $\varphi(d(x, y))$ of two points, see
+  [From a radial function to a vector kernel](kernels.vector.html#from-a-radial-function-to-a-vector-kernel),
+
+* `fastmath.kernel.variogram/rbf->variogram` - a semivariogram $c_0 + c\,(1 - \varphi(r/a))$ for kriging, for
+  functions with $\varphi(0) = 1$ which decay to 0, see [Variograms and kriging](interpolation.variograms.html).
+
+
+::: {.sourceClojure}
+```clojure
+(def wendland (k/rbf :wendland {:s 3 :k 1}))
 ```
 :::
 
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((interp/rbf [0.0 1.0 2.0 3.0] [0.0 1.0 0.0 -1.0] (k/rbf :gaussian)) 1.5) ;; => 0.7340935667200814
+((k/rbf->kernel wendland) [0.0 0.0] [0.3 0.4]) ;; => 0.1875
+(wendland 0.5) ;; => 0.1875
+(((vgram/rbf->variogram wendland) {:nugget 0.1, :psill 1.0, :range 2.0}) 1.0) ;; => 0.9125
+```
+:::
+
+
+:::
+
+
+## Gaussian
+
+The Gaussian is smooth and positive definite in every dimension:
+
+$$\varphi(r) = e^{-\rho^2}$$
 
 ::: {.clay-image}
 ![](kernels.rbf_files/image1.png)
@@ -221,8 +258,7 @@ Book chart without :title kernels.rbf
 ::: {.sourceClojure}
 ```clojure
 ((k/rbf :gaussian) 0.5) ;; => 0.7788007830714049
-((k/rbf :linear) 0.5) ;; => 0.5
-((k/rbf :linear {:scale 2.0}) 0.5) ;; => 0.25
+((k/rbf :gaussian {:scale 0.5}) 0.5) ;; => 0.36787944117144233
 ```
 :::
 
@@ -243,16 +279,6 @@ The orders 1, 3 and 5 are $e^{-\rho}$, $(1 + \rho)e^{-\rho}$ and $(1 + \rho + \r
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `:order` | twice the smoothness $\nu$ | an odd positive integer, required |
-
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title kernels.rbf
-
-```
-:::
-
 
 ::: {.clay-image}
 ![](kernels.rbf_files/image2.png)
@@ -287,16 +313,6 @@ The sign makes the conditionally positive definite form for $\beta > 0$. The pre
 |:--|:--|:--|
 | `:beta` | the exponent $\beta$ | a double, required |
 | `:negate?` | the sign | `:auto` (default, $(-1)^{\lceil\beta\rceil}$ for $\beta > 0$, $+1$ otherwise), `true` ($-1$), `false` ($+1$) |
-
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title kernels.rbf
-
-```
-:::
-
 
 ::: {.clay-image}
 ![](kernels.rbf_files/image3.png)
@@ -334,16 +350,6 @@ the dimension and the degree.
 | `:dimension` | the dimension $d$, the order $d/2$ of the polynomial | a positive double, required |
 | `:degree` | the degree $n$ of the polynomial | a non-negative integer, required |
 
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title kernels.rbf
-
-```
-:::
-
-
 ::: {.clay-image}
 ![](kernels.rbf_files/image4.png)
 :::
@@ -375,16 +381,6 @@ $d = 1$ is $\cos\rho$, $d = 3$ is $\sin(\rho)/\rho$. The presets `:poisson-2`, `
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `:d` | the dimension $d$ | a double $\ge 1$, required |
-
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title kernels.rbf
-
-```
-:::
-
 
 ::: {.clay-image}
 ![](kernels.rbf_files/image5.png)
@@ -419,16 +415,6 @@ Closed forms exist for $\alpha \in \{0, 1\}$ with $k \in \{2, 3\}$, other values
 | `:k` | the order of the truncated powers | a positive double, required |
 | `:beta` | the rate of the exponential weight | a positive double, required |
 
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title kernels.rbf
-
-```
-:::
-
-
 ::: {.clay-image}
 ![](kernels.rbf_files/image6.png)
 :::
@@ -448,12 +434,14 @@ Book chart without :title kernels.rbf
 :::
 
 
-## Radial powers and thin plate splines
+## Linear, radial powers and thin plate splines
 
 The polyharmonic splines. They grow with the distance, have no shape parameter (the scale only multiplies the
-result for an integer exponent) and need a polynomial drift. The cubic $r^3$ and the thin plate spline
+result for an integer exponent) and need a polynomial drift. The linear function, the distance itself, is the
+simplest one (conditionally negative definite of order 1); the cubic $r^3$ and the thin plate spline
 $r^2 \log r$ are the usual choices in 1D and 2D:
 
+$$\varphi(r) = |\rho| \quad \texttt{:linear}$$
 $$\varphi(r) = \pm \rho^\beta \quad \texttt{:radial-powers}$$
 $$\varphi(r) = \pm \rho^{2\beta} \log\rho \quad \texttt{:thin-plate-splines}$$
 
@@ -474,6 +462,8 @@ The presets `:radial-powers-3` ($\beta = 3$) and `:thin-plate` ($\beta = 1$) use
 
 ::: {.sourceClojure}
 ```clojure
+((k/rbf :linear) 0.5) ;; => 0.5
+((k/rbf :linear {:scale 2.0}) 0.5) ;; => 0.25
 ((k/rbf :radial-powers {:beta 3}) 2.0) ;; => 8.0
 ((k/rbf :radial-powers-3) 2.0) ;; => 8.0
 ((k/rbf :thin-plate) 2.0) ;; => 2.772588722239781
@@ -496,16 +486,6 @@ $$\varphi(r) = (-1)^{1 + t} (1 + \rho^2)^t \log\sqrt{1 + \rho^2} \quad \text{eve
 |:--|:--|:--|
 | `:s` | the space dimension $s$ | a positive integer, required |
 | `:beta` | the exponent $\beta$ | $\beta > s/2$, an integer for an even $s$, required |
-
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title kernels.rbf
-
-```
-:::
-
 
 ::: {.clay-image}
 ![](kernels.rbf_files/image8.png)
@@ -537,16 +517,6 @@ The presets `:truncated-power-1`, `-2`, `-3`, `-half` and `-third` fix $k$.
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `:k` | the exponent $k$ | a double, required |
-
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title kernels.rbf
-
-```
-:::
-
 
 ::: {.clay-image}
 ![](kernels.rbf_files/image9.png)
@@ -582,16 +552,6 @@ For example $k = 1$, $s = 3$ is $(1-\rho)_+^4 (4\rho + 1)$.
 | `:s` | the space dimension $s$ (only $\lfloor s/2\rfloor$ matters) | a double $\ge 1$, required |
 | `:k` | the smoothness, $\varphi \in C^{2k}$ | an integer from 0 to 4, required |
 
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title kernels.rbf
-
-```
-:::
-
-
 ::: {.clay-image}
 ![](kernels.rbf_files/image10.png)
 :::
@@ -626,16 +586,6 @@ integration and differentiation.
 | `:l` | the exponent $l$ of the convolved function | a double $\ge 0$, required |
 | `:k` | the number of derivatives $D$ | an integer $\ge 0$, required |
 
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title kernels.rbf
-
-```
-:::
-
-
 ::: {.clay-image}
 ![](kernels.rbf_files/image11.png)
 :::
@@ -667,16 +617,6 @@ $$\varphi(r) = (1 - \rho)_+^l \left(1 + l\rho - \frac{(l + 1)(l + s + 2)}{s} \rh
 | `:s` | the space dimension $s$ | a positive double, required |
 | `:l` | the exponent $l$, positive definite for $l \ge (s+5)/2$ | a double, required |
 
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title kernels.rbf
-
-```
-:::
-
-
 ::: {.clay-image}
 ![](kernels.rbf_files/image12.png)
 :::
@@ -697,22 +637,21 @@ Book chart without :title kernels.rbf
 
 ## Comparison
 
-One representative of each family interpolates Runge's function $1/(1+25x^2)$ from 15 equally spaced nodes on
-$[-1, 1]$, a node spacing of $1/7$. The conditionally positive definite functions get the drift $[1, x]$ or
-$[1, x, x^2]$. The scales are two node spacings for the global functions and four for the compact ones.
+An interpolant inherits the smoothness of $\varphi$. One representative of each family interpolates two functions
+from 9 equally spaced nodes on $[-1, 1]$ (the node spacing $h = 1/4$):
+
+
+* the smooth $\sin 3x$, where smooth functions win,
+* the kinked $|x|$, with the kink at the node 0, where the piecewise linear interpolant is exact and every smooth
+  function rounds the kink.
+
+The conditionally positive definite functions get the drift $[1, x]$ or $[1, x, x^2]$. The scales are two node
+spacings for the global functions ($1.5h$ for the Matérn) and four for the compact ones.
 
 
 ::: {.sourceClojure}
 ```clojure
-(def nodes (m/slice-range -1.0 1.0 15))
-```
-:::
-
-
-
-::: {.sourceClojure}
-```clojure
-(def values (map data/runge nodes))
+(def nodes (m/slice-range -1.0 1.0 9))
 ```
 :::
 
@@ -736,26 +675,51 @@ $[1, x, x^2]$. The scales are two node spacings for the global functions and fou
 
 ::: {.sourceClojure}
 ```clojure
-(def interpolants
-  [["gaussian 0.3" (interp/rbf nodes values (k/rbf :gaussian {:scale 0.3}))]
-   ["matern-c2 0.2" (interp/rbf nodes values (k/rbf :matern-c2 {:scale 0.2}))]
-   ["multiquadratic 0.3" (interp/rbf nodes values (k/rbf :multiquadratic {:scale 0.3}) drift-1)]
-   ["inverse multiquadratic 0.3" (interp/rbf nodes values (k/rbf :inverse-multiquadratic {:scale 0.3}))]
-   ["linear" (interp/rbf nodes values (k/rbf :linear) drift-1)]
-   ["cubic" (interp/rbf nodes values (k/rbf :radial-powers-3) drift-2)]
-   ["thin plate" (interp/rbf nodes values (k/rbf :thin-plate) drift-2)]
-   ["wendland s 3, k 1, 0.6" (interp/rbf nodes values (k/rbf :wendland {:s 3 :k 1 :scale 0.6}))]
-   ["wu-21 0.6" (interp/rbf nodes values (k/rbf :wu-21 {:scale 0.6}))]])
+(def representatives
+  [["gaussian 0.5" (k/rbf :gaussian {:scale 0.5}) nil]
+   ["matern-c2 0.375" (k/rbf :matern-c2 {:scale 0.375}) nil]
+   ["multiquadratic 0.5" (k/rbf :multiquadratic {:scale 0.5}) drift-1]
+   ["inverse multiquadratic 0.5" (k/rbf :inverse-multiquadratic {:scale 0.5}) nil]
+   ["linear" (k/rbf :linear) drift-1]
+   ["cubic" (k/rbf :radial-powers-3) drift-2]
+   ["thin plate" (k/rbf :thin-plate) drift-2]
+   ["wendland s 3, k 1, 1.0" (k/rbf :wendland {:s 3 :k 1 :scale 1.0}) nil]
+   ["wu-21 1.0" (k/rbf :wu-21 {:scale 1.0}) nil]])
 ```
 :::
 
 
 
-::: {.callout-note}
-## stderr
+::: {.sourceClojure}
+```clojure
+(defn interpolants [f]
+  (let [values (map f nodes)]
+    (vec (for [[label phi drift] representatives]
+           [label (if drift (interp/rbf nodes values phi drift) (interp/rbf nodes values phi))]))))
 ```
-Book chart without :title kernels.rbf
+:::
 
+
+
+::: {.sourceClojure}
+```clojure
+(defn sin-3x [x] (m/sin (* 3.0 x)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def smooth (interpolants sin-3x))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def kinked (interpolants m/abs))
 ```
 :::
 
@@ -765,34 +729,18 @@ Book chart without :title kernels.rbf
 :::
 
 
-The errors against Runge's function:
-
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title kernels.rbf
-
-```
-:::
-
-
 ::: {.clay-image}
 ![](kernels.rbf_files/image14.png)
 :::
 
 
-| function | L2 error | max error |
-|:--|:--|:--|
-| cubic | 1.071e-03 | 2.483e-03 |
-| wendland s 3, k 1, 0.6 | 1.669e-03 | 3.209e-03 |
-| matern-c2 0.2 | 1.762e-03 | 3.788e-03 |
-| wu-21 0.6 | 2.220e-03 | 4.221e-03 |
-| inverse multiquadratic 0.3 | 4.083e-03 | 7.539e-03 |
-| multiquadratic 0.3 | 4.900e-03 | 8.804e-03 |
-| thin plate | 6.264e-03 | 1.298e-02 |
-| gaussian 0.3 | 1.174e-02 | 1.770e-02 |
-| linear | 2.595e-02 | 5.976e-02 |
+The largest errors. The order reverses: the cubic and the multiquadratic are the best for $\sin 3x$, the linear
+function the worst; for $|x|$ the linear function is exact and the others are alike:
+
+::: {.clay-image}
+![](kernels.rbf_files/image15.png)
+:::
+
 
 
 ## Use cases
@@ -855,18 +803,8 @@ The interpolants:
 :::
 
 
-
-::: {.callout-note}
-## stderr
-```
-Book chart without :title kernels.rbf
-
-```
-:::
-
-
 ::: {.clay-image}
-![](kernels.rbf_files/image15.png)
+![](kernels.rbf_files/image16.png)
 :::
 
 

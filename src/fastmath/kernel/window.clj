@@ -26,6 +26,7 @@
   - Kaiser-Bessel family and DPSS approximations: [[kaiser]], [[kaiser-bessel]], [[kaiser-bessel-derived]], [[cosh]], [[avci-nacaroglu]], [[knab]], [[bessel-I1]]
   - exponential family: [[gaussian]], [[general-gaussian]], [[exponential]], [[hanning-poisson]], [[cauchy]], [[parzen-exponential]], [[parzen-geometric]]
   - sidelobe level design: [[dolph-chebyshev]], [[ultraspherical]], [[saramaki]], [[legendre]], [[taylor]], [[shayesteh-kashtiban]]
+  - spectral metrics of the coefficients: [[psl]], [[enbw]], [[coherent-gain]], [[scalloping-loss]]
   - every continuous window has `name-continuous` (fixed windows) or `->name` (parametrized windows) returning the continuous function, which can be used with [[sample-window]].
 
   scipy.signal.windows and Octave signal equivalents (default options): boxcar and rectwin are `rectangular`; triang is `triangular`; bartlett is `triangular` with `:shift 0`; parzen and parzenwin are `parzen`; bohman and bohmanwin, barthann and barthannwin, blackman, hamming, hann, tukey and tukeywin have the same names; cosine is `cosine`; lanczos is `lanczos` with `:L 1.0`; general_cosine is `blackman-harris-family`; general_hamming is `raised-cosine`; blackmanharris is `blackman-harris-92db`; nuttall is `blackman-nutall`; nuttallwin is `nutall-1st`; flattop is `flat-top`; flattopwin of Octave is `flat-top-bk`; gaussian and gausswin are `gaussian` (`:alpha` is `(N - 1) / (2 std)` for scipy and `a` for Octave); general_gaussian is `general-gaussian`; exponential is `exponential` (`:alpha` is `(N - 1) / (2 tau)`); kaiser is `kaiser`; kaiser_bessel_derived is `kaiser-bessel-derived` (`:alpha` is `beta / pi`); chebwin is `dolph-chebyshev` (`:level` is `-at`); taylor and taylorwin are `taylor` (different sampling grid).
@@ -36,7 +37,9 @@
             [fastmath.calculus.quadrature :as qint]
             [fastmath.polynomials :as poly]
             [fastmath.special :as special]
-            [fastmath.special.gamma :as gamma])
+            [fastmath.special.gamma :as gamma]
+            [fastmath.complex :as cplx]
+            [fastmath.transform :as t])
   (:import [fastmath.java Array]))
 
 ;; https://www.researchgate.net/profile/Armin_Doerry/publication/316281181_Catalog_of_Window_Taper_Functions_for_Sidelobe_Control/links/58f92cb2a6fdccb121c9d54d/Catalog-of-Window-Taper-Functions-for-Sidelobe-Control.pdf
@@ -2918,3 +2921,74 @@
                        "the window is defined on the index, it has no continuous function"
                        "unknown window")
                      window-name "a keyword of a continuous model window"))))
+
+;; spectral metrics
+
+(defn- coefficients!
+  "The window `w` as a double array; throws `ex-info` (`:type :invalid-input`) unless it holds finite numbers, at least `min-count`, with a non-zero sum."
+  ^doubles [function w ^long min-count]
+  (let [ok? (and (sequential? w) (every? (fn [x] (and (number? x) (m/valid-double? (double x)))) w))
+        arr (when ok? (m/seq->double-array w))]
+    (when-not (and ok? (m/>= (alength ^doubles arr) min-count) (m/not-zero? (v/sum w)))
+      (invalid-input! function :w "expected a sequence of finite window coefficients with a non-zero sum"
+                      w (str "at least " min-count " finite numbers, non-zero sum")))
+    arr))
+
+(defn- sum-squares ^double [^doubles w] (reduce (fn [^double acc ^double x] (m/+ acc (m/* x x))) 0.0 w))
+
+(defn coherent-gain
+  "Returns the coherent gain of the window coefficients `w`, their mean `sum(w) / N`: the factor by which the window scales the amplitude of a sinusoid at a bin centre (1 for the rectangular window, 0.5 for Hann)."
+  ^double [w]
+  (let [^doubles arr (coefficients! :coherent-gain w 1)]
+    (m// (v/sum arr) (alength arr))))
+
+(defn enbw
+  "Returns the equivalent noise bandwidth of the window coefficients `w` in bins: `N sum(w^2) / sum(w)^2`."
+  ^double [w]
+  (let [^doubles arr (coefficients! :enbw w 1)]
+    (m// (m/* (alength arr) (sum-squares arr)) (m/sq (v/sum arr)))))
+
+(defn scalloping-loss
+  "Returns the scalloping loss of the window coefficients `w` in dB, `-20 log10(|W(1/2)| / |W(0)|)`, `W(f)` the DTFT at `f` bins."
+  ^double [w]
+  (let [^doubles arr (coefficients! :scalloping-loss w 1)
+        n (alength arr)
+        step (m// m/PI n)
+        asum (m/abs (v/sum arr))]
+    (loop [i (long 0)
+           re 0.0
+           im 0.0]
+      (if (m/< i n)
+        (let [x (Array/aget arr i) a (m/* step i)]
+          (recur (m/inc i) (m/+ re (m/* x (m/cos a))) (m/- im (m/* x (m/sin a)))))
+        (m/- (m/* 20.0 (m/log10 (m// (m/hypot re im) asum))))))))
+
+(defn- local-pad
+  ^doubles [^doubles arr ^long n ^long M]
+  (let [^doubles narr (double-array M)]
+    (System/arraycopy arr 0 narr 0 n)
+    narr))
+
+(defn psl
+  "Returns the peak sidelobe level of the window coefficients `w` in dB, or `nil` for a spectrum without sidelobes."
+  ([w] (psl w nil))
+  ([w {:keys [pad]}]
+   (let [^doubles arr (coefficients! :psl w 2)
+         n (alength arr)
+         M (if (nil? pad) (m/round-up-pow2 (m/long-mult 64 n)) pad)]
+     (when-not (and (integer? M) (m/>= (long M) n))
+       (invalid-input! :psl :pad "expected an integer not smaller than the number of coefficients"
+                       pad (str "an integer >= " n)))
+     
+     (let [spectrum (t/fft (local-pad arr n M))
+           mags (mapv (fn [z] (cplx/abs z)) spectrum)
+           a0 (double (mags 0))
+           half (m/* 0.5 a0)
+           last-id (m/dec (count mags))
+           null (loop [i (long 1)]
+                  (cond
+                    (m/>= i last-id) nil
+                    (and (m/< (double (mags i)) half) (m/<= (double (mags i)) (double (mags (m/inc i))))) i
+                    :else (recur (m/inc i))))]
+       (when null
+         (m/* 20.0 (m/log10 (m// (v/mx (subvec mags null)) a0))))))))

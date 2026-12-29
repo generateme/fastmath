@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Windows – Fastmath documentation</title>
+<title>Taper windows – Fastmath documentation</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -150,7 +150,7 @@ window.Quarto = {
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./kernels.overview.html">Kernels</a></li><li class="breadcrumb-item"><a href="./kernels.windows.html">Windows</a></li></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./kernels.overview.html">Kernels</a></li><li class="breadcrumb-item"><a href="./kernels.windows.html">Taper windows</a></li></ol></nav>
         <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
@@ -276,7 +276,7 @@ window.Quarto = {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./kernels.windows.html" class="sidebar-item-text sidebar-link active">
- <span class="menu-text">Windows</span></a>
+ <span class="menu-text">Taper windows</span></a>
   </div>
 </li>
       </ul>
@@ -350,7 +350,10 @@ window.Quarto = {
     <h2 id="toc-title">Table of contents</h2>
    
   <ul>
-  <li><a href="#creating-a-window" id="toc-creating-a-window" class="nav-link active" data-scroll-target="#creating-a-window">Creating a window</a></li>
+  <li><a href="#creating-a-window" id="toc-creating-a-window" class="nav-link active" data-scroll-target="#creating-a-window">Creating a window</a>
+  <ul>
+  <li><a href="#normalisation" id="toc-normalisation" class="nav-link" data-scroll-target="#normalisation">Normalisation</a></li>
+  </ul></li>
   <li><a href="#the-continuous-function" id="toc-the-continuous-function" class="nav-link" data-scroll-target="#the-continuous-function">The continuous function</a></li>
   <li><a href="#custom-windows" id="toc-custom-windows" class="nav-link" data-scroll-target="#custom-windows">Custom windows</a></li>
   <li><a href="#spectral-response" id="toc-spectral-response" class="nav-link" data-scroll-target="#spectral-response">Spectral response</a>
@@ -387,6 +390,13 @@ window.Quarto = {
   <li><a href="#ref-fastmath-kernel--continuous__GT_window_fn" id="toc-ref-fastmath-kernel--continuous__GT_window_fn" class="nav-link" data-scroll-target="#ref-fastmath-kernel--continuous__GT_window_fn"><code>continuous-&gt;window-fn</code></a></li>
   <li><a href="#ref-fastmath-kernel--discrete__GT_window_fn" id="toc-ref-fastmath-kernel--discrete__GT_window_fn" class="nav-link" data-scroll-target="#ref-fastmath-kernel--discrete__GT_window_fn"><code>discrete-&gt;window-fn</code></a></li>
   </ul></li>
+  <li><a href="#spectral-response-1" id="toc-spectral-response-1" class="nav-link" data-scroll-target="#spectral-response-1">Spectral response</a>
+  <ul>
+  <li><a href="#ref-fastmath-kernel--psl" id="toc-ref-fastmath-kernel--psl" class="nav-link" data-scroll-target="#ref-fastmath-kernel--psl"><code>psl</code></a></li>
+  <li><a href="#ref-fastmath-kernel--enbw" id="toc-ref-fastmath-kernel--enbw" class="nav-link" data-scroll-target="#ref-fastmath-kernel--enbw"><code>enbw</code></a></li>
+  <li><a href="#ref-fastmath-kernel--coherent_gain" id="toc-ref-fastmath-kernel--coherent_gain" class="nav-link" data-scroll-target="#ref-fastmath-kernel--coherent_gain"><code>coherent-gain</code></a></li>
+  <li><a href="#ref-fastmath-kernel--scalloping_loss" id="toc-ref-fastmath-kernel--scalloping_loss" class="nav-link" data-scroll-target="#ref-fastmath-kernel--scalloping_loss"><code>scalloping-loss</code></a></li>
+  </ul></li>
   </ul></li>
   </ul>
 </nav>
@@ -394,9 +404,9 @@ window.Quarto = {
 <!-- main -->
 <main class="content" id="quarto-document-content">
 
-<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./kernels.overview.html">Kernels</a></li><li class="breadcrumb-item"><a href="./kernels.windows.html">Windows</a></li></ol></nav>
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./kernels.overview.html">Kernels</a></li><li class="breadcrumb-item"><a href="./kernels.windows.html">Taper windows</a></li></ol></nav>
 <div class="quarto-title">
-<h1 class="title">Windows</h1>
+<h1 class="title">Taper windows</h1>
 </div>
 
 
@@ -425,12 +435,13 @@ window.Quarto = {
 </style>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
 <script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
-<p>A window (taper) is a sequence of <span class="math inline">\(N\)</span> coefficients which fade towards the ends. Multiplying a signal by a window before a Fourier transform reduces the spectral leakage: the spreading of a strong frequency into its neighbours, which hides weak frequencies. Windows also shape FIR filters (the windowed sinc) and smooth the edges of a signal.</p>
+<p>A taper window is a sequence of <span class="math inline">\(N\)</span> coefficients which fade towards the ends. Multiplying a signal by a window before a Fourier transform reduces the spectral leakage: the spreading of a strong frequency into its neighbours, which hides weak frequencies. Windows also shape FIR filters (the windowed sinc) and smooth the edges of a signal.</p>
 <p>A window trades two properties of its spectrum:</p>
 <ul>
 <li>the width of the main lobe, which limits the resolution of two close frequencies;</li>
 <li>the level of the sidelobes, which limits the dynamic range: how weak a frequency can be seen next to a strong one.</li>
 </ul>
+<p>The page creates windows with <code>window</code> (symmetric or periodic, normalised), evaluates their continuous functions (<code>window-function</code>), builds custom windows, computes the spectral response and its metrics (<code>psl</code>, <code>enbw</code>, <code>coherent-gain</code>, <code>scalloping-loss</code>) and shows the 76 windows in eight families with the effect of their options. A comparison places every window by its resolution and dynamic range; the use cases find a weak tone next to a strong one and design a low-pass FIR filter.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.kernel <span class="at">:as</span> k])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -451,13 +462,13 @@ window.Quarto = {
 </ul>
 </div>
 </div>
-<p><code>window</code> returns <span class="math inline">\(N\)</span> coefficients of a window chosen by a keyword. Most windows are a continuous function on <span class="math inline">\([-\tfrac{1}{2}, \tfrac{1}{2}]\)</span> sampled at <span class="math inline">\(N\)</span> evenly spaced points including both ends; the others are defined on the index <span class="math inline">\(n = 0, \dots, N-1\)</span>.</p>
+<p><code>window</code> returns <span class="math inline">\(N\)</span> coefficients of a window chosen by a keyword. Most windows are a continuous function on <span class="math inline">\([-\tfrac{1}{2}, \tfrac{1}{2}]\)</span> sampled at <span class="math inline">\(N\)</span> evenly spaced points including both ends; the others are defined on the index <span class="math inline">\(n = 0, \dots, N-1\)</span>. The calls:</p>
+<ul>
+<li><code>(window window-name)</code> - 256 coefficients,</li>
+<li><code>(window window-name N)</code> - <span class="math inline">\(N\)</span> coefficients with the default options,</li>
+<li><code>(window window-name N options)</code> - with the common options and the shape options of the window.</li>
+</ul>
 <table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">Parameter</th>
@@ -483,8 +494,8 @@ window.Quarto = {
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:normalize?</code></td>
-<td style="text-align: left;">the scale of the coefficients</td>
-<td style="text-align: left;"><code>true</code> (default for most windows: the value at the middle is 1), <code>false</code> (the raw function, integral 1), <code>:LInf</code>, <code>:L1</code>, <code>:L2</code>, <code>:N</code>, a non-zero number</td>
+<td style="text-align: left;">the scale of the coefficients, see <a href="#normalisation">Normalisation</a></td>
+<td style="text-align: left;"><code>true</code> (default for most windows), <code>false</code>, <code>:LInf</code>, <code>:L1</code>, <code>:L2</code>, <code>:N</code>, a non-zero number</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">shape options</td>
@@ -612,6 +623,82 @@ window.Quarto = {
 <span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1"></a> <span class="at">:webster-hamming</span></span>
 <span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1"></a> <span class="at">:welch</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<section id="normalisation" class="level4">
+<h4 class="anchored" data-anchor-id="normalisation">Normalisation</h4>
+<p><code>:normalize?</code> scales the coefficients. The scale does not change the shape or the spectral metrics, it decides which quantity of the windowed signal keeps its value:</p>
+<ul>
+<li><p><code>true</code> (the default for most windows) - divided by the value of the function at the middle (the maximum for the windows defined on the index): the peak is 1. The window leaves the middle of the signal as it is, as for tapering the edges.</p></li>
+<li><p><code>:LInf</code> - divided by the largest absolute value: the peak is exactly 1, also for an even <span class="math inline">\(N\)</span>.</p></li>
+<li><p><code>:L1</code> - divided by the sum of the absolute values: the coefficients sum to 1. The window then reads the amplitude of a sinusoid at a bin centre (the coherent gain is <span class="math inline">\(1/N\)</span> and the DFT gives <span class="math inline">\(A/2\)</span> at the bin); an FIR filter with these weights has the gain 1 at frequency 0.</p></li>
+<li><p><code>:L2</code> - divided by the euclidean length: the energy is 1. The power of noise passes unchanged, as needed by power spectral densities.</p></li>
+<li><p><code>:N</code> - the <code>:L1</code> result times <span class="math inline">\(N\)</span>: the mean is 1, so the windowed signal keeps its mean level.</p></li>
+<li><p><code>false</code> - the raw values: the continuous function has the integral 1, so its samples have a mean of about 1; the discrete windows of Doerry have a mean of exactly 1.</p></li>
+<li><p>a number - the divisor.</p></li>
+</ul>
+<p>The sum, the sum of squares, the largest value and the mean of 64 Hann coefficients:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;"><code>:normalize?</code></th>
+<th style="text-align: left;">sum</th>
+<th style="text-align: left;">sum of squares</th>
+<th style="text-align: left;">largest value</th>
+<th style="text-align: left;">mean</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>true</code></td>
+<td style="text-align: left;">31.5000</td>
+<td style="text-align: left;">23.6250</td>
+<td style="text-align: left;">0.9994</td>
+<td style="text-align: left;">0.4922</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:LInf</code></td>
+<td style="text-align: left;">31.5196</td>
+<td style="text-align: left;">23.6544</td>
+<td style="text-align: left;">1.0000</td>
+<td style="text-align: left;">0.4925</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:L1</code></td>
+<td style="text-align: left;">1.0000</td>
+<td style="text-align: left;">0.0238</td>
+<td style="text-align: left;">0.0317</td>
+<td style="text-align: left;">0.0156</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:L2</code></td>
+<td style="text-align: left;">6.4807</td>
+<td style="text-align: left;">1.0000</td>
+<td style="text-align: left;">0.2056</td>
+<td style="text-align: left;">0.1013</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:N</code></td>
+<td style="text-align: left;">64.0000</td>
+<td style="text-align: left;">97.5238</td>
+<td style="text-align: left;">2.0305</td>
+<td style="text-align: left;">1.0000</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>false</code></td>
+<td style="text-align: left;">63.0000</td>
+<td style="text-align: left;">94.5000</td>
+<td style="text-align: left;">1.9988</td>
+<td style="text-align: left;">0.9844</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>4.0</code></td>
+<td style="text-align: left;">15.7500</td>
+<td style="text-align: left;">5.9062</td>
+<td style="text-align: left;">0.4997</td>
+<td style="text-align: left;">0.2461</td>
+</tr>
+</tbody>
+</table>
+</section>
 </section>
 <section id="the-continuous-function" class="level2">
 <h2 class="anchored" data-anchor-id="the-continuous-function">The continuous function</h2>
@@ -630,7 +717,11 @@ window.Quarto = {
 </ul>
 </div>
 </div>
-<p><code>window-function</code> returns the continuous function of a window, defined on <span class="math inline">\([-\tfrac{1}{2}, \tfrac{1}{2}]\)</span> with the integral 1. Use it to evaluate the window anywhere, for example at irregular sample positions.</p>
+<p><code>window-function</code> returns the continuous function of a window, defined on <span class="math inline">\([-\tfrac{1}{2}, \tfrac{1}{2}]\)</span> with the integral 1. Use it to evaluate the window anywhere, for example at irregular sample positions. The calls:</p>
+<ul>
+<li><code>(window-function window-name)</code> - with the default shape options,</li>
+<li><code>(window-function window-name opts)</code> - with the shape options of the map <code>opts</code>.</li>
+</ul>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -661,20 +752,6 @@ window.Quarto = {
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> kaiser-function </span>(k/window-function <span class="at">:kaiser</span> {<span class="at">:beta</span> <span class="fl">8.0</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
-</div>
 <div class="clay-image">
 <p><img src="kernels.windows_files/image0.png" class="img-fluid"></p>
 </div>
@@ -689,10 +766,10 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(kaiser-function <span class="fl">0.0</span>) <span class="co">;; =&gt; 2.2949087679675637</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>(kaiser-function <span class="fl">0.25</span>) <span class="co">;; =&gt; 0.8467587362719398</span></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>(kaiser-function <span class="fl">0.7</span>) <span class="co">;; =&gt; 0.0</span></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>((k/window-function <span class="at">:tukey</span> {<span class="at">:alpha</span> <span class="fl">0.3</span>}) <span class="fl">0.45</span>) <span class="co">;; =&gt; 0.2941176470588232</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(kaiser-function <span class="fl">0.0</span>) <span class="co">;; =&gt; 2.2949087679675637</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>(kaiser-function <span class="fl">0.25</span>) <span class="co">;; =&gt; 0.8467587362719398</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>(kaiser-function <span class="fl">0.7</span>) <span class="co">;; =&gt; 0.0</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>((k/window-function <span class="at">:tukey</span> {<span class="at">:alpha</span> <span class="fl">0.3</span>}) <span class="fl">0.45</span>) <span class="co">;; =&gt; 0.2941176470588232</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -710,11 +787,11 @@ window.Quarto = {
 </div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (k/window-function <span class="at">:dolph-chebyshev</span>)</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">catch</span> clojure.lang.ExceptionInfo <span class="kw">e</span> (ex-message <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (k/window-function <span class="at">:dolph-chebyshev</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">catch</span> clojure.lang.ExceptionInfo <span class="kw">e</span> (ex-message <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="st">"window window-function, window-name: the window is defined on the index, it has no continuous function"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="st">"window window-function, window-name: the window is defined on the index, it has no continuous function"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="custom-windows" class="level2">
@@ -737,9 +814,10 @@ window.Quarto = {
 </div>
 <p>A custom window is a function <code>(fn [N options])</code> returning <span class="math inline">\(N\)</span> numbers, accepted by <code>window</code> in place of a keyword. Two helpers build one with the options <code>:normalize?</code> (and, through <code>window</code>, <code>:symmetric?</code>):</p>
 <ul>
-<li><code>continuous-&gt;window-fn</code> samples a function of one double on <span class="math inline">\([-\tfrac{1}{2}, \tfrac{1}{2}]\)</span>.</li>
-<li><code>discrete-&gt;window-fn</code> wraps a function of <span class="math inline">\(N\)</span> returning the coefficients.</li>
+<li><p><code>(continuous-&gt;window-fn continuous-window-fn)</code> samples a function of one double on <span class="math inline">\([-\tfrac{1}{2}, \tfrac{1}{2}]\)</span>,</p></li>
+<li><p><code>(discrete-&gt;window-fn discrete-window-fn)</code> wraps a function of <span class="math inline">\(N\)</span> returning the coefficients.</p></li>
 </ul>
+<p>The result is a function <code>(f)</code>, <code>(f N)</code> or <code>(f N options)</code> returning <span class="math inline">\(N\)</span> coefficients (256 by default).</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -767,10 +845,10 @@ window.Quarto = {
 </tbody>
 </table>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cosine-squared </span>(k/continuous-&gt;window-fn (<span class="kw">fn</span> [u] (m/sq (m/cos (<span class="kw">*</span> m/PI u))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cosine-squared </span>(k/continuous-&gt;window-fn (<span class="kw">fn</span> [u] (m/sq (m/cos (<span class="kw">*</span> m/PI u))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> ramp </span>(k/discrete-&gt;window-fn (<span class="kw">fn</span> [n] (<span class="kw">map</span> (<span class="kw">fn</span> [i] (<span class="kw">-</span> (<span class="kw">/</span> n <span class="fl">2.0</span>) (m/abs (<span class="kw">-</span> i (<span class="kw">/</span> (<span class="kw">dec</span> n) <span class="fl">2.0</span>))))) (<span class="kw">range</span> n)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> ramp </span>(k/discrete-&gt;window-fn (<span class="kw">fn</span> [n] (<span class="kw">map</span> (<span class="kw">fn</span> [i] (<span class="kw">-</span> (<span class="kw">/</span> n <span class="fl">2.0</span>) (m/abs (<span class="kw">-</span> i (<span class="kw">/</span> (<span class="kw">dec</span> n) <span class="fl">2.0</span>))))) (<span class="kw">range</span> n)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
@@ -783,86 +861,158 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(k/window cosine-squared <span class="dv">5</span>) <span class="co">;; =&gt; (3.749399456654644E-33 0.5000000000000001 1.0 0.5000000000000001 3.749399456654644E-33)</span></span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>(k/window <span class="at">:hann</span> <span class="dv">5</span>) <span class="co">;; =&gt; (0.0 0.5 1.0 0.5 0.0)</span></span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>(k/window ramp <span class="dv">5</span>) <span class="co">;; =&gt; (0.2 0.6000000000000001 1.0 0.6000000000000001 0.2)</span></span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>(k/window ramp <span class="dv">5</span> {<span class="at">:normalize</span>? <span class="va">false</span>}) <span class="co">;; =&gt; (0.5 1.5 2.5 1.5 0.5)</span></span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>(k/window ramp <span class="dv">6</span> {<span class="at">:symmetric</span>? <span class="va">false</span>}) <span class="co">;; =&gt; (0.14285714285714285 0.42857142857142855 0.7142857142857142 1.0 0.7142857142857142 0.42857142857142855)</span></span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>(k/window (<span class="kw">fn</span> [n _] (<span class="kw">repeat</span> n <span class="fl">1.0</span>)) <span class="dv">3</span>) <span class="co">;; =&gt; (1.0 1.0 1.0)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(k/window cosine-squared <span class="dv">5</span>) <span class="co">;; =&gt; (3.749399456654644E-33 0.5000000000000001 1.0 0.5000000000000001 3.749399456654644E-33)</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>(k/window <span class="at">:hann</span> <span class="dv">5</span>) <span class="co">;; =&gt; (0.0 0.5 1.0 0.5 0.0)</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>(k/window ramp <span class="dv">5</span>) <span class="co">;; =&gt; (0.2 0.6000000000000001 1.0 0.6000000000000001 0.2)</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>(k/window ramp <span class="dv">5</span> {<span class="at">:normalize</span>? <span class="va">false</span>}) <span class="co">;; =&gt; (0.5 1.5 2.5 1.5 0.5)</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>(k/window ramp <span class="dv">6</span> {<span class="at">:symmetric</span>? <span class="va">false</span>}) <span class="co">;; =&gt; (0.14285714285714285 0.42857142857142855 0.7142857142857142 1.0 0.7142857142857142 0.42857142857142855)</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>(k/window (<span class="kw">fn</span> [n _] (<span class="kw">repeat</span> n <span class="fl">1.0</span>)) <span class="dv">3</span>) <span class="co">;; =&gt; (1.0 1.0 1.0)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
 </section>
 <section id="spectral-response" class="level2">
 <h2 class="anchored" data-anchor-id="spectral-response">Spectral response</h2>
-<p>The spectrum of a window shows the main lobe and the sidelobes. It is the DFT of the window padded with zeros to <span class="math inline">\(M \gg N\)</span> samples, in decibels relative to the value at frequency 0. The frequency is measured in bins, units of <span class="math inline">\(1/N\)</span> of the sampling rate. The procedure:</p>
-<ol type="1">
-<li>Pad the coefficients with zeros to <span class="math inline">\(M\)</span> samples.</li>
-<li>Take the magnitude of the FFT.</li>
-<li>Convert it to decibels, <span class="math inline">\(20 \log_{10}(|W_k|/|W_0|)\)</span>, at the frequency <span class="math inline">\(k N / M\)</span> bins.</li>
-</ol>
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> response </span>[w M]</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [n (<span class="kw">count</span> w)</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>        spectrum (t/fft (<span class="kw">concat</span> w (<span class="kw">repeat</span> (<span class="kw">-</span> M n) <span class="fl">0.0</span>)))</span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>        a0 (cplx/abs (<span class="kw">first</span> spectrum))]</span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    (map-indexed (<span class="kw">fn</span> [i z] [(<span class="kw">/</span> (<span class="kw">*</span> i n) (<span class="kw">double</span> M))</span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>                            (<span class="kw">max</span> -<span class="fl">320.0</span> (<span class="kw">*</span> <span class="fl">20.0</span> (m/log10 (<span class="kw">/</span> (cplx/abs z) a0))))])</span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>                 spectrum)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>Two numbers summarise the response:</p>
-<ul>
-<li><p>The peak sidelobe level (PSL) is the highest point beyond the first null, in dB. A spectrum without nulls has no sidelobes (<code>nil</code>).</p></li>
-<li><p>The equivalent noise bandwidth (ENBW) is the width of the rectangle with the same power as the main lobe, in bins: it measures the resolution, 1 for the rectangular window.</p></li>
-</ul>
-<p><span class="math display">\[\text{ENBW} = \frac{N \sum_n w_n^2}{\left(\sum_n w_n\right)^2}\]</span></p>
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> metrics </span>[w]</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [ys (<span class="kw">mapv</span> <span class="kw">second</span> (response w <span class="dv">65536</span>))</span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>        first-null (<span class="kw">first</span> (<span class="kw">filter</span> (<span class="kw">fn</span> [i] (<span class="kw">and</span> (<span class="kw">&lt;</span> (ys i) -<span class="fl">20.0</span>) (<span class="kw">&lt;=</span> (ys i) (ys (<span class="kw">inc</span> i)))))</span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>                                  (<span class="kw">range</span> <span class="dv">1</span> (<span class="kw">dec</span> (<span class="kw">count</span> ys)))))</span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>        n (<span class="kw">count</span> w)]</span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    {<span class="at">:psl</span> (<span class="kw">when</span> first-null (<span class="kw">apply</span> <span class="kw">max</span> (<span class="kw">subvec</span> ys first-null)))</span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>     <span class="at">:enbw</span> (<span class="kw">/</span> (<span class="kw">*</span> n (<span class="kw">reduce</span> <span class="kw">+</span> (<span class="kw">map</span> <span class="kw">*</span> w w))) (m/sq (<span class="kw">reduce</span> <span class="kw">+</span> w)))}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="va">#'kernels.windows/psl-cell</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>The Hann window, 65 coefficients:</p>
-<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
+<span class="screen-reader-only">Tip</span>Defined functions
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
+<ul>
+<li><a href="#ref-fastmath-kernel--psl"><code>psl</code></a></li>
+<li><a href="#ref-fastmath-kernel--enbw"><code>enbw</code></a></li>
+<li><a href="#ref-fastmath-kernel--coherent_gain"><code>coherent-gain</code></a></li>
+<li><a href="#ref-fastmath-kernel--scalloping_loss"><code>scalloping-loss</code></a></li>
+</ul>
 </div>
+</div>
+<p>The spectrum of a window shows the main lobe and the sidelobes. It is the DFT of the window padded with zeros to <span class="math inline">\(M \gg N\)</span> samples, in decibels relative to the value at frequency 0. The frequency is measured in bins, units of <span class="math inline">\(1/N\)</span> of the sampling rate. The procedure, with <code>fastmath.signal</code>:</p>
+<ol type="1">
+<li>Pad the coefficients with zeros to <span class="math inline">\(M\)</span> samples (<code>sig/pad</code> with <code>:zero</code> on the <code>:right</code>).</li>
+<li>Take the magnitude spectrum (<code>sig/spectrum</code> with <code>:method :magnitude</code>).</li>
+<li>Convert it to decibels, <span class="math inline">\(20 \log_{10}(|W_k|/|W_0|)\)</span>, at the frequency <span class="math inline">\(k N / M\)</span> bins.</li>
+</ol>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> response </span>[w M]</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [n (<span class="kw">count</span> w)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>        {<span class="at">:keys</span> [spectrum freqs]} (sig/spectrum (sig/pad w M <span class="at">:zero</span> <span class="at">:right</span>) {<span class="at">:method</span> <span class="at">:magnitude</span> <span class="at">:spectrum</span> <span class="at">:double-sided</span>})</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>        a0 (<span class="kw">first</span> spectrum)]</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">map</span> (<span class="kw">fn</span> [f a] [(<span class="kw">*</span> f n) (<span class="kw">max</span> -<span class="fl">320.0</span> (<span class="kw">*</span> <span class="fl">20.0</span> (m/log10 (<span class="kw">/</span> a a0))))])</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">take</span> (<span class="kw">inc</span> (<span class="kw">quot</span> M <span class="dv">2</span>)) freqs) spectrum)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="One-sided magnitudes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>One-sided magnitudes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The default one-sided spectrum of <code>sig/spectrum</code> doubles every bin except frequency 0 (a sine of amplitude <span class="math inline">\(A\)</span> reads <span class="math inline">\(A N\)</span>). Relative to frequency 0 the response is then 6.02 dB too high. <code>:spectrum :double-sided</code> keeps the plain magnitudes.</p>
+</div>
+</div>
+<p>Four numbers summarise the response:</p>
+<ul>
+<li><p><code>(psl w)</code>, <code>(psl w {:pad M})</code> - the peak sidelobe level, the highest point beyond the first null in dB. The first null is the first local minimum below half the value at frequency 0. A spectrum without such a minimum has no sidelobes, <code>psl</code> returns <code>nil</code>.</p></li>
+<li><p><code>(enbw w)</code> - the equivalent noise bandwidth in bins, the width of the rectangle with the same power as the window: it measures the resolution, 1 for the rectangular window, <span class="math display">\[\text{ENBW} = \frac{N \sum_n w_n^2}{\left(\sum_n w_n\right)^2}\]</span></p></li>
+<li><p><code>(coherent-gain w)</code> - the mean of the coefficients, the factor of the amplitude of a sinusoid at a bin centre.</p></li>
+<li><p><code>(scalloping-loss w)</code> - the drop of the response half a bin from frequency 0 in dB, the largest amplitude error of a sinusoid between two bins.</p></li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>w</code></td>
+<td style="text-align: left;">the window coefficients</td>
+<td style="text-align: left;">finite numbers with a non-zero sum, at least 2 for <code>psl</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:pad</code></td>
+<td style="text-align: left;">the length <span class="math inline">\(M\)</span> of the padded DFT of <code>psl</code></td>
+<td style="text-align: left;">an integer <span class="math inline">\(\ge N\)</span>, default: the power of two <span class="math inline">\(\ge 64N\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>The Hann window, 65 coefficients:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> hann-response </span>(response (k/window <span class="at">:hann</span> <span class="dv">65</span>) <span class="dv">8192</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="kernels.windows_files/image1.png" class="img-fluid"></p>
 </div>
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(metrics (k/window <span class="at">:hann</span> <span class="dv">1025</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
 </div>
-<div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:psl</span> -<span class="fl">31.467626478524792</span>, <span class="at">:enbw</span> <span class="fl">1.5014648437499991</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(k/psl (k/window <span class="at">:hann</span> <span class="dv">65</span>)) <span class="co">;; =&gt; -31.467712341802287</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>(k/psl (k/window <span class="at">:hann</span> <span class="dv">65</span>) {<span class="at">:pad</span> <span class="dv">65536</span>}) <span class="co">;; =&gt; -31.467400871400883</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>(k/enbw (k/window <span class="at">:hann</span> <span class="dv">65</span>)) <span class="co">;; =&gt; 1.5234374999999996</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>(k/coherent-gain (k/window <span class="at">:hann</span> <span class="dv">65</span>)) <span class="co">;; =&gt; 0.49230769230769234</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>(k/scalloping-loss (k/window <span class="at">:hann</span> <span class="dv">65</span>)) <span class="co">;; =&gt; 1.3794450146950772</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>(k/psl (k/window <span class="at">:hanning-poisson</span> <span class="dv">65</span>)) <span class="co">;; =&gt; nil</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>The metrics do not depend on the scale of the coefficients, except the coherent gain:</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(k/enbw (k/window <span class="at">:hann</span> <span class="dv">65</span> {<span class="at">:normalize</span>? <span class="at">:L1</span>})) <span class="co">;; =&gt; 1.5234374999999996</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>(k/coherent-gain (k/window <span class="at">:hann</span> <span class="dv">65</span> {<span class="at">:normalize</span>? <span class="at">:L1</span>})) <span class="co">;; =&gt; 0.015384615384615385</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
 </div>
 <section id="checked-against-harris" class="level4">
 <h4 class="anchored" data-anchor-id="checked-against-harris">Checked against Harris</h4>
 <p>The metrics of 1025 coefficients against the table of Harris (1978). The rows agree within the rounding of the table.</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> harris</span></span>
-<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="at">:rectangular</span> <span class="va">nil</span> -<span class="dv">13</span> <span class="fl">1.00</span>] [<span class="at">:triangular</span> {<span class="at">:shift</span> <span class="dv">0</span>} -<span class="dv">27</span> <span class="fl">1.33</span>] [<span class="at">:hann</span> <span class="va">nil</span> -<span class="dv">32</span> <span class="fl">1.50</span>] [<span class="at">:hamming</span> <span class="va">nil</span> -<span class="dv">43</span> <span class="fl">1.36</span>]</span>
-<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:blackman</span> <span class="va">nil</span> -<span class="dv">58</span> <span class="fl">1.73</span>] [<span class="at">:blackman-harris-92db</span> <span class="va">nil</span> -<span class="dv">92</span> <span class="fl">2.00</span>] [<span class="at">:welch</span> <span class="va">nil</span> -<span class="dv">21</span> <span class="fl">1.20</span>] [<span class="at">:bohman</span> <span class="va">nil</span> -<span class="dv">46</span> <span class="fl">1.79</span>]</span>
-<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:parzen</span> <span class="va">nil</span> -<span class="dv">53</span> <span class="fl">1.92</span>] [<span class="at">:sinc</span> <span class="va">nil</span> -<span class="dv">26</span> <span class="fl">1.30</span>] [<span class="at">:tukey</span> {<span class="at">:alpha</span> <span class="fl">0.25</span>} -<span class="dv">14</span> <span class="fl">1.10</span>] [<span class="at">:tukey</span> {<span class="at">:alpha</span> <span class="fl">0.5</span>} -<span class="dv">15</span> <span class="fl">1.22</span>]</span>
-<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:tukey</span> {<span class="at">:alpha</span> <span class="fl">0.75</span>} -<span class="dv">19</span> <span class="fl">1.36</span>] [<span class="at">:exponential</span> {<span class="at">:alpha</span> <span class="dv">2</span>} -<span class="dv">19</span> <span class="fl">1.30</span>] [<span class="at">:kaiser-bessel</span> {<span class="at">:alpha</span> <span class="dv">2</span>} -<span class="dv">46</span> <span class="fl">1.50</span>]</span>
-<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:kaiser-bessel</span> {<span class="at">:alpha</span> <span class="fl">2.5</span>} -<span class="dv">57</span> <span class="fl">1.65</span>] [<span class="at">:kaiser-bessel</span> {<span class="at">:alpha</span> <span class="dv">3</span>} -<span class="dv">69</span> <span class="fl">1.80</span>]</span>
-<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:kaiser-bessel</span> {<span class="at">:alpha</span> <span class="fl">3.5</span>} -<span class="dv">82</span> <span class="fl">1.93</span>] [<span class="at">:dolph-chebyshev</span> {<span class="at">:level</span> -<span class="dv">50</span>} -<span class="dv">50</span> <span class="fl">1.39</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> harris</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="at">:rectangular</span> <span class="va">nil</span> -<span class="dv">13</span> <span class="fl">1.00</span>] [<span class="at">:triangular</span> {<span class="at">:shift</span> <span class="dv">0</span>} -<span class="dv">27</span> <span class="fl">1.33</span>] [<span class="at">:hann</span> <span class="va">nil</span> -<span class="dv">32</span> <span class="fl">1.50</span>] [<span class="at">:hamming</span> <span class="va">nil</span> -<span class="dv">43</span> <span class="fl">1.36</span>]</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:blackman</span> <span class="va">nil</span> -<span class="dv">58</span> <span class="fl">1.73</span>] [<span class="at">:blackman-harris-92db</span> <span class="va">nil</span> -<span class="dv">92</span> <span class="fl">2.00</span>] [<span class="at">:welch</span> <span class="va">nil</span> -<span class="dv">21</span> <span class="fl">1.20</span>] [<span class="at">:bohman</span> <span class="va">nil</span> -<span class="dv">46</span> <span class="fl">1.79</span>]</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:parzen</span> <span class="va">nil</span> -<span class="dv">53</span> <span class="fl">1.92</span>] [<span class="at">:sinc</span> <span class="va">nil</span> -<span class="dv">26</span> <span class="fl">1.30</span>] [<span class="at">:tukey</span> {<span class="at">:alpha</span> <span class="fl">0.25</span>} -<span class="dv">14</span> <span class="fl">1.10</span>] [<span class="at">:tukey</span> {<span class="at">:alpha</span> <span class="fl">0.5</span>} -<span class="dv">15</span> <span class="fl">1.22</span>]</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:tukey</span> {<span class="at">:alpha</span> <span class="fl">0.75</span>} -<span class="dv">19</span> <span class="fl">1.36</span>] [<span class="at">:exponential</span> {<span class="at">:alpha</span> <span class="dv">2</span>} -<span class="dv">19</span> <span class="fl">1.30</span>] [<span class="at">:kaiser-bessel</span> {<span class="at">:alpha</span> <span class="dv">2</span>} -<span class="dv">46</span> <span class="fl">1.50</span>]</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:kaiser-bessel</span> {<span class="at">:alpha</span> <span class="fl">2.5</span>} -<span class="dv">57</span> <span class="fl">1.65</span>] [<span class="at">:kaiser-bessel</span> {<span class="at">:alpha</span> <span class="dv">3</span>} -<span class="dv">69</span> <span class="fl">1.80</span>]</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:kaiser-bessel</span> {<span class="at">:alpha</span> <span class="fl">3.5</span>} -<span class="dv">82</span> <span class="fl">1.93</span>] [<span class="at">:dolph-chebyshev</span> {<span class="at">:level</span> -<span class="dv">50</span>} -<span class="dv">50</span> <span class="fl">1.39</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> harris-rows</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [[nm opts psl enbw] harris</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>        <span class="at">:let</span> [w (k/window nm <span class="dv">1025</span> opts)]]</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    {<span class="at">:label</span> (<span class="kw">str</span> (<span class="kw">name</span> nm) (<span class="kw">when</span> opts (<span class="kw">str</span> <span class="st">" "</span> (<span class="kw">pr-str</span> opts)))) <span class="at">:nm</span> nm <span class="at">:opts</span> opts</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>     <span class="at">:psl</span> (k/psl w) <span class="at">:enbw</span> (k/enbw w) <span class="at">:harris-psl</span> psl <span class="at">:harris-enbw</span> enbw}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top table">
 <thead>
@@ -1030,40 +1180,32 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
+<p>The differences, against the rounding of the table (0.5 dB, 0.005 bins):</p>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image2.png" class="img-fluid"></p>
+</div>
 </section>
 </section>
 <section id="families" class="level2">
 <h2 class="anchored" data-anchor-id="families">Families</h2>
-<div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="va">#'kernels.windows/shape-facets</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="va">#'kernels.windows/response-facets</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="va">#'kernels.windows/shapes</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="va">#'kernels.windows/spectra</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="va">#'kernels.windows/metrics-table</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="va">#'kernels.windows/sweeps</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>Each family below shows the shapes of its windows with the default options (129 coefficients), their spectra in the same order, the metrics of 1025 coefficients and the effect of the shape options. The formulas are written on <span class="math inline">\(u \in [-\tfrac{1}{2}, \tfrac{1}{2}]\)</span> without the normalising constant.</p>
+<p>Each family below shows:</p>
+<ul>
+<li><p>the shapes of its windows with the default options (129 coefficients) and their spectra in the same order,</p></li>
+<li><p>the metrics of 1025 coefficients with the default shape options, as a table and as a chart of the resolution (ENBW) against the dynamic range (PSL),</p></li>
+<li><p>the effect of the shape options: one row per option, the shapes and the spectra of its values.</p></li>
+</ul>
+<p>The formulas are written on <span class="math inline">\(u \in [-\tfrac{1}{2}, \tfrac{1}{2}]\)</span> without the normalising constant.</p>
 </section>
 <section id="rectangular-and-polynomial-windows" class="level2">
 <h2 class="anchored" data-anchor-id="rectangular-and-polynomial-windows">Rectangular and polynomial windows</h2>
 <p>Piecewise polynomial windows: the rectangle (narrowest main lobe, highest sidelobes), the triangle (Bartlett), the flat top with tapers (trapezoid, Tukey), the parabola (Welch) and the B-splines (the Parzen window is the cubic one):</p>
 <p><span class="math display">\[1 - |2u| \quad \texttt{:triangular}\ (\text{shift } 0)\]</span> <span class="math display">\[1 - (2u)^2 \quad \texttt{:welch}\]</span> <span class="math display">\[1 - \gamma |2u|^{u_0} \quad \texttt{:parzen-algebraic}\]</span> <span class="math display">\[(1 - (2u)^2)^\alpha \quad \texttt{:connes}\]</span></p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> rectangular-family</span></span>
-<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"rectangular"</span> <span class="at">:rectangular</span> <span class="va">nil</span>] [<span class="st">"rectangular05"</span> <span class="at">:rectangular05</span> <span class="va">nil</span>] [<span class="st">"triangular"</span> <span class="at">:triangular</span> <span class="va">nil</span>]</span>
-<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"trapezoid"</span> <span class="at">:trapezoid</span> <span class="va">nil</span>] [<span class="st">"tukey"</span> <span class="at">:tukey</span> <span class="va">nil</span>] [<span class="st">"welch"</span> <span class="at">:welch</span> <span class="va">nil</span>] [<span class="st">"parzen"</span> <span class="at">:parzen</span> <span class="va">nil</span>]</span>
-<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"b-spline"</span> <span class="at">:b-spline</span> <span class="va">nil</span>] [<span class="st">"parzen-algebraic"</span> <span class="at">:parzen-algebraic</span> <span class="va">nil</span>] [<span class="st">"singla-singh"</span> <span class="at">:singla-singh</span> <span class="va">nil</span>]</span>
-<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"connes"</span> <span class="at">:connes</span> <span class="va">nil</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> rectangular-family</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"rectangular"</span> <span class="at">:rectangular</span> <span class="va">nil</span>] [<span class="st">"rectangular05"</span> <span class="at">:rectangular05</span> <span class="va">nil</span>] [<span class="st">"triangular"</span> <span class="at">:triangular</span> <span class="va">nil</span>]</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"trapezoid"</span> <span class="at">:trapezoid</span> <span class="va">nil</span>] [<span class="st">"tukey"</span> <span class="at">:tukey</span> <span class="va">nil</span>] [<span class="st">"welch"</span> <span class="at">:welch</span> <span class="va">nil</span>] [<span class="st">"parzen"</span> <span class="at">:parzen</span> <span class="va">nil</span>]</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"b-spline"</span> <span class="at">:b-spline</span> <span class="va">nil</span>] [<span class="st">"parzen-algebraic"</span> <span class="at">:parzen-algebraic</span> <span class="va">nil</span>] [<span class="st">"singla-singh"</span> <span class="at">:singla-singh</span> <span class="va">nil</span>]</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"connes"</span> <span class="at">:connes</span> <span class="va">nil</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top table">
 <colgroup>
@@ -1106,45 +1248,23 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
-</div>
-<div class="clay-image">
-<p><img src="kernels.windows_files/image2.png" class="img-fluid"></p>
-</div>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
-</div>
 <div class="clay-image">
 <p><img src="kernels.windows_files/image3.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image4.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image5.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image6.png" class="img-fluid"></p>
 </div>
 <table class="caption-top table">
 <thead>
 <tr class="header">
 <th style="text-align: left;">window</th>
-<th style="text-align: left;">options</th>
+<th style="text-align: left;">default options</th>
 <th style="text-align: left;">PSL (dB)</th>
 <th style="text-align: left;">ENBW (bins)</th>
 </tr>
@@ -1164,19 +1284,19 @@ window.Quarto = {
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:triangular</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:shift 2}</code></td>
 <td style="text-align: left;">-26.5</td>
 <td style="text-align: left;">1.332</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:trapezoid</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:alpha 0.25}</code></td>
 <td style="text-align: left;">-16.6</td>
 <td style="text-align: left;">1.186</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:tukey</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:alpha 0.5}</code></td>
 <td style="text-align: left;">-15.1</td>
 <td style="text-align: left;">1.223</td>
 </tr>
@@ -1188,52 +1308,62 @@ window.Quarto = {
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:parzen</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:discrete? true}</code></td>
 <td style="text-align: left;">-53.0</td>
 <td style="text-align: left;">1.917</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:b-spline</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:order 3}</code></td>
 <td style="text-align: left;">-39.8</td>
 <td style="text-align: left;">1.652</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:parzen-algebraic</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:gamma 1, :u 3}</code></td>
 <td style="text-align: left;">-17.7</td>
 <td style="text-align: left;">1.144</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:singla-singh</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:order 1}</code></td>
 <td style="text-align: left;">-33.1</td>
 <td style="text-align: left;">1.487</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:connes</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:alpha 1}</code></td>
 <td style="text-align: left;">-27.7</td>
 <td style="text-align: left;">1.430</td>
 </tr>
 </tbody>
 </table>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image7.png" class="img-fluid"></p>
 </div>
 <div class="clay-image">
-<p><img src="kernels.windows_files/image4.png" class="img-fluid"></p>
+<p><img src="kernels.windows_files/image8.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image9.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image10.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image11.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image12.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image13.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image14.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image15.png" class="img-fluid"></p>
 </div>
 </section>
 <section id="sinc-windows" class="level2">
@@ -1241,9 +1371,9 @@ window.Quarto = {
 <p>The sinc (Lanczos, Riemann) window is the main lobe of the sinc function, the Fejér window its square, the de la Vallée-Poussin window the square of the triangle convolved; <code>:lanczos</code> is the sinc of <span class="math inline">\(L\)</span> lobes:</p>
 <p><span class="math display">\[\frac{\sin(2\pi u)}{2\pi u} \quad \texttt{:sinc}\]</span> <span class="math display">\[\operatorname{sinc}(2uL)\ \text{on its central lobes} \quad \texttt{:lanczos}\]</span></p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sinc-family</span></span>
-<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"sinc"</span> <span class="at">:sinc</span> <span class="va">nil</span>] [<span class="st">"fejer"</span> <span class="at">:fejer</span> <span class="va">nil</span>] [<span class="st">"de-la-vallee-poussin"</span> <span class="at">:de-la-vallee-poussin</span> <span class="va">nil</span>]</span>
-<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"lanczos"</span> <span class="at">:lanczos</span> <span class="va">nil</span>] [<span class="st">"lanczos L 1"</span> <span class="at">:lanczos</span> {<span class="at">:L</span> <span class="fl">1.0</span>}]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sinc-family</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"sinc"</span> <span class="at">:sinc</span> <span class="va">nil</span>] [<span class="st">"fejer"</span> <span class="at">:fejer</span> <span class="va">nil</span>] [<span class="st">"de-la-vallee-poussin"</span> <span class="at">:de-la-vallee-poussin</span> <span class="va">nil</span>]</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"lanczos"</span> <span class="at">:lanczos</span> <span class="va">nil</span>] [<span class="st">"lanczos L 1"</span> <span class="at">:lanczos</span> {<span class="at">:L</span> <span class="fl">1.0</span>}]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top table">
 <colgroup>
@@ -1266,45 +1396,17 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image16.png" class="img-fluid"></p>
 </div>
 <div class="clay-image">
-<p><img src="kernels.windows_files/image5.png" class="img-fluid"></p>
-</div>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
-</div>
-<div class="clay-image">
-<p><img src="kernels.windows_files/image6.png" class="img-fluid"></p>
+<p><img src="kernels.windows_files/image17.png" class="img-fluid"></p>
 </div>
 <table class="caption-top table">
 <thead>
 <tr class="header">
 <th style="text-align: left;">window</th>
-<th style="text-align: left;">options</th>
+<th style="text-align: left;">default options</th>
 <th style="text-align: left;">PSL (dB)</th>
 <th style="text-align: left;">ENBW (bins)</th>
 </tr>
@@ -1330,34 +1432,23 @@ window.Quarto = {
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:lanczos</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:L 3}</code></td>
 <td style="text-align: left;">-53.3</td>
 <td style="text-align: left;">1.919</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:lanczos</code></td>
-<td style="text-align: left;"><code>{:L 1.0}</code></td>
+<td style="text-align: left;"><code>{:L 3}</code></td>
 <td style="text-align: left;">-26.4</td>
 <td style="text-align: left;">1.300</td>
 </tr>
 </tbody>
 </table>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image18.png" class="img-fluid"></p>
 </div>
 <div class="clay-image">
-<p><img src="kernels.windows_files/image7.png" class="img-fluid"></p>
+<p><img src="kernels.windows_files/image19.png" class="img-fluid"></p>
 </div>
 </section>
 <section id="cosine-windows" class="level2">
@@ -1365,12 +1456,12 @@ window.Quarto = {
 <p>Raised cosines and powers of the cosine. The Hann window has zero ends and sidelobes falling fast, the Hamming window lower first sidelobes and a pedestal:</p>
 <p><span class="math display">\[\cos^2(\pi u) \quad \texttt{:hann}\]</span> <span class="math display">\[\alpha + (1 - \alpha)\cos(2\pi u) \quad \texttt{:raised-cosine}\ (\alpha = 0.54 \text{ is Hamming})\]</span> <span class="math display">\[\cos^m(\pi u) \quad \texttt{:power-of-cosine}\]</span> <span class="math display">\[(1 - |2u|)\cos(2\pi u) + \frac{\sin(2\pi|u|)}{\pi} \quad \texttt{:bohman}\]</span></p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cosine-family</span></span>
-<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"cosine"</span> <span class="at">:cosine</span> <span class="va">nil</span>] [<span class="st">"hann"</span> <span class="at">:hann</span> <span class="va">nil</span>] [<span class="st">"hamming"</span> <span class="at">:hamming</span> <span class="va">nil</span>] [<span class="st">"hamming-exact"</span> <span class="at">:hamming-exact</span> <span class="va">nil</span>]</span>
-<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"raised-cosine"</span> <span class="at">:raised-cosine</span> <span class="va">nil</span>] [<span class="st">"webster-hamming"</span> <span class="at">:webster-hamming</span> <span class="va">nil</span>]</span>
-<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"power-of-cosine"</span> <span class="at">:power-of-cosine</span> <span class="va">nil</span>] [<span class="st">"raised-power-of-cosine"</span> <span class="at">:raised-power-of-cosine</span> <span class="va">nil</span>]</span>
-<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"parzen-cosine"</span> <span class="at">:parzen-cosine</span> <span class="va">nil</span>] [<span class="st">"bohman"</span> <span class="at">:bohman</span> <span class="va">nil</span>] [<span class="st">"bartlett-hann"</span> <span class="at">:bartlett-hann</span> <span class="va">nil</span>]</span>
-<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"vorbis"</span> <span class="at">:vorbis</span> <span class="va">nil</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cosine-family</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"cosine"</span> <span class="at">:cosine</span> <span class="va">nil</span>] [<span class="st">"hann"</span> <span class="at">:hann</span> <span class="va">nil</span>] [<span class="st">"hamming"</span> <span class="at">:hamming</span> <span class="va">nil</span>] [<span class="st">"hamming-exact"</span> <span class="at">:hamming-exact</span> <span class="va">nil</span>]</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"raised-cosine"</span> <span class="at">:raised-cosine</span> <span class="va">nil</span>] [<span class="st">"webster-hamming"</span> <span class="at">:webster-hamming</span> <span class="va">nil</span>]</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"power-of-cosine"</span> <span class="at">:power-of-cosine</span> <span class="va">nil</span>] [<span class="st">"raised-power-of-cosine"</span> <span class="at">:raised-power-of-cosine</span> <span class="va">nil</span>]</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"parzen-cosine"</span> <span class="at">:parzen-cosine</span> <span class="va">nil</span>] [<span class="st">"bohman"</span> <span class="at">:bohman</span> <span class="va">nil</span>] [<span class="st">"bartlett-hann"</span> <span class="at">:bartlett-hann</span> <span class="va">nil</span>]</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"vorbis"</span> <span class="at">:vorbis</span> <span class="va">nil</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top table">
 <colgroup>
@@ -1408,45 +1499,23 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image20.png" class="img-fluid"></p>
 </div>
 <div class="clay-image">
-<p><img src="kernels.windows_files/image8.png" class="img-fluid"></p>
-</div>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
+<p><img src="kernels.windows_files/image21.png" class="img-fluid"></p>
 </div>
 <div class="clay-image">
-<p><img src="kernels.windows_files/image9.png" class="img-fluid"></p>
+<p><img src="kernels.windows_files/image22.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image23.png" class="img-fluid"></p>
 </div>
 <table class="caption-top table">
 <thead>
 <tr class="header">
 <th style="text-align: left;">window</th>
-<th style="text-align: left;">options</th>
+<th style="text-align: left;">default options</th>
 <th style="text-align: left;">PSL (dB)</th>
 <th style="text-align: left;">ENBW (bins)</th>
 </tr>
@@ -1478,31 +1547,31 @@ window.Quarto = {
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:raised-cosine</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:alpha 0.5}</code></td>
 <td style="text-align: left;">-31.5</td>
 <td style="text-align: left;">1.501</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:webster-hamming</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:v 1}</code></td>
 <td style="text-align: left;">-53.9</td>
 <td style="text-align: left;">1.575</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:power-of-cosine</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:m 1}</code></td>
 <td style="text-align: left;">-23.0</td>
 <td style="text-align: left;">1.235</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:raised-power-of-cosine</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:alpha 0.05, :m 1}</code></td>
 <td style="text-align: left;">-23.0</td>
 <td style="text-align: left;">1.200</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:parzen-cosine</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:gamma 1, :m 2}</code></td>
 <td style="text-align: left;">-17.8</td>
 <td style="text-align: left;">1.257</td>
 </tr>
@@ -1526,22 +1595,23 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image24.png" class="img-fluid"></p>
 </div>
 <div class="clay-image">
-<p><img src="kernels.windows_files/image10.png" class="img-fluid"></p>
+<p><img src="kernels.windows_files/image25.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image26.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image27.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image28.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image29.png" class="img-fluid"></p>
 </div>
 </section>
 <section id="sums-of-cosines" class="level2">
@@ -1550,14 +1620,14 @@ window.Quarto = {
 <p><span class="math display">\[a_0 + a_1 \cos(2\pi u) + a_2 \cos(4\pi u) + a_3 \cos(6\pi u) + \dots\]</span></p>
 <p><code>:blackman-harris-family</code> takes the coefficients <span class="math inline">\(a_k\)</span> (scipy <code>general_cosine</code>). <code>:blackman-harris</code> is the Nuttall three-term minimum sidelobe window; the window called Blackman-Harris by scipy is <code>:blackman-harris-92db</code>.</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cosine-sum-family</span></span>
-<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"blackman"</span> <span class="at">:blackman</span> <span class="va">nil</span>] [<span class="st">"blackman-exact"</span> <span class="at">:blackman-exact</span> <span class="va">nil</span>] [<span class="st">"blackman-harris"</span> <span class="at">:blackman-harris</span> <span class="va">nil</span>]</span>
-<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"blackman-harris-61db"</span> <span class="at">:blackman-harris-61db</span> <span class="va">nil</span>] [<span class="st">"blackman-harris-67db"</span> <span class="at">:blackman-harris-67db</span> <span class="va">nil</span>]</span>
-<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"blackman-harris-74db"</span> <span class="at">:blackman-harris-74db</span> <span class="va">nil</span>] [<span class="st">"blackman-harris-92db"</span> <span class="at">:blackman-harris-92db</span> <span class="va">nil</span>]</span>
-<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"blackman-nutall"</span> <span class="at">:blackman-nutall</span> <span class="va">nil</span>] [<span class="st">"nutall-3-1st"</span> <span class="at">:nutall-3-1st</span> <span class="va">nil</span>] [<span class="st">"nutall-3-3rd"</span> <span class="at">:nutall-3-3rd</span> <span class="va">nil</span>]</span>
-<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"nutall-1st"</span> <span class="at">:nutall-1st</span> <span class="va">nil</span>] [<span class="st">"nutall-3rd"</span> <span class="at">:nutall-3rd</span> <span class="va">nil</span>] [<span class="st">"nutall-5th"</span> <span class="at">:nutall-5th</span> <span class="va">nil</span>]</span>
-<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"mottaghi-kashtiban-shayesteh"</span> <span class="at">:mottaghi-kashtiban-shayesteh</span> <span class="va">nil</span>]</span>
-<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"blackman-harris-family"</span> <span class="at">:blackman-harris-family</span> <span class="va">nil</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cosine-sum-family</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"blackman"</span> <span class="at">:blackman</span> <span class="va">nil</span>] [<span class="st">"blackman-exact"</span> <span class="at">:blackman-exact</span> <span class="va">nil</span>] [<span class="st">"blackman-harris"</span> <span class="at">:blackman-harris</span> <span class="va">nil</span>]</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"blackman-harris-61db"</span> <span class="at">:blackman-harris-61db</span> <span class="va">nil</span>] [<span class="st">"blackman-harris-67db"</span> <span class="at">:blackman-harris-67db</span> <span class="va">nil</span>]</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"blackman-harris-74db"</span> <span class="at">:blackman-harris-74db</span> <span class="va">nil</span>] [<span class="st">"blackman-harris-92db"</span> <span class="at">:blackman-harris-92db</span> <span class="va">nil</span>]</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"blackman-nutall"</span> <span class="at">:blackman-nutall</span> <span class="va">nil</span>] [<span class="st">"nutall-3-1st"</span> <span class="at">:nutall-3-1st</span> <span class="va">nil</span>] [<span class="st">"nutall-3-3rd"</span> <span class="at">:nutall-3-3rd</span> <span class="va">nil</span>]</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"nutall-1st"</span> <span class="at">:nutall-1st</span> <span class="va">nil</span>] [<span class="st">"nutall-3rd"</span> <span class="at">:nutall-3rd</span> <span class="va">nil</span>] [<span class="st">"nutall-5th"</span> <span class="at">:nutall-5th</span> <span class="va">nil</span>]</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"mottaghi-kashtiban-shayesteh"</span> <span class="at">:mottaghi-kashtiban-shayesteh</span> <span class="va">nil</span>]</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"blackman-harris-family"</span> <span class="at">:blackman-harris-family</span> <span class="va">nil</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top table">
 <colgroup>
@@ -1580,45 +1650,23 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image30.png" class="img-fluid"></p>
 </div>
 <div class="clay-image">
-<p><img src="kernels.windows_files/image11.png" class="img-fluid"></p>
-</div>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
+<p><img src="kernels.windows_files/image31.png" class="img-fluid"></p>
 </div>
 <div class="clay-image">
-<p><img src="kernels.windows_files/image12.png" class="img-fluid"></p>
+<p><img src="kernels.windows_files/image32.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image33.png" class="img-fluid"></p>
 </div>
 <table class="caption-top table">
 <thead>
 <tr class="header">
 <th style="text-align: left;">window</th>
-<th style="text-align: left;">options</th>
+<th style="text-align: left;">default options</th>
 <th style="text-align: left;">PSL (dB)</th>
 <th style="text-align: left;">ENBW (bins)</th>
 </tr>
@@ -1699,7 +1747,7 @@ window.Quarto = {
 <tr class="odd">
 <td style="text-align: left;"><code>:nutall-5th</code></td>
 <td style="text-align: left;"></td>
-<td style="text-align: left;">-61.0</td>
+<td style="text-align: left;">-60.9</td>
 <td style="text-align: left;">2.312</td>
 </tr>
 <tr class="even">
@@ -1710,80 +1758,47 @@ window.Quarto = {
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:blackman-harris-family</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:coeffs [0.5 0.5]}</code></td>
 <td style="text-align: left;">-31.5</td>
 <td style="text-align: left;">1.501</td>
 </tr>
 </tbody>
 </table>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image34.png" class="img-fluid"></p>
 </div>
 <div class="clay-image">
-<p><img src="kernels.windows_files/image13.png" class="img-fluid"></p>
+<p><img src="kernels.windows_files/image35.png" class="img-fluid"></p>
 </div>
 </section>
 <section id="flat-top-windows" class="level2">
 <h2 class="anchored" data-anchor-id="flat-top-windows">Flat-top windows</h2>
 <p>Flat-top windows measure the amplitude of a sinusoid accurately wherever it falls between two bins: their main lobe is flat over a bin, at the price of a wide main lobe. They have negative coefficients. The HFT windows of Heinzel et al.&nbsp;reach very low sidelobes (the number in the name is the level in dB).</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> flat-top-family</span></span>
-<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"flat-top"</span> <span class="at">:flat-top</span> <span class="va">nil</span>] [<span class="st">"flat-top-3"</span> <span class="at">:flat-top-3</span> <span class="va">nil</span>] [<span class="st">"flat-top-hp"</span> <span class="at">:flat-top-hp</span> <span class="va">nil</span>]</span>
-<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"flat-top-srs"</span> <span class="at">:flat-top-srs</span> <span class="va">nil</span>] [<span class="st">"flat-top-bk"</span> <span class="at">:flat-top-bk</span> <span class="va">nil</span>] [<span class="st">"hft70"</span> <span class="at">:hft70</span> <span class="va">nil</span>] [<span class="st">"hft90d"</span> <span class="at">:hft90d</span> <span class="va">nil</span>]</span>
-<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"hft95"</span> <span class="at">:hft95</span> <span class="va">nil</span>] [<span class="st">"hft116d"</span> <span class="at">:hft116d</span> <span class="va">nil</span>] [<span class="st">"hft144d"</span> <span class="at">:hft144d</span> <span class="va">nil</span>] [<span class="st">"hft169d"</span> <span class="at">:hft169d</span> <span class="va">nil</span>]</span>
-<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"hft196d"</span> <span class="at">:hft196d</span> <span class="va">nil</span>] [<span class="st">"hft223d"</span> <span class="at">:hft223d</span> <span class="va">nil</span>] [<span class="st">"hft248d"</span> <span class="at">:hft248d</span> <span class="va">nil</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> flat-top-family</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"flat-top"</span> <span class="at">:flat-top</span> <span class="va">nil</span>] [<span class="st">"flat-top-3"</span> <span class="at">:flat-top-3</span> <span class="va">nil</span>] [<span class="st">"flat-top-hp"</span> <span class="at">:flat-top-hp</span> <span class="va">nil</span>]</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"flat-top-srs"</span> <span class="at">:flat-top-srs</span> <span class="va">nil</span>] [<span class="st">"flat-top-bk"</span> <span class="at">:flat-top-bk</span> <span class="va">nil</span>] [<span class="st">"hft70"</span> <span class="at">:hft70</span> <span class="va">nil</span>] [<span class="st">"hft90d"</span> <span class="at">:hft90d</span> <span class="va">nil</span>]</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"hft95"</span> <span class="at">:hft95</span> <span class="va">nil</span>] [<span class="st">"hft116d"</span> <span class="at">:hft116d</span> <span class="va">nil</span>] [<span class="st">"hft144d"</span> <span class="at">:hft144d</span> <span class="va">nil</span>] [<span class="st">"hft169d"</span> <span class="at">:hft169d</span> <span class="va">nil</span>]</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"hft196d"</span> <span class="at">:hft196d</span> <span class="va">nil</span>] [<span class="st">"hft223d"</span> <span class="at">:hft223d</span> <span class="va">nil</span>] [<span class="st">"hft248d"</span> <span class="at">:hft248d</span> <span class="va">nil</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The flat-top windows have only the common options.</p>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image36.png" class="img-fluid"></p>
 </div>
 <div class="clay-image">
-<p><img src="kernels.windows_files/image14.png" class="img-fluid"></p>
-</div>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
+<p><img src="kernels.windows_files/image37.png" class="img-fluid"></p>
 </div>
 <div class="clay-image">
-<p><img src="kernels.windows_files/image15.png" class="img-fluid"></p>
+<p><img src="kernels.windows_files/image38.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image39.png" class="img-fluid"></p>
 </div>
 <table class="caption-top table">
 <thead>
 <tr class="header">
 <th style="text-align: left;">window</th>
-<th style="text-align: left;">options</th>
+<th style="text-align: left;">default options</th>
 <th style="text-align: left;">PSL (dB)</th>
 <th style="text-align: left;">ENBW (bins)</th>
 </tr>
@@ -1875,41 +1890,13 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<p>The amplitude error of a sinusoid between two bins, the scalloping loss, is the drop of the response at half a bin:</p>
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th style="text-align: left;">window</th>
-<th style="text-align: left;">loss at 0.5 bin (dB)</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><code>:rectangular</code></td>
-<td style="text-align: left;">-3.9309</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>:hann</code></td>
-<td style="text-align: left;">-1.4236</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>:blackman-harris-92db</code></td>
-<td style="text-align: left;">-0.8256</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>:flat-top</code></td>
-<td style="text-align: left;">-0.0098</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>:hft95</code></td>
-<td style="text-align: left;">-0.0039</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>:hft248d</code></td>
-<td style="text-align: left;">-0.0009</td>
-</tr>
-</tbody>
-</table>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image40.png" class="img-fluid"></p>
+</div>
+<p>The amplitude error of a sinusoid between two bins, the scalloping loss, against the rectangular, Hann and Blackman-Harris windows:</p>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image41.png" class="img-fluid"></p>
+</div>
 </section>
 <section id="kaiser-windows" class="level2">
 <h2 class="anchored" data-anchor-id="kaiser-windows">Kaiser windows</h2>
@@ -1917,9 +1904,9 @@ window.Quarto = {
 <p><span class="math display">\[I_0\left(\beta\sqrt{1 - (2u)^2}\right) \quad \texttt{:kaiser}, \quad \beta = \pi\alpha \ \texttt{:kaiser-bessel}\]</span></p>
 <p><code>:kaiser-bessel-derived</code> is the power complementary window of the MDCT (AAC), built from the Kaiser window.</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> kaiser-family</span></span>
-<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"kaiser"</span> <span class="at">:kaiser</span> <span class="va">nil</span>] [<span class="st">"kaiser-bessel"</span> <span class="at">:kaiser-bessel</span> <span class="va">nil</span>] [<span class="st">"kaiser-bessel-derived"</span> <span class="at">:kaiser-bessel-derived</span> <span class="va">nil</span>]</span>
-<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"cosh"</span> <span class="at">:cosh</span> <span class="va">nil</span>] [<span class="st">"avci-nacaroglu"</span> <span class="at">:avci-nacaroglu</span> <span class="va">nil</span>] [<span class="st">"knab"</span> <span class="at">:knab</span> <span class="va">nil</span>] [<span class="st">"bessel-I1"</span> <span class="at">:bessel-I1</span> <span class="va">nil</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> kaiser-family</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"kaiser"</span> <span class="at">:kaiser</span> <span class="va">nil</span>] [<span class="st">"kaiser-bessel"</span> <span class="at">:kaiser-bessel</span> <span class="va">nil</span>] [<span class="st">"kaiser-bessel-derived"</span> <span class="at">:kaiser-bessel-derived</span> <span class="va">nil</span>]</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"cosh"</span> <span class="at">:cosh</span> <span class="va">nil</span>] [<span class="st">"avci-nacaroglu"</span> <span class="at">:avci-nacaroglu</span> <span class="va">nil</span>] [<span class="st">"knab"</span> <span class="at">:knab</span> <span class="va">nil</span>] [<span class="st">"bessel-I1"</span> <span class="at">:bessel-I1</span> <span class="va">nil</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top table">
 <colgroup>
@@ -1947,45 +1934,17 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image42.png" class="img-fluid"></p>
 </div>
 <div class="clay-image">
-<p><img src="kernels.windows_files/image16.png" class="img-fluid"></p>
-</div>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
-</div>
-<div class="clay-image">
-<p><img src="kernels.windows_files/image17.png" class="img-fluid"></p>
+<p><img src="kernels.windows_files/image43.png" class="img-fluid"></p>
 </div>
 <table class="caption-top table">
 <thead>
 <tr class="header">
 <th style="text-align: left;">window</th>
-<th style="text-align: left;">options</th>
+<th style="text-align: left;">default options</th>
 <th style="text-align: left;">PSL (dB)</th>
 <th style="text-align: left;">ENBW (bins)</th>
 </tr>
@@ -1993,122 +1952,89 @@ window.Quarto = {
 <tbody>
 <tr class="odd">
 <td style="text-align: left;"><code>:kaiser</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:beta pi}</code></td>
 <td style="text-align: left;">-24.6</td>
 <td style="text-align: left;">1.152</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:kaiser-bessel</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:alpha 1}</code></td>
 <td style="text-align: left;">-24.6</td>
 <td style="text-align: left;">1.152</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:kaiser-bessel-derived</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:alpha 1}</code></td>
 <td style="text-align: left;">-23.5</td>
 <td style="text-align: left;">1.199</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:cosh</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:alpha 2}</code></td>
 <td style="text-align: left;">-45.7</td>
 <td style="text-align: left;">1.563</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:avci-nacaroglu</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:alpha 2}</code></td>
 <td style="text-align: left;">-45.7</td>
 <td style="text-align: left;">1.563</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:knab</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:alpha 2}</code></td>
 <td style="text-align: left;">-45.5</td>
 <td style="text-align: left;">1.437</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:bessel-I1</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:alpha 2}</code></td>
 <td style="text-align: left;">-43.0</td>
 <td style="text-align: left;">1.382</td>
 </tr>
 </tbody>
 </table>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image44.png" class="img-fluid"></p>
 </div>
 <div class="clay-image">
-<p><img src="kernels.windows_files/image18.png" class="img-fluid"></p>
+<p><img src="kernels.windows_files/image45.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image46.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image47.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image48.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image49.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image50.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image51.png" class="img-fluid"></p>
 </div>
 <p>The parameter <span class="math inline">\(\beta\)</span> of the Kaiser window lowers the sidelobes and widens the main lobe:</p>
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th style="text-align: left;">beta</th>
-<th style="text-align: left;">PSL (dB)</th>
-<th style="text-align: left;">ENBW (bins)</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;">0</td>
-<td style="text-align: left;">-13.3</td>
-<td style="text-align: left;">1.000</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">2</td>
-<td style="text-align: left;">-18.4</td>
-<td style="text-align: left;">1.047</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">4</td>
-<td style="text-align: left;">-30.0</td>
-<td style="text-align: left;">1.248</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">6</td>
-<td style="text-align: left;">-43.8</td>
-<td style="text-align: left;">1.468</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">8</td>
-<td style="text-align: left;">-58.6</td>
-<td style="text-align: left;">1.667</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">10</td>
-<td style="text-align: left;">-74.1</td>
-<td style="text-align: left;">1.847</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">12</td>
-<td style="text-align: left;">-89.9</td>
-<td style="text-align: left;">2.011</td>
-</tr>
-</tbody>
-</table>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> kaiser-betas </span>(<span class="kw">range</span> <span class="dv">1</span> <span class="dv">15</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image52.png" class="img-fluid"></p>
+</div>
 </section>
 <section id="exponential-windows" class="level2">
 <h2 class="anchored" data-anchor-id="exponential-windows">Exponential windows</h2>
 <p>Gaussians and other exponential shapes. The Gaussian window has a Gaussian spectrum apart from the truncation:</p>
 <p><span class="math display">\[e^{-2\alpha^2 u^2} \quad \texttt{:gaussian}\]</span> <span class="math display">\[e^{-\frac{1}{2}|u/\sigma|^{2p}} \quad \texttt{:general-gaussian}\]</span> <span class="math display">\[e^{-2\alpha|u|} \quad \texttt{:exponential}\]</span> <span class="math display">\[\frac{1}{1 + (2\alpha u)^2} \quad \texttt{:cauchy}\]</span></p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> exponential-family</span></span>
-<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"gaussian"</span> <span class="at">:gaussian</span> <span class="va">nil</span>] [<span class="st">"general-gaussian"</span> <span class="at">:general-gaussian</span> <span class="va">nil</span>] [<span class="st">"exponential"</span> <span class="at">:exponential</span> <span class="va">nil</span>]</span>
-<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"hanning-poisson"</span> <span class="at">:hanning-poisson</span> <span class="va">nil</span>] [<span class="st">"cauchy"</span> <span class="at">:cauchy</span> <span class="va">nil</span>] [<span class="st">"parzen-exponential"</span> <span class="at">:parzen-exponential</span> <span class="va">nil</span>]</span>
-<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"parzen-geometric"</span> <span class="at">:parzen-geometric</span> <span class="va">nil</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> exponential-family</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"gaussian"</span> <span class="at">:gaussian</span> <span class="va">nil</span>] [<span class="st">"general-gaussian"</span> <span class="at">:general-gaussian</span> <span class="va">nil</span>] [<span class="st">"exponential"</span> <span class="at">:exponential</span> <span class="va">nil</span>]</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"hanning-poisson"</span> <span class="at">:hanning-poisson</span> <span class="va">nil</span>] [<span class="st">"cauchy"</span> <span class="at">:cauchy</span> <span class="va">nil</span>] [<span class="st">"parzen-exponential"</span> <span class="at">:parzen-exponential</span> <span class="va">nil</span>]</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"parzen-geometric"</span> <span class="at">:parzen-geometric</span> <span class="va">nil</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top table">
 <colgroup>
@@ -2141,45 +2067,17 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image53.png" class="img-fluid"></p>
 </div>
 <div class="clay-image">
-<p><img src="kernels.windows_files/image19.png" class="img-fluid"></p>
-</div>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
-</div>
-<div class="clay-image">
-<p><img src="kernels.windows_files/image20.png" class="img-fluid"></p>
+<p><img src="kernels.windows_files/image54.png" class="img-fluid"></p>
 </div>
 <table class="caption-top table">
 <thead>
 <tr class="header">
 <th style="text-align: left;">window</th>
-<th style="text-align: left;">options</th>
+<th style="text-align: left;">default options</th>
 <th style="text-align: left;">PSL (dB)</th>
 <th style="text-align: left;">ENBW (bins)</th>
 </tr>
@@ -2187,73 +2085,80 @@ window.Quarto = {
 <tbody>
 <tr class="odd">
 <td style="text-align: left;"><code>:gaussian</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:alpha 1}</code></td>
 <td style="text-align: left;">-16.5</td>
 <td style="text-align: left;">1.020</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:general-gaussian</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:p 1.5, :sig 0.25}</code></td>
 <td style="text-align: left;">-24.8</td>
 <td style="text-align: left;">1.419</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:exponential</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:alpha 1}</code></td>
 <td style="text-align: left;">-20.1</td>
 <td style="text-align: left;">1.082</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:hanning-poisson</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:alpha 1}</code></td>
 <td style="text-align: left;">no sidelobes</td>
 <td style="text-align: left;">1.735</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:cauchy</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:alpha 1}</code></td>
 <td style="text-align: left;">-19.0</td>
 <td style="text-align: left;">1.042</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:parzen-exponential</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:alpha 1, :r 1}</code></td>
 <td style="text-align: left;">-20.1</td>
 <td style="text-align: left;">1.082</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:parzen-geometric</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:alpha 1, :r 1}</code></td>
 <td style="text-align: left;">-18.9</td>
 <td style="text-align: left;">1.041</td>
 </tr>
 </tbody>
 </table>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image55.png" class="img-fluid"></p>
 </div>
 <div class="clay-image">
-<p><img src="kernels.windows_files/image21.png" class="img-fluid"></p>
+<p><img src="kernels.windows_files/image56.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image57.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image58.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image59.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image60.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image61.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image62.png" class="img-fluid"></p>
 </div>
 </section>
 <section id="sidelobe-level-design" class="level2">
 <h2 class="anchored" data-anchor-id="sidelobe-level-design">Sidelobe level design</h2>
 <p>Windows designed for a target sidelobe level. The Dolph-Chebyshev window makes all sidelobes equal to the level (the narrowest main lobe for that level); Taylor keeps the first <span class="math inline">\(n - 1\)</span> sidelobes near the level and lets the rest decay; the ultraspherical, Saramäki and Legendre windows are related designs of Doerry’s catalogue.</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> design-family</span></span>
-<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"dolph-chebyshev"</span> <span class="at">:dolph-chebyshev</span> <span class="va">nil</span>] [<span class="st">"ultraspherical"</span> <span class="at">:ultraspherical</span> <span class="va">nil</span>] [<span class="st">"saramaki"</span> <span class="at">:saramaki</span> <span class="va">nil</span>]</span>
-<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"legendre"</span> <span class="at">:legendre</span> <span class="va">nil</span>] [<span class="st">"taylor"</span> <span class="at">:taylor</span> <span class="va">nil</span>] [<span class="st">"shayesteh-kashtiban"</span> <span class="at">:shayesteh-kashtiban</span> <span class="va">nil</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> design-family</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"dolph-chebyshev"</span> <span class="at">:dolph-chebyshev</span> <span class="va">nil</span>] [<span class="st">"ultraspherical"</span> <span class="at">:ultraspherical</span> <span class="va">nil</span>] [<span class="st">"saramaki"</span> <span class="at">:saramaki</span> <span class="va">nil</span>]</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"legendre"</span> <span class="at">:legendre</span> <span class="va">nil</span>] [<span class="st">"taylor"</span> <span class="at">:taylor</span> <span class="va">nil</span>] [<span class="st">"shayesteh-kashtiban"</span> <span class="at">:shayesteh-kashtiban</span> <span class="va">nil</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top table">
 <colgroup>
@@ -2286,45 +2191,17 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image63.png" class="img-fluid"></p>
 </div>
 <div class="clay-image">
-<p><img src="kernels.windows_files/image22.png" class="img-fluid"></p>
-</div>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
-</div>
-<div class="clay-image">
-<p><img src="kernels.windows_files/image23.png" class="img-fluid"></p>
+<p><img src="kernels.windows_files/image64.png" class="img-fluid"></p>
 </div>
 <table class="caption-top table">
 <thead>
 <tr class="header">
 <th style="text-align: left;">window</th>
-<th style="text-align: left;">options</th>
+<th style="text-align: left;">default options</th>
 <th style="text-align: left;">PSL (dB)</th>
 <th style="text-align: left;">ENBW (bins)</th>
 </tr>
@@ -2332,31 +2209,31 @@ window.Quarto = {
 <tbody>
 <tr class="odd">
 <td style="text-align: left;"><code>:dolph-chebyshev</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:level -50}</code></td>
 <td style="text-align: left;">-50.0</td>
 <td style="text-align: left;">1.397</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:ultraspherical</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:level -50, :alpha 2}</code></td>
 <td style="text-align: left;">-47.1</td>
 <td style="text-align: left;">1.644</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:saramaki</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:level -50}</code></td>
 <td style="text-align: left;">-47.1</td>
 <td style="text-align: left;">1.514</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:legendre</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:level -50}</code></td>
 <td style="text-align: left;">-53.1</td>
 <td style="text-align: left;">1.519</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:taylor</code></td>
-<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>{:level -50, :n 4}</code></td>
 <td style="text-align: left;">-44.7</td>
 <td style="text-align: left;">1.384</td>
 </tr>
@@ -2368,48 +2245,210 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image65.png" class="img-fluid"></p>
+</div>
 <p>The sidelobe level of <code>:dolph-chebyshev</code> and the Taylor sidelobes:</p>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image66.png" class="img-fluid"></p>
 </div>
 <div class="clay-image">
-<p><img src="kernels.windows_files/image24.png" class="img-fluid"></p>
+<p><img src="kernels.windows_files/image67.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image68.png" class="img-fluid"></p>
 </div>
 </section>
 <section id="comparison" class="level2">
 <h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
-<p>Every window with the default options, 1025 coefficients: the resolution (ENBW) against the dynamic range (PSL). A good window lies low and to the left; flat-top windows lie to the right.</p>
+<p>Every window with the default options, 1025 coefficients: the resolution (ENBW) against the dynamic range (PSL). A good window lies low and to the left; flat-top windows lie to the right. The labelled windows are the best trade-offs: no other window has both a smaller ENBW and a lower PSL.</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb57"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> all-metrics</span></span>
-<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [nm (<span class="at">:window</span> k/kernel-list)] (<span class="kw">assoc</span> (metrics (k/window nm <span class="dv">1025</span>)) <span class="at">:window</span> nm)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> all-metrics</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [nm (<span class="at">:window</span> k/kernel-list)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>        <span class="at">:let</span> [w (k/window nm <span class="dv">1025</span>)]]</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>    {<span class="at">:window</span> nm <span class="at">:psl</span> (k/psl w) <span class="at">:enbw</span> (k/enbw w)}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> with-sidelobes </span>(<span class="kw">filter</span> <span class="at">:psl</span> all-metrics))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> best-trade-off? </span>[{<span class="at">:keys</span> [psl enbw]}]</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">not-any?</span> (<span class="kw">fn</span> [o] (<span class="kw">and</span> (<span class="kw">&lt;=</span> (<span class="at">:enbw</span> o) enbw) (<span class="kw">&lt;=</span> (<span class="at">:psl</span> o) psl) (<span class="kw">or</span> (<span class="kw">&lt;</span> (<span class="at">:enbw</span> o) enbw) (<span class="kw">&lt;</span> (<span class="at">:psl</span> o) psl))))</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>            with-sidelobes))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> best </span>(<span class="kw">set</span> (<span class="kw">map</span> <span class="at">:window</span> (<span class="kw">filter</span> best-trade-off? with-sidelobes))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
-<p><img src="kernels.windows_files/image25.png" class="img-fluid"></p>
+<p><img src="kernels.windows_files/image69.png" class="img-fluid"></p>
+</div>
+<p>The windows with ENBW up to 2.3 bins and PSL above <span class="math inline">\(-110\)</span> dB, the best trade-offs labelled where the labels fit:</p>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image70.png" class="img-fluid"></p>
+</div>
+<p>The best trade-offs, from the narrowest main lobe:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">window</th>
+<th style="text-align: left;">ENBW (bins)</th>
+<th style="text-align: left;">PSL (dB)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>:rectangular</code></td>
+<td style="text-align: left;">1.000</td>
+<td style="text-align: left;">-13.3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:rectangular05</code></td>
+<td style="text-align: left;">1.000</td>
+<td style="text-align: left;">-13.3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:gaussian</code></td>
+<td style="text-align: left;">1.020</td>
+<td style="text-align: left;">-16.5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:parzen-geometric</code></td>
+<td style="text-align: left;">1.041</td>
+<td style="text-align: left;">-18.9</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:cauchy</code></td>
+<td style="text-align: left;">1.042</td>
+<td style="text-align: left;">-19.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:exponential</code></td>
+<td style="text-align: left;">1.082</td>
+<td style="text-align: left;">-20.1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:parzen-exponential</code></td>
+<td style="text-align: left;">1.082</td>
+<td style="text-align: left;">-20.1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:kaiser</code></td>
+<td style="text-align: left;">1.152</td>
+<td style="text-align: left;">-24.6</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:kaiser-bessel</code></td>
+<td style="text-align: left;">1.152</td>
+<td style="text-align: left;">-24.6</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:sinc</code></td>
+<td style="text-align: left;">1.300</td>
+<td style="text-align: left;">-26.4</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:triangular</code></td>
+<td style="text-align: left;">1.332</td>
+<td style="text-align: left;">-26.5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:hamming-exact</code></td>
+<td style="text-align: left;">1.354</td>
+<td style="text-align: left;">-41.7</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:hamming</code></td>
+<td style="text-align: left;">1.364</td>
+<td style="text-align: left;">-42.7</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:mottaghi-kashtiban-shayesteh</code></td>
+<td style="text-align: left;">1.369</td>
+<td style="text-align: left;">-44.4</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:shayesteh-kashtiban</code></td>
+<td style="text-align: left;">1.376</td>
+<td style="text-align: left;">-47.9</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:dolph-chebyshev</code></td>
+<td style="text-align: left;">1.397</td>
+<td style="text-align: left;">-50.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:legendre</code></td>
+<td style="text-align: left;">1.519</td>
+<td style="text-align: left;">-53.1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:webster-hamming</code></td>
+<td style="text-align: left;">1.575</td>
+<td style="text-align: left;">-53.9</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:blackman-harris-61db</code></td>
+<td style="text-align: left;">1.612</td>
+<td style="text-align: left;">-62.1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:blackman-exact</code></td>
+<td style="text-align: left;">1.695</td>
+<td style="text-align: left;">-68.2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:blackman-harris</code></td>
+<td style="text-align: left;">1.705</td>
+<td style="text-align: left;">-71.1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:blackman-harris-74db</code></td>
+<td style="text-align: left;">1.796</td>
+<td style="text-align: left;">-74.3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:blackman-nutall</code></td>
+<td style="text-align: left;">1.978</td>
+<td style="text-align: left;">-98.2</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:hft116d</code></td>
+<td style="text-align: left;">4.223</td>
+<td style="text-align: left;">-116.8</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:hft144d</code></td>
+<td style="text-align: left;">4.543</td>
+<td style="text-align: left;">-144.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:hft169d</code></td>
+<td style="text-align: left;">4.839</td>
+<td style="text-align: left;">-169.5</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:hft196d</code></td>
+<td style="text-align: left;">5.118</td>
+<td style="text-align: left;">-196.2</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:hft223d</code></td>
+<td style="text-align: left;">5.394</td>
+<td style="text-align: left;">-223.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:hft248d</code></td>
+<td style="text-align: left;">5.657</td>
+<td style="text-align: left;">-248.4</td>
+</tr>
+</tbody>
+</table>
+<p>Windows without sidelobes (a monotone spectrum) are not drawn:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> <span class="at">:window</span> (<span class="kw">remove</span> <span class="at">:psl</span> all-metrics))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(<span class="at">:hanning-poisson</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top table">
 <thead>
@@ -2547,7 +2586,7 @@ window.Quarto = {
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:nutall-5th</code></td>
-<td style="text-align: left;">-61.0</td>
+<td style="text-align: left;">-60.9</td>
 <td style="text-align: left;">2.312</td>
 </tr>
 <tr class="odd">
@@ -2811,90 +2850,88 @@ window.Quarto = {
 <ol type="1">
 <li>Make the signal.</li>
 <li>Multiply it by a periodic window.</li>
-<li>Take the FFT and convert it to dB.</li>
+<li>Take the amplitude spectrum in dB (<code>sig/spectrum</code>) relative to its largest value.</li>
 </ol>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb59"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> n </span><span class="dv">512</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> n </span><span class="dv">512</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb60"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> signal </span>(<span class="kw">for</span> [i (<span class="kw">range</span> n)]</span>
-<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a>              (<span class="kw">+</span> (m/sin (<span class="kw">*</span> m/TWO_PI <span class="fl">50.3</span> (<span class="kw">/</span> i n)))</span>
-<span id="cb60-3"><a href="#cb60-3" aria-hidden="true" tabindex="-1"></a>                 (<span class="kw">*</span> <span class="fl">3.0e-4</span> (m/sin (<span class="kw">*</span> m/TWO_PI <span class="fl">58.3</span> (<span class="kw">/</span> i n)))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> signal </span>(<span class="kw">for</span> [i (<span class="kw">range</span> n)]</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>              (<span class="kw">+</span> (m/sin (<span class="kw">*</span> m/TWO_PI <span class="fl">50.3</span> (<span class="kw">/</span> i n)))</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>                 (<span class="kw">*</span> <span class="fl">3.0e-4</span> (m/sin (<span class="kw">*</span> m/TWO_PI <span class="fl">58.3</span> (<span class="kw">/</span> i n)))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb61"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> spectrum-db </span>[nm]</span>
-<span id="cb61-2"><a href="#cb61-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [w (k/window nm n {<span class="at">:symmetric</span>? <span class="va">false</span>})</span>
-<span id="cb61-3"><a href="#cb61-3" aria-hidden="true" tabindex="-1"></a>        a (<span class="kw">map</span> cplx/abs (t/fft (<span class="kw">map</span> <span class="kw">*</span> signal w)))</span>
-<span id="cb61-4"><a href="#cb61-4" aria-hidden="true" tabindex="-1"></a>        top (<span class="kw">apply</span> <span class="kw">max</span> a)]</span>
-<span id="cb61-5"><a href="#cb61-5" aria-hidden="true" tabindex="-1"></a>    (map-indexed (<span class="kw">fn</span> [i v] [i (<span class="kw">max</span> -<span class="fl">160.0</span> (<span class="kw">*</span> <span class="fl">20.0</span> (m/log10 (<span class="kw">/</span> v top))))]) a)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> spectrum-db </span>[nm]</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [w (k/window nm n {<span class="at">:symmetric</span>? <span class="va">false</span>})</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>        db (<span class="at">:spectrum</span> (sig/spectrum (<span class="kw">map</span> <span class="kw">*</span> signal w) {<span class="at">:method</span> <span class="at">:amplitude</span> <span class="at">:db</span>? <span class="va">true</span>}))</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>        top (<span class="kw">apply</span> <span class="kw">max</span> db)]</span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>    (map-indexed (<span class="kw">fn</span> [i v] [i (<span class="kw">max</span> -<span class="fl">160.0</span> (<span class="kw">-</span> v top))]) db)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
-<p><img src="kernels.windows_files/image26.png" class="img-fluid"></p>
+<p><img src="kernels.windows_files/image71.png" class="img-fluid"></p>
 </div>
 <p>The weak tone at bin 58 appears as a peak only with the Blackman-Harris window.</p>
 </section>
 <section id="a-low-pass-fir-filter" class="level4">
 <h4 class="anchored" data-anchor-id="a-low-pass-fir-filter">A low-pass FIR filter</h4>
-<p>The windowed sinc method designs a low-pass filter with the cut-off <span class="math inline">\(f_c\)</span> (a fraction of the sampling rate): the ideal impulse response <span class="math inline">\(2 f_c \operatorname{sinc}(2 f_c (n - M))\)</span>, truncated to <span class="math inline">\(2M + 1\)</span> taps and multiplied by a window. The window sets the stopband attenuation.</p>
+<p>The windowed sinc method designs a low-pass filter with the cut-off <span class="math inline">\(f_c\)</span> (a fraction of the sampling rate): the ideal impulse response <span class="math inline">\(2 f_c \operatorname{sinc}(2 f_c (n - M))\)</span>, truncated to <span class="math inline">\(2M + 1\)</span> taps and multiplied by a window. The window sets the stopband attenuation. <code>fastmath.signal.fir/firwin</code> implements it, with any window of <code>window</code> (the option <code>:window</code> and the shape options). The procedure:</p>
 <ol type="1">
-<li>Compute the ideal impulse response.</li>
-<li>Multiply it by a symmetric window.</li>
-<li>Check the frequency response.</li>
+<li>Design the filters with <code>firwin</code>, 51 taps, <span class="math inline">\(f_c = 0.1\)</span>.</li>
+<li>Pad the coefficients and take the magnitude spectrum, double-sided (see <a href="#spectral-response">Spectral response</a>).</li>
+<li>Compare the stopbands.</li>
 </ol>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb63"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> lowpass </span>[fc taps nm opts]</span>
-<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [half (<span class="kw">quot</span> taps <span class="dv">2</span>)</span>
-<span id="cb63-3"><a href="#cb63-3" aria-hidden="true" tabindex="-1"></a>        ideal (<span class="kw">for</span> [i (<span class="kw">range</span> taps)</span>
-<span id="cb63-4"><a href="#cb63-4" aria-hidden="true" tabindex="-1"></a>                    <span class="at">:let</span> [x (<span class="kw">-</span> i half)]]</span>
-<span id="cb63-5"><a href="#cb63-5" aria-hidden="true" tabindex="-1"></a>                (<span class="kw">if</span> (<span class="kw">zero?</span> x) (<span class="kw">*</span> <span class="fl">2.0</span> fc) (<span class="kw">/</span> (m/sin (<span class="kw">*</span> m/TWO_PI fc x)) (<span class="kw">*</span> m/PI x))))]</span>
-<span id="cb63-6"><a href="#cb63-6" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">map</span> <span class="kw">*</span> ideal (k/window nm taps opts))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> lowpass </span>[opts] (fir/firwin <span class="dv">51</span> <span class="at">:lowpass</span> (<span class="kw">merge</span> {<span class="at">:cutoff</span> <span class="fl">0.1</span>} opts)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb64"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> frequency-response </span>[h]</span>
-<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [M <span class="dv">4096</span>]</span>
-<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a>    (map-indexed (<span class="kw">fn</span> [i z] [(<span class="kw">/</span> i (<span class="kw">double</span> M)) (<span class="kw">max</span> -<span class="fl">160.0</span> (<span class="kw">*</span> <span class="fl">20.0</span> (m/log10 (cplx/abs z))))])</span>
-<span id="cb64-4"><a href="#cb64-4" aria-hidden="true" tabindex="-1"></a>                 (t/fft (<span class="kw">concat</span> h (<span class="kw">repeat</span> (<span class="kw">-</span> M (<span class="kw">count</span> h)) <span class="fl">0.0</span>))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> frequency-response </span>[h]</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [{<span class="at">:keys</span> [spectrum freqs]} (sig/spectrum (sig/pad h <span class="dv">4096</span> <span class="at">:zero</span> <span class="at">:right</span>)</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>                                               {<span class="at">:method</span> <span class="at">:magnitude</span> <span class="at">:spectrum</span> <span class="at">:double-sided</span> <span class="at">:db</span>? <span class="va">true</span>})]</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">map</span> (<span class="kw">fn</span> [f g] [f (<span class="kw">max</span> -<span class="fl">160.0</span> g)]) (<span class="kw">take</span> <span class="dv">2049</span> freqs) spectrum)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div class="callout callout-style-default callout-note callout-titled">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> filters </span>[[<span class="st">"rectangular"</span> {<span class="at">:window</span> <span class="at">:rectangular</span>}]</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>              [<span class="st">"hamming"</span> {<span class="at">:window</span> <span class="at">:hamming</span>}]</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>              [<span class="st">"kaiser beta 8"</span> {<span class="at">:window</span> <span class="at">:kaiser</span> <span class="at">:beta</span> <span class="fl">8.0</span>}]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="kernels.windows_files/image72.png" class="img-fluid"></p>
+</div>
+<p>The Kaiser window has the lowest stopband and the widest transition. The highest gain of each filter in the stopband, from <span class="math inline">\(0.15\)</span> on, in dB:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">for</span> [[label opts] filters]</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>  [label (<span class="kw">apply</span> <span class="kw">max</span> (<span class="kw">map</span> <span class="kw">second</span> (<span class="kw">filter</span> (<span class="kw">fn</span> [[f]] (<span class="kw">&lt;=</span> <span class="fl">0.15</span> f <span class="fl">0.5</span>)) (frequency-response (lowpass opts)))))])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>([<span class="st">"rectangular"</span> -<span class="fl">31.79437993086649</span>]</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a> [<span class="st">"hamming"</span> -<span class="fl">61.6084211194344</span>]</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a> [<span class="st">"kaiser beta 8"</span> -<span class="fl">74.51863143189877</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>firwin</code> scales the coefficients to the gain 1 at frequency 0 (<code>:scale? true</code>). Without the scaling it is the windowed sinc written by hand:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> windowed-sinc </span>[fc taps nm opts]</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [half (<span class="kw">quot</span> taps <span class="dv">2</span>)</span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>        ideal (<span class="kw">for</span> [i (<span class="kw">range</span> taps)</span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>                    <span class="at">:let</span> [x (<span class="kw">-</span> i half)]]</span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>                (<span class="kw">if</span> (<span class="kw">zero?</span> x) (<span class="kw">*</span> <span class="fl">2.0</span> fc) (<span class="kw">/</span> (m/sin (<span class="kw">*</span> m/TWO_PI fc x)) (<span class="kw">*</span> m/PI x))))]</span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">map</span> <span class="kw">*</span> ideal (k/window nm taps opts))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>stderr
+<span class="screen-reader-only">Note</span>Examples
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<pre><code>Book chart without :title kernels.windows
-</code></pre>
-</div>
-</div>
-<div class="clay-image">
-<p><img src="kernels.windows_files/image27.png" class="img-fluid"></p>
-</div>
-<p>The Kaiser window has the lowest stopband and the widest transition. The highest gain of each filter in the stopband, from <span class="math inline">\(0.15\)</span> on, in dB:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb66"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">for</span> [[label nm opts] [[<span class="st">"rectangular"</span> <span class="at">:rectangular</span> <span class="va">nil</span>] [<span class="st">"hamming"</span> <span class="at">:hamming</span> <span class="va">nil</span>] [<span class="st">"kaiser beta 8"</span> <span class="at">:kaiser</span> {<span class="at">:beta</span> <span class="fl">8.0</span>}]]]</span>
-<span id="cb66-2"><a href="#cb66-2" aria-hidden="true" tabindex="-1"></a>  [label (<span class="kw">apply</span> <span class="kw">max</span> (<span class="kw">map</span> <span class="kw">second</span> (<span class="kw">filter</span> (<span class="kw">fn</span> [[f]] (<span class="kw">&lt;=</span> <span class="fl">0.15</span> f <span class="fl">0.5</span>)) (frequency-response (lowpass <span class="fl">0.1</span> <span class="dv">51</span> nm opts)))))])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">reduce</span> <span class="kw">+</span> (lowpass {<span class="at">:window</span> <span class="at">:hamming</span>})) <span class="co">;; =&gt; 0.9999999999999997</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>(<span class="kw">reduce</span> <span class="kw">+</span> (windowed-sinc <span class="fl">0.1</span> <span class="dv">51</span> <span class="at">:hamming</span> <span class="va">nil</span>)) <span class="co">;; =&gt; 1.0023693276446246</span></span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>(<span class="kw">apply</span> <span class="kw">max</span> (<span class="kw">map</span> (<span class="kw">fn</span> [a b] (m/abs (<span class="kw">-</span> a b))) (lowpass {<span class="at">:window</span> <span class="at">:hamming</span>, <span class="at">:scale</span>? <span class="va">false</span>}) (windowed-sinc <span class="fl">0.1</span> <span class="dv">51</span> <span class="at">:hamming</span> <span class="va">nil</span>))) <span class="co">;; =&gt; 2.7755575615628914E-17</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb67"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a>([<span class="st">"rectangular"</span> -<span class="fl">31.46313610750545</span>]</span>
-<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a> [<span class="st">"hamming"</span> -<span class="fl">61.58786574260385</span>]</span>
-<span id="cb67-3"><a href="#cb67-3" aria-hidden="true" tabindex="-1"></a> [<span class="st">"kaiser beta 8"</span> -<span class="fl">74.51916927874808</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 </div>
 </section>
 </section>
@@ -3005,6 +3042,75 @@ window.Quarto = {
 <p>Throws <code>ex-info</code> (<code>:type :invalid-input</code>) for an invalid <code>N</code> or <code>:normalize?</code>.</p>
 <p>See also <a href="#ref-fastmath-kernel--continuous__GT_window_fn"><code>continuous-&gt;window-fn</code></a>, <a href="#ref-fastmath-kernel--window"><code>window</code></a>.</p>
 <p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L771" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="spectral-response-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="spectral-response-1">Spectral response</h3>
+<section id="ref-fastmath-kernel--psl" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-kernel--psl"><code>psl</code></h5>
+<div class="reference-arglists">
+<p><code>(psl w)</code><br>
+<code>(psl w options)</code></p>
+</div>
+<p>Returns the peak sidelobe level (PSL) of the window coefficients <code>w</code>, in dB relative to the response at frequency <code>0</code>.</p>
+<p>The response is the magnitude of the DFT of <code>w</code> padded with zeros. The main lobe ends at the first null: the first local minimum of the magnitude below half the value at frequency <code>0</code> (a rule which skips the ripple of the flat-top main lobes). The PSL is the highest level beyond it, up to the Nyquist frequency.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>w</code> - a sequence of at least 2 finite window coefficients with a non-zero sum, e.g.&nbsp;from <a href="#ref-fastmath-kernel--window"><code>window</code></a></li>
+<li><code>options</code> (optional map):
+<ul>
+<li><code>:pad</code> - the length of the padded DFT, an integer not smaller than the number of coefficients (default: the power of two not smaller than <code>64 N</code>); a longer DFT samples the sidelobes more finely</li>
+</ul></li>
+</ul>
+<p>Returns a negative double for a usual window (<code>-13.26</code> for the rectangular window, <code>-31.5</code> for Hann), or <code>nil</code> when the magnitude has no such minimum, a spectrum without sidelobes (e.g.&nbsp;<code>:hanning-poisson</code>).</p>
+<p>Throws <code>ex-info</code> (<code>:type :invalid-input</code>) for invalid coefficients or <code>:pad</code>.</p>
+<p>See also <a href="#ref-fastmath-kernel--enbw"><code>enbw</code></a>, <a href="#ref-fastmath-kernel--coherent_gain"><code>coherent-gain</code></a>, <a href="#ref-fastmath-kernel--scalloping_loss"><code>scalloping-loss</code></a>, <a href="#ref-fastmath-kernel--window"><code>window</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L785" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-kernel--enbw" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-kernel--enbw"><code>enbw</code></h5>
+<div class="reference-arglists">
+<p><code>(enbw w)</code></p>
+</div>
+<p>Returns the equivalent noise bandwidth (ENBW) of the window coefficients <code>w</code>, in bins: <code>N sum(w^2) / sum(w)^2</code>.</p>
+<p>It is the width of the rectangular filter which passes the same noise power as the window, a measure of the resolution: <code>1.0</code> for the rectangular window, <code>1.5</code> for Hann; a wider main lobe gives a larger ENBW. It does not depend on the scale of <code>w</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>w</code> - a sequence of finite window coefficients with a non-zero sum, e.g.&nbsp;from <a href="#ref-fastmath-kernel--window"><code>window</code></a></li>
+</ul>
+<p>Returns a double. Throws <code>ex-info</code> (<code>:type :invalid-input</code>) for an empty sequence, a non-finite coefficient or a zero sum.</p>
+<p>See also <a href="#ref-fastmath-kernel--psl"><code>psl</code></a>, <a href="#ref-fastmath-kernel--coherent_gain"><code>coherent-gain</code></a>, <a href="#ref-fastmath-kernel--scalloping_loss"><code>scalloping-loss</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L803" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-kernel--coherent_gain" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-kernel--coherent_gain"><code>coherent-gain</code></h5>
+<div class="reference-arglists">
+<p><code>(coherent-gain w)</code></p>
+</div>
+<p>Returns the coherent gain of the window coefficients <code>w</code>, their mean <code>sum(w) / N</code>.</p>
+<p>The window multiplies the amplitude of a sinusoid at the centre of a bin by this factor: <code>1.0</code> for the rectangular window, <code>0.5</code> for Hann (both with the peak <code>1</code>). Divide a windowed amplitude spectrum by it to read amplitudes, or normalise the window with <code>:normalize? :N</code> (mean <code>1</code>).</p>
+<p>Parameters:</p>
+<ul>
+<li><code>w</code> - a sequence of finite window coefficients with a non-zero sum, e.g.&nbsp;from <a href="#ref-fastmath-kernel--window"><code>window</code></a></li>
+</ul>
+<p>Returns a double. Throws <code>ex-info</code> (<code>:type :invalid-input</code>) for an empty sequence, a non-finite coefficient or a zero sum.</p>
+<p>See also <a href="#ref-fastmath-kernel--enbw"><code>enbw</code></a>, <a href="#ref-fastmath-kernel--scalloping_loss"><code>scalloping-loss</code></a>, <a href="#ref-fastmath-kernel--psl"><code>psl</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L817" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-kernel--scalloping_loss" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-kernel--scalloping_loss"><code>scalloping-loss</code></h5>
+<div class="reference-arglists">
+<p><code>(scalloping-loss w)</code></p>
+</div>
+<p>Returns the scalloping loss of the window coefficients <code>w</code>, in dB: the drop of the response half a bin away from frequency <code>0</code>, <code>-20 log10(|W(1/2)| / |W(0)|)</code> with <code>W(f)</code> the DTFT of <code>w</code> at <code>f</code> bins.</p>
+<p>It is the largest amplitude error of a sinusoid falling between two bins: <code>3.92</code> dB for the rectangular window, <code>1.42</code> for Hann, near <code>0</code> for the flat-top windows. It does not depend on the scale of <code>w</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>w</code> - a sequence of finite window coefficients with a non-zero sum, e.g.&nbsp;from <a href="#ref-fastmath-kernel--window"><code>window</code></a></li>
+</ul>
+<p>Returns a double, positive for a loss. Throws <code>ex-info</code> (<code>:type :invalid-input</code>) for an empty sequence, a non-finite coefficient or a zero sum.</p>
+<p>See also <a href="#ref-fastmath-kernel--coherent_gain"><code>coherent-gain</code></a>, <a href="#ref-fastmath-kernel--enbw"><code>enbw</code></a>, <a href="#ref-fastmath-kernel--psl"><code>psl</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L831" class="reference-source">source</a></p>
 <div style="background-color:grey;height:2px;width:100%;"></div>
 <div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/kernels/windows.clj">clay/kernels/windows.clj</a></small></small></pre></div>
 

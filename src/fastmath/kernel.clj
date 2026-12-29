@@ -6,7 +6,7 @@
   - Radial basis functions (`double -> double` of the distance): [[rbf]], converted to a vector kernel by [[rbf->kernel]]. Used by scattered data interpolation (`fastmath.interpolation`).
   - Vector kernels (`(x, y) -> double`, positive definite, conditionally positive definite or neither): [[kernel]]. Used by Gaussian processes, kriging and kernel methods. Combinators: [[sum]], [[product]] (alias [[mult]]), [[wmean]], [[scale]], [[exp]].
   - Kernel density estimation: [[kernel-density]] (1d), [[kernel-density-ci]] (with pointwise confidence intervals), [[kernel-density-2d]] (product kernel), [[bandwidth]] (rules of thumb, plug-in and cross validation selectors); the kernel constants are in [[kde-data]].
-  - Tapering windows for spectral analysis and filter design: [[window]] (coefficients), [[window-function]] (the continuous function), [[continuous->window-fn]] and [[discrete->window-fn]] (custom windows).
+  - Tapering windows for spectral analysis and filter design: [[window]] (coefficients), [[window-function]] (the continuous function), [[continuous->window-fn]] and [[discrete->window-fn]] (custom windows); spectral metrics of the coefficients: [[psl]] (peak sidelobe level), [[enbw]] (equivalent noise bandwidth), [[coherent-gain]], [[scalloping-loss]].
 
   Semivariograms are in `fastmath.kernel.variogram`."
   (:require [fastmath.core :as m]
@@ -781,3 +781,63 @@
   See also [[continuous->window-fn]], [[window]]."
        :arglists '([discrete-window-fn])}
   discrete->window-fn win/discrete->window-fn)
+
+(def ^{:doc "Returns the peak sidelobe level (PSL) of the window coefficients `w`, in dB relative to the response at frequency `0`.
+
+  The response is the magnitude of the DFT of `w` padded with zeros. The main lobe ends at the first null: the first local minimum of the magnitude below half the value at frequency `0` (a rule which skips the ripple of the flat-top main lobes). The PSL is the highest level beyond it, up to the Nyquist frequency.
+
+  Parameters:
+
+  - `w` - a sequence of at least 2 finite window coefficients with a non-zero sum, e.g. from [[window]]
+  - `options` (optional map):
+      - `:pad` - the length of the padded DFT, an integer not smaller than the number of coefficients (default: the power of two not smaller than `64 N`); a longer DFT samples the sidelobes more finely
+
+  Returns a negative double for a usual window (`-13.26` for the rectangular window, `-31.5` for Hann), or `nil` when the magnitude has no such minimum, a spectrum without sidelobes (e.g. `:hanning-poisson`).
+
+  Throws `ex-info` (`:type :invalid-input`) for invalid coefficients or `:pad`.
+
+  See also [[enbw]], [[coherent-gain]], [[scalloping-loss]], [[window]]."
+       :arglists '([w] [w options])}
+  psl win/psl)
+
+(def ^{:doc "Returns the equivalent noise bandwidth (ENBW) of the window coefficients `w`, in bins: `N sum(w^2) / sum(w)^2`.
+
+  It is the width of the rectangular filter which passes the same noise power as the window, a measure of the resolution: `1.0` for the rectangular window, `1.5` for Hann; a wider main lobe gives a larger ENBW. It does not depend on the scale of `w`.
+
+  Parameters:
+
+  - `w` - a sequence of finite window coefficients with a non-zero sum, e.g. from [[window]]
+
+  Returns a double. Throws `ex-info` (`:type :invalid-input`) for an empty sequence, a non-finite coefficient or a zero sum.
+
+  See also [[psl]], [[coherent-gain]], [[scalloping-loss]]."
+       :arglists '([w])}
+  enbw win/enbw)
+
+(def ^{:doc "Returns the coherent gain of the window coefficients `w`, their mean `sum(w) / N`.
+
+  The window multiplies the amplitude of a sinusoid at the centre of a bin by this factor: `1.0` for the rectangular window, `0.5` for Hann (both with the peak `1`). Divide a windowed amplitude spectrum by it to read amplitudes, or normalise the window with `:normalize? :N` (mean `1`).
+
+  Parameters:
+
+  - `w` - a sequence of finite window coefficients with a non-zero sum, e.g. from [[window]]
+
+  Returns a double. Throws `ex-info` (`:type :invalid-input`) for an empty sequence, a non-finite coefficient or a zero sum.
+
+  See also [[enbw]], [[scalloping-loss]], [[psl]]."
+       :arglists '([w])}
+  coherent-gain win/coherent-gain)
+
+(def ^{:doc "Returns the scalloping loss of the window coefficients `w`, in dB: the drop of the response half a bin away from frequency `0`, `-20 log10(|W(1/2)| / |W(0)|)` with `W(f)` the DTFT of `w` at `f` bins.
+
+  It is the largest amplitude error of a sinusoid falling between two bins: `3.92` dB for the rectangular window, `1.42` for Hann, near `0` for the flat-top windows. It does not depend on the scale of `w`.
+
+  Parameters:
+
+  - `w` - a sequence of finite window coefficients with a non-zero sum, e.g. from [[window]]
+
+  Returns a double, positive for a loss. Throws `ex-info` (`:type :invalid-input`) for an empty sequence, a non-finite coefficient or a zero sum.
+
+  See also [[coherent-gain]], [[enbw]], [[psl]]."
+       :arglists '([w])}
+  scalloping-loss win/scalloping-loss)

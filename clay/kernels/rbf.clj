@@ -2,6 +2,7 @@
 (ns kernels.rbf
   (:require [fastmath.kernel :as k]
             [fastmath.interpolation :as interp]
+            [fastmath.kernel.variogram :as vgram]
             [fastmath.core :as m]
             [fastmath.dev.clay.book :as book]
             [fastmath.dev.clay.charts :as charts]
@@ -14,9 +15,14 @@
 ;; # Radial basis functions {.unnumbered}
 
 ;; A radial basis function (RBF) $\varphi(r)$ is a function of the distance $r$ from a centre. Sums of shifted copies
-;; $\sum_i w_i \varphi(\lVert x - x_i \rVert)$ interpolate scattered data in any dimension (`fastmath.interpolation/rbf`),
-;; and $\varphi(d(x, y))$ is a vector kernel (`rbf->kernel`) or the correlation of a variogram
-;; (`fastmath.kernel.variogram/rbf->variogram`).
+;; $\sum_i w_i \varphi(\lVert x - x_i \rVert)$ interpolate scattered data in any dimension.
+;;
+;; The page creates an RBF with `rbf` and chooses a family by its support, definiteness and smoothness. It shows how
+;; the functions are used: in scattered data interpolation, as vector kernels and as variograms. The families follow
+;; in three groups: positive definite global functions (Gaussian, Matérn, generalized multiquadratic,
+;; Gaussians-Laguerre, Poisson, Whittaker), conditionally positive definite ones (linear, radial powers, thin plate
+;; splines, shifted surface splines) and compactly supported ones (truncated power, Wendland, Wu, Gneiting). A
+;; comparison interpolates a smooth and a kinked function, a use case builds a surface from scattered points.
 
 (require '[fastmath.kernel :as k])
 
@@ -24,8 +30,13 @@
 
 (book/defined-functions "Creating an RBF" '[rbf])
 
-;; `rbf` returns the function $\varphi$ of a family, chosen by a keyword. Every family takes `:scale` $s$: the
-;; function sees $\rho = r/s$, so a larger scale widens a decaying function (or the support of a compact one).
+;; `rbf` returns the function $\varphi$ of a family, chosen by a keyword. The calls:
+;;
+;; * `(rbf k)` - the family or preset `k` with its default parameters,
+;; * `(rbf k params)` - with the parameters of the map `params`.
+;;
+;; Every family takes `:scale` $s$: the function sees $\rho = r/s$, so a larger scale widens a decaying function (or
+;; the support of a compact one).
 
 (book/parameters [{:name "`k`" :meaning "the family or a preset" :values "a keyword of `(:rbf kernel-list)`"}
                   {:name "`params`" :meaning "the parameters of the family" :values "a map or `nil`, see the families below"}
@@ -37,7 +48,7 @@
 (charts/functions [["scale 0.5" (k/rbf :gaussian {:scale 0.5})]
                    ["scale 1" (k/rbf :gaussian)]
                    ["scale 2" (k/rbf :gaussian {:scale 2.0})]]
-                  {:domain [0 4] :x "$r$" :y "$\\varphi(r)$" :title "gaussian"})
+                  {:domain [0 4] :x "$r$" :y "$\\varphi(r)$" :title "The Gaussian RBF with three scales"})
 
 (book/examples
  ((k/rbf :gaussian) 1.0)
@@ -83,21 +94,37 @@
 (try (k/rbf :wendland {:s 3})
      (catch clojure.lang.ExceptionInfo e (ex-message e)))
 
-;; ## Gaussian and linear
+;; ## Using an RBF
 
-;; The Gaussian is smooth and positive definite in every dimension. The linear function is the distance itself, the
-;; simplest conditionally (negative) definite function:
+;; An RBF is a function of one double. Three functions of fastmath turn it into a model:
 ;;
-;; $$\varphi(r) = e^{-\rho^2} \quad \texttt{:gaussian}$$
-;; $$\varphi(r) = |\rho| \quad \texttt{:linear}$$
+;; * `fastmath.interpolation/rbf` - scattered data interpolation, $\sum_i w_i \varphi(\lVert x - x_i \rVert)$ plus an
+;;   optional polynomial drift, see [Scattered data](interpolation.scattered.html),
+;; * `rbf->kernel` - a vector kernel $\varphi(d(x, y))$ of two points, see
+;;   [From a radial function to a vector kernel](kernels.vector.html#from-a-radial-function-to-a-vector-kernel),
+;; * `fastmath.kernel.variogram/rbf->variogram` - a semivariogram $c_0 + c\,(1 - \varphi(r/a))$ for kriging, for
+;;   functions with $\varphi(0) = 1$ which decay to 0, see [Variograms and kriging](interpolation.variograms.html).
 
-(charts/functions [["gaussian" (k/rbf :gaussian)] ["linear" (k/rbf :linear)]]
-                  {:domain [0 2.5] :x "$r$" :y "$\\varphi(r)$"})
+(def wendland (k/rbf :wendland {:s 3 :k 1}))
+
+(book/examples
+ ((interp/rbf [0.0 1.0 2.0 3.0] [0.0 1.0 0.0 -1.0] (k/rbf :gaussian)) 1.5)
+ ((k/rbf->kernel wendland) [0.0 0.0] [0.3 0.4])
+ (wendland 0.5)
+ (((vgram/rbf->variogram wendland) {:nugget 0.1 :psill 1.0 :range 2.0}) 1.0))
+
+;; ## Gaussian
+
+;; The Gaussian is smooth and positive definite in every dimension:
+;;
+;; $$\varphi(r) = e^{-\rho^2}$$
+
+(charts/functions [["scale 1" (k/rbf :gaussian)] ["scale 0.5" (k/rbf :gaussian {:scale 0.5})]]
+                  {:domain [0 2.5] :x "$r$" :y "$\\varphi(r)$" :title "Gaussian"})
 
 (book/examples
  ((k/rbf :gaussian) 0.5)
- ((k/rbf :linear) 0.5)
- ((k/rbf :linear {:scale 2.0}) 0.5))
+ ((k/rbf :gaussian {:scale 0.5}) 0.5))
 
 ;; ## Matérn
 
@@ -112,7 +139,7 @@
 (book/parameters [{:name "`:order`" :meaning "twice the smoothness $\\nu$" :values "an odd positive integer, required"}])
 
 (charts/functions (charts/family "order %d" (fn [o x] ((k/rbf :matern {:order o}) x)) [1 3 5 7 9])
-                  {:domain [0 4] :x "$r$" :y "$\\varphi(r)$"})
+                  {:title "Matérn" :domain [0 4] :x "$r$" :y "$\\varphi(r)$"})
 
 (book/examples
  ((k/rbf :matern {:order 3}) 1.0)
@@ -136,7 +163,7 @@
                    ["beta 1/2" (k/rbf :generalized-multiquadratic {:beta 0.5})]
                    ["beta 1/2, negate? false" (k/rbf :generalized-multiquadratic {:beta 0.5 :negate? false})]
                    ["beta 3/2" (k/rbf :generalized-multiquadratic {:beta 1.5})]]
-                  {:domain [0 2.5] :x "$r$" :y "$\\varphi(r)$" :y-domain [-3 4]})
+                  {:title "Generalized multiquadratic" :domain [0 2.5] :x "$r$" :y "$\\varphi(r)$" :y-domain [-3 4]})
 
 (book/examples
  ((k/rbf :generalized-multiquadratic {:beta 0.5}) 1.0)
@@ -162,7 +189,7 @@
                    ["d 2, n 1" (k/rbf :gaussians-laguerre-21)]
                    ["d 2, n 2" (k/rbf :gaussians-laguerre-22)]
                    ["d 3, n 2" (k/rbf :gaussians-laguerre {:dimension 3 :degree 2})]]
-                  {:domain [0 3] :x "$r$" :y "$\\varphi(r)$"})
+                  {:title "Gaussians-Laguerre" :domain [0 3] :x "$r$" :y "$\\varphi(r)$"})
 
 (book/examples
  ((k/rbf :gaussians-laguerre-11) 0.0)
@@ -180,7 +207,7 @@
 (book/parameters [{:name "`:d`" :meaning "the dimension $d$" :values "a double $\\ge 1$, required"}])
 
 (charts/functions (charts/family "d %d" (fn [d x] ((k/rbf :poisson {:d d}) x)) [1 2 3 4 6])
-                  {:domain [0 15] :x "$r$" :y "$\\varphi(r)$"})
+                  {:title "Poisson" :domain [0 15] :x "$r$" :y "$\\varphi(r)$"})
 
 (book/examples
  ((k/rbf :poisson {:d 3}) m/PI)
@@ -202,18 +229,20 @@
                    ["alpha 1, k 2, beta 1" (k/rbf :whittaker {:alpha 1 :k 2 :beta 1})]
                    ["alpha 0, k 3, beta 1" (k/rbf :whittaker {:alpha 0 :k 3 :beta 1})]
                    ["alpha 0, k 2, beta 3" (k/rbf :whittaker {:alpha 0 :k 2 :beta 3})]]
-                  {:domain [0 5] :x "$r$" :y "$\\varphi(r)$"})
+                  {:title "Whittaker" :domain [0 5] :x "$r$" :y "$\\varphi(r)$"})
 
 (book/examples
  ((k/rbf :whittaker {:alpha 0 :k 2 :beta 1}) 1.0)
  ((k/rbf :whittaker {:alpha 0.5 :k 2 :beta 1}) 1.0))
 
-;; ## Radial powers and thin plate splines
+;; ## Linear, radial powers and thin plate splines
 
 ;; The polyharmonic splines. They grow with the distance, have no shape parameter (the scale only multiplies the
-;; result for an integer exponent) and need a polynomial drift. The cubic $r^3$ and the thin plate spline
+;; result for an integer exponent) and need a polynomial drift. The linear function, the distance itself, is the
+;; simplest one (conditionally negative definite of order 1); the cubic $r^3$ and the thin plate spline
 ;; $r^2 \log r$ are the usual choices in 1D and 2D:
 ;;
+;; $$\varphi(r) = |\rho| \quad \texttt{:linear}$$
 ;; $$\varphi(r) = \pm \rho^\beta \quad \texttt{:radial-powers}$$
 ;; $$\varphi(r) = \pm \rho^{2\beta} \log\rho \quad \texttt{:thin-plate-splines}$$
 ;;
@@ -222,19 +251,22 @@
 (book/parameters [{:name "`:beta`" :meaning "the exponent $\\beta$" :values "a double, required (positive for the thin plate splines)"}
                   {:name "`:negate?`" :meaning "the sign" :values "`:auto` (default: $(-1)^{\\lceil\\beta/2\\rceil}$ for the powers, $(-1)^{\\lceil\\beta\\rceil + 1}$ for the thin plate splines), `true`, `false`"}])
 
-(charts/arrange [(charts/functions [["beta 1" (k/rbf :radial-powers {:beta 1})]
+(charts/arrange [(charts/functions [["linear" (k/rbf :linear)]
+                                    ["beta 1" (k/rbf :radial-powers {:beta 1})]
                                     ["beta 3" (k/rbf :radial-powers {:beta 3})]
                                     ["beta 3, negate? true" (k/rbf :radial-powers {:beta 3 :negate? true})]
                                     ["beta 5" (k/rbf :radial-powers {:beta 5})]]
-                                   {:domain [0 2] :y-domain [-5 5] :x "$r$" :title "radial powers"})
+                                   {:domain [0 2] :y-domain [-5 5] :x "$r$" :y "$\\varphi(r)$" :title "linear and radial powers"})
                  (charts/functions [["beta 1" (k/rbf :thin-plate-splines {:beta 1})]
                                     ["beta 2" (k/rbf :thin-plate-splines {:beta 2})]
                                     ["beta 1, negate? true" (k/rbf :thin-plate-splines {:beta 1 :negate? true})]
                                     ["beta 3" (k/rbf :thin-plate-splines {:beta 3})]]
-                                   {:domain [0 2] :y-domain [-3 3] :x "$r$" :title "thin plate splines"})]
+                                   {:domain [0 2] :y-domain [-3 3] :x "$r$" :y "$\\varphi(r)$" :title "thin plate splines"})]
                 {:columns 2 :height 400})
 
 (book/examples
+ ((k/rbf :linear) 0.5)
+ ((k/rbf :linear {:scale 2.0}) 0.5)
  ((k/rbf :radial-powers {:beta 3}) 2.0)
  ((k/rbf :radial-powers-3) 2.0)
  ((k/rbf :thin-plate) 2.0)
@@ -254,7 +286,7 @@
                    ["s 1, beta 2" (k/rbf :shifted-surface-splines {:s 1 :beta 2})]
                    ["s 2, beta 2" (k/rbf :shifted-surface-splines {:s 2 :beta 2})]
                    ["s 3, beta 2.5" (k/rbf :shifted-surface-splines {:s 3 :beta 2.5})]]
-                  {:domain [0 2] :x "$r$" :y "$\\varphi(r)$"})
+                  {:title "Shifted surface splines" :domain [0 2] :x "$r$" :y "$\\varphi(r)$"})
 
 (book/examples
  ((k/rbf :shifted-surface-splines {:s 3 :beta 2.5}) 1.0)
@@ -276,7 +308,7 @@
                    ["k 2" (k/rbf :truncated-power-2)]
                    ["k 3" (k/rbf :truncated-power-3)]
                    ["k 3, scale 1.5" (k/rbf :truncated-power {:k 3 :scale 1.5})]]
-                  {:domain [0 1.7] :x "$r$" :y "$\\varphi(r)$"})
+                  {:title "Truncated power" :domain [0 1.7] :x "$r$" :y "$\\varphi(r)$"})
 
 (book/examples
  ((k/rbf :truncated-power {:k 2}) 0.5)
@@ -297,7 +329,7 @@
 
 (charts/functions (into (charts/family "s 3, k %d" (fn [kk x] ((k/rbf :wendland {:s 3 :k kk}) x)) [0 1 2 3 4])
                           [["s 1, k 1" (k/rbf :wendland {:s 1 :k 1})]])
-                  {:domain [0 1.2] :x "$r$" :y "$\\varphi(r)$"})
+                  {:title "Wendland" :domain [0 1.2] :x "$r$" :y "$\\varphi(r)$"})
 
 (book/examples
  ((k/rbf :wendland {:s 3 :k 1}) 0.5)
@@ -319,7 +351,7 @@
 (charts/functions [["l 1, k 0" (k/rbf :wu-10)] ["l 1, k 1" (k/rbf :wu-11)]
                    ["l 2, k 1" (k/rbf :wu-21)] ["l 3, k 0" (k/rbf :wu-30)]
                    ["l 3, k 3" (k/rbf :wu-33)]]
-                  {:domain [0 1.2] :x "$r$" :y "$\\varphi(r)$"})
+                  {:title "Wu" :domain [0 1.2] :x "$r$" :y "$\\varphi(r)$"})
 
 (book/examples
  ((k/rbf :wu {:l 2 :k 1}) 0.5)
@@ -339,42 +371,61 @@
                    ["s 2, l 5" (k/rbf :gneiting {:s 2 :l 5})]
                    ["s 3, l 4" (k/rbf :gneiting {:s 3 :l 4})]
                    ["s 1, l 3" (k/rbf :gneiting {:s 1 :l 3})]]
-                  {:domain [0 1.2] :x "$r$" :y "$\\varphi(r)$"})
+                  {:title "Gneiting" :domain [0 1.2] :x "$r$" :y "$\\varphi(r)$"})
 
 (book/examples
  ((k/rbf :gneiting {:s 2 :l 3.5}) 0.5))
 
 ;; ## Comparison
 
-;; One representative of each family interpolates Runge's function $1/(1+25x^2)$ from 15 equally spaced nodes on
-;; $[-1, 1]$, a node spacing of $1/7$. The conditionally positive definite functions get the drift $[1, x]$ or
-;; $[1, x, x^2]$. The scales are two node spacings for the global functions and four for the compact ones.
+;; An interpolant inherits the smoothness of $\varphi$. One representative of each family interpolates two functions
+;; from 9 equally spaced nodes on $[-1, 1]$ (the node spacing $h = 1/4$):
+;;
+;; * the smooth $\sin 3x$, where smooth functions win,
+;; * the kinked $|x|$, with the kink at the node 0, where the piecewise linear interpolant is exact and every smooth
+;;   function rounds the kink.
+;;
+;; The conditionally positive definite functions get the drift $[1, x]$ or $[1, x, x^2]$. The scales are two node
+;; spacings for the global functions ($1.5h$ for the Matérn) and four for the compact ones.
 
-(def nodes (m/slice-range -1.0 1.0 15))
-(def values (map data/runge nodes))
+(def nodes (m/slice-range -1.0 1.0 9))
 
 (def drift-1 {:polynomial-terms (fn [x] [1.0 x])})
 (def drift-2 {:polynomial-terms (fn [x] [1.0 x (* x x)])})
 
-(def interpolants
-  [["gaussian 0.3" (interp/rbf nodes values (k/rbf :gaussian {:scale 0.3}))]
-   ["matern-c2 0.2" (interp/rbf nodes values (k/rbf :matern-c2 {:scale 0.2}))]
-   ["multiquadratic 0.3" (interp/rbf nodes values (k/rbf :multiquadratic {:scale 0.3}) drift-1)]
-   ["inverse multiquadratic 0.3" (interp/rbf nodes values (k/rbf :inverse-multiquadratic {:scale 0.3}))]
-   ["linear" (interp/rbf nodes values (k/rbf :linear) drift-1)]
-   ["cubic" (interp/rbf nodes values (k/rbf :radial-powers-3) drift-2)]
-   ["thin plate" (interp/rbf nodes values (k/rbf :thin-plate) drift-2)]
-   ["wendland s 3, k 1, 0.6" (interp/rbf nodes values (k/rbf :wendland {:s 3 :k 1 :scale 0.6}))]
-   ["wu-21 0.6" (interp/rbf nodes values (k/rbf :wu-21 {:scale 0.6}))]])
+(def representatives
+  [["gaussian 0.5" (k/rbf :gaussian {:scale 0.5}) nil]
+   ["matern-c2 0.375" (k/rbf :matern-c2 {:scale 0.375}) nil]
+   ["multiquadratic 0.5" (k/rbf :multiquadratic {:scale 0.5}) drift-1]
+   ["inverse multiquadratic 0.5" (k/rbf :inverse-multiquadratic {:scale 0.5}) nil]
+   ["linear" (k/rbf :linear) drift-1]
+   ["cubic" (k/rbf :radial-powers-3) drift-2]
+   ["thin plate" (k/rbf :thin-plate) drift-2]
+   ["wendland s 3, k 1, 1.0" (k/rbf :wendland {:s 3 :k 1 :scale 1.0}) nil]
+   ["wu-21 1.0" (k/rbf :wu-21 {:scale 1.0}) nil]])
 
-(charts/panels interpolants {:domain [-1 1] :truth data/runge :points (map vector nodes values) :columns 3
-                             :x "$x$"})
+(defn interpolants [f]
+  (let [values (map f nodes)]
+    (vec (for [[label phi drift] representatives]
+           [label (if drift (interp/rbf nodes values phi drift) (interp/rbf nodes values phi))]))))
 
-;; The errors against Runge's function:
+(defn sin-3x [x] (m/sin (* 3.0 x)))
 
-(charts/error-chart (mapv (fn [[label f]] [label f data/runge]) interpolants) {:domain [-1 1] :x "$x$"})
+(def smooth (interpolants sin-3x))
+(def kinked (interpolants m/abs))
 
-(book/table ["function" "L2 error" "max error"] (data/errors-1d interpolants data/runge [-1 1]))
+(charts/panels smooth {:domain [-1 1] :truth sin-3x :points (map (juxt identity sin-3x) nodes) :columns 3
+                       :x "$x$" :y "$f(x)$" :title "Interpolants of sin 3x, 9 nodes"})
+
+(charts/panels kinked {:domain [-1 1] :truth m/abs :points (map (juxt identity m/abs) nodes) :columns 3
+                       :x "$x$" :y "$f(x)$" :title "Interpolants of |x|, 9 nodes"})
+
+;; The largest errors. The order reverses: the cubic and the multiquadratic are the best for $\sin 3x$, the linear
+;; function the worst; for $|x|$ the linear function is exact and the others are alike:
+
+(charts/error-dots (for [[[label f] [_ g]] (map vector smooth kinked)]
+                     [label {"sin 3x" (data/max-error f sin-3x [-1 1]) "|x|" (data/max-error g m/abs [-1 1])}])
+                   {:title "Largest interpolation error" :x "largest error (log scale)"})
 
 ;; ## Use cases
 
@@ -403,7 +454,8 @@
 (def surfaces [["support 0.2" (interp/rbf xss zs wendland-small)]
                ["support 0.6" (interp/rbf xss zs wendland-large)]])
 
-(charts/field-panels surfaces {:domain {:x [0 1] :y [0 1]} :points xss :columns 2 :value "z"})
+(charts/field-panels surfaces {:domain {:x [0 1] :y [0 1]} :points xss :columns 2 :value "z" :x "$x$" :y "$y$"
+                               :title "Wendland interpolants of Franke's function"})
 
 ;; The small support leaves dips between the nodes, the large one is smooth. The errors at the nodes of a 51 × 51
 ;; grid:

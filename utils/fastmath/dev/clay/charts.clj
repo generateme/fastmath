@@ -208,6 +208,33 @@
             iso? (assoc :aspect :iso))
           width height))
 
+(def ^:private label-background
+  "Label boxes of [[labelled-scatter]]: translucent white, so the points and the grid stay visible beneath."
+  [255 255 255 190])
+
+(defn labelled-scatter
+  "Points `[x y]` or `[x y label]` as near-black dots; the labels (non-nil) are written beside their points in
+  translucent white boxes, moved apart where they overlap (`:overlapping :repel`, default) or left out
+  (`:overlapping :drop`, earlier points first). Without `:x-domain` the x axis extends 15% past the largest x, room for
+  the labels of the rightmost points. Options: `:log-x?`, `:log-y?`, `:x-domain`, `:y-domain`, `:title`, `:x`, `:y`,
+  `:width` (700), `:height` (450)."
+  [points {:keys [width height overlapping x-domain] :or {width 700 height 450 overlapping :repel} :as options}]
+  (let [labelled (keep (fn [[x y label]] (when label {:x x :y y :label (str label)})) points)
+        xs (map (comp double first) points)
+        x-domain (or x-domain
+                     (when (seq labelled)
+                       (let [lo (double (reduce m/min xs)) hi (double (reduce m/max xs))]
+                         [lo (m/+ hi (m/* 0.15 (m/- hi lo)))])))
+        scales (y-scales (assoc options :x-domain x-domain))]
+    (render (cond-> {:charts (cond-> [(points-chart points)]
+                               (seq labelled) (conj (chart/text {:data labelled :mapping {:x :x :y :y :label :label}
+                                                                 :anchor [:left :middle] :offset [6 0]
+                                                                 :background label-background :inset 2
+                                                                 :overlapping-labels overlapping})))
+                     :labels (labels options)}
+              scales (assoc :scales scales))
+            width height)))
+
 (defn domain-colouring
   "The domain colouring of a complex function `f` (`Vec2` -> `Vec2`) over `:domain` `{:x [lo hi] :y [lo hi]}`:
   hue - the argument, brightness - the magnitude, antialiased. Options: `:points` (complex numbers drawn as dots, e.g. roots),
@@ -550,13 +577,14 @@
 (defn error-dots
   "A dot plot of the errors of methods on a logarithmic axis: one row per method, sorted from the smallest error of the
   first kind (top), one colour per error kind. `measures` - `[label {kind value}]` pairs
-  (`fastmath.dev.clay.data/error-measures-1d`, `error-measures-2d`); kinds in the order of the first entry; errors
-  floored at 1e-17. Options: `:title`, `:x` (default \"error (log scale)\"), `:width` (700), `:height` (default 40
-  per method plus 120, at most 800)."
+  (`fastmath.dev.clay.data/error-measures-1d`, `error-measures-2d`); kinds in the order of their first appearance
+  (an entry may have only some kinds, e.g. one class per row); rows sorted by their first value; errors floored at
+  1e-17. Options: `:title`, `:x` (default \"error (log scale)\"), `:width` (700), `:height` (default 40 per method
+  plus 120, at most 800)."
   [measures {:keys [width height] :or {width 700} :as options}]
-  (let [kinds (vec (keys (second (first measures))))
-        sorted (sort-by (fn [[_ m]] (double (m (first kinds)))) measures)
-        rows (for [[label m] sorted k kinds] {:method label :kind k :error (m/max 1.0e-17 (double (m k)))})]
+  (let [kinds (vec (distinct (mapcat (fn [[_ m]] (keys m)) measures)))
+        sorted (sort-by (fn [[_ m]] (double (val (first m)))) measures)
+        rows (for [[label m] sorted [k v] m] {:method label :kind k :error (m/max 1.0e-17 (double v))})]
     (render {:charts [(chart/scatter {:data rows :mapping {:x :error :y :method :color :kind} :size 9})]
              :scales {:x {:kind :log :formatter :power}
                       :y {:domain (vec (reverse (map first sorted)))}
