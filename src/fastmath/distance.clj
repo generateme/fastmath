@@ -139,8 +139,8 @@
     (m/log1p (m/+ u (m/sqrt (m/* u (m/+ u 2.0)))))))
 
 (defn haversine
-  "Great-circle distance between two `[latitude longitude]` points (radians) on the unit sphere, by the haversine formula. Multiply by the radius for other spheres."
-  ^double [lat-lon1 lat-lon2] (m/haversine-dist lat-lon1 lat-lon2))
+  "Great-circle distance between two `[latitude longitude]` points (radians) on the unit sphere, by the haversine formula. Multiply by the radius for other spheres. A metric on the sphere. Throws `ex-info` for points of different sizes."
+  ^double [lat-lon1 lat-lon2] (check-sizes! lat-lon1 lat-lon2) (m/haversine-dist lat-lon1 lat-lon2))
 
 (defn periodic-euclidean
   "Euclidean distance between points `v1` and `v2` with periodic boundaries (on a torus): each difference is taken modulo its period, the shorter way around.

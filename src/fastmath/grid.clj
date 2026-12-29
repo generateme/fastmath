@@ -45,7 +45,7 @@
   - `g`: a grid object created by [[grid]].
   - `cell`: `[q r]` pair, or pass `q`/`r` separately.
 
-  Returns the cell's anchor point. For `:pointy-hex`/`:flat-hex` the anchor is the cell's center; for all other types it is the top left vertex (see the namespace docstring). For `:triangle`, the returned anchor is a 3d vector whose third coordinate is `0` for an up-pointing cell and `1` for a down-pointing one; up/down pairs sharing the same `(q,r)` base share the same first two coordinates."
+  Returns the cell's anchor point. For `:pointy-hex`/`:flat-hex` the anchor is the cell's center; for all other types it is the leftmost of the vertices with the smallest y (the top left vertex with the y axis pointing down, see the namespace docstring). For `:triangle`, the returned anchor is a 3d vector whose third coordinate is `0` for an even `q` (apex at the anchor, base at larger y) and `1` for an odd `q` (side from the anchor towards larger x, apex at larger y); the pair `2k`, `2k+1` with the same `r` shares the first two coordinates."
   ([g cell] (prot/cell->anchor g cell))
   ([g q r] (prot/cell->anchor g q r)))
 
@@ -94,7 +94,7 @@
 
   The 3-argument call is `(corners g x y)` when the second argument is a number, `(corners g coords scale)` otherwise.
 
-  Returns a sequence of 2d vertices, in a fixed winding order: 4 for `:square`/`:shifted-square`/`:rhombus`, 3 for `:triangle`, 6 for `:flat-hex`/`:pointy-hex`. Use [[cell->anchor]] first to get the corners of a cell `(q,r)`."
+  Returns a sequence of 2d vertices, in a fixed winding order: 4 for `:square`/`:shifted-square`/`:rhombus`, 3 for `:triangle`, 6 for `:flat-hex`/`:pointy-hex`. To get the corners of a cell `(q,r)` pass its midpoint, [[cell->mid]]: the anchor of a `:triangle` cell is shared by the pair `2k`, `2k+1` and gives the even member."
   ([g coords] (prot/corners g coords))
   ([g coords-or-x scale-or-y] (if (number? coords-or-x)
                                 (prot/corners g coords-or-x scale-or-y 1.0)
@@ -127,9 +127,10 @@
 
 (defn- grid-obj
   "Create grid object."
-  ([typ {:keys [from-cell to-cell to-mid vertices anchor] area-fn :area} ^double size ^Vec2 sv]
-   (let [nm (name typ)
-         tostr (str nm ", size=" size)
+  ([typ {:keys [from-cell to-cell to-mid vertices anchor] area-fn :area} internal-size user-size ^Vec2 sv]
+   (let [size (double internal-size)
+         nm (name typ)
+         tostr (str nm ", size=" user-size)
          anchor (or anchor coords->anchor)
          ^Vec3 sv3 (v/vec3 sv 0.0)
          triangle? (= typ :triangle)]
@@ -249,21 +250,25 @@
   ([lst ^double size center]
    (map #(v/add center (v/mult % size)) lst)))
 
-(def ^{:doc "Returns the 6 vertices of a pointy topped regular hexagon: `(pointy-hex-corners size center)` or `(pointy-hex-corners size x y)`.
+(def ^{:doc "Returns the 6 vertices of a pointy topped regular hexagon: `(pointy-hex-corners radius center)` or `(pointy-hex-corners radius x y)`.
 
-  - `size` (double): the circumradius, the distance from the center to a vertex. A `:pointy-hex` [[grid]] of `size` s has hexagons of circumradius `s/√3`.
+  - `radius` (double): the circumradius, the distance from the center to a vertex. A `:pointy-hex` [[grid]] of `size` s has hexagons of circumradius `s/√3`.
   - `center`: `[x y]` center, or pass `x`/`y` separately.
 
-  Returns a sequence of 6 vertices (`Vec2`), in order of increasing angle from the vertex at 30 degrees.
+  Returns a sequence of 6 vertices, in order of increasing angle from the vertex at 30 degrees.
+
+  Each vertex has the type of the center: a `Vec2` for `x`, `y` or a `Vec2` center, a plain Clojure vector for a `[x y]` vector center.
 
   See also [[flat-hex-corners]], [[corners]]."}
   pointy-hex-corners (partial hex-corners pointy-topped-sc))
-(def ^{:doc "Returns the 6 vertices of a flat topped regular hexagon: `(flat-hex-corners size center)` or `(flat-hex-corners size x y)`.
+(def ^{:doc "Returns the 6 vertices of a flat topped regular hexagon: `(flat-hex-corners radius center)` or `(flat-hex-corners radius x y)`.
 
-  - `size` (double): the circumradius, the distance from the center to a vertex. A `:flat-hex` [[grid]] of `size` s has hexagons of circumradius `s/√3`.
+  - `radius` (double): the circumradius, the distance from the center to a vertex. A `:flat-hex` [[grid]] of `size` s has hexagons of circumradius `s/√3`.
   - `center`: `[x y]` center, or pass `x`/`y` separately.
 
-  Returns a sequence of 6 vertices (`Vec2`), in order of increasing angle from the vertex at 0 degrees.
+  Returns a sequence of 6 vertices, in order of increasing angle from the vertex at 0 degrees.
+
+  Each vertex has the type of the center: a `Vec2` for `x`, `y` or a `Vec2` center, a plain Clojure vector for a `[x y]` vector center.
 
   See also [[pointy-hex-corners]], [[corners]]."}
   flat-hex-corners (partial hex-corners flat-topped-sc))
@@ -452,7 +457,7 @@
   - `size` (double, optional, default `10.0`): distance between neighboring cell anchors (for `:square`/`:rhombus`/`:triangle` this equals the cell's own side length; `:shifted-square` keeps its own q-direction/side-length convention). For `:pointy-hex`/`:flat-hex` the value actually stored and used internally is the circumradius `size/√3` (so adjacent hex centers end up `size` apart, matching the other cell types), not `size` itself.
   - `sv` (2-element vector/sequence, e.g. `[sx sy]`, or a `Vec2`, optional, default `[0.0 0.0]`) or separate `svx`, `svy`: translation vector applied to every anchor/mid/corner coordinate.
 
-  Returns an object satisfying [[fastmath.protocols/GridProto]] (and `Named`/`Object`), usable with [[coords->cell]], [[cell->anchor]], [[coords->mid]], [[cell->mid]], [[corners]], [[coords->anchor]] and [[grid-type]].
+  Returns an object satisfying [[fastmath.protocols/GridProto]] (and `Named`/`Object`; `str` gives the type and the `size` as passed, e.g. `\"pointy-hex, size=2.0\"`), usable with [[coords->cell]], [[cell->anchor]], [[coords->mid]], [[cell->mid]], [[corners]], [[coords->anchor]] and [[grid-type]].
 
   Throws `ExceptionInfo` when `type` is not one of [[cell-names]] or `size` is not a positive finite number.
 
@@ -465,10 +470,10 @@
    (when-not (and (m/pos? size) (m/valid-double? size))
      (throw (ex-info (str "Grid size should be a positive finite number, got " size ".") {:size size})))
    (let [sv (v/vec2 sv)
-         size (if (or (= type :pointy-hex)
-                      (= type :flat-hex)) (m// size m/SQRT3) size)
+         internal-size (if (or (= type :pointy-hex)
+                               (= type :flat-hex)) (m// size m/SQRT3) size)
          fp (grid-type-fns type)]
-     (grid-obj type fp size sv)))
+     (grid-obj type fp internal-size size sv)))
   ([type ^double size] (grid type size [0.0 0.0]))
   ([type] (grid type 10.0))
   ([] (grid :square)))

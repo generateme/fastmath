@@ -1,0 +1,2085 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Distances – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./utilities.grid.html" rel="next">
+<link href="./utilities.overview.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-390a396b3f73b84e2e3dca8825b9b0df.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./utilities.overview.html">Utilities</a></li><li class="breadcrumb-item"><a href="./utilities.distance.html">Distances</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Fastmath documentation</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./special.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Special functions</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">Calculus</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.integration.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Univariate integration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.derivatives.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Derivatives</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Utilities</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Utilities</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.distance.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Distances</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.grid.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Grids</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.easings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Easings</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.curves.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Curves</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.efloat.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">EFloat</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#points-and-metrics" id="toc-points-and-metrics" class="nav-link active" data-scroll-target="#points-and-metrics">Points and metrics</a></li>
+  <li><a href="#minkowski-distances" id="toc-minkowski-distances" class="nav-link" data-scroll-target="#minkowski-distances">Minkowski distances</a></li>
+  <li><a href="#distances-of-counts-and-masses" id="toc-distances-of-counts-and-masses" class="nav-link" data-scroll-target="#distances-of-counts-and-masses">Distances of counts and masses</a></li>
+  <li><a href="#directions" id="toc-directions" class="nav-link" data-scroll-target="#directions">Directions</a></li>
+  <li><a href="#curved-spaces-and-correlated-data" id="toc-curved-spaces-and-correlated-data" class="nav-link" data-scroll-target="#curved-spaces-and-correlated-data">Curved spaces and correlated data</a>
+  <ul>
+  <li><a href="#sphere" id="toc-sphere" class="nav-link" data-scroll-target="#sphere">Sphere</a></li>
+  <li><a href="#torus" id="toc-torus" class="nav-link" data-scroll-target="#torus">Torus</a></li>
+  <li><a href="#hyperbolic-space" id="toc-hyperbolic-space" class="nav-link" data-scroll-target="#hyperbolic-space">Hyperbolic space</a></li>
+  <li><a href="#correlated-coordinates" id="toc-correlated-coordinates" class="nav-link" data-scroll-target="#correlated-coordinates">Correlated coordinates</a></li>
+  </ul></li>
+  <li><a href="#transformations" id="toc-transformations" class="nav-link" data-scroll-target="#transformations">Transformations</a></li>
+  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a></li>
+  <li><a href="#use-cases" id="toc-use-cases" class="nav-link" data-scroll-target="#use-cases">Use cases</a>
+  <ul>
+  <li><a href="#distances-between-cities" id="toc-distances-between-cities" class="nav-link" data-scroll-target="#distances-between-cities">Distances between cities</a></li>
+  <li><a href="#comparing-histograms" id="toc-comparing-histograms" class="nav-link" data-scroll-target="#comparing-histograms">Comparing histograms</a></li>
+  <li><a href="#outliers-of-correlated-data" id="toc-outliers-of-correlated-data" class="nav-link" data-scroll-target="#outliers-of-correlated-data">Outliers of correlated data</a></li>
+  </ul></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#minkowski-distances-1" id="toc-minkowski-distances-1" class="nav-link" data-scroll-target="#minkowski-distances-1">Minkowski distances</a>
+  <ul>
+  <li><a href="#ref-fastmath-distance--euclidean" id="toc-ref-fastmath-distance--euclidean" class="nav-link" data-scroll-target="#ref-fastmath-distance--euclidean"><code>euclidean</code></a></li>
+  <li><a href="#ref-fastmath-distance--manhattan" id="toc-ref-fastmath-distance--manhattan" class="nav-link" data-scroll-target="#ref-fastmath-distance--manhattan"><code>manhattan</code></a></li>
+  <li><a href="#ref-fastmath-distance--chebyshev" id="toc-ref-fastmath-distance--chebyshev" class="nav-link" data-scroll-target="#ref-fastmath-distance--chebyshev"><code>chebyshev</code></a></li>
+  <li><a href="#ref-fastmath-distance--minkowski" id="toc-ref-fastmath-distance--minkowski" class="nav-link" data-scroll-target="#ref-fastmath-distance--minkowski"><code>minkowski</code></a></li>
+  <li><a href="#ref-fastmath-distance--euclidean_sq" id="toc-ref-fastmath-distance--euclidean_sq" class="nav-link" data-scroll-target="#ref-fastmath-distance--euclidean_sq"><code>euclidean-sq</code></a></li>
+  <li><a href="#ref-fastmath-distance--euclidean_1d" id="toc-ref-fastmath-distance--euclidean_1d" class="nav-link" data-scroll-target="#ref-fastmath-distance--euclidean_1d"><code>euclidean-1d</code></a></li>
+  <li><a href="#ref-fastmath-distance--euclidean_sq_1d" id="toc-ref-fastmath-distance--euclidean_sq_1d" class="nav-link" data-scroll-target="#ref-fastmath-distance--euclidean_sq_1d"><code>euclidean-sq-1d</code></a></li>
+  </ul></li>
+  <li><a href="#distances-of-counts-and-masses-1" id="toc-distances-of-counts-and-masses-1" class="nav-link" data-scroll-target="#distances-of-counts-and-masses-1">Distances of counts and masses</a>
+  <ul>
+  <li><a href="#ref-fastmath-distance--canberra" id="toc-ref-fastmath-distance--canberra" class="nav-link" data-scroll-target="#ref-fastmath-distance--canberra"><code>canberra</code></a></li>
+  <li><a href="#ref-fastmath-distance--earth_movers" id="toc-ref-fastmath-distance--earth_movers" class="nav-link" data-scroll-target="#ref-fastmath-distance--earth_movers"><code>earth-movers</code></a></li>
+  <li><a href="#ref-fastmath-distance--discrete" id="toc-ref-fastmath-distance--discrete" class="nav-link" data-scroll-target="#ref-fastmath-distance--discrete"><code>discrete</code></a></li>
+  <li><a href="#ref-fastmath-distance--canberra_1d" id="toc-ref-fastmath-distance--canberra_1d" class="nav-link" data-scroll-target="#ref-fastmath-distance--canberra_1d"><code>canberra-1d</code></a></li>
+  </ul></li>
+  <li><a href="#directions-1" id="toc-directions-1" class="nav-link" data-scroll-target="#directions-1">Directions</a>
+  <ul>
+  <li><a href="#ref-fastmath-distance--cosine" id="toc-ref-fastmath-distance--cosine" class="nav-link" data-scroll-target="#ref-fastmath-distance--cosine"><code>cosine</code></a></li>
+  <li><a href="#ref-fastmath-distance--cosine_distance" id="toc-ref-fastmath-distance--cosine_distance" class="nav-link" data-scroll-target="#ref-fastmath-distance--cosine_distance"><code>cosine-distance</code></a></li>
+  <li><a href="#ref-fastmath-distance--angular" id="toc-ref-fastmath-distance--angular" class="nav-link" data-scroll-target="#ref-fastmath-distance--angular"><code>angular</code></a></li>
+  </ul></li>
+  <li><a href="#curved-spaces-and-correlated-data-1" id="toc-curved-spaces-and-correlated-data-1" class="nav-link" data-scroll-target="#curved-spaces-and-correlated-data-1">Curved spaces and correlated data</a>
+  <ul>
+  <li><a href="#ref-fastmath-distance--haversine" id="toc-ref-fastmath-distance--haversine" class="nav-link" data-scroll-target="#ref-fastmath-distance--haversine"><code>haversine</code></a></li>
+  <li><a href="#ref-fastmath-distance--periodic_euclidean" id="toc-ref-fastmath-distance--periodic_euclidean" class="nav-link" data-scroll-target="#ref-fastmath-distance--periodic_euclidean"><code>periodic-euclidean</code></a></li>
+  <li><a href="#ref-fastmath-distance--weierstrass" id="toc-ref-fastmath-distance--weierstrass" class="nav-link" data-scroll-target="#ref-fastmath-distance--weierstrass"><code>weierstrass</code></a></li>
+  <li><a href="#ref-fastmath-distance--mahalanobis" id="toc-ref-fastmath-distance--mahalanobis" class="nav-link" data-scroll-target="#ref-fastmath-distance--mahalanobis"><code>mahalanobis</code></a></li>
+  <li><a href="#ref-fastmath-distance--mahalanobis_sq" id="toc-ref-fastmath-distance--mahalanobis_sq" class="nav-link" data-scroll-target="#ref-fastmath-distance--mahalanobis_sq"><code>mahalanobis-sq</code></a></li>
+  </ul></li>
+  <li><a href="#transformations-1" id="toc-transformations-1" class="nav-link" data-scroll-target="#transformations-1">Transformations</a>
+  <ul>
+  <li><a href="#ref-fastmath-distance--bound" id="toc-ref-fastmath-distance--bound" class="nav-link" data-scroll-target="#ref-fastmath-distance--bound"><code>bound</code></a></li>
+  <li><a href="#ref-fastmath-distance--schoenberg_transform" id="toc-ref-fastmath-distance--schoenberg_transform" class="nav-link" data-scroll-target="#ref-fastmath-distance--schoenberg_transform"><code>schoenberg-transform</code></a></li>
+  <li><a href="#ref-fastmath-distance--__GT_acm_distance" id="toc-ref-fastmath-distance--__GT_acm_distance" class="nav-link" data-scroll-target="#ref-fastmath-distance--__GT_acm_distance"><code>-&gt;acm-distance</code></a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./utilities.overview.html">Utilities</a></li><li class="breadcrumb-item"><a href="./utilities.distance.html">Distances</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Distances</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<p>A distance tells how far apart two points are. Nearest-neighbour search, clustering, scattered data interpolation, kriging and kernels all start from one, and the choice changes their results. <code>fastmath.distance</code> collects the common metrics as functions of two points, and transformations which build new distances from them. This page covers:</p>
+<ul>
+<li><p><strong>Points and metrics</strong>: what a point is, what a metric is, the size check.</p></li>
+<li><p><strong>Minkowski distances</strong>: <code>euclidean</code>, <code>manhattan</code>, <code>chebyshev</code>, <code>minkowski</code> and <code>euclidean-sq</code>.</p></li>
+<li><p><strong>Distances of counts and masses</strong>: <code>canberra</code>, <code>earth-movers</code>, <code>discrete</code>.</p></li>
+<li><p><strong>Directions</strong>: <code>cosine</code>, <code>cosine-distance</code>, <code>angular</code>.</p></li>
+<li><p><strong>Curved spaces and correlated data</strong>: <code>haversine</code>, <code>periodic-euclidean</code>, <code>weierstrass</code>, <code>mahalanobis</code>.</p></li>
+<li><p><strong>Transformations</strong>: <code>bound</code>, <code>schoenberg-transform</code>, and <code>-&gt;acm-distance</code> for Apache Commons Math.</p></li>
+<li><p><strong>Comparison</strong>: maps of the distance from one point for the metrics whose shape is not a Minkowski ball, and a table of triangle inequality violations for every distance.</p></li>
+<li><p><strong>Use cases</strong>: distances between cities, histograms and outliers.</p></li>
+</ul>
+<p>Distances of numbers (one-dimensional points) have their own functions: <code>euclidean-1d</code>, <code>euclidean-sq-1d</code>, <code>canberra-1d</code>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.distance <span class="at">:as</span> d])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="points-and-metrics" class="level2">
+<h2 class="anchored" data-anchor-id="points-and-metrics">Points and metrics</h2>
+<p>A point is anything <code>fastmath.vector</code> accepts: <code>Vec2</code>, <code>Vec3</code>, <code>Vec4</code>, a <code>double</code> array, a sequence of numbers or a number. Both points of a distance have the same number of elements.</p>
+<p>A metric <span class="math inline">\(d\)</span> is a distance with four properties, for all points <span class="math inline">\(x\)</span>, <span class="math inline">\(y\)</span>, <span class="math inline">\(z\)</span>:</p>
+<ul>
+<li>non-negative: <span class="math inline">\(d(x, y) \ge 0\)</span>,</li>
+<li>zero only for equal points: <span class="math inline">\(d(x, y) = 0\)</span> exactly when <span class="math inline">\(x = y\)</span>,</li>
+<li>symmetric: <span class="math inline">\(d(x, y) = d(y, x)\)</span>,</li>
+<li>the triangle inequality:</li>
+</ul>
+<p><span class="math display">\[d(x, z) \le d(x, y) + d(y, z)\]</span></p>
+<p>Algorithms which prune a search by the triangle inequality (metric trees, some clustering methods) need a metric. The section of each function says whether it is one, and the Comparison counts the violations.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(d/euclidean [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 5.0</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>(d/euclidean (v/vec2 <span class="dv">0</span> <span class="dv">0</span>) (v/vec2 <span class="dv">3</span> <span class="dv">4</span>)) <span class="co">;; =&gt; 5.0</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>(d/euclidean (<span class="kw">double-array</span> [<span class="dv">0</span> <span class="dv">0</span>]) (<span class="kw">double-array</span> [<span class="dv">3</span> <span class="dv">4</span>])) <span class="co">;; =&gt; 5.0</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>(d/euclidean <span class="fl">1.0</span> <span class="fl">4.0</span>) <span class="co">;; =&gt; 3.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Points of different sizes throw">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Points of different sizes throw
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Every distance of two points throws <code>ex-info</code> with <code>{:sizes [n1 n2]}</code> when the points differ in size. The functions of <code>fastmath.vector</code> (<code>v/dist</code>, <code>v/dist-abs</code>, …) skip the check, for speed.</p>
+</div>
+</div>
+<p>A point of two elements against a point of three:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (d/euclidean [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>])</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">catch</span> clojure.lang.ExceptionInfo <span class="kw">e</span> (ex-data <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:sizes</span> [<span class="dv">2</span> <span class="dv">3</span>]}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="minkowski-distances" class="level2">
+<h2 class="anchored" data-anchor-id="minkowski-distances">Minkowski distances</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-distance--euclidean"><code>euclidean</code></a></li>
+<li><a href="#ref-fastmath-distance--manhattan"><code>manhattan</code></a></li>
+<li><a href="#ref-fastmath-distance--chebyshev"><code>chebyshev</code></a></li>
+<li><a href="#ref-fastmath-distance--minkowski"><code>minkowski</code></a></li>
+<li><a href="#ref-fastmath-distance--euclidean_sq"><code>euclidean-sq</code></a></li>
+<li><a href="#ref-fastmath-distance--euclidean_1d"><code>euclidean-1d</code></a></li>
+<li><a href="#ref-fastmath-distance--euclidean_sq_1d"><code>euclidean-sq-1d</code></a></li>
+</ul>
+</div>
+</div>
+<p>The Minkowski distances measure the coordinate differences of two points together. The order <span class="math inline">\(p\)</span> decides how much the largest difference dominates:</p>
+<p><span class="math display">\[d_p(x, y) = \left(\sum_{i=1}^n w_i |x_i - y_i|^p\right)^{1/p}\]</span></p>
+<p>with weights <span class="math inline">\(w_i\)</span>, all <span class="math inline">\(1\)</span> by default. Three orders have their own functions:</p>
+<ul>
+<li><code>manhattan</code>, <span class="math inline">\(p = 1\)</span>: the sum of the differences, a walk along a street grid.</li>
+<li><code>euclidean</code>, <span class="math inline">\(p = 2\)</span>: the length of the straight segment.</li>
+<li><code>chebyshev</code>, <span class="math inline">\(p = \infty\)</span>: the largest difference, the moves of a chess king.</li>
+</ul>
+<p>The calls:</p>
+<ul>
+<li><code>(euclidean v1 v2)</code> - the Euclidean distance, returns a double.</li>
+<li><code>(manhattan v1 v2)</code> - the Manhattan distance, returns a double.</li>
+<li><code>(chebyshev v1 v2)</code> - the Chebyshev distance, returns a double.</li>
+<li><code>(minkowski v1 v2 p)</code> - the Minkowski distance of order <code>p</code>, returns a double.</li>
+<li><code>(minkowski v1 v2 p weights)</code> - the weighted Minkowski distance, returns a double.</li>
+<li><code>(minkowski p)</code> - returns a function of two points, the Minkowski distance of order <code>p</code>.</li>
+<li><code>(minkowski p weights)</code> - returns a function of two points, the weighted Minkowski distance.</li>
+<li><code>(euclidean-sq v1 v2)</code> - the squared Euclidean distance, returns a double.</li>
+<li><code>(euclidean-1d v1 v2)</code> - the distance <span class="math inline">\(|v_1 - v_2|\)</span> of two numbers, returns a double.</li>
+<li><code>(euclidean-sq-1d v1 v2)</code> - the squared distance <span class="math inline">\((v_1 - v_2)^2\)</span> of two numbers, returns a double.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>v1</code>, <code>v2</code></td>
+<td style="text-align: left;">the points (numbers for the <code>-1d</code> functions)</td>
+<td style="text-align: left;">of the same size</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>p</code></td>
+<td style="text-align: left;">the order</td>
+<td style="text-align: left;">positive, <code>##Inf</code> for the Chebyshev distance, zero or negative throws</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>weights</code></td>
+<td style="text-align: left;">the weight <span class="math inline">\(w_i\)</span> of each coordinate</td>
+<td style="text-align: left;">a sequence of non-negative numbers of the size of the points, with <code>##Inf</code> only positions of positive weight count</td>
+</tr>
+</tbody>
+</table>
+<p>With <code>p</code> equal to <code>##Inf</code> and weights, the largest difference is taken over the positions with a positive weight (the weight itself doesn’t scale it). The weight <span class="math inline">\(0\)</span> drops the second coordinate:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(d/minkowski [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">3</span> <span class="dv">4</span>] <span class="at">##</span>Inf [<span class="dv">1</span> <span class="dv">0</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fl">3.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>An order of zero or below throws <code>ex-info</code> with the order:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (d/minkowski [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">3</span> <span class="dv">4</span>] <span class="fl">0.0</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">catch</span> clojure.lang.ExceptionInfo <span class="kw">e</span> (ex-data <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:p</span> <span class="fl">0.0</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Every Minkowski distance with <span class="math inline">\(p \ge 1\)</span> is a metric. For <span class="math inline">\(p &lt; 1\)</span> the triangle inequality fails: a detour through a point on the axes is shorter than the diagonal. <code>euclidean-sq</code> is not a metric either. It skips the square root where only the order of distances matters. The Comparison counts the violations of both.</p>
+<p>The unit ball of a distance is the set of points at distance at most <span class="math inline">\(1\)</span> from the origin. The maps show the distance from the origin for six orders; the unit ball is the region inside the middle colour.</p>
+<div class="clay-image">
+<p><img src="utilities.distance_files/image0.png" class="img-fluid"></p>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(d/manhattan [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 7.0</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>(d/chebyshev [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 4.0</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>(d/minkowski [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">3</span> <span class="dv">4</span>] <span class="fl">3.0</span>) <span class="co">;; =&gt; 4.497941445275415</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>(d/minkowski [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">3</span> <span class="dv">4</span>] <span class="at">##</span>Inf) <span class="co">;; =&gt; 4.0</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>(d/minkowski [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">3</span> <span class="dv">4</span>] <span class="fl">2.0</span> [<span class="fl">1.0</span> <span class="fl">0.25</span>]) <span class="co">;; =&gt; 3.605551275463989</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>((d/minkowski <span class="fl">0.5</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 13.928203230275509</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>(d/euclidean-sq [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 25.0</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>(d/euclidean<span class="dv">-1</span>d <span class="fl">1.0</span> <span class="fl">4.0</span>) <span class="co">;; =&gt; 3.0</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>(d/euclidean-sq<span class="dv">-1</span>d <span class="fl">1.0</span> <span class="fl">4.0</span>) <span class="co">;; =&gt; 9.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p><code>euclidean</code> rescales points whose squared differences overflow or underflow a double. <code>v/dist</code> (no rescaling) overflows to <code>##Inf</code> on the same points:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>[(d/euclidean [<span class="fl">1e200</span> <span class="fl">1e200</span>] [<span class="dv">0</span> <span class="dv">0</span>]) (v/dist [<span class="fl">1e200</span> <span class="fl">1e200</span>] [<span class="dv">0</span> <span class="dv">0</span>])]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">1.414213562373095E200</span> <span class="at">##</span>Inf]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="distances-of-counts-and-masses" class="level2">
+<h2 class="anchored" data-anchor-id="distances-of-counts-and-masses">Distances of counts and masses</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-distance--canberra"><code>canberra</code></a></li>
+<li><a href="#ref-fastmath-distance--earth_movers"><code>earth-movers</code></a></li>
+<li><a href="#ref-fastmath-distance--discrete"><code>discrete</code></a></li>
+<li><a href="#ref-fastmath-distance--canberra_1d"><code>canberra-1d</code></a></li>
+</ul>
+</div>
+</div>
+<p>These distances compare points whose coordinates are counts, frequencies or categories.</p>
+<p><code>canberra</code> divides each difference by the size of the values, so small counts weigh as much as large ones:</p>
+<p><span class="math display">\[d(x, y) = \sum_{i=1}^n \frac{|x_i - y_i|}{|x_i| + |y_i|}\]</span></p>
+<p>A pair of zeros adds <span class="math inline">\(0\)</span>. Each term is at most <span class="math inline">\(1\)</span>.</p>
+<p><code>earth-movers</code> treats the points as masses over ordered positions, e.g.&nbsp;the bins of two histograms. It is the mass moved between neighbouring positions to turn one into the other:</p>
+<p><span class="math display">\[d(x, y) = \sum_{i=1}^n \left|\sum_{j=1}^i (x_j - y_j)\right|\]</span></p>
+<p>The last inner sum is the difference of the total masses, so masses of different totals have a positive distance.</p>
+<p><code>discrete</code> (the Hamming distance) counts the positions with different values. Two <code>##NaN</code> at a position count as equal, so only the last position differs here:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(d/discrete [<span class="dv">1</span> <span class="at">##</span>NaN <span class="dv">3</span>] [<span class="dv">1</span> <span class="at">##</span>NaN <span class="dv">4</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fl">1.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The calls:</p>
+<ul>
+<li><code>(canberra v1 v2)</code> - the Canberra distance, returns a double.</li>
+<li><code>(earth-movers v1 v2)</code> - the earth mover’s distance, returns a double.</li>
+<li><code>(discrete v1 v2)</code> - the number of different positions, returns a double.</li>
+<li><code>(canberra-1d v1 v2)</code> - the Canberra distance of two numbers, <span class="math inline">\(|v_1 - v_2| / (|v_1| + |v_2|)\)</span>, returns a double.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>v1</code>, <code>v2</code></td>
+<td style="text-align: left;">the points: counts, masses over ordered positions (<code>earth-movers</code>) or categories (<code>discrete</code>), numbers for <code>canberra-1d</code></td>
+<td style="text-align: left;">of the same size</td>
+</tr>
+</tbody>
+</table>
+<p>All four are metrics.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(d/canberra [<span class="dv">1</span> <span class="dv">10</span> <span class="dv">100</span>] [<span class="dv">2</span> <span class="dv">20</span> <span class="dv">200</span>]) <span class="co">;; =&gt; 1.0</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>(d/canberra [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">0</span> <span class="dv">3</span>]) <span class="co">;; =&gt; 0.5</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>(d/earth-movers [<span class="dv">1</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span>]) <span class="co">;; =&gt; 3.0</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>(d/earth-movers [<span class="dv">1</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 1.0</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>(d/earth-movers [<span class="dv">1</span> <span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 2.0</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>(d/discrete [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">1</span> <span class="dv">0</span> <span class="dv">3</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 2.0</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>(d/canberra<span class="dv">-1</span>d <span class="fl">1.0</span> <span class="fl">3.0</span>) <span class="co">;; =&gt; 0.5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p><code>earth-movers</code> grows with how far the mass moves, <code>euclidean</code> only sees that the bins differ: the Use cases compare them on shifted histograms.</p>
+</section>
+<section id="directions" class="level2">
+<h2 class="anchored" data-anchor-id="directions">Directions</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-distance--cosine"><code>cosine</code></a></li>
+<li><a href="#ref-fastmath-distance--cosine_distance"><code>cosine-distance</code></a></li>
+<li><a href="#ref-fastmath-distance--angular"><code>angular</code></a></li>
+</ul>
+</div>
+</div>
+<p>Text vectors, embeddings and profiles are often compared by direction, not length: a document repeated twice points the same way. <code>cosine</code> is the cosine of the angle between two points:</p>
+<p><span class="math display">\[\cos(x, y) = \frac{x \cdot y}{\lVert x\rVert \, \lVert y\rVert}\]</span></p>
+<p><code>cosine-distance</code> is <span class="math inline">\(1 - \cos(x, y)\)</span>, in <span class="math inline">\([0, 2]\)</span>. <code>angular</code> is the angle itself divided by <span class="math inline">\(\pi\)</span>, in <span class="math inline">\([0, 1]\)</span>:</p>
+<p><span class="math display">\[d(x, y) = \frac{1}{\pi}\arccos \cos(x, y)\]</span></p>
+<p>Only <code>angular</code> is a metric (on directions: <span class="math inline">\(x\)</span> and <span class="math inline">\(3x\)</span> are at distance <span class="math inline">\(0\)</span>). <code>cosine-distance</code> breaks the triangle inequality (see the Comparison).</p>
+<p>The calls:</p>
+<ul>
+<li><code>(cosine v1 v2)</code> - the cosine similarity, returns a double in <span class="math inline">\([-1, 1]\)</span>.</li>
+<li><code>(cosine-distance v1 v2)</code> - one minus the cosine similarity, returns a double in <span class="math inline">\([0, 2]\)</span>.</li>
+<li><code>(angular v1 v2)</code> - the angle divided by <span class="math inline">\(\pi\)</span>, returns a double in <span class="math inline">\([0, 1]\)</span>.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>v1</code>, <code>v2</code></td>
+<td style="text-align: left;">the points, seen as directions</td>
+<td style="text-align: left;">of the same size, non-zero</td>
+</tr>
+</tbody>
+</table>
+<p>All three return <code>##NaN</code> when a point is zero (<code>cosine</code>, <code>cosine-distance</code>, <code>angular</code> in order):</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [f] (f [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">1</span>])) [d/cosine d/cosine-distance d/angular])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="at">##</span>NaN <span class="at">##</span>NaN <span class="at">##</span>NaN)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="`cosine` is a similarity">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span><code>cosine</code> is a similarity
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><code>cosine</code> grows as the points get closer: <code>1</code> for the same direction, <code>-1</code> for opposite. Use <code>cosine-distance</code> or <code>angular</code> where a distance is expected (clustering, nearest neighbours).</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(d/cosine [<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">1</span>]) <span class="co">;; =&gt; 0.7071067811865475</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>(d/cosine-distance [<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">1</span>]) <span class="co">;; =&gt; 0.29289321881345254</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>(d/angular [<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">1</span>]) <span class="co">;; =&gt; 0.25</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>(d/angular [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">3</span> <span class="dv">6</span> <span class="dv">9</span>]) <span class="co">;; =&gt; 0.0</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>(d/angular [<span class="dv">1</span> <span class="dv">0</span>] [-<span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 1.0</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>(d/cosine [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">1</span>]) <span class="co">;; =&gt; ##NaN</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="curved-spaces-and-correlated-data" class="level2">
+<h2 class="anchored" data-anchor-id="curved-spaces-and-correlated-data">Curved spaces and correlated data</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-distance--haversine"><code>haversine</code></a></li>
+<li><a href="#ref-fastmath-distance--periodic_euclidean"><code>periodic-euclidean</code></a></li>
+<li><a href="#ref-fastmath-distance--weierstrass"><code>weierstrass</code></a></li>
+<li><a href="#ref-fastmath-distance--mahalanobis"><code>mahalanobis</code></a></li>
+<li><a href="#ref-fastmath-distance--mahalanobis_sq"><code>mahalanobis-sq</code></a></li>
+</ul>
+</div>
+</div>
+<p>Some points do not live in a flat space with independent coordinates.</p>
+<section id="sphere" class="level4">
+<h4 class="anchored" data-anchor-id="sphere">Sphere</h4>
+<p><code>haversine</code> is the great-circle distance of two points <code>[latitude longitude]</code>, in radians, on the unit sphere. It is a metric on the sphere. Multiply it by the radius for the distance on Earth (see the Use cases):</p>
+<p><span class="math display">\[d = 2 \arcsin\sqrt{\sin^2\frac{\varphi_2 - \varphi_1}{2} + \cos\varphi_1 \cos\varphi_2 \sin^2\frac{\lambda_2 - \lambda_1}{2}}\]</span></p>
+<p>where <span class="math inline">\(\varphi\)</span> is the latitude and <span class="math inline">\(\lambda\)</span> the longitude.</p>
+<ul>
+<li><code>(haversine lat-lon1 lat-lon2)</code> - the great-circle distance on the unit sphere, returns a double in <span class="math inline">\([0, \pi]\)</span>.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>lat-lon1</code>, <code>lat-lon2</code></td>
+<td style="text-align: left;">the points <span class="math inline">\((\varphi, \lambda)\)</span></td>
+<td style="text-align: left;"><code>[latitude longitude]</code> in radians</td>
+</tr>
+</tbody>
+</table>
+<p>From the equator to the pole is a quarter of the great circle, <span class="math inline">\(\pi/2\)</span> (the last digit of the result differs from <code>m/HALF_PI</code> by floating point rounding):</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>[(d/haversine [<span class="dv">0</span> <span class="dv">0</span>] [m/HALF_PI <span class="dv">0</span>]) m/HALF_PI]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">1.5707963267948963</span> <span class="fl">1.5707963267948966</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(d/haversine [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">0</span> m/PI]) <span class="co">;; =&gt; 3.141592653589793</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>(d/haversine [<span class="dv">0</span> <span class="dv">0</span>] [m/HALF_PI <span class="dv">0</span>]) <span class="co">;; =&gt; 1.5707963267948963</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="torus" class="level4">
+<h4 class="anchored" data-anchor-id="torus">Torus</h4>
+<p><code>periodic-euclidean</code> is the Euclidean distance with periodic boundaries: each coordinate wraps around after its period <code>w</code>, as in a simulation box or on the hours of a clock. Each difference is taken the shorter way around. It is a metric on the torus.</p>
+<ul>
+<li><code>(periodic-euclidean v1 v2 w)</code> - the Euclidean distance with periods <code>w</code>, returns a double.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>v1</code>, <code>v2</code></td>
+<td style="text-align: left;">the points</td>
+<td style="text-align: left;">of the same size</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>w</code></td>
+<td style="text-align: left;">the period of each coordinate</td>
+<td style="text-align: left;">a positive number for every coordinate, or a sequence of one period per coordinate</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(d/periodic-euclidean [<span class="dv">1</span> <span class="dv">1</span>] [<span class="dv">9</span> <span class="dv">9</span>] <span class="dv">10</span>) <span class="co">;; =&gt; 2.8284271247461903</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>(d/periodic-euclidean [<span class="dv">1</span> <span class="dv">1</span>] [<span class="dv">9</span> <span class="dv">9</span>] [<span class="dv">10</span> <span class="dv">100</span>]) <span class="co">;; =&gt; 8.246211251235321</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>(d/periodic-euclidean [<span class="dv">23</span>] [<span class="dv">1</span>] <span class="dv">24</span>) <span class="co">;; =&gt; 2.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="hyperbolic-space" class="level4">
+<h4 class="anchored" data-anchor-id="hyperbolic-space">Hyperbolic space</h4>
+<p><code>weierstrass</code> is the distance of the hyperbolic plane (and its higher dimensional versions) in the Weierstrass coordinates: a point <span class="math inline">\(x\)</span> stands for <span class="math inline">\((x, \sqrt{1 + \lVert x\rVert^2})\)</span> on a hyperboloid. It is a metric:</p>
+<p><span class="math display">\[d(x, y) = \operatorname{arcosh}\left(\sqrt{1 + \lVert x\rVert^2}\sqrt{1 + \lVert y\rVert^2} - x \cdot y\right)\]</span></p>
+<ul>
+<li><code>(weierstrass v1 v2)</code> - the hyperbolic distance, returns a double.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>v1</code>, <code>v2</code></td>
+<td style="text-align: left;">the points in Weierstrass coordinates</td>
+<td style="text-align: left;">of the same size, any dimension</td>
+</tr>
+</tbody>
+</table>
+<p>Near the origin it is close to the Euclidean distance:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(d/weierstrass [<span class="dv">0</span> <span class="dv">0</span>] [<span class="fl">0.1</span> <span class="dv">0</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.09983407889920759</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The coordinates keep the directions from the origin and compress the distances along them: a point of Euclidean norm <span class="math inline">\(r\)</span> is at the hyperbolic distance <span class="math inline">\(\operatorname{arsinh} r\)</span> from the origin. For <span class="math inline">\(r = 10\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>[(d/weierstrass [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">10</span> <span class="dv">0</span>]) (m/asinh <span class="fl">10.0</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">2.99822295029797</span> <span class="fl">2.99822295029797</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>So far from the origin a radial step is much shorter than in the Euclidean distance, while a short step across (along the circle around the origin) keeps nearly its Euclidean length <span class="math inline">\(0.1\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>[(d/weierstrass [<span class="dv">10</span> <span class="dv">0</span>] [<span class="fl">10.1</span> <span class="dv">0</span>]) (d/weierstrass [<span class="dv">10</span> <span class="dv">0</span>] [<span class="dv">10</span> <span class="fl">0.1</span>])]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.009901433793400572</span> <span class="fl">0.09995714411259086</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The circle at the hyperbolic distance <span class="math inline">\(\rho\)</span> from the origin has the Euclidean radius <span class="math inline">\(\sinh \rho\)</span>, so its length is <span class="math inline">\(2\pi \sinh \rho\)</span>: it grows exponentially with <span class="math inline">\(\rho\)</span>, the mark of the hyperbolic plane. <code>circle-3</code> is the circle at <span class="math inline">\(\rho = 3\)</span> as a polygon of 1000 sides. Its length, its distance from the origin and <span class="math inline">\(2\pi\sinh 3\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> circle-3</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [r (m/sinh <span class="fl">3.0</span>)]</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">for</span> [i (<span class="kw">range</span> <span class="dv">1001</span>)]</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">let</span> [t (<span class="kw">*</span> m/TWO_PI (<span class="kw">/</span> i <span class="fl">1000.0</span>))] [(<span class="kw">*</span> r (m/cos t)) (<span class="kw">*</span> r (m/sin t))]))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>[(<span class="kw">reduce</span> <span class="kw">+</span> (<span class="kw">map</span> d/weierstrass circle<span class="dv">-3</span> (<span class="kw">rest</span> circle<span class="dv">-3</span>)))</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a> (d/weierstrass [<span class="dv">0</span> <span class="dv">0</span>] (<span class="kw">first</span> circle<span class="dv">-3</span>))</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a> (<span class="kw">*</span> m/TWO_PI (m/sinh <span class="fl">3.0</span>))]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">62.93367474591028</span> <span class="fl">3.000000000000001</span> <span class="fl">62.94416455306467</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(d/weierstrass [<span class="dv">0</span> <span class="dv">0</span>] [<span class="fl">0.1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 0.09983407889920759</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>(d/weierstrass [<span class="dv">1</span> <span class="dv">1</span>] [<span class="dv">2</span> <span class="dv">3</span>]) <span class="co">;; =&gt; 0.9449947106190353</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="correlated-coordinates" class="level4">
+<h4 class="anchored" data-anchor-id="correlated-coordinates">Correlated coordinates</h4>
+<p><code>mahalanobis</code> measures the distance of a point <span class="math inline">\(x\)</span> from a centre <span class="math inline">\(\mu\)</span> in units of the spread of the data, given by the covariance matrix <span class="math inline">\(\Sigma\)</span>:</p>
+<p><span class="math display">\[d(x, \mu) = \sqrt{(x - \mu)^T \Sigma^{-1} (x - \mu)}\]</span></p>
+<p><code>mahalanobis-sq</code> is the square. With a symmetric positive definite covariance <code>mahalanobis</code> is a metric.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(mahalanobis x mean cov)</code> - the distance, returns a double (the inverse of the last covariance is reused).</li>
+<li><code>(mahalanobis cov)</code> - returns a function of <code>x</code> and <code>mean</code>, with the inverse computed once.</li>
+<li><code>(mahalanobis-sq x mean cov)</code> - the squared distance, returns a double.</li>
+<li><code>(mahalanobis-sq cov)</code> - returns a function of <code>x</code> and <code>mean</code>, the squared distance.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>x</code>, <code>mean</code></td>
+<td style="text-align: left;">the point and the centre</td>
+<td style="text-align: left;">of the same size</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>cov</code></td>
+<td style="text-align: left;">the covariance matrix <span class="math inline">\(\Sigma\)</span></td>
+<td style="text-align: left;">a sequence of rows, symmetric positive definite, a singular matrix throws</td>
+</tr>
+</tbody>
+</table>
+<p>Along a direction of large variance the distance grows slowly. With the correlation <span class="math inline">\(0.9\)</span> the direction <span class="math inline">\((1, 1)\)</span> has a large variance and <span class="math inline">\((1, -1)\)</span> a small one. Both points are at the Euclidean distance <span class="math inline">\(\sqrt 2\)</span> from the centre:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>[(d/mahalanobis [<span class="dv">1</span> <span class="dv">1</span>] [<span class="dv">0</span> <span class="dv">0</span>] [[<span class="dv">1</span> <span class="fl">0.9</span>] [<span class="fl">0.9</span> <span class="dv">1</span>]]) (d/mahalanobis [<span class="dv">1</span> -<span class="dv">1</span>] [<span class="dv">0</span> <span class="dv">0</span>] [[<span class="dv">1</span> <span class="fl">0.9</span>] [<span class="fl">0.9</span> <span class="dv">1</span>]])]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">1.025978352085154</span> <span class="fl">4.472135954999576</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>With the identity covariance it is the Euclidean distance:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>[(d/mahalanobis [<span class="dv">2</span> -<span class="dv">1</span>] [<span class="dv">0</span> <span class="dv">0</span>] [[<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">1</span>]]) (d/euclidean [<span class="dv">2</span> -<span class="dv">1</span>] [<span class="dv">0</span> <span class="dv">0</span>])]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">2.23606797749979</span> <span class="fl">2.23606797749979</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The exact value of the last example below is <span class="math inline">\(20\)</span> (the square of <span class="math inline">\(\sqrt{20} = 4.472...\)</span>), the last digits are floating point rounding.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>(d/mahalanobis [<span class="dv">1</span> <span class="dv">1</span>] [<span class="dv">0</span> <span class="dv">0</span>] [[<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">1</span>]]) <span class="co">;; =&gt; 1.4142135623730951</span></span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>(d/mahalanobis [<span class="dv">1</span> <span class="dv">1</span>] [<span class="dv">0</span> <span class="dv">0</span>] [[<span class="dv">1</span> <span class="fl">0.9</span>] [<span class="fl">0.9</span> <span class="dv">1</span>]]) <span class="co">;; =&gt; 1.025978352085154</span></span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>(d/mahalanobis [<span class="dv">1</span> -<span class="dv">1</span>] [<span class="dv">0</span> <span class="dv">0</span>] [[<span class="dv">1</span> <span class="fl">0.9</span>] [<span class="fl">0.9</span> <span class="dv">1</span>]]) <span class="co">;; =&gt; 4.472135954999576</span></span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>(d/mahalanobis-sq [<span class="dv">1</span> -<span class="dv">1</span>] [<span class="dv">0</span> <span class="dv">0</span>] [[<span class="dv">1</span> <span class="fl">0.9</span>] [<span class="fl">0.9</span> <span class="dv">1</span>]]) <span class="co">;; =&gt; 19.99999999999997</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="transformations" class="level2">
+<h2 class="anchored" data-anchor-id="transformations">Transformations</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-distance--bound"><code>bound</code></a></li>
+<li><a href="#ref-fastmath-distance--schoenberg_transform"><code>schoenberg-transform</code></a></li>
+<li><a href="#ref-fastmath-distance--__GT_acm_distance"><code>-&gt;acm-distance</code></a></li>
+</ul>
+</div>
+</div>
+<p><code>bound</code> and <code>schoenberg-transform</code> turn a distance <span class="math inline">\(d\)</span> into a bounded one, keeping the order of distances. A metric stays a metric (the Comparison checks both on <code>euclidean</code>):</p>
+<p><span class="math display">\[\operatorname{bound}(d) = \frac{D\, d}{1 + d}\]</span></p>
+<p><span class="math display">\[\operatorname{schoenberg}(d) = 1 - e^{-\lambda d}\]</span></p>
+<p>with the bound <span class="math inline">\(D\)</span> (<code>diameter</code>, default <span class="math inline">\(1\)</span>) and the scale <span class="math inline">\(\lambda\)</span> (<code>lambda</code>, default <span class="math inline">\(1\)</span>). The Schoenberg transform is one minus a kernel: of <code>euclidean</code> it gives one minus the exponential kernel <span class="math inline">\(e^{-\lambda \lVert x -
+y\rVert}\)</span>, of <code>euclidean-sq</code> one minus the Gaussian kernel <span class="math inline">\(e^{-\lambda \lVert x - y\rVert^2}\)</span>. For the points <span class="math inline">\((0, 0)\)</span>, <span class="math inline">\((1, 1)\)</span> and <span class="math inline">\(\lambda = 0.5\)</span>, the transform of <code>euclidean-sq</code> against <span class="math inline">\(1 - e^{-0.5 \cdot 2}\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>[((d/schoenberg-transform d/euclidean-sq <span class="fl">0.5</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">1</span>]) (<span class="kw">-</span> <span class="fl">1.0</span> (m/exp (<span class="kw">*</span> -<span class="fl">0.5</span> <span class="fl">2.0</span>)))]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.6321205588285577</span> <span class="fl">0.6321205588285577</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>-&gt;acm-distance</code> wraps a distance function as an Apache Commons Math <code>DistanceMeasure</code>, for the clustering algorithms of that library. The result is also a Clojure function. It also accepts a <code>DistanceMeasure</code>, which then takes any points <code>fastmath.vector</code> converts to a <code>double</code> array:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>((d/-&gt;acm-distance (org.apache.commons.math3.ml.distance.ManhattanDistance.)) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">3</span> <span class="dv">4</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="fl">7.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The calls:</p>
+<ul>
+<li><code>(bound distance)</code> - returns a function of two points, the distance bounded by <span class="math inline">\(1\)</span>.</li>
+<li><code>(bound distance diameter)</code> - returns a function of two points, the distance bounded by <code>diameter</code>.</li>
+<li><code>(schoenberg-transform distance)</code> - returns a function of two points, the transform with <span class="math inline">\(\lambda = 1\)</span>.</li>
+<li><code>(schoenberg-transform distance lambda)</code> - returns a function of two points, the transform with the scale <code>lambda</code>.</li>
+<li><code>(-&gt;acm-distance distance)</code> - returns a <code>DistanceMeasure</code>, also a function of two points.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>distance</code></td>
+<td style="text-align: left;">the distance <span class="math inline">\(d\)</span></td>
+<td style="text-align: left;">a function of two points (<code>-&gt;acm-distance</code>: also a <code>DistanceMeasure</code>)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>diameter</code></td>
+<td style="text-align: left;">the bound <span class="math inline">\(D\)</span></td>
+<td style="text-align: left;">positive, default 1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>lambda</code></td>
+<td style="text-align: left;">the scale <span class="math inline">\(\lambda\)</span></td>
+<td style="text-align: left;">positive, default 1</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>((d/bound d/euclidean) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 0.8333333333333334</span></span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>((d/bound d/euclidean <span class="fl">10.0</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 8.333333333333334</span></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>((d/schoenberg-transform d/euclidean) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 0.9932620530009145</span></span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>((d/schoenberg-transform d/euclidean <span class="fl">0.1</span>) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 0.3934693402873666</span></span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>((d/-&gt;acm-distance d/manhattan) [<span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 7.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="comparison" class="level2">
+<h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
+<p>The metrics disagree about which points are near. The maps show the distance from the point <code>centre</code>, <span class="math inline">\((1, 0.5)\)</span> (the dot), for the metrics whose shape is not a Minkowski ball, each with its own colour scale.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> centre </span>[<span class="fl">1.0</span> <span class="fl">0.5</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="utilities.distance_files/image1.png" class="img-fluid"></p>
+</div>
+<p>The triangle inequality, checked on all triples of <code>triangle-points</code>, 15 random points in the cube <span class="math inline">\([-5, 5]^3\)</span> (3375 triples). <code>violations</code> counts the triples where it fails for a distance.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> triangle-points</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [rng (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)]</span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">vec</span> (<span class="kw">repeatedly</span> <span class="dv">15</span> (<span class="kw">fn</span> [] (<span class="kw">vec</span> (<span class="kw">repeatedly</span> <span class="dv">3</span> #(r/drandom rng -<span class="fl">5.0</span> <span class="fl">5.0</span>))))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> violations</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>  [dist]</span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">count</span> (<span class="kw">for</span> [a triangle-points b triangle-points c triangle-points</span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>               <span class="at">:when</span> (<span class="kw">&gt;</span> (dist a c) (<span class="kw">+</span> (dist a b) (dist b c) <span class="fl">1.0e-12</span>))]</span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>           <span class="va">true</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Three distances need other points. <code>discrete</code> gets the coordinates rounded to integers (on random reals every pair differs in all three positions). <code>periodic-euclidean</code> gets the period <span class="math inline">\(4\)</span>, smaller than the cube, so the differences wrap. <code>haversine</code> gets <code>lat-lon</code>, the first two coordinates scaled to a latitude in <span class="math inline">\([-\pi/2, \pi/2]\)</span> and a longitude in <span class="math inline">\([-\pi, \pi]\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> lat-lon </span>[[a b]] [(<span class="kw">*</span> a (<span class="kw">/</span> m/PI <span class="fl">10.0</span>)) (<span class="kw">*</span> b (<span class="kw">/</span> m/PI <span class="fl">5.0</span>))])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">distance</th>
+<th style="text-align: left;">triangle violations</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">euclidean</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">manhattan</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">chebyshev</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">minkowski p = 3</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">minkowski p = 0.5</td>
+<td style="text-align: left;">230</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">euclidean-sq</td>
+<td style="text-align: left;">464</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">canberra</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">earth-movers</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">discrete, rounded coordinates</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">angular</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">cosine-distance</td>
+<td style="text-align: left;">422</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">haversine of lat-lon</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">periodic-euclidean, period 4</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">weierstrass</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">mahalanobis, cov [[1 0.5 0] [0.5 1 0.3] [0 0.3 1]]</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">bound of euclidean</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">schoenberg-transform of euclidean</td>
+<td style="text-align: left;">0</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="use-cases" class="level2">
+<h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
+<section id="distances-between-cities" class="level4">
+<h4 class="anchored" data-anchor-id="distances-between-cities">Distances between cities</h4>
+<p>The great-circle distance on Earth:</p>
+<ol type="1">
+<li>Convert the latitudes and longitudes from degrees to radians.</li>
+<li>Compute <code>haversine</code> and multiply by the mean radius of the Earth, 6371 km.</li>
+</ol>
+<p>The cities, <code>[latitude longitude]</code> in degrees:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cities </span>{<span class="st">"Warsaw"</span> [<span class="fl">52.2297</span> <span class="fl">21.0122</span>] <span class="st">"Paris"</span> [<span class="fl">48.8566</span> <span class="fl">2.3522</span>] <span class="st">"New York"</span> [<span class="fl">40.7128</span> -<span class="fl">74.0060</span>]</span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>             <span class="st">"Tokyo"</span> [<span class="fl">35.6762</span> <span class="fl">139.6503</span>]})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 1, the coordinates in radians:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cities-radians </span>(<span class="kw">into</span> {} (<span class="kw">for</span> [[city lat-lon] cities] [city (<span class="kw">mapv</span> m/radians lat-lon)])))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>cities-radians</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>{<span class="st">"Warsaw"</span> [<span class="fl">0.9115802323288824</span> <span class="fl">0.3667320730875525</span>],</span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a> <span class="st">"Paris"</span> [<span class="fl">0.8527085313298616</span> <span class="fl">0.041053634665410614</span>],</span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a> <span class="st">"New York"</span> [<span class="fl">0.7105724077059474</span> -<span class="fl">1.2916483662309235</span>],</span>
+<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a> <span class="st">"Tokyo"</span> [<span class="fl">0.622667154600001</span> <span class="fl">2.437357536397837</span>]}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 2, <code>km</code> is the distance in kilometres between two cities:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> km </span>[a b] (<span class="kw">*</span> <span class="fl">6371.0</span> (d/haversine (cities-radians a) (cities-radians b))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">from</th>
+<th style="text-align: left;">to</th>
+<th style="text-align: left;">km</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Warsaw</td>
+<td style="text-align: left;">Paris</td>
+<td style="text-align: left;">1367</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Warsaw</td>
+<td style="text-align: left;">New York</td>
+<td style="text-align: left;">6854</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Paris</td>
+<td style="text-align: left;">Tokyo</td>
+<td style="text-align: left;">9712</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">New York</td>
+<td style="text-align: left;">Tokyo</td>
+<td style="text-align: left;">10852</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="comparing-histograms" class="level4">
+<h4 class="anchored" data-anchor-id="comparing-histograms">Comparing histograms</h4>
+<p>Two histograms of the same shape, one moved by <code>k</code> bins. <code>euclidean</code> stops growing once the bars no longer overlap, <code>earth-movers</code> keeps growing with the shift:</p>
+<ol type="1">
+<li>Build the histograms as vectors of bin heights over the same bins.</li>
+<li>Compute both distances for each shift.</li>
+<li>Plot them against the shift.</li>
+</ol>
+<p>Step 1, <code>shifted</code> is the histogram with the bars <span class="math inline">\(1, 3, 1\)</span> moved by <code>k</code> bins, over 15 bins:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> shifted </span>[k] (<span class="kw">vec</span> (<span class="kw">concat</span> (<span class="kw">repeat</span> k <span class="fl">0.0</span>) [<span class="fl">1.0</span> <span class="fl">3.0</span> <span class="fl">1.0</span>] (<span class="kw">repeat</span> (<span class="kw">-</span> <span class="dv">12</span> k) <span class="fl">0.0</span>))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>(shifted <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.0</span> <span class="fl">0.0</span> <span class="fl">1.0</span> <span class="fl">3.0</span> <span class="fl">1.0</span> <span class="fl">0.0</span> <span class="fl">0.0</span> <span class="fl">0.0</span> <span class="fl">0.0</span> <span class="fl">0.0</span> <span class="fl">0.0</span> <span class="fl">0.0</span> <span class="fl">0.0</span> <span class="fl">0.0</span> <span class="fl">0.0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 2, the shift, <code>euclidean</code> and <code>earth-movers</code> from the unshifted histogram, for each shift from 0 to 12:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb54"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> histogram-distances</span></span>
+<span id="cb54-2"><a href="#cb54-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [k (<span class="kw">range</span> <span class="dv">13</span>)] [k (d/euclidean (shifted <span class="dv">0</span>) (shifted k)) (d/earth-movers (shifted <span class="dv">0</span>) (shifted k))]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb55"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>histogram-distances</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb56"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>([<span class="dv">0</span> <span class="fl">0.0</span> <span class="fl">0.0</span>]</span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a> [<span class="dv">1</span> <span class="fl">3.1622776601683795</span> <span class="fl">5.0</span>]</span>
+<span id="cb56-3"><a href="#cb56-3" aria-hidden="true" tabindex="-1"></a> [<span class="dv">2</span> <span class="fl">4.47213595499958</span> <span class="fl">10.0</span>]</span>
+<span id="cb56-4"><a href="#cb56-4" aria-hidden="true" tabindex="-1"></a> [<span class="dv">3</span> <span class="fl">4.69041575982343</span> <span class="fl">15.0</span>]</span>
+<span id="cb56-5"><a href="#cb56-5" aria-hidden="true" tabindex="-1"></a> [<span class="dv">4</span> <span class="fl">4.69041575982343</span> <span class="fl">20.0</span>]</span>
+<span id="cb56-6"><a href="#cb56-6" aria-hidden="true" tabindex="-1"></a> [<span class="dv">5</span> <span class="fl">4.69041575982343</span> <span class="fl">25.0</span>]</span>
+<span id="cb56-7"><a href="#cb56-7" aria-hidden="true" tabindex="-1"></a> [<span class="dv">6</span> <span class="fl">4.69041575982343</span> <span class="fl">30.0</span>]</span>
+<span id="cb56-8"><a href="#cb56-8" aria-hidden="true" tabindex="-1"></a> [<span class="dv">7</span> <span class="fl">4.69041575982343</span> <span class="fl">35.0</span>]</span>
+<span id="cb56-9"><a href="#cb56-9" aria-hidden="true" tabindex="-1"></a> [<span class="dv">8</span> <span class="fl">4.69041575982343</span> <span class="fl">40.0</span>]</span>
+<span id="cb56-10"><a href="#cb56-10" aria-hidden="true" tabindex="-1"></a> [<span class="dv">9</span> <span class="fl">4.69041575982343</span> <span class="fl">45.0</span>]</span>
+<span id="cb56-11"><a href="#cb56-11" aria-hidden="true" tabindex="-1"></a> [<span class="dv">10</span> <span class="fl">4.69041575982343</span> <span class="fl">50.0</span>]</span>
+<span id="cb56-12"><a href="#cb56-12" aria-hidden="true" tabindex="-1"></a> [<span class="dv">11</span> <span class="fl">4.69041575982343</span> <span class="fl">55.0</span>]</span>
+<span id="cb56-13"><a href="#cb56-13" aria-hidden="true" tabindex="-1"></a> [<span class="dv">12</span> <span class="fl">4.69041575982343</span> <span class="fl">60.0</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 3, the plot. From the shift 3 on, <code>euclidean</code> stays at <span class="math inline">\(\sqrt{22}\)</span>, the bars no longer overlap:</p>
+<div class="clay-image">
+<p><img src="utilities.distance_files/image2.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="outliers-of-correlated-data" class="level4">
+<h4 class="anchored" data-anchor-id="outliers-of-correlated-data">Outliers of correlated data</h4>
+<p>A point far from the cloud of correlated data in the Mahalanobis distance is an outlier, even when it is near in the Euclidean distance:</p>
+<ol type="1">
+<li>Estimate the mean and the covariance matrix of the sample.</li>
+<li>Compute the Mahalanobis distance of every point from the mean.</li>
+<li>For normal data the squared distance follows the chi-squared distribution with as many degrees of freedom as coordinates: mark the points above the square root of its 0.99 quantile.</li>
+</ol>
+<p>The sample: 300 points of a two-dimensional normal distribution with the correlation <span class="math inline">\(0.8\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb57"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sample </span>(r/-&gt;seq (r/distribution <span class="at">:multi-normal</span> {<span class="at">:means</span> [<span class="dv">0</span> <span class="dv">0</span>] <span class="at">:covariances</span> [[<span class="dv">1</span> <span class="fl">0.8</span>] [<span class="fl">0.8</span> <span class="dv">1</span>]]</span>
+<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a>                                                     <span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">7</span>)})</span>
+<span id="cb57-3"><a href="#cb57-3" aria-hidden="true" tabindex="-1"></a>                     <span class="dv">300</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 1, the mean and the covariance matrix of the sample:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb58"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sample-mean </span>[(stats/mean (<span class="kw">map</span> <span class="kw">first</span> sample)) (stats/mean (<span class="kw">map</span> <span class="kw">second</span> sample))])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb59"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sample-cov </span>(stats/covariance-matrix [(<span class="kw">map</span> <span class="kw">first</span> sample) (<span class="kw">map</span> <span class="kw">second</span> sample)]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb60"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>[sample-mean sample-cov]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb61"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">0.02988692437032311</span> <span class="fl">0.06008250282598567</span>]</span>
+<span id="cb61-2"><a href="#cb61-2" aria-hidden="true" tabindex="-1"></a> ([<span class="fl">1.1124100967971122</span> <span class="fl">0.8382394908474563</span>]</span>
+<span id="cb61-3"><a href="#cb61-3" aria-hidden="true" tabindex="-1"></a>  [<span class="fl">0.8382394908474563</span> <span class="fl">1.0036944298490051</span>])]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 2, the distance of every point from the mean, the largest five:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb62"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sample-distances </span>(<span class="kw">map</span> (<span class="kw">fn</span> [x] (d/mahalanobis x sample-mean sample-cov)) sample))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb63"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">take</span> <span class="dv">5</span> (<span class="kw">sort</span> <span class="kw">&gt;</span> sample-distances))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb64"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">3.49917957215932</span></span>
+<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a> <span class="fl">3.158350099134817</span></span>
+<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a> <span class="fl">3.1403035259575742</span></span>
+<span id="cb64-4"><a href="#cb64-4" aria-hidden="true" tabindex="-1"></a> <span class="fl">3.114440144641343</span></span>
+<span id="cb64-5"><a href="#cb64-5" aria-hidden="true" tabindex="-1"></a> <span class="fl">3.0755622255415465</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 3, the threshold and the outliers, with their number:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb65"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> threshold </span>(m/sqrt (r/icdf (r/distribution <span class="at">:chi-squared</span> {<span class="at">:degrees-of-freedom</span> <span class="dv">2</span>}) <span class="fl">0.99</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb66"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> outliers </span>(<span class="kw">map</span> <span class="kw">first</span> (<span class="kw">filter</span> (<span class="kw">fn</span> [[_ dist]] (<span class="kw">&gt;</span> dist threshold)) (<span class="kw">map</span> <span class="kw">vector</span> sample sample-distances))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb67"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a>[threshold (<span class="kw">count</span> outliers)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb68"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">3.034854258770311</span> <span class="dv">5</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The 0.99 quantile leaves 1% of the points out, 3 of 300 on average. The count of points outside is random, binomial with 300 trials and the probability <span class="math inline">\(0.01\)</span>. The probability of 5 or more outliers, against 3 or more:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb69"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">let</span> [b (r/distribution <span class="at">:binomial</span> {<span class="at">:trials</span> <span class="dv">300</span> <span class="at">:p</span> <span class="fl">0.01</span>})]</span>
+<span id="cb69-2"><a href="#cb69-2" aria-hidden="true" tabindex="-1"></a>  [(<span class="kw">-</span> <span class="fl">1.0</span> (r/cdf b <span class="dv">4</span>)) (<span class="kw">-</span> <span class="fl">1.0</span> (r/cdf b <span class="dv">2</span>))])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb70"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.1838888325303647</span> <span class="fl">0.5779360824602561</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>So 5 outliers are not unusual (and the mean and covariance are estimated from the same sample).</p>
+<p>The points at the distance <code>threshold</code> form an ellipse. <code>threshold-ellipse</code> is that ellipse as a polygon: the circle of the radius <code>threshold</code> mapped by the Cholesky factor <span class="math inline">\(L\)</span> of the covariance (<span class="math inline">\(\Sigma = L L^T\)</span>) and moved to the mean:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb71"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> threshold-ellipse</span></span>
+<span id="cb71-2"><a href="#cb71-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [[[a b] [_ c]] sample-cov</span>
+<span id="cb71-3"><a href="#cb71-3" aria-hidden="true" tabindex="-1"></a>        l11 (m/sqrt a) l21 (<span class="kw">/</span> b l11) l22 (m/sqrt (<span class="kw">-</span> c (<span class="kw">*</span> l21 l21)))</span>
+<span id="cb71-4"><a href="#cb71-4" aria-hidden="true" tabindex="-1"></a>        [mx my] sample-mean]</span>
+<span id="cb71-5"><a href="#cb71-5" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">for</span> [i (<span class="kw">range</span> <span class="dv">61</span>)]</span>
+<span id="cb71-6"><a href="#cb71-6" aria-hidden="true" tabindex="-1"></a>      (<span class="kw">let</span> [t (<span class="kw">*</span> m/TWO_PI (<span class="kw">/</span> i <span class="fl">60.0</span>)) u (<span class="kw">*</span> threshold (m/cos t)) w (<span class="kw">*</span> threshold (m/sin t))]</span>
+<span id="cb71-7"><a href="#cb71-7" aria-hidden="true" tabindex="-1"></a>        [(<span class="kw">+</span> mx (<span class="kw">*</span> l11 u)) (<span class="kw">+</span> my (<span class="kw">*</span> l21 u) (<span class="kw">*</span> l22 w))]))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The distance from the mean with the outliers and the ellipse (every outlier lies outside it):</p>
+<div class="clay-image">
+<p><img src="utilities.distance_files/image3.png" class="img-fluid"></p>
+</div>
+<p>Near in the Euclidean distance is not near in the Mahalanobis distance. The point <span class="math inline">\((1.5, -1.5)\)</span>, across the correlation, is nearer the mean than <span class="math inline">\((2.5, 2.5)\)</span>, along it, but only the first is beyond the threshold (the Euclidean distances, then the Mahalanobis distances):</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb72"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a>[(d/euclidean [<span class="fl">1.5</span> -<span class="fl">1.5</span>] sample-mean) (d/euclidean [<span class="fl">2.5</span> <span class="fl">2.5</span>] sample-mean)</span>
+<span id="cb72-2"><a href="#cb72-2" aria-hidden="true" tabindex="-1"></a> (d/mahalanobis [<span class="fl">1.5</span> -<span class="fl">1.5</span>] sample-mean sample-cov) (d/mahalanobis [<span class="fl">2.5</span> <span class="fl">2.5</span>] sample-mean sample-cov)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb73"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">2.1436160735451533</span></span>
+<span id="cb73-2"><a href="#cb73-2" aria-hidden="true" tabindex="-1"></a> <span class="fl">3.471981566686754</span></span>
+<span id="cb73-3"><a href="#cb73-3" aria-hidden="true" tabindex="-1"></a> <span class="fl">4.590557561797084</span></span>
+<span id="cb73-4"><a href="#cb73-4" aria-hidden="true" tabindex="-1"></a> <span class="fl">2.5268005825590105</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="minkowski-distances-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="minkowski-distances-1">Minkowski distances</h3>
+<section id="ref-fastmath-distance--euclidean" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--euclidean"><code>euclidean</code></h5>
+<div class="reference-arglists">
+<p><code>(euclidean v1 v2)</code></p>
+</div>
+<p>Euclidean distance between points <code>v1</code> and <code>v2</code>, <code>sqrt(sum (v1_i - v2_i)^2)</code>.</p>
+<p>Points whose plain computation overflows (<code>##Inf</code>) or underflows (below <code>1e-150</code>) are rescaled by their largest absolute difference, so <code>[1e200 1e200]</code> and <code>[0 0]</code> are <code>1.414e200</code> apart. Throws <code>ex-info</code> for points of different sizes.</p>
+<p>See also <a href="#ref-fastmath-distance--euclidean_sq"><code>euclidean-sq</code></a>, <a href="#ref-fastmath-distance--minkowski"><code>minkowski</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L53" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-distance--manhattan" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--manhattan"><code>manhattan</code></h5>
+<div class="reference-arglists">
+<p><code>(manhattan v1 v2)</code></p>
+</div>
+<p>Manhattan (city block, L1) distance between points <code>v1</code> and <code>v2</code>, <code>sum |v1_i - v2_i|</code>. Throws <code>ex-info</code> for points of different sizes.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L68" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-distance--chebyshev" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--chebyshev"><code>chebyshev</code></h5>
+<div class="reference-arglists">
+<p><code>(chebyshev v1 v2)</code></p>
+</div>
+<p>Chebyshev (L-infinity) distance between points <code>v1</code> and <code>v2</code>, <code>max |v1_i - v2_i|</code>. Throws <code>ex-info</code> for points of different sizes.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L72" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-distance--minkowski" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--minkowski"><code>minkowski</code></h5>
+<div class="reference-arglists">
+<p><code>(minkowski v1 v2 p)</code><br>
+<code>(minkowski v1 v2 p weights)</code><br>
+<code>(minkowski p weights)</code><br>
+<code>(minkowski p)</code></p>
+</div>
+<p>Minkowski distance of order <code>p</code> between points <code>v1</code> and <code>v2</code>, <code>(sum w_i |v1_i - v2_i|^p)^(1/p)</code>, with optional <code>weights</code> <code>w_i</code> (default <code>1</code>).</p>
+<ul>
+<li><code>p</code>: positive order; <code>1</code> is <a href="#ref-fastmath-distance--manhattan"><code>manhattan</code></a>, <code>2</code> is <a href="#ref-fastmath-distance--euclidean"><code>euclidean</code></a>, <code>##Inf</code> is <a href="#ref-fastmath-distance--chebyshev"><code>chebyshev</code></a> (over positions with a positive weight). For <code>p &lt; 1</code> the result is not a metric (no triangle inequality).</li>
+<li><code>[v1 v2 p]</code>, <code>[v1 v2 p weights]</code>: the value.</li>
+<li><code>[p]</code>, <code>[p weights]</code>: a function of <code>v1</code> and <code>v2</code>.</li>
+</ul>
+<p>Throws <code>ex-info</code> for <code>p &lt;= 0</code>, points of different sizes or weights of another size.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L221" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-distance--euclidean_sq" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--euclidean_sq"><code>euclidean-sq</code></h5>
+<div class="reference-arglists">
+<p><code>(euclidean-sq v1 v2)</code></p>
+</div>
+<p>Squared Euclidean distance between points <code>v1</code> and <code>v2</code>, <code>sum (v1_i - v2_i)^2</code>. Not a metric (no triangle inequality). Throws <code>ex-info</code> for points of different sizes.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L88" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-distance--euclidean_1d" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--euclidean_1d"><code>euclidean-1d</code></h5>
+<div class="reference-arglists">
+<p><code>(euclidean-1d v1 v2)</code></p>
+</div>
+<p>Euclidean distance between two numbers, <code>|v1 - v2|</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L37" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-distance--euclidean_sq_1d" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--euclidean_sq_1d"><code>euclidean-sq-1d</code></h5>
+<div class="reference-arglists">
+<p><code>(euclidean-sq-1d v1 v2)</code></p>
+</div>
+<p>Squared Euclidean distance between two numbers, <code>(v1 - v2)^2</code>. Not a metric.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L41" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="distances-of-counts-and-masses-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="distances-of-counts-and-masses-1">Distances of counts and masses</h3>
+<section id="ref-fastmath-distance--canberra" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--canberra"><code>canberra</code></h5>
+<div class="reference-arglists">
+<p><code>(canberra v1 v2)</code></p>
+</div>
+<p>Canberra distance between points <code>v1</code> and <code>v2</code>, <code>sum |v1_i - v2_i| / (|v1_i| + |v2_i|)</code>; a pair of zeros contributes <code>0.0</code>. Throws <code>ex-info</code> for points of different sizes.</p>
+<p>See also <a href="#ref-fastmath-distance--canberra_1d"><code>canberra-1d</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L76" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-distance--earth_movers" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--earth_movers"><code>earth-movers</code></h5>
+<div class="reference-arglists">
+<p><code>(earth-movers v1 v2)</code></p>
+</div>
+<p>Earth mover’s distance (1d) between points <code>v1</code> and <code>v2</code> seen as masses over the same ordered positions: <code>sum_i |sum_{j&lt;=i} (v1_j - v2_j)|</code>.</p>
+<p>The last term is the total mass difference, so points of unequal mass have a positive distance (as Apache Commons Math <code>EarthMoversDistance</code>). Throws <code>ex-info</code> for points of different sizes.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L82" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-distance--discrete" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--discrete"><code>discrete</code></h5>
+<div class="reference-arglists">
+<p><code>(discrete v1 v2)</code></p>
+</div>
+<p>Discrete (Hamming) distance between points <code>v1</code> and <code>v2</code>: the number of positions with different values. Two <code>##NaN</code>s at a position count as equal. Throws <code>ex-info</code> for points of different sizes.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L92" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-distance--canberra_1d" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--canberra_1d"><code>canberra-1d</code></h5>
+<div class="reference-arglists">
+<p><code>(canberra-1d v1 v2)</code></p>
+</div>
+<p>Canberra distance between two numbers, <code>|v1 - v2| / (|v1| + |v2|)</code>, in <code>[0,1]</code>; <code>0.0</code> when both are zero.</p>
+<p>See also <a href="#ref-fastmath-distance--canberra"><code>canberra</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L45" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="directions-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="directions-1">Directions</h3>
+<section id="ref-fastmath-distance--cosine" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--cosine"><code>cosine</code></h5>
+<div class="reference-arglists">
+<p><code>(cosine v1 v2)</code></p>
+</div>
+<p>Cosine similarity of points <code>v1</code> and <code>v2</code>, <code>(v1 . v2) / (|v1| |v2|)</code>, in <code>[-1,1]</code>: <code>1</code> for the same direction, <code>0</code> for perpendicular, <code>-1</code> for opposite. A similarity, not a distance.</p>
+<p>Returns <code>##NaN</code> when either point is zero. Points whose plain computation overflows or underflows are rescaled. Throws <code>ex-info</code> for points of different sizes.</p>
+<p>See also <a href="#ref-fastmath-distance--cosine_distance"><code>cosine-distance</code></a>, <a href="#ref-fastmath-distance--angular"><code>angular</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L100" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-distance--cosine_distance" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--cosine_distance"><code>cosine-distance</code></h5>
+<div class="reference-arglists">
+<p><code>(cosine-distance v1 v2)</code></p>
+</div>
+<p>Cosine distance of points <code>v1</code> and <code>v2</code>, <code>1 - cosine</code>, in <code>[0,2]</code>. Not a metric (no triangle inequality); <a href="#ref-fastmath-distance--angular"><code>angular</code></a> is the metric on directions.</p>
+<p>Returns <code>##NaN</code> when either point is zero. Throws <code>ex-info</code> for points of different sizes.</p>
+<p>See also <a href="#ref-fastmath-distance--cosine"><code>cosine</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L111" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-distance--angular" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--angular"><code>angular</code></h5>
+<div class="reference-arglists">
+<p><code>(angular v1 v2)</code></p>
+</div>
+<p>Angular distance of points <code>v1</code> and <code>v2</code>: the angle between them divided by π, in <code>[0,1]</code>. A metric on directions: <code>0.0</code> for <code>v</code> and <code>3v</code>.</p>
+<p>Returns <code>##NaN</code> when either point is zero. Points are rescaled by their largest absolute element first, so huge and tiny points work. Throws <code>ex-info</code> for points of different sizes.</p>
+<p>See also <a href="#ref-fastmath-distance--cosine"><code>cosine</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L119" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="curved-spaces-and-correlated-data-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="curved-spaces-and-correlated-data-1">Curved spaces and correlated data</h3>
+<section id="ref-fastmath-distance--haversine" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--haversine"><code>haversine</code></h5>
+<div class="reference-arglists">
+<p><code>(haversine lat-lon1 lat-lon2)</code></p>
+</div>
+<p>Great-circle distance between two <code>[latitude longitude]</code> points (radians) on the unit sphere, by the haversine formula. Multiply by the radius for other spheres. A metric on the sphere. Throws <code>ex-info</code> for points of different sizes.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L141" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-distance--periodic_euclidean" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--periodic_euclidean"><code>periodic-euclidean</code></h5>
+<div class="reference-arglists">
+<p><code>(periodic-euclidean v1 v2 w)</code></p>
+</div>
+<p>Euclidean distance between points <code>v1</code> and <code>v2</code> with periodic boundaries (on a torus): each difference is taken modulo its period, the shorter way around.</p>
+<ul>
+<li><code>w</code>: the period, a number for all dimensions or a sequence with one period per dimension.</li>
+</ul>
+<p>Throws <code>ex-info</code> for points of different sizes or a period sequence of another size.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L145" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-distance--weierstrass" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--weierstrass"><code>weierstrass</code></h5>
+<div class="reference-arglists">
+<p><code>(weierstrass v1 v2)</code></p>
+</div>
+<p>Weierstrass metric of points <code>v1</code> and <code>v2</code>, <code>acosh(sqrt(1 + |v1|^2) sqrt(1 + |v2|^2) - v1 . v2)</code>: the hyperbolic distance in the Weierstrass (hyperboloid) model.</p>
+<p>Computed in a form without cancellation, <code>0.0</code> for equal points also far from the origin. Throws <code>ex-info</code> for points of different sizes.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L129" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-distance--mahalanobis" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--mahalanobis"><code>mahalanobis</code></h5>
+<div class="reference-arglists">
+<p><code>(mahalanobis cov)</code><br>
+<code>(mahalanobis x mean cov)</code></p>
+</div>
+<p>Mahalanobis distance of point <code>x</code> from <code>mean</code> for covariance matrix <code>cov</code>, the square root of <a href="#ref-fastmath-distance--mahalanobis_sq"><code>mahalanobis-sq</code></a>. A metric for a symmetric positive definite <code>cov</code>.</p>
+<ul>
+<li><code>[cov]</code>: returns a function of <code>x</code> and <code>mean</code>.</li>
+<li><code>[x mean cov]</code>: the value.</li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L195" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-distance--mahalanobis_sq" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--mahalanobis_sq"><code>mahalanobis-sq</code></h5>
+<div class="reference-arglists">
+<p><code>(mahalanobis-sq cov)</code><br>
+<code>(mahalanobis-sq x mean cov)</code></p>
+</div>
+<p>Squared Mahalanobis distance of point <code>x</code> from <code>mean</code> for covariance matrix <code>cov</code> (sequence of rows): <code>(x - mean)^T cov^-1 (x - mean)</code>.</p>
+<ul>
+<li><code>[cov]</code>: returns a function of <code>x</code> and <code>mean</code>, with the inverse computed once.</li>
+<li><code>[x mean cov]</code>: the value; the inverse of the last covariance is reused.</li>
+</ul>
+<p><code>cov</code> should be symmetric positive definite; an indefinite one can give a negative value, a singular one throws. Throws <code>ex-info</code> when <code>x</code> and <code>mean</code> differ in size.</p>
+<p>See also <a href="#ref-fastmath-distance--mahalanobis"><code>mahalanobis</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L182" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="transformations-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="transformations-1">Transformations</h3>
+<section id="ref-fastmath-distance--bound" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--bound"><code>bound</code></h5>
+<div class="reference-arglists">
+<p><code>(bound distance)</code><br>
+<code>(bound distance diameter)</code></p>
+</div>
+<p>Bounded version of a <code>distance</code> function: <code>diameter * d / (1 + d)</code>, in <code>[0, diameter)</code>; <code>diameter</code> for an infinite distance.</p>
+<ul>
+<li><code>diameter</code>: the bound, default <code>1.0</code>.</li>
+</ul>
+<p>A metric stays a metric. Returns a function of two points.</p>
+<p>See also <a href="#ref-fastmath-distance--schoenberg_transform"><code>schoenberg-transform</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L236" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-distance--schoenberg_transform" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--schoenberg_transform"><code>schoenberg-transform</code></h5>
+<div class="reference-arglists">
+<p><code>(schoenberg-transform distance)</code><br>
+<code>(schoenberg-transform distance lambda)</code></p>
+</div>
+<p>Schoenberg transform of a <code>distance</code> function: <code>1 - exp(-lambda * d)</code>, in <code>[0,1)</code>.</p>
+<ul>
+<li><code>lambda</code>: positive scale, default <code>1.0</code>.</li>
+</ul>
+<p>A metric stays a metric. Returns a function of two points.</p>
+<p>See also <a href="#ref-fastmath-distance--bound"><code>bound</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L249" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-distance--__GT_acm_distance" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-distance--__GT_acm_distance"><code>-&gt;acm-distance</code></h5>
+<div class="reference-arglists">
+<p><code>(-&gt;acm-distance distance)</code></p>
+</div>
+<p>Wraps a <code>distance</code> function as an Apache Commons Math <code>DistanceMeasure</code>, also callable as a Clojure function of two points.</p>
+<p>A <code>DistanceMeasure</code> given as <code>distance</code> is wrapped so that it accepts any points <code>fastmath.vector</code> converts to <code>double[]</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/distance.clj#L261" class="reference-source">source</a></p>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/utilities/distance.clj">clay/utilities/distance.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./utilities.overview.html" class="pagination-link" aria-label="Utilities">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Utilities</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./utilities.grid.html" class="pagination-link" aria-label="Grids">
+        <span class="nav-page-text">Grids</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

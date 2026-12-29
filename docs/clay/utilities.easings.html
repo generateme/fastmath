@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Easings – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./utilities.curves.html" rel="next">
+<link href="./utilities.grid.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-390a396b3f73b84e2e3dca8825b9b0df.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./utilities.overview.html">Utilities</a></li><li class="breadcrumb-item"><a href="./utilities.easings.html">Easings</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Fastmath documentation</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./special.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Special functions</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">Calculus</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.integration.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Univariate integration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.derivatives.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Derivatives</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Utilities</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Utilities</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.distance.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Distances</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.grid.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Grids</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.easings.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Easings</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.curves.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Curves</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.efloat.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">EFloat</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#easing-families" id="toc-easing-families" class="nav-link active" data-scroll-target="#easing-families">Easing families</a></li>
+  <li><a href="#parameters" id="toc-parameters" class="nav-link" data-scroll-target="#parameters">Parameters</a></li>
+  <li><a href="#building-easings" id="toc-building-easings" class="nav-link" data-scroll-target="#building-easings">Building easings</a></li>
+  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a></li>
+  <li><a href="#use-cases" id="toc-use-cases" class="nav-link" data-scroll-target="#use-cases">Use cases</a>
+  <ul>
+  <li><a href="#animating-a-value" id="toc-animating-a-value" class="nav-link" data-scroll-target="#animating-a-value">Animating a value</a></li>
+  <li><a href="#a-custom-easing" id="toc-a-custom-easing" class="nav-link" data-scroll-target="#a-custom-easing">A custom easing</a></li>
+  </ul></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#easing-families-1" id="toc-easing-families-1" class="nav-link" data-scroll-target="#easing-families-1">Easing families</a>
+  <ul>
+  <li><a href="#ref-fastmath-easings--linear" id="toc-ref-fastmath-easings--linear" class="nav-link" data-scroll-target="#ref-fastmath-easings--linear"><code>linear</code></a></li>
+  <li><a href="#ref-fastmath-easings--quad_in" id="toc-ref-fastmath-easings--quad_in" class="nav-link" data-scroll-target="#ref-fastmath-easings--quad_in"><code>quad-in</code></a></li>
+  <li><a href="#ref-fastmath-easings--quad_out" id="toc-ref-fastmath-easings--quad_out" class="nav-link" data-scroll-target="#ref-fastmath-easings--quad_out"><code>quad-out</code></a></li>
+  <li><a href="#ref-fastmath-easings--quad_in_out" id="toc-ref-fastmath-easings--quad_in_out" class="nav-link" data-scroll-target="#ref-fastmath-easings--quad_in_out"><code>quad-in-out</code></a></li>
+  <li><a href="#ref-fastmath-easings--cubic_in" id="toc-ref-fastmath-easings--cubic_in" class="nav-link" data-scroll-target="#ref-fastmath-easings--cubic_in"><code>cubic-in</code></a></li>
+  <li><a href="#ref-fastmath-easings--cubic_out" id="toc-ref-fastmath-easings--cubic_out" class="nav-link" data-scroll-target="#ref-fastmath-easings--cubic_out"><code>cubic-out</code></a></li>
+  <li><a href="#ref-fastmath-easings--cubic_in_out" id="toc-ref-fastmath-easings--cubic_in_out" class="nav-link" data-scroll-target="#ref-fastmath-easings--cubic_in_out"><code>cubic-in-out</code></a></li>
+  <li><a href="#ref-fastmath-easings--poly_in" id="toc-ref-fastmath-easings--poly_in" class="nav-link" data-scroll-target="#ref-fastmath-easings--poly_in"><code>poly-in</code></a></li>
+  <li><a href="#ref-fastmath-easings--poly_out" id="toc-ref-fastmath-easings--poly_out" class="nav-link" data-scroll-target="#ref-fastmath-easings--poly_out"><code>poly-out</code></a></li>
+  <li><a href="#ref-fastmath-easings--poly_in_out" id="toc-ref-fastmath-easings--poly_in_out" class="nav-link" data-scroll-target="#ref-fastmath-easings--poly_in_out"><code>poly-in-out</code></a></li>
+  <li><a href="#ref-fastmath-easings--sin_in" id="toc-ref-fastmath-easings--sin_in" class="nav-link" data-scroll-target="#ref-fastmath-easings--sin_in"><code>sin-in</code></a></li>
+  <li><a href="#ref-fastmath-easings--sin_out" id="toc-ref-fastmath-easings--sin_out" class="nav-link" data-scroll-target="#ref-fastmath-easings--sin_out"><code>sin-out</code></a></li>
+  <li><a href="#ref-fastmath-easings--sin_in_out" id="toc-ref-fastmath-easings--sin_in_out" class="nav-link" data-scroll-target="#ref-fastmath-easings--sin_in_out"><code>sin-in-out</code></a></li>
+  <li><a href="#ref-fastmath-easings--exp_in" id="toc-ref-fastmath-easings--exp_in" class="nav-link" data-scroll-target="#ref-fastmath-easings--exp_in"><code>exp-in</code></a></li>
+  <li><a href="#ref-fastmath-easings--exp_out" id="toc-ref-fastmath-easings--exp_out" class="nav-link" data-scroll-target="#ref-fastmath-easings--exp_out"><code>exp-out</code></a></li>
+  <li><a href="#ref-fastmath-easings--exp_in_out" id="toc-ref-fastmath-easings--exp_in_out" class="nav-link" data-scroll-target="#ref-fastmath-easings--exp_in_out"><code>exp-in-out</code></a></li>
+  <li><a href="#ref-fastmath-easings--circle_in" id="toc-ref-fastmath-easings--circle_in" class="nav-link" data-scroll-target="#ref-fastmath-easings--circle_in"><code>circle-in</code></a></li>
+  <li><a href="#ref-fastmath-easings--circle_out" id="toc-ref-fastmath-easings--circle_out" class="nav-link" data-scroll-target="#ref-fastmath-easings--circle_out"><code>circle-out</code></a></li>
+  <li><a href="#ref-fastmath-easings--circle_in_out" id="toc-ref-fastmath-easings--circle_in_out" class="nav-link" data-scroll-target="#ref-fastmath-easings--circle_in_out"><code>circle-in-out</code></a></li>
+  <li><a href="#ref-fastmath-easings--back_in" id="toc-ref-fastmath-easings--back_in" class="nav-link" data-scroll-target="#ref-fastmath-easings--back_in"><code>back-in</code></a></li>
+  <li><a href="#ref-fastmath-easings--back_out" id="toc-ref-fastmath-easings--back_out" class="nav-link" data-scroll-target="#ref-fastmath-easings--back_out"><code>back-out</code></a></li>
+  <li><a href="#ref-fastmath-easings--back_in_out" id="toc-ref-fastmath-easings--back_in_out" class="nav-link" data-scroll-target="#ref-fastmath-easings--back_in_out"><code>back-in-out</code></a></li>
+  <li><a href="#ref-fastmath-easings--elastic_in" id="toc-ref-fastmath-easings--elastic_in" class="nav-link" data-scroll-target="#ref-fastmath-easings--elastic_in"><code>elastic-in</code></a></li>
+  <li><a href="#ref-fastmath-easings--elastic_out" id="toc-ref-fastmath-easings--elastic_out" class="nav-link" data-scroll-target="#ref-fastmath-easings--elastic_out"><code>elastic-out</code></a></li>
+  <li><a href="#ref-fastmath-easings--elastic_in_out" id="toc-ref-fastmath-easings--elastic_in_out" class="nav-link" data-scroll-target="#ref-fastmath-easings--elastic_in_out"><code>elastic-in-out</code></a></li>
+  <li><a href="#ref-fastmath-easings--bounce_in" id="toc-ref-fastmath-easings--bounce_in" class="nav-link" data-scroll-target="#ref-fastmath-easings--bounce_in"><code>bounce-in</code></a></li>
+  <li><a href="#ref-fastmath-easings--bounce_out" id="toc-ref-fastmath-easings--bounce_out" class="nav-link" data-scroll-target="#ref-fastmath-easings--bounce_out"><code>bounce-out</code></a></li>
+  <li><a href="#ref-fastmath-easings--bounce_in_out" id="toc-ref-fastmath-easings--bounce_in_out" class="nav-link" data-scroll-target="#ref-fastmath-easings--bounce_in_out"><code>bounce-in-out</code></a></li>
+  <li><a href="#ref-fastmath-easings--easings_list" id="toc-ref-fastmath-easings--easings_list" class="nav-link" data-scroll-target="#ref-fastmath-easings--easings_list"><code>easings-list</code></a></li>
+  </ul></li>
+  <li><a href="#building-easings-1" id="toc-building-easings-1" class="nav-link" data-scroll-target="#building-easings-1">Building easings</a>
+  <ul>
+  <li><a href="#ref-fastmath-easings--out" id="toc-ref-fastmath-easings--out" class="nav-link" data-scroll-target="#ref-fastmath-easings--out"><code>out</code></a></li>
+  <li><a href="#ref-fastmath-easings--in_out" id="toc-ref-fastmath-easings--in_out" class="nav-link" data-scroll-target="#ref-fastmath-easings--in_out"><code>in-out</code></a></li>
+  <li><a href="#ref-fastmath-easings--reflect" id="toc-ref-fastmath-easings--reflect" class="nav-link" data-scroll-target="#ref-fastmath-easings--reflect"><code>reflect</code></a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./utilities.overview.html">Utilities</a></li><li class="breadcrumb-item"><a href="./utilities.easings.html">Easings</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Easings</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<p>An easing reshapes the progress of a transition: an animation, a camera move, a colour gradient. It maps the time <span class="math inline">\(t \in [0, 1]\)</span> to the progress <span class="math inline">\(e(t)\)</span>, with <span class="math inline">\(e(0) = 0\)</span> and <span class="math inline">\(e(1) = 1\)</span>; between them it starts slowly, overshoots or bounces. This page covers:</p>
+<ul>
+<li><strong>Easing families</strong>: the nine families in three variants each, and <code>linear</code>.</li>
+<li><strong>Parameters</strong>: the overshoot of <code>back</code>, the amplitude and period of <code>elastic</code>, the exponent of <code>poly</code>.</li>
+<li><strong>Building easings</strong>: <code>out</code>, <code>in-out</code> and <code>reflect</code> make variants of any easing.</li>
+<li>A <strong>Comparison</strong> of the families, and <strong>Use cases</strong>: animating a value and a custom easing.</li>
+</ul>
+<p>The formulas are those of the d3-ease library (version 3).</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.easings <span class="at">:as</span> <span class="kw">e</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="easing-families" class="level2">
+<h2 class="anchored" data-anchor-id="easing-families">Easing families</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="quarto-layout-panel" data-layout-ncol="4">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 25.0%;justify-content: flex-start;">
+<p><strong>linear, quad, cubic</strong></p>
+<ul>
+<li><a href="#ref-fastmath-easings--linear"><code>linear</code></a></li>
+<li><a href="#ref-fastmath-easings--quad_in"><code>quad-in</code></a></li>
+<li><a href="#ref-fastmath-easings--quad_out"><code>quad-out</code></a></li>
+<li><a href="#ref-fastmath-easings--quad_in_out"><code>quad-in-out</code></a></li>
+<li><a href="#ref-fastmath-easings--cubic_in"><code>cubic-in</code></a></li>
+<li><a href="#ref-fastmath-easings--cubic_out"><code>cubic-out</code></a></li>
+<li><a href="#ref-fastmath-easings--cubic_in_out"><code>cubic-in-out</code></a></li>
+</ul>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 25.0%;justify-content: flex-start;">
+<p><strong>poly, sin, exp, circle</strong></p>
+<ul>
+<li><a href="#ref-fastmath-easings--poly_in"><code>poly-in</code></a></li>
+<li><a href="#ref-fastmath-easings--poly_out"><code>poly-out</code></a></li>
+<li><a href="#ref-fastmath-easings--poly_in_out"><code>poly-in-out</code></a></li>
+<li><a href="#ref-fastmath-easings--sin_in"><code>sin-in</code></a></li>
+<li><a href="#ref-fastmath-easings--sin_out"><code>sin-out</code></a></li>
+<li><a href="#ref-fastmath-easings--sin_in_out"><code>sin-in-out</code></a></li>
+<li><a href="#ref-fastmath-easings--exp_in"><code>exp-in</code></a></li>
+<li><a href="#ref-fastmath-easings--exp_out"><code>exp-out</code></a></li>
+<li><a href="#ref-fastmath-easings--exp_in_out"><code>exp-in-out</code></a></li>
+<li><a href="#ref-fastmath-easings--circle_in"><code>circle-in</code></a></li>
+<li><a href="#ref-fastmath-easings--circle_out"><code>circle-out</code></a></li>
+<li><a href="#ref-fastmath-easings--circle_in_out"><code>circle-in-out</code></a></li>
+</ul>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 25.0%;justify-content: flex-start;">
+<p><strong>back, elastic, bounce</strong></p>
+<ul>
+<li><a href="#ref-fastmath-easings--back_in"><code>back-in</code></a></li>
+<li><a href="#ref-fastmath-easings--back_out"><code>back-out</code></a></li>
+<li><a href="#ref-fastmath-easings--back_in_out"><code>back-in-out</code></a></li>
+<li><a href="#ref-fastmath-easings--elastic_in"><code>elastic-in</code></a></li>
+<li><a href="#ref-fastmath-easings--elastic_out"><code>elastic-out</code></a></li>
+<li><a href="#ref-fastmath-easings--elastic_in_out"><code>elastic-in-out</code></a></li>
+<li><a href="#ref-fastmath-easings--bounce_in"><code>bounce-in</code></a></li>
+<li><a href="#ref-fastmath-easings--bounce_out"><code>bounce-out</code></a></li>
+<li><a href="#ref-fastmath-easings--bounce_in_out"><code>bounce-in-out</code></a></li>
+</ul>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 25.0%;justify-content: flex-start;">
+<p><strong>registry</strong></p>
+<ul>
+<li><a href="#ref-fastmath-easings--easings_list"><code>easings-list</code></a></li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+<p>Each family has three variants:</p>
+<ul>
+<li><code>-in</code> starts slowly and ends fast. It is the function <span class="math inline">\(e(t)\)</span> of the family.</li>
+<li><code>-out</code> starts fast and ends slowly. It is the mirror image of <code>-in</code>.</li>
+<li><code>-in-out</code> is slow at both ends. It runs <span class="math inline">\(e\)</span> on the first half of the time and <span class="math inline">\(e_{out}\)</span> on the second.</li>
+</ul>
+<p>The <code>-out</code> variant:</p>
+<p><span class="math display">\[e_{out}(t) = 1 - e(1 - t)\]</span></p>
+<p>The <code>-in-out</code> variant:</p>
+<p><span class="math display">\[e_{in\text{-}out}(t) = \begin{cases} \tfrac{1}{2} e(2t) &amp; t &lt; \tfrac12 \\ \tfrac12 + \tfrac12 e_{out}(2t - 1) &amp; t \ge \tfrac12 \end{cases}\]</span></p>
+<p>The <code>exp</code> and <code>elastic</code> families use the exponential <span class="math inline">\(2^{-10x}\)</span> rescaled to be exactly 1 at <span class="math inline">\(x = 0\)</span> and 0 at <span class="math inline">\(x = 1\)</span>:</p>
+<p><span class="math display">\[\tau(x) = \frac{2^{-10x} - 2^{-10}}{1 - 2^{-10}}\]</span></p>
+<p>The <code>-in</code> functions <span class="math inline">\(e(t)\)</span> of the families (<code>poly</code>, <code>back</code> and <code>elastic</code> take the parameters of the next section):</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">family</th>
+<th style="text-align: left;"><span class="math inline">\(e(t)\)</span> of <code>-in</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>quad</code></td>
+<td style="text-align: left;"><span class="math inline">\(t^2\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>cubic</code></td>
+<td style="text-align: left;"><span class="math inline">\(t^3\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>poly</code></td>
+<td style="text-align: left;"><span class="math inline">\(t^{e}\)</span>, the exponent <span class="math inline">\(e\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>sin</code></td>
+<td style="text-align: left;"><span class="math inline">\(1 - \cos(t\pi/2)\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>circle</code></td>
+<td style="text-align: left;"><span class="math inline">\(1 - \sqrt{1 - t^2}\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>exp</code></td>
+<td style="text-align: left;"><span class="math inline">\(\tau(1 - t)\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>back</code></td>
+<td style="text-align: left;"><span class="math inline">\(t^2\,(t + s(t - 1))\)</span>, the overshoot <span class="math inline">\(s\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>elastic</code></td>
+<td style="text-align: left;">a sine oscillation with an exponentially growing amplitude (see <a href="#parameters">Parameters</a>)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>bounce</code></td>
+<td style="text-align: left;">four parabolic arcs, defined as <code>-out</code>: a ball dropped on the floor</td>
+</tr>
+</tbody>
+</table>
+<p>The call lines of the functions without parameters, each a function of the time <code>t</code>:</p>
+<ul>
+<li><code>(linear t)</code> - the identity; returns <code>t</code> as a double.</li>
+<li><code>(quad-in t)</code> - quadratic, slow start; returns a double.</li>
+<li><code>(quad-out t)</code> - quadratic, slow end; returns a double.</li>
+<li><code>(quad-in-out t)</code> - quadratic, slow start and end; returns a double.</li>
+<li><code>(cubic-in t)</code> - cubic, slow start; returns a double.</li>
+<li><code>(cubic-out t)</code> - cubic, slow end; returns a double.</li>
+<li><code>(cubic-in-out t)</code> - cubic, slow start and end; returns a double.</li>
+<li><code>(sin-in t)</code> - sine, slow start; returns a double.</li>
+<li><code>(sin-out t)</code> - sine, slow end; returns a double.</li>
+<li><code>(sin-in-out t)</code> - sine, slow start and end; returns a double.</li>
+<li><code>(circle-in t)</code> - quarter circle, slow start; returns a double.</li>
+<li><code>(circle-out t)</code> - quarter circle, slow end; returns a double.</li>
+<li><code>(circle-in-out t)</code> - quarter circles, slow start and end; returns a double.</li>
+<li><code>(exp-in t)</code> - exponential, slow start; returns a double.</li>
+<li><code>(exp-out t)</code> - exponential, slow end; returns a double.</li>
+<li><code>(exp-in-out t)</code> - exponential, slow start and end; returns a double.</li>
+<li><code>(bounce-in t)</code> - bounces at the start; returns a double.</li>
+<li><code>(bounce-out t)</code> - bounces at the end; returns a double.</li>
+<li><code>(bounce-in-out t)</code> - bounces at both ends; returns a double.</li>
+<li><code>(easings-list k)</code> - the easing named by the keyword <code>k</code>, with the default parameters; returns a function of <code>t</code>.</li>
+</ul>
+<p>The functions of <code>poly</code>, <code>back</code> and <code>elastic</code> also take <code>t</code> alone, with the default parameters (call lines in <a href="#parameters">Parameters</a>).</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>t</code></td>
+<td style="text-align: left;">the time, the progress of the transition</td>
+<td style="text-align: left;"><span class="math inline">\([0, 1]\)</span>; outside, the formulas extrapolate (see below)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>k</code></td>
+<td style="text-align: left;">the name of an easing in <code>easings-list</code></td>
+<td style="text-align: left;">a keyword, the function name, e.g.&nbsp;<code>:cubic-in</code></td>
+</tr>
+</tbody>
+</table>
+<p>The chart draws every family of the vector <code>families</code>, its three variants looked up in <code>easings-list</code> by name:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> families </span>[<span class="st">"quad"</span> <span class="st">"cubic"</span> <span class="st">"poly"</span> <span class="st">"sin"</span> <span class="st">"circle"</span> <span class="st">"exp"</span> <span class="st">"back"</span> <span class="st">"elastic"</span> <span class="st">"bounce"</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="utilities.easings_files/image0.png" class="img-fluid"></p>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(e/linear <span class="fl">0.3</span>) <span class="co">;; =&gt; 0.3</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>(e/quad-in <span class="fl">0.5</span>) <span class="co">;; =&gt; 0.25</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>(e/quad-out <span class="fl">0.5</span>) <span class="co">;; =&gt; 0.75</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>(e/quad-in-out <span class="fl">0.25</span>) <span class="co">;; =&gt; 0.125</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>(e/sin-in <span class="fl">0.5</span>) <span class="co">;; =&gt; 0.2928932188134524</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>(e/circle-out <span class="fl">0.5</span>) <span class="co">;; =&gt; 0.8660254037844386</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>(e/exp-in-out <span class="fl">0.25</span>) <span class="co">;; =&gt; 0.015151515151515152</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>(e/back-in <span class="fl">0.2</span>) <span class="co">;; =&gt; -0.04645056000000002</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>(e/elastic-out <span class="fl">0.3</span>) <span class="co">;; =&gt; 0.8758553274682307</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>(e/bounce-out <span class="fl">0.5</span>) <span class="co">;; =&gt; 0.765625</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>((e/easings-list <span class="at">:sin-in-out</span>) <span class="fl">0.25</span>) <span class="co">;; =&gt; 0.1464466094067262</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>(<span class="kw">count</span> e/easings-list) <span class="co">;; =&gt; 28</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p><code>back-in</code> first goes below 0, e.g.&nbsp;at <span class="math inline">\(t = 0.2\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(e/back-in <span class="fl">0.2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>-<span class="fl">0.04645056000000002</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Outside <span class="math inline">\([0, 1]\)</span> the formulas extrapolate, e.g.&nbsp;<code>quad-in</code> and <code>cubic-out</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>[(e/quad-in <span class="fl">1.5</span>) (e/cubic-out -<span class="fl">0.5</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">2.25</span> -<span class="fl">2.375</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>circle</code> takes a square root, which is <code>##NaN</code> for a negative argument. The variants are finite on different intervals:</p>
+<ul>
+<li><code>circle-in</code> on <span class="math inline">\([-1, 1]\)</span>,</li>
+<li><code>circle-out</code> on <span class="math inline">\([0, 2]\)</span>,</li>
+<li><code>circle-in-out</code> on <span class="math inline">\([-0.5, 1.5]\)</span>.</li>
+</ul>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:circle-in</span> (<span class="kw">map</span> e/circle-in [-<span class="fl">1.2</span> -<span class="fl">1.0</span> <span class="fl">1.0</span> <span class="fl">1.2</span>])</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:circle-out</span> (<span class="kw">map</span> e/circle-out [-<span class="fl">0.1</span> <span class="fl">0.0</span> <span class="fl">2.0</span> <span class="fl">2.1</span>])</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:circle-in-out</span> (<span class="kw">map</span> e/circle-in-out [-<span class="fl">0.6</span> -<span class="fl">0.5</span> <span class="fl">1.5</span> <span class="fl">1.6</span>])}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:circle-in</span> (<span class="at">##</span>NaN <span class="fl">1.0</span> <span class="fl">1.0</span> <span class="at">##</span>NaN),</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:circle-out</span> (<span class="at">##</span>NaN <span class="fl">0.0</span> <span class="fl">0.0</span> <span class="at">##</span>NaN),</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:circle-in-out</span> (<span class="at">##</span>NaN <span class="fl">0.5</span> <span class="fl">0.5</span> <span class="at">##</span>NaN)}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="parameters" class="level2">
+<h2 class="anchored" data-anchor-id="parameters">Parameters</h2>
+<p>Three families take parameters:</p>
+<ul>
+<li><code>back</code>: the overshoot <code>s</code>, default 1.70158.</li>
+<li><code>poly</code>: the exponent <code>e</code>, default 3.</li>
+<li><code>elastic</code>: the amplitude <code>a</code> and the period <code>p</code> of the oscillation, default 1 and 0.3.</li>
+</ul>
+<p>The <code>elastic-in</code> with the shift <span class="math inline">\(\varphi\)</span>:</p>
+<p><span class="math display">\[e(t) = a\, \tau(1 - t) \sin\left(\frac{2\pi}{p}(\varphi - (t - 1))\right)\]</span></p>
+<p><span class="math display">\[\varphi = \frac{p}{2\pi}\arcsin\frac1a\]</span></p>
+<p>The exponential <span class="math inline">\(\tau\)</span> is the rescaled one of <code>exp</code> (see <a href="#easing-families">Easing families</a>), so the value is exactly 0 at <span class="math inline">\(t = 0\)</span>. The amplitude <span class="math inline">\(a\)</span> scales the envelope <span class="math inline">\(a\,\tau(1 - t)\)</span> of the oscillation, which reaches <span class="math inline">\(a\)</span> at <span class="math inline">\(t = 1\)</span>, where the sine equals <span class="math inline">\(1/a\)</span>.</p>
+<p>The call lines, one bullet per function with its arities, each returning a double:</p>
+<ul>
+<li><code>(back-in t)</code>, <code>(back-in s t)</code> - back, slow start.</li>
+<li><code>(back-out t)</code>, <code>(back-out s t)</code> - back, slow end.</li>
+<li><code>(back-in-out t)</code>, <code>(back-in-out s t)</code> - back, slow start and end.</li>
+<li><code>(poly-in t)</code>, <code>(poly-in e t)</code> - power, slow start.</li>
+<li><code>(poly-out t)</code>, <code>(poly-out e t)</code> - power, slow end.</li>
+<li><code>(poly-in-out t)</code>, <code>(poly-in-out e t)</code> - power, slow start and end.</li>
+<li><code>(elastic-in t)</code>, <code>(elastic-in a p t)</code> - elastic, slow start.</li>
+<li><code>(elastic-out t)</code>, <code>(elastic-out a p t)</code> - elastic, slow end.</li>
+<li><code>(elastic-in-out t)</code>, <code>(elastic-in-out a p t)</code> - elastic, slow start and end.</li>
+</ul>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>s</code></td>
+<td style="text-align: left;">the overshoot of <code>back</code></td>
+<td style="text-align: left;">non-negative, default 1.70158; 0 is <code>cubic</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>e</code></td>
+<td style="text-align: left;">the exponent of <code>poly</code></td>
+<td style="text-align: left;">positive, default 3; 1 is <code>linear</code>, 2 <code>quad</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>a</code></td>
+<td style="text-align: left;">the amplitude of <code>elastic</code></td>
+<td style="text-align: left;">at least 1 (smaller values act as 1), default 1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>p</code></td>
+<td style="text-align: left;">the period of <code>elastic</code>, in units of <span class="math inline">\(t\)</span></td>
+<td style="text-align: left;">positive, default 0.3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>t</code></td>
+<td style="text-align: left;">the time</td>
+<td style="text-align: left;"><span class="math inline">\([0, 1]\)</span>, see <a href="#easing-families">Easing families</a></td>
+</tr>
+</tbody>
+</table>
+<div class="clay-image">
+<p><img src="utilities.easings_files/image1.png" class="img-fluid"></p>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(e/back-out <span class="fl">3.0</span> <span class="fl">0.5</span>) <span class="co">;; =&gt; 1.25</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>(e/back-in-out <span class="fl">3.0</span> <span class="fl">0.25</span>) <span class="co">;; =&gt; -0.125</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>(e/poly-in <span class="fl">2.0</span> <span class="fl">0.5</span>) <span class="co">;; =&gt; 0.25</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>(e/poly-out <span class="fl">2.0</span> <span class="fl">0.5</span>) <span class="co">;; =&gt; 0.75</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>(e/poly-in-out <span class="fl">2.0</span> <span class="fl">0.25</span>) <span class="co">;; =&gt; 0.125</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>(e/elastic-in <span class="fl">1.5</span> <span class="fl">0.6</span> <span class="fl">0.5</span>) <span class="co">;; =&gt; -0.014189267774298601</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>(e/elastic-out <span class="fl">1.5</span> <span class="fl">0.6</span> <span class="fl">0.5</span>) <span class="co">;; =&gt; 1.0141892677742985</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>(e/elastic-in-out <span class="fl">1.5</span> <span class="fl">0.6</span> <span class="fl">0.25</span>) <span class="co">;; =&gt; -0.0070946338871493006</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>The function <code>extremes</code> gives the smallest and the largest value of an easing on a grid of <span class="math inline">\([0, 1]\)</span> with the step 0.0001:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> extremes </span>[f] (<span class="kw">let</span> [vs (<span class="kw">map</span> (<span class="kw">fn</span> [i] (f (<span class="kw">/</span> i <span class="fl">10000.0</span>))) (<span class="kw">range</span> <span class="dv">10001</span>))]</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>                     [(m/approx (<span class="kw">reduce</span> <span class="kw">min</span> vs) <span class="dv">4</span>) (m/approx (<span class="kw">reduce</span> <span class="kw">max</span> vs) <span class="dv">4</span>)]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>With the default overshoot <code>back-in</code> goes 10% below 0, <code>back-out</code> 10% above 1, and <code>back-in-out</code> 5% on each side:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:back-in</span> (extremes e/back-in) <span class="at">:back-out</span> (extremes e/back-out) <span class="at">:back-in-out</span> (extremes e/back-in-out)}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:back-in</span> [-<span class="fl">0.1</span> <span class="fl">1.0</span>], <span class="at">:back-out</span> [<span class="fl">0.0</span> <span class="fl">1.1</span>], <span class="at">:back-in-out</span> [-<span class="fl">0.05</span> <span class="fl">1.05</span>]}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The overshoot 0 gives <code>cubic</code>, the exponents 1 and 2 give <code>linear</code> and <code>quad</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>[(e/back-in <span class="fl">0.0</span> <span class="fl">0.3</span>) (e/cubic-in <span class="fl">0.3</span>) (e/poly-in <span class="fl">1.0</span> <span class="fl">0.3</span>) (e/poly-in <span class="fl">2.0</span> <span class="fl">0.3</span>) (e/quad-in <span class="fl">0.3</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.027</span> <span class="fl">0.027</span> <span class="fl">0.3</span> <span class="fl">0.09</span> <span class="fl">0.09</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A larger amplitude gives larger swings of <code>elastic-out</code>, here the smallest and the largest value for <span class="math inline">\(a\)</span> = 1, 2 and 3. The swings stay well below the envelope: with <span class="math inline">\(a = 1\)</span> the largest value is not 2. From <span class="math inline">\(a = 2\)</span> the first swing also goes below 0.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [a] (extremes (<span class="kw">partial</span> e/elastic-out a <span class="fl">0.3</span>))) [<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>([<span class="fl">0.0</span> <span class="fl">1.3725</span>] [-<span class="fl">0.492</span> <span class="fl">1.5263</span>] [-<span class="fl">1.1058</span> <span class="fl">1.7427</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Amplitudes smaller than 1 are raised to 1, so 0.5 gives the same values as 1:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>[(e/elastic-in <span class="fl">0.5</span> <span class="fl">0.3</span> <span class="fl">0.7</span>) (e/elastic-in <span class="fl">1.0</span> <span class="fl">0.3</span> <span class="fl">0.7</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.12414467253176927</span> <span class="fl">0.12414467253176927</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The parameters come first, so <code>partial</code> gives an easing function of <code>t</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>((<span class="kw">partial</span> e/elastic-out <span class="fl">1.5</span> <span class="fl">0.6</span>) <span class="fl">0.5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fl">1.0141892677742985</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="building-easings" class="level2">
+<h2 class="anchored" data-anchor-id="building-easings">Building easings</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-easings--out"><code>out</code></a></li>
+<li><a href="#ref-fastmath-easings--in_out"><code>in-out</code></a></li>
+<li><a href="#ref-fastmath-easings--reflect"><code>reflect</code></a></li>
+</ul>
+</div>
+</div>
+<p><code>out</code> and <code>in-out</code> turn an <code>-in</code> easing, also one of your own, into its other variants with the formulas of the families. <code>reflect</code> generalises <code>in-out</code>: the easing runs on <span class="math inline">\([0, c]\)</span> and its point reflection on <span class="math inline">\([c, 1]\)</span>, so the result passes through <span class="math inline">\((c, c)\)</span>:</p>
+<p><span class="math display">\[e_c(t) = \begin{cases} c\, e(t/c) &amp; t &lt; c \\ 1 - (1 - c)\, e\left(\frac{1 - t}{1 - c}\right) &amp; t \ge c \end{cases}\]</span></p>
+<ul>
+<li><code>(out easing)</code> - the <code>-out</code> variant of <code>easing</code>; returns a function of <code>t</code>.</li>
+<li><code>(in-out easing)</code> - the <code>-in-out</code> variant of <code>easing</code>; returns a function of <code>t</code>.</li>
+<li><code>(reflect easing c)</code> - <code>easing</code> on <span class="math inline">\([0, c]\)</span> and its reflection on <span class="math inline">\([c, 1]\)</span>; returns a function of <code>t</code>.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>easing</code></td>
+<td style="text-align: left;">an <code>-in</code> easing <span class="math inline">\(e\)</span>, a function of <code>t</code></td>
+<td style="text-align: left;">a function from <span class="math inline">\([0, 1]\)</span> to numbers, with <span class="math inline">\(e(0) = 0\)</span> and <span class="math inline">\(e(1) = 1\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>c</code></td>
+<td style="text-align: left;">the point <span class="math inline">\((c, c)\)</span> where <code>reflect</code> switches to the reflection</td>
+<td style="text-align: left;">the open interval <span class="math inline">\((0, 1)\)</span>, 0.5 is <code>in-out</code>; other values throw <code>ex-info</code></td>
+</tr>
+</tbody>
+</table>
+<div class="clay-image">
+<p><img src="utilities.easings_files/image2.png" class="img-fluid"></p>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>((e/out e/cubic-in) <span class="fl">0.3</span>) <span class="co">;; =&gt; 0.657</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>((e/in-out e/cubic-in) <span class="fl">0.3</span>) <span class="co">;; =&gt; 0.108</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>((e/reflect e/cubic-in <span class="fl">0.25</span>) <span class="fl">0.4</span>) <span class="co">;; =&gt; 0.6160000000000001</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p><code>out</code> and <code>in-out</code> of <code>cubic-in</code> give <code>cubic-out</code> and <code>cubic-in-out</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>[((e/out e/cubic-in) <span class="fl">0.3</span>) (e/cubic-out <span class="fl">0.3</span>) ((e/in-out e/cubic-in) <span class="fl">0.3</span>) (e/cubic-in-out <span class="fl">0.3</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.657</span> <span class="fl">0.657</span> <span class="fl">0.108</span> <span class="fl">0.108</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>reflect</code> passes through <span class="math inline">\((c, c)\)</span>, and with <span class="math inline">\(c = 0.5\)</span> it is <code>in-out</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>[((e/reflect e/cubic-in <span class="fl">0.25</span>) <span class="fl">0.25</span>) ((e/reflect e/cubic-in <span class="fl">0.5</span>) <span class="fl">0.3</span>) ((e/in-out e/cubic-in) <span class="fl">0.3</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.25</span> <span class="fl">0.108</span> <span class="fl">0.108</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A <code>c</code> outside <span class="math inline">\((0, 1)\)</span> throws:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (e/reflect e/cubic-in <span class="fl">1.0</span>)</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">catch</span> clojure.lang.ExceptionInfo ex [(ex-message ex) (ex-data ex)]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>[<span class="st">"Center of reflect should be in (0,1), got 1.0."</span> {<span class="at">:center</span> <span class="fl">1.0</span>}]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="comparison" class="level2">
+<h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
+<p>The <code>-out</code> variants together, and how they move: the time at which they reach 90% of the way, and their largest value (above 1: an overshoot). <code>compared</code> holds the families without <code>poly</code>: <code>poly-out</code> with the default exponent 3 is <code>cubic-out</code>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> compared </span>(<span class="kw">remove</span> #{<span class="st">"poly"</span>} families))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="utilities.easings_files/image3.png" class="img-fluid"></p>
+</div>
+<p><code>first-time</code> finds the first time on a grid with the step 0.001 at which an easing reaches a level:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> first-time </span>[f level] (<span class="kw">first</span> (<span class="kw">filter</span> (<span class="kw">fn</span> [t] (<span class="kw">&gt;=</span> (f t) level)) (<span class="kw">map</span> #(<span class="kw">/</span> <span class="va">%</span> <span class="fl">1000.0</span>) (<span class="kw">range</span> <span class="dv">1001</span>)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">easing</th>
+<th style="text-align: left;">t at 90%</th>
+<th style="text-align: left;">largest value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">elastic-out</td>
+<td style="text-align: left;">0.068</td>
+<td style="text-align: left;">1.3725</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">back-out</td>
+<td style="text-align: left;">0.296</td>
+<td style="text-align: left;">1.1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">exp-out</td>
+<td style="text-align: left;">0.331</td>
+<td style="text-align: left;">1.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">bounce-out</td>
+<td style="text-align: left;">0.345</td>
+<td style="text-align: left;">1.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">cubic-out</td>
+<td style="text-align: left;">0.536</td>
+<td style="text-align: left;">1.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">circle-out</td>
+<td style="text-align: left;">0.565</td>
+<td style="text-align: left;">1.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">quad-out</td>
+<td style="text-align: left;">0.684</td>
+<td style="text-align: left;">1.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">sin-out</td>
+<td style="text-align: left;">0.713</td>
+<td style="text-align: left;">1.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">linear</td>
+<td style="text-align: left;">0.9</td>
+<td style="text-align: left;">1.0</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="use-cases" class="level2">
+<h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
+<section id="animating-a-value" class="level4">
+<h4 class="anchored" data-anchor-id="animating-a-value">Animating a value</h4>
+<p>Move a value from <code>a</code> to <code>b</code> in <code>n</code> frames with an easing, here from 100 to 300 in 9 frames with <code>cubic-in-out</code>:</p>
+<ol type="1">
+<li>Compute the time <span class="math inline">\(t = i / (n - 1)\)</span> of each frame <span class="math inline">\(i\)</span>.</li>
+<li>Ease the times.</li>
+<li>Interpolate between <code>a</code> and <code>b</code> at the eased times with <code>m/lerp</code>.</li>
+</ol>
+<p>The times of the 9 frames:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> times </span>(<span class="kw">map</span> (<span class="kw">fn</span> [i] (<span class="kw">/</span> i <span class="fl">8.0</span>)) (<span class="kw">range</span> <span class="dv">9</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The eased times:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> eased </span>(<span class="kw">map</span> e/cubic-in-out times))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The values, rounded to two decimals:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [u] (m/approx (m/lerp <span class="fl">100.0</span> <span class="fl">300.0</span> u) <span class="dv">2</span>)) eased)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">100.0</span> <span class="fl">101.56</span> <span class="fl">112.5</span> <span class="fl">142.19</span> <span class="fl">200.0</span> <span class="fl">257.81</span> <span class="fl">287.5</span> <span class="fl">298.44</span> <span class="fl">300.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The steps together as the function <code>frames</code>, here for three easings and 25 frames:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> frames </span>[easing a b n] (<span class="kw">for</span> [i (<span class="kw">range</span> n)] (m/lerp a b (easing (<span class="kw">/</span> i (<span class="kw">dec</span> n) <span class="fl">1.0</span>)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="utilities.easings_files/image4.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="a-custom-easing" class="level4">
+<h4 class="anchored" data-anchor-id="a-custom-easing">A custom easing</h4>
+<p>Ease with a function of your own, e.g.&nbsp;an exponential growth <span class="math inline">\(g\)</span> with the rate <span class="math inline">\(k = 4\)</span>, scaled to end at 0 and 1:</p>
+<p><span class="math display">\[g(t) = \frac{\exp(kt) - 1}{\exp(k) - 1}\]</span></p>
+<ol type="1">
+<li>Write the <code>-in</code> function, with <span class="math inline">\(g(0) = 0\)</span> and <span class="math inline">\(g(1) = 1\)</span>.</li>
+<li>Build the other variants with <code>out</code> and <code>in-out</code>.</li>
+</ol>
+<p>The <code>-in</code> function, with <code>m/expm1</code> for <span class="math inline">\(\exp(x) - 1\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> growth-in </span>[t] (<span class="kw">/</span> (m/expm1 (<span class="kw">*</span> <span class="fl">4.0</span> t)) (m/expm1 <span class="fl">4.0</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The <code>-out</code> and <code>-in-out</code> variants:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> growth-out </span>(e/out growth-in))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> growth-in-out </span>(e/in-out growth-in))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The three at <span class="math inline">\(t = 0.25\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>[(growth-in <span class="fl">0.25</span>) (growth-out <span class="fl">0.25</span>) (growth-in-out <span class="fl">0.25</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.032058603280084995</span> <span class="fl">0.6439142598879724</span> <span class="fl">0.05960146101105878</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="utilities.easings_files/image5.png" class="img-fluid"></p>
+</div>
+</section>
+</section>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="easing-families-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="easing-families-1">Easing families</h3>
+<section id="ref-fastmath-easings--linear" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--linear"><code>linear</code></h5>
+<div class="reference-arglists">
+<p><code>(linear t)</code></p>
+</div>
+<p>Linear easing, the identity: <code>t</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L24" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--quad_in" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--quad_in"><code>quad-in</code></h5>
+<div class="reference-arglists">
+<p><code>(quad-in t)</code></p>
+</div>
+<p>Quadratic-in easing: <code>t^2</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L295" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--quad_out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--quad_out"><code>quad-out</code></h5>
+<div class="reference-arglists">
+<p><code>(quad-out t)</code></p>
+</div>
+<p>Quadratic-out easing: <code>t (2 - t)</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L301" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--quad_in_out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--quad_in_out"><code>quad-in-out</code></h5>
+<div class="reference-arglists">
+<p><code>(quad-in-out t)</code></p>
+</div>
+<p>Quadratic-in-out easing: <a href="#ref-fastmath-easings--quad_in"><code>quad-in</code></a> on the first half, <a href="#ref-fastmath-easings--quad_out"><code>quad-out</code></a> on the second.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L307" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--cubic_in" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--cubic_in"><code>cubic-in</code></h5>
+<div class="reference-arglists">
+<p><code>(cubic-in t)</code></p>
+</div>
+<p>Cubic-in easing: <code>t^3</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L139" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--cubic_out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--cubic_out"><code>cubic-out</code></h5>
+<div class="reference-arglists">
+<p><code>(cubic-out t)</code></p>
+</div>
+<p>Cubic-out easing: <code>1 + (t - 1)^3</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L145" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--cubic_in_out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--cubic_in_out"><code>cubic-in-out</code></h5>
+<div class="reference-arglists">
+<p><code>(cubic-in-out t)</code></p>
+</div>
+<p>Cubic-in-out easing: <a href="#ref-fastmath-easings--cubic_in"><code>cubic-in</code></a> on the first half, <a href="#ref-fastmath-easings--cubic_out"><code>cubic-out</code></a> on the second.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L152" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--poly_in" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--poly_in"><code>poly-in</code></h5>
+<div class="reference-arglists">
+<p><code>(poly-in t)</code><br>
+<code>(poly-in e t)</code></p>
+</div>
+<p>Polynomial-in easing: <code>t^e</code>.</p>
+<ul>
+<li><code>[t]</code>: exponent <code>e</code> = 3 (cubic).</li>
+<li><code>[e t]</code>: the exponent <code>e</code>, positive; <code>1</code> is linear, <code>2</code> quadratic.</li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L258" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--poly_out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--poly_out"><code>poly-out</code></h5>
+<div class="reference-arglists">
+<p><code>(poly-out t)</code><br>
+<code>(poly-out e t)</code></p>
+</div>
+<p>Polynomial-out easing: <code>1 - (1 - t)^e</code>.</p>
+<ul>
+<li><code>[t]</code>: exponent <code>e</code> = 3.</li>
+<li><code>[e t]</code>: the exponent <code>e</code>, positive.</li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L267" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--poly_in_out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--poly_in_out"><code>poly-in-out</code></h5>
+<div class="reference-arglists">
+<p><code>(poly-in-out t)</code><br>
+<code>(poly-in-out e t)</code></p>
+</div>
+<p>Polynomial-in-out easing: <a href="#ref-fastmath-easings--poly_in"><code>poly-in</code></a> on the first half, <a href="#ref-fastmath-easings--poly_out"><code>poly-out</code></a> on the second.</p>
+<ul>
+<li><code>[t]</code>: exponent <code>e</code> = 3.</li>
+<li><code>[e t]</code>: the exponent <code>e</code>, positive.</li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L276" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--sin_in" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--sin_in"><code>sin-in</code></h5>
+<div class="reference-arglists">
+<p><code>(sin-in t)</code></p>
+</div>
+<p>Sine-in easing: <code>1 - cos(t π/2)</code>, exactly <code>1</code> at <code>t = 1</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L319" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--sin_out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--sin_out"><code>sin-out</code></h5>
+<div class="reference-arglists">
+<p><code>(sin-out t)</code></p>
+</div>
+<p>Sine-out easing: <code>sin(t π/2)</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L325" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--sin_in_out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--sin_in_out"><code>sin-in-out</code></h5>
+<div class="reference-arglists">
+<p><code>(sin-in-out t)</code></p>
+</div>
+<p>Sine-in-out easing: <code>(1 - cos(t π)) / 2</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L331" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--exp_in" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--exp_in"><code>exp-in</code></h5>
+<div class="reference-arglists">
+<p><code>(exp-in t)</code></p>
+</div>
+<p>Exponential-in easing: <code>2^(10 (t - 1))</code>, rescaled to be exactly <code>0</code> at <code>t = 0</code> and <code>1</code> at <code>t = 1</code> (d3-ease 3).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L235" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--exp_out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--exp_out"><code>exp-out</code></h5>
+<div class="reference-arglists">
+<p><code>(exp-out t)</code></p>
+</div>
+<p>Exponential-out easing: <code>1 - 2^(-10 t)</code>, rescaled to be exactly <code>0</code> at <code>t = 0</code> and <code>1</code> at <code>t = 1</code> (d3-ease 3).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L241" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--exp_in_out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--exp_in_out"><code>exp-in-out</code></h5>
+<div class="reference-arglists">
+<p><code>(exp-in-out t)</code></p>
+</div>
+<p>Exponential-in-out easing: <a href="#ref-fastmath-easings--exp_in"><code>exp-in</code></a> on the first half, <a href="#ref-fastmath-easings--exp_out"><code>exp-out</code></a> on the second.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L247" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--circle_in" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--circle_in"><code>circle-in</code></h5>
+<div class="reference-arglists">
+<p><code>(circle-in t)</code></p>
+</div>
+<p>Circle-in easing: a quarter circle, <code>1 - sqrt(1 - t^2)</code>. <code>NaN</code> for <code>|t| &gt; 1</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L114" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--circle_out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--circle_out"><code>circle-out</code></h5>
+<div class="reference-arglists">
+<p><code>(circle-out t)</code></p>
+</div>
+<p>Circle-out easing: a quarter circle, <code>sqrt(1 - (t - 1)^2)</code>. <code>NaN</code> outside <code>[0,2]</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L120" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--circle_in_out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--circle_in_out"><code>circle-in-out</code></h5>
+<div class="reference-arglists">
+<p><code>(circle-in-out t)</code></p>
+</div>
+<p>Circle-in-out easing: <a href="#ref-fastmath-easings--circle_in"><code>circle-in</code></a> on the first half, <a href="#ref-fastmath-easings--circle_out"><code>circle-out</code></a> on the second.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L127" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--back_in" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--back_in"><code>back-in</code></h5>
+<div class="reference-arglists">
+<p><code>(back-in t)</code><br>
+<code>(back-in s t)</code></p>
+</div>
+<p>Back-in easing: goes below <code>0</code> before rising to <code>1</code>, <code>t^2 (t + s (t - 1))</code>.</p>
+<ul>
+<li><code>[t]</code>: overshoot <code>s</code> = 1.70158 (a 10% undershoot).</li>
+<li><code>[s t]</code>: the overshoot <code>s</code> (non-negative, <code>0</code> is cubic).</li>
+</ul>
+<p>Returns the eased value, exactly <code>0</code> and <code>1</code> at the ends.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L33" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--back_out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--back_out"><code>back-out</code></h5>
+<div class="reference-arglists">
+<p><code>(back-out t)</code><br>
+<code>(back-out s t)</code></p>
+</div>
+<p>Back-out easing: overshoots <code>1</code> before settling, <code>1 - back-in(1 - t)</code>.</p>
+<ul>
+<li><code>[t]</code>: overshoot <code>s</code> = 1.70158 (a 10% overshoot).</li>
+<li><code>[s t]</code>: the overshoot <code>s</code>.</li>
+</ul>
+<p>Returns the eased value, exactly <code>0</code> and <code>1</code> at the ends.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L45" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--back_in_out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--back_in_out"><code>back-in-out</code></h5>
+<div class="reference-arglists">
+<p><code>(back-in-out t)</code><br>
+<code>(back-in-out s t)</code></p>
+</div>
+<p>Back-in-out easing: <a href="#ref-fastmath-easings--back_in"><code>back-in</code></a> on the first half, <a href="#ref-fastmath-easings--back_out"><code>back-out</code></a> on the second.</p>
+<ul>
+<li><code>[t]</code>: overshoot <code>s</code> = 1.70158 (about 5% on each side, d3 convention; Penner scales <code>s</code> by 1.525 for 10%).</li>
+<li><code>[s t]</code>: the overshoot <code>s</code>.</li>
+</ul>
+<p>Returns the eased value, exactly <code>0</code> and <code>1</code> at the ends.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L58" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--elastic_in" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--elastic_in"><code>elastic-in</code></h5>
+<div class="reference-arglists">
+<p><code>(elastic-in t)</code><br>
+<code>(elastic-in amplitude period t)</code></p>
+</div>
+<p>Elastic-in easing: an oscillation growing exponentially toward <code>1</code>, like a stretched spring.</p>
+<ul>
+<li><code>[t]</code>: amplitude <code>1</code> and period <code>0.3</code>.</li>
+<li><code>[amplitude period t]</code>: <code>amplitude</code> (raised to <code>1</code> when smaller) scales the exponentially growing envelope of the oscillation, which reaches <code>amplitude</code> at <code>t = 1</code>. The swings stay below the envelope: with amplitude <code>1</code> the largest one goes about <code>0.37</code> below <code>0</code>. <code>period</code> is the length of one oscillation in units of <code>t</code>.</li>
+</ul>
+<p>Returns the eased value, exactly <code>0</code> and <code>1</code> at the ends (exponential rescaled as in d3-ease 3).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L183" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--elastic_out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--elastic_out"><code>elastic-out</code></h5>
+<div class="reference-arglists">
+<p><code>(elastic-out t)</code><br>
+<code>(elastic-out amplitude period t)</code></p>
+</div>
+<p>Elastic-out easing: overshoots and oscillates around <code>1</code> with decaying swings, <code>1 - elastic-in(1 - t)</code>.</p>
+<ul>
+<li><code>[t]</code>: amplitude <code>1</code> and period <code>0.3</code>.</li>
+<li><code>[amplitude period t]</code>: <code>amplitude</code> (raised to <code>1</code> when smaller) scales the decaying envelope of the swings around <code>1</code>, which equals <code>amplitude</code> at <code>t = 0</code>. The swings stay below the envelope: with amplitude <code>1</code> the largest one goes about <code>0.37</code> above <code>1</code>. <code>period</code> is the length of one oscillation in units of <code>t</code>, as in <a href="#ref-fastmath-easings--elastic_in"><code>elastic-in</code></a>.</li>
+</ul>
+<p>Returns the eased value, exactly <code>0</code> and <code>1</code> at the ends.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L199" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--elastic_in_out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--elastic_in_out"><code>elastic-in-out</code></h5>
+<div class="reference-arglists">
+<p><code>(elastic-in-out t)</code><br>
+<code>(elastic-in-out amplitude period t)</code></p>
+</div>
+<p>Elastic-in-out easing: <a href="#ref-fastmath-easings--elastic_in"><code>elastic-in</code></a> on the first half, <a href="#ref-fastmath-easings--elastic_out"><code>elastic-out</code></a> on the second.</p>
+<ul>
+<li><code>[t]</code>: amplitude <code>1</code> and period <code>0.3</code> (d3 convention; Penner uses <code>0.45</code> here).</li>
+<li><code>[amplitude period t]</code>: <code>amplitude</code> (raised to <code>1</code> when smaller) scales the envelope of the oscillation, as in <a href="#ref-fastmath-easings--elastic_in"><code>elastic-in</code></a> and <a href="#ref-fastmath-easings--elastic_out"><code>elastic-out</code></a>, each compressed to half of the time and height. With amplitude <code>1</code> the largest swings go about <code>0.19</code> below <code>0</code> and above <code>1</code>. <code>period</code> is the period of <a href="#ref-fastmath-easings--elastic_in"><code>elastic-in</code></a> before the compression, so one oscillation lasts <code>period / 2</code> in units of <code>t</code>.</li>
+</ul>
+<p>Returns the eased value, exactly <code>0</code> and <code>1</code> at the ends.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L213" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--bounce_in" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--bounce_in"><code>bounce-in</code></h5>
+<div class="reference-arglists">
+<p><code>(bounce-in t)</code></p>
+</div>
+<p>Bounce-in easing: the bounces of <a href="#ref-fastmath-easings--bounce_out"><code>bounce-out</code></a> at the start, <code>1 - bounce-out(1 - t)</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L97" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--bounce_out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--bounce_out"><code>bounce-out</code></h5>
+<div class="reference-arglists">
+<p><code>(bounce-out t)</code></p>
+</div>
+<p>Bounce-out easing: rises to <code>1</code> and bounces three times with decreasing height, like a dropped ball (four parabolic arcs).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L87" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--bounce_in_out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--bounce_in_out"><code>bounce-in-out</code></h5>
+<div class="reference-arglists">
+<p><code>(bounce-in-out t)</code></p>
+</div>
+<p>Bounce-in-out easing: <a href="#ref-fastmath-easings--bounce_in"><code>bounce-in</code></a> on the first half, <a href="#ref-fastmath-easings--bounce_out"><code>bounce-out</code></a> on the second.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L103" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--easings_list" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--easings_list"><code>easings-list</code></h5>
+<p>Map of the easing names (keywords, e.g.&nbsp;<code>:cubic-in</code>) to the easing functions of <code>t</code>, with the default parameters. The combinators <a href="#ref-fastmath-easings--out"><code>out</code></a>, <a href="#ref-fastmath-easings--in_out"><code>in-out</code></a> and <a href="#ref-fastmath-easings--reflect"><code>reflect</code></a> are not included.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L374" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="building-easings-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="building-easings-1">Building easings</h3>
+<section id="ref-fastmath-easings--out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--out"><code>out</code></h5>
+<div class="reference-arglists">
+<p><code>(out easing)</code></p>
+</div>
+<p>Out version of an <code>easing</code> function: <code>1 - easing(1 - t)</code>, e.g.&nbsp;<a href="#ref-fastmath-easings--cubic_out"><code>cubic-out</code></a> from <a href="#ref-fastmath-easings--cubic_in"><code>cubic-in</code></a>.</p>
+<p>Returns an easing function of <code>t</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L339" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--in_out" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--in_out"><code>in-out</code></h5>
+<div class="reference-arglists">
+<p><code>(in-out easing)</code></p>
+</div>
+<p>In-out version of an <code>easing</code> function: <code>easing</code> compressed to the first half and its <a href="#ref-fastmath-easings--out"><code>out</code></a> version to the second, e.g.&nbsp;<a href="#ref-fastmath-easings--cubic_in_out"><code>cubic-in-out</code></a> from <a href="#ref-fastmath-easings--cubic_in"><code>cubic-in</code></a>.</p>
+<p>Returns an easing function of <code>t</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L347" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-easings--reflect" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-easings--reflect"><code>reflect</code></h5>
+<div class="reference-arglists">
+<p><code>(reflect easing center)</code></p>
+</div>
+<p>Reflected version of an <code>easing</code> function around <code>center</code>: <code>easing</code> scaled to <code>[0, center]</code> and its point reflection to <code>[center, 1]</code>, so the result passes through <code>(center, center)</code>. With <code>center</code> <code>0.5</code> it is the <a href="#ref-fastmath-easings--in_out"><code>in-out</code></a> version.</p>
+<ul>
+<li><code>center</code>: in the open interval <code>(0,1)</code>, otherwise <code>ex-info</code> is thrown.</li>
+</ul>
+<p>Returns an easing function of <code>t</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/easings.clj#L357" class="reference-source">source</a></p>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/utilities/easings.clj">clay/utilities/easings.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./utilities.grid.html" class="pagination-link" aria-label="Grids">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Grids</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./utilities.curves.html" class="pagination-link" aria-label="Curves">
+        <span class="nav-page-text">Curves</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

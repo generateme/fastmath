@@ -73,10 +73,10 @@
            (sut/coords->cell (sut/grid :square 10.0) [5 5]))))
 
 (t/deftest grid-hex-size-scaled-test
-  ;; size passed to `grid` becomes the internal size (= circumradius) divided by sqrt(3) for
-  ;; hex types, so that neighboring hex anchors end up `size` apart, same as every other type
-  (t/is (= "flat-hex, size=5.773502691896258" (str (sut/grid :flat-hex 10.0))))
-  (t/is (= "pointy-hex, size=5.773502691896258" (str (sut/grid :pointy-hex 10.0))))
+  ;; for hex types the internal size (= circumradius) is size/sqrt(3), so that neighboring hex
+  ;; anchors end up `size` apart, same as every other type; `str` shows the size as passed
+  (t/is (= "flat-hex, size=10.0" (str (sut/grid :flat-hex 10.0))))
+  (t/is (= "pointy-hex, size=10.0" (str (sut/grid :pointy-hex 10.0))))
   ;; non-hex types are unaffected
   (t/is (= "square, size=10.0" (str (sut/grid :square 10.0))))
   ;; the actual invariant this scaling exists for: anchor-to-anchor distance == size, for hex too
@@ -333,4 +333,21 @@
 (t/deftest hex-corners-circumradius-test
   (doseq [f [sut/pointy-hex-corners sut/flat-hex-corners]]
     (t/is (every? #(m/delta-eq 2.0 (v/dist [1.0 1.0] %) 1.0e-12) (f 2.0 [1.0 1.0])))
-    (t/is (= (f 2.0 [1.0 1.0]) (f 2.0 1.0 1.0)))))
+    (t/is (= (f 2.0 [1.0 1.0]) (f 2.0 1.0 1.0)))
+    ;; vertices take the type of the center
+    (t/is (instance? fastmath.vector.Vec2 (first (f 2.0 1.0 1.0))))
+    (t/is (vector? (first (f 2.0 [1.0 1.0]))))))
+
+(t/deftest grid-str-shows-given-size-test
+  (doseq [type sut/cell-names]
+    (t/is (= (str (name type) ", size=2.0") (str (sut/grid type 2.0))))))
+
+(t/deftest triangle-anchor-orientation-test
+  ;; even q: apex at the anchor, the other two vertices at larger y
+  ;; odd q: a side from the anchor towards larger x, the apex at larger y
+  (let [gr (sut/grid :triangle 1.0)
+        [even-a even-b even-c] (sut/corners gr (sut/cell->mid gr 0 0))
+        [odd-a odd-b odd-c] (sut/corners gr (sut/cell->mid gr 1 0))]
+    (t/is (= [0.0 0.0] [(even-a 0) (even-a 1)] [(odd-a 0) (odd-a 1)]))
+    (t/is (and (m/> (even-b 1) 0.0) (m/> (even-c 1) 0.0)))
+    (t/is (and (m/delta-eq 0.0 (odd-b 1)) (m/> (odd-b 0) 0.0) (m/> (odd-c 1) 0.0)))))

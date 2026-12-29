@@ -8,16 +8,21 @@
 
 ;; # Utilities {.unnumbered}
 
-;; Small namespaces used across fastmath and in generative graphics: distances between points, plane tessellations,
-;; easing functions, plane curves and floating point numbers with error bounds. Each has its own page:
+;; Small namespaces used across fastmath and in generative graphics. Each has its own page:
 ;;
-;; * [Distances](utilities.distance.html): `fastmath.distance`, metrics between numbers, vectors and sequences, and
-;;   transformations of metrics.
-;; * [Grids](utilities.grid.html): `fastmath.grid`, square, triangle, rhombus and hexagonal cells, from points to
-;;   cells and back.
+;; * [Distances](utilities.distance.html): `fastmath.distance`, the distances between points.
+;;     * Metrics between numbers, vectors and sequences.
+;;     * Transformations of metrics.
+;; * [Grids](utilities.grid.html): `fastmath.grid`, tessellations of the plane.
+;;     * Square, triangle, rhombus and hexagonal cells.
+;;     * The cell of a point, and the points of a cell.
 ;; * [Easings](utilities.easings.html): `fastmath.easings`, shapes of transitions in time for animations and gradients.
-;; * [Curves](utilities.curves.html): `fastmath.curves`, parametric plane curves: astroids, Lissajous figures, trochoids,
-;;   superellipses, the superformula.
+;; * [Curves](utilities.curves.html): `fastmath.curves`, parametric plane curves. Among their families:
+;;     * astroids
+;;     * Lissajous figures
+;;     * trochoids
+;;     * superellipses
+;;     * the superformula
 ;; * [EFloat](utilities.efloat.html): `fastmath.efloat`, floating point numbers with guaranteed bounds of the rounding
 ;;   error.
 ;;

@@ -1,0 +1,2071 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Grids – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./utilities.easings.html" rel="next">
+<link href="./utilities.distance.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-390a396b3f73b84e2e3dca8825b9b0df.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./utilities.overview.html">Utilities</a></li><li class="breadcrumb-item"><a href="./utilities.grid.html">Grids</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Fastmath documentation</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./special.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Special functions</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">Calculus</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.integration.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Univariate integration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.derivatives.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Derivatives</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Utilities</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Utilities</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.distance.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Distances</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.grid.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Grids</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.easings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Easings</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.curves.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Curves</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.efloat.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">EFloat</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#grids" id="toc-grids" class="nav-link active" data-scroll-target="#grids">Grids</a></li>
+  <li><a href="#from-a-point-to-a-cell" id="toc-from-a-point-to-a-cell" class="nav-link" data-scroll-target="#from-a-point-to-a-cell">From a point to a cell</a></li>
+  <li><a href="#from-a-cell-to-points" id="toc-from-a-cell-to-points" class="nav-link" data-scroll-target="#from-a-cell-to-points">From a cell to points</a></li>
+  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a>
+  <ul>
+  <li><a href="#cells-of-equal-area" id="toc-cells-of-equal-area" class="nav-link" data-scroll-target="#cells-of-equal-area">Cells of equal area</a></li>
+  <li><a href="#square-and-hexagonal-histograms" id="toc-square-and-hexagonal-histograms" class="nav-link" data-scroll-target="#square-and-hexagonal-histograms">Square and hexagonal histograms</a></li>
+  </ul></li>
+  <li><a href="#use-cases" id="toc-use-cases" class="nav-link" data-scroll-target="#use-cases">Use cases</a>
+  <ul>
+  <li><a href="#pixelation" id="toc-pixelation" class="nav-link" data-scroll-target="#pixelation">Pixelation</a></li>
+  <li><a href="#snapping-to-a-lattice" id="toc-snapping-to-a-lattice" class="nav-link" data-scroll-target="#snapping-to-a-lattice">Snapping to a lattice</a></li>
+  </ul></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#grids-1" id="toc-grids-1" class="nav-link" data-scroll-target="#grids-1">Grids</a>
+  <ul>
+  <li><a href="#ref-fastmath-grid--grid" id="toc-ref-fastmath-grid--grid" class="nav-link" data-scroll-target="#ref-fastmath-grid--grid"><code>grid</code></a></li>
+  <li><a href="#ref-fastmath-grid--cell_names" id="toc-ref-fastmath-grid--cell_names" class="nav-link" data-scroll-target="#ref-fastmath-grid--cell_names"><code>cell-names</code></a></li>
+  <li><a href="#ref-fastmath-grid--grid_type" id="toc-ref-fastmath-grid--grid_type" class="nav-link" data-scroll-target="#ref-fastmath-grid--grid_type"><code>grid-type</code></a></li>
+  <li><a href="#ref-fastmath-grid--area" id="toc-ref-fastmath-grid--area" class="nav-link" data-scroll-target="#ref-fastmath-grid--area"><code>area</code></a></li>
+  <li><a href="#ref-fastmath-grid--area__GT_size" id="toc-ref-fastmath-grid--area__GT_size" class="nav-link" data-scroll-target="#ref-fastmath-grid--area__GT_size"><code>area-&gt;size</code></a></li>
+  </ul></li>
+  <li><a href="#from-a-point-to-a-cell-1" id="toc-from-a-point-to-a-cell-1" class="nav-link" data-scroll-target="#from-a-point-to-a-cell-1">From a point to a cell</a>
+  <ul>
+  <li><a href="#ref-fastmath-grid--coords__GT_cell" id="toc-ref-fastmath-grid--coords__GT_cell" class="nav-link" data-scroll-target="#ref-fastmath-grid--coords__GT_cell"><code>coords-&gt;cell</code></a></li>
+  <li><a href="#ref-fastmath-grid--coords__GT_anchor" id="toc-ref-fastmath-grid--coords__GT_anchor" class="nav-link" data-scroll-target="#ref-fastmath-grid--coords__GT_anchor"><code>coords-&gt;anchor</code></a></li>
+  <li><a href="#ref-fastmath-grid--coords__GT_mid" id="toc-ref-fastmath-grid--coords__GT_mid" class="nav-link" data-scroll-target="#ref-fastmath-grid--coords__GT_mid"><code>coords-&gt;mid</code></a></li>
+  </ul></li>
+  <li><a href="#from-a-cell-to-points-1" id="toc-from-a-cell-to-points-1" class="nav-link" data-scroll-target="#from-a-cell-to-points-1">From a cell to points</a>
+  <ul>
+  <li><a href="#ref-fastmath-grid--cell__GT_anchor" id="toc-ref-fastmath-grid--cell__GT_anchor" class="nav-link" data-scroll-target="#ref-fastmath-grid--cell__GT_anchor"><code>cell-&gt;anchor</code></a></li>
+  <li><a href="#ref-fastmath-grid--cell__GT_mid" id="toc-ref-fastmath-grid--cell__GT_mid" class="nav-link" data-scroll-target="#ref-fastmath-grid--cell__GT_mid"><code>cell-&gt;mid</code></a></li>
+  <li><a href="#ref-fastmath-grid--corners" id="toc-ref-fastmath-grid--corners" class="nav-link" data-scroll-target="#ref-fastmath-grid--corners"><code>corners</code></a></li>
+  <li><a href="#ref-fastmath-grid--pointy_hex_corners" id="toc-ref-fastmath-grid--pointy_hex_corners" class="nav-link" data-scroll-target="#ref-fastmath-grid--pointy_hex_corners"><code>pointy-hex-corners</code></a></li>
+  <li><a href="#ref-fastmath-grid--flat_hex_corners" id="toc-ref-fastmath-grid--flat_hex_corners" class="nav-link" data-scroll-target="#ref-fastmath-grid--flat_hex_corners"><code>flat-hex-corners</code></a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./utilities.overview.html">Utilities</a></li><li class="breadcrumb-item"><a href="./utilities.grid.html">Grids</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Grids</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<p>A grid divides the plane into cells of one shape: squares, triangles, rhombi or hexagons. It answers two questions: which cell contains a point, and where a cell lies. Use it to bin 2d data into a histogram, to snap points to a lattice, to pixelate an image or to build tiled patterns. This page covers:</p>
+<ul>
+<li><strong>Grids</strong>: <code>grid</code>, the six cell types, the size, the translation and the area of a cell.</li>
+<li><strong>From a point to a cell</strong>: <code>coords-&gt;cell</code>, <code>coords-&gt;anchor</code>, <code>coords-&gt;mid</code>.</li>
+<li><strong>From a cell to points</strong>: <code>cell-&gt;anchor</code>, <code>cell-&gt;mid</code>, <code>corners</code> and the hexagon vertices.</li>
+<li>A <strong>Comparison</strong> of the cell types at equal area and of square and hexagonal histograms, and <strong>Use cases</strong>: pixelation and snapping to a lattice.</li>
+</ul>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.grid <span class="at">:as</span> grid])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="grids" class="level2">
+<h2 class="anchored" data-anchor-id="grids">Grids</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-grid--grid"><code>grid</code></a></li>
+<li><a href="#ref-fastmath-grid--cell_names"><code>cell-names</code></a></li>
+<li><a href="#ref-fastmath-grid--grid_type"><code>grid-type</code></a></li>
+<li><a href="#ref-fastmath-grid--area"><code>area</code></a></li>
+<li><a href="#ref-fastmath-grid--area__GT_size"><code>area-&gt;size</code></a></li>
+</ul>
+</div>
+</div>
+<p>A grid is created from a cell type, a size and an optional translation of the whole grid. Every cell has integer coordinates <span class="math inline">\((q, r)\)</span> and an anchor, its reference point. The anchor of a hexagon is its centre. The anchor of the other shapes is the leftmost of the vertices with the smallest <span class="math inline">\(y\)</span>. The size is the distance between the anchors of neighbouring cells.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(grid)</code> returns <code>(grid :square)</code>,</li>
+<li><code>(grid type)</code> returns a grid of size 10,</li>
+<li><code>(grid type size)</code> returns a grid without translation,</li>
+<li><code>(grid type size sv)</code> returns a grid translated by the vector <code>sv</code>,</li>
+<li><code>(grid type size svx svy)</code> returns a grid translated by <span class="math inline">\((svx, svy)\)</span>,</li>
+<li><code>(grid-type g)</code> returns the cell type, a keyword,</li>
+<li><code>(area g)</code> returns the area of one cell, a double,</li>
+<li><code>(area-&gt;size type area)</code> returns the size which gives cells of the given area, a double.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>type</code></td>
+<td style="text-align: left;">the cell shape</td>
+<td style="text-align: left;"><code>:square</code>, <code>:shifted-square</code> (rows shifted by half a cell, as bricks), <code>:triangle</code>, <code>:rhombus</code> (angles of 60° and 120°), <code>:flat-hex</code> (flat topped hexagons), <code>:pointy-hex</code> (pointy topped hexagons)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>size</code></td>
+<td style="text-align: left;">the distance between neighbouring anchors</td>
+<td style="text-align: left;">positive finite, default 10. It is the side of a square, rhombus and triangle. A hexagon has the circumradius <span class="math inline">\(\text{size}/\sqrt{3}\)</span>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>sv</code>, <code>svx</code>, <code>svy</code></td>
+<td style="text-align: left;">the translation of the grid, added to every anchor, midpoint and vertex</td>
+<td style="text-align: left;"><code>sv</code> a vector <code>[svx svy]</code>, or two numbers <code>svx</code>, <code>svy</code>, default <code>[0 0]</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>g</code></td>
+<td style="text-align: left;">a grid</td>
+<td style="text-align: left;">returned by <code>grid</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>area</code></td>
+<td style="text-align: left;">the area of one cell</td>
+<td style="text-align: left;">non-negative</td>
+</tr>
+</tbody>
+</table>
+<p>The cell types, each with size 1 over the same square. Every cell has its own colour and its anchor is marked by a dot. The helpers: <code>cells-over</code> lists the cells met over the square, <code>anchors</code> their anchors inside it and <code>tessellations</code> draws one panel per grid:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> cells-over</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"The distinct cells of `g` met over the square [-0.5, 4.5]²."</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  [g]</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">distinct</span> (<span class="kw">for</span> [x (<span class="kw">range</span> -<span class="fl">0.5</span> <span class="fl">4.5</span> <span class="fl">0.1</span>) y (<span class="kw">range</span> -<span class="fl">0.5</span> <span class="fl">4.5</span> <span class="fl">0.1</span>)] (grid/coords-&gt;cell g x y))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> anchors</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Anchors of the cells of `g` over the square [0, 4]², as `[x y]` pairs."</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  [g]</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">-&gt;&gt;</span> (cells-over g)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>       (<span class="kw">map</span> (<span class="kw">fn</span> [cell] (<span class="kw">let</span> [a (grid/cell-&gt;anchor g cell)] [(a <span class="dv">0</span>) (a <span class="dv">1</span>)])))</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>       (<span class="kw">filter</span> (<span class="kw">fn</span> [[x y]] (<span class="kw">and</span> (<span class="kw">&lt;=</span> <span class="dv">0</span> x <span class="dv">4</span>) (<span class="kw">&lt;=</span> <span class="dv">0</span> y <span class="dv">4</span>))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> tessellations</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  [grids title]</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  (charts/field-panels (<span class="kw">for</span> [[label g] grids] [label (<span class="kw">fn</span> [xy] (cell-colour (grid/coords-&gt;cell g xy)))])</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>                       {<span class="at">:domain</span> square-domain <span class="at">:n</span> <span class="dv">200</span> <span class="at">:value</span> <span class="st">"cell"</span> <span class="at">:title</span> title <span class="at">:x</span> <span class="st">"x"</span> <span class="at">:y</span> <span class="st">"y"</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>                        <span class="at">:facet-points</span> (<span class="kw">into</span> {} (<span class="kw">for</span> [[label g] grids] [label (anchors g)]))}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="utilities.grid_files/image0.png" class="img-fluid"></p>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>grid/cell-names <span class="co">;; =&gt; [:square :shifted-square :triangle :rhombus :flat-hex :pointy-hex]</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>(<span class="kw">str</span> (grid/grid <span class="at">:pointy-hex</span> <span class="fl">2.0</span>)) <span class="co">;; =&gt; "pointy-hex, size=2.0"</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>(grid/grid-type (grid/grid <span class="at">:rhombus</span>)) <span class="co">;; =&gt; :rhombus</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>(grid/area (grid/grid <span class="at">:square</span> <span class="fl">2.0</span>)) <span class="co">;; =&gt; 4.0</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>(grid/area (grid/grid <span class="at">:pointy-hex</span> <span class="fl">2.0</span>)) <span class="co">;; =&gt; 3.4641016151377557</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>(grid/area-&gt;size <span class="at">:pointy-hex</span> <span class="fl">1.0</span>) <span class="co">;; =&gt; 1.074569931823542</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Size is not the side of a hexagon">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Size is not the side of a hexagon
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>For <code>:flat-hex</code> and <code>:pointy-hex</code> the size is the distance between the centres of neighbouring hexagons. The side (and the circumradius) is <span class="math inline">\(\text{size}/\sqrt{3}\)</span>. Cells of different types and the same size have different areas: use <code>area-&gt;size</code> to compare them at equal area.</p>
+</div>
+</div>
+<p>The translation moves the whole grid. The anchor of the cell <span class="math inline">\((0, 0)\)</span> of a translated grid is the translation vector:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> shifted-hex </span>(grid/grid <span class="at">:pointy-hex</span> <span class="fl">1.0</span> [<span class="fl">0.5</span> <span class="fl">0.25</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(grid/cell-&gt;anchor shifted-hex [<span class="dv">0</span> <span class="dv">0</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.5</span> <span class="fl">0.25</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(grid/cell-&gt;anchor (grid/grid <span class="at">:square</span> <span class="fl">1.0</span> <span class="fl">0.5</span> <span class="fl">0.25</span>) [<span class="dv">0</span> <span class="dv">0</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.5</span> <span class="fl">0.25</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The same grids without and with the translation <span class="math inline">\((0.5, 0.25)\)</span>:</p>
+<div class="clay-image">
+<p><img src="utilities.grid_files/image1.png" class="img-fluid"></p>
+</div>
+<p>A size that is not a positive finite number and an unknown type throw <code>ex-info</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (grid/grid <span class="at">:square</span> <span class="fl">0.0</span>) (<span class="kw">catch</span> clojure.lang.ExceptionInfo <span class="kw">e</span> (ex-message <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="st">"Grid size should be a positive finite number, got 0.0."</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (grid/grid <span class="at">:octagon</span> <span class="fl">1.0</span>) (<span class="kw">catch</span> clojure.lang.ExceptionInfo <span class="kw">e</span> (ex-message <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="st">"Unknown grid type: :octagon. Valid types are: [:square :shifted-square :triangle :rhombus :flat-hex :pointy-hex]"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="from-a-point-to-a-cell" class="level2">
+<h2 class="anchored" data-anchor-id="from-a-point-to-a-cell">From a point to a cell</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-grid--coords__GT_cell"><code>coords-&gt;cell</code></a></li>
+<li><a href="#ref-fastmath-grid--coords__GT_anchor"><code>coords-&gt;anchor</code></a></li>
+<li><a href="#ref-fastmath-grid--coords__GT_mid"><code>coords-&gt;mid</code></a></li>
+</ul>
+</div>
+</div>
+<p><code>coords-&gt;cell</code> returns the coordinates <span class="math inline">\((q, r)\)</span> of the cell containing the point <span class="math inline">\((x, y)\)</span>. <code>coords-&gt;anchor</code> and <code>coords-&gt;mid</code> return the anchor and the midpoint (the centroid) of that cell.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(coords-&gt;cell g coords)</code> returns the cell <span class="math inline">\((q, r)\)</span> containing the point <code>coords</code>, a vector,</li>
+<li><code>(coords-&gt;cell g x y)</code> returns the cell <span class="math inline">\((q, r)\)</span> containing the point <span class="math inline">\((x, y)\)</span>, a vector,</li>
+<li><code>(coords-&gt;anchor g coords)</code> returns the anchor of the cell containing <code>coords</code>, a vector,</li>
+<li><code>(coords-&gt;anchor g x y)</code> returns the anchor of the cell containing <span class="math inline">\((x, y)\)</span>, a vector,</li>
+<li><code>(coords-&gt;mid g coords)</code> returns the midpoint of the cell containing <code>coords</code>, a vector,</li>
+<li><code>(coords-&gt;mid g x y)</code> returns the midpoint of the cell containing <span class="math inline">\((x, y)\)</span>, a vector.</li>
+</ul>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>g</code></td>
+<td style="text-align: left;">a grid</td>
+<td style="text-align: left;">returned by <code>grid</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>coords</code></td>
+<td style="text-align: left;">a point of the plane</td>
+<td style="text-align: left;">a vector <code>[x y]</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>x</code>, <code>y</code></td>
+<td style="text-align: left;">the coordinates of the point, given separately</td>
+<td style="text-align: left;">numbers</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> hex </span>(grid/grid <span class="at">:pointy-hex</span> <span class="fl">1.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(grid/coords-&gt;cell hex [<span class="fl">2.3</span> <span class="fl">1.1</span>]) <span class="co">;; =&gt; #vec2 [2.0, 1.0]</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>(grid/coords-&gt;cell hex <span class="fl">2.3</span> <span class="fl">1.1</span>) <span class="co">;; =&gt; #vec2 [2.0, 1.0]</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>(grid/coords-&gt;anchor hex [<span class="fl">2.3</span> <span class="fl">1.1</span>]) <span class="co">;; =&gt; #vec2 [2.5, 0.8660254037844388]</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>(grid/coords-&gt;anchor hex <span class="fl">2.3</span> <span class="fl">1.1</span>) <span class="co">;; =&gt; #vec2 [2.5, 0.8660254037844388]</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>(grid/coords-&gt;mid hex [<span class="fl">2.3</span> <span class="fl">1.1</span>]) <span class="co">;; =&gt; #vec2 [2.5, 0.8660254037844388]</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>(grid/coords-&gt;mid hex <span class="fl">2.3</span> <span class="fl">1.1</span>) <span class="co">;; =&gt; #vec2 [2.5, 0.8660254037844388]</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>(grid/coords-&gt;cell (grid/grid <span class="at">:square</span> <span class="fl">1.0</span>) [<span class="fl">2.3</span> <span class="fl">1.1</span>]) <span class="co">;; =&gt; #vec2 [2.0, 1.0]</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>(grid/coords-&gt;anchor (grid/grid <span class="at">:square</span> <span class="fl">1.0</span>) [<span class="fl">2.3</span> <span class="fl">1.1</span>]) <span class="co">;; =&gt; #vec2 [2.0, 1.0]</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>(grid/coords-&gt;mid (grid/grid <span class="at">:square</span> <span class="fl">1.0</span>) [<span class="fl">2.3</span> <span class="fl">1.1</span>]) <span class="co">;; =&gt; #vec2 [2.5, 1.5]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>A point on the boundary of two cells belongs to exactly one of them. The points <span class="math inline">\(x = 0.999, 1, 1.001\)</span> at <span class="math inline">\(y = 0.5\)</span> of a square grid of size 1: the boundary point <span class="math inline">\(x = 1\)</span> goes to the right cell <span class="math inline">\((1, 0)\)</span>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> squares </span>(grid/grid <span class="at">:square</span> <span class="fl">1.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [x] (grid/coords-&gt;cell squares x <span class="fl">0.5</span>)) [<span class="fl">0.999</span> <span class="fl">1.0</span> <span class="fl">1.001</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>([<span class="fl">0.0</span> <span class="fl">0.0</span>] [<span class="fl">1.0</span> <span class="fl">0.0</span>] [<span class="fl">1.0</span> <span class="fl">0.0</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The same across the boundary of the hexagons <span class="math inline">\((0, 0)\)</span> and <span class="math inline">\((1, 0)\)</span>, at <span class="math inline">\(x = 0.499, 0.5, 0.501\)</span> and <span class="math inline">\(y = 0\)</span>: the boundary point goes to the left cell <span class="math inline">\((0, 0)\)</span>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [x] (grid/coords-&gt;cell hex x <span class="fl">0.0</span>)) [<span class="fl">0.499</span> <span class="fl">0.5</span> <span class="fl">0.501</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>([<span class="fl">0.0</span> <span class="fl">0.0</span>] [<span class="fl">0.0</span> <span class="fl">0.0</span>] [<span class="fl">1.0</span> <span class="fl">0.0</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Triangles come in pairs sharing an anchor: an even <span class="math inline">\(q\)</span> and the odd <span class="math inline">\(q + 1\)</span>. The anchor of a triangle has a third coordinate, <code>0</code> for the even member and <code>1</code> for the odd one. The even triangle has its apex at the anchor and its base above it. The odd triangle has its base from the anchor to the right and its apex above. The first four triangles of the row <span class="math inline">\(r = 0\)</span> of a grid of size 1 (values rounded to 4 decimals):</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> triangles </span>(grid/grid <span class="at">:triangle</span> <span class="fl">1.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">cell</th>
+<th style="text-align: left;">a point inside</th>
+<th style="text-align: left;"><code>coords-&gt;anchor</code></th>
+<th style="text-align: left;">corners</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">#vec2 [0.0, 0.0]</td>
+<td style="text-align: left;">[0.0 0.5774]</td>
+<td style="text-align: left;">[0.0 0.0 0.0]</td>
+<td style="text-align: left;">[[0.0 0.0] [0.5 0.866] [-0.5 0.866]]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">#vec2 [1.0, 0.0]</td>
+<td style="text-align: left;">[0.5 0.2887]</td>
+<td style="text-align: left;">[0.0 0.0 1.0]</td>
+<td style="text-align: left;">[[0.0 0.0] [1.0 0.0] [0.5 0.866]]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">#vec2 [2.0, 0.0]</td>
+<td style="text-align: left;">[1.0 0.5774]</td>
+<td style="text-align: left;">[1.0 0.0 0.0]</td>
+<td style="text-align: left;">[[1.0 0.0] [1.5 0.866] [0.5 0.866]]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">#vec2 [3.0, 0.0]</td>
+<td style="text-align: left;">[1.5 0.2887]</td>
+<td style="text-align: left;">[1.0 0.0 1.0]</td>
+<td style="text-align: left;">[[1.0 0.0] [2.0 0.0] [1.5 0.866]]</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="from-a-cell-to-points" class="level2">
+<h2 class="anchored" data-anchor-id="from-a-cell-to-points">From a cell to points</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-grid--cell__GT_anchor"><code>cell-&gt;anchor</code></a></li>
+<li><a href="#ref-fastmath-grid--cell__GT_mid"><code>cell-&gt;mid</code></a></li>
+<li><a href="#ref-fastmath-grid--corners"><code>corners</code></a></li>
+<li><a href="#ref-fastmath-grid--pointy_hex_corners"><code>pointy-hex-corners</code></a></li>
+<li><a href="#ref-fastmath-grid--flat_hex_corners"><code>flat-hex-corners</code></a></li>
+</ul>
+</div>
+</div>
+<p><code>cell-&gt;anchor</code> and <code>cell-&gt;mid</code> return the anchor and the midpoint of the cell <span class="math inline">\((q, r)\)</span>. <code>corners</code> returns the vertices of the cell containing a point, optionally scaled about the anchor. For a cell <span class="math inline">\((q, r)\)</span> pass its midpoint (<code>cell-&gt;mid</code>): the anchor is shared by the two triangles of a pair and gives the even one. <code>pointy-hex-corners</code> and <code>flat-hex-corners</code> return the vertices of one hexagon of a given circumradius, without a grid.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(cell-&gt;anchor g cell)</code> returns the anchor of the cell <code>[q r]</code>, a vector,</li>
+<li><code>(cell-&gt;anchor g q r)</code> returns the anchor of the cell <span class="math inline">\((q, r)\)</span>, a vector,</li>
+<li><code>(cell-&gt;mid g cell)</code> returns the midpoint of the cell <code>[q r]</code>, a vector,</li>
+<li><code>(cell-&gt;mid g q r)</code> returns the midpoint of the cell <span class="math inline">\((q, r)\)</span>, a vector,</li>
+<li><code>(corners g coords)</code> returns the vertices of the cell containing <code>coords</code>, in order around the cell,</li>
+<li><code>(corners g x y)</code> returns the vertices of the cell containing <span class="math inline">\((x, y)\)</span>,</li>
+<li><code>(corners g coords scale)</code> returns the vertices of the cell containing <code>coords</code>, scaled about the anchor,</li>
+<li><code>(corners g x y scale)</code> returns the vertices of the cell containing <span class="math inline">\((x, y)\)</span>, scaled about the anchor,</li>
+<li><code>(pointy-hex-corners radius center)</code> returns the 6 vertices of a pointy topped hexagon about <code>center</code>,</li>
+<li><code>(pointy-hex-corners radius x y)</code> returns the 6 vertices of a pointy topped hexagon about <span class="math inline">\((x, y)\)</span>,</li>
+<li><code>(flat-hex-corners radius center)</code> returns the 6 vertices of a flat topped hexagon about <code>center</code>,</li>
+<li><code>(flat-hex-corners radius x y)</code> returns the 6 vertices of a flat topped hexagon about <span class="math inline">\((x, y)\)</span>.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>g</code></td>
+<td style="text-align: left;">a grid</td>
+<td style="text-align: left;">returned by <code>grid</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>cell</code></td>
+<td style="text-align: left;">the integer coordinates of a cell</td>
+<td style="text-align: left;">a vector <code>[q r]</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>q</code>, <code>r</code></td>
+<td style="text-align: left;">the cell coordinates, given separately</td>
+<td style="text-align: left;">integers</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>coords</code></td>
+<td style="text-align: left;">a point inside the cell</td>
+<td style="text-align: left;">a vector <code>[x y]</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>x</code>, <code>y</code></td>
+<td style="text-align: left;">the point (for <code>corners</code>) or the centre (for <code>*-hex-corners</code>), given separately</td>
+<td style="text-align: left;">numbers</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>scale</code></td>
+<td style="text-align: left;">the factor of the polygon about the anchor</td>
+<td style="text-align: left;">positive, default 1. Below 1 the cells shrink and leave gaps, above 1 they grow and overlap.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>radius</code></td>
+<td style="text-align: left;">the circumradius of the hexagon, the distance from the centre to a vertex</td>
+<td style="text-align: left;">positive</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>center</code></td>
+<td style="text-align: left;">the centre of the hexagon</td>
+<td style="text-align: left;">a vector <code>[x y]</code>. The vertices have its type (plain vectors for a plain vector).</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(grid/cell-&gt;anchor hex [<span class="dv">2</span> <span class="dv">1</span>]) <span class="co">;; =&gt; #vec2 [2.5, 0.8660254037844388]</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>(grid/cell-&gt;anchor hex <span class="dv">2</span> <span class="dv">1</span>) <span class="co">;; =&gt; #vec2 [2.5, 0.8660254037844388]</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>(grid/cell-&gt;mid hex [<span class="dv">2</span> <span class="dv">1</span>]) <span class="co">;; =&gt; #vec2 [2.5, 0.8660254037844388]</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>(grid/cell-&gt;mid hex <span class="dv">2</span> <span class="dv">1</span>) <span class="co">;; =&gt; #vec2 [2.5, 0.8660254037844388]</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>(grid/cell-&gt;anchor triangles <span class="dv">1</span> <span class="dv">0</span>) <span class="co">;; =&gt; #vec3 [0.0, 0.0, 1.0]</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>(grid/cell-&gt;mid triangles <span class="dv">1</span> <span class="dv">0</span>) <span class="co">;; =&gt; #vec2 [0.5, 0.28867513459481287]</span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>(grid/corners squares [<span class="fl">2.3</span> <span class="fl">1.1</span>]) <span class="co">;; =&gt; [#vec2 [2.0, 1.0] #vec2 [3.0, 1.0] #vec2 [3.0, 2.0] #vec2 [2.0, 2.0]]</span></span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>(grid/corners squares <span class="fl">2.3</span> <span class="fl">1.1</span>) <span class="co">;; =&gt; [#vec2 [2.0, 1.0] #vec2 [3.0, 1.0] #vec2 [3.0, 2.0] #vec2 [2.0, 2.0]]</span></span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>(grid/corners squares [<span class="fl">2.3</span> <span class="fl">1.1</span>] <span class="fl">0.5</span>) <span class="co">;; =&gt; [#vec2 [2.0, 1.0] #vec2 [2.5, 1.0] #vec2 [2.5, 1.5] #vec2 [2.0, 1.5]]</span></span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>(grid/corners squares <span class="fl">2.3</span> <span class="fl">1.1</span> <span class="fl">0.5</span>) <span class="co">;; =&gt; [#vec2 [2.0, 1.0] #vec2 [2.5, 1.0] #vec2 [2.5, 1.5] #vec2 [2.0, 1.5]]</span></span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>(grid/pointy-hex-corners <span class="fl">1.0</span> <span class="dv">0</span> <span class="dv">0</span>) <span class="co">;; =&gt; (#vec2 [0.8660254037844387, 0.49999999999999994] #vec2 [6.123233995736766E-17, 1.0] #vec2 [-0.8660254037844387, 0.49999999999999994] #vec2 [-0.8660254037844386, -0.5000000000000001] #vec2 [-1.8369701987210297E-16, -1.0] #vec2 [0.8660254037844384, -0.5000000000000004])</span></span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>(grid/flat-hex-corners <span class="fl">1.0</span> <span class="dv">0</span> <span class="dv">0</span>) <span class="co">;; =&gt; (#vec2 [1.0, 0.0] #vec2 [0.5000000000000001, 0.8660254037844386] #vec2 [-0.4999999999999998, 0.8660254037844387] #vec2 [-1.0, 1.2246467991473532E-16] #vec2 [-0.5000000000000004, -0.8660254037844384] #vec2 [0.5000000000000001, -0.8660254037844386])</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>The corners of a cell <span class="math inline">\((q, r)\)</span> from its midpoint, here the hexagon <span class="math inline">\((2, 1)\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(grid/corners hex (grid/cell-&gt;mid hex [<span class="dv">2</span> <span class="dv">1</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>([<span class="fl">3.0</span> <span class="fl">1.1547005383792517</span>]</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a> [<span class="fl">2.5</span> <span class="fl">1.4433756729740645</span>]</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a> [<span class="fl">2.0</span> <span class="fl">1.1547005383792517</span>]</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a> [<span class="fl">2.0</span> <span class="fl">0.5773502691896258</span>]</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a> [<span class="fl">2.5</span> <span class="fl">0.288675134594813</span>]</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a> [<span class="fl">3.0</span> <span class="fl">0.5773502691896256</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>scale</code> shrinks or grows the polygon about the anchor, e.g.&nbsp;for drawing tiles with gaps. The anchor of a square is a vertex, so a square shrinks towards its lower left corner. The anchor of a hexagon is its centre. The scaled polygons of the cells over the square for the scales 0.8, 1 and 1.2:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> scaled-tiles</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [t [<span class="at">:square</span> <span class="at">:pointy-hex</span>]</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>        scale [<span class="fl">0.8</span> <span class="fl">1.0</span> <span class="fl">1.2</span>]</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>        <span class="at">:let</span> [g (grid/grid t <span class="fl">1.0</span>)]]</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>    [(<span class="kw">str</span> (<span class="kw">name</span> t) <span class="st">", scale "</span> scale)</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">map</span> (<span class="kw">fn</span> [cell] (grid/corners g (grid/cell-&gt;mid g cell) scale)) (cells-over g))]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The chart counts the polygons covering each point: 0 in the gaps (scale 0.8), 1 everywhere at scale 1, 2 or more where the grown polygons overlap (scale 1.2).</p>
+<div class="clay-image">
+<p><img src="utilities.grid_files/image2.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="comparison" class="level2">
+<h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
+<section id="cells-of-equal-area" class="level4">
+<h4 class="anchored" data-anchor-id="cells-of-equal-area">Cells of equal area</h4>
+<p>The six types with cells of area 1 (<code>area-&gt;size</code>), over the same square:</p>
+<div class="clay-image">
+<p><img src="utilities.grid_files/image3.png" class="img-fluid"></p>
+</div>
+<p>The perimeter of a cell and its diameter (the largest distance between two vertices), values rounded to 4 decimals. The hexagons are the roundest cells: the shortest perimeter and the smallest diameter. The triangles have the longest perimeter. The rhombi, with angles of 60° and 120°, are the most elongated: the largest diameter, the long diagonal.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">type</th>
+<th style="text-align: left;">size for area 1</th>
+<th style="text-align: left;">area</th>
+<th style="text-align: left;">perimeter</th>
+<th style="text-align: left;">diameter</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">square</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">4.0</td>
+<td style="text-align: left;">1.4142</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">shifted-square</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">4.0</td>
+<td style="text-align: left;">1.4142</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">triangle</td>
+<td style="text-align: left;">1.5197</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">4.559</td>
+<td style="text-align: left;">1.5197</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">rhombus</td>
+<td style="text-align: left;">1.0746</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">4.2983</td>
+<td style="text-align: left;">1.8612</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">flat-hex</td>
+<td style="text-align: left;">1.0746</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">3.7224</td>
+<td style="text-align: left;">1.2408</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">pointy-hex</td>
+<td style="text-align: left;">1.0746</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">3.7224</td>
+<td style="text-align: left;">1.2408</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="square-and-hexagonal-histograms" class="level4">
+<h4 class="anchored" data-anchor-id="square-and-hexagonal-histograms">Square and hexagonal histograms</h4>
+<p><code>fastmath.stats/histogram2d</code> counts points per cell of a grid. The standardised Old Faithful eruptions (duration and waiting time, both shifted to mean 0 and scaled to standard deviation 1 by <code>fastmath.stats/standardize</code>), binned into squares and pointy hexagons of the same area:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> faithful </span>(data/dataset <span class="at">:faithful</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="data-table">
+<div class="table-responsive">
+<table class="table table-hover clay-table caption-top">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">eruptions</th>
+<th data-quarto-table-cell-role="th">waiting</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>3.60000</td>
+<td>79</td>
+</tr>
+<tr class="even">
+<td>1.80000</td>
+<td>54</td>
+</tr>
+<tr class="odd">
+<td>3.33300</td>
+<td>74</td>
+</tr>
+<tr class="even">
+<td>2.28300</td>
+<td>62</td>
+</tr>
+<tr class="odd">
+<td>4.53300</td>
+<td>85</td>
+</tr>
+<tr class="even">
+<td>2.88300</td>
+<td>55</td>
+</tr>
+<tr class="odd">
+<td>4.70000</td>
+<td>88</td>
+</tr>
+<tr class="even">
+<td>3.60000</td>
+<td>85</td>
+</tr>
+<tr class="odd">
+<td>1.95000</td>
+<td>51</td>
+</tr>
+<tr class="even">
+<td>4.35000</td>
+<td>85</td>
+</tr>
+<tr class="odd">
+<td>1.83300</td>
+<td>54</td>
+</tr>
+<tr class="even">
+<td>3.91700</td>
+<td>84</td>
+</tr>
+<tr class="odd">
+<td>4.20000</td>
+<td>78</td>
+</tr>
+<tr class="even">
+<td>1.75000</td>
+<td>47</td>
+</tr>
+<tr class="odd">
+<td>4.70000</td>
+<td>83</td>
+</tr>
+<tr class="even">
+<td>2.16700</td>
+<td>52</td>
+</tr>
+<tr class="odd">
+<td>1.75000</td>
+<td>62</td>
+</tr>
+<tr class="even">
+<td>4.80000</td>
+<td>84</td>
+</tr>
+<tr class="odd">
+<td>1.60000</td>
+<td>52</td>
+</tr>
+<tr class="even">
+<td>4.25000</td>
+<td>79</td>
+</tr>
+<tr class="odd">
+<td>1.80000</td>
+<td>51</td>
+</tr>
+<tr class="even">
+<td>1.75000</td>
+<td>47</td>
+</tr>
+<tr class="odd">
+<td>3.45000</td>
+<td>78</td>
+</tr>
+<tr class="even">
+<td>3.06700</td>
+<td>69</td>
+</tr>
+<tr class="odd">
+<td>4.53300</td>
+<td>74</td>
+</tr>
+<tr class="even">
+<td>3.60000</td>
+<td>83</td>
+</tr>
+<tr class="odd">
+<td>1.96700</td>
+<td>55</td>
+</tr>
+<tr class="even">
+<td>4.08300</td>
+<td>76</td>
+</tr>
+<tr class="odd">
+<td>3.85000</td>
+<td>78</td>
+</tr>
+<tr class="even">
+<td>4.43300</td>
+<td>79</td>
+</tr>
+<tr class="odd">
+<td>4.30000</td>
+<td>73</td>
+</tr>
+<tr class="even">
+<td>4.46700</td>
+<td>77</td>
+</tr>
+<tr class="odd">
+<td>3.36700</td>
+<td>66</td>
+</tr>
+<tr class="even">
+<td>4.03300</td>
+<td>80</td>
+</tr>
+<tr class="odd">
+<td>3.83300</td>
+<td>74</td>
+</tr>
+<tr class="even">
+<td>2.01700</td>
+<td>52</td>
+</tr>
+<tr class="odd">
+<td>1.86700</td>
+<td>48</td>
+</tr>
+<tr class="even">
+<td>4.83300</td>
+<td>80</td>
+</tr>
+<tr class="odd">
+<td>1.83300</td>
+<td>59</td>
+</tr>
+<tr class="even">
+<td>4.78300</td>
+<td>90</td>
+</tr>
+<tr class="odd">
+<td>4.35000</td>
+<td>80</td>
+</tr>
+<tr class="even">
+<td>1.88300</td>
+<td>58</td>
+</tr>
+<tr class="odd">
+<td>4.56700</td>
+<td>84</td>
+</tr>
+<tr class="even">
+<td>1.75000</td>
+<td>58</td>
+</tr>
+<tr class="odd">
+<td>4.53300</td>
+<td>73</td>
+</tr>
+<tr class="even">
+<td>3.31700</td>
+<td>83</td>
+</tr>
+<tr class="odd">
+<td>3.83300</td>
+<td>64</td>
+</tr>
+<tr class="even">
+<td>2.10000</td>
+<td>53</td>
+</tr>
+<tr class="odd">
+<td>4.63300</td>
+<td>82</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>59</td>
+</tr>
+<tr class="odd">
+<td>4.80000</td>
+<td>75</td>
+</tr>
+<tr class="even">
+<td>4.71600</td>
+<td>90</td>
+</tr>
+<tr class="odd">
+<td>1.83300</td>
+<td>54</td>
+</tr>
+<tr class="even">
+<td>4.83300</td>
+<td>80</td>
+</tr>
+<tr class="odd">
+<td>1.73300</td>
+<td>54</td>
+</tr>
+<tr class="even">
+<td>4.88300</td>
+<td>83</td>
+</tr>
+<tr class="odd">
+<td>3.71700</td>
+<td>71</td>
+</tr>
+<tr class="even">
+<td>1.66700</td>
+<td>64</td>
+</tr>
+<tr class="odd">
+<td>4.56700</td>
+<td>77</td>
+</tr>
+<tr class="even">
+<td>4.31700</td>
+<td>81</td>
+</tr>
+<tr class="odd">
+<td>2.23300</td>
+<td>59</td>
+</tr>
+<tr class="even">
+<td>4.50000</td>
+<td>84</td>
+</tr>
+<tr class="odd">
+<td>1.75000</td>
+<td>48</td>
+</tr>
+<tr class="even">
+<td>4.80000</td>
+<td>82</td>
+</tr>
+<tr class="odd">
+<td>1.81700</td>
+<td>60</td>
+</tr>
+<tr class="even">
+<td>4.40000</td>
+<td>92</td>
+</tr>
+<tr class="odd">
+<td>4.16700</td>
+<td>78</td>
+</tr>
+<tr class="even">
+<td>4.70000</td>
+<td>78</td>
+</tr>
+<tr class="odd">
+<td>2.06700</td>
+<td>65</td>
+</tr>
+<tr class="even">
+<td>4.70000</td>
+<td>73</td>
+</tr>
+<tr class="odd">
+<td>4.03300</td>
+<td>82</td>
+</tr>
+<tr class="even">
+<td>1.96700</td>
+<td>56</td>
+</tr>
+<tr class="odd">
+<td>4.50000</td>
+<td>79</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>71</td>
+</tr>
+<tr class="odd">
+<td>1.98300</td>
+<td>62</td>
+</tr>
+<tr class="even">
+<td>5.06700</td>
+<td>76</td>
+</tr>
+<tr class="odd">
+<td>2.01700</td>
+<td>60</td>
+</tr>
+<tr class="even">
+<td>4.56700</td>
+<td>78</td>
+</tr>
+<tr class="odd">
+<td>3.88300</td>
+<td>76</td>
+</tr>
+<tr class="even">
+<td>3.60000</td>
+<td>83</td>
+</tr>
+<tr class="odd">
+<td>4.13300</td>
+<td>75</td>
+</tr>
+<tr class="even">
+<td>4.33300</td>
+<td>82</td>
+</tr>
+<tr class="odd">
+<td>4.10000</td>
+<td>70</td>
+</tr>
+<tr class="even">
+<td>2.63300</td>
+<td>65</td>
+</tr>
+<tr class="odd">
+<td>4.06700</td>
+<td>73</td>
+</tr>
+<tr class="even">
+<td>4.93300</td>
+<td>88</td>
+</tr>
+<tr class="odd">
+<td>3.95000</td>
+<td>76</td>
+</tr>
+<tr class="even">
+<td>4.51700</td>
+<td>80</td>
+</tr>
+<tr class="odd">
+<td>2.16700</td>
+<td>48</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>86</td>
+</tr>
+<tr class="odd">
+<td>2.20000</td>
+<td>60</td>
+</tr>
+<tr class="even">
+<td>4.33300</td>
+<td>90</td>
+</tr>
+<tr class="odd">
+<td>1.86700</td>
+<td>50</td>
+</tr>
+<tr class="even">
+<td>4.81700</td>
+<td>78</td>
+</tr>
+<tr class="odd">
+<td>1.83300</td>
+<td>63</td>
+</tr>
+<tr class="even">
+<td>4.30000</td>
+<td>72</td>
+</tr>
+<tr class="odd">
+<td>4.66700</td>
+<td>84</td>
+</tr>
+<tr class="even">
+<td>3.75000</td>
+<td>75</td>
+</tr>
+<tr class="odd">
+<td>1.86700</td>
+<td>51</td>
+</tr>
+<tr class="even">
+<td>4.90000</td>
+<td>82</td>
+</tr>
+<tr class="odd">
+<td>...</td>
+<td>...</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Data: Old Faithful geyser eruptions, R datasets package <code>faithful</code> (Hardle 1991; Azzalini &amp; Bowman 1990); licence: Part of R (GPL-2 | GPL-3). <a href="clay/data/faithful.csv">CSV</a>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> points </span>(<span class="kw">map</span> <span class="kw">vector</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>                 (stats/standardize (<span class="kw">map</span> <span class="at">:eruptions</span> faithful))</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>                 (stats/standardize (<span class="kw">map</span> <span class="at">:waiting</span> faithful))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> histograms </span>(<span class="kw">for</span> [t [<span class="at">:square</span> <span class="at">:pointy-hex</span>]]</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>                  [(<span class="kw">name</span> t) (stats/histogram2d points (grid/area-&gt;size t <span class="fl">0.09</span>) {<span class="at">:grid</span> t})]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="utilities.grid_files/image4.png" class="img-fluid"></p>
+</div>
+<p>At equal cell area both histograms have a similar resolution: a similar number of occupied cells and a similar largest count. Only the shape of the cells differs.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">cell type</th>
+<th style="text-align: left;">points</th>
+<th style="text-align: left;">occupied cells</th>
+<th style="text-align: left;">largest count</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">square</td>
+<td style="text-align: left;">272</td>
+<td style="text-align: left;">61</td>
+<td style="text-align: left;">19</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">pointy-hex</td>
+<td style="text-align: left;">272</td>
+<td style="text-align: left;">59</td>
+<td style="text-align: left;">20</td>
+</tr>
+</tbody>
+</table>
+<p>A hexagon has six neighbours, all at the same distance from its anchor. A square has four neighbours at the cell size and four diagonal ones <span class="math inline">\(\sqrt{2}\)</span> times farther (distances between anchors, grids of size 1, rounded to 4 decimals):</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">sort</span> (<span class="kw">map</span> (<span class="kw">fn</span> [cell] (m/approx (v/dist (grid/cell-&gt;anchor hex <span class="dv">0</span> <span class="dv">0</span>) (grid/cell-&gt;anchor hex cell)) <span class="dv">4</span>))</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>           [[<span class="dv">1</span> <span class="dv">0</span>] [-<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">0</span> -<span class="dv">1</span>] [<span class="dv">1</span> -<span class="dv">1</span>] [-<span class="dv">1</span> <span class="dv">1</span>]]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">1.0</span> <span class="fl">1.0</span> <span class="fl">1.0</span> <span class="fl">1.0</span> <span class="fl">1.0</span> <span class="fl">1.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">sort</span> (<span class="kw">map</span> (<span class="kw">fn</span> [cell] (m/approx (v/dist (grid/cell-&gt;anchor squares <span class="dv">0</span> <span class="dv">0</span>) (grid/cell-&gt;anchor squares cell)) <span class="dv">4</span>))</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>           [[<span class="dv">1</span> <span class="dv">0</span>] [-<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">1</span>] [<span class="dv">0</span> -<span class="dv">1</span>] [<span class="dv">1</span> <span class="dv">1</span>] [-<span class="dv">1</span> -<span class="dv">1</span>] [<span class="dv">1</span> -<span class="dv">1</span>] [-<span class="dv">1</span> <span class="dv">1</span>]]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">1.0</span> <span class="fl">1.0</span> <span class="fl">1.0</span> <span class="fl">1.0</span> <span class="fl">1.4142</span> <span class="fl">1.4142</span> <span class="fl">1.4142</span> <span class="fl">1.4142</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="use-cases" class="level2">
+<h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
+<section id="pixelation" class="level4">
+<h4 class="anchored" data-anchor-id="pixelation">Pixelation</h4>
+<p>Replace a smooth image by its value at the midpoint of each cell:</p>
+<ol type="1">
+<li>Create a grid of the pixel shape and size.</li>
+<li>Evaluate the image at <code>coords-&gt;mid</code> of every point.</li>
+</ol>
+<p>The image, a smooth function of the plane:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> image </span>[[x y]] (<span class="kw">+</span> (m/sin (<span class="kw">*</span> <span class="fl">1.3</span> x)) (m/cos (<span class="kw">*</span> <span class="fl">0.9</span> y)) (m/sin (<span class="kw">*</span> <span class="fl">0.4</span> x y))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 1, a grid with cells of area 0.5 for each of three pixel shapes:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> pixel-grids </span>(<span class="kw">into</span> {} (<span class="kw">for</span> [t [<span class="at">:square</span> <span class="at">:pointy-hex</span> <span class="at">:triangle</span>]] [t (grid/grid t (grid/area-&gt;size t <span class="fl">0.5</span>))])))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 2, the pixelated images: each point takes the value of the image at the midpoint of its cell.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> pixelated </span>(<span class="kw">into</span> {} (<span class="kw">for</span> [[t g] pixel-grids] [t (<span class="kw">fn</span> [xy] (image (grid/coords-&gt;mid g xy)))])))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Two points of one square pixel give the same value, the value at its midpoint:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>[((pixelated <span class="at">:square</span>) [<span class="fl">0.1</span> <span class="fl">0.1</span>]) ((pixelated <span class="at">:square</span>) [<span class="fl">0.6</span> <span class="fl">0.6</span>]) (image (grid/coords-&gt;mid (pixel-grids <span class="at">:square</span>) [<span class="fl">0.1</span> <span class="fl">0.1</span>]))]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">1.443386922889391</span> <span class="fl">1.443386922889391</span> <span class="fl">1.443386922889391</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The original image and its three pixelations:</p>
+<div class="clay-image">
+<p><img src="utilities.grid_files/image5.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="snapping-to-a-lattice" class="level4">
+<h4 class="anchored" data-anchor-id="snapping-to-a-lattice">Snapping to a lattice</h4>
+<p>Place points on the nearest node of a hexagonal lattice, e.g.&nbsp;for a board game or a sampling design:</p>
+<ol type="1">
+<li>Create a <code>:pointy-hex</code> grid with the lattice spacing as the size.</li>
+<li>Replace each point by <code>coords-&gt;anchor</code>. A point closer to a node than to any other ends at that node.</li>
+</ol>
+<p>Step 1, a lattice of spacing 1:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> lattice </span>(grid/grid <span class="at">:pointy-hex</span> <span class="fl">1.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 2, five points and their nodes:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> to-snap </span>[[<span class="fl">0.2</span> <span class="fl">0.3</span>] [<span class="fl">0.6</span> <span class="fl">0.1</span>] [<span class="fl">1.4</span> <span class="fl">0.9</span>] [<span class="fl">2.2</span> <span class="fl">1.6</span>] [<span class="fl">2.9</span> <span class="fl">0.2</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> snapped </span>(<span class="kw">map</span> (<span class="kw">fn</span> [p] (grid/coords-&gt;anchor lattice p)) to-snap))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The points and their nodes, rounded to 4 decimals (the computed coordinates carry rounding errors of the order of <span class="math inline">\(10^{-16}\)</span>):</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">point</th>
+<th style="text-align: left;">node</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">[0.2 0.3]</td>
+<td style="text-align: left;">[0.0 0.0]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">[0.6 0.1]</td>
+<td style="text-align: left;">[1.0 0.0]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">[1.4 0.9]</td>
+<td style="text-align: left;">[1.5 0.866]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">[2.2 1.6]</td>
+<td style="text-align: left;">[2.0 1.7321]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">[2.9 0.2]</td>
+<td style="text-align: left;">[3.0 0.0]</td>
+</tr>
+</tbody>
+</table>
+<p>Every node is the nearest one: the same nodes come from a search over all the nodes of the cells <span class="math inline">\(-3 \le q, r \le 3\)</span>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">=</span> snapped</span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>   (<span class="kw">map</span> (<span class="kw">fn</span> [p] (<span class="kw">apply</span> <span class="kw">min-key</span> (<span class="kw">fn</span> [<span class="kw">node</span>] (v/dist p <span class="kw">node</span>))</span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>                       (<span class="kw">for</span> [q (<span class="kw">range</span> -<span class="dv">3</span> <span class="dv">4</span>) r (<span class="kw">range</span> -<span class="dv">3</span> <span class="dv">4</span>)] (grid/cell-&gt;anchor lattice q r))))</span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>        to-snap))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="va">true</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="grids-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="grids-1">Grids</h3>
+<section id="ref-fastmath-grid--grid" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-grid--grid"><code>grid</code></h5>
+<div class="reference-arglists">
+<p><code>(grid type size svx svy)</code><br>
+<code>(grid type size sv)</code><br>
+<code>(grid type size)</code><br>
+<code>(grid type)</code><br>
+<code>(grid)</code></p>
+</div>
+<p>Create a grid object for a given cell <code>type</code>, <code>size</code> and optional translating vector.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>type</code> (keyword): one of <a href="#ref-fastmath-grid--cell_names"><code>cell-names</code></a> (<code>:square</code>, <code>:shifted-square</code>, <code>:triangle</code>, <code>:rhombus</code>, <code>:flat-hex</code>, <code>:pointy-hex</code>).</li>
+<li><code>size</code> (double, optional, default <code>10.0</code>): distance between neighboring cell anchors (for <code>:square</code>/<code>:rhombus</code>/<code>:triangle</code> this equals the cell’s own side length; <code>:shifted-square</code> keeps its own q-direction/side-length convention). For <code>:pointy-hex</code>/<code>:flat-hex</code> the value actually stored and used internally is the circumradius <code>size/√3</code> (so adjacent hex centers end up <code>size</code> apart, matching the other cell types), not <code>size</code> itself.</li>
+<li><code>sv</code> (2-element vector/sequence, e.g.&nbsp;<code>[sx sy]</code>, or a <code>Vec2</code>, optional, default <code>[0.0 0.0]</code>) or separate <code>svx</code>, <code>svy</code>: translation vector applied to every anchor/mid/corner coordinate.</li>
+</ul>
+<p>Returns an object satisfying <code>fastmath.protocols/GridProto</code> (and <code>Named</code>/<code>Object</code>; <code>str</code> gives the type and the <code>size</code> as passed, e.g.&nbsp;<code>"pointy-hex, size=2.0"</code>), usable with <a href="#ref-fastmath-grid--coords__GT_cell"><code>coords-&gt;cell</code></a>, <a href="#ref-fastmath-grid--cell__GT_anchor"><code>cell-&gt;anchor</code></a>, <a href="#ref-fastmath-grid--coords__GT_mid"><code>coords-&gt;mid</code></a>, <a href="#ref-fastmath-grid--cell__GT_mid"><code>cell-&gt;mid</code></a>, <a href="#ref-fastmath-grid--corners"><code>corners</code></a>, <a href="#ref-fastmath-grid--coords__GT_anchor"><code>coords-&gt;anchor</code></a> and <a href="#ref-fastmath-grid--grid_type"><code>grid-type</code></a>.</p>
+<p>Throws <code>ExceptionInfo</code> when <code>type</code> is not one of <a href="#ref-fastmath-grid--cell_names"><code>cell-names</code></a> or <code>size</code> is not a positive finite number.</p>
+<p>Defaults: <code>(grid type size)</code> translates by <code>[0.0 0.0]</code>; <code>(grid type)</code> also sets <code>size</code> to <code>10.0</code>; <code>(grid)</code> creates <code>(grid :square)</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L451" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-grid--cell_names" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-grid--cell_names"><code>cell-names</code></h5>
+<p>List of valid grid cell types accepted by <a href="#ref-fastmath-grid--grid"><code>grid</code></a>.</p>
+<p>Returns a vector of 6 keywords: <code>:square</code>, <code>:shifted-square</code>, <code>:triangle</code>, <code>:rhombus</code>, <code>:flat-hex</code>, <code>:pointy-hex</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L415" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-grid--grid_type" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-grid--grid_type"><code>grid-type</code></h5>
+<div class="reference-arglists">
+<p><code>(grid-type g)</code></p>
+</div>
+<p>Returns the cell type of grid <code>g</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>g</code>: a grid object created by <a href="#ref-fastmath-grid--grid"><code>grid</code></a>.</li>
+</ul>
+<p>Returns one of <a href="#ref-fastmath-grid--cell_names"><code>cell-names</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L64" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-grid--area" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-grid--area"><code>area</code></h5>
+<div class="reference-arglists">
+<p><code>(area g)</code></p>
+</div>
+<p>Returns the area of a single cell of grid <code>g</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>g</code>: a grid object created by <a href="#ref-fastmath-grid--grid"><code>grid</code></a>.</li>
+</ul>
+<p>Returns a <code>double</code>. Every cell of a given grid is congruent (same type and <code>size</code>), so this is a grid-level constant, not dependent on <code>coords</code>/<code>cell</code>, unlike <a href="#ref-fastmath-grid--corners"><code>corners</code></a>.</p>
+<p>See also <a href="#ref-fastmath-grid--area__GT_size"><code>area-&gt;size</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L74" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-grid--area__GT_size" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-grid--area__GT_size"><code>area-&gt;size</code></h5>
+<div class="reference-arglists">
+<p><code>(area-&gt;size type area)</code></p>
+</div>
+<p>Returns the <code>size</code> for which a <code>type</code> cell has the given <code>area</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>type</code> (keyword): one of <a href="#ref-fastmath-grid--cell_names"><code>cell-names</code></a>.</li>
+<li><code>area</code> (double): target cell area.</li>
+</ul>
+<p>Returns a <code>double</code>: the <code>size</code> to pass to <a href="#ref-fastmath-grid--grid"><code>grid</code></a> so that <code>(area (grid type size))</code> equals the given <code>area</code> (inverse of <a href="#ref-fastmath-grid--area"><code>area</code></a>).</p>
+<p>Throws <code>ExceptionInfo</code> when <code>type</code> is not one of <a href="#ref-fastmath-grid--cell_names"><code>cell-names</code></a>.</p>
+<p>See also <a href="#ref-fastmath-grid--area"><code>area</code></a>, <a href="#ref-fastmath-grid--grid"><code>grid</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L432" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="from-a-point-to-a-cell-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="from-a-point-to-a-cell-1">From a point to a cell</h3>
+<section id="ref-fastmath-grid--coords__GT_cell" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-grid--coords__GT_cell"><code>coords-&gt;cell</code></h5>
+<div class="reference-arglists">
+<p><code>(coords-&gt;cell g coords)</code><br>
+<code>(coords-&gt;cell g x y)</code></p>
+</div>
+<p>Converts 2d space coordinates <code>(x,y)</code> to cell coordinates <code>(q,r)</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>g</code>: a grid object created by <a href="#ref-fastmath-grid--grid"><code>grid</code></a>.</li>
+<li><code>coords</code>: <code>[x y]</code> pair, or pass <code>x</code>/<code>y</code> separately.</li>
+</ul>
+<p>Returns a 2d vector <code>(q,r)</code> identifying the cell containing <code>(x,y)</code>. Points on a cell boundary are attributed to exactly one adjoining cell; the inclusive/exclusive convention is specific to each cell type.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L28" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-grid--coords__GT_anchor" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-grid--coords__GT_anchor"><code>coords-&gt;anchor</code></h5>
+<div class="reference-arglists">
+<p><code>(coords-&gt;anchor g coords)</code><br>
+<code>(coords-&gt;anchor g x y)</code></p>
+</div>
+<p>Converts 2d coordinates <code>(x,y)</code> to the anchor of the cell containing them.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>g</code>: a grid object created by <a href="#ref-fastmath-grid--grid"><code>grid</code></a>.</li>
+<li><code>coords</code>: <code>[x y]</code> pair, or pass <code>x</code>/<code>y</code> separately.</li>
+</ul>
+<p>Equivalent to <code>(cell-&gt;anchor g (coords-&gt;cell g coords))</code> — routes through the containing cell, unlike <a href="#ref-fastmath-grid--cell__GT_anchor"><code>cell-&gt;anchor</code></a> which takes cell coordinates <code>(q,r)</code> directly.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L104" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-grid--coords__GT_mid" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-grid--coords__GT_mid"><code>coords-&gt;mid</code></h5>
+<div class="reference-arglists">
+<p><code>(coords-&gt;mid g coords)</code><br>
+<code>(coords-&gt;mid g x y)</code></p>
+</div>
+<p>Converts 2d space coordinates <code>(x,y)</code> into the midpoint of the cell containing them.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>g</code>: a grid object created by <a href="#ref-fastmath-grid--grid"><code>grid</code></a>.</li>
+<li><code>coords</code>: <code>[x y]</code> pair, or pass <code>x</code>/<code>y</code> separately.</li>
+</ul>
+<p>Returns the centroid of the cell containing <code>(x,y)</code>, always strictly inside the cell’s <a href="#ref-fastmath-grid--corners"><code>corners</code></a>. Equivalent to <code>(cell-&gt;mid g (coords-&gt;cell g coords))</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L52" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="from-a-cell-to-points-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="from-a-cell-to-points-1">From a cell to points</h3>
+<section id="ref-fastmath-grid--cell__GT_anchor" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-grid--cell__GT_anchor"><code>cell-&gt;anchor</code></h5>
+<div class="reference-arglists">
+<p><code>(cell-&gt;anchor g cell)</code><br>
+<code>(cell-&gt;anchor g q r)</code></p>
+</div>
+<p>Converts cell coordinates <code>(q,r)</code> to anchor coordinates <code>(x,y)</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>g</code>: a grid object created by <a href="#ref-fastmath-grid--grid"><code>grid</code></a>.</li>
+<li><code>cell</code>: <code>[q r]</code> pair, or pass <code>q</code>/<code>r</code> separately.</li>
+</ul>
+<p>Returns the cell’s anchor point. For <code>:pointy-hex</code>/<code>:flat-hex</code> the anchor is the cell’s center; for all other types it is the leftmost of the vertices with the smallest y (the top left vertex with the y axis pointing down, see the namespace docstring). For <code>:triangle</code>, the returned anchor is a 3d vector whose third coordinate is <code>0</code> for an even <code>q</code> (apex at the anchor, base at larger y) and <code>1</code> for an odd <code>q</code> (side from the anchor towards larger x, apex at larger y); the pair <code>2k</code>, <code>2k+1</code> with the same <code>r</code> shares the first two coordinates.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L40" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-grid--cell__GT_mid" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-grid--cell__GT_mid"><code>cell-&gt;mid</code></h5>
+<div class="reference-arglists">
+<p><code>(cell-&gt;mid g cell)</code><br>
+<code>(cell-&gt;mid g q r)</code></p>
+</div>
+<p>Converts cell coordinates <code>(q,r)</code> to the cell’s midpoint <code>(x,y)</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>g</code>: a grid object created by <a href="#ref-fastmath-grid--grid"><code>grid</code></a>.</li>
+<li><code>cell</code>: <code>[q r]</code> pair, or pass <code>q</code>/<code>r</code> separately.</li>
+</ul>
+<p>Returns the centroid of the given cell. For <code>:pointy-hex</code>/<code>:flat-hex</code> this equals <a href="#ref-fastmath-grid--cell__GT_anchor"><code>cell-&gt;anchor</code></a> (the anchor is already the center).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L116" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-grid--corners" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-grid--corners"><code>corners</code></h5>
+<div class="reference-arglists">
+<p><code>(corners g coords)</code><br>
+<code>(corners g coords-or-x scale-or-y)</code><br>
+<code>(corners g x y scale)</code></p>
+</div>
+<p>Returns the vertices of the cell containing the point <code>(x,y)</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>g</code>: a grid object created by <a href="#ref-fastmath-grid--grid"><code>grid</code></a>.</li>
+<li><code>coords</code>: <code>[x y]</code> pair of 2d space coordinates (a point, not cell coordinates <code>(q,r)</code>), or pass <code>x</code>/<code>y</code> separately as numbers.</li>
+<li><code>scale</code> (double, optional, default <code>1.0</code>): scales the cell size used to compute vertices, without moving the cell’s anchor. Values <code>&lt;1.0</code> shrink the polygon toward the anchor, <code>&gt;1.0</code> grow it.</li>
+</ul>
+<p>The 3-argument call is <code>(corners g x y)</code> when the second argument is a number, <code>(corners g coords scale)</code> otherwise.</p>
+<p>Returns a sequence of 2d vertices, in a fixed winding order: 4 for <code>:square</code>/<code>:shifted-square</code>/<code>:rhombus</code>, 3 for <code>:triangle</code>, 6 for <code>:flat-hex</code>/<code>:pointy-hex</code>. To get the corners of a cell <code>(q,r)</code> pass its midpoint, <a href="#ref-fastmath-grid--cell__GT_mid"><code>cell-&gt;mid</code></a>: the anchor of a <code>:triangle</code> cell is shared by the pair <code>2k</code>, <code>2k+1</code> and gives the even member.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L86" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-grid--pointy_hex_corners" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-grid--pointy_hex_corners"><code>pointy-hex-corners</code></h5>
+<p>Returns the 6 vertices of a pointy topped regular hexagon: <code>(pointy-hex-corners radius center)</code> or <code>(pointy-hex-corners radius x y)</code>.</p>
+<ul>
+<li><code>radius</code> (double): the circumradius, the distance from the center to a vertex. A <code>:pointy-hex</code> <a href="#ref-fastmath-grid--grid"><code>grid</code></a> of <code>size</code> s has hexagons of circumradius <code>s/√3</code>.</li>
+<li><code>center</code>: <code>[x y]</code> center, or pass <code>x</code>/<code>y</code> separately.</li>
+</ul>
+<p>Returns a sequence of 6 vertices, in order of increasing angle from the vertex at 30 degrees.</p>
+<p>Each vertex has the type of the center: a <code>Vec2</code> for <code>x</code>, <code>y</code> or a <code>Vec2</code> center, a plain Clojure vector for a <code>[x y]</code> vector center.</p>
+<p>See also <a href="#ref-fastmath-grid--flat_hex_corners"><code>flat-hex-corners</code></a>, <a href="#ref-fastmath-grid--corners"><code>corners</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L253" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-grid--flat_hex_corners" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-grid--flat_hex_corners"><code>flat-hex-corners</code></h5>
+<p>Returns the 6 vertices of a flat topped regular hexagon: <code>(flat-hex-corners radius center)</code> or <code>(flat-hex-corners radius x y)</code>.</p>
+<ul>
+<li><code>radius</code> (double): the circumradius, the distance from the center to a vertex. A <code>:flat-hex</code> <a href="#ref-fastmath-grid--grid"><code>grid</code></a> of <code>size</code> s has hexagons of circumradius <code>s/√3</code>.</li>
+<li><code>center</code>: <code>[x y]</code> center, or pass <code>x</code>/<code>y</code> separately.</li>
+</ul>
+<p>Returns a sequence of 6 vertices, in order of increasing angle from the vertex at 0 degrees.</p>
+<p>Each vertex has the type of the center: a <code>Vec2</code> for <code>x</code>, <code>y</code> or a <code>Vec2</code> center, a plain Clojure vector for a <code>[x y]</code> vector center.</p>
+<p>See also <a href="#ref-fastmath-grid--pointy_hex_corners"><code>pointy-hex-corners</code></a>, <a href="#ref-fastmath-grid--corners"><code>corners</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L264" class="reference-source">source</a></p>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/utilities/grid.clj">clay/utilities/grid.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./utilities.distance.html" class="pagination-link" aria-label="Distances">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Distances</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./utilities.easings.html" class="pagination-link" aria-label="Easings">
+        <span class="nav-page-text">Easings</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

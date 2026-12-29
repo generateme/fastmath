@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Curves – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./utilities.efloat.html" rel="next">
+<link href="./utilities.easings.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-390a396b3f73b84e2e3dca8825b9b0df.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./utilities.overview.html">Utilities</a></li><li class="breadcrumb-item"><a href="./utilities.curves.html">Curves</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Fastmath documentation</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./special.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Special functions</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">Calculus</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.integration.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Univariate integration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./calculus.derivatives.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Derivatives</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Utilities</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Utilities</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.distance.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Distances</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.grid.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Grids</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.easings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Easings</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.curves.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Curves</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.efloat.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">EFloat</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#curves-and-parameters" id="toc-curves-and-parameters" class="nav-link active" data-scroll-target="#curves-and-parameters">Curves and parameters</a></li>
+  <li><a href="#shape-parameters" id="toc-shape-parameters" class="nav-link" data-scroll-target="#shape-parameters">Shape parameters</a>
+  <ul>
+  <li><a href="#superellipse" id="toc-superellipse" class="nav-link" data-scroll-target="#superellipse">Superellipse</a></li>
+  <li><a href="#superformula" id="toc-superformula" class="nav-link" data-scroll-target="#superformula">Superformula</a></li>
+  </ul></li>
+  <li><a href="#combining-curves" id="toc-combining-curves" class="nav-link" data-scroll-target="#combining-curves">Combining curves</a></li>
+  <li><a href="#use-cases" id="toc-use-cases" class="nav-link" data-scroll-target="#use-cases">Use cases</a>
+  <ul>
+  <li><a href="#a-reproducible-random-curve" id="toc-a-reproducible-random-curve" class="nav-link" data-scroll-target="#a-reproducible-random-curve">A reproducible random curve</a></li>
+  <li><a href="#the-length-of-a-curve" id="toc-the-length-of-a-curve" class="nav-link" data-scroll-target="#the-length-of-a-curve">The length of a curve</a></li>
+  </ul></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#curves-and-parameters-1" id="toc-curves-and-parameters-1" class="nav-link" data-scroll-target="#curves-and-parameters-1">Curves and parameters</a>
+  <ul>
+  <li><a href="#ref-fastmath-curves--curve" id="toc-ref-fastmath-curves--curve" class="nav-link" data-scroll-target="#ref-fastmath-curves--curve"><code>curve</code></a></li>
+  <li><a href="#ref-fastmath-curves--parametrization" id="toc-ref-fastmath-curves--parametrization" class="nav-link" data-scroll-target="#ref-fastmath-curves--parametrization"><code>parametrization</code></a></li>
+  <li><a href="#ref-fastmath-curves--curves_list" id="toc-ref-fastmath-curves--curves_list" class="nav-link" data-scroll-target="#ref-fastmath-curves--curves_list"><code>curves-list</code></a></li>
+  </ul></li>
+  <li><a href="#combining-curves-1" id="toc-combining-curves-1" class="nav-link" data-scroll-target="#combining-curves-1">Combining curves</a>
+  <ul>
+  <li><a href="#ref-fastmath-curves--add" id="toc-ref-fastmath-curves--add" class="nav-link" data-scroll-target="#ref-fastmath-curves--add"><code>add</code></a></li>
+  <li><a href="#ref-fastmath-curves--mult" id="toc-ref-fastmath-curves--mult" class="nav-link" data-scroll-target="#ref-fastmath-curves--mult"><code>mult</code></a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./utilities.overview.html">Utilities</a></li><li class="breadcrumb-item"><a href="./utilities.curves.html">Curves</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Curves</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<p><code>fastmath.curves</code> holds classical plane curves as functions of a parameter <span class="math inline">\(t\)</span>: astroids, roses, spirals, Lissajous figures, trochoids, Lamé curves and Gielis’ superformula. Use them as paths for animation and drawing, as shapes in generative graphics, or as test shapes. This page covers:</p>
+<ul>
+<li><strong>Curves and parameters</strong>: <code>curve</code>, <code>parametrization</code>, <code>curves-list</code>, with every curve drawn.</li>
+<li><strong>Shape parameters</strong>: the exponent of the superellipse and the symmetry of the superformula.</li>
+<li><strong>Combining curves</strong>: <code>add</code> and <code>mult</code>.</li>
+<li><strong>Use cases</strong>: a reproducible random curve and the length of a curve.</li>
+</ul>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.curves <span class="at">:as</span> c])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="curves-and-parameters" class="level2">
+<h2 class="anchored" data-anchor-id="curves-and-parameters">Curves and parameters</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-curves--curve"><code>curve</code></a></li>
+<li><a href="#ref-fastmath-curves--parametrization"><code>parametrization</code></a></li>
+<li><a href="#ref-fastmath-curves--curves_list"><code>curves-list</code></a></li>
+</ul>
+</div>
+</div>
+<p>A curve is a function of <span class="math inline">\(t\)</span> (an angle, in radians, for the periodic curves) returning a point <code>Vec2</code>. <code>curve</code> creates it from a name and a map of parameters. Missing parameters get defaults. Some defaults are fixed (e.g.&nbsp;the size <code>:a</code> = 1 of the astroid), the others are random, drawn from the <code>:rng</code> of the map (a fresh generator when it is missing). The table of the curves below lists every parameter with its default. <code>parametrization</code> returns the completed map without creating the curve.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(curve k)</code> - the curve <code>k</code> with default parameters; returns a function of <code>t</code> returning a <code>Vec2</code>.</li>
+<li><code>(curve k params)</code> - the curve <code>k</code> with the parameters <code>params</code>, completed with defaults; returns a function of <code>t</code> returning a <code>Vec2</code>.</li>
+<li><code>(parametrization k)</code> - the default parameters of the curve <code>k</code>; returns a map.</li>
+<li><code>(parametrization k params)</code> - the parameters <code>params</code> completed with the defaults of the curve <code>k</code>; returns a map.</li>
+<li><code>curves-list</code> - a value, not a function: the sorted list of the curve names (keywords).</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>k</code></td>
+<td style="text-align: left;">the name of the curve</td>
+<td style="text-align: left;">a keyword of <code>curves-list</code>; another value throws <code>ex-info</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>params</code></td>
+<td style="text-align: left;">parameters of the curve</td>
+<td style="text-align: left;">a map; a key with <code>nil</code> gets its default; <code>:rng</code> - the generator of the random defaults</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>c/curves-list <span class="co">;; =&gt; (:archimedean-spiral :astroid :astroid-pedal-curve :butterfly :cardioid-pedal-curve :cycloid :epitrochoid :hypotrochoid :lemniscate :limacon :lissajous :logarithmic-spiral :piriform :rose :superellipse :superellipse-general :superformula :superformula-general)</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>((c/curve <span class="at">:astroid</span>) <span class="fl">0.5</span>) <span class="co">;; =&gt; #vec2 [0.6758712218347053, 0.11019540730213864]</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>((c/curve <span class="at">:astroid</span> {<span class="at">:a</span> <span class="fl">2.0</span>}) <span class="fl">0.5</span>) <span class="co">;; =&gt; #vec2 [1.3517424436694105, 0.22039081460427729]</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>(c/parametrization <span class="at">:astroid</span>) <span class="co">;; =&gt; {:a 1.0}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p><code>parametrization</code> keeps the given parameters and fills the others. A Lissajous figure with a given <span class="math inline">\(k_x\)</span> and a seeded generator:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(c/parametrization <span class="at">:lissajous</span> {<span class="at">:kx</span> <span class="fl">3.0</span> <span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:a</span> <span class="fl">1.0</span>, <span class="at">:b</span> <span class="fl">1.0</span>, <span class="at">:kx</span> <span class="fl">3.0</span>, <span class="at">:ky</span> <span class="fl">1.0</span>, <span class="at">:delta</span> <span class="fl">0.0</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The map holds every parameter of the curve and no <code>:rng</code>:</p>
+<ul>
+<li><code>:kx</code> - the given value,</li>
+<li><code>:a</code>, <code>:b</code>, <code>:delta</code> - fixed defaults,</li>
+<li><code>:ky</code> - a random default from the generator.</li>
+</ul>
+<p>A key with <code>nil</code> gets its default. Here <code>:n</code> of the superellipse is drawn and <code>:a</code> is kept:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(c/parametrization <span class="at">:superellipse</span> {<span class="at">:n</span> <span class="va">nil</span> <span class="at">:a</span> <span class="fl">2.0</span> <span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:a</span> <span class="fl">2.0</span>, <span class="at">:b</span> <span class="fl">1.0</span>, <span class="at">:n</span> <span class="fl">0.7423726571544229</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>An unknown name throws <code>ex-info</code> with the name in its data:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (c/curve <span class="at">:heart</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">catch</span> clojure.lang.ExceptionInfo <span class="kw">e</span> [(ex-message <span class="kw">e</span>) (ex-data <span class="kw">e</span>)]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>[<span class="st">"Unknown curve: :heart."</span> {<span class="at">:curve</span> <span class="at">:heart</span>}]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The curves with fixed parameters. A closed curve is drawn over the range of <span class="math inline">\(t\)</span> which closes it, a spiral over a few turns and the cycloid over one arch:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> gallery</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  [<span class="co">;; spirals, roses and loops</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:archimedean-spiral</span> {<span class="at">:a</span> <span class="fl">0.0</span> <span class="at">:b</span> <span class="fl">0.2</span>} [<span class="dv">0</span> (<span class="kw">*</span> <span class="dv">3</span> m/TWO_PI)] <span class="st">"archimedean spiral, b = 0.2, 3 turns"</span>]</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:logarithmic-spiral</span> {<span class="at">:a</span> <span class="fl">1.0</span> <span class="at">:b</span> <span class="fl">0.15</span>} [(<span class="kw">*</span> -<span class="dv">2</span> m/TWO_PI) (<span class="kw">*</span> <span class="dv">2</span> m/TWO_PI)] <span class="st">"logarithmic spiral, b = 0.15, 4 turns"</span>]</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:rose</span> {<span class="at">:a</span> <span class="fl">1.0</span> <span class="at">:k</span> <span class="fl">4.0</span>} [<span class="dv">0</span> m/TWO_PI] <span class="st">"rose, k = 4"</span>]</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:rose</span> {<span class="at">:a</span> <span class="fl">1.0</span> <span class="at">:k</span> <span class="fl">2.5</span>} [<span class="dv">0</span> (<span class="kw">*</span> <span class="dv">2</span> m/TWO_PI)] <span class="st">"rose, k = 2.5"</span>]</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:lemniscate</span> {<span class="at">:a</span> <span class="fl">1.0</span>} [<span class="dv">0</span> m/TWO_PI] <span class="st">"lemniscate of Bernoulli"</span>]</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:limacon</span> {<span class="at">:a</span> <span class="fl">1.0</span> <span class="at">:b</span> <span class="fl">0.5</span>} [<span class="dv">0</span> m/TWO_PI] <span class="st">"limaçon, b = 0.5"</span>]</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>   <span class="co">;; rolling circles</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:hypotrochoid</span> {<span class="at">:R</span> <span class="fl">5.0</span> <span class="at">:r</span> <span class="fl">3.0</span> <span class="at">:d</span> <span class="fl">5.0</span>} [<span class="dv">0</span> (<span class="kw">*</span> <span class="dv">3</span> m/TWO_PI)] <span class="st">"hypotrochoid, R = 5, r = 3, d = 5"</span>]</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:epitrochoid</span> {<span class="at">:R</span> <span class="fl">3.0</span> <span class="at">:r</span> <span class="fl">1.0</span> <span class="at">:d</span> <span class="fl">0.5</span>} [<span class="dv">0</span> m/TWO_PI] <span class="st">"epitrochoid, R = 3, r = 1, d = 0.5"</span>]</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:epitrochoid</span> {<span class="at">:R</span> <span class="fl">1.0</span> <span class="at">:r</span> <span class="fl">1.0</span> <span class="at">:d</span> <span class="fl">1.0</span>} [<span class="dv">0</span> m/TWO_PI] <span class="st">"epicycloid R = r: cardioid"</span>]</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:cycloid</span> {<span class="at">:r</span> <span class="fl">1.0</span>} [<span class="dv">0</span> m/TWO_PI] <span class="st">"cycloid, one arch"</span>]</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:butterfly</span> {<span class="at">:a</span> <span class="fl">1.0</span>} [<span class="dv">0</span> (<span class="kw">*</span> <span class="dv">12</span> m/TWO_PI)] <span class="st">"butterfly (Fay)"</span> <span class="dv">6000</span>]</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:piriform</span> {<span class="at">:a</span> <span class="fl">1.0</span> <span class="at">:b</span> <span class="fl">1.0</span>} [<span class="dv">0</span> m/TWO_PI] <span class="st">"piriform, a = b = 1"</span>]</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>   <span class="co">;; astroid, pedal curves, Lissajous figures</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:astroid</span> {<span class="at">:a</span> <span class="fl">1.0</span>} [<span class="dv">0</span> m/TWO_PI] <span class="st">"astroid, a = 1"</span>]</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:astroid-pedal-curve</span> {<span class="at">:a</span> <span class="fl">1.0</span> <span class="at">:x0</span> <span class="fl">0.5</span> <span class="at">:y0</span> <span class="fl">0.25</span>} [<span class="dv">0</span> m/TWO_PI] <span class="st">"astroid pedal, point (0.5, 0.25)"</span>]</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:cardioid-pedal-curve</span> {<span class="at">:a</span> <span class="fl">1.0</span> <span class="at">:x0</span> <span class="fl">0.5</span> <span class="at">:y0</span> <span class="fl">0.0</span>} [<span class="dv">0</span> m/TWO_PI] <span class="st">"cardioid pedal, point (0.5, 0)"</span>]</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:lissajous</span> {<span class="at">:a</span> <span class="fl">1.0</span> <span class="at">:b</span> <span class="fl">1.0</span> <span class="at">:kx</span> <span class="fl">3.0</span> <span class="at">:ky</span> <span class="fl">2.0</span>} [<span class="dv">0</span> m/TWO_PI] <span class="st">"lissajous, kx = 3, ky = 2"</span>]</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:lissajous</span> {<span class="at">:a</span> <span class="fl">1.0</span> <span class="at">:b</span> <span class="fl">1.0</span> <span class="at">:kx</span> <span class="fl">1.0</span> <span class="at">:ky</span> <span class="fl">2.0</span> <span class="at">:delta</span> m/HALF_PI} [<span class="dv">0</span> m/TWO_PI] <span class="st">"lissajous 1:2, delta = π/2"</span>]</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:superellipse</span> {<span class="at">:a</span> <span class="fl">1.0</span> <span class="at">:b</span> <span class="fl">1.0</span> <span class="at">:n</span> <span class="fl">4.0</span>} [<span class="dv">0</span> m/TWO_PI] <span class="st">"superellipse, n = 4"</span>]</span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>   <span class="co">;; Lamé curves and the superformula</span></span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:superellipse-general</span> {<span class="at">:a</span> <span class="fl">1.0</span> <span class="at">:b</span> <span class="fl">1.0</span> <span class="at">:nx</span> <span class="fl">0.7</span> <span class="at">:ny</span> <span class="fl">3.0</span>} [<span class="dv">0</span> m/TWO_PI] <span class="st">"superellipse-gen., nx 0.7, ny 3"</span>]</span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:superformula</span> {<span class="at">:a</span> <span class="fl">1.0</span> <span class="at">:b</span> <span class="fl">1.0</span> <span class="at">:m</span> <span class="fl">6.0</span> <span class="at">:n1</span> <span class="fl">1.0</span> <span class="at">:n2</span> <span class="fl">7.0</span> <span class="at">:n3</span> <span class="fl">8.0</span>} [<span class="dv">0</span> (<span class="kw">*</span> <span class="dv">2</span> m/TWO_PI)] <span class="st">"superformula, m = 6, n = (1, 7, 8)"</span>]</span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>   [<span class="at">:superformula-general</span> {<span class="at">:a</span> <span class="fl">1.0</span> <span class="at">:b</span> <span class="fl">1.0</span> <span class="at">:y</span> <span class="fl">3.0</span> <span class="at">:z</span> <span class="fl">5.0</span> <span class="at">:n1</span> <span class="fl">2.0</span> <span class="at">:n2</span> <span class="fl">4.0</span> <span class="at">:n3</span> <span class="fl">4.0</span>} [<span class="dv">0</span> (<span class="kw">*</span> <span class="dv">4</span> m/TWO_PI)] <span class="st">"superformula-gen., y 3, z 5"</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="utilities.curves_files/image0.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="utilities.curves_files/image1.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="utilities.curves_files/image2.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="utilities.curves_files/image3.png" class="img-fluid"></p>
+</div>
+<p>The formulas, with the sizes <span class="math inline">\(a\)</span> and <span class="math inline">\(b\)</span>. The astroid, <code>:astroid</code>:</p>
+<p><span class="math display">\[\left(a\cos^3 t,\; a\sin^3 t\right)\]</span></p>
+<p>The piriform, or pear curve, <code>:piriform</code>:</p>
+<p><span class="math display">\[\left(a(1 + \sin t),\; b(1 + \sin t)\cos t\right)\]</span></p>
+<p>The Lissajous figure, <code>:lissajous</code>, closed for a rational <span class="math inline">\(k_x / k_y\)</span>:</p>
+<p><span class="math display">\[\left(a\cos(k_x t + \delta),\; b\sin k_y t\right)\]</span></p>
+<p>The rose, <code>:rose</code>, in polar form. An integer <span class="math inline">\(k\)</span> gives <span class="math inline">\(k\)</span> petals when it is odd and <span class="math inline">\(2k\)</span> when it is even.</p>
+<p><span class="math display">\[r = a\cos k t\]</span></p>
+<p>The Archimedean spiral, <code>:archimedean-spiral</code>, and the logarithmic spiral, <code>:logarithmic-spiral</code>, in polar form:</p>
+<p><span class="math display">\[r = a + bt\]</span></p>
+<p><span class="math display">\[r = a e^{bt}\]</span></p>
+<p>The limaçon, <code>:limacon</code>, in polar form. With <span class="math inline">\(b = a\)</span> it is the cardioid, with <span class="math inline">\(b &lt; a\)</span> it has an inner loop.</p>
+<p><span class="math display">\[r = b + a\cos t\]</span></p>
+<p>The lemniscate of Bernoulli, <code>:lemniscate</code>:</p>
+<p><span class="math display">\[\left(\frac{a\cos t}{1 + \sin^2 t},\; \frac{a\sin t\cos t}{1 + \sin^2 t}\right)\]</span></p>
+<p>The butterfly of Fay, <code>:butterfly</code>, the radius drawn as <span class="math inline">\((r\sin t, r\cos t)\)</span>:</p>
+<p><span class="math display">\[r = a\left(e^{\cos t} - 2\cos 4t - \sin^5\frac{t}{12}\right)\]</span></p>
+<p>The cycloid, <code>:cycloid</code>, the path of a point on a wheel of radius <span class="math inline">\(r\)</span>:</p>
+<p><span class="math display">\[\left(r(t - \sin t),\; r(1 - \cos t)\right)\]</span></p>
+<p>The hypotrochoid, <code>:hypotrochoid</code>, a point at the distance <span class="math inline">\(d\)</span> from the centre of a circle of radius <span class="math inline">\(r\)</span> rolling inside a circle of radius <span class="math inline">\(R\)</span>:</p>
+<p><span class="math display">\[\left((R - r)\cos t + d\cos\tfrac{R - r}{r}t,\; (R - r)\sin t - d\sin\tfrac{R - r}{r}t\right)\]</span></p>
+<p>The epitrochoid, <code>:epitrochoid</code>, the same point with the small circle rolling outside:</p>
+<p><span class="math display">\[\left((R + r)\cos t - d\cos\tfrac{R + r}{r}t,\; (R + r)\sin t - d\sin\tfrac{R + r}{r}t\right)\]</span></p>
+<p>The pedal curves <code>:astroid-pedal-curve</code> and <code>:cardioid-pedal-curve</code> are the feet of the perpendiculars from the pedal point <span class="math inline">\((x_0, y_0)\)</span> to the tangents of the astroid and of the cardioid. The cardioid is the polar curve:</p>
+<p><span class="math display">\[r = a(1 - \cos t)\]</span></p>
+<p>The superellipse (Lamé curve), <code>:superellipse</code>, the points with <span class="math inline">\(|x/a|^n + |y/b|^n = 1\)</span>:</p>
+<p><span class="math display">\[\left(a\,\operatorname{sgn}(\cos t)|\cos t|^{2/n},\; b\,\operatorname{sgn}(\sin t)|\sin t|^{2/n}\right)\]</span></p>
+<p>The general superellipse, <code>:superellipse-general</code>, has separate exponents <span class="math inline">\(n_x\)</span> and <span class="math inline">\(n_y\)</span> for the two coordinates. The superformula of Gielis, <code>:superformula</code>, gives the radius at the angle <span class="math inline">\(t\)</span>:</p>
+<p><span class="math display">\[r(t) = \left(\left|\frac{\cos(m t / 4)}{a}\right|^{n_2} + \left|\frac{\sin(m t / 4)}{b}\right|^{n_3}\right)^{-1/n_1}\]</span></p>
+<p>The general superformula, <code>:superformula-general</code>, has the separate frequencies <span class="math inline">\(y\)</span> in the cosine term and <span class="math inline">\(z\)</span> in the sine term instead of <span class="math inline">\(m\)</span>.</p>
+<p>The parameters of every curve and their defaults (a random default is drawn uniformly from the range, “±” gives a random sign, “integer with probability p” rounds the drawn value up):</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 17%">
+<col style="width: 32%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">curve</th>
+<th style="text-align: left;">parameter</th>
+<th style="text-align: left;">meaning</th>
+<th style="text-align: left;">default</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>:archimedean-spiral</code></td>
+<td style="text-align: left;"><code>:a</code></td>
+<td style="text-align: left;">the radius at <span class="math inline">\(t = 0\)</span></td>
+<td style="text-align: left;">random, [0, 1]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>:b</code></td>
+<td style="text-align: left;">the growth of the radius per radian</td>
+<td style="text-align: left;">random, [0.05, 0.5]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:astroid</code></td>
+<td style="text-align: left;"><code>:a</code></td>
+<td style="text-align: left;">the size, the largest distance from the centre</td>
+<td style="text-align: left;">1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:astroid-pedal-curve</code>, <code>:cardioid-pedal-curve</code></td>
+<td style="text-align: left;"><code>:a</code></td>
+<td style="text-align: left;">the size of the astroid or of the cardioid</td>
+<td style="text-align: left;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>:x0</code>, <code>:y0</code></td>
+<td style="text-align: left;">the coordinates of the pedal point</td>
+<td style="text-align: left;">random, [-4, 4], integer with probability 0.5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:butterfly</code></td>
+<td style="text-align: left;"><code>:a</code></td>
+<td style="text-align: left;">the scale</td>
+<td style="text-align: left;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:cycloid</code></td>
+<td style="text-align: left;"><code>:r</code></td>
+<td style="text-align: left;">the radius of the wheel</td>
+<td style="text-align: left;">1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:epitrochoid</code>, <code>:hypotrochoid</code></td>
+<td style="text-align: left;"><code>:R</code></td>
+<td style="text-align: left;">the radius of the fixed circle</td>
+<td style="text-align: left;">random, [0.5, 2]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>:r</code></td>
+<td style="text-align: left;">the radius of the rolling circle</td>
+<td style="text-align: left;">random, [0.1, 2]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>:d</code></td>
+<td style="text-align: left;">the distance of the point from the centre of the rolling circle</td>
+<td style="text-align: left;">random, [0.1, 2]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:lemniscate</code></td>
+<td style="text-align: left;"><code>:a</code></td>
+<td style="text-align: left;">the half-width, the largest distance from the centre</td>
+<td style="text-align: left;">1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:limacon</code></td>
+<td style="text-align: left;"><code>:a</code></td>
+<td style="text-align: left;">the amplitude of the cosine</td>
+<td style="text-align: left;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>:b</code></td>
+<td style="text-align: left;">the constant term of the radius</td>
+<td style="text-align: left;">random, [0, 2]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:lissajous</code></td>
+<td style="text-align: left;"><code>:a</code>, <code>:b</code></td>
+<td style="text-align: left;">the amplitudes of <span class="math inline">\(x\)</span> and <span class="math inline">\(y\)</span></td>
+<td style="text-align: left;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>:kx</code>, <code>:ky</code></td>
+<td style="text-align: left;">the frequencies of <span class="math inline">\(x\)</span> and <span class="math inline">\(y\)</span></td>
+<td style="text-align: left;">random, [0.1, 8], integer with probability 0.7</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>:delta</code></td>
+<td style="text-align: left;">the phase of <span class="math inline">\(x\)</span></td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:logarithmic-spiral</code></td>
+<td style="text-align: left;"><code>:a</code></td>
+<td style="text-align: left;">the radius at <span class="math inline">\(t = 0\)</span></td>
+<td style="text-align: left;">1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>:b</code></td>
+<td style="text-align: left;">the growth rate of the radius</td>
+<td style="text-align: left;">random, ±[0.05, 0.3]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:piriform</code></td>
+<td style="text-align: left;"><code>:a</code>, <code>:b</code></td>
+<td style="text-align: left;">the scales of <span class="math inline">\(x\)</span> (the length) and of <span class="math inline">\(y\)</span> (the width)</td>
+<td style="text-align: left;">random, ±[0.5, 1.5]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:rose</code></td>
+<td style="text-align: left;"><code>:a</code></td>
+<td style="text-align: left;">the length of a petal</td>
+<td style="text-align: left;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>:k</code></td>
+<td style="text-align: left;">the angular frequency</td>
+<td style="text-align: left;">random, [0.5, 8], integer with probability 0.7</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:superellipse</code></td>
+<td style="text-align: left;"><code>:a</code>, <code>:b</code></td>
+<td style="text-align: left;">the semi-axes</td>
+<td style="text-align: left;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>:n</code></td>
+<td style="text-align: left;">the exponent</td>
+<td style="text-align: left;">random, [0.2, 5]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:superellipse-general</code></td>
+<td style="text-align: left;"><code>:a</code>, <code>:b</code></td>
+<td style="text-align: left;">the semi-axes</td>
+<td style="text-align: left;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>:nx</code>, <code>:ny</code></td>
+<td style="text-align: left;">the exponents of <span class="math inline">\(x\)</span> and <span class="math inline">\(y\)</span></td>
+<td style="text-align: left;">random, [0.2, 5]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:superformula</code></td>
+<td style="text-align: left;"><code>:a</code>, <code>:b</code></td>
+<td style="text-align: left;">the scales of the cosine and the sine terms</td>
+<td style="text-align: left;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>:m</code></td>
+<td style="text-align: left;">the symmetry, the frequency of both terms</td>
+<td style="text-align: left;">random, ±[0.01, 2π]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>:n1</code></td>
+<td style="text-align: left;">the outer exponent</td>
+<td style="text-align: left;">random, [0.5, 5]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>:n2</code>, <code>:n3</code></td>
+<td style="text-align: left;">the exponents of the cosine and the sine terms</td>
+<td style="text-align: left;">random, [-5, 5]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:superformula-general</code></td>
+<td style="text-align: left;"><code>:a</code>, <code>:b</code></td>
+<td style="text-align: left;">the scales of the cosine and the sine terms</td>
+<td style="text-align: left;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>:y</code>, <code>:z</code></td>
+<td style="text-align: left;">the frequencies of the cosine and the sine terms</td>
+<td style="text-align: left;">random, ±[0.01, 2π]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>:n1</code></td>
+<td style="text-align: left;">the outer exponent</td>
+<td style="text-align: left;">random, [0.5, 5]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>:n2</code></td>
+<td style="text-align: left;">the exponent of the cosine term</td>
+<td style="text-align: left;">random, [-5, 5]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><code>:n3</code></td>
+<td style="text-align: left;">the exponent of the sine term</td>
+<td style="text-align: left;">random, [-5, -0.2]</td>
+</tr>
+</tbody>
+</table>
+<p>The random ranges keep every periodic curve bounded. The spirals and the cycloid grow with <span class="math inline">\(t\)</span>. Outside the random ranges the radius of the superformula can be infinite in two cases:</p>
+<ul>
+<li><span class="math inline">\(n_1 &lt; 0\)</span> and a term with the base 0 and a negative exponent, which makes the sum infinite.</li>
+<li><span class="math inline">\(n_1 &gt; 0\)</span> and both terms 0 at once, which makes the sum 0. In <code>:superformula</code> the cosine and the sine of one angle never vanish together, so this happens only in <code>:superformula-general</code> with <span class="math inline">\(y \ne z\)</span> and positive <span class="math inline">\(n_2\)</span>, <span class="math inline">\(n_3\)</span>.</li>
+</ul>
+<p>At <span class="math inline">\(t = 0\)</span> the sine term is 0. With <span class="math inline">\(n_3 = -1\)</span> it is infinite, so the radius is infinite for <span class="math inline">\(n_1 = -1\)</span> (the point has an infinite <span class="math inline">\(x\)</span> and <span class="math inline">\(y = \infty \cdot \sin 0\)</span>, NaN) and 0 for <span class="math inline">\(n_1 = 1\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>((c/curve <span class="at">:superformula</span> {<span class="at">:a</span> <span class="fl">1.0</span> <span class="at">:b</span> <span class="fl">1.0</span> <span class="at">:m</span> <span class="fl">4.0</span> <span class="at">:n1</span> -<span class="fl">1.0</span> <span class="at">:n2</span> <span class="fl">1.0</span> <span class="at">:n3</span> -<span class="fl">1.0</span>}) <span class="fl">0.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>[<span class="at">##</span>Inf <span class="at">##</span>NaN]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>((c/curve <span class="at">:superformula</span> {<span class="at">:a</span> <span class="fl">1.0</span> <span class="at">:b</span> <span class="fl">1.0</span> <span class="at">:m</span> <span class="fl">4.0</span> <span class="at">:n1</span> <span class="fl">1.0</span> <span class="at">:n2</span> <span class="fl">1.0</span> <span class="at">:n3</span> -<span class="fl">1.0</span>}) <span class="fl">0.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.0</span> <span class="fl">0.0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>With <span class="math inline">\(y = 2\)</span> and <span class="math inline">\(z = 4\)</span> both terms vanish at <span class="math inline">\(t = \pi\)</span>. In floating point <span class="math inline">\(\cos(\pi/2)\)</span> and <span class="math inline">\(\sin \pi\)</span> are only close to 0, so the radius is finite but huge:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>((c/curve <span class="at">:superformula-general</span> {<span class="at">:a</span> <span class="fl">1.0</span> <span class="at">:b</span> <span class="fl">1.0</span> <span class="at">:y</span> <span class="fl">2.0</span> <span class="at">:z</span> <span class="fl">4.0</span> <span class="at">:n1</span> <span class="fl">1.0</span> <span class="at">:n2</span> <span class="fl">1.0</span> <span class="at">:n3</span> <span class="fl">1.0</span>}) m/PI)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>[-<span class="fl">5.443746451065123E15</span> <span class="fl">0.6666666666666666</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="shape-parameters" class="level2">
+<h2 class="anchored" data-anchor-id="shape-parameters">Shape parameters</h2>
+<p>Two families change their shape the most with their parameters: the superellipse and the superformula.</p>
+<section id="superellipse" class="level4">
+<h4 class="anchored" data-anchor-id="superellipse">Superellipse</h4>
+<p>The exponent <span class="math inline">\(n\)</span> of the superellipse moves it from a star (<span class="math inline">\(n &lt; 1\)</span>) through the diamond (<span class="math inline">\(n = 1\)</span>) and the ellipse (<span class="math inline">\(n = 2\)</span>) to a rectangle (large <span class="math inline">\(n\)</span>):</p>
+<div class="clay-image">
+<p><img src="utilities.curves_files/image4.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="superformula" class="level4">
+<h4 class="anchored" data-anchor-id="superformula">Superformula</h4>
+<p>The parameter <span class="math inline">\(m\)</span> of the superformula sets the number of lobes; <span class="math inline">\(n_1\)</span>, <span class="math inline">\(n_2\)</span>, <span class="math inline">\(n_3\)</span> shape them:</p>
+<div class="clay-image">
+<p><img src="utilities.curves_files/image5.png" class="img-fluid"></p>
+</div>
+</section>
+</section>
+<section id="combining-curves" class="level2">
+<h2 class="anchored" data-anchor-id="combining-curves">Combining curves</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-curves--add"><code>add</code></a></li>
+<li><a href="#ref-fastmath-curves--mult"><code>mult</code></a></li>
+</ul>
+</div>
+</div>
+<p><code>add</code> sums the points of two curves at the same <span class="math inline">\(t\)</span>. <code>mult</code> multiplies them coordinate by coordinate. The calls:</p>
+<ul>
+<li><code>(add c1 c2)</code> - the sum <span class="math inline">\(c_1(t) + c_2(t)\)</span>; returns a curve, a function of <code>t</code> returning a <code>Vec2</code>.</li>
+<li><code>(mult c1 c2)</code> - the product of the coordinates of <span class="math inline">\(c_1(t)\)</span> and <span class="math inline">\(c_2(t)\)</span>; returns a curve, a function of <code>t</code> returning a <code>Vec2</code>.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>c1</code>, <code>c2</code></td>
+<td style="text-align: left;">the curves to combine</td>
+<td style="text-align: left;">functions of a double returning a <code>Vec2</code>, e.g.&nbsp;made by <code>curve</code></td>
+</tr>
+</tbody>
+</table>
+<p>The unit circle plus a circle of radius 0.15 run 12 times faster gives a circle with 12 small loops. The product of the astroid and the ellipse <span class="math inline">\((1.5\cos t, \sin t)\)</span> has the coordinates <span class="math inline">\((1.5\cos^4 t, \sin^4 t)\)</span>, both non-negative, so it stays in the first quadrant:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> wobbly </span>(c/add (c/curve <span class="at">:superellipse</span> {<span class="at">:n</span> <span class="fl">2.0</span>})</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>                   (c/curve <span class="at">:lissajous</span> {<span class="at">:a</span> <span class="fl">0.15</span> <span class="at">:b</span> <span class="fl">0.15</span> <span class="at">:kx</span> <span class="fl">12.0</span> <span class="at">:ky</span> <span class="fl">12.0</span>})))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> scaled </span>(c/mult (c/curve <span class="at">:astroid</span> {<span class="at">:a</span> <span class="fl">1.0</span>})</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>                    (c/curve <span class="at">:lissajous</span> {<span class="at">:a</span> <span class="fl">1.5</span> <span class="at">:b</span> <span class="fl">1.0</span> <span class="at">:kx</span> <span class="fl">1.0</span> <span class="at">:ky</span> <span class="fl">1.0</span>})))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="utilities.curves_files/image6.png" class="img-fluid"></p>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(wobbly <span class="fl">0.0</span>) <span class="co">;; =&gt; #vec2 [1.15, 0.0]</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>(scaled <span class="fl">0.5</span>) <span class="co">;; =&gt; #vec2 [0.8896991975485157, 0.052830492497537344]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="use-cases" class="level2">
+<h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
+<section id="a-reproducible-random-curve" class="level4">
+<h4 class="anchored" data-anchor-id="a-reproducible-random-curve">A reproducible random curve</h4>
+<p>Draw a random shape and get the same one again:</p>
+<ol type="1">
+<li>Create a seeded generator.</li>
+<li>Complete the parameters with <code>parametrization</code> and keep the map.</li>
+<li>Check that the same seed gives the same map.</li>
+<li>Create the curve from the map. The map alone recreates it.</li>
+</ol>
+<p>A seeded generator:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> rng </span>(r/rng <span class="at">:mersenne</span> <span class="dv">42</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The parameters of a superformula of size 1, the shape parameters drawn from the generator:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> shape-params </span>(c/parametrization <span class="at">:superformula</span> {<span class="at">:a</span> <span class="fl">1.0</span> <span class="at">:b</span> <span class="fl">1.0</span> <span class="at">:rng</span> rng}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>shape-params</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:a</span> <span class="fl">1.0</span>,</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:b</span> <span class="fl">1.0</span>,</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:m</span> <span class="fl">2.732055382084732</span>,</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:n1</span> <span class="fl">1.105055564364557</span>,</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:n2</span> -<span class="fl">3.6904685733313913</span>,</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a> <span class="at">:n3</span> -<span class="fl">3.1049142564140997</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A new generator with the same seed gives the same map:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">=</span> shape-params (c/parametrization <span class="at">:superformula</span> {<span class="at">:a</span> <span class="fl">1.0</span> <span class="at">:b</span> <span class="fl">1.0</span> <span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">42</span>)}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="va">true</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The curve from the map:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> shape </span>(c/curve <span class="at">:superformula</span> shape-params))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="utilities.curves_files/image7.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="the-length-of-a-curve" class="level4">
+<h4 class="anchored" data-anchor-id="the-length-of-a-curve">The length of a curve</h4>
+<p>The length of a curve over <span class="math inline">\([t_0, t_1]\)</span> is the integral of its speed:</p>
+<p><span class="math display">\[L = \int_{t_0}^{t_1} \sqrt{x'(t)^2 + y'(t)^2}\, dt\]</span></p>
+<p>Two ways to compute it:</p>
+<ol type="1">
+<li>A polygon: sample the curve at <code>n</code> equally spaced values of <span class="math inline">\(t\)</span> and sum the distances of consecutive points.</li>
+<li>The integral: differentiate each coordinate with <code>fastmath.calculus/derivative</code> (<a href="calculus.derivatives.html#finite-differences">finite differences</a>) and integrate the speed with <a href="calculus.integration.html#integrate"><code>fastmath.calculus/integrate</code></a>. Give the cusps, where the speed has a kink, as <code>:points</code>.</li>
+</ol>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.calculus <span class="at">:as</span> calc])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> polygon-length</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>  [f [t0 t1] n]</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [pts (<span class="kw">map</span> (<span class="kw">fn</span> [i] (f (m/lerp t0 t1 (<span class="kw">/</span> i (<span class="kw">double</span> n))))) (<span class="kw">range</span> (<span class="kw">inc</span> n)))]</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">reduce</span> <span class="kw">+</span> (<span class="kw">map</span> v/dist pts (<span class="kw">rest</span> pts)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> integral-length</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>  ([f t0 t1] (integral-length f t0 t1 <span class="va">nil</span>))</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>  ([f t0 t1 options]</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>   (<span class="kw">let</span> [dx (calc/derivative (<span class="kw">fn</span> [t] ((f t) <span class="dv">0</span>)))</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>         dy (calc/derivative (<span class="kw">fn</span> [t] ((f t) <span class="dv">1</span>)))]</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>     (calc/integrate (<span class="kw">fn</span> [t] (m/hypot (dx t) (dy t))) t0 t1 options))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The ellipse with the semi-axes <span class="math inline">\(a = 2\)</span>, <span class="math inline">\(b = 1\)</span> (the superellipse with <span class="math inline">\(n = 2\)</span>) has the length <span class="math inline">\(4aE(1 - b^2/a^2)\)</span>, with the complete elliptic integral <span class="math inline">\(E\)</span> of <code>fastmath.special</code> (<a href="special.html#elliptic-e">Elliptic E</a>). The astroid of size 1 has the length 6 and cusps at the multiples of <span class="math inline">\(\pi/2\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.special <span class="at">:as</span> special])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> ellipse </span>(c/curve <span class="at">:superellipse</span> {<span class="at">:a</span> <span class="fl">2.0</span> <span class="at">:b</span> <span class="fl">1.0</span> <span class="at">:n</span> <span class="fl">2.0</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> lengths</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"ellipse a = 2, b = 1"</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>    (polygon-length ellipse [<span class="dv">0</span> m/TWO_PI] <span class="dv">1000</span>)</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>    (integral-length ellipse <span class="dv">0</span> m/TWO_PI)</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">*</span> <span class="fl">4.0</span> <span class="fl">2.0</span> (special/elliptic-E <span class="fl">0.75</span>))]</span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"astroid a = 1"</span></span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a>    (polygon-length (c/curve <span class="at">:astroid</span>) [<span class="dv">0</span> m/TWO_PI] <span class="dv">1000</span>)</span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a>    (integral-length (c/curve <span class="at">:astroid</span>) <span class="dv">0</span> m/TWO_PI {<span class="at">:points</span> [m/HALF_PI m/PI (<span class="kw">*</span> <span class="dv">3</span> m/HALF_PI)]})</span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a>    <span class="fl">6.0</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">curve</th>
+<th style="text-align: left;">exact length</th>
+<th style="text-align: left;">polygon error</th>
+<th style="text-align: left;">integral error</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">ellipse a = 2, b = 1</td>
+<td style="text-align: left;">9.688448220547675</td>
+<td style="text-align: left;">1.6e-05</td>
+<td style="text-align: left;">1.3e-10</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">astroid a = 1</td>
+<td style="text-align: left;">6.0</td>
+<td style="text-align: left;">9.9e-06</td>
+<td style="text-align: left;">9.6e-12</td>
+</tr>
+</tbody>
+</table>
+<p>The polygon is always shorter than the curve. The integral is limited by the finite differences and the tolerance of the quadrature. The error of the polygon falls as <span class="math inline">\(1/n^2\)</span>: from <span class="math inline">\(n = 100\)</span> on, ten times more points give a hundred times smaller error.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">n</th>
+<th style="text-align: left;">ellipse error</th>
+<th style="text-align: left;">astroid error</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">10</td>
+<td style="text-align: left;">1.57e-01</td>
+<td style="text-align: left;">5.29e-01</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">100</td>
+<td style="text-align: left;">1.59e-03</td>
+<td style="text-align: left;">9.82e-04</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">1000</td>
+<td style="text-align: left;">1.59e-05</td>
+<td style="text-align: left;">9.87e-06</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">10000</td>
+<td style="text-align: left;">1.59e-07</td>
+<td style="text-align: left;">9.87e-08</td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="curves-and-parameters-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="curves-and-parameters-1">Curves and parameters</h3>
+<section id="ref-fastmath-curves--curve" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-curves--curve"><code>curve</code></h5>
+<div class="reference-arglists">
+<p><code>(curve k)</code><br>
+<code>(curve k params)</code></p>
+</div>
+<p>Returns the curve <code>k</code> as a function of the parameter <code>t</code> (radians for the periodic curves) returning a <code>Vec2</code>.</p>
+<ul>
+<li><code>k</code>: a curve name, one of <a href="#ref-fastmath-curves--curves_list"><code>curves-list</code></a>.</li>
+<li><code>params</code> (optional map): parameters of the curve, completed by <a href="#ref-fastmath-curves--parametrization"><code>parametrization</code></a> (also its <code>:rng</code>).</li>
+</ul>
+<p>Curves and parameters (random defaults in brackets):</p>
+<ul>
+<li><code>:archimedean-spiral</code> - <code>r(t) = a + b t</code> in polar form; <code>:a</code> [0, 1], <code>:b</code> [0.05, 0.5]. Not closed.</li>
+<li><code>:astroid</code> - <code>(a cos^3 t, a sin^3 t)</code>; <code>:a</code> = 1.</li>
+<li><code>:astroid-pedal-curve</code>, <code>:cardioid-pedal-curve</code> - pedal curves of the astroid and of the cardioid <code>r(t) = a (1 - cos t)</code> (polar form) with respect to the point <code>(x0, y0)</code>; <code>:a</code> = 1, <code>:x0</code>, <code>:y0</code> [-4, 4], half of the time integers.</li>
+<li><code>:butterfly</code> - Fay’s butterfly, <code>r(t) = a (e^cos t - 2 cos 4t - sin^5(t/12))</code>, drawn as <code>(r sin t, r cos t)</code>; <code>:a</code> = 1. Closed over <code>[0, 24π]</code>.</li>
+<li><code>:cycloid</code> - the path of a point on a rolling wheel, <code>(r (t - sin t), r (1 - cos t))</code>; <code>:r</code> = 1. Not closed.</li>
+<li><code>:epitrochoid</code> - the point at distance <code>d</code> from the centre of a circle of radius <code>r</code> rolling outside a circle of radius <code>R</code>; <code>:R</code> [0.5, 2], <code>:r</code> [0.1, 2], <code>:d</code> [0.1, 2]. <code>d = r</code> gives an epicycloid (<code>R = r</code>: the cardioid). Closed when <code>R/r</code> is rational.</li>
+<li><code>:hypotrochoid</code> - the point at distance <code>d</code> from the centre of a circle of radius <code>r</code> rolling inside a circle of radius <code>R</code>; <code>:R</code> [0.5, 2], <code>:r</code> [0.1, 2], <code>:d</code> [0.1, 2]. Closed when <code>R/r</code> is rational.</li>
+<li><code>:lemniscate</code> - the lemniscate of Bernoulli, a figure eight, <code>(a cos t, a sin t cos t) / (1 + sin^2 t)</code>; <code>:a</code> = 1.</li>
+<li><code>:limacon</code> - <code>r(t) = b + a cos t</code> in polar form; <code>:a</code> = 1, <code>:b</code> [0, 2]. <code>b = a</code> gives the cardioid, <code>b &lt; a</code> an inner loop.</li>
+<li><code>:lissajous</code> - <code>(a cos(kx t + delta), b sin(ky t))</code>; <code>:a</code>, <code>:b</code> = 1, <code>:kx</code>, <code>:ky</code> [0.1, 8], mostly integers, <code>:delta</code> = 0.</li>
+<li><code>:logarithmic-spiral</code> - <code>r(t) = a e^(b t)</code> in polar form; <code>:a</code> = 1, <code>:b</code> ±[0.05, 0.3]. Not closed.</li>
+<li><code>:piriform</code> - the pear curve <code>(a (1 + sin t), b (1 + sin t) cos t)</code>; <code>:a</code>, <code>:b</code> ±[0.5, 1.5].</li>
+<li><code>:rose</code> - the rhodonea <code>r(t) = a cos(k t)</code> in polar form; <code>:a</code> = 1, <code>:k</code> [0.5, 8], mostly integers (an integer <code>k</code> gives <code>k</code> petals when odd, <code>2k</code> when even).</li>
+<li><code>:superellipse</code> - the Lamé curve <code>|x/a|^n + |y/b|^n = 1</code>, as <code>(a sgn(cos t) |cos t|^(2/n), b sgn(sin t) |sin t|^(2/n))</code>; <code>:a</code>, <code>:b</code> = 1, <code>:n</code> [0.2, 5] (2 is the ellipse, below 1 a star, large a rectangle).</li>
+<li><code>:superellipse-general</code> - <code>|x/a|^nx + |y/b|^ny = 1</code>; <code>:nx</code>, <code>:ny</code> [0.2, 5].</li>
+<li><code>:superformula</code> - the Gielis curve in polar form <code>r(t) = (|cos(m t/4)/a|^n2 + |sin(m t/4)/b|^n3)^(-1/n1)</code>; <code>:a</code>, <code>:b</code> = 1, <code>:m</code> ±[0.01, 2π], <code>:n1</code> [0.5, 5], <code>:n2</code>, <code>:n3</code> [-5, 5].</li>
+<li><code>:superformula-general</code> - the same with separate <code>:y</code> and <code>:z</code> instead of <code>m</code> in the cosine and the sine terms; <code>:y</code>, <code>:z</code> ±[0.01, 2π], <code>:n1</code> [0.5, 5], <code>:n2</code> [-5, 5], <code>:n3</code> [-5, -0.2].</li>
+</ul>
+<p>The random ranges keep the periodic curves bounded; other values of the superformula exponents can make the radius infinite.</p>
+<p>Throws <code>ex-info</code> for an unknown curve name.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/curves.clj#L243" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-curves--parametrization" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-curves--parametrization"><code>parametrization</code></h5>
+<div class="reference-arglists">
+<p><code>(parametrization k)</code><br>
+<code>(parametrization k params)</code></p>
+</div>
+<p>Returns the complete parameter map of the curve <code>k</code>: the given <code>params</code> with the missing keys filled with defaults.</p>
+<ul>
+<li><code>k</code>: a curve name, one of <a href="#ref-fastmath-curves--curves_list"><code>curves-list</code></a>.</li>
+<li><code>params</code> (optional map): parameters to keep; a key with <code>nil</code> counts as missing. <code>:rng</code> (a generator, see <code>fastmath.random/rng</code>) draws the random defaults; without it a fresh, unseeded generator is created.</li>
+</ul>
+<p>Defaults are fixed for most sizes (e.g.&nbsp;<code>:a</code>, <code>:b</code> = 1) and random for the shape parameters and for a few sizes (<code>:a</code> of <code>:archimedean-spiral</code>, <code>:a</code>, <code>:b</code> of <code>:piriform</code>, <code>:R</code>, <code>:r</code>, <code>:d</code> of the trochoids), drawn only for the missing keys (see <a href="#ref-fastmath-curves--curve"><code>curve</code></a> for the parameters and their defaults). Returns a map without <code>:rng</code>.</p>
+<p>Throws <code>ex-info</code> for an unknown curve name.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/curves.clj#L227" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-curves--curves_list" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-curves--curves_list"><code>curves-list</code></h5>
+<p>Sorted list of the curve names (keywords) accepted by <a href="#ref-fastmath-curves--curve"><code>curve</code></a> and <a href="#ref-fastmath-curves--parametrization"><code>parametrization</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/curves.clj#L218" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="combining-curves-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="combining-curves-1">Combining curves</h3>
+<section id="ref-fastmath-curves--add" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-curves--add"><code>add</code></h5>
+<div class="reference-arglists">
+<p><code>(add c1 c2)</code></p>
+</div>
+<p>Sum of the points of curves <code>c1</code> and <code>c2</code>: a curve <code>t -&gt; c1(t) + c2(t)</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/curves.clj#L282" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-curves--mult" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-curves--mult"><code>mult</code></h5>
+<div class="reference-arglists">
+<p><code>(mult c1 c2)</code></p>
+</div>
+<p>Elementwise product of the points of curves <code>c1</code> and <code>c2</code>: a curve <code>t -&gt; c1(t) * c2(t)</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/curves.clj#L276" class="reference-source">source</a></p>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/utilities/curves.clj">clay/utilities/curves.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./utilities.easings.html" class="pagination-link" aria-label="Easings">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Easings</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./utilities.efloat.html" class="pagination-link" aria-label="EFloat">
+        <span class="nav-page-text">EFloat</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

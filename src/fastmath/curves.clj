@@ -230,7 +230,7 @@
   - `k`: a curve name, one of [[curves-list]].
   - `params` (optional map): parameters to keep; a key with `nil` counts as missing. `:rng` (a generator, see [[fastmath.random/rng]]) draws the random defaults; without it a fresh, unseeded generator is created.
 
-  Defaults are fixed for sizes (`:a`, `:b` = 1) and random for shape parameters, drawn only for the missing keys (see [[curve]] for the parameters and their ranges). Returns a map without `:rng`.
+  Defaults are fixed for most sizes (e.g. `:a`, `:b` = 1) and random for the shape parameters and for a few sizes (`:a` of `:archimedean-spiral`, `:a`, `:b` of `:piriform`, `:R`, `:r`, `:d` of the trochoids), drawn only for the missing keys (see [[curve]] for the parameters and their defaults). Returns a map without `:rng`.
 
   Throws `ex-info` for an unknown curve name."
   ([k] (parametrization k nil))
@@ -250,7 +250,7 @@
 
   - `:archimedean-spiral` - `r(t) = a + b t` in polar form; `:a` [0, 1], `:b` [0.05, 0.5]. Not closed.
   - `:astroid` - `(a cos^3 t, a sin^3 t)`; `:a` = 1.
-  - `:astroid-pedal-curve`, `:cardioid-pedal-curve` - pedal curves of the astroid and of the cardioid `a cos t (1 - cos t)` with respect to the point `(x0, y0)`; `:a` = 1, `:x0`, `:y0` [-4, 4], half of the time integers.
+  - `:astroid-pedal-curve`, `:cardioid-pedal-curve` - pedal curves of the astroid and of the cardioid `r(t) = a (1 - cos t)` (polar form) with respect to the point `(x0, y0)`; `:a` = 1, `:x0`, `:y0` [-4, 4], half of the time integers.
   - `:butterfly` - Fay's butterfly, `r(t) = a (e^cos t - 2 cos 4t - sin^5(t/12))`, drawn as `(r sin t, r cos t)`; `:a` = 1. Closed over `[0, 24π]`.
   - `:cycloid` - the path of a point on a rolling wheel, `(r (t - sin t), r (1 - cos t))`; `:r` = 1. Not closed.
   - `:epitrochoid` - the point at distance `d` from the centre of a circle of radius `r` rolling outside a circle of radius `R`; `:R` [0.5, 2], `:r` [0.1, 2], `:d` [0.1, 2]. `d = r` gives an epicycloid (`R = r`: the cardioid). Closed when `R/r` is rational.

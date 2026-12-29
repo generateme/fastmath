@@ -184,7 +184,7 @@
   "Elastic-in easing: an oscillation growing exponentially toward `1`, like a stretched spring.
 
   - `[t]`: amplitude `1` and period `0.3`.
-  - `[amplitude period t]`: `amplitude` (raised to `1` when smaller) is the height of the largest swing, `period` the length of one oscillation in units of `t`.
+  - `[amplitude period t]`: `amplitude` (raised to `1` when smaller) scales the exponentially growing envelope of the oscillation, which reaches `amplitude` at `t = 1`. The swings stay below the envelope: with amplitude `1` the largest one goes about `0.37` below `0`. `period` is the length of one oscillation in units of `t`.
 
   Returns the eased value, exactly `0` and `1` at the ends (exponential rescaled as in d3-ease 3)."
   (^double [^double t]
@@ -200,7 +200,7 @@
   "Elastic-out easing: overshoots and oscillates around `1` with decaying swings, `1 - elastic-in(1 - t)`.
 
   - `[t]`: amplitude `1` and period `0.3`.
-  - `[amplitude period t]`: see [[elastic-in]].
+  - `[amplitude period t]`: `amplitude` (raised to `1` when smaller) scales the decaying envelope of the swings around `1`, which equals `amplitude` at `t = 0`. The swings stay below the envelope: with amplitude `1` the largest one goes about `0.37` above `1`. `period` is the length of one oscillation in units of `t`, as in [[elastic-in]].
 
   Returns the eased value, exactly `0` and `1` at the ends."
   (^double [^double t]
@@ -214,7 +214,7 @@
   "Elastic-in-out easing: [[elastic-in]] on the first half, [[elastic-out]] on the second.
 
   - `[t]`: amplitude `1` and period `0.3` (d3 convention; Penner uses `0.45` here).
-  - `[amplitude period t]`: see [[elastic-in]].
+  - `[amplitude period t]`: `amplitude` (raised to `1` when smaller) scales the envelope of the oscillation, as in [[elastic-in]] and [[elastic-out]], each compressed to half of the time and height. With amplitude `1` the largest swings go about `0.19` below `0` and above `1`. `period` is the period of [[elastic-in]] before the compression, so one oscillation lasts `period / 2` in units of `t`.
 
   Returns the eased value, exactly `0` and `1` at the ends."
   (^double [^double t]

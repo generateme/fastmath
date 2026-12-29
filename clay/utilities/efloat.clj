@@ -15,14 +15,16 @@
 ;; floating point, an interval that is guaranteed to contain the exact real result of the same computation. When
 ;; the interval excludes zero, the sign of the result is certain; when it is narrow, the digits are. This page covers:
 ;;
-;; * **Creating an EFloat**: from a value, a value with its error, or bounds; reading the value, the bounds and the error.
-;; * **Arithmetic**: the four operations, `fma`, how the error grows over a long sum, and why a variable used twice widens the interval.
-;; * **Products**: `difference-of-products` and `sum-of-products` for terms that nearly cancel, as in $b^2 - 4ac$.
-;; * **Powers and logarithms**: squares, roots, integer and real powers, `hypot`, exponentials and logarithms.
-;; * **Trigonometric and hyperbolic functions**, with their inverses.
-;; * **Minimum, maximum and rounding**.
-;; * **Quadratic equations**: roots with guaranteed bounds, or no roots when they are not guaranteed.
-;; * **Limits** of the method, a **Comparison** of EFloat, double and exact evaluation of a polynomial near its root, and **Use cases**: a ray hitting a sphere and the orientation of three points.
+;; * [Creating an EFloat](#creating-an-efloat): the three ways to create one, and reading its value, bounds and error.
+;; * [Arithmetic](#arithmetic): the four operations and `fma`, how the error grows over a long sum, and why a variable used twice widens the interval.
+;; * [Products](#products): `difference-of-products` and `sum-of-products` for terms that nearly cancel, as in $b^2 - 4ac$.
+;; * [Powers and logarithms](#powers-and-logarithms): powers, roots, `hypot`, exponentials and logarithms.
+;; * [Trigonometric and hyperbolic functions](#trigonometric-and-hyperbolic-functions), with their inverses.
+;; * [Minimum, maximum and rounding](#minimum-maximum-and-rounding).
+;; * [Quadratic equations](#quadratic-equations): roots with guaranteed bounds, or no roots when they are not guaranteed.
+;; * [Limits](#limits) of the method, with the widening of an iterated map.
+;; * [Comparison](#comparison) of EFloat, double and exact evaluation of a polynomial near its root.
+;; * [Use cases](#use-cases): a ray hitting a sphere and the orientation of three points.
 ;;
 ;; The design follows `EFloat` of pbrt-v3 and `Interval` of pbrt-v4, where it makes ray-shape intersections robust.
 
@@ -82,6 +84,14 @@ len
 
 (efloat/efloat 1.0 2.0 0.0)
 
+;; The value `v` is not checked against the bounds, so it may lie outside them:
+
+(efloat/efloat 5.0 0.0 1.0)
+
+;; The sign of `err` is ignored, and a zero error gives an exact number:
+
+[(efloat/efloat 1.0 -0.1) (efloat/efloat 1.0 0.1) (efloat/efloat 1.0 0.0)]
+
 ;; The value $v$ is the result in ordinary floating point; it differs from the middle of the interval as soon as the
 ;; error is uneven:
 
@@ -132,31 +142,53 @@ len
 
 (efloat/div y (efloat/efloat 0.5 -0.5 1.0))
 
+;; `fma` rounds each bound once. For $a = 1 + 2^{-30}$, $b = 1 - 2^{-30}$ and $c = -1$ the exact $ab + c$ is
+;; $-2^{-60}$. `fma` gives a tight interval around it, while `mul` followed by `add` rounds the product to 1 first:
+
+(def fma-a (efloat/efloat (+ 1.0 (m/pow 2.0 -30))))
+(def fma-b (efloat/efloat (- 1.0 (m/pow 2.0 -30))))
+(def fma-c (efloat/efloat -1.0))
+
+[(efloat/fma fma-a fma-b fma-c) (efloat/add (efloat/mul fma-a fma-b) fma-c) (- (m/pow 2.0 -60))]
+
 ;; #### Error growth
 
 ;; Adding the double `0.1` a million times accumulates rounding errors. The EFloat interval follows the worst case
-;; of every addition, so it grows faster than the actual error of the sum, but it always contains the exact sum.
-;; The exact sum of $n$ copies of the double nearest to 0.1 comes from `BigDecimal` arithmetic:
+;; of every addition and always contains the exact sum.
+;; The exact sum of $n$ copies of the double nearest to 0.1 comes from `BigDecimal` arithmetic, and `exact-inside?`
+;; compares that exact value, not its rounding to a double, with the bounds:
+
+(defn exact-inside?
+  "True when the exact `BigDecimal` value lies between the bounds of `ev`."
+  [ev ^BigDecimal exact]
+  (and (<= (.compareTo (BigDecimal. (efloat/lower-bound ev)) exact) 0)
+       (>= (.compareTo (BigDecimal. (efloat/upper-bound ev)) exact) 0)))
 
 (defn sum-of-tenths
   "The EFloat sum of `n` doubles 0.1, its exact value and the actual error of the floating point sum."
   [n]
   (let [s (reduce (fn [acc _] (efloat/addf acc 0.1)) (efloat/efloat 0.0) (range n))
-        exact (.doubleValue (.multiply (BigDecimal. 0.1) (BigDecimal. (long n))))]
-    {:n n :sum s :exact exact :actual-error (m/abs (- (efloat/->double s) exact))}))
+        exact (.multiply (BigDecimal. 0.1) (BigDecimal. (long n)))]
+    {:n n :sum s :exact exact :actual-error (m/abs (- (efloat/->double s) (.doubleValue exact)))}))
 
 (def sums (mapv sum-of-tenths [10 100 1000 10000 100000 1000000]))
 
-(book/table ["n" "value" "width" "actual error" "exact inside"]
+(book/table ["n" "value" "width" "actual error" "width / actual error" "exact inside"]
             (for [{:keys [n sum exact actual-error]} sums]
               [n (efloat/->double sum) (format "%.2e" (efloat/width sum)) (format "%.2e" actual-error)
-               (efloat/in-range? sum exact)]))
+               (format "%.1f" (/ (efloat/width sum) actual-error)) (exact-inside? sum exact)]))
 
 ^:kindly/hide-code
 (charts/series [["width of the interval" (mapv (fn [{:keys [n sum]}] [n (efloat/width sum)]) sums)]
                 ["actual error" (mapv (fn [{:keys [n actual-error]}] [n actual-error]) sums)]]
                {:log-x? true :log-y? true :x "number of terms n" :y "error"
                 :title "Sum of n doubles 0.1: interval width and actual error"})
+
+;; The two lines are parallel: the width grows at the same rate as the actual error. At every $n$ the width is
+;; between these multiples of the actual error:
+
+(let [ratios (map (fn [{:keys [sum actual-error]}] (/ (efloat/width sum) actual-error)) sums)]
+  [(format "%.1f" (apply min ratios)) (format "%.1f" (apply max ratios))])
 
 ;; #### The dependency problem
 
@@ -174,7 +206,7 @@ len
 (efloat/sq z)
 
 ;; Rewrite expressions so that each variable appears once where possible: `(sq x)` instead of `(mul x x)`,
-;; $x(1 - x)$ as $\frac14 - (x - \frac12)^2$.
+;; $x(1 - x)$ as $\frac14 - (x - \frac12)^2$ (the effect on an iterated map is shown in [Limits](#limits)).
 
 ;; ## Products
 
@@ -196,7 +228,7 @@ len
  (efloat/sum-of-products x y y x))
 
 ;; The discriminant $b^2 - 4ac$ of $t^2 + 2.000001\,t + 1.000001$ is close to $10^{-12}$ while $b^2$ is close to 4.
-;; With exact coefficients and $4a$ as one exact number:
+;; With the coefficients taken as exact doubles and $4a$ as one exact number:
 
 (def b (efloat/efloat 2.000001))
 (def four-a (efloat/efloat 4.0))
@@ -210,6 +242,18 @@ len
                              ["(difference-of-products b b four-a c)" discriminant]]]
               [(str "`" label "`") (efloat/lower-bound d) (efloat/upper-bound d) (format "%.1e" (efloat/width d))]))
 
+;; The tight interval excludes $10^{-12}$. It encloses the discriminant of the doubles nearest to 2.000001 and
+;; 1.000001, which are not these decimals. That exact discriminant, computed in `BigDecimal`, lies inside the
+;; interval:
+
+(def exact-discriminant
+  (.subtract (.multiply (BigDecimal. 2.000001) (BigDecimal. 2.000001))
+             (.multiply (BigDecimal. 4.0) (BigDecimal. 1.000001))))
+
+(.doubleValue exact-discriminant)
+
+[(exact-inside? discriminant exact-discriminant) (efloat/in-range? discriminant 1.0e-12)]
+
 ;; ## Powers and logarithms
 
 (book/defined-functions "Powers and logarithms"
@@ -217,8 +261,13 @@ len
                          ["exponential" '[exp expm1 log log1p]]])
 
 ;; The bounds of a function come from its values at the ends of the interval, or at the extreme magnitudes for the
-;; even functions. The functions of `java.lang.Math` are accurate to 1 ulp, so these bounds move 2 ulps outward
-;; instead of 1. A part of the interval outside the domain is ignored; an interval entirely outside gives `NaN` bounds.
+;; even functions. Then each bound moves outward to cover the rounding of the function:
+;;
+;; * `sq` and `sqrt` - 1 ulp, as the arithmetic (a product and a square root are correctly rounded).
+;; * `abs` - no move: it is exact.
+;; * the other functions of this section - 2 ulps, as they are computed by `java.lang.Math`, accurate to 1 ulp.
+;;
+;; A part of the interval outside the domain is ignored. An interval entirely outside the domain gives `NaN` bounds.
 ;;
 ;; * `(sq ev)` - $x^2$, the lower bound is 0 when the interval contains zero; returns an `EFloat`.
 ;; * `(sqrt ev)` - $\sqrt{x}$, for $x \ge 0$; returns an `EFloat`.
@@ -253,6 +302,32 @@ len
 ;; The parts outside the domain are ignored: the logarithm of $[-1, 2]$ is the logarithm of $[0, 2]$:
 
 (efloat/log z)
+
+;; One ulp for `sqrt` and two for `cbrt`, around the exact results 2:
+
+[(efloat/sqrt (efloat/efloat 4.0)) (efloat/cbrt (efloat/efloat 8.0))]
+
+;; An interval entirely outside the domain, here $[-3, -1]$, gives `NaN` bounds:
+
+[(efloat/sqrt (efloat/efloat -2.0 -3.0 -1.0)) (efloat/log (efloat/efloat -2.0 -3.0 -1.0))]
+
+;; `hypot` of two numbers $10^{200}$ is finite, while the squares in $\sqrt{x^2 + y^2}$ overflow:
+
+[(efloat/hypot (efloat/efloat 1.0e200) (efloat/efloat 1.0e200))
+ (efloat/sqrt (efloat/add (efloat/sq (efloat/efloat 1.0e200)) (efloat/sq (efloat/efloat 1.0e200))))]
+
+;; Near zero, `expm1` and `log1p` keep the digits that $e^x - 1$ and $\ln(1 + x)$ lose. For $x = 10^{-10}$ the
+;; plain forms are wrong from the 8th digit and their intervals are wide:
+
+(def tiny (efloat/efloat 1.0e-10))
+
+[(efloat/expm1 tiny) (efloat/subf (efloat/exp tiny) 1.0)]
+
+[(efloat/log1p tiny) (efloat/log (efloat/addf tiny 1.0))]
+
+;; `pown` with $n = 0$ gives exactly 1, for any base:
+
+(efloat/pown z 0)
 
 ;; ## Trigonometric and hyperbolic functions
 
@@ -326,9 +401,10 @@ len
 ;; with EFloat coefficients and returns both roots as EFloats, or `nil` when the lower bound of the discriminant
 ;; $b^2 - 4ac$ is negative, that is when real roots are not guaranteed. The roots come from the stable form
 ;;
-;; $$q = -\tfrac12\left(b \pm \sqrt{b^2 - 4ac}\right), \quad t_0 = \frac{q}{a}, \quad t_1 = \frac{c}{q}$$
+;; $$q = -\tfrac12\left(b + \operatorname{sgn}(b)\sqrt{b^2 - 4ac}\right), \quad t_0 = \frac{q}{a}, \quad t_1 = \frac{c}{q}$$
 ;;
-;; with the sign of $b$, which avoids subtracting nearly equal numbers.
+;; where $\operatorname{sgn}(b)$ is the sign of the value of $b$ ($1$ for $b \ge 0$). Both terms in the parentheses
+;; have the same sign, so nearly equal numbers are never subtracted.
 ;;
 ;; * `(quadratic a b c)` - returns a `Pair` record or `nil`.
 ;;
@@ -358,13 +434,27 @@ len
 ;; * `tan` of an interval that may contain a pole gives $[-\infty, \infty]$,
 ;; * `NaN` and infinite values propagate as in ordinary floating point.
 
+;; An interval of width $2\pi$ contains both extrema, so its sine and cosine are $[-1, 1]$:
+
+(def full-turn (efloat/efloat 0.3 0.3 (+ 0.3 m/TWO_PI)))
+
+[(efloat/sin full-turn) (efloat/cos full-turn)]
+
+;; A `NaN` operand gives a `NaN` value and bounds. An infinite operand gives an infinite value and an infinite
+;; upper bound (the lower bound is the largest double, one ulp below infinity):
+
+[(efloat/add (efloat/efloat ##NaN) x) (efloat/add (efloat/efloat ##Inf) x)]
+
 (book/possible-issue
  "iterated maps"
- "The logistic map $x_{n+1} = 3.7\\,x_n (1 - x_n)$ uses $x_n$ twice per step, and its sensitivity to the initial value amplifies every widening. The interval soon covers the whole range of the map, although each double iterate is a fine approximation of some nearby orbit. The width after $n$ steps from the exact $x_0 = 0.3$:"
- (book/table ["steps n" "width"]
+ "The logistic map $x_{n+1} = 3.7\\,x_n (1 - x_n)$ uses $x_n$ twice per step, and its sensitivity to the initial value amplifies every widening. Its values lie in $[0, 0.925]$, but the width of the interval is far beyond that range at step 30 and infinite at step 40, although each double iterate is a fine approximation of some nearby orbit. Written as $3.7\\left(\\frac14 - (x_n - \\frac12)^2\\right)$ with `sq`, the map uses $x_n$ once and the interval stays narrow much longer. The width after $n$ steps from the exact $x_0 = 0.3$, in both forms:"
+ (book/table ["steps n" "width, $x_n (1 - x_n)$" "width, $\\frac14 - (x_n - \\frac12)^2$"]
              (let [step (fn [ev] (efloat/mulf (efloat/mul ev (efloat/sub (efloat/efloat 1.0) ev)) 3.7))
-                   orbit (vec (take 41 (iterate step (efloat/efloat 0.3))))]
-               (for [n [10 20 30 40]] [n (format "%.2e" (efloat/width (orbit n)))]))))
+                   step-sq (fn [ev] (efloat/mulf (efloat/sub (efloat/efloat 0.25) (efloat/sq (efloat/subf ev 0.5))) 3.7))
+                   orbit (vec (take 61 (iterate step (efloat/efloat 0.3))))
+                   orbit-sq (vec (take 61 (iterate step-sq (efloat/efloat 0.3))))]
+               (for [n [10 20 30 40 50 60]]
+                 [n (format "%.2e" (efloat/width (orbit n))) (format "%.2e" (efloat/width (orbit-sq n)))]))))
 
 ;; ## Comparison
 
@@ -376,8 +466,8 @@ len
 ;; are compared:
 ;;
 ;; * double: Horner's rule in floating point,
-;; * EFloat: the same steps with EFloats, giving the value and the interval,
-;; * exact: $(x - 1)^7$ in `BigDecimal`, rounded to a double (the curve "truth").
+;; * EFloat: the same steps with EFloats, giving the value and the interval (the value equals the double result),
+;; * exact: $(x - 1)^7$ in `BigDecimal` (`exact-p-bd`), rounded to a double for the chart (`exact-p`, the curve "truth").
 
 (def coeffs [1.0 -7.0 21.0 -35.0 35.0 -21.0 7.0 -1.0])
 
@@ -388,30 +478,74 @@ len
   (let [ex (efloat/efloat x)]
     (reduce (fn [acc c] (efloat/addf (efloat/mul acc ex) c)) (efloat/efloat (first coeffs)) (rest coeffs))))
 
-(defn exact-p [x] (.doubleValue (.pow (.subtract (BigDecimal. (double x)) BigDecimal/ONE) 7)))
+(defn exact-p-bd ^BigDecimal [x] (.pow (.subtract (BigDecimal. (double x)) BigDecimal/ONE) 7))
+
+(defn exact-p [x] (.doubleValue (exact-p-bd x)))
+
+;; The EFloat value is the double result, so one curve shows both, with the EFloat interval as a band:
 
 ^:kindly/hide-code
-(charts/band [["EFloat value and interval" horner-double
+(charts/band [["double = EFloat value, EFloat interval" horner-double
                (fn [x] (let [r (horner-efloat x)] [(efloat/lower-bound r) (efloat/upper-bound r)]))]]
              {:domain [0.99 1.01] :n 201 :truth exact-p :x "$x$" :y "$p(x)$"
               :title "Horner's rule for (x - 1)^7 near x = 1: double, EFloat interval, exact"})
 
-;; The double evaluation is noise near the root: its sign is wrong at some points. The EFloat interval contains the
-;; exact value everywhere, and where it excludes zero the sign is certain. Over 201
-;; points of $[0.99, 1.01]$:
+;; `comparison-point` evaluates $p$ at one $x$ in the three ways and records the errors and the signs. Over 201
+;; points of $[0.99, 1.01]$, where the curve is drawn, and of the wider $[0.95, 1.05]$:
 
-(def comparison-xs (map (fn [i] (+ 0.99 (* i 1.0e-4))) (range 201)))
+(defn comparison-point
+  [x]
+  (let [r (horner-efloat x)
+        d (double (horner-double x))
+        e (exact-p-bd x)
+        sign-of (fn [^double v] (long (m/signum v)))]
+    {:x x
+     :double-error (m/abs (- d (.doubleValue e)))
+     :half-width (* 0.5 (efloat/width r))
+     :inside (exact-inside? r e)
+     :zero? (efloat/in-range? r 0.0)
+     :wrong-sign (not= (sign-of d) (.signum e))
+     :certain-wrong (and (not (efloat/in-range? r 0.0)) (not= (sign-of (efloat/lower-bound r)) (.signum e)))}))
 
-(book/table ["quantity" "value"]
-            (let [rows (for [x comparison-xs :let [r (horner-efloat x) e (exact-p x)]]
-                         {:double-error (m/abs (- (horner-double x) e)) :inside (efloat/in-range? r e)
-                          :half-width (* 0.5 (efloat/width r)) :zero? (efloat/in-range? r 0.0)
-                          :wrong-sign (not= (m/signum (horner-double x)) (m/signum e))})]
-              [["largest error of the double evaluation" (format "%.2e" (apply max (map :double-error rows)))]
-               ["largest half width of the EFloat interval" (format "%.2e" (apply max (map :half-width rows)))]
-               ["points with the exact value inside the interval" (count (filter :inside rows))]
-               ["points with a double of the wrong sign" (count (filter :wrong-sign rows))]
-               ["points where the interval contains zero" (count (filter :zero? rows))]]))
+(defn comparison-points [lo hi] (mapv (fn [i] (comparison-point (+ lo (* i (/ (- hi lo) 200.0))))) (range 201)))
+
+(def near-root (comparison-points 0.99 1.01))
+(def wider (comparison-points 0.95 1.05))
+
+(book/table ["quantity" "$[0.99, 1.01]$" "$[0.95, 1.05]$"]
+            (let [largest (fn [k rows] (format "%.2e" (apply max (map k rows))))
+                  cnt (fn [k rows] (count (filter k rows)))
+                  closest (fn [rows] (let [xs (map (fn [r] (m/abs (- (:x r) 1.0))) (remove :zero? rows))]
+                                       (if (seq xs) (format "%.4f" (apply min xs)) "none")))]
+              [["largest error of the double evaluation" (largest :double-error near-root) (largest :double-error wider)]
+               ["largest half width of the EFloat interval" (largest :half-width near-root) (largest :half-width wider)]
+               ["points with the exact value inside the interval" (cnt :inside near-root) (cnt :inside wider)]
+               ["points with a double of the wrong sign" (cnt :wrong-sign near-root) (cnt :wrong-sign wider)]
+               ["points where the interval contains zero" (cnt :zero? near-root) (cnt :zero? wider)]
+               ["points with a certain sign" (count (remove :zero? near-root)) (count (remove :zero? wider))]
+               ["points with a certain sign that is wrong" (cnt :certain-wrong near-root) (cnt :certain-wrong wider)]
+               ["smallest $|x - 1|$ with a certain sign" (closest near-root) (closest wider)]]))
+
+;; On $[0.99, 1.01]$ the interval contains zero at every point, so it certifies no sign there, while the double has
+;; the wrong sign at the points counted in the table. The interval is honest but pessimistic: its largest half width is this multiple of
+;; the largest actual error of the double:
+
+(/ (apply max (map :half-width near-root)) (apply max (map :double-error near-root)))
+
+;; On $[0.95, 1.05]$ the sign is certain away from the root (the last row gives the closest such point), and a
+;; certain sign is never wrong. Closer to the root only exact arithmetic gives the sign.
+
+;; The actual error of the double (which is also the error of the EFloat value) against the bound the EFloat
+;; guarantees (the half width of the interval), over the 201 points of $[0.99, 1.01]$:
+
+(def comparison-errors
+  (let [rms (fn [k] (m/sqrt (/ (reduce + (map (fn [r] (m/sq (k r))) near-root)) (count near-root))))
+        mx (fn [k] (apply max (map k near-root)))]
+    [["double (= EFloat value): actual error" {"max" (mx :double-error) "RMS" (rms :double-error)}]
+     ["EFloat: half width of the interval" {"max" (mx :half-width) "RMS" (rms :half-width)}]]))
+
+^:kindly/hide-code
+(charts/error-dots comparison-errors {:title "Evaluation of (x - 1)^7 on [0.99, 1.01]: actual error and EFloat bound"})
 
 ;; ## Use cases
 
@@ -424,37 +558,39 @@ len
 ;; A renderer accepts a hit only when it is certainly in front of the origin of the ray, $t > 0$. With EFloats:
 ;;
 ;; 1. Turn the coordinates into EFloats, with their errors if they come from earlier computations.
-;; 2. Compute the coefficients with EFloat operations.
-;; 3. Solve with `quadratic`; `nil` means no certain hit.
-;; 4. Accept the nearest root whose lower bound is positive.
+;; 2. Compute the coefficients with EFloat operations. The helper `dot` is the dot product of two vectors of EFloats.
+;; 3. Solve with `quadratic` (`ray-sphere-roots` does steps 1 to 3). `nil` means no certain hit.
+;; 4. Accept the nearest root whose lower bound is positive (`ray-sphere-hit`).
 
 (defn dot [u v] (reduce efloat/add (map efloat/mul u v)))
+
+(defn ray-sphere-roots
+  "Both roots `t` of the ray `o + t d` against the sphere of radius `r`, or nil."
+  [o d r]
+  (let [o (mapv efloat/efloat o)
+        d (mapv efloat/efloat d)]
+    (efloat/quadratic (dot d d)
+                      (efloat/mulf (dot o d) 2.0)
+                      (efloat/sub (dot o o) (efloat/sq (efloat/efloat r))))))
 
 (defn ray-sphere-hit
   "The nearest root `t` certainly in front of the origin, or nil."
   [o d r]
-  (let [o (mapv efloat/efloat o)
-        d (mapv efloat/efloat d)
-        roots (efloat/quadratic (dot d d)
-                                (efloat/mulf (dot o d) 2.0)
-                                (efloat/sub (dot o o) (efloat/sq (efloat/efloat r))))]
-    (when roots
-      (first (filter (fn [t] (pos? (efloat/lower-bound t))) [(:a roots) (:b roots)])))))
+  (when-let [roots (ray-sphere-roots o d r)]
+    (first (filter (fn [t] (pos? (efloat/lower-bound t))) [(:a roots) (:b roots)]))))
 
 ;; A ray from $(0, 0, -5)$ along the $z$ axis hits the unit sphere at $t = 4$:
 
 (ray-sphere-hit [0.0 0.0 -5.0] [0.0 0.0 1.0] 1.0)
 
 ;; A ray starting on the surface, as a reflected ray does, must not hit the surface at its own origin. Sent from
-;; $(0.6, 0, 0.8)$ into the sphere, its first root is $t = 0$ in exact arithmetic; the interval of that root contains
-;; zero, so only the far side, $t = 1.6$, is accepted:
+;; $(0.6, 0, 0.8)$ into the sphere, its first root is $t = 0$ in exact arithmetic. Both roots:
 
 (def surface-point [0.6 0.0 0.8])
 
-(efloat/quadratic (efloat/efloat 1.0)
-                  (efloat/mulf (dot (mapv efloat/efloat surface-point) (mapv efloat/efloat [0.0 0.0 -1.0])) 2.0)
-                  (efloat/sub (dot (mapv efloat/efloat surface-point) (mapv efloat/efloat surface-point))
-                              (efloat/efloat 1.0)))
+(ray-sphere-roots surface-point [0.0 0.0 -1.0] 1.0)
+
+;; The interval of the first root contains zero, so only the far side, $t = 1.6$, is accepted:
 
 (ray-sphere-hit surface-point [0.0 0.0 -1.0] 1.0)
 
@@ -468,8 +604,9 @@ len
 ;; (zero). Geometric algorithms break when this sign is wrong. With EFloats:
 ;;
 ;; 1. Compute the differences with `sub`.
-;; 2. Combine them with `difference-of-products`.
-;; 3. Trust the sign when the interval excludes zero; otherwise fall back to exact arithmetic.
+;; 2. Combine them with `difference-of-products` (`orientation` does steps 1 and 2).
+;; 3. Trust the sign when the interval excludes zero (`certain-sign`).
+;; 4. Otherwise fall back to exact arithmetic (`exact-orientation`). `robust-orientation` does steps 1 to 4.
 
 (defn orientation
   [[ax ay] [bx by] [cx cy]]
@@ -491,6 +628,18 @@ len
     (.signum (.subtract (.multiply (.subtract (bd bx) (bd ax)) (.subtract (bd cy) (bd ay)))
                         (.multiply (.subtract (bd by) (bd ay)) (.subtract (bd cx) (bd ax)))))))
 
+;; The certain sign when the interval gives one, the exact sign otherwise:
+
+(defn robust-orientation
+  [a b c]
+  (let [s (certain-sign (orientation a b c))]
+    (if (not= s "uncertain")
+      s
+      (case (long (exact-orientation a b c))
+        1 "left (exact)"
+        -1 "right (exact)"
+        0 "on the line (exact)"))))
+
 ;; Points $c$ near the line $y = x$ through $a = (12, 12)$ and $b = (24, 24)$:
 
 (def orientation-cases
@@ -500,16 +649,18 @@ len
    ["(0.5, 0.5 + 1e-12)" [0.5 (+ 0.5 1.0e-12)]]
    ["(0.4, 0.6)" [0.4 0.6]]])
 
-(book/table ["point c" "exact sign" "double result" "interval" "certain sign"]
+(book/table ["point c" "exact sign" "double result" "lower bound" "upper bound" "width" "certain sign" "robust orientation"]
             (for [[label c] orientation-cases
                   :let [[[ax ay] [bx by] [cx cy]] [[12.0 12.0] [24.0 24.0] c]
                         plain (- (* (- bx ax) (- cy ay)) (* (- by ay) (- cx ax)))
                         r (orientation [12.0 12.0] [24.0 24.0] c)]]
               [label (exact-orientation [12.0 12.0] [24.0 24.0] c) plain
-               (format "[%.2e, %.2e]" (efloat/lower-bound r) (efloat/upper-bound r)) (certain-sign r)]))
+               (efloat/lower-bound r) (efloat/upper-bound r) (format "%.1e" (efloat/width r))
+               (certain-sign r) (robust-orientation [12.0 12.0] [24.0 24.0] c)]))
 
-;; The double result is zero for the points one ulp off the line, which have a definite sign; the interval contains zero
-;; and the sign is reported as uncertain.
+;; The double result is zero for the first three points, although two of them lie one ulp off the line and have a
+;; definite sign. The interval contains zero for these three, so the sign is uncertain and `robust-orientation` takes
+;; the exact sign. For the two other points the interval alone decides.
 
 ;; ## Reference
 

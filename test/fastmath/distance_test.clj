@@ -100,7 +100,7 @@
 (deftest argument-checks-test
   (testing "points of different sizes throw ex-info with the sizes"
     (doseq [f [d/euclidean d/manhattan d/chebyshev d/canberra d/earth-movers d/euclidean-sq d/discrete
-               d/cosine d/cosine-distance d/angular d/weierstrass #(d/minkowski %1 %2 3.0)]]
+               d/cosine d/cosine-distance d/angular d/weierstrass d/haversine #(d/minkowski %1 %2 3.0)]]
       (let [e (try (f [1 2 3] [1 2]) nil (catch clojure.lang.ExceptionInfo e e))]
         (is (= {:sizes [3 2]} (ex-data e)))))
     (is (thrown? clojure.lang.ExceptionInfo (d/mahalanobis [1 2 3] [0 0] [[1 0] [0 1]])))

@@ -9,7 +9,13 @@ format:
     fontsize: 1.0em
 project: {type: book}
 book:
-  chapters: [index.qmd]
+  chapters:
+  - index.qmd
+  - special.qmd
+  - part: Calculus
+    chapters: [calculus.integration.qmd, calculus.derivatives.qmd]
+  - part: Utilities
+    chapters: [utilities.overview.qmd, utilities.distance.qmd, utilities.grid.qmd, utilities.easings.qmd, utilities.curves.qmd, utilities.efloat.qmd]
   favicon: clay/resources/favicon.png
   title: Fastmath documentation
   sidebar: {collapse-level: 1}

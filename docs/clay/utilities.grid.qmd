@@ -1,0 +1,1010 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Grids {.unnumbered}
+
+A grid divides the plane into cells of one shape: squares, triangles, rhombi or hexagons. It answers two
+questions: which cell contains a point, and where a cell lies. Use it to bin 2d data into a histogram, to snap
+points to a lattice, to pixelate an image or to build tiled patterns. This page covers:
+
+
+* **Grids**: `grid`, the six cell types, the size, the translation and the area of a cell.
+* **From a point to a cell**: `coords->cell`, `coords->anchor`, `coords->mid`.
+* **From a cell to points**: `cell->anchor`, `cell->mid`, `corners` and the hexagon vertices.
+* A **Comparison** of the cell types at equal area and of square and hexagonal histograms, and **Use cases**:
+  pixelation and snapping to a lattice.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.grid :as grid])
+```
+:::
+
+
+
+## Grids
+
+::: {.callout-tip title="Defined functions"}
+
+- [`grid`](#ref-fastmath-grid--grid)
+- [`cell-names`](#ref-fastmath-grid--cell_names)
+- [`grid-type`](#ref-fastmath-grid--grid_type)
+- [`area`](#ref-fastmath-grid--area)
+- [`area->size`](#ref-fastmath-grid--area__GT_size)
+:::
+
+A grid is created from a cell type, a size and an optional translation of the whole grid. Every cell has integer
+coordinates $(q, r)$ and an anchor, its reference point. The anchor of a hexagon is its centre. The anchor of the
+other shapes is the leftmost of the vertices with the smallest $y$. The size is the distance between the anchors of
+neighbouring cells.
+
+The calls:
+
+
+* `(grid)` returns `(grid :square)`,
+* `(grid type)` returns a grid of size 10,
+* `(grid type size)` returns a grid without translation,
+* `(grid type size sv)` returns a grid translated by the vector `sv`,
+* `(grid type size svx svy)` returns a grid translated by $(svx, svy)$,
+* `(grid-type g)` returns the cell type, a keyword,
+* `(area g)` returns the area of one cell, a double,
+* `(area->size type area)` returns the size which gives cells of the given area, a double.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `type` | the cell shape | `:square`, `:shifted-square` (rows shifted by half a cell, as bricks), `:triangle`, `:rhombus` (angles of 60° and 120°), `:flat-hex` (flat topped hexagons), `:pointy-hex` (pointy topped hexagons) |
+| `size` | the distance between neighbouring anchors | positive finite, default 10. It is the side of a square, rhombus and triangle. A hexagon has the circumradius $\text{size}/\sqrt{3}$. |
+| `sv`, `svx`, `svy` | the translation of the grid, added to every anchor, midpoint and vertex | `sv` a vector `[svx svy]`, or two numbers `svx`, `svy`, default `[0 0]` |
+| `g` | a grid | returned by `grid` |
+| `area` | the area of one cell | non-negative |
+
+The cell types, each with size 1 over the same square. Every cell has its own colour and its anchor is marked by a
+dot. The helpers: `cells-over` lists the cells met over the square, `anchors` their anchors inside it and
+`tessellations` draws one panel per grid:
+
+
+::: {.sourceClojure}
+```clojure
+(defn cells-over
+  "The distinct cells of `g` met over the square [-0.5, 4.5]²."
+  [g]
+  (distinct (for [x (range -0.5 4.5 0.1) y (range -0.5 4.5 0.1)] (grid/coords->cell g x y))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn anchors
+  "Anchors of the cells of `g` over the square [0, 4]², as `[x y]` pairs."
+  [g]
+  (->> (cells-over g)
+       (map (fn [cell] (let [a (grid/cell->anchor g cell)] [(a 0) (a 1)])))
+       (filter (fn [[x y]] (and (<= 0 x 4) (<= 0 y 4))))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn tessellations
+  [grids title]
+  (charts/field-panels (for [[label g] grids] [label (fn [xy] (cell-colour (grid/coords->cell g xy)))])
+                       {:domain square-domain :n 200 :value "cell" :title title :x "x" :y "y"
+                        :facet-points (into {} (for [[label g] grids] [label (anchors g)]))}))
+```
+:::
+
+
+::: {.clay-image}
+![](utilities.grid_files/image0.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+grid/cell-names ;; => [:square :shifted-square :triangle :rhombus :flat-hex :pointy-hex]
+(str (grid/grid :pointy-hex 2.0)) ;; => "pointy-hex, size=2.0"
+(grid/grid-type (grid/grid :rhombus)) ;; => :rhombus
+(grid/area (grid/grid :square 2.0)) ;; => 4.0
+(grid/area (grid/grid :pointy-hex 2.0)) ;; => 3.4641016151377557
+(grid/area->size :pointy-hex 1.0) ;; => 1.074569931823542
+```
+:::
+
+
+:::
+
+::: {.callout-warning title="Size is not the side of a hexagon"}
+For `:flat-hex` and `:pointy-hex` the size is the distance between the centres of neighbouring hexagons. The side (and the circumradius) is $\text{size}/\sqrt{3}$. Cells of different types and the same size have different areas: use `area->size` to compare them at equal area.
+:::
+
+The translation moves the whole grid. The anchor of the cell $(0, 0)$ of a translated grid is the translation
+vector:
+
+
+::: {.sourceClojure}
+```clojure
+(def shifted-hex (grid/grid :pointy-hex 1.0 [0.5 0.25]))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(grid/cell->anchor shifted-hex [0 0])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.5 0.25]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(grid/cell->anchor (grid/grid :square 1.0 0.5 0.25) [0 0])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.5 0.25]
+
+```
+:::
+
+
+The same grids without and with the translation $(0.5, 0.25)$:
+
+::: {.clay-image}
+![](utilities.grid_files/image1.png)
+:::
+
+
+A size that is not a positive finite number and an unknown type throw `ex-info`:
+
+
+::: {.sourceClojure}
+```clojure
+(try (grid/grid :square 0.0) (catch clojure.lang.ExceptionInfo e (ex-message e)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+"Grid size should be a positive finite number, got 0.0."
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(try (grid/grid :octagon 1.0) (catch clojure.lang.ExceptionInfo e (ex-message e)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+"Unknown grid type: :octagon. Valid types are: [:square :shifted-square :triangle :rhombus :flat-hex :pointy-hex]"
+
+```
+:::
+
+
+
+## From a point to a cell
+
+::: {.callout-tip title="Defined functions"}
+
+- [`coords->cell`](#ref-fastmath-grid--coords__GT_cell)
+- [`coords->anchor`](#ref-fastmath-grid--coords__GT_anchor)
+- [`coords->mid`](#ref-fastmath-grid--coords__GT_mid)
+:::
+
+`coords->cell` returns the coordinates $(q, r)$ of the cell containing the point $(x, y)$. `coords->anchor` and
+`coords->mid` return the anchor and the midpoint (the centroid) of that cell.
+
+The calls:
+
+
+* `(coords->cell g coords)` returns the cell $(q, r)$ containing the point `coords`, a vector,
+* `(coords->cell g x y)` returns the cell $(q, r)$ containing the point $(x, y)$, a vector,
+* `(coords->anchor g coords)` returns the anchor of the cell containing `coords`, a vector,
+* `(coords->anchor g x y)` returns the anchor of the cell containing $(x, y)$, a vector,
+* `(coords->mid g coords)` returns the midpoint of the cell containing `coords`, a vector,
+* `(coords->mid g x y)` returns the midpoint of the cell containing $(x, y)$, a vector.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `g` | a grid | returned by `grid` |
+| `coords` | a point of the plane | a vector `[x y]` |
+| `x`, `y` | the coordinates of the point, given separately | numbers |
+
+
+::: {.sourceClojure}
+```clojure
+(def hex (grid/grid :pointy-hex 1.0))
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(grid/coords->cell hex [2.3 1.1]) ;; => #vec2 [2.0, 1.0]
+(grid/coords->cell hex 2.3 1.1) ;; => #vec2 [2.0, 1.0]
+(grid/coords->anchor hex [2.3 1.1]) ;; => #vec2 [2.5, 0.8660254037844388]
+(grid/coords->anchor hex 2.3 1.1) ;; => #vec2 [2.5, 0.8660254037844388]
+(grid/coords->mid hex [2.3 1.1]) ;; => #vec2 [2.5, 0.8660254037844388]
+(grid/coords->mid hex 2.3 1.1) ;; => #vec2 [2.5, 0.8660254037844388]
+(grid/coords->cell (grid/grid :square 1.0) [2.3 1.1]) ;; => #vec2 [2.0, 1.0]
+(grid/coords->anchor (grid/grid :square 1.0) [2.3 1.1]) ;; => #vec2 [2.0, 1.0]
+(grid/coords->mid (grid/grid :square 1.0) [2.3 1.1]) ;; => #vec2 [2.5, 1.5]
+```
+:::
+
+
+:::
+
+A point on the boundary of two cells belongs to exactly one of them. The points $x = 0.999, 1, 1.001$ at
+$y = 0.5$ of a square grid of size 1: the boundary point $x = 1$ goes to the right cell $(1, 0)$.
+
+
+::: {.sourceClojure}
+```clojure
+(def squares (grid/grid :square 1.0))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(map (fn [x] (grid/coords->cell squares x 0.5)) [0.999 1.0 1.001])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+([0.0 0.0] [1.0 0.0] [1.0 0.0])
+
+```
+:::
+
+
+The same across the boundary of the hexagons $(0, 0)$ and $(1, 0)$, at $x = 0.499, 0.5, 0.501$ and $y = 0$: the
+boundary point goes to the left cell $(0, 0)$.
+
+
+::: {.sourceClojure}
+```clojure
+(map (fn [x] (grid/coords->cell hex x 0.0)) [0.499 0.5 0.501])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+([0.0 0.0] [0.0 0.0] [1.0 0.0])
+
+```
+:::
+
+
+Triangles come in pairs sharing an anchor: an even $q$ and the odd $q + 1$. The anchor of a triangle has a third
+coordinate, `0` for the even member and `1` for the odd one. The even triangle has its apex at the anchor and its
+base above it. The odd triangle has its base from the anchor to the right and its apex above. The first four
+triangles of the row $r = 0$ of a grid of size 1 (values rounded to 4 decimals):
+
+
+::: {.sourceClojure}
+```clojure
+(def triangles (grid/grid :triangle 1.0))
+```
+:::
+
+
+| cell | a point inside | `coords->anchor` | corners |
+|:--|:--|:--|:--|
+| #vec2 [0.0, 0.0] | [0.0 0.5774] | [0.0 0.0 0.0] | [[0.0 0.0] [0.5 0.866] [-0.5 0.866]] |
+| #vec2 [1.0, 0.0] | [0.5 0.2887] | [0.0 0.0 1.0] | [[0.0 0.0] [1.0 0.0] [0.5 0.866]] |
+| #vec2 [2.0, 0.0] | [1.0 0.5774] | [1.0 0.0 0.0] | [[1.0 0.0] [1.5 0.866] [0.5 0.866]] |
+| #vec2 [3.0, 0.0] | [1.5 0.2887] | [1.0 0.0 1.0] | [[1.0 0.0] [2.0 0.0] [1.5 0.866]] |
+
+
+## From a cell to points
+
+::: {.callout-tip title="Defined functions"}
+
+- [`cell->anchor`](#ref-fastmath-grid--cell__GT_anchor)
+- [`cell->mid`](#ref-fastmath-grid--cell__GT_mid)
+- [`corners`](#ref-fastmath-grid--corners)
+- [`pointy-hex-corners`](#ref-fastmath-grid--pointy_hex_corners)
+- [`flat-hex-corners`](#ref-fastmath-grid--flat_hex_corners)
+:::
+
+`cell->anchor` and `cell->mid` return the anchor and the midpoint of the cell $(q, r)$. `corners` returns the
+vertices of the cell containing a point, optionally scaled about the anchor. For a cell $(q, r)$ pass its midpoint
+(`cell->mid`): the anchor is shared by the two triangles of a pair and gives the even one. `pointy-hex-corners` and
+`flat-hex-corners` return the vertices of one hexagon of a given circumradius, without a grid.
+
+The calls:
+
+
+* `(cell->anchor g cell)` returns the anchor of the cell `[q r]`, a vector,
+* `(cell->anchor g q r)` returns the anchor of the cell $(q, r)$, a vector,
+* `(cell->mid g cell)` returns the midpoint of the cell `[q r]`, a vector,
+* `(cell->mid g q r)` returns the midpoint of the cell $(q, r)$, a vector,
+* `(corners g coords)` returns the vertices of the cell containing `coords`, in order around the cell,
+* `(corners g x y)` returns the vertices of the cell containing $(x, y)$,
+* `(corners g coords scale)` returns the vertices of the cell containing `coords`, scaled about the anchor,
+* `(corners g x y scale)` returns the vertices of the cell containing $(x, y)$, scaled about the anchor,
+* `(pointy-hex-corners radius center)` returns the 6 vertices of a pointy topped hexagon about `center`,
+* `(pointy-hex-corners radius x y)` returns the 6 vertices of a pointy topped hexagon about $(x, y)$,
+* `(flat-hex-corners radius center)` returns the 6 vertices of a flat topped hexagon about `center`,
+* `(flat-hex-corners radius x y)` returns the 6 vertices of a flat topped hexagon about $(x, y)$.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `g` | a grid | returned by `grid` |
+| `cell` | the integer coordinates of a cell | a vector `[q r]` |
+| `q`, `r` | the cell coordinates, given separately | integers |
+| `coords` | a point inside the cell | a vector `[x y]` |
+| `x`, `y` | the point (for `corners`) or the centre (for `*-hex-corners`), given separately | numbers |
+| `scale` | the factor of the polygon about the anchor | positive, default 1. Below 1 the cells shrink and leave gaps, above 1 they grow and overlap. |
+| `radius` | the circumradius of the hexagon, the distance from the centre to a vertex | positive |
+| `center` | the centre of the hexagon | a vector `[x y]`. The vertices have its type (plain vectors for a plain vector). |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(grid/cell->anchor hex [2 1]) ;; => #vec2 [2.5, 0.8660254037844388]
+(grid/cell->anchor hex 2 1) ;; => #vec2 [2.5, 0.8660254037844388]
+(grid/cell->mid hex [2 1]) ;; => #vec2 [2.5, 0.8660254037844388]
+(grid/cell->mid hex 2 1) ;; => #vec2 [2.5, 0.8660254037844388]
+(grid/cell->anchor triangles 1 0) ;; => #vec3 [0.0, 0.0, 1.0]
+(grid/cell->mid triangles 1 0) ;; => #vec2 [0.5, 0.28867513459481287]
+(grid/corners squares [2.3 1.1]) ;; => [#vec2 [2.0, 1.0] #vec2 [3.0, 1.0] #vec2 [3.0, 2.0] #vec2 [2.0, 2.0]]
+(grid/corners squares 2.3 1.1) ;; => [#vec2 [2.0, 1.0] #vec2 [3.0, 1.0] #vec2 [3.0, 2.0] #vec2 [2.0, 2.0]]
+(grid/corners squares [2.3 1.1] 0.5) ;; => [#vec2 [2.0, 1.0] #vec2 [2.5, 1.0] #vec2 [2.5, 1.5] #vec2 [2.0, 1.5]]
+(grid/corners squares 2.3 1.1 0.5) ;; => [#vec2 [2.0, 1.0] #vec2 [2.5, 1.0] #vec2 [2.5, 1.5] #vec2 [2.0, 1.5]]
+(grid/pointy-hex-corners 1.0 0 0) ;; => (#vec2 [0.8660254037844387, 0.49999999999999994] #vec2 [6.123233995736766E-17, 1.0] #vec2 [-0.8660254037844387, 0.49999999999999994] #vec2 [-0.8660254037844386, -0.5000000000000001] #vec2 [-1.8369701987210297E-16, -1.0] #vec2 [0.8660254037844384, -0.5000000000000004])
+(grid/flat-hex-corners 1.0 0 0) ;; => (#vec2 [1.0, 0.0] #vec2 [0.5000000000000001, 0.8660254037844386] #vec2 [-0.4999999999999998, 0.8660254037844387] #vec2 [-1.0, 1.2246467991473532E-16] #vec2 [-0.5000000000000004, -0.8660254037844384] #vec2 [0.5000000000000001, -0.8660254037844386])
+```
+:::
+
+
+:::
+
+The corners of a cell $(q, r)$ from its midpoint, here the hexagon $(2, 1)$:
+
+
+::: {.sourceClojure}
+```clojure
+(grid/corners hex (grid/cell->mid hex [2 1]))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+([3.0 1.1547005383792517]
+ [2.5 1.4433756729740645]
+ [2.0 1.1547005383792517]
+ [2.0 0.5773502691896258]
+ [2.5 0.288675134594813]
+ [3.0 0.5773502691896256])
+
+```
+:::
+
+
+`scale` shrinks or grows the polygon about the anchor, e.g. for drawing tiles with gaps. The anchor of a square is a
+vertex, so a square shrinks towards its lower left corner. The anchor of a hexagon is its centre. The scaled
+polygons of the cells over the square for the scales 0.8, 1 and 1.2:
+
+
+::: {.sourceClojure}
+```clojure
+(def scaled-tiles
+  (for [t [:square :pointy-hex]
+        scale [0.8 1.0 1.2]
+        :let [g (grid/grid t 1.0)]]
+    [(str (name t) ", scale " scale)
+     (map (fn [cell] (grid/corners g (grid/cell->mid g cell) scale)) (cells-over g))]))
+```
+:::
+
+
+The chart counts the polygons covering each point: 0 in the gaps (scale 0.8), 1 everywhere at scale 1, 2 or more
+where the grown polygons overlap (scale 1.2).
+
+::: {.clay-image}
+![](utilities.grid_files/image2.png)
+:::
+
+
+
+## Comparison
+
+
+#### Cells of equal area
+
+The six types with cells of area 1 (`area->size`), over the same square:
+
+::: {.clay-image}
+![](utilities.grid_files/image3.png)
+:::
+
+
+The perimeter of a cell and its diameter (the largest distance between two vertices), values rounded to 4
+decimals. The hexagons are the roundest cells: the shortest perimeter and the smallest diameter. The triangles have
+the longest perimeter. The rhombi, with angles of 60° and 120°, are the most elongated: the largest diameter, the
+long diagonal.
+
+| type | size for area 1 | area | perimeter | diameter |
+|:--|:--|:--|:--|:--|
+| square | 1.0 | 1.0 | 4.0 | 1.4142 |
+| shifted-square | 1.0 | 1.0 | 4.0 | 1.4142 |
+| triangle | 1.5197 | 1.0 | 4.559 | 1.5197 |
+| rhombus | 1.0746 | 1.0 | 4.2983 | 1.8612 |
+| flat-hex | 1.0746 | 1.0 | 3.7224 | 1.2408 |
+| pointy-hex | 1.0746 | 1.0 | 3.7224 | 1.2408 |
+
+
+#### Square and hexagonal histograms
+
+`fastmath.stats/histogram2d` counts points per cell of a grid. The standardised Old Faithful eruptions (duration
+and waiting time, both shifted to mean 0 and scaled to standard deviation 1 by `fastmath.stats/standardize`),
+binned into squares and pointy hexagons of the same area:
+
+
+::: {.sourceClojure}
+```clojure
+(def faithful (data/dataset :faithful))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>eruptions</th><th>waiting</th></tr></thead><tbody><tr><td>3.60000</td><td>79</td></tr><tr><td>1.80000</td><td>54</td></tr><tr><td>3.33300</td><td>74</td></tr><tr><td>2.28300</td><td>62</td></tr><tr><td>4.53300</td><td>85</td></tr><tr><td>2.88300</td><td>55</td></tr><tr><td>4.70000</td><td>88</td></tr><tr><td>3.60000</td><td>85</td></tr><tr><td>1.95000</td><td>51</td></tr><tr><td>4.35000</td><td>85</td></tr><tr><td>1.83300</td><td>54</td></tr><tr><td>3.91700</td><td>84</td></tr><tr><td>4.20000</td><td>78</td></tr><tr><td>1.75000</td><td>47</td></tr><tr><td>4.70000</td><td>83</td></tr><tr><td>2.16700</td><td>52</td></tr><tr><td>1.75000</td><td>62</td></tr><tr><td>4.80000</td><td>84</td></tr><tr><td>1.60000</td><td>52</td></tr><tr><td>4.25000</td><td>79</td></tr><tr><td>1.80000</td><td>51</td></tr><tr><td>1.75000</td><td>47</td></tr><tr><td>3.45000</td><td>78</td></tr><tr><td>3.06700</td><td>69</td></tr><tr><td>4.53300</td><td>74</td></tr><tr><td>3.60000</td><td>83</td></tr><tr><td>1.96700</td><td>55</td></tr><tr><td>4.08300</td><td>76</td></tr><tr><td>3.85000</td><td>78</td></tr><tr><td>4.43300</td><td>79</td></tr><tr><td>4.30000</td><td>73</td></tr><tr><td>4.46700</td><td>77</td></tr><tr><td>3.36700</td><td>66</td></tr><tr><td>4.03300</td><td>80</td></tr><tr><td>3.83300</td><td>74</td></tr><tr><td>2.01700</td><td>52</td></tr><tr><td>1.86700</td><td>48</td></tr><tr><td>4.83300</td><td>80</td></tr><tr><td>1.83300</td><td>59</td></tr><tr><td>4.78300</td><td>90</td></tr><tr><td>4.35000</td><td>80</td></tr><tr><td>1.88300</td><td>58</td></tr><tr><td>4.56700</td><td>84</td></tr><tr><td>1.75000</td><td>58</td></tr><tr><td>4.53300</td><td>73</td></tr><tr><td>3.31700</td><td>83</td></tr><tr><td>3.83300</td><td>64</td></tr><tr><td>2.10000</td><td>53</td></tr><tr><td>4.63300</td><td>82</td></tr><tr><td>2</td><td>59</td></tr><tr><td>4.80000</td><td>75</td></tr><tr><td>4.71600</td><td>90</td></tr><tr><td>1.83300</td><td>54</td></tr><tr><td>4.83300</td><td>80</td></tr><tr><td>1.73300</td><td>54</td></tr><tr><td>4.88300</td><td>83</td></tr><tr><td>3.71700</td><td>71</td></tr><tr><td>1.66700</td><td>64</td></tr><tr><td>4.56700</td><td>77</td></tr><tr><td>4.31700</td><td>81</td></tr><tr><td>2.23300</td><td>59</td></tr><tr><td>4.50000</td><td>84</td></tr><tr><td>1.75000</td><td>48</td></tr><tr><td>4.80000</td><td>82</td></tr><tr><td>1.81700</td><td>60</td></tr><tr><td>4.40000</td><td>92</td></tr><tr><td>4.16700</td><td>78</td></tr><tr><td>4.70000</td><td>78</td></tr><tr><td>2.06700</td><td>65</td></tr><tr><td>4.70000</td><td>73</td></tr><tr><td>4.03300</td><td>82</td></tr><tr><td>1.96700</td><td>56</td></tr><tr><td>4.50000</td><td>79</td></tr><tr><td>4</td><td>71</td></tr><tr><td>1.98300</td><td>62</td></tr><tr><td>5.06700</td><td>76</td></tr><tr><td>2.01700</td><td>60</td></tr><tr><td>4.56700</td><td>78</td></tr><tr><td>3.88300</td><td>76</td></tr><tr><td>3.60000</td><td>83</td></tr><tr><td>4.13300</td><td>75</td></tr><tr><td>4.33300</td><td>82</td></tr><tr><td>4.10000</td><td>70</td></tr><tr><td>2.63300</td><td>65</td></tr><tr><td>4.06700</td><td>73</td></tr><tr><td>4.93300</td><td>88</td></tr><tr><td>3.95000</td><td>76</td></tr><tr><td>4.51700</td><td>80</td></tr><tr><td>2.16700</td><td>48</td></tr><tr><td>4</td><td>86</td></tr><tr><td>2.20000</td><td>60</td></tr><tr><td>4.33300</td><td>90</td></tr><tr><td>1.86700</td><td>50</td></tr><tr><td>4.81700</td><td>78</td></tr><tr><td>1.83300</td><td>63</td></tr><tr><td>4.30000</td><td>72</td></tr><tr><td>4.66700</td><td>84</td></tr><tr><td>3.75000</td><td>75</td></tr><tr><td>1.86700</td><td>51</td></tr><tr><td>4.90000</td><td>82</td></tr><tr><td>...</td><td>...</td></tr></tbody></table></div>
+```
+
+
+Data: Old Faithful geyser eruptions, R datasets package `faithful` (Hardle 1991; Azzalini & Bowman 1990); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/faithful.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def points (map vector
+                 (stats/standardize (map :eruptions faithful))
+                 (stats/standardize (map :waiting faithful))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def histograms (for [t [:square :pointy-hex]]
+                  [(name t) (stats/histogram2d points (grid/area->size t 0.09) {:grid t})]))
+```
+:::
+
+
+::: {.clay-image}
+![](utilities.grid_files/image4.png)
+:::
+
+
+At equal cell area both histograms have a similar resolution: a similar number of occupied cells and a similar
+largest count. Only the shape of the cells differs.
+
+| cell type | points | occupied cells | largest count |
+|:--|:--|:--|:--|
+| square | 272 | 61 | 19 |
+| pointy-hex | 272 | 59 | 20 |
+
+A hexagon has six neighbours, all at the same distance from its anchor. A square has four neighbours at the cell
+size and four diagonal ones $\sqrt{2}$ times farther (distances between anchors, grids of size 1, rounded to 4
+decimals):
+
+
+::: {.sourceClojure}
+```clojure
+(sort (map (fn [cell] (m/approx (v/dist (grid/cell->anchor hex 0 0) (grid/cell->anchor hex cell)) 4))
+           [[1 0] [-1 0] [0 1] [0 -1] [1 -1] [-1 1]]))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(1.0 1.0 1.0 1.0 1.0 1.0)
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(sort (map (fn [cell] (m/approx (v/dist (grid/cell->anchor squares 0 0) (grid/cell->anchor squares cell)) 4))
+           [[1 0] [-1 0] [0 1] [0 -1] [1 1] [-1 -1] [1 -1] [-1 1]]))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(1.0 1.0 1.0 1.0 1.4142 1.4142 1.4142 1.4142)
+
+```
+:::
+
+
+
+## Use cases
+
+
+#### Pixelation
+
+Replace a smooth image by its value at the midpoint of each cell:
+
+1. Create a grid of the pixel shape and size.
+2. Evaluate the image at `coords->mid` of every point.
+
+The image, a smooth function of the plane:
+
+
+::: {.sourceClojure}
+```clojure
+(defn image [[x y]] (+ (m/sin (* 1.3 x)) (m/cos (* 0.9 y)) (m/sin (* 0.4 x y))))
+```
+:::
+
+
+Step 1, a grid with cells of area 0.5 for each of three pixel shapes:
+
+
+::: {.sourceClojure}
+```clojure
+(def pixel-grids (into {} (for [t [:square :pointy-hex :triangle]] [t (grid/grid t (grid/area->size t 0.5))])))
+```
+:::
+
+
+Step 2, the pixelated images: each point takes the value of the image at the midpoint of its cell.
+
+
+::: {.sourceClojure}
+```clojure
+(def pixelated (into {} (for [[t g] pixel-grids] [t (fn [xy] (image (grid/coords->mid g xy)))])))
+```
+:::
+
+
+Two points of one square pixel give the same value, the value at its midpoint:
+
+
+::: {.sourceClojure}
+```clojure
+[((pixelated :square) [0.1 0.1]) ((pixelated :square) [0.6 0.6]) (image (grid/coords->mid (pixel-grids :square) [0.1 0.1]))]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[1.443386922889391 1.443386922889391 1.443386922889391]
+
+```
+:::
+
+
+The original image and its three pixelations:
+
+::: {.clay-image}
+![](utilities.grid_files/image5.png)
+:::
+
+
+
+#### Snapping to a lattice
+
+Place points on the nearest node of a hexagonal lattice, e.g. for a board game or a sampling design:
+
+1. Create a `:pointy-hex` grid with the lattice spacing as the size.
+2. Replace each point by `coords->anchor`. A point closer to a node than to any other ends at that node.
+
+Step 1, a lattice of spacing 1:
+
+
+::: {.sourceClojure}
+```clojure
+(def lattice (grid/grid :pointy-hex 1.0))
+```
+:::
+
+
+Step 2, five points and their nodes:
+
+
+::: {.sourceClojure}
+```clojure
+(def to-snap [[0.2 0.3] [0.6 0.1] [1.4 0.9] [2.2 1.6] [2.9 0.2]])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def snapped (map (fn [p] (grid/coords->anchor lattice p)) to-snap))
+```
+:::
+
+
+The points and their nodes, rounded to 4 decimals (the computed coordinates carry rounding errors of the order
+of $10^{-16}$):
+
+| point | node |
+|:--|:--|
+| [0.2 0.3] | [0.0 0.0] |
+| [0.6 0.1] | [1.0 0.0] |
+| [1.4 0.9] | [1.5 0.866] |
+| [2.2 1.6] | [2.0 1.7321] |
+| [2.9 0.2] | [3.0 0.0] |
+
+Every node is the nearest one: the same nodes come from a search over all the nodes of the cells
+$-3 \le q, r \le 3$.
+
+
+::: {.sourceClojure}
+```clojure
+(= snapped
+   (map (fn [p] (apply min-key (fn [node] (v/dist p node))
+                       (for [q (range -3 4) r (range -3 4)] (grid/cell->anchor lattice q r))))
+        to-snap))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+## Reference
+
+### Grids {.unnumbered}
+
+##### `grid` {#ref-fastmath-grid--grid .reference-entry}
+
+::: {.reference-arglists}
+`(grid type size svx svy)`  
+`(grid type size sv)`  
+`(grid type size)`  
+`(grid type)`  
+`(grid)`  
+:::
+
+Create a grid object for a given cell `type`, `size` and optional translating vector.
+
+Parameters:
+
+
+- `type` (keyword): one of [`cell-names`](#ref-fastmath-grid--cell_names) (`:square`, `:shifted-square`, `:triangle`, `:rhombus`, `:flat-hex`, `:pointy-hex`).
+- `size` (double, optional, default `10.0`): distance between neighboring cell anchors (for `:square`/`:rhombus`/`:triangle` this equals the cell's own side length; `:shifted-square` keeps its own q-direction/side-length convention). For `:pointy-hex`/`:flat-hex` the value actually stored and used internally is the circumradius `size/√3` (so adjacent hex centers end up `size` apart, matching the other cell types), not `size` itself.
+- `sv` (2-element vector/sequence, e.g. `[sx sy]`, or a `Vec2`, optional, default `[0.0 0.0]`) or separate `svx`, `svy`: translation vector applied to every anchor/mid/corner coordinate.
+
+Returns an object satisfying `fastmath.protocols/GridProto` (and `Named`/`Object`; `str` gives the type and the `size` as passed, e.g. `"pointy-hex, size=2.0"`), usable with [`coords->cell`](#ref-fastmath-grid--coords__GT_cell), [`cell->anchor`](#ref-fastmath-grid--cell__GT_anchor), [`coords->mid`](#ref-fastmath-grid--coords__GT_mid), [`cell->mid`](#ref-fastmath-grid--cell__GT_mid), [`corners`](#ref-fastmath-grid--corners), [`coords->anchor`](#ref-fastmath-grid--coords__GT_anchor) and [`grid-type`](#ref-fastmath-grid--grid_type).
+
+Throws `ExceptionInfo` when `type` is not one of [`cell-names`](#ref-fastmath-grid--cell_names) or `size` is not a positive finite number.
+
+Defaults: `(grid type size)` translates by `[0.0 0.0]`; `(grid type)` also sets `size` to `10.0`; `(grid)` creates `(grid :square)`.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L451){.reference-source}
+
+
+##### `cell-names` {#ref-fastmath-grid--cell_names .reference-entry}
+
+List of valid grid cell types accepted by [`grid`](#ref-fastmath-grid--grid).
+
+Returns a vector of 6 keywords: `:square`, `:shifted-square`, `:triangle`, `:rhombus`, `:flat-hex`, `:pointy-hex`.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L415){.reference-source}
+
+
+##### `grid-type` {#ref-fastmath-grid--grid_type .reference-entry}
+
+::: {.reference-arglists}
+`(grid-type g)`  
+:::
+
+Returns the cell type of grid `g`.
+
+Parameters:
+
+
+- `g`: a grid object created by [`grid`](#ref-fastmath-grid--grid).
+
+Returns one of [`cell-names`](#ref-fastmath-grid--cell_names).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L64){.reference-source}
+
+
+##### `area` {#ref-fastmath-grid--area .reference-entry}
+
+::: {.reference-arglists}
+`(area g)`  
+:::
+
+Returns the area of a single cell of grid `g`.
+
+Parameters:
+
+
+- `g`: a grid object created by [`grid`](#ref-fastmath-grid--grid).
+
+Returns a `double`. Every cell of a given grid is congruent (same type and `size`), so this is a grid-level constant, not dependent on `coords`/`cell`, unlike [`corners`](#ref-fastmath-grid--corners).
+
+See also [`area->size`](#ref-fastmath-grid--area__GT_size).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L74){.reference-source}
+
+
+##### `area->size` {#ref-fastmath-grid--area__GT_size .reference-entry}
+
+::: {.reference-arglists}
+`(area->size type area)`  
+:::
+
+Returns the `size` for which a `type` cell has the given `area`.
+
+Parameters:
+
+
+- `type` (keyword): one of [`cell-names`](#ref-fastmath-grid--cell_names).
+- `area` (double): target cell area.
+
+Returns a `double`: the `size` to pass to [`grid`](#ref-fastmath-grid--grid) so that `(area (grid type size))` equals the given `area` (inverse of [`area`](#ref-fastmath-grid--area)).
+
+Throws `ExceptionInfo` when `type` is not one of [`cell-names`](#ref-fastmath-grid--cell_names).
+
+See also [`area`](#ref-fastmath-grid--area), [`grid`](#ref-fastmath-grid--grid).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L432){.reference-source}
+
+
+### From a point to a cell {.unnumbered}
+
+##### `coords->cell` {#ref-fastmath-grid--coords__GT_cell .reference-entry}
+
+::: {.reference-arglists}
+`(coords->cell g coords)`  
+`(coords->cell g x y)`  
+:::
+
+Converts 2d space coordinates `(x,y)` to cell coordinates `(q,r)`.
+
+Parameters:
+
+
+- `g`: a grid object created by [`grid`](#ref-fastmath-grid--grid).
+- `coords`: `[x y]` pair, or pass `x`/`y` separately.
+
+Returns a 2d vector `(q,r)` identifying the cell containing `(x,y)`. Points on a cell boundary are attributed to exactly one adjoining cell; the inclusive/exclusive convention is specific to each cell type.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L28){.reference-source}
+
+
+##### `coords->anchor` {#ref-fastmath-grid--coords__GT_anchor .reference-entry}
+
+::: {.reference-arglists}
+`(coords->anchor g coords)`  
+`(coords->anchor g x y)`  
+:::
+
+Converts 2d coordinates `(x,y)` to the anchor of the cell containing them.
+
+Parameters:
+
+
+- `g`: a grid object created by [`grid`](#ref-fastmath-grid--grid).
+- `coords`: `[x y]` pair, or pass `x`/`y` separately.
+
+Equivalent to `(cell->anchor g (coords->cell g coords))` — routes through the containing cell, unlike [`cell->anchor`](#ref-fastmath-grid--cell__GT_anchor) which takes cell coordinates `(q,r)` directly.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L104){.reference-source}
+
+
+##### `coords->mid` {#ref-fastmath-grid--coords__GT_mid .reference-entry}
+
+::: {.reference-arglists}
+`(coords->mid g coords)`  
+`(coords->mid g x y)`  
+:::
+
+Converts 2d space coordinates `(x,y)` into the midpoint of the cell containing them.
+
+Parameters:
+
+
+- `g`: a grid object created by [`grid`](#ref-fastmath-grid--grid).
+- `coords`: `[x y]` pair, or pass `x`/`y` separately.
+
+Returns the centroid of the cell containing `(x,y)`, always strictly inside the cell's [`corners`](#ref-fastmath-grid--corners). Equivalent to `(cell->mid g (coords->cell g coords))`.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L52){.reference-source}
+
+
+### From a cell to points {.unnumbered}
+
+##### `cell->anchor` {#ref-fastmath-grid--cell__GT_anchor .reference-entry}
+
+::: {.reference-arglists}
+`(cell->anchor g cell)`  
+`(cell->anchor g q r)`  
+:::
+
+Converts cell coordinates `(q,r)` to anchor coordinates `(x,y)`.
+
+Parameters:
+
+
+- `g`: a grid object created by [`grid`](#ref-fastmath-grid--grid).
+- `cell`: `[q r]` pair, or pass `q`/`r` separately.
+
+Returns the cell's anchor point. For `:pointy-hex`/`:flat-hex` the anchor is the cell's center; for all other types it is the leftmost of the vertices with the smallest y (the top left vertex with the y axis pointing down, see the namespace docstring). For `:triangle`, the returned anchor is a 3d vector whose third coordinate is `0` for an even `q` (apex at the anchor, base at larger y) and `1` for an odd `q` (side from the anchor towards larger x, apex at larger y); the pair `2k`, `2k+1` with the same `r` shares the first two coordinates.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L40){.reference-source}
+
+
+##### `cell->mid` {#ref-fastmath-grid--cell__GT_mid .reference-entry}
+
+::: {.reference-arglists}
+`(cell->mid g cell)`  
+`(cell->mid g q r)`  
+:::
+
+Converts cell coordinates `(q,r)` to the cell's midpoint `(x,y)`.
+
+Parameters:
+
+
+- `g`: a grid object created by [`grid`](#ref-fastmath-grid--grid).
+- `cell`: `[q r]` pair, or pass `q`/`r` separately.
+
+Returns the centroid of the given cell. For `:pointy-hex`/`:flat-hex` this equals [`cell->anchor`](#ref-fastmath-grid--cell__GT_anchor) (the anchor is already the center).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L116){.reference-source}
+
+
+##### `corners` {#ref-fastmath-grid--corners .reference-entry}
+
+::: {.reference-arglists}
+`(corners g coords)`  
+`(corners g coords-or-x scale-or-y)`  
+`(corners g x y scale)`  
+:::
+
+Returns the vertices of the cell containing the point `(x,y)`.
+
+Parameters:
+
+
+- `g`: a grid object created by [`grid`](#ref-fastmath-grid--grid).
+- `coords`: `[x y]` pair of 2d space coordinates (a point, not cell coordinates `(q,r)`), or pass `x`/`y` separately as numbers.
+- `scale` (double, optional, default `1.0`): scales the cell size used to compute vertices, without moving the cell's anchor. Values `<1.0` shrink the polygon toward the anchor, `>1.0` grow it.
+
+The 3-argument call is `(corners g x y)` when the second argument is a number, `(corners g coords scale)` otherwise.
+
+Returns a sequence of 2d vertices, in a fixed winding order: 4 for `:square`/`:shifted-square`/`:rhombus`, 3 for `:triangle`, 6 for `:flat-hex`/`:pointy-hex`. To get the corners of a cell `(q,r)` pass its midpoint, [`cell->mid`](#ref-fastmath-grid--cell__GT_mid): the anchor of a `:triangle` cell is shared by the pair `2k`, `2k+1` and gives the even member.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L86){.reference-source}
+
+
+##### `pointy-hex-corners` {#ref-fastmath-grid--pointy_hex_corners .reference-entry}
+
+Returns the 6 vertices of a pointy topped regular hexagon: `(pointy-hex-corners radius center)` or `(pointy-hex-corners radius x y)`.
+
+
+- `radius` (double): the circumradius, the distance from the center to a vertex. A `:pointy-hex` [`grid`](#ref-fastmath-grid--grid) of `size` s has hexagons of circumradius `s/√3`.
+- `center`: `[x y]` center, or pass `x`/`y` separately.
+
+Returns a sequence of 6 vertices, in order of increasing angle from the vertex at 30 degrees.
+
+Each vertex has the type of the center: a `Vec2` for `x`, `y` or a `Vec2` center, a plain Clojure vector for a `[x y]` vector center.
+
+See also [`flat-hex-corners`](#ref-fastmath-grid--flat_hex_corners), [`corners`](#ref-fastmath-grid--corners).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L253){.reference-source}
+
+
+##### `flat-hex-corners` {#ref-fastmath-grid--flat_hex_corners .reference-entry}
+
+Returns the 6 vertices of a flat topped regular hexagon: `(flat-hex-corners radius center)` or `(flat-hex-corners radius x y)`.
+
+
+- `radius` (double): the circumradius, the distance from the center to a vertex. A `:flat-hex` [`grid`](#ref-fastmath-grid--grid) of `size` s has hexagons of circumradius `s/√3`.
+- `center`: `[x y]` center, or pass `x`/`y` separately.
+
+Returns a sequence of 6 vertices, in order of increasing angle from the vertex at 0 degrees.
+
+Each vertex has the type of the center: a `Vec2` for `x`, `y` or a `Vec2` center, a plain Clojure vector for a `[x y]` vector center.
+
+See also [`pointy-hex-corners`](#ref-fastmath-grid--pointy_hex_corners), [`corners`](#ref-fastmath-grid--corners).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/grid.clj#L264){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/utilities/grid.clj">clay/utilities/grid.clj</a></small></small></pre></div>
+```
