@@ -6,49 +6,50 @@
 
 ;; Documentation work in progress
 
-;; ::: {.callout-warning}
-;; This notebook is written with the support of Gemini LLM models:
-;; 
-;; * `gemini-2.5-pro-exp-03-25`
-;; * `gemini-2.5-flash-preview-04-17`
-;;
-;; I did my best to verify the output of LLMs however I don't guarantee absence of the model hallucinations or incorrectnesses.
-;; :::
-
 ;; ## Status
 
-;; ✓ - done
-
-;; \+ -  partially done
-
-;; ⇾ -  wip
-
-;; . - awaiting
+;; Each namespace has two states.
+;;
+;; Audit - the namespace validated against independent references, bugs fixed, tests written and every docstring filled:
+;;
+;; * ✓ - audited,
+;; * \+ - partially audited,
+;; * new - a namespace written with its tests and docstrings.
+;;
+;; Book page:
+;;
+;; * new - written for this book,
+;; * old - from the earlier documentation, to be replaced,
+;; * missing - no page yet.
 
 (kind/table
- {:column-names ["namespace" "clay docs" "docstrings" "included in book" "notes"]
-  :row-vectors [['fastmath.core "✓" "✓" "✓" ""]
-                ['fastmath.vector "✓" "✓" "✓" ""]
-                ['fastmath.matrix "✓" "✓" "✓" ""]
-                ['fastmath.random "+" "." "✓" "new functions added"]
-                ['fastmath.stats "✓" "✓" "✓" "experimental, LLM based"]
-                ['fastmath.stats.bootstrap "✓" "✓" "✓" "experimental, LLM based"]
-                ['fastmath.polynomials "." "." "✓" ""]
-                ['fastmath.special "✓" "." "✓" ""]
-                ['fastmath.calculus "+" "." "✓" "Clerk version exists"]
-                ['fastmath.solver "." "." "+" ""]
-                ['fastmath.interpolation "⇾" "." "✓" ""]
-                ['fastmath.kernel "." "." "+" ""]
-                ['fastmath.optimization "." "." "✓" ""]
-                ['fastmath.transform "⇾" "." "✓" ""]
-                ['fastmath.signal "." "." "." "refactor required"]
-                ['fastmath.ml.regression "." "." "✓" ""]
-                ['fastmath.ml.clustering "." "." "✓" ""]
-                ['fastmath.complex "✓" "✓" "✓" ""]
-                ['fastmath.quaternions "✓" "✓" "✓" ""]
-                ['fastmath.distance "." "." "." ""]
-                ['fastmath.easings "." "." "✓" ""]
-                ['fastmath.grid "." "." "." ""]
-                ['fastmath.fields "." "." "✓" ""]
-                ['fastmath.curves "." "." "." ""]
-                ['fastmath.efloat "." "." "✓" ""]]})
+ {:column-names ["namespace" "audit" "book page" "notes"]
+  :row-vectors [["fastmath.core" "✓" "old" ""]
+                ["fastmath.vector" "✓" "old" ""]
+                ["fastmath.matrix" "✓" "old" ""]
+                ["fastmath.complex" "✓" "old" ""]
+                ["fastmath.quaternion" "✓" "old" ""]
+                ["fastmath.random" "✓" "old" ""]
+                ["fastmath.fitdistr" "new" "missing" ""]
+                ["fastmath.stats" "✓" "old" ""]
+                ["fastmath.stats.bootstrap" "✓" "old" ""]
+                ["fastmath.special" "✓" "old" ""]
+                ["fastmath.polynomials" "✓" "new" ""]
+                ["fastmath.calculus" "✓" "new" ""]
+                ["fastmath.calculus.autodiff" "new" "new" ""]
+                ["fastmath.solver" "✓" "new" ""]
+                ["fastmath.kernel" "✓" "new" ""]
+                ["fastmath.interpolation" "✓" "new" ""]
+                ["fastmath.kernel.variogram" "✓" "new" ""]
+                ["fastmath.optimization" "✓" "new" ""]
+                ["fastmath.signal" "✓" "missing" ""]
+                ["fastmath.transform" "✓" "old" ""]
+                ["fastmath.ml.regression" "✓" "old" ""]
+                ["fastmath.ml.regression.contrast" "✓" "missing" ""]
+                ["fastmath.ml.clustering" "✓" "old" ""]
+                ["fastmath.distance" "✓" "new" ""]
+                ["fastmath.grid" "✓" "new" ""]
+                ["fastmath.easings" "✓" "new" ""]
+                ["fastmath.curves" "✓" "new" ""]
+                ["fastmath.efloat" "✓" "new" ""]
+                ["fastmath.fields" "+" "new" "random generators and API only, the variations are not audited"]]})
