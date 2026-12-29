@@ -1,0 +1,1127 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Vector fields {.unnumbered}
+
+A vector field maps a point of the plane to another point. `fastmath.fields` holds a few hundred of them, the
+variations of fractal flames, for generative art: distorting images, warping functions, drawing flames. This page
+covers:
+
+
+* **Creating a field**: a field by name, its scale and parameters, and the lists of names.
+* **Parameters and seeding**: random parameters that can be reproduced, and the three kinds of fields.
+* **Derived vector fields**: derivatives, sums, products and compositions of fields.
+* **Scalar fields**: divergence, curl, Jacobian, magnitude and angles of a field.
+* **Combinations**: fields built from a tree of variations and operations, at random or from a map.
+* **Use cases**: a reproducible random field and a warped function.
+
+The gallery shows every field, in alphabetical order:
+
+
+* [acosech - blurlinear](fields.gallery_01.html),
+* [blurpixelize - circular](fields.gallery_02.html),
+* [circular2 - curl](fields.gallery_03.html),
+* [curve - erotate](fields.gallery_04.html),
+* [escale - glynnia](fields.gallery_05.html),
+* [glynnia3 - intersection](fields.gallery_06.html),
+* [inverted-julia - logapo](fields.gallery_07.html),
+* [logdb - pdj](fields.gallery_08.html),
+* [perlin - rectangles](fields.gallery_09.html),
+* [rhodonea - sintrange](fields.gallery_10.html),
+* [sinusgrid - swirl](fields.gallery_11.html),
+* [swirl3 - vogel](fields.gallery_12.html),
+* [voron - zsymmetry](fields.gallery_13.html),
+* [patterns](fields.patterns.html).
+
+The names and formulas follow the fractal flame programs JWildfire and flam3. The implementations are ports kept
+as they are; their output may differ from JWildfire for some variations.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.fields :as f]
+         '[fastmath.random :as r]
+         '[fastmath.vector :as v])
+```
+:::
+
+
+
+## Creating a field
+
+::: {.callout-tip title="Defined functions"}
+::: {layout-ncol=2}
+::: {}
+**create**
+
+
+- [`field`](#ref-fastmath-fields--field)
+- [`parametrization`](#ref-fastmath-fields--parametrization)
+:::
+
+::: {}
+**names**
+
+
+- [`fields-list`](#ref-fastmath-fields--fields_list)
+- [`fields-list-random`](#ref-fastmath-fields--fields_list_random)
+- [`fields-list-not-random`](#ref-fastmath-fields--fields_list_not_random)
+- [`fields-map`](#ref-fastmath-fields--fields_map)
+:::
+:::
+:::
+
+A field is a function from a `Vec2` to a `Vec2`. Most fields of the flame programs take parameters; their scale,
+`amount`, usually multiplies the result.
+
+
+* `(field k)`, `(field k amount)`, `(field k amount params)` - the field named `k`; returns a function of a `Vec2`.
+* `(parametrization k)`, `(parametrization k params)` - the parameters of `k`, the missing ones drawn at random; returns a map.
+
+The names:
+
+
+* `fields-list` - every name, a vector of keywords,
+* `fields-list-random` - the fields drawing random numbers at every call (random and pattern kinds),
+* `fields-list-not-random` - the deterministic fields,
+* `fields-map` - the names by kind: `:regular`, `:random`, `:pattern`.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `k` | the name of the field | a keyword of `fields-list`; an unknown name throws `ex-info` with `{:field k}` |
+| `amount` | the scale of the field | a double, default `1.0` |
+| `params` | the parameters | a map; missing keys and keys with `nil` are drawn at random; `:rng` - the generator of the draws, a fresh one when missing |
+
+
+::: {.sourceClojure}
+```clojure
+(def swirl (f/field :swirl))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(swirl (v/vec2 1.0 0.5))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.7913234381579519 0.7898146720730618]
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((f/field :sinusoidal) (v/vec2 1.0 0.5)) ;; => #vec2 [0.8414709848078965, 0.479425538604203]
+((f/field :sinusoidal 2.0) (v/vec2 1.0 0.5)) ;; => #vec2 [1.682941969615793, 0.958851077208406]
+(f/parametrization :julian {:rng (r/rng :mersenne 42)}) ;; => {:power -7.862436780738911, :dist 1.4767383026225496}
+(f/parametrization :julian {:power 3, :rng (r/rng :mersenne 42)}) ;; => {:power 3, :dist 1.4767383026225496}
+(f/parametrization :sinusoidal) ;; => {}
+(count f/fields-list) ;; => 386
+(take 5 f/fields-list-not-random) ;; => (:acoth :anamorphcyl :arcsech2 :arcsinh :arctanh)
+```
+:::
+
+
+:::
+
+The images of the book push points drawn uniformly over the square $[-3, 3]^2$ through a field and show the
+density of the results, on a logarithmic scale, over the range where 99% of them land:
+
+
+::: {.sourceClojure}
+```clojure
+(def julian-params (f/parametrization :julian {:power 3 :rng (r/rng :mersenne 42)}))
+```
+:::
+
+
+
+```{=html}
+<table style="width:100%;table-layout:fixed"><tr><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.overview_files/image0.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.overview_files/image1.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.overview_files/image2.jpg" /></p></div></td></tr></table>
+```
+
+
+
+## Parameters and seeding
+
+`parametrization` draws every missing parameter. With a seeded generator in `:rng` the same seed gives the same
+parameters, so a random field can be recreated from its name and seed:
+
+
+::: {.sourceClojure}
+```clojure
+(def popcorn-params (f/parametrization :popcorn {:rng (r/rng :mersenne 7)}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+popcorn-params
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:coeff20 0.9245014211405866, :coeff21 -0.8513371858879557}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(= popcorn-params (f/parametrization :popcorn {:rng (r/rng :mersenne 7)}))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+`field` completes its parameters the same way. When all parameters are given, nothing is drawn, so the map alone
+recreates the field:
+
+
+::: {.sourceClojure}
+```clojure
+(= ((f/field :popcorn 1.0 popcorn-params) (v/vec2 0.5 0.5))
+   ((f/field :popcorn 1.0 popcorn-params) (v/vec2 0.5 0.5)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+#### Three kinds
+
+The fields come in three kinds:
+
+
+* regular - deterministic: the same point always gives the same result,
+* random - each call draws random numbers, e.g. `:blur` returns a random point of the unit disc,
+* pattern - generators of shapes, most of them ignore the input point and draw a random point of the shape.
+
+Random and pattern fields draw from the shared generator of `fastmath.random`: reseed it with `r/set-seed!` for a
+repeatable sequence.
+
+| kind | fields |
+|:--|:--|
+| regular | 265 |
+| random | 101 |
+| pattern | 20 |
+
+
+::: {.sourceClojure}
+```clojure
+(r/set-seed! 1)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#object[org.apache.commons.math3.random.JDKRandomGenerator 0x944f8b3 "org.apache.commons.math3.random.JDKRandomGenerator@944f8b3"]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def blur-once ((f/field :blur) (v/vec2 0.0 0.0)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(r/set-seed! 1)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#object[org.apache.commons.math3.random.JDKRandomGenerator 0x944f8b3 "org.apache.commons.math3.random.JDKRandomGenerator@944f8b3"]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(= blur-once ((f/field :blur) (v/vec2 0.0 0.0)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+## Derived vector fields
+
+::: {.callout-tip title="Defined functions"}
+::: {layout-ncol=2}
+::: {}
+**derivatives**
+
+
+- [`derivative`](#ref-fastmath-fields--derivative)
+- [`grad-x`](#ref-fastmath-fields--grad_x)
+- [`grad-y`](#ref-fastmath-fields--grad_y)
+:::
+
+::: {}
+**arithmetic**
+
+
+- [`sum`](#ref-fastmath-fields--sum)
+- [`multiplication`](#ref-fastmath-fields--multiplication)
+- [`composition`](#ref-fastmath-fields--composition)
+- [`scalar->vector-field`](#ref-fastmath-fields--scalar__GT_vector_field)
+:::
+:::
+:::
+
+New fields from one or two fields $F$, $G$:
+
+
+* `(derivative f)`, `(derivative f h)`, `(derivative f amount h)` - $\partial F/\partial x + \partial F/\partial y$, the field's change along $[1, 1]$; returns a field.
+* `(grad-x f ...)`, `(grad-y f ...)` - $\partial F/\partial x$ and $\partial F/\partial y$, same arities; return a field.
+* `(sum f1 f2)`, `(sum f1 f2 amount)` - $a\,(F + G)$; returns a field.
+* `(multiplication f1 f2 ...)` - $a\,(F_x G_x, F_y G_y)$, element by element; returns a field.
+* `(composition f1 f2 ...)` - $a\,F(G(v))$; returns a field.
+* `(scalar->vector-field scalar f)`, `(scalar->vector-field scalar f1 f2)` - $(s(F(v)), s(v))$ and $(s(F(v)), s(G(v)))$ for a function $s$ of a vector; returns a field.
+
+The derivatives are forward differences with the step $h$:
+
+$$\frac{\partial F}{\partial x} \approx \frac{F(x + h, y) - F(x, y)}{h}$$
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `f`, `f1`, `f2` | the fields $F$, $G$ | functions of a `Vec2` returning a `Vec2` |
+| `amount` | the scale $a$ of the result | a double, default `1.0` |
+| `h` | the step of the differences | a positive double, default `1.0e-6` |
+| `scalar` | the function $s$ | a function of a `Vec2` returning a double, e.g. `v/heading` |
+
+
+::: {.sourceClojure}
+```clojure
+(def sinusoidal (f/field :sinusoidal))
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((f/derivative sinusoidal) (v/vec2 0.0 0.0)) ;; => #vec2 [0.9999999999998334, 0.9999999999998334]
+((f/grad-x sinusoidal) (v/vec2 0.0 0.0)) ;; => #vec2 [0.9999999999998334, 0.0]
+((f/grad-y sinusoidal) (v/vec2 0.0 0.0)) ;; => #vec2 [0.0, 0.9999999999998334]
+((f/sum sinusoidal swirl) (v/vec2 1.0 0.5)) ;; => #vec2 [1.6327944229658484, 1.269240210677265]
+((f/multiplication sinusoidal swirl) (v/vec2 1.0 0.5)) ;; => #vec2 [0.6658757128083423, 0.3786573245561296]
+((f/composition sinusoidal swirl) (v/vec2 1.0 0.5)) ;; => #vec2 [0.7112841458059967, 0.7102228180260663]
+((f/scalar->vector-field v/heading sinusoidal swirl) (v/vec2 1.0 0.5)) ;; => #vec2 [0.5178775224309202, 0.7844439357957027]
+```
+:::
+
+
+:::
+
+Composition applies the second field first: the sinusoidal field folds the plane into a square, which the swirl or
+the heart then moves:
+
+
+```{=html}
+<table style="width:100%;table-layout:fixed"><tr><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.overview_files/image3.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.overview_files/image4.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.overview_files/image5.jpg" /></p></div></td></tr></table>
+```
+
+
+
+## Scalar fields
+
+::: {.callout-tip title="Defined functions"}
+::: {layout-ncol=2}
+::: {}
+**differential**
+
+
+- [`divergence`](#ref-fastmath-fields--divergence)
+- [`curl`](#ref-fastmath-fields--curl)
+- [`jacobian`](#ref-fastmath-fields--jacobian)
+:::
+
+::: {}
+**vectors**
+
+
+- [`magnitude`](#ref-fastmath-fields--magnitude)
+- [`heading`](#ref-fastmath-fields--heading)
+- [`cross`](#ref-fastmath-fields--cross)
+- [`dot`](#ref-fastmath-fields--dot)
+- [`angle-between`](#ref-fastmath-fields--angle_between)
+:::
+:::
+:::
+
+Functions of a point returning a number, made from a field:
+
+
+* `(divergence f)`, `(divergence f h)` - $\partial F_x/\partial x + \partial F_y/\partial y$, the local expansion of the field; returns a function of a `Vec2`.
+* `(curl f)`, `(curl f h)` - $\partial F_y/\partial x - \partial F_x/\partial y$, the local rotation, positive counterclockwise; returns a function of a `Vec2`.
+* `(jacobian f)`, `(jacobian f h)` - the determinant of the Jacobian matrix, the local change of area; returns a function of a `Vec2`.
+* `(magnitude f)`, `(heading f)` - the length and the angle of $F(v)$; return a function of a `Vec2`.
+* `(cross f)`, `(dot f)`, `(angle-between f)` - the cross product, dot product and angle of $F(v)$ and $v$; with two fields `(cross f1 f2)` ... of $F(v)$ and $G(v)$; return a function of a `Vec2`.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `f`, `f1`, `f2` | the fields $F$, $G$ | functions of a `Vec2` returning a `Vec2` |
+| `h` | the step of the differences | a positive double, default `1.0e-6` |
+
+
+::: {.sourceClojure}
+```clojure
+(def rotation (fn [p] (v/vec2 (- (p 1)) (p 0))))
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((f/curl rotation) (v/vec2 0.3 0.2)) ;; => 1.9999999999742446
+((f/divergence rotation) (v/vec2 0.3 0.2)) ;; => 0.0
+((f/jacobian swirl) (v/vec2 1.0 0.5)) ;; => 1.000001499877905
+((f/magnitude swirl) (v/vec2 1.0 0.5)) ;; => 1.118033988749895
+((f/heading swirl) (v/vec2 1.0 0.5)) ;; => 0.7844439357957027
+((f/cross swirl) (v/vec2 1.0 0.5)) ;; => -0.3941529529940858
+((f/dot swirl) (v/vec2 1.0 0.5)) ;; => 1.1862307741944829
+((f/angle-between swirl) (v/vec2 1.0 0.5)) ;; => 0.320796326794897
+```
+:::
+
+
+:::
+
+The divergence and the curl of three fields over $[-2, 2]^2$. Red marks expansion (divergence) or counterclockwise
+rotation (curl), blue contraction or clockwise rotation:
+
+
+::: {.sourceClojure}
+```clojure
+(def spiral (f/field :spiral))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def cosine (f/field :cosine))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def ex (f/field :ex))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def scalar-maps
+  [["divergence of spiral" (f/divergence spiral)]
+   ["divergence of cosine" (f/divergence cosine)]
+   ["divergence of ex" (f/divergence ex)]
+   ["curl of spiral" (f/curl spiral)]
+   ["curl of cosine" (f/curl cosine)]
+   ["curl of ex" (f/curl ex)]])
+```
+:::
+
+
+::: {.clay-image}
+![](fields.overview_files/image6.png)
+:::
+
+
+
+## Combinations
+
+::: {.callout-tip title="Defined functions"}
+::: {layout-ncol=2}
+::: {}
+**build**
+
+
+- [`combine`](#ref-fastmath-fields--combine)
+:::
+
+::: {}
+**random**
+
+
+- [`random-configuration`](#ref-fastmath-fields--random_configuration)
+- [`randomize-configuration`](#ref-fastmath-fields--randomize_configuration)
+- [`random-field`](#ref-fastmath-fields--random_field)
+- [`*skip-random-fields*`](#ref-fastmath-fields--_STAR_skip_random_fields_STAR_)
+:::
+:::
+:::
+
+A combination is a tree of variations joined by operations, written as a map:
+
+
+* `{:type :variation :name k :amount a :config params}` - the field `(field k a params)`,
+* `{:type :operation :name op :amount a :var1 tree1 :var2 tree2}` - two trees joined by `op`: `:add` (`sum`), `:mult` (`multiplication`), `:comp` (`composition`), `:angles` (`scalar->vector-field` of the headings),
+* `{:type :operation :name :derivative :amount a :var tree :step h}` - the `derivative` of a tree (`:deriv` works too).
+
+Functions:
+
+
+* `(combine tree)` - the field of the tree; `(combine)` a random one; returns a field.
+* `(random-configuration)`, `(random-configuration depth)`, `(random-configuration depth tree)`, `(random-configuration depth tree rng)` - a random tree with `depth` operations on top of `tree`; returns a map.
+* `(randomize-configuration tree)`, `(randomize-configuration tree rng)` - new amounts and parameters for the same tree; returns a map.
+* `(random-field)`, `(random-field depth)`, `(random-field depth rng)` - `combine` of a random tree; returns a field.
+* `*skip-random-fields*` - bound to true, the random trees use deterministic fields only.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `tree` | a configuration | a map as above; an unknown operation throws `ex-info` with `{:operation op}` |
+| `depth` | the number of operations to add | a non-negative long, or `nil` for a random one from 0 to 4 |
+| `rng` | the generator of every draw | a generator of `fastmath.random`; a fresh one when missing |
+
+
+::: {.sourceClojure}
+```clojure
+(def tree {:type :operation :name :comp :amount 1.0
+           :var1 {:type :variation :name :sinusoidal :amount 1.0 :config {}}
+           :var2 {:type :variation :name :julian :amount 1.0 :config julian-params}})
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((f/combine tree) (v/vec2 1.0 0.5)) ;; => #vec2 [-0.37193696099433793, -0.8334524532990886]
+(:name (f/random-configuration 0 nil (r/rng :mersenne 1))) ;; => :scrambly
+((f/random-field 2 (r/rng :mersenne 5)) (v/vec2 1.0 0.5)) ;; => #vec2 [-1.0210772471669134, -14.95679567911849]
+```
+:::
+
+
+:::
+
+
+::: {.sourceClojure}
+```clojure
+(binding [f/*skip-random-fields* true]
+  (f/random-configuration 1 nil (r/rng :mersenne 3)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:type :operation,
+ :name :comp,
+ :var1
+ {:type :variation,
+  :name :tan2bs,
+  :amount 1.0,
+  :config
+  {:x1 1.6087070175487823,
+   :x2 0.41999482033005564,
+   :y1 0.9151045482604115,
+   :y2 0.5299450974332495}},
+ :var2
+ {:type :variation,
+  :name :projective,
+  :amount 1.0,
+  :config
+  {:C1 0.0,
+   :C2 0.0,
+   :A 0.0,
+   :A2 -0.16877376731845106,
+   :B1 0.0,
+   :B 1.1938284726040522,
+   :C 0.23401420506455417,
+   :B2 1.2097138726228662,
+   :A1 0.6011940351741791}},
+ :amount 1.0}
+
+```
+:::
+
+
+
+## Use cases
+
+
+#### A reproducible random field
+
+Draw random combinations until one looks good, and keep its seed:
+
+1. Draw a tree with a seeded generator; the seed alone recreates it.
+2. Build the field with `combine`.
+3. Draw it; random fields inside need the shared generator reseeded too (the gallery preset does it).
+
+
+::: {.sourceClojure}
+```clojure
+(defn random-tree [seed]
+  (binding [f/*skip-random-fields* true]
+    (f/random-configuration 2 nil (r/rng :mersenne seed))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(= (random-tree 11) (random-tree 11))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+```{=html}
+<table style="width:100%;table-layout:fixed"><tr><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.overview_files/image7.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.overview_files/image8.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.overview_files/image9.jpg" /></p></div></td></tr></table>
+```
+
+
+
+#### Warping a function
+
+A field distorts any function of the plane: evaluate the function at the moved point. The stripes $\sin(4x)$
+warped by the swirl and by the spherical field (the inversion in the unit circle):
+
+
+::: {.sourceClojure}
+```clojure
+(defn stripes [p] (m/sin (* 4.0 (p 0))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def warped [["stripes" stripes]
+             ["warped by swirl" (comp stripes swirl)]
+             ["warped by spherical" (comp stripes (f/field :spherical))]])
+```
+:::
+
+
+::: {.clay-image}
+![](fields.overview_files/image10.png)
+:::
+
+
+
+## Reference
+
+Vector fields: functions from the plane to the plane, `Vec2` to `Vec2`, for generative art and flame fractals.
+
+Most fields are variations of fractal flames: the names and the formulas follow JWildfire and flam3. The implementations are ports, kept as they are; their outputs may differ from JWildfire for some variations.
+
+
+- Creation: [`field`](#ref-fastmath-fields--field) creates a field by name with an optional scale `amount` and parameters; [`parametrization`](#ref-fastmath-fields--parametrization) draws the missing parameters (with `:rng`, reproducible). [`fields-list`](#ref-fastmath-fields--fields_list), [`fields-list-random`](#ref-fastmath-fields--fields_list_random), [`fields-list-not-random`](#ref-fastmath-fields--fields_list_not_random) and [`fields-map`](#ref-fastmath-fields--fields_map) name the fields.
+- Derived vector fields: [`derivative`](#ref-fastmath-fields--derivative), [`grad-x`](#ref-fastmath-fields--grad_x), [`grad-y`](#ref-fastmath-fields--grad_y), [`sum`](#ref-fastmath-fields--sum), [`multiplication`](#ref-fastmath-fields--multiplication), [`composition`](#ref-fastmath-fields--composition), [`scalar->vector-field`](#ref-fastmath-fields--scalar__GT_vector_field).
+- Scalar fields: [`jacobian`](#ref-fastmath-fields--jacobian), [`divergence`](#ref-fastmath-fields--divergence), [`curl`](#ref-fastmath-fields--curl), [`magnitude`](#ref-fastmath-fields--magnitude), [`heading`](#ref-fastmath-fields--heading), [`cross`](#ref-fastmath-fields--cross), [`dot`](#ref-fastmath-fields--dot), [`angle-between`](#ref-fastmath-fields--angle_between).
+- Combinations: [`combine`](#ref-fastmath-fields--combine) builds a field from a tree of variations and operations, [`random-configuration`](#ref-fastmath-fields--random_configuration) and [`randomize-configuration`](#ref-fastmath-fields--randomize_configuration) draw such trees, [`random-field`](#ref-fastmath-fields--random_field) combines a random one; [`*skip-random-fields*`](#ref-fastmath-fields--_STAR_skip_random_fields_STAR_) limits them to deterministic fields.
+
+### Creating a field {.unnumbered}
+
+##### `field` {#ref-fastmath-fields--field .reference-entry}
+
+::: {.reference-arglists}
+`(field k)`  
+`(field k amount)`  
+`(field k amount params)`  
+:::
+
+Creates the vector field `k`, a function from a `Vec2` to a `Vec2`.
+
+Parameters:
+
+
+- `k` (keyword): the name of the vector field, one of [`fields-list`](#ref-fastmath-fields--fields_list).
+- `amount` (double, optional): the scale of the field, default `1.0`; most fields multiply their output by it.
+- `params` (map, optional): the parameters, completed by [`parametrization`](#ref-fastmath-fields--parametrization) (`:rng` included); missing parameters are drawn at random.
+
+Random fields (see [`fields-list-random`](#ref-fastmath-fields--fields_list_random)) also draw from the shared generator of `fastmath.random` at every call.
+
+Throws `ex-info` with `{:field k}` for an unknown name.
+
+See also [`parametrization`](#ref-fastmath-fields--parametrization), [`combine`](#ref-fastmath-fields--combine).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L84){.reference-source}
+
+
+##### `parametrization` {#ref-fastmath-fields--parametrization .reference-entry}
+
+::: {.reference-arglists}
+`(parametrization k)`  
+`(parametrization k params)`  
+:::
+
+Returns a parametrization map of the vector field `k`, drawing the missing parameters at random.
+
+Parameters:
+
+
+- `k` (keyword): the name of the vector field, one of [`fields-list`](#ref-fastmath-fields--fields_list).
+- `params` (map, optional): the parameters to keep. Keys with a `nil` value count as missing. `:rng` is the random number generator for the draws; a fresh generator is created when it is missing.
+
+Returns the parameters of `params` (without `:rng`) completed with random values. When every parameter is given, no random value is drawn. A field without parameters returns `params` without `:rng`, usually `{}`.
+
+Throws `ex-info` with `{:field k}` for an unknown name.
+
+See also [`field`](#ref-fastmath-fields--field).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L63){.reference-source}
+
+
+##### `fields-list` {#ref-fastmath-fields--fields_list .reference-entry}
+
+Names of all vector fields: [`fields-list-random`](#ref-fastmath-fields--fields_list_random) followed by [`fields-list-not-random`](#ref-fastmath-fields--fields_list_not_random).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L123){.reference-source}
+
+
+##### `fields-list-random` {#ref-fastmath-fields--fields_list_random .reference-entry}
+
+Names of the random and pattern vector fields: they draw from the shared generator at every call.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L115){.reference-source}
+
+
+##### `fields-list-not-random` {#ref-fastmath-fields--fields_list_not_random .reference-entry}
+
+Names of the deterministic vector fields.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L119){.reference-source}
+
+
+##### `fields-map` {#ref-fastmath-fields--fields_map .reference-entry}
+
+Names of the vector fields grouped by kind: `:regular` (deterministic), `:random` (drawing at every call) and `:pattern` (generators, most ignore the input). Each a sorted vector of keywords.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L109){.reference-source}
+
+
+### Derived vector fields {.unnumbered}
+
+##### `derivative` {#ref-fastmath-fields--derivative .reference-entry}
+
+::: {.reference-arglists}
+`(derivative f amount h)`  
+`(derivative f h)`  
+`(derivative f)`  
+:::
+
+Derivative of the vector field `f` along the vector `[1, 1]`, as a vector field.
+
+The result is the forward difference `(f(v + [h, h]) - f(v)) / h` times `amount`, which approximates the sum of the partial derivatives `dF/dx + dF/dy` (the Jacobian times `[1, 1]`, not a unit directional derivative).
+
+Parameters:
+
+
+- `f`: the vector field.
+- `amount` (double): the scale of the result, default `1.0`.
+- `h` (double): the step, default `1.0e-6`.
+
+See also [`grad-x`](#ref-fastmath-fields--grad_x), [`grad-y`](#ref-fastmath-fields--grad_y), [`jacobian`](#ref-fastmath-fields--jacobian).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L140){.reference-source}
+
+
+##### `grad-x` {#ref-fastmath-fields--grad_x .reference-entry}
+
+::: {.reference-arglists}
+`(grad-x f amount h)`  
+`(grad-x f h)`  
+`(grad-x f)`  
+:::
+
+Partial derivative `dF/dx` of the vector field `f`, as a vector field (forward difference with step `h`, default `1.0e-6`, times `amount`, default `1.0`).
+
+See also [`grad-y`](#ref-fastmath-fields--grad_y), [`derivative`](#ref-fastmath-fields--derivative).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L159){.reference-source}
+
+
+##### `grad-y` {#ref-fastmath-fields--grad_y .reference-entry}
+
+::: {.reference-arglists}
+`(grad-y f amount h)`  
+`(grad-y f h)`  
+`(grad-y f)`  
+:::
+
+Partial derivative `dF/dy` of the vector field `f`, as a vector field (forward difference with step `h`, default `1.0e-6`, times `amount`, default `1.0`).
+
+See also [`grad-x`](#ref-fastmath-fields--grad_x), [`derivative`](#ref-fastmath-fields--derivative).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L170){.reference-source}
+
+
+##### `sum` {#ref-fastmath-fields--sum .reference-entry}
+
+::: {.reference-arglists}
+`(sum f1 f2 amount)`  
+`(sum f1 f2)`  
+:::
+
+Sum `amount * (f1(v) + f2(v))` of two vector fields (`amount` default `1.0`).
+
+See also [`composition`](#ref-fastmath-fields--composition), [`multiplication`](#ref-fastmath-fields--multiplication), [`combine`](#ref-fastmath-fields--combine).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L286){.reference-source}
+
+
+##### `multiplication` {#ref-fastmath-fields--multiplication .reference-entry}
+
+::: {.reference-arglists}
+`(multiplication f1 f2 amount)`  
+`(multiplication f1 f2)`  
+:::
+
+Element-wise product `amount * f1(v) * f2(v)` of two vector fields (`amount` default `1.0`).
+
+See also [`composition`](#ref-fastmath-fields--composition), [`sum`](#ref-fastmath-fields--sum), [`combine`](#ref-fastmath-fields--combine).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L294){.reference-source}
+
+
+##### `composition` {#ref-fastmath-fields--composition .reference-entry}
+
+::: {.reference-arglists}
+`(composition f1 f2 amount)`  
+`(composition f1 f2)`  
+:::
+
+Composition `amount * f1(f2(v))` of two vector fields (`amount` default `1.0`).
+
+See also [`sum`](#ref-fastmath-fields--sum), [`multiplication`](#ref-fastmath-fields--multiplication), [`combine`](#ref-fastmath-fields--combine).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L278){.reference-source}
+
+
+##### `scalar->vector-field` {#ref-fastmath-fields--scalar__GT_vector_field .reference-entry}
+
+::: {.reference-arglists}
+`(scalar->vector-field scalar f)`  
+`(scalar->vector-field scalar f1 f2)`  
+:::
+
+Vector field built from a scalar function of vectors: `(scalar->vector-field scalar f)` returns `[scalar(f(v)), scalar(v)]`, `(scalar->vector-field scalar f1 f2)` returns `[scalar(f1(v)), scalar(f2(v))]`.
+
+`scalar` is a function of a `Vec2` returning a double, e.g. `fastmath.vector/heading`.
+
+See also [`heading`](#ref-fastmath-fields--heading), [`combine`](#ref-fastmath-fields--combine).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L265){.reference-source}
+
+
+### Scalar fields {.unnumbered}
+
+##### `divergence` {#ref-fastmath-fields--divergence .reference-entry}
+
+::: {.reference-arglists}
+`(divergence f)`  
+`(divergence f h)`  
+:::
+
+Divergence `dFx/dx + dFy/dy` of the vector field `f`, as a scalar field (forward differences with step `h`, default `1.0e-6`).
+
+See also [`curl`](#ref-fastmath-fields--curl), [`jacobian`](#ref-fastmath-fields--jacobian).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L195){.reference-source}
+
+
+##### `curl` {#ref-fastmath-fields--curl .reference-entry}
+
+::: {.reference-arglists}
+`(curl f)`  
+`(curl f h)`  
+:::
+
+Curl `dFy/dx - dFx/dy` of the vector field `f` (the 2d curl, positive for a counterclockwise rotation), as a scalar field (forward differences with step `h`, default `1.0e-6`).
+
+See also [`divergence`](#ref-fastmath-fields--divergence), [`jacobian`](#ref-fastmath-fields--jacobian).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L208){.reference-source}
+
+
+##### `jacobian` {#ref-fastmath-fields--jacobian .reference-entry}
+
+::: {.reference-arglists}
+`(jacobian f)`  
+`(jacobian f h)`  
+:::
+
+Determinant of the Jacobian matrix of the vector field `f`, as a scalar field (forward differences with step `h`, default `1.0e-6`).
+
+See also [`divergence`](#ref-fastmath-fields--divergence), [`curl`](#ref-fastmath-fields--curl).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L181){.reference-source}
+
+
+##### `magnitude` {#ref-fastmath-fields--magnitude .reference-entry}
+
+::: {.reference-arglists}
+`(magnitude f)`  
+:::
+
+Length of the vectors of the vector field `f`, as a scalar field.
+
+See also [`heading`](#ref-fastmath-fields--heading).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L221){.reference-source}
+
+
+##### `heading` {#ref-fastmath-fields--heading .reference-entry}
+
+::: {.reference-arglists}
+`(heading f)`  
+:::
+
+Angle of the vectors of the vector field `f` (`atan2`, in `[-π, π]`), as a scalar field.
+
+See also [`magnitude`](#ref-fastmath-fields--magnitude), [`angle-between`](#ref-fastmath-fields--angle_between).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L229){.reference-source}
+
+
+##### `cross` {#ref-fastmath-fields--cross .reference-entry}
+
+::: {.reference-arglists}
+`(cross f)`  
+`(cross f1 f2)`  
+:::
+
+2d cross product (determinant of the 2x2 matrix) of the field vector and the input vector, as a scalar field: `(cross f)` takes `f(v)` and `v`, `(cross f1 f2)` takes `f1(v)` and `f2(v)`.
+
+See also [`dot`](#ref-fastmath-fields--dot), [`angle-between`](#ref-fastmath-fields--angle_between).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L247){.reference-source}
+
+
+##### `dot` {#ref-fastmath-fields--dot .reference-entry}
+
+::: {.reference-arglists}
+`(dot f)`  
+`(dot f1 f2)`  
+:::
+
+Dot product of the field vector and the input vector, as a scalar field: `(dot f)` takes `f(v)` and `v`, `(dot f1 f2)` takes `f1(v)` and `f2(v)`.
+
+See also [`cross`](#ref-fastmath-fields--cross), [`angle-between`](#ref-fastmath-fields--angle_between).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L253){.reference-source}
+
+
+##### `angle-between` {#ref-fastmath-fields--angle_between .reference-entry}
+
+::: {.reference-arglists}
+`(angle-between f)`  
+`(angle-between f1 f2)`  
+:::
+
+Angle between the field vector and the input vector, in `[-π, π]`, as a scalar field: `(angle-between f)` takes `f(v)` and `v`, `(angle-between f1 f2)` takes `f1(v)` and `f2(v)`.
+
+See also [`cross`](#ref-fastmath-fields--cross), [`dot`](#ref-fastmath-fields--dot), [`heading`](#ref-fastmath-fields--heading).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L259){.reference-source}
+
+
+### Combinations {.unnumbered}
+
+##### `combine` {#ref-fastmath-fields--combine .reference-entry}
+
+::: {.reference-arglists}
+`(combine {:keys [type name amount config var step var1 var2]})`  
+`(combine)`  
+:::
+
+Creates a vector field from a configuration tree, or a random one without argument.
+
+A node of the tree is one of:
+
+
+- `{:type :variation :name NAME :amount AMOUNT :config CONFIG}`: the vector field `(field NAME AMOUNT CONFIG)`.
+- `{:type :operation :name OPERATION :amount AMOUNT :var1 VAR1 :var2 VAR2}`: two subtrees combined by OPERATION.
+- `{:type :operation :name :derivative :amount AMOUNT :var VAR :step STEP}`: the [`derivative`](#ref-fastmath-fields--derivative) of the subtree VAR with step STEP (`:deriv` is accepted as the name too).
+
+OPERATION is one of:
+
+
+- `:add` - [`sum`](#ref-fastmath-fields--sum),
+- `:mult` - [`multiplication`](#ref-fastmath-fields--multiplication),
+- `:comp` - [`composition`](#ref-fastmath-fields--composition) (`VAR1` applied to the result of `VAR2`),
+- `:angles` - [`scalar->vector-field`](#ref-fastmath-fields--scalar__GT_vector_field) of the headings of `VAR1` and `VAR2` (AMOUNT unused).
+
+Throws `ex-info` with `{:operation OPERATION}` for an unknown operation.
+
+See also [`random-configuration`](#ref-fastmath-fields--random_configuration), [`random-field`](#ref-fastmath-fields--random_field).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L368){.reference-source}
+
+
+##### `random-configuration` {#ref-fastmath-fields--random_configuration .reference-entry}
+
+::: {.reference-arglists}
+`(random-configuration)`  
+`(random-configuration depth)`  
+`(random-configuration depth f)`  
+`(random-configuration depth f rng)`  
+:::
+
+Creates a random configuration for [`combine`](#ref-fastmath-fields--combine).
+
+Parameters:
+
+
+- `depth` (long): the number of operations added on top of the starting variation (0 returns the variation alone); drawn from 0 to 4 when missing or `nil`.
+- `f` (map): the starting configuration; a random variation when missing or `nil`.
+- `rng`: the random number generator for every draw; a fresh generator is created when it is missing.
+
+Bind [`*skip-random-fields*`](#ref-fastmath-fields--_STAR_skip_random_fields_STAR_) to true to use only deterministic vector fields.
+
+See also [`combine`](#ref-fastmath-fields--combine), [`randomize-configuration`](#ref-fastmath-fields--randomize_configuration), [`random-field`](#ref-fastmath-fields--random_field).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L345){.reference-source}
+
+
+##### `randomize-configuration` {#ref-fastmath-fields--randomize_configuration .reference-entry}
+
+::: {.reference-arglists}
+`(randomize-configuration f)`  
+`(randomize-configuration f rng)`  
+:::
+
+Draws new amounts and parametrizations for the configuration `f` of [`combine`](#ref-fastmath-fields--combine), keeping its tree.
+
+`rng` is the random number generator for the draws; a fresh generator is created when it is missing.
+
+See also [`random-configuration`](#ref-fastmath-fields--random_configuration).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L321){.reference-source}
+
+
+##### `random-field` {#ref-fastmath-fields--random_field .reference-entry}
+
+::: {.reference-arglists}
+`(random-field)`  
+`(random-field depth)`  
+`(random-field depth rng)`  
+:::
+
+Creates a random vector field: [`combine`](#ref-fastmath-fields--combine) of a [`random-configuration`](#ref-fastmath-fields--random_configuration) of the given `depth` (0-4 when missing or `nil`), drawn with `rng` (a fresh generator when missing).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L402){.reference-source}
+
+
+##### `*skip-random-fields*` {#ref-fastmath-fields--_STAR_skip_random_fields_STAR_ .reference-entry}
+
+When true, [`random-configuration`](#ref-fastmath-fields--random_configuration) draws only deterministic vector fields ([`fields-list-not-random`](#ref-fastmath-fields--fields_list_not_random)). Default `false`.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/fields.clj#L129){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/fields/overview.clj">clay/fields/overview.clj</a></small></small></pre></div>
+```

@@ -1,45 +1,12 @@
 (ns fastmath.fields
-  "Vector field functions.
+  "Vector fields: functions from the plane to the plane, `Vec2` to `Vec2`, for generative art and flame fractals.
 
-  Vector fields are functions R^2->R^2.
+  Most fields are variations of fractal flames: the names and the formulas follow JWildfire and flam3. The implementations are ports, kept as they are; their outputs may differ from JWildfire for some variations.
 
-  Names are taken from fractal flames world where such fields are call `variations`. Most implementations are taken from [JWildfire](http://jwildfire.org/) software.
-
-  ### Creation
-
-  To create vector field call [[field]] multimethod with name of the field as keyword.
-
-  Some of the vector fields require additional configuration as a map of parameters as keywords and values. Call [[parametrization]] to create random one or to merge with provided.
-
-  Additionally you can provide `amount` parameter which is scaling factor for vector field (default: `1.0`).
-
-  ### Derived fields
-
-  You can use several method to derive new vector field from the other one(s). Possible options are:
-
-  * [[derivative]], [[grad-x]], [[grad-y]] - directional derivative of the field
-  * [[sum]] - sum of two fields
-  * [[multiply]] - multiplication of the fields
-  * [[composition]] - composition of the fields
-  * [[angles]] - angles of the field vectors
-
-  ### Scalar fields
-
-  You can derive scalar fields from given vector field(s):
-
-  * [[jacobian]] - determinant of jacobian matrix
-  * [[divergence]] - divergence of the field
-  * [[cross]] - cross product of the fields (as a determinant of the 2x2 matrix of vectors)
-  * [[dot]] - dot product
-  * [[angle-between]] - angle between vectors from fields.
-
-  ### Combinations
-
-  The other option is to create vector field using some of the above possibilities. Combination is a tree of field operations with parametrizations. Functions:
-
-  * [[combine]] - create vector field randomly of from given parametrization.
-  * [[random-configuration]] - returns random configuration as a map
-  * [[randomize-configuration]] - change parametrization for given configuration."
+  - Creation: [[field]] creates a field by name with an optional scale `amount` and parameters; [[parametrization]] draws the missing parameters (with `:rng`, reproducible). [[fields-list]], [[fields-list-random]], [[fields-list-not-random]] and [[fields-map]] name the fields.
+  - Derived vector fields: [[derivative]], [[grad-x]], [[grad-y]], [[sum]], [[multiplication]], [[composition]], [[scalar->vector-field]].
+  - Scalar fields: [[jacobian]], [[divergence]], [[curl]], [[magnitude]], [[heading]], [[cross]], [[dot]], [[angle-between]].
+  - Combinations: [[combine]] builds a field from a tree of variations and operations, [[random-configuration]] and [[randomize-configuration]] draw such trees, [[random-field]] combines a random one; [[*skip-random-fields*]] limits them to deterministic fields."
   (:require [fastmath.core :as m]
             [fastmath.random :as r]
             [fastmath.vector :as v]
@@ -75,96 +42,95 @@
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
 
-;; Two atoms to store variation names. One for non-random functions and second for random.
+;; ## Registry
 
-(def ^:private fields-atom (atom {}))
+(def ^:private registry
+  "Variation key -> `{:type :make :config :parameter-keys}`: `(make amount params)` builds the field, `(config rng)` draws a parametrization (nil for a variation without parameters), `parameter-keys` (a delay) holds the keys it draws."
+  (into (sorted-map)
+        (for [ns-sym (map #(symbol (str "fastmath.fields." %)) "abcdefghijklmnopqrstuvwxyz")
+              [sym v] (ns-publics ns-sym)
+              :when (= (first (name sym)) (last (name ns-sym)))
+              :let [{:keys [type config]} (v)]]
+          [(keyword sym) {:type type
+                          :make @v
+                          :config config
+                          :parameter-keys (when config (delay (set (keys (config (r/rng :jdk 0))))))}])))
 
-(defn- register-field
-  "Add `name` to the atom `what`"
-  [type name]
-  (swap! fields-atom update type conj name))
+(defn- entry
+  [k]
+  (or (registry k) (throw (ex-info (str "Unknown vector field: " k) {:field k}))))
 
-(defmulti parametrization
-  "Return random parametrization map for given field.
+(defn parametrization
+  "Returns a parametrization map of the vector field `k`, drawing the missing parameters at random.
 
-  Optinally you can pass part of the parametrization. In this case function will add remaining keys with randomly generated values.
+  Parameters:
 
-  If field doesn't have parametrization, empty map will be returned.
+  - `k` (keyword): the name of the vector field, one of [[fields-list]].
+  - `params` (map, optional): the parameters to keep. Keys with a `nil` value count as missing. `:rng` is the random number generator for the draws; a fresh generator is created when it is missing.
 
-  See [[field]]."
-  (fn [key & _] key))
+  Returns the parameters of `params` (without `:rng`) completed with random values. When every parameter is given, no random value is drawn. A field without parameters returns `params` without `:rng`, usually `{}`.
 
-(defmethod parametrization :default
-  ([_ _] {})
-  ([_] {}))
+  Throws `ex-info` with `{:field k}` for an unknown name.
 
-(defmulti field
-  "Return vector field for given name and options: amount (scaling factor) and parametrization.
+  See also [[field]]."
+  ([k] (parametrization k nil))
+  ([k params]
+   (let [{:keys [config parameter-keys]} (entry k)
+         given (into {} (remove (comp nil? val)) (dissoc params :rng))]
+     (if (or (nil? config) (every? #(contains? given %) @parameter-keys))
+       given
+       (merge (config (r/ensure-rng (:rng params))) given)))))
 
-  Default scaling factor is 1.0, default parametrization is random.
+(defn field
+  "Creates the vector field `k`, a function from a `Vec2` to a `Vec2`.
 
-  Resulting function operates on [[Vec2]] type."
-  (fn [key & _] key))
+  Parameters:
 
-#_(defmethod field :default
-    ([_ s _] (fn [v] (v/mult v s)))
-    ([_ s] (fn [v] (v/mult v s)))
-    ([_] identity))
+  - `k` (keyword): the name of the vector field, one of [[fields-list]].
+  - `amount` (double, optional): the scale of the field, default `1.0`; most fields multiply their output by it.
+  - `params` (map, optional): the parameters, completed by [[parametrization]] (`:rng` included); missing parameters are drawn at random.
 
-;;;;;
+  Random fields (see [[fields-list-random]]) also draw from the shared generator of `fastmath.random` at every call.
 
-(defmacro ^:private make-fields-from-namespace
-  [letter-char]
-  (let [ns-sym (symbol (str "fastmath.fields." letter-char))]
-    (require ns-sym)
-    `(do ~@(for [[sym v] (ns-publics ns-sym)
-                 :when (= (first (name sym)) letter-char)
-                 :let [{:keys [type config]} (v)
-                       k (keyword sym)
-                       f (symbol (str ns-sym "/" sym))
-                       cs (gensym "config")]]
-             `(let [~cs ~(when config `(:config (~f)))]
-                ~(let [cfg (if config `(~cs) `{})]
-                   `(do
-                      (defmethod parametrization ~k
-                        ([k# p#] (merge ~cfg p#))
-                        ([k#] ~cfg))
-                      (defmethod field ~k
-                        ([k# a# p#] (~f a# (merge ~cfg p#)))
-                        ([k# a#] (~f a# ~cfg))
-                        ([k#] (~f 1.0 ~cfg)))
-                      (register-field ~type ~k))))))))
+  Throws `ex-info` with `{:field k}` for an unknown name.
 
-(defmacro ^:private make-fields
-  [letters]
-  `(do ~@(for [l letters]
-           `(make-fields-from-namespace ~l))))
-
-(make-fields "abcdefghijklmnopqrstuvwxyz")
+  See also [[parametrization]], [[combine]]."
+  ([k] (field k 1.0 nil))
+  ([k amount] (field k amount nil))
+  ([k amount params]
+   ((:make (entry k)) amount (parametrization k params))))
 
 ;; ## Lists
 
-;; List of variations based on RNG
-(def fields-list-random (concat (:random @fields-atom)
-                              (:pattern @fields-atom)))
+(defn- keys-of-type
+  [type]
+  (vec (for [[k e] registry :when (= type (:type e))] k)))
 
-;; List of variations not random
-(def fields-list-not-random (:regular @fields-atom))
+(def fields-map
+  "Names of the vector fields grouped by kind: `:regular` (deterministic), `:random` (drawing at every call) and `:pattern` (generators, most ignore the input). Each a sorted vector of keywords."
+  {:regular (keys-of-type :regular)
+   :random (keys-of-type :random)
+   :pattern (keys-of-type :pattern)})
 
-;; list of all variations defined in the file
-(def fields-list (concat fields-list-random fields-list-not-random))
-(def fields-map @fields-atom)
+(def fields-list-random
+  "Names of the random and pattern vector fields: they draw from the shared generator at every call."
+  (vec (concat (:random fields-map) (:pattern fields-map))))
 
-(reset! fields-atom nil)
+(def fields-list-not-random
+  "Names of the deterministic vector fields."
+  (:regular fields-map))
+
+(def fields-list
+  "Names of all vector fields: [[fields-list-random]] followed by [[fields-list-not-random]]."
+  (vec (concat fields-list-random fields-list-not-random)))
 
 ;; ## Function arithmetic
-;;
+
 (def ^{:dynamic true
-     :doc "When random configuration for [[combine]] is used. Skip vector fields which are random."}
+       :doc "When true, [[random-configuration]] draws only deterministic vector fields ([[fields-list-not-random]]). Default `false`."}
   *skip-random-fields* false)
 
 (defn- directional-derivative
-  "Compute directional derivative."
   [f dir ^double amount ^double h]
   (fn [v]
     (let [v1 (f v)
@@ -172,7 +138,17 @@
       (v/mult (v/div (v/sub v2 v1) h) amount))))
 
 (defn derivative
-  "Calculate directional derivative of fn. Derivative is calculated along [1,1] vector with `h` as a step (default `1.0e-6`)."
+  "Derivative of the vector field `f` along the vector `[1, 1]`, as a vector field.
+
+  The result is the forward difference `(f(v + [h, h]) - f(v)) / h` times `amount`, which approximates the sum of the partial derivatives `dF/dx + dF/dy` (the Jacobian times `[1, 1]`, not a unit directional derivative).
+
+  Parameters:
+
+  - `f`: the vector field.
+  - `amount` (double): the scale of the result, default `1.0`.
+  - `h` (double): the step, default `1.0e-6`.
+
+  See also [[grad-x]], [[grad-y]], [[jacobian]]."
   ([f ^double amount ^double h]
    (directional-derivative f (Vec2. h h) amount h))
   ([f ^double h]
@@ -181,7 +157,9 @@
    (derivative f 1.0 1.0e-6)))
 
 (defn grad-x
-  "Calculate gradient along x axis."
+  "Partial derivative `dF/dx` of the vector field `f`, as a vector field (forward difference with step `h`, default `1.0e-6`, times `amount`, default `1.0`).
+
+  See also [[grad-y]], [[derivative]]."
   ([f ^double amount ^double h]
    (directional-derivative f (Vec2. h 0.0) amount h))
   ([f ^double h]
@@ -190,7 +168,9 @@
    (grad-x f 1.0 1.0e-6)))
 
 (defn grad-y
-  "Calculate gradient along y axis."
+  "Partial derivative `dF/dy` of the vector field `f`, as a vector field (forward difference with step `h`, default `1.0e-6`, times `amount`, default `1.0`).
+
+  See also [[grad-x]], [[derivative]]."
   ([f ^double amount ^double h]
    (directional-derivative f (Vec2. 0.0 h) amount h))
   ([f ^double h]
@@ -199,7 +179,9 @@
    (grad-y f 1.0 1.0e-6)))
 
 (defn jacobian
-  "Det of Jacobian of the field"
+  "Determinant of the Jacobian matrix of the vector field `f`, as a scalar field (forward differences with step `h`, default `1.0e-6`).
+
+  See also [[divergence]], [[curl]]."
   ([f] (jacobian f 1.0e-6))
   ([f ^double h]
    (let [gx (grad-x f h)
@@ -208,12 +190,12 @@
        (let [^Vec2 gxv (gx v)
              ^Vec2 gyv (gy v)]
          (m/- (m/* (.x gxv) (.y gyv))
-            (m/* (.x gyv) (.y gxv))))))))
+              (m/* (.x gyv) (.y gxv))))))))
 
 (defn divergence
-  "Divergence of the field.
+  "Divergence `dFx/dx + dFy/dy` of the vector field `f`, as a scalar field (forward differences with step `h`, default `1.0e-6`).
 
-  See: https://youtu.be/rB83DpBJQsE?t=855"
+  See also [[curl]], [[jacobian]]."
   ([f] (divergence f 1.0e-6))
   ([f ^double h]
    (let [gx (grad-x f h)
@@ -224,9 +206,9 @@
          (m/+ (.x gxv) (.y gyv)))))))
 
 (defn curl
-  "Curl (2d version) of the field.
+  "Curl `dFy/dx - dFx/dy` of the vector field `f` (the 2d curl, positive for a counterclockwise rotation), as a scalar field (forward differences with step `h`, default `1.0e-6`).
 
-  See: https://youtu.be/rB83DpBJQsE?t=855"
+  See also [[divergence]], [[jacobian]]."
   ([f] (curl f 1.0e-6))
   ([f ^double h]
    (let [gx (grad-x f h)
@@ -234,22 +216,25 @@
      (fn ^double [v]
        (let [^Vec2 gxv (gx v)
              ^Vec2 gyv (gy v)]
-         (m/- (.x gyv) (.y gxv)))))))
+         (m/- (.y gxv) (.x gyv)))))))
 
 (defn magnitude
-  "Magnitude of the vectors from field."
+  "Length of the vectors of the vector field `f`, as a scalar field.
+
+  See also [[heading]]."
   [f]
   (fn ^double [v]
     (v/mag (f v))))
 
 (defn heading
-  "Angle of the vectors from field."
+  "Angle of the vectors of the vector field `f` (`atan2`, in `[-π, π]`), as a scalar field.
+
+  See also [[magnitude]], [[angle-between]]."
   [f]
   (fn ^double [v]
     (v/heading (f v))))
 
 (defn- generate-scalar-field
-  "Generate scalar field"
   [op]
   (fn
     ([f]
@@ -259,23 +244,30 @@
      (fn [v]
        (op (f1 v) (f2 v))))))
 
-(def ^{:doc "2d cross product (det of the 2x2 matrix) of the input vector and result of the vector field.
+(def ^{:arglists '([f] [f1 f2])
+       :doc "2d cross product (determinant of the 2x2 matrix) of the field vector and the input vector, as a scalar field: `(cross f)` takes `f(v)` and `v`, `(cross f1 f2)` takes `f1(v)` and `f2(v)`.
 
-In case when two vector fields are given, cross product is taken from results of vector fields."}
+See also [[dot]], [[angle-between]]."}
   cross (generate-scalar-field v/cross))
-(def ^{:doc "Dot product of the input vector and result of the vector field.
 
-In case when two vector fields are given, cross product is taken from result of vector fields."}
+(def ^{:arglists '([f] [f1 f2])
+       :doc "Dot product of the field vector and the input vector, as a scalar field: `(dot f)` takes `f(v)` and `v`, `(dot f1 f2)` takes `f1(v)` and `f2(v)`.
+
+See also [[cross]], [[angle-between]]."}
   dot (generate-scalar-field v/dot))
-(def ^{:doc "Angle between input vector and result of the vector field.
 
-In case when two vector fields are given, cross product is taken from result of vector fields.
+(def ^{:arglists '([f] [f1 f2])
+       :doc "Angle between the field vector and the input vector, in `[-π, π]`, as a scalar field: `(angle-between f)` takes `f(v)` and `v`, `(angle-between f1 f2)` takes `f1(v)` and `f2(v)`.
 
-Resulting value is from range `[-PI,PI]`."}
+See also [[cross]], [[dot]], [[heading]]."}
   angle-between (generate-scalar-field v/angle-between))
 
 (defn scalar->vector-field
-  "Returns vector field build from scalar fields of the input vector and result of the vector field."
+  "Vector field built from a scalar function of vectors: `(scalar->vector-field scalar f)` returns `[scalar(f(v)), scalar(v)]`, `(scalar->vector-field scalar f1 f2)` returns `[scalar(f1(v)), scalar(f2(v))]`.
+
+  `scalar` is a function of a `Vec2` returning a double, e.g. `fastmath.vector/heading`.
+
+  See also [[heading]], [[combine]]."
   ([scalar f]
    (fn [v]
      (Vec2. (scalar (f v)) (scalar v))))
@@ -284,105 +276,118 @@ Resulting value is from range `[-PI,PI]`."}
      (Vec2. (scalar (f1 v)) (scalar (f2 v))))))
 
 (defn composition
-  "Compose two vector fields."
+  "Composition `amount * f1(f2(v))` of two vector fields (`amount` default `1.0`).
+
+  See also [[sum]], [[multiplication]], [[combine]]."
   ([f1 f2 ^double amount]
    (fn [v] (v/mult (f1 (f2 v)) amount)))
   ([f1 f2] (composition f1 f2 1.0)))
 
 (defn sum
-  "Add two vector fields."
+  "Sum `amount * (f1(v) + f2(v))` of two vector fields (`amount` default `1.0`).
+
+  See also [[composition]], [[multiplication]], [[combine]]."
   ([f1 f2 ^double amount]
    (fn [v] (v/mult (v/add (f1 v) (f2 v)) amount)))
   ([f1 f2] (sum f1 f2 1.0)))
 
 (defn multiplication
-  "Multiply two vector fields (as a element-wise multiplication of results)."
+  "Element-wise product `amount * f1(v) * f2(v)` of two vector fields (`amount` default `1.0`).
+
+  See also [[composition]], [[sum]], [[combine]]."
   ([f1 f2 ^double amount]
    (fn [v] (v/mult (v/emult (f1 v) (f2 v)) amount)))
   ([f1 f2] (multiplication f1 f2 1.0)))
 
-(defn- build-random-variation-step
-  "Create variation parametrization"
-  []
-  (let [n (rand-nth (if *skip-random-fields* fields-list-not-random fields-list))]
-    {:type :variation :name n :amount 1.0 :config (parametrization n)}))
+;; ## Combinations
 
-(defn- build-random-parametrization-step
-  "Create parametrization tree"
-  ([f1 f2]
-   (let [operand (rand-nth [:comp :add :comp :add :comp :mult :comp :angles :comp])]
-     {:type :operation :name operand :var1 f1 :var2 f2}))
-  ([f]
-   (r/randval 0.1 f
-              (r/randval 0.1
-                         {:type :operation :name :deriv :var f}
-                         (build-random-parametrization-step f (build-random-variation-step)))))
-  ([]
-   (build-random-parametrization-step (build-random-variation-step) (build-random-variation-step))))
+(def ^:private operations [:comp :add :comp :add :comp :mult :comp :angles :comp])
+
+(defn- random-variation-step
+  [rng]
+  (let [names (if *skip-random-fields* fields-list-not-random fields-list)
+        n (names (r/irandom rng (count names)))]
+    {:type :variation :name n :amount 1.0 :config (parametrization n {:rng rng})}))
+
+(defn- random-operation-step
+  ([rng f1 f2]
+   {:type :operation :name (operations (r/irandom rng (count operations))) :var1 f1 :var2 f2})
+  ([rng f]
+   (r/randval-rng rng 0.1 f
+                  (r/randval-rng rng 0.1
+                                 {:type :operation :name :deriv :var f}
+                                 (random-operation-step rng f (random-variation-step rng))))))
 
 (defn randomize-configuration
-  "Randomize values for given configuration. Keeps structure untouched."
-  ([f]
-   (if (= (:type f) :variation)
-     (assoc f :amount 1.0 :config (parametrization (:name f) {}))
-     (let [name (:name f)]
-       (if (= name :deriv)
-         (assoc f :amount 1.0 :step (m/sq (r/drand 0.01 1.0)) :var (randomize-configuration (:var f)))
-         (let [amount1 (if (#{:comp :angles} name) 1.0 (r/drand -2.0 2.0))
-               amount2 (if (#{:comp :angles} name) 1.0 (r/drand -2.0 2.0))
-               amount (case name
-                        :add (m// 1.0 (m/+ (m/abs amount1) (m/abs amount2)))
-                        :mult (m// 1.0 (m/* amount1 amount2))
-                        1.0)]
-           (assoc f :amount amount
-                  :var1 (assoc (randomize-configuration (:var1 f)) :amount amount1)
-                  :var2 (assoc (randomize-configuration (:var2 f)) :amount amount2))))))))
+  "Draws new amounts and parametrizations for the configuration `f` of [[combine]], keeping its tree.
+
+  `rng` is the random number generator for the draws; a fresh generator is created when it is missing.
+
+  See also [[random-configuration]]."
+  ([f] (randomize-configuration f nil))
+  ([f rng]
+   (let [rng (r/ensure-rng rng)]
+     (if (= (:type f) :variation)
+       (assoc f :amount 1.0 :config (parametrization (:name f) {:rng rng}))
+       (let [name (:name f)]
+         (if (#{:deriv :derivative} name)
+           (assoc f :amount 1.0 :step (m/sq (r/drandom rng 0.01 1.0)) :var (randomize-configuration (:var f) rng))
+           (let [amount1 (if (#{:comp :angles} name) 1.0 (r/drandom rng -2.0 2.0))
+                 amount2 (if (#{:comp :angles} name) 1.0 (r/drandom rng -2.0 2.0))
+                 amount (case name
+                          :add (m// 1.0 (m/+ (m/abs amount1) (m/abs amount2)))
+                          :mult (m// 1.0 (m/* amount1 amount2))
+                          1.0)]
+             (assoc f :amount amount
+                    :var1 (assoc (randomize-configuration (:var1 f) rng) :amount amount1)
+                    :var2 (assoc (randomize-configuration (:var2 f) rng) :amount amount2)))))))))
 
 (defn random-configuration
-  "Create random configuration for [[combine]] function. Optionally with depth (0 = only root is created).
+  "Creates a random configuration for [[combine]].
 
-  See [[combine]] for structure.
+  Parameters:
 
-  Bind `*skip-random-fields*` to true to exclude fields which are random."
-  ([] (random-configuration (r/lrand 5)))
-  ([depth] (random-configuration depth (build-random-variation-step)))
-  ([^long depth f]
-   (if (m/pos? depth)
-     (random-configuration (m/long-dec depth) (randomize-configuration (build-random-parametrization-step f)))
-     f)))
+  - `depth` (long): the number of operations added on top of the starting variation (0 returns the variation alone); drawn from 0 to 4 when missing or `nil`.
+  - `f` (map): the starting configuration; a random variation when missing or `nil`.
+  - `rng`: the random number generator for every draw; a fresh generator is created when it is missing.
+
+  Bind [[*skip-random-fields*]] to true to use only deterministic vector fields.
+
+  See also [[combine]], [[randomize-configuration]], [[random-field]]."
+  ([] (random-configuration nil nil nil))
+  ([depth] (random-configuration depth nil nil))
+  ([depth f] (random-configuration depth f nil))
+  ([depth f rng]
+   (let [rng (r/ensure-rng rng)]
+     (loop [depth (long (or depth (r/lrandom rng 5)))
+            f (or f (random-variation-step rng))]
+       (if (m/pos? depth)
+         (recur (m/dec depth) (randomize-configuration (random-operation-step rng f) rng))
+         f)))))
 
 (defn combine
-  "Create composite vector field function based on configuration
+  "Creates a vector field from a configuration tree, or a random one without argument.
 
-  Call without argument to get random vector field.
+  A node of the tree is one of:
 
-  Configuration is a tree structure where nodes are one of the following
+  - `{:type :variation :name NAME :amount AMOUNT :config CONFIG}`: the vector field `(field NAME AMOUNT CONFIG)`.
+  - `{:type :operation :name OPERATION :amount AMOUNT :var1 VAR1 :var2 VAR2}`: two subtrees combined by OPERATION.
+  - `{:type :operation :name :derivative :amount AMOUNT :var VAR :step STEP}`: the [[derivative]] of the subtree VAR with step STEP (`:deriv` is accepted as the name too).
 
-  * `{:type :variation :name NAME :amount AMOUNT :config CONFIG}` where
-      * NAME is variation name (keyword)
-      * AMOUNT is scaling factor
-      * CONFIG is variation parametrization
-  * `{:type :operation :name OPERATION :amount AMOUNT :var1 VAR1 :var2 VAR2}` where
-      * OPERATION is one of the operations (see below)
-      * AMOUNT is scaling factor
-      * VAR1 and VAR2 two variations to combine
-  * `{:type :operation :name :derivative :amount AMOUNT :var VAR :step STEP}` where
-      * AMOUNT is scaling factor
-      * VAR variation, subject to calculate derivative
-      * STEP dx and dy value
+  OPERATION is one of:
 
-  Possible OPERATIONs are:
+  - `:add` - [[sum]],
+  - `:mult` - [[multiplication]],
+  - `:comp` - [[composition]] (`VAR1` applied to the result of `VAR2`),
+  - `:angles` - [[scalar->vector-field]] of the headings of `VAR1` and `VAR2` (AMOUNT unused).
 
-  * `:add` - sum of two variations
-  * `:mult` - multiplication
-  * `:comp` - composition
-  * `:angles` - vector field from angles
+  Throws `ex-info` with `{:operation OPERATION}` for an unknown operation.
 
-  See [[random-configuration]] for example."
+  See also [[random-configuration]], [[random-field]]."
   ([{:keys [type name amount config var step var1 var2]}]
    (if (= type :variation)
      (field name amount config)
-     (if (= name :deriv)
+     (if (#{:deriv :derivative} name)
        (derivative (combine var) amount step)
        (let [v1 (combine var1)
              v2 (combine var2)]
@@ -390,11 +395,12 @@ Resulting value is from range `[-PI,PI]`."}
            :comp (composition v1 v2 amount)
            :add (sum v1 v2 amount)
            :mult (multiplication v1 v2 amount)
-           :angles (scalar->vector-field v/heading v1 v2))))))
+           :angles (scalar->vector-field v/heading v1 v2)
+           (throw (ex-info (str "Unknown operation: " name) {:operation name})))))))
   ([] (combine (random-configuration))))
 
 (defn random-field
-  "Create randomized field (optional depth can be provided)."
+  "Creates a random vector field: [[combine]] of a [[random-configuration]] of the given `depth` (0-4 when missing or `nil`), drawn with `rng` (a fresh generator when missing)."
   ([] (combine))
-  ([depth] (combine (random-configuration depth))))
-
+  ([depth] (combine (random-configuration depth)))
+  ([depth rng] (combine (random-configuration depth nil rng))))

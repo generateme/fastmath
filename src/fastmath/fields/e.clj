@@ -13,8 +13,8 @@
 (defn ecollide
   "Ecollide"
   ([] {:type :regular
-       :config (fn [] {:num (r/randval (u/sirand 1 8) (u/sdrand 0.2 5.0))
-                      :a (r/drand m/-PI m/PI)})})
+       :config (fn [rng] {:num (r/randval-rng rng (u/sirand rng 1 8) (u/sdrand rng 0.2 5.0))
+                      :a (r/drandom rng m/-PI m/PI)})})
   ([^double amount {:keys [^double num ^double a]}]
    (let [ecn-pi (m/* num m/M_1_PI)
          pi-ecn (m// m/PI num)
@@ -57,7 +57,7 @@
 (defn ejulia
   "EJulia"
   ([] {:type :random
-       :config (fn [] {:power (r/randval (u/sirand 1 4) (u/sdrand 0.2 4.1))})})
+       :config (fn [rng] {:power (r/randval-rng rng (u/sirand rng 1 4) (u/sdrand rng 0.2 4.1))})})
   ([^double amount {:keys [^double power]}]
    (let [pp (m// m/TWO_PI power)
          sign (m/sgn power)]
@@ -81,8 +81,8 @@
 (defn emod
   "eMod by Michael Faber, http://michaelfaber.deviantart.com/art/eSeries-306044892"
   ([] {:type :regular
-       :config (fn [] {:radius (r/drand 0.1 4.0)
-                      :distance (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:radius (r/drandom rng 0.1 4.0)
+                      :distance (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double radius ^double distance]}]
    (let [radius2 (m/* 2.0 radius)
          rdr (m/+ radius (m/* distance radius))]
@@ -107,8 +107,8 @@
 (defn emotion
   "eMotion by Michael Faber, http://michaelfaber.deviantart.com/art/eSeries-306044892"
   ([] {:type :regular
-       :config (fn [] {:move (r/drand -2.0 2.0)
-                      :rotate (r/drand m/-TWO_PI m/TWO_PI)})})
+       :config (fn [rng] {:move (r/drandom rng -2.0 2.0)
+                      :rotate (r/drandom rng m/-TWO_PI m/TWO_PI)})})
   ([^double amount {:keys [^double move ^double rotate]}]
    (fn [^Vec2 v]
      (let [tmp (m/inc (v/magsq v))
@@ -130,9 +130,9 @@
 (defn epush
   "ePush by Michael Faber, http://michaelfaber.deviantart.com/art/eSeries-306044892"
   ([] {:type :regular
-       :config (fn [] {:push (r/drand -1.5 1.5)
-                      :dist (u/sdrand 0.5 1.5)
-                      :rotate (r/drand m/-TWO_PI m/TWO_PI)})})
+       :config (fn [rng] {:push (r/drandom rng -1.5 1.5)
+                      :dist (u/sdrand rng 0.5 1.5)
+                      :rotate (r/drandom rng m/-TWO_PI m/TWO_PI)})})
   ([^double amount {:keys [^double push ^double dist ^double rotate]}]
    (fn [^Vec2 v]
      (let [tmp (m/inc (v/magsq v))
@@ -152,7 +152,7 @@
 (defn erotate
   "eRotate by Michael Faber, http://michaelfaber.deviantart.com/art/eSeries-306044892"
   ([] {:type :regular
-       :config (fn [] {:rotate (r/drand m/-TWO_PI m/TWO_PI)})})
+       :config (fn [rng] {:rotate (r/drandom rng m/-TWO_PI m/TWO_PI)})})
   ([^double amount {:keys [^double rotate]}]
    (fn [^Vec2 v]
      (let [tmp (m/inc (v/magsq v))
@@ -171,8 +171,8 @@
 (defn escale
   "eScale by Michael Faber, http://michaelfaber.deviantart.com/art/eSeries-306044892"
   ([] {:type :regular
-       :config (fn [] {:scale (u/sdrand 0.5 1.5)
-                      :angle (r/drand m/-TWO_PI m/TWO_PI)})})
+       :config (fn [rng] {:scale (u/sdrand rng 0.5 1.5)
+                      :angle (r/drandom rng m/-TWO_PI m/TWO_PI)})})
   ([^double amount {:keys [^double scale ^double angle]}]
    (let [angle+pi (m/+ m/PI angle)
          scale2pi (m/* m/TWO_PI scale)
@@ -200,8 +200,8 @@
 (defn eswirl
   "eSwirl by Michael Faber, http://michaelfaber.deviantart.com/art/eSeries-306044892"
   ([] {:type :regular
-       :config (fn [] {:in (r/drand m/-PI m/PI)
-                      :out (r/drand m/-PI m/PI)})})
+       :config (fn [rng] {:in (r/drandom rng m/-PI m/PI)
+                      :out (r/drandom rng m/-PI m/PI)})})
   ([^double amount {:keys [^double in ^double out]}]
    (fn [^Vec2 v]
      (let [tmp (m/inc (v/magsq v))
@@ -220,7 +220,7 @@
 
 (defn eclipse
   ([] {:type :regular
-       :config (fn [] {:shift (r/drand -1.5 1.5)})})
+       :config (fn [rng] {:shift (r/drandom rng -1.5 1.5)})})
   ([^double amount {:keys [^double shift]}]
    (fn [^Vec2 v]
      (if (m/< (m/abs (.y v)) amount)
@@ -236,17 +236,17 @@
 (defn elliptic2
   "Elliptic2"
   ([] {:type :random
-       :config (fn [] {:a1 (r/drand -2.0 2.0)
-                      :a2 (u/sdrand 0.5 2.0)
-                      :a3 (r/drand -1.0 1.0)
-                      :b1 (u/sdrand 0.5 3.0)
-                      :b2 (u/sdrand 0.5 2.0)
-                      :c (r/drand 0.2 1.2)
-                      :d (r/drand 0.5 2.0)
-                      :e (r/drand 0.1 0.9)
-                      :f (r/drand -2.0 2.0)
-                      :g (r/drand -2.0 2.0)
-                      :h (u/sdrand 0.5 2.0)})})
+       :config (fn [rng] {:a1 (r/drandom rng -2.0 2.0)
+                      :a2 (u/sdrand rng 0.5 2.0)
+                      :a3 (r/drandom rng -1.0 1.0)
+                      :b1 (u/sdrand rng 0.5 3.0)
+                      :b2 (u/sdrand rng 0.5 2.0)
+                      :c (r/drandom rng 0.2 1.2)
+                      :d (r/drandom rng 0.5 2.0)
+                      :e (r/drandom rng 0.1 0.9)
+                      :f (r/drandom rng -2.0 2.0)
+                      :g (r/drandom rng -2.0 2.0)
+                      :h (u/sdrand rng 0.5 2.0)})})
   ([^double amount {:keys [^double a1 ^double a2 ^double a3
                            ^double b1 ^double b2
                            ^double c ^double d ^double e ^double f ^double g ^double h]}]
@@ -347,9 +347,9 @@
 (defn epispiral
   "Epispiral"
   ([] {:type :random
-       :config (fn [] {:n (r/randval (r/irand -20 21) (r/drand -20.0 21.0))
-                      :thickness (r/drand -1.5 1.5)
-                      :holes (r/drand -5.0 5.0)})})
+       :config (fn [rng] {:n (r/randval-rng rng (r/irandom rng -20 21) (r/drandom rng -20.0 21.0))
+                      :thickness (r/drandom rng -1.5 1.5)
+                      :holes (r/drandom rng -5.0 5.0)})})
   ([^double amount {:keys [^double n ^double thickness ^double holes]}]
    (let [t (m/- holes)]
      (fn [^Vec2 v]
@@ -363,7 +363,7 @@
 
 (defn epispiralwf
   ([] {:type :regular
-       :config (fn [] {:waves (r/randval (r/irand -20 21) (r/drand -20.0 21.0))})})
+       :config (fn [rng] {:waves (r/randval-rng rng (r/irandom rng -20 21) (r/drandom rng -20.0 21.0))})})
   ([^double amount {:keys [^double waves]}]
    (fn [^Vec2 v]
      (let [a (v/heading v)
@@ -390,7 +390,7 @@
 (defn escher
   "Escher"
   ([] {:type :regular
-       :config (fn [] {:beta (r/drand m/TWO_PI)})})
+       :config (fn [rng] {:beta (r/drandom rng m/TWO_PI)})})
   ([^double amount {:keys [^double beta]}]
    (let [seb (m/sin beta)
          ceb (m/cos beta)
@@ -424,9 +424,9 @@
 (defn exp2bs
   "Exp"
   ([] {:type :regular
-       :config (fn [] {:x1 (u/sdrand 0.5 2.0)
-                      :y1 (u/sdrand 0.1 4.0)
-                      :y2 (u/sdrand 0.1 4.0)})})
+       :config (fn [rng] {:x1 (u/sdrand rng 0.5 2.0)
+                      :y1 (u/sdrand rng 0.1 4.0)
+                      :y2 (u/sdrand rng 0.1 4.0)})})
   ([^double amount {:keys [^double x1 ^double y1 ^double y2]}]
    (fn [^Vec2 v]
      (let [e (m/* amount (m/exp (m/* x1 (.x v))))]
@@ -445,14 +445,14 @@
 (defn expmulti
   "Exp Multi"
   ([] {:type :random
-       :config (fn [] {:re (u/sdrand 0.1 2.0)
-                      :im (r/drand -2.0 2.0)
-                      :re-add (r/drand -2.0 2.0)
-                      :im-add (r/drand -2.0 2.0)
-                      :sqr (r/randval 0.0 (u/sdrand 0.8 3.0))
-                      :asech (r/randval 0.0 (u/sdrand 0.8 3.0))
-                      :acosech (r/randval 0.0 (u/sdrand 0.8 3.0))
-                      :acoth (r/randval 0.0 (u/sdrand 0.8 3.0))})})
+       :config (fn [rng] {:re (u/sdrand rng 0.1 2.0)
+                      :im (r/drandom rng -2.0 2.0)
+                      :re-add (r/drandom rng -2.0 2.0)
+                      :im-add (r/drandom rng -2.0 2.0)
+                      :sqr (r/randval-rng rng 0.0 (u/sdrand rng 0.8 3.0))
+                      :asech (r/randval-rng rng 0.0 (u/sdrand rng 0.8 3.0))
+                      :acosech (r/randval-rng rng 0.0 (u/sdrand rng 0.8 3.0))
+                      :acoth (r/randval-rng rng 0.0 (u/sdrand rng 0.8 3.0))})})
   ([^double amount {:keys [^double re ^double im ^double re-add ^double im-add
                            ^double sqr ^double asech ^double acosech ^double acoth]}]
    (let [scale (m/* amount m/M_2_PI)

@@ -50,25 +50,25 @@
 
 (defn hamid
   ([] {:type :pattern
-       :config (fn [] {:presetid (r/irand 20)
-                      :npoints (r/irand 100 5000)
-                      :filled (r/brand)
-                      :a (r/randval (u/sirand 1 3) (u/sdrand 0.125 2.0))
-                      :b (r/randval (u/sirand 1 3) (u/sdrand 0.125 2.0))
-                      :c (r/randval (u/sirand 1 3) (u/sdrand 0.125 2.0))
-                      :d (r/randval (u/sirand 1 3) (u/sdrand 0.125 2.0))
-                      :e (r/randval (u/sirand 1 3) (u/sdrand 0.125 2.0))
-                      :f (r/randval (u/sirand 1 3) (u/sdrand 0.125 2.0))
-                      :g (r/randval (u/sirand 1 3) (u/sdrand 0.125 2.0))
-                      :h (r/randval (u/sirand 1 3) (u/sdrand 0.125 2.0))
-                      :i (r/randval (u/sirand 1 3) (u/sdrand 0.125 2.0))
-                      :j (r/randval (u/sirand 1 3) (u/sdrand 0.125 2.0))
-                      :k (r/randval (u/sirand 1 3) (u/sdrand 0.125 2.0))
-                      :l (r/randval (u/sirand 1 3) (u/sdrand 0.125 2.0))
-                      :m (r/randval (u/sirand 1 3) (u/sdrand 0.125 2.0))
-                      :n (r/randval (u/sirand 1 3) (u/sdrand 0.125 2.0))
-                      :o (r/randval (u/sirand 1 3) (u/sdrand 0.125 2.0))
-                      :p (r/randval (u/sirand 1 3) (u/sdrand 0.125 2.0))})})
+       :config (fn [rng] {:presetid (r/irandom rng 20)
+                      :npoints (r/irandom rng 100 5000)
+                      :filled (r/brandom rng)
+                      :a (r/randval-rng rng (u/sirand rng 1 3) (u/sdrand rng 0.125 2.0))
+                      :b (r/randval-rng rng (u/sirand rng 1 3) (u/sdrand rng 0.125 2.0))
+                      :c (r/randval-rng rng (u/sirand rng 1 3) (u/sdrand rng 0.125 2.0))
+                      :d (r/randval-rng rng (u/sirand rng 1 3) (u/sdrand rng 0.125 2.0))
+                      :e (r/randval-rng rng (u/sirand rng 1 3) (u/sdrand rng 0.125 2.0))
+                      :f (r/randval-rng rng (u/sirand rng 1 3) (u/sdrand rng 0.125 2.0))
+                      :g (r/randval-rng rng (u/sirand rng 1 3) (u/sdrand rng 0.125 2.0))
+                      :h (r/randval-rng rng (u/sirand rng 1 3) (u/sdrand rng 0.125 2.0))
+                      :i (r/randval-rng rng (u/sirand rng 1 3) (u/sdrand rng 0.125 2.0))
+                      :j (r/randval-rng rng (u/sirand rng 1 3) (u/sdrand rng 0.125 2.0))
+                      :k (r/randval-rng rng (u/sirand rng 1 3) (u/sdrand rng 0.125 2.0))
+                      :l (r/randval-rng rng (u/sirand rng 1 3) (u/sdrand rng 0.125 2.0))
+                      :m (r/randval-rng rng (u/sirand rng 1 3) (u/sdrand rng 0.125 2.0))
+                      :n (r/randval-rng rng (u/sirand rng 1 3) (u/sdrand rng 0.125 2.0))
+                      :o (r/randval-rng rng (u/sirand rng 1 3) (u/sdrand rng 0.125 2.0))
+                      :p (r/randval-rng rng (u/sirand rng 1 3) (u/sdrand rng 0.125 2.0))})})
   ([^double amount {:keys [^long presetid ^long npoints filled
                            ^double a ^double b ^double c ^double d ^double e
                            ^double f ^double g ^double h ^double i ^double j
@@ -311,11 +311,11 @@
 
 (defn heartwf
   ([] {:type :regular
-       :config (fn [] (let [scale-r-left (r/drand 0.5 2.0)]
-                       {:scale-x (u/sdrand 0.5 2.0)
-                        :shift-t (r/drand)
+       :config (fn [rng] (let [scale-r-left (r/drandom rng 0.5 2.0)]
+                       {:scale-x (u/sdrand rng 0.5 2.0)
+                        :shift-t (r/drandom rng)
                         :scale-r-left scale-r-left
-                        :scale-r-right (r/randval scale-r-left (r/drand 0.5 2.0))}))})
+                        :scale-r-right (r/randval-rng rng scale-r-left (r/drandom rng 0.5 2.0))}))})
   ([^double amount {:keys [^double scale-x ^double shift-t
                            ^double scale-r-left ^double scale-r-right]}]
    (fn [^Vec2 v]
@@ -342,7 +342,7 @@
 
 (defn hexmodulus
   ([] {:type :regular
-       :config (fn [] {:size (u/sdrand 0.5 2.0)})})
+       :config (fn [rng] {:size (u/sdrand rng 0.5 2.0)})})
   ([^double amount {:keys [^double size]}]
    (let [hsize (m// m/SQRT3_2 size)
          weight (m// amount m/SQRT3_2)]
@@ -376,10 +376,10 @@
 
 (defn hexes
   ([] {:type :regular
-       :config (fn [] {:cellsize (u/sdrand 0.5 2.0)
-                      :power (r/drand -2.0 2.0)
-                      :rotate (r/drand -1.0 1.0)
-                      :scale (u/sdrand 0.5 2.0)})})
+       :config (fn [rng] {:cellsize (u/sdrand rng 0.5 2.0)
+                      :power (r/drandom rng -2.0 2.0)
+                      :rotate (r/drandom rng -1.0 1.0)
+                      :scale (u/sdrand rng 0.5 2.0)})})
   ([^double amount {:keys [^double cellsize ^double power ^double rotate ^double scale]}]
    (let [a (m/* rotate m/TWO_PI)
          sr (m// cellsize)]
@@ -409,12 +409,12 @@
 (defn hole2
   "Hole2"
   ([] {:type :regular
-       :config (fn [] {:a (r/drand -2.0 2.0)
-                      :b (r/drand -2.0 2.0)
-                      :c (r/drand 3.0)
-                      :d (r/drand -2.0 2.0)
-                      :inside (r/brand)
-                      :shape (r/irand 10)})})
+       :config (fn [rng] {:a (r/drandom rng -2.0 2.0)
+                      :b (r/drandom rng -2.0 2.0)
+                      :c (r/drandom rng 3.0)
+                      :d (r/drandom rng -2.0 2.0)
+                      :inside (r/brandom rng)
+                      :shape (r/irandom rng 10)})})
   ([^double amount {:keys [^double a ^double b ^double c ^double d inside shape]}]
    (fn [v]
      (let [rhosq (v/magsq v)
@@ -440,8 +440,8 @@
 
 (defn hole
   ([] {:type :regular
-       :config (fn [] {:inside (r/brand)
-                      :a (r/drand -3.0 3.0)})})
+       :config (fn [rng] {:inside (r/brandom rng)
+                      :a (r/drandom rng -3.0 3.0)})})
   ([^double amount {:keys [inside ^double a]}]
    (fn [^Vec2 v]
      (let [alpha (v/heading v)
@@ -483,7 +483,7 @@
 
 (defn hyperbolicellipse
   ([] {:type :regular
-       :config (fn [] {:a (u/sdrand 0.05 2.0)})})
+       :config (fn [rng] {:a (u/sdrand rng 0.05 2.0)})})
   ([^double amount {:keys [^double a]}]
    (fn [^Vec2 v]
      (let [ay (m/* a (.y v))
@@ -504,8 +504,8 @@
 
 (defn hypershift2
   ([] {:type :random
-       :config (fn [] {:p (r/randval (u/sirand 4 15) (u/sdrand 4.0 15.0))
-                      :q (r/randval (u/sirand 4 15) (u/sdrand 4.0 15.0))})})
+       :config (fn [rng] {:p (r/randval-rng rng (u/sirand rng 4 15) (u/sdrand rng 4.0 15.0))
+                      :q (r/randval-rng rng (u/sirand rng 4 15) (u/sdrand rng 4.0 15.0))})})
   ([^double amount {:keys [^double p ^double q]}]
    (let [pq (m// m/PI q)
          pp (m// m/PI p)
@@ -533,8 +533,8 @@
 (defn hypershift
   "Hypershift"
   ([] {:type :regular
-       :config (fn [] {:shift (r/drand -2.0 2.0)
-                      :stretch (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:shift (r/drandom rng -2.0 2.0)
+                      :stretch (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double shift ^double stretch]}]
    (let [scale (m/- 1.0 (m/* shift shift))]
      (fn [^Vec2 v]
@@ -547,8 +547,8 @@
 
 (defn hypertile1
   ([] {:type :random
-       :config (fn [] {:p (r/randval 0.9 (u/sirand 4 15) (u/sdrand 4.0 15.0))
-                      :q (r/randval (u/sirand 4 15) (u/sdrand 4.0 15.0))})})
+       :config (fn [rng] {:p (r/randval-rng rng 0.9 (u/sirand rng 4 15) (u/sdrand rng 4.0 15.0))
+                      :q (r/randval-rng rng (u/sirand rng 4 15) (u/sdrand rng 4.0 15.0))})})
   ([^double amount {:keys [^double p ^double q]}]
    (let [pa (m// m/TWO_PI p)
          pq (m// m/TWO_PI q)
@@ -571,8 +571,8 @@
 
 (defn hypertile2
   ([] {:type :random
-       :config (fn [] {:p (r/randval 0.9 (u/sirand 4 15) (u/sdrand 4.0 15.0))
-                      :q (r/randval (u/sirand 4 15) (u/sdrand 4.0 15.0))})})
+       :config (fn [rng] {:p (r/randval-rng rng 0.9 (u/sirand rng 4 15) (u/sdrand rng 4.0 15.0))
+                      :q (r/randval-rng rng (u/sirand rng 4 15) (u/sdrand rng 4.0 15.0))})})
   ([^double amount {:keys [^double p ^double q]}]
    (let [pa (m// m/TWO_PI p)
          pq (m// m/TWO_PI q)
@@ -595,9 +595,9 @@
 
 (defn hypertile
   ([] {:type :random
-       :config (fn [] {:p (r/randval 0.9 (u/sirand 4 8) (u/sdrand 4.0 8.0))
-                      :q (r/randval (u/sirand 4 8) (u/sdrand 4.0 8.0))
-                      :n (r/randval (r/irand -10 10) (r/drand -10.0 10.0))})})
+       :config (fn [rng] {:p (r/randval-rng rng 0.9 (u/sirand rng 4 8) (u/sdrand rng 4.0 8.0))
+                      :q (r/randval-rng rng (u/sirand rng 4 8) (u/sdrand rng 4.0 8.0))
+                      :n (r/randval-rng rng (r/irandom rng -10 10) (r/drandom rng -10.0 10.0))})})
   ([^double amount {:keys [^double p ^double q ^double n]}]
    (let [pa (m// m/TWO_PI p)
          pq (m// m/TWO_PI q)

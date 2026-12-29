@@ -23,20 +23,20 @@
 
 (defn w
   ([] {:type :regular
-       :config (fn [] {:angle (r/drand m/TWO_PI)
-                      :hypergon (r/randval 0.0 (r/drand 1.0 8.0))
-                      :hypergon-n (r/randval (u/sirand 1 9) (u/sdrand 0.1 9.0))
-                      :hypergon-r (u/sdrand 0.2 1.5)
-                      :star (r/randval 0.0 (r/drand 0.5 4.0))
-                      :star-n (r/randval (u/sirand 1 9) (u/sdrand 0.1 9.0))                      
-                      :star-slope (r/drand -2.0 2.0)
-                      :lituus (r/randval 0.0 (r/drand 0.5 8.0))
-                      :lituus-a (r/drand -2.0 2.0)
-                      :super (r/randval 0.0 (r/drand 0.5 4.0))
-                      :super-m (r/randval (u/sirand 1 10) (u/sdrand 0.125 10.0))
-                      :super-n1 (r/randval (u/sirand 1 10) (u/sdrand 0.125 10.0))
-                      :super-n2 (r/randval (u/sirand 1 10) (u/sdrand 0.125 10.0))
-                      :super-n3 (r/randval (u/sirand 1 10) (u/sdrand 0.125 10.0))})})
+       :config (fn [rng] {:angle (r/drandom rng m/TWO_PI)
+                      :hypergon (r/randval-rng rng 0.0 (r/drandom rng 1.0 8.0))
+                      :hypergon-n (r/randval-rng rng (u/sirand rng 1 9) (u/sdrand rng 0.1 9.0))
+                      :hypergon-r (u/sdrand rng 0.2 1.5)
+                      :star (r/randval-rng rng 0.0 (r/drandom rng 0.5 4.0))
+                      :star-n (r/randval-rng rng (u/sirand rng 1 9) (u/sdrand rng 0.1 9.0))                      
+                      :star-slope (r/drandom rng -2.0 2.0)
+                      :lituus (r/randval-rng rng 0.0 (r/drandom rng 0.5 8.0))
+                      :lituus-a (r/drandom rng -2.0 2.0)
+                      :super (r/randval-rng rng 0.0 (r/drandom rng 0.5 4.0))
+                      :super-m (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.125 10.0))
+                      :super-n1 (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.125 10.0))
+                      :super-n2 (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.125 10.0))
+                      :super-n3 (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.125 10.0))})})
   ([^double amount {:keys [^double angle ^double hypergon ^double hypergon-n ^double hypergon-r
                            ^double star ^double star-n ^double star-slope
                            ^double lituus ^double lituus-a
@@ -117,9 +117,9 @@
 
 (defn wallpaper
   ([] {:type :random
-       :config (fn [] {:a (r/drand -2.0 2.0)
-                      :b (r/drand -2.0 2.0)
-                      :c (r/drand -3.0 3.0)})})
+       :config (fn [rng] {:a (r/drandom rng -2.0 2.0)
+                      :b (r/drandom rng -2.0 2.0)
+                      :c (r/drandom rng -3.0 3.0)})})
   ([^double amount {:keys [^double a ^double b ^double c]}]
    (fn [^Vec2 v]
      (-> (r/randval v
@@ -130,14 +130,14 @@
 
 (defn waves22
   ([] {:type :regular
-       :config (fn [] {:scalex (u/sdrand 0.01 1.0)
-                      :scaley (u/sdrand 0.01 1.0)
-                      :freqx (u/sdrand 0.01 10.0)
-                      :freqy (u/sdrand 0.01 10.0)
-                      :modex (r/brand)
-                      :modey (r/brand)
-                      :powerx (r/randval (u/sirand 1 4) (u/sdrand 0.05 3.0))
-                      :powery (r/randval (u/sirand 1 4) (u/sdrand 0.05 3.0))})})
+       :config (fn [rng] {:scalex (u/sdrand rng 0.01 1.0)
+                      :scaley (u/sdrand rng 0.01 1.0)
+                      :freqx (u/sdrand rng 0.01 10.0)
+                      :freqy (u/sdrand rng 0.01 10.0)
+                      :modex (r/brandom rng)
+                      :modey (r/brandom rng)
+                      :powerx (r/randval-rng rng (u/sirand rng 1 4) (u/sdrand rng 0.05 3.0))
+                      :powery (r/randval-rng rng (u/sirand rng 1 4) (u/sdrand rng 0.05 3.0))})})
   ([^double amount {:keys [^double scalex ^double scaley ^double freqx ^double freqy
                            ^double modex ^double modey ^double powerx ^double powery]}]
    (fn [^Vec2 v]
@@ -157,10 +157,10 @@
 
 (defn waves23
   ([] {:type :regular
-       :config (fn [] {:scalex (u/sdrand 0.01 1.0)
-                      :scaley (u/sdrand 0.01 1.0)
-                      :freqx (u/sdrand 0.01 10.0)
-                      :freqy (u/sdrand 0.01 10.0)})})
+       :config (fn [rng] {:scalex (u/sdrand rng 0.01 1.0)
+                      :scaley (u/sdrand rng 0.01 1.0)
+                      :freqx (u/sdrand rng 0.01 10.0)
+                      :freqy (u/sdrand rng 0.01 10.0)})})
   ([^double amount {:keys [^double scalex ^double scaley ^double freqx ^double freqy]}]
    (let [freq (Vec2. (m/* freqx m/M_1_PI)
                      (m/* freqy m/M_1_PI))
@@ -179,18 +179,18 @@
 
 (defn waves2b
   ([] {:type :regular
-       :config (fn [] {:freqx (u/sdrand 0.01 10.0)
-                      :freqy (u/sdrand 0.01 10.0)
-                      :pwx (r/randval m/THIRD 1.0e-6
-                                      (r/randval -1.0e-6 (u/sdrand 1.0e-4 10.0)))
-                      :pwy (r/randval m/THIRD 1.0e-6
-                                      (r/randval -1.0e-6 (u/sdrand 1.0e-4 10.0)))
-                      :scalex (u/sdrand 0.1 1.5)
-                      :scaleinfx (u/sdrand 0.1 1.5)
-                      :scaley (u/sdrand 0.1 1.5)
-                      :scaleinfy (u/sdrand 0.1 1.5)
-                      :unity (u/sdrand 0.1 2.0)
-                      :jacok (r/drand -1.0 1.0)})})
+       :config (fn [rng] {:freqx (u/sdrand rng 0.01 10.0)
+                      :freqy (u/sdrand rng 0.01 10.0)
+                      :pwx (r/randval-rng rng m/THIRD 1.0e-6
+                                      (r/randval-rng rng -1.0e-6 (u/sdrand rng 1.0e-4 10.0)))
+                      :pwy (r/randval-rng rng m/THIRD 1.0e-6
+                                      (r/randval-rng rng -1.0e-6 (u/sdrand rng 1.0e-4 10.0)))
+                      :scalex (u/sdrand rng 0.1 1.5)
+                      :scaleinfx (u/sdrand rng 0.1 1.5)
+                      :scaley (u/sdrand rng 0.1 1.5)
+                      :scaleinfy (u/sdrand rng 0.1 1.5)
+                      :unity (u/sdrand rng 0.1 2.0)
+                      :jacok (r/drandom rng -1.0 1.0)})})
   ([^double amount {:keys [^double freqx ^double freqy ^double pwx ^double pwy
                            ^double scalex ^double scaleinfx ^double scaley ^double scaleinfy
                            ^double unity ^double jacok]}]
@@ -220,10 +220,10 @@
 
 (defn waves2
   ([] {:type :regular
-       :config (fn [] {:scalex (u/sdrand 0.1 2.0)
-                      :scaley (u/sdrand 0.1 2.0)
-                      :freqx (u/sdrand 0.01 10.0)
-                      :freqy (u/sdrand 0.01 10.0)})})
+       :config (fn [rng] {:scalex (u/sdrand rng 0.1 2.0)
+                      :scaley (u/sdrand rng 0.1 2.0)
+                      :freqx (u/sdrand rng 0.01 10.0)
+                      :freqy (u/sdrand rng 0.01 10.0)})})
   ([^double amount {:keys [^double scalex ^double scaley ^double freqx ^double freqy]}]
    (fn [^Vec2 v]
      (Vec2. (m/* amount (m/+ (.x v) (m/* scalex (m/sin (m/* (.y v) freqx)))))
@@ -231,12 +231,12 @@
 
 (defn waves2radial
   ([] {:type :regular
-       :config (fn [] {:scalex (u/sdrand 0.1 2.0)
-                      :scaley (u/sdrand 0.1 2.0)
-                      :freqx (u/sdrand 0.01 10.0)
-                      :freqy (u/sdrand 0.01 10.0)
-                      :null (r/drand 0.5 2.0)
-                      :distance (r/drand 0.5 10.0)})})
+       :config (fn [rng] {:scalex (u/sdrand rng 0.1 2.0)
+                      :scaley (u/sdrand rng 0.1 2.0)
+                      :freqx (u/sdrand rng 0.01 10.0)
+                      :freqy (u/sdrand rng 0.01 10.0)
+                      :null (r/drandom rng 0.5 2.0)
+                      :distance (r/drandom rng 0.5 10.0)})})
   ([^double amount {:keys [^double scalex ^double scaley ^double freqx ^double freqy
                            ^double null ^double distance]}]
    (let [diff (m/- distance null)]
@@ -249,14 +249,14 @@
 
 (defn waves2wf
   ([] {:type :regular
-       :config (fn [] {:scalex (u/sdrand 0.1 2.0)
-                      :scaley (u/sdrand 0.1 2.0)
-                      :freqx (u/sdrand 0.01 10.0)
-                      :freqy (u/sdrand 0.01 10.0)
-                      :dampx (r/drand -2.0 1.5)
-                      :dampy (r/drand -2.0 1.5)
-                      :use-cos-x (r/brand)
-                      :use-cos-y (r/brand)})})
+       :config (fn [rng] {:scalex (u/sdrand rng 0.1 2.0)
+                      :scaley (u/sdrand rng 0.1 2.0)
+                      :freqx (u/sdrand rng 0.01 10.0)
+                      :freqy (u/sdrand rng 0.01 10.0)
+                      :dampx (r/drandom rng -2.0 1.5)
+                      :dampy (r/drandom rng -2.0 1.5)
+                      :use-cos-x (r/brandom rng)
+                      :use-cos-y (r/brandom rng)})})
   ([^double amount {:keys [^double scalex ^double scaley ^double freqx ^double freqy
                            ^double dampx ^double dampy use-cos-x use-cos-y]}]
    (let [dampingx (if (m/< (m/abs dampx) m/EPSILON) 1.0 (m/exp dampx))
@@ -271,12 +271,12 @@
 
 (defn waves3
   ([] {:type :regular
-       :config (fn [] {:scalex (u/sdrand 0.1 2.0)
-                      :scaley (u/sdrand 0.1 2.0)
-                      :freqx (u/sdrand 0.01 10.0)
-                      :freqy (u/sdrand 0.01 10.0)
-                      :sx-freq (u/sdrand 0.01 10.0)
-                      :sy-freq (u/sdrand 0.01 10.0)})})
+       :config (fn [rng] {:scalex (u/sdrand rng 0.1 2.0)
+                      :scaley (u/sdrand rng 0.1 2.0)
+                      :freqx (u/sdrand rng 0.01 10.0)
+                      :freqy (u/sdrand rng 0.01 10.0)
+                      :sx-freq (u/sdrand rng 0.01 10.0)
+                      :sy-freq (u/sdrand rng 0.01 10.0)})})
   ([^double amount {:keys [^double scalex ^double scaley ^double freqx ^double freqy
                            ^double sx-freq ^double sy-freq]}]
    (let [hscalex (m/* 0.5 scalex)
@@ -289,14 +289,14 @@
 
 (defn waves3wf
   ([] {:type :regular
-       :config (fn [] {:scalex (u/sdrand 0.1 2.0)
-                      :scaley (u/sdrand 0.1 2.0)
-                      :freqx (u/sdrand 0.01 10.0)
-                      :freqy (u/sdrand 0.01 10.0)
-                      :dampx (r/drand -2.0 1.5)
-                      :dampy (r/drand -2.0 1.5)
-                      :use-cos-x (r/brand)
-                      :use-cos-y (r/brand)})})
+       :config (fn [rng] {:scalex (u/sdrand rng 0.1 2.0)
+                      :scaley (u/sdrand rng 0.1 2.0)
+                      :freqx (u/sdrand rng 0.01 10.0)
+                      :freqy (u/sdrand rng 0.01 10.0)
+                      :dampx (r/drandom rng -2.0 1.5)
+                      :dampy (r/drandom rng -2.0 1.5)
+                      :use-cos-x (r/brandom rng)
+                      :use-cos-y (r/brandom rng)})})
   ([^double amount {:keys [^double scalex ^double scaley ^double freqx ^double freqy
                            ^double dampx ^double dampy use-cos-x use-cos-y]}]
    (let [dampingx (if (m/< (m/abs dampx) m/EPSILON) 1.0 (m/exp dampx))
@@ -312,13 +312,13 @@
 
 (defn waves42
   ([] {:type :regular
-       :config (fn [] {:scalex (u/sdrand 0.1 2.0)
-                      :scaley (u/sdrand 0.1 2.0)
-                      :freqx (u/sdrand 0.01 10.0)
-                      :freqy (u/sdrand 0.01 10.0)
-                      :cont (r/brand 0.2)
-                      :yfact (r/drand -2.0 2.0)
-                      :freqx2 (u/sdrand 0.01 5.0)})})
+       :config (fn [rng] {:scalex (u/sdrand rng 0.1 2.0)
+                      :scaley (u/sdrand rng 0.1 2.0)
+                      :freqx (u/sdrand rng 0.01 10.0)
+                      :freqy (u/sdrand rng 0.01 10.0)
+                      :cont (r/brandom rng 0.2)
+                      :yfact (r/drandom rng -2.0 2.0)
+                      :freqx2 (u/sdrand rng 0.01 5.0)})})
   ([^double amount {:keys [^double scalex ^double scaley ^double freqx ^double freqy
                            cont ^double yfact ^double freqx2]}]
    (let [lowyfact (m/* 0.001 yfact)]
@@ -332,12 +332,12 @@
 
 (defn waves4
   ([] {:type :regular
-       :config (fn [] {:scalex (u/sdrand 0.1 2.0)
-                      :scaley (u/sdrand 0.1 2.0)
-                      :freqx (u/sdrand 0.01 10.0)
-                      :freqy (u/sdrand 0.01 10.0)
-                      :cont (r/brand 0.2)
-                      :yfact (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:scalex (u/sdrand rng 0.1 2.0)
+                      :scaley (u/sdrand rng 0.1 2.0)
+                      :freqx (u/sdrand rng 0.01 10.0)
+                      :freqy (u/sdrand rng 0.01 10.0)
+                      :cont (r/brandom rng 0.2)
+                      :yfact (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double scalex ^double scaley ^double freqx ^double freqy
                            cont ^double yfact]}]
    (let [lowyfact (m/* 0.001 yfact)
@@ -352,14 +352,14 @@
 
 (defn waves4wf
   ([] {:type :regular
-       :config (fn [] {:scalex (u/sdrand 0.1 2.0)
-                      :scaley (u/sdrand 0.1 2.0)
-                      :freqx (u/sdrand 0.01 10.0)
-                      :freqy (u/sdrand 0.01 10.0)
-                      :dampx (r/drand -2.0 1.5)
-                      :dampy (r/drand -2.0 1.5)
-                      :use-cos-x (r/brand)
-                      :use-cos-y (r/brand)})})
+       :config (fn [rng] {:scalex (u/sdrand rng 0.1 2.0)
+                      :scaley (u/sdrand rng 0.1 2.0)
+                      :freqx (u/sdrand rng 0.01 10.0)
+                      :freqy (u/sdrand rng 0.01 10.0)
+                      :dampx (r/drandom rng -2.0 1.5)
+                      :dampy (r/drandom rng -2.0 1.5)
+                      :use-cos-x (r/brandom rng)
+                      :use-cos-y (r/brandom rng)})})
   ([^double amount {:keys [^double scalex ^double scaley ^double freqx ^double freqy
                            ^double dampx ^double dampy use-cos-x use-cos-y]}]
    (let [dampingx (if (m/< (m/abs dampx) m/EPSILON) 1.0 (m/exp dampx))
@@ -377,10 +377,10 @@
 (defn waves
   "Waves"
   ([] {:type :regular
-       :config (fn [] {:coeff10 (r/drand -2.0 2.0)
-                      :coeff11 (r/drand -2.0 2.0)
-                      :coeff20 (r/drand -2.0 2.0)
-                      :coeff21 (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:coeff10 (r/drandom rng -2.0 2.0)
+                      :coeff11 (r/drandom rng -2.0 2.0)
+                      :coeff20 (r/drandom rng -2.0 2.0)
+                      :coeff21 (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double coeff10 ^double coeff11 ^double coeff20 ^double coeff21]}]
    (let [c202 (m/+ m/EPSILON (m/sq coeff20))
          c212 (m/+ m/EPSILON (m/sq coeff21))]
@@ -401,10 +401,10 @@
 (defn wedge
   "Wedge"
   ([] {:type :regular
-       :config (fn [] {:angle (r/drand m/TWO_PI)
-                      :hole (r/drand -2.0 2.0)
-                      :count (r/drand -5.0 5.0)
-                      :swirl (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:angle (r/drandom rng m/TWO_PI)
+                      :hole (r/drandom rng -2.0 2.0)
+                      :count (r/drandom rng -5.0 5.0)
+                      :swirl (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double angle ^double hole ^double count ^double swirl]}]
    (let [hm1p (m/* m/M_1_PI 0.5)
          comp-fac (m/- 1.0 (m/* angle count hm1p))]
@@ -419,10 +419,10 @@
 
 (defn wedgejulia
   ([] {:type :random
-       :config (fn [] {:angle (r/drand m/TWO_PI)
-                      :dist (r/drand -2.0 2.0)
-                      :count (r/drand -5.0 5.0)
-                      :power (r/randval (u/sirand 1 11) (u/sdrand 0.1 10.0))})})
+       :config (fn [rng] {:angle (r/drandom rng m/TWO_PI)
+                      :dist (r/drandom rng -2.0 2.0)
+                      :count (r/drandom rng -5.0 5.0)
+                      :power (r/randval-rng rng (u/sirand rng 1 11) (u/sdrand rng 0.1 10.0))})})
   ([^double amount {:keys [^double angle ^double dist ^double count ^double power]}]
    (let [cf (m/- 1.0 (m/* angle count m/M_1_PI 0.5))
          rn (m/abs power)
@@ -438,10 +438,10 @@
 
 (defn wedgesph
   ([] {:type :regular
-       :config (fn [] {:angle (r/drand m/TWO_PI)
-                      :hole (r/drand -2.0 2.0)
-                      :count (r/drand -5.0 5.0)
-                      :swirl (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:angle (r/drandom rng m/TWO_PI)
+                      :hole (r/drandom rng -2.0 2.0)
+                      :count (r/drandom rng -5.0 5.0)
+                      :swirl (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double angle ^double hole ^double count ^double swirl]}]
    (let [hm1p (m/* m/M_1_PI 0.5)
          comp-fac (m/- 1.0 (m/* angle count hm1p))]
@@ -456,8 +456,8 @@
 
 (defn whorl
   ([] {:type :regular
-       :config (fn [] {:inside (r/drand m/-TWO_PI m/TWO_PI)
-                      :outside (r/drand m/-TWO_PI m/TWO_PI)})})
+       :config (fn [rng] {:inside (r/drandom rng m/-TWO_PI m/TWO_PI)
+                      :outside (r/drandom rng m/-TWO_PI m/TWO_PI)})})
   ([^double amount {:keys [^double inside ^double outside]}]
    (fn [v]
      (let [r (v/mag v)
@@ -469,7 +469,7 @@
 
 (defn woggle
   ([] {:type :random
-       :config (fn [] {:m (r/irand 2 15)})})
+       :config (fn [rng] {:m (r/irandom rng 2 15)})})
   ([^double amount {:keys [^long m]}]
    (let [m (m/max 2 m)
          a (mapv (fn [^long i] (m/cos (m// (m/* m/TWO_PI i) m)))(range m))

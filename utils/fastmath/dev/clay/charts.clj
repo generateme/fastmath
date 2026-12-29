@@ -14,8 +14,14 @@
             [clojure2d.color :as c]
             [fastmath.core :as m]
             [fastmath.complex :as cplx]
+            [fastmath.random :as r]
             [scicloj.kindly.v4.kind :as kind])
-  (:import [fastmath.vector Vec2]))
+  (:import [fastmath.vector Vec2]
+           [java.awt Color]
+           [java.awt.image BufferedImage]
+           [java.io File]
+           [java.util Arrays]
+           [javax.imageio IIOImage ImageIO ImageWriteParam ImageWriter]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
@@ -603,7 +609,7 @@
         ;; facets of equal axis scales: the panel width (the image less the colour bar, about 130 px) by the aspect, plus
         ;; the strip and the axes of a row (about 50 px) and the x axis (about 50 px)
         fitted-height (m/+ 50.0 (m/* rows (m/+ 50.0 (m/* aspect (m// (m/- (double width) 130.0) columns)))))]
-    (render {:charts (cond-> [(chart/field {:data value-rows :antialias true
+    (render {:charts (cond-> [(chart/field {:data value-rows :antialias true :n (m/long-max 100 (long n))
                                             :mapping {:x :x :y :y :value :value :facet :method}})]
                        (seq path-rows) (into (path-charts path-rows))
                        (seq point-rows) (conj (chart/scatter (merge {:data point-rows :size (or point-size charts-point-size)
@@ -711,3 +717,96 @@
             width
             (long (or height (m/long-min 800 (m/long-add 120 (m/long-mult 30 (count values)))))))))
 
+
+;; ## Vector field gallery
+
+(defn- jpeg-image
+  "The plot map `plot` rendered at `size` x `size` and written as a JPEG of `quality` (0-1) to a temporary file, as an
+  image value: Clay copies the file to the page's files."
+  [plot ^long size ^double quality]
+  (let [^BufferedImage img (plot/render-image plot {:width size :height size})
+        rgb (BufferedImage. size size BufferedImage/TYPE_INT_RGB)
+        g (.createGraphics rgb)
+        ^ImageWriter writer (.next (ImageIO/getImageWritersByFormatName "jpeg"))
+        param (doto (.getDefaultWriteParam writer)
+                (.setCompressionMode ImageWriteParam/MODE_EXPLICIT)
+                (.setCompressionQuality (float quality)))
+        file (doto (File/createTempFile "fastmath-book-" ".jpg") (.deleteOnExit))]
+    (.setColor g Color/WHITE)
+    (.fillRect g 0 0 size size)
+    (.drawImage g img 0 0 nil)
+    (.dispose g)
+    (with-open [ios (ImageIO/createImageOutputStream file)]
+      (.setOutput writer ios)
+      (.write writer nil (IIOImage. rgb nil nil) param))
+    (.dispose writer)
+    (kind/image (str file))))
+
+(defn- quantile-box
+  "`[lo hi]` of the sorted array `vs` between the 0.5% and 99.5% quantiles, widened to 1 when empty."
+  [^doubles vs]
+  (let [n (alength vs)
+        lo (aget vs (m/long-quot (m/long-mult n 5) 1000))
+        hi (aget vs (m/long-min (m/long-dec n) (m/long-quot (m/long-mult n 995) 1000)))]
+    (if (m/< lo hi) [lo hi] [(m/- lo 0.5) (m/+ hi 0.5)])))
+
+(defn- log-density
+  "Log of 1 + the number of the finite `points` (`Vec2`) per cell of a `bins` x `bins` grid over their quantile box:
+  `{:xs :ys :vss}` (cell centres), or nil without finite points."
+  [points ^long bins]
+  (let [finite (filterv (fn [^Vec2 p] (and (m/valid-double? (.x p)) (m/valid-double? (.y p)))) points)]
+    (when (seq finite)
+      (let [xs (double-array (map (fn [^Vec2 p] (.x p)) finite))
+            ys (double-array (map (fn [^Vec2 p] (.y p)) finite))
+            _ (Arrays/sort xs)
+            _ (Arrays/sort ys)
+            [^double x0 ^double x1] (quantile-box xs)
+            [^double y0 ^double y1] (quantile-box ys)
+            dx (m// (m/- x1 x0) bins)
+            dy (m// (m/- y1 y0) bins)
+            counts (make-array Long/TYPE bins bins)]
+        (doseq [^Vec2 p finite
+                :let [i (m/floor (m// (m/- (.x p) x0) dx))
+                      j (m/floor (m// (m/- (.y p) y0) dy))]
+                :when (and (m/<= 0.0 i) (m/< i bins) (m/<= 0.0 j) (m/< j bins))]
+          (let [^longs row (aget ^objects counts (long i))]
+            (aset row (long j) (m/long-inc (aget row (long j))))))
+        {:xs (mapv (fn [^long i] (m/+ x0 (m/* dx (m/+ i 0.5)))) (range bins))
+         :ys (mapv (fn [^long j] (m/+ y0 (m/* dy (m/+ j 0.5)))) (range bins))
+         :vss (mapv (fn [^longs row] (mapv (fn [^long c] (m/log1p (double c))) row)) counts)}))))
+
+(defn field-gallery
+  "A gallery of vector fields drawn as log-density images in a table of `:columns` columns, one image per field,
+  titled by its label, saved as JPEG. `panels` - `[title f]` pairs, `f` a function from `Vec2` to `Vec2`: `:samples` points drawn
+  uniformly over the square `:domain` are pushed through `f`, and the log of 1 + the number of results per cell of a
+  `:bins` x `:bins` grid is drawn (viridis, antialiased) over the 0.5%-99.5% quantile box of the results, so far
+  outliers don't squeeze the image. Before each panel the shared generator of `fastmath.random` is reseeded with
+  `:seed` and the sample points are drawn from a generator seeded with it, so random fields give the same image every
+  build. A field without finite results gets its title only. Images are `:size` pixels square, about twice their
+  displayed size, with about one cell per pixel, so they stay sharp. Options: `:domain` `[lo hi]` (default `[-3 3]`),
+  `:samples` (default 1000000), `:bins` (default 400), `:seed` (default 1), `:size` (default 600), `:quality` (JPEG,
+  default 0.8), `:columns` (default 3)."
+  [panels {:keys [domain samples bins seed size quality columns]
+           :or {domain [-3 3] samples 1000000 bins 400 seed 1 size 600 quality 0.8 columns 3}}]
+  (let [[lo hi] domain
+        lo (double lo) hi (double hi)
+        size (long size)
+        quality (double quality)
+        panel (fn [[title f]]
+                (r/set-seed! seed)
+                (let [rng (r/rng :mersenne seed)
+                      points (vec (repeatedly samples #(f (Vec2. (r/drandom rng lo hi) (r/drandom rng lo hi)))))
+                      density (log-density points bins)]
+                  (if density
+                    (jpeg-image {:charts [(chart/field {:data (grid-rows density) :antialias true :n bins
+                                                        :mapping {:x :x :y :y :value :value}})]
+                                 :scales {:color {:range magnitude-gradient}}
+                                 :legend false
+                                 :theme {:text {:title {:size 22} :tick-label {:size 15}}}
+                                 :labels {:title title :x "" :y ""}}
+                                size quality)
+                    (str title ": no finite values"))))]
+    (kind/hiccup
+     (into [:table {:style "width:100%;table-layout:fixed"}]
+           (for [row (partition-all columns panels)]
+             (into [:tr] (for [p row] [:td {:style "padding:2px"} (panel p)])))))))

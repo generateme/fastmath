@@ -11,10 +11,10 @@
 
 (defn mcarpet
   ([] {:type :regular
-       :config (fn [] {:x (u/sdrand 0.2 1.5)
-                      :y (u/sdrand 0.2 1.5)
-                      :twist (u/sdrand 0.2 1.5)
-                      :tilt (u/sdrand 0.2 1.5)})})
+       :config (fn [rng] {:x (u/sdrand rng 0.2 1.5)
+                      :y (u/sdrand rng 0.2 1.5)
+                      :twist (u/sdrand rng 0.2 1.5)
+                      :tilt (u/sdrand rng 0.2 1.5)})})
   ([^double amount {:keys [^double x ^double y ^double twist ^double tilt]}]
    (fn [^Vec2 v]
      (let [T (m/inc (m/* 0.25 (v/magsq v)))
@@ -24,11 +24,11 @@
 
 (defn mask
   ([] {:type :regular
-       :config (fn [] {:xshift (r/randval 0.3 0.0 (r/drand -2.0 2.0))
-                      :yshift (r/randval 0.3 0.0 (r/drand -2.0 2.0))
-                      :ushift (r/drand -3.0 3.0)
-                      :xscale (r/drand -5.0 5.0)
-                      :yscale (r/drand -5.0 5.0)})})
+       :config (fn [rng] {:xshift (r/randval-rng rng 0.3 0.0 (r/drandom rng -2.0 2.0))
+                      :yshift (r/randval-rng rng 0.3 0.0 (r/drandom rng -2.0 2.0))
+                      :ushift (r/drandom rng -3.0 3.0)
+                      :xscale (r/drandom rng -5.0 5.0)
+                      :yscale (r/drandom rng -5.0 5.0)})})
   ([^double amount {:keys [^double xshift ^double yshift ^double ushift
                            ^double xscale ^double yscale]}]
    (fn [^Vec2 v]
@@ -42,12 +42,12 @@
 
 (defn minkqm
   ([] {:type :regular
-       :config (fn [] {:a (r/randval (r/drand 1.0) (r/drand -1.01 3.0))
-                      :b (r/randval (r/drand 1.0) (r/drand -1.01 3.0))
-                      :c (r/randval (r/drand 1.0) (r/drand -1.01 3.0))
-                      :dd (r/drand -5.0 5.0)
-                      :e (r/drand -1.0 1.0)
-                      :f (r/irand 3 20)})})
+       :config (fn [rng] {:a (r/randval-rng rng (r/drandom rng 1.0) (r/drandom rng -1.01 3.0))
+                      :b (r/randval-rng rng (r/drandom rng 1.0) (r/drandom rng -1.01 3.0))
+                      :c (r/randval-rng rng (r/drandom rng 1.0) (r/drandom rng -1.01 3.0))
+                      :dd (r/drandom rng -5.0 5.0)
+                      :e (r/drandom rng -1.0 1.0)
+                      :f (r/irandom rng 3 20)})})
   ([^double amount {:keys [^double a ^double b ^double c ^double dd ^double e ^long f]}]
    (let [minkowski (fn ^double [^double x]
                      (loop [it (long 0) p 0.0 q a r b s c d dd y 0.0]
@@ -91,12 +91,12 @@
 
 (defn minkowskope
   ([] {:type :regular
-       :config (fn [] {:separation (r/drand 0.1 2.0)
-                      :frequencyx (r/drand -6.0 6.0)
-                      :frequencyy (r/drand -6.0 6.0)
-                      :amplitude (u/sdrand 0.3 3.0)
-                      :perturbation (r/drand -4.0 4.0)
-                      :damping (r/randval 0.0 (r/drand))})})
+       :config (fn [rng] {:separation (r/drandom rng 0.1 2.0)
+                      :frequencyx (r/drandom rng -6.0 6.0)
+                      :frequencyy (r/drandom rng -6.0 6.0)
+                      :amplitude (u/sdrand rng 0.3 3.0)
+                      :perturbation (r/drandom rng -4.0 4.0)
+                      :damping (r/randval-rng rng 0.0 (r/drandom rng))})})
   ([^double amount {:keys [^double separation ^double frequencyx ^double frequencyy
                            ^double amplitude ^double perturbation ^double damping]}]
    (let [tpf (m/* 0.5 frequencyx)
@@ -114,14 +114,14 @@
 
 (defn mobius
   ([] {:type :regular
-       :config (fn [] {:re-a (r/drand -1.5 1.5)
-                      :re-b (r/drand -1.5 1.5)
-                      :re-c (r/drand -1.5 1.5)
-                      :re-d (r/drand -1.5 1.5)
-                      :im-a (r/drand -1.5 1.5)
-                      :im-b (r/drand -1.5 1.5)
-                      :im-c (r/drand -1.5 1.5)
-                      :im-d (r/drand -1.5 1.5)})})
+       :config (fn [rng] {:re-a (r/drandom rng -1.5 1.5)
+                      :re-b (r/drandom rng -1.5 1.5)
+                      :re-c (r/drandom rng -1.5 1.5)
+                      :re-d (r/drandom rng -1.5 1.5)
+                      :im-a (r/drandom rng -1.5 1.5)
+                      :im-b (r/drandom rng -1.5 1.5)
+                      :im-c (r/drandom rng -1.5 1.5)
+                      :im-d (r/drandom rng -1.5 1.5)})})
   ([^double amount {:keys [^double re-a ^double re-b ^double re-c ^double re-d
                            ^double im-a ^double im-b ^double im-c ^double im-d]}]
    (fn [^Vec2 v]
@@ -135,16 +135,16 @@
 
 (defn mobiusn
   ([] {:type :random
-       :config (fn [] {:re-a (r/drand -1.5 1.5)
-                      :re-b (r/drand -1.5 1.5)
-                      :re-c (r/drand -1.5 1.5)
-                      :re-d (r/drand -1.5 1.5)
-                      :im-a (r/drand -1.5 1.5)
-                      :im-b (r/drand -1.5 1.5)
-                      :im-c (r/drand -1.5 1.5)
-                      :im-d (r/drand -1.5 1.5)
-                      :power (r/randval (u/sirand 1 10) (u/sdrand 1.0 10.0))
-                      :dist (u/sdrand 0.5 2.0)})})
+       :config (fn [rng] {:re-a (r/drandom rng -1.5 1.5)
+                      :re-b (r/drandom rng -1.5 1.5)
+                      :re-c (r/drandom rng -1.5 1.5)
+                      :re-d (r/drandom rng -1.5 1.5)
+                      :im-a (r/drandom rng -1.5 1.5)
+                      :im-b (r/drandom rng -1.5 1.5)
+                      :im-c (r/drandom rng -1.5 1.5)
+                      :im-d (r/drandom rng -1.5 1.5)
+                      :power (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 1.0 10.0))
+                      :dist (u/sdrand rng 0.5 2.0)})})
   ([^double amount {:keys [^double re-a ^double re-b ^double re-c ^double re-d
                            ^double im-a ^double im-b ^double im-c ^double im-d
                            ^double power ^double dist]}]
@@ -174,8 +174,8 @@
 (defn modulus
   "Modulus"
   ([] {:type :regular
-       :config (fn [] {:x (u/sdrand 0.01 2.0)
-                      :y (u/sdrand 0.01 2.0)})})
+       :config (fn [rng] {:x (u/sdrand rng 0.01 2.0)
+                      :y (u/sdrand rng 0.01 2.0)})})
   ([amount {:keys [^double x ^double y]}]
    (let [xr (m/+ x x)
          yr (m/+ y y)]
@@ -191,8 +191,8 @@
 
 (defn murl2
   ([] {:type :regular
-       :config (fn [] {:c (r/randval (r/drand -0.5 5.0) (r/drand -5.0 5.0))
-                      :power (r/randval (u/sirand 1 5) (u/sdrand 0.01 5.0))})})
+       :config (fn [rng] {:c (r/randval-rng rng (r/drandom rng -0.5 5.0) (r/drandom rng -5.0 5.0))
+                      :power (r/randval-rng rng (u/sirand rng 1 5) (u/sdrand rng 0.01 5.0))})})
   ([^double amount {:keys [^double c ^double power]}]
    (let [p2 (m/* 0.5 power)
          invp (if (m/zero? power) 1.0e10 (m// power))
@@ -217,8 +217,8 @@
 
 (defn murl
   ([] {:type :regular
-       :config (fn [] {:c (r/randval (r/drand -0.5 5.0) (r/drand -5.0 5.0))
-                      :power (r/randval (u/sirand 1 5) (u/sdrand 0.01 5.0))})})
+       :config (fn [rng] {:c (r/randval-rng rng (r/drandom rng -0.5 5.0) (r/drandom rng -5.0 5.0))
+                      :power (r/randval-rng rng (u/sirand rng 1 5) (u/sdrand rng 0.01 5.0))})})
   ([^double amount {:keys [^double c ^double power]}]
    (let [p2 (m/* 0.5 power)
          c (if (not= power 1.0) (m// c (m/dec power)) c)

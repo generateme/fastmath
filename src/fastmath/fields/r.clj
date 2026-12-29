@@ -11,11 +11,11 @@
 (defn r-circleblur
   "R Circle Blur"
   ([] {:type :random
-       :config (fn [] {:n (u/sdrand 0.9 7.0)
-                      :seed (r/drand Float/MAX_VALUE)
-                      :dist (r/drand -1.0 1.0)
-                      :mn (r/drand -3.0 3.0)
-                      :mx (r/drand -3.0 3.0)})})
+       :config (fn [rng] {:n (u/sdrand rng 0.9 7.0)
+                      :seed (r/drandom rng Float/MAX_VALUE)
+                      :dist (r/drandom rng -1.0 1.0)
+                      :mn (r/drandom rng -3.0 3.0)
+                      :mx (r/drandom rng -3.0 3.0)})})
   ([^double amount {:keys [^double n ^double seed ^double dist ^double mn ^double mx]}]
    (let [dm (m/- mx mn)]
      (fn [v]
@@ -39,7 +39,7 @@
 (defn radialblur
   "Radial blur"
   ([] {:type :random
-       :config (fn [] {:angle (r/drand (m/- m/TWO_PI) m/TWO_PI)})})
+       :config (fn [rng] {:angle (r/drandom rng (m/- m/TWO_PI) m/TWO_PI)})})
   ([^double amount {:keys [^double angle]}]
    (let [spin (m/* amount (m/sin (m/* angle m/HALF_PI)))
          zoom (m/* amount (m/cos (m/* angle m/HALF_PI)))]
@@ -54,14 +54,14 @@
 (defn rational3
   "Rational3"
   ([] {:type :regular
-       :config (fn [] {:a (r/drand -3.0 3.0)
-                      :b (r/drand -3.0 3.0)
-                      :c (r/drand -3.0 3.0)
-                      :d (r/drand -3.0 3.0)
-                      :e (r/drand -3.0 3.0)
-                      :f (r/drand -3.0 3.0)
-                      :g (r/drand -3.0 3.0)
-                      :h (r/drand -3.0 3.0)})})
+       :config (fn [rng] {:a (r/drandom rng -3.0 3.0)
+                      :b (r/drandom rng -3.0 3.0)
+                      :c (r/drandom rng -3.0 3.0)
+                      :d (r/drandom rng -3.0 3.0)
+                      :e (r/drandom rng -3.0 3.0)
+                      :f (r/drandom rng -3.0 3.0)
+                      :g (r/drandom rng -3.0 3.0)
+                      :h (r/drandom rng -3.0 3.0)})})
   ([^double amount {:keys [^double a ^double b ^double c ^double d
                            ^double e ^double f ^double g ^double h]}]
    (fn [^Vec2 v]
@@ -130,8 +130,8 @@
 (defn rectangles
   "Rectangles"
   ([] {:type :regular
-       :config (fn [] {:x (r/drand -1.5 1.5)
-                      :y (r/drand -1.5 1.5)})})
+       :config (fn [rng] {:x (r/drandom rng -1.5 1.5)
+                      :y (r/drandom rng -1.5 1.5)})})
   ([^double amount {:keys [^double x ^double y]}]
    (fn [^Vec2 v]
      (Vec2. (if (m/< (m/abs (.x v)) m/EPSILON)
@@ -156,21 +156,21 @@
 (defn rhodonea
   "Rhodonea"
   ([] {:type :random
-       :config (fn [] {:knumer (r/randval (int (u/sdrand 1.0 30.0)) (u/sdrand 1.0 30.0))
-                      :kdenom (r/randval (int (u/sdrand 1.0 30.0)) (u/sdrand 1.0 30.0))
-                      :radial-offset (r/drand -1.0 1.0)
-                      :inner-mode (r/irand 7)
-                      :outer-mode (r/irand 7)
-                      :inner-spread (r/drand -1.0 1.0)
-                      :outer-spread (r/drand -1.0 1.0)
-                      :inner-spread-ratio (r/drand -2.0 2.0)
-                      :outer-spread-ratio (r/drand -2.0 2.0)
-                      :spread-split (r/drand -1.5 1.5)
-                      :cycle-offset (r/drand m/TWO_PI)
-                      :cycles-param (r/randval 0.0 (r/drand 100.0))
-                      :metacycle-expansion (r/drand -1.0 1.0)
-                      :metacycles (r/drand 10.0)
-                      :fill (r/randval 0.0 (r/drand))})})
+       :config (fn [rng] {:knumer (r/randval-rng rng (int (u/sdrand rng 1.0 30.0)) (u/sdrand rng 1.0 30.0))
+                      :kdenom (r/randval-rng rng (int (u/sdrand rng 1.0 30.0)) (u/sdrand rng 1.0 30.0))
+                      :radial-offset (r/drandom rng -1.0 1.0)
+                      :inner-mode (r/irandom rng 7)
+                      :outer-mode (r/irandom rng 7)
+                      :inner-spread (r/drandom rng -1.0 1.0)
+                      :outer-spread (r/drandom rng -1.0 1.0)
+                      :inner-spread-ratio (r/drandom rng -2.0 2.0)
+                      :outer-spread-ratio (r/drandom rng -2.0 2.0)
+                      :spread-split (r/drandom rng -1.5 1.5)
+                      :cycle-offset (r/drandom rng m/TWO_PI)
+                      :cycles-param (r/randval-rng rng 0.0 (r/drandom rng 100.0))
+                      :metacycle-expansion (r/drandom rng -1.0 1.0)
+                      :metacycles (r/drandom rng 10.0)
+                      :fill (r/randval-rng rng 0.0 (r/drandom rng))})})
   ([^double amount {:keys [^double knumer ^double kdenom ^double radial-offset
                            ^long inner-mode ^long outer-mode
                            ^double inner-spread ^double outer-spread
@@ -268,7 +268,7 @@
 (defn rings2
   "Rings2"
   ([] {:type :regular
-       :config (fn [] {:val (r/drand -1.0 1.0)})})
+       :config (fn [rng] {:val (r/drandom rng -1.0 1.0)})})
   ([^double amount {:keys [^double val]}]
    (let [dx (m/+ m/EPSILON (m/sq val))]
      (fn [^Vec2 v]
@@ -279,7 +279,7 @@
 (defn rings
   "Rings"
   ([] {:type :regular
-       :config (fn [] {:coeff20 (r/drand 1.3)})})
+       :config (fn [rng] {:coeff20 (r/drandom rng 1.3)})})
   ([^double amount {:keys [^double coeff20]}]
    (let [dx (m/+ m/EPSILON (m/sq coeff20))
          dx2 (m/+ dx dx)
@@ -294,14 +294,14 @@
 (defn ripple
   "Ripple"
   ([] {:type :regular
-       :config (fn [] {:frequency (r/drand -3.0 3.0)
-                      :velocity (r/drand -3.0 3.0)
-                      :amplitude (r/drand -2.0 2.0)
-                      :centerx (r/drand -0.5 0.5)
-                      :centery (r/drand -0.5 0.5)
-                      :phase (r/drand -1.0 1.0)
-                      :scale (u/sdrand 0.5 4.0)
-                      :fixed-dist-calc (r/irand 4)})})
+       :config (fn [rng] {:frequency (r/drandom rng -3.0 3.0)
+                      :velocity (r/drandom rng -3.0 3.0)
+                      :amplitude (r/drandom rng -2.0 2.0)
+                      :centerx (r/drandom rng -0.5 0.5)
+                      :centery (r/drandom rng -0.5 0.5)
+                      :phase (r/drandom rng -1.0 1.0)
+                      :scale (u/sdrand rng 0.5 4.0)
+                      :fixed-dist-calc (r/irandom rng 4)})})
   ([^double amount {:keys [^double frequency ^double velocity ^double amplitude ^double centerx
                            ^double centery ^double phase ^double scale ^int fixed-dist-calc]}]
    (let [f (m/* frequency 5.0)
@@ -345,9 +345,9 @@
 
 (defn rosewf
   ([] {:type :random
-       :config (fn [] {:amp (u/sdrand 0.8 3.0)
-                      :waves (r/randval (u/sirand 1 10) (u/sdrand 0.1 10))
-                      :filled (r/randval 0.2 0.0 (r/drand))})})
+       :config (fn [rng] {:amp (u/sdrand rng 0.8 3.0)
+                      :waves (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.1 10))
+                      :filled (r/randval-rng rng 0.2 0.0 (r/drandom rng))})})
   ([^double amount {:keys [^double amp ^double waves ^double filled]}]
    (fn [v]
      (let [a (v/heading v)
@@ -360,14 +360,14 @@
 
 (defn rosoni
   ([] {:type :regular
-       :config (fn [] (let [mi (r/irand 1 30)]
+       :config (fn [rng] (let [mi (r/irandom rng 1 30)]
                        {:maxiter mi
-                        :sweetiter (r/irand mi)
-                        :altshapes (r/brand)
-                        :cutoff (u/sdrand 0.5 3.0)
-                        :radius (u/sdrand 0.5 3.0)
-                        :dx (r/drand -2.0 2.0)
-                        :dy (r/randval 0.2 0.0 (r/drand -2.0 2.0))}))})
+                        :sweetiter (r/irandom rng mi)
+                        :altshapes (r/brandom rng)
+                        :cutoff (u/sdrand rng 0.5 3.0)
+                        :radius (u/sdrand rng 0.5 3.0)
+                        :dx (r/drandom rng -2.0 2.0)
+                        :dy (r/randval-rng rng 0.2 0.0 (r/drandom rng -2.0 2.0))}))})
   ([^double amount {:keys [^long maxiter ^long sweetiter altshapes
                            ^double cutoff ^double radius ^double dx ^double dy]}]
    (let [phi (m// m/TWO_PI maxiter)

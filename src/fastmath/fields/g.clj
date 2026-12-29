@@ -17,14 +17,14 @@
 (defn gdoffs
   "GDOffs"
   ([] {:type :regular
-       :config (fn [] {:delta-x (r/drand -2.5 2.5)
-                      :delta-y (r/drand -2.5 2.5)
-                      :area-x (u/sdrand 0.1 2.5)
-                      :area-y (u/sdrand 0.1 2.5)
-                      :center-x (r/drand -1.5 1.5)
-                      :center-y (r/drand -1.5 1.5)
-                      :gamma (r/drand -2.5 2.5)
-                      :square (r/brand)})})
+       :config (fn [rng] {:delta-x (r/drandom rng -2.5 2.5)
+                      :delta-y (r/drandom rng -2.5 2.5)
+                      :area-x (u/sdrand rng 0.1 2.5)
+                      :area-y (u/sdrand rng 0.1 2.5)
+                      :center-x (r/drandom rng -1.5 1.5)
+                      :center-y (r/drandom rng -1.5 1.5)
+                      :gamma (r/drandom rng -2.5 2.5)
+                      :square (r/brandom rng)})})
   ([^double amount {:keys [^double delta-x ^double delta-y ^double area-x ^double area-y
                            ^double center-x ^double center-y ^double gamma square]}]
    (let [gdodx (m/* delta-x 0.1)
@@ -66,59 +66,59 @@
 
 (defn glitchy2
   ([] {:type :regular
-       :config (fn [] {:mode (r/brand)
-                      :lr-spin (r/drand -3.0 3.0)
-                      :lr-x (r/drand -1.0 1.0)
-                      :lr-shift-x (r/drand -1.0 1.0)
-                      :lr-y (r/drand -1.0 1.0)
-                      :lr-shift-y (r/drand -1.0 1.0)
-                      :lr-re-a (r/drand -1.0 1.0)
-                      :lr-re-b (r/drand -1.0 1.0)
-                      :lr-re-c (r/drand -1.0 1.0)
-                      :lr-re-d (r/drand -1.0 1.0)
-                      :lr-im-a (r/drand -1.0 1.0)
-                      :lr-im-b (r/drand -1.0 1.0)
-                      :lr-im-c (r/drand -1.0 1.0)
-                      :lr-im-d (r/drand -1.0 1.0)
-                      :ur-spin (r/drand -3.0 3.0)
-                      :ur-x (r/drand -1.0 1.0)
-                      :ur-shift-x (r/drand -1.0 1.0)
-                      :ur-y (r/drand -1.0 1.0)
-                      :ur-shift-y (r/drand -1.0 1.0)
-                      :ur-re-a (r/drand -1.0 1.0)
-                      :ur-re-b (r/drand -1.0 1.0)
-                      :ur-re-c (r/drand -1.0 1.0)
-                      :ur-re-d (r/drand -1.0 1.0)
-                      :ur-im-a (r/drand -1.0 1.0)
-                      :ur-im-b (r/drand -1.0 1.0)
-                      :ur-im-c (r/drand -1.0 1.0)
-                      :ur-im-d (r/drand -1.0 1.0)
-                      :ll-spin (r/drand -3.0 3.0)
-                      :ll-x (r/drand -1.0 1.0)
-                      :ll-shift-x (r/drand -1.0 1.0)
-                      :ll-y (r/drand -1.0 1.0)
-                      :ll-shift-y (r/drand -1.0 1.0)
-                      :ll-re-a (r/drand -1.0 1.0)
-                      :ll-re-b (r/drand -1.0 1.0)
-                      :ll-re-c (r/drand -1.0 1.0)
-                      :ll-re-d (r/drand -1.0 1.0)
-                      :ll-im-a (r/drand -1.0 1.0)
-                      :ll-im-b (r/drand -1.0 1.0)
-                      :ll-im-c (r/drand -1.0 1.0)
-                      :ll-im-d (r/drand -1.0 1.0)
-                      :ul-spin (r/drand -3.0 3.0)
-                      :ul-x (r/drand -1.0 1.0)
-                      :ul-shift-x (r/drand -1.0 1.0)
-                      :ul-y (r/drand -1.0 1.0)
-                      :ul-shift-y (r/drand -1.0 1.0)
-                      :ul-re-a (r/drand -1.0 1.0)
-                      :ul-re-b (r/drand -1.0 1.0)
-                      :ul-re-c (r/drand -1.0 1.0)
-                      :ul-re-d (r/drand -1.0 1.0)
-                      :ul-im-a (r/drand -1.0 1.0)
-                      :ul-im-b (r/drand -1.0 1.0)
-                      :ul-im-c (r/drand -1.0 1.0)
-                      :ul-im-d (r/drand -1.0 1.0)})})
+       :config (fn [rng] {:mode (r/brandom rng)
+                      :lr-spin (r/drandom rng -3.0 3.0)
+                      :lr-x (r/drandom rng -1.0 1.0)
+                      :lr-shift-x (r/drandom rng -1.0 1.0)
+                      :lr-y (r/drandom rng -1.0 1.0)
+                      :lr-shift-y (r/drandom rng -1.0 1.0)
+                      :lr-re-a (r/drandom rng -1.0 1.0)
+                      :lr-re-b (r/drandom rng -1.0 1.0)
+                      :lr-re-c (r/drandom rng -1.0 1.0)
+                      :lr-re-d (r/drandom rng -1.0 1.0)
+                      :lr-im-a (r/drandom rng -1.0 1.0)
+                      :lr-im-b (r/drandom rng -1.0 1.0)
+                      :lr-im-c (r/drandom rng -1.0 1.0)
+                      :lr-im-d (r/drandom rng -1.0 1.0)
+                      :ur-spin (r/drandom rng -3.0 3.0)
+                      :ur-x (r/drandom rng -1.0 1.0)
+                      :ur-shift-x (r/drandom rng -1.0 1.0)
+                      :ur-y (r/drandom rng -1.0 1.0)
+                      :ur-shift-y (r/drandom rng -1.0 1.0)
+                      :ur-re-a (r/drandom rng -1.0 1.0)
+                      :ur-re-b (r/drandom rng -1.0 1.0)
+                      :ur-re-c (r/drandom rng -1.0 1.0)
+                      :ur-re-d (r/drandom rng -1.0 1.0)
+                      :ur-im-a (r/drandom rng -1.0 1.0)
+                      :ur-im-b (r/drandom rng -1.0 1.0)
+                      :ur-im-c (r/drandom rng -1.0 1.0)
+                      :ur-im-d (r/drandom rng -1.0 1.0)
+                      :ll-spin (r/drandom rng -3.0 3.0)
+                      :ll-x (r/drandom rng -1.0 1.0)
+                      :ll-shift-x (r/drandom rng -1.0 1.0)
+                      :ll-y (r/drandom rng -1.0 1.0)
+                      :ll-shift-y (r/drandom rng -1.0 1.0)
+                      :ll-re-a (r/drandom rng -1.0 1.0)
+                      :ll-re-b (r/drandom rng -1.0 1.0)
+                      :ll-re-c (r/drandom rng -1.0 1.0)
+                      :ll-re-d (r/drandom rng -1.0 1.0)
+                      :ll-im-a (r/drandom rng -1.0 1.0)
+                      :ll-im-b (r/drandom rng -1.0 1.0)
+                      :ll-im-c (r/drandom rng -1.0 1.0)
+                      :ll-im-d (r/drandom rng -1.0 1.0)
+                      :ul-spin (r/drandom rng -3.0 3.0)
+                      :ul-x (r/drandom rng -1.0 1.0)
+                      :ul-shift-x (r/drandom rng -1.0 1.0)
+                      :ul-y (r/drandom rng -1.0 1.0)
+                      :ul-shift-y (r/drandom rng -1.0 1.0)
+                      :ul-re-a (r/drandom rng -1.0 1.0)
+                      :ul-re-b (r/drandom rng -1.0 1.0)
+                      :ul-re-c (r/drandom rng -1.0 1.0)
+                      :ul-re-d (r/drandom rng -1.0 1.0)
+                      :ul-im-a (r/drandom rng -1.0 1.0)
+                      :ul-im-b (r/drandom rng -1.0 1.0)
+                      :ul-im-c (r/drandom rng -1.0 1.0)
+                      :ul-im-d (r/drandom rng -1.0 1.0)})})
   ([^double amount {:keys [mode
                            ^double lr-spin ^double lr-x ^double lr-shift-x ^double lr-y ^double lr-shift-y
                            ^double lr-re-a ^double lr-re-b ^double lr-re-c ^double lr-re-d
@@ -200,17 +200,17 @@
 
 (defn glynnlissa
   ([] {:type :random
-       :config (fn [] {:radius (u/sdrand 0.2 2.0)
-                      :radius1 (u/sdrand 0.2 2.0)
-                      :thickness (r/drand)
-                      :phi (r/drand 360.0)
-                      :a (r/randval (u/sirand 1 10) (u/sdrand 0.125 10.0))
-                      :b (r/randval (u/sirand 1 10) (u/sdrand 0.125 10.0))
-                      :width (r/drand -1.0 1.0)
-                      :phase (r/drand m/-TWO_PI m/TWO_PI)
-                      :scale (u/sdrand 0.5 1.5)
-                      :pow (r/drand -6.0 6.0)
-                      :contrast (r/drand)})})
+       :config (fn [rng] {:radius (u/sdrand rng 0.2 2.0)
+                      :radius1 (u/sdrand rng 0.2 2.0)
+                      :thickness (r/drandom rng)
+                      :phi (r/drandom rng 360.0)
+                      :a (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.125 10.0))
+                      :b (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.125 10.0))
+                      :width (r/drandom rng -1.0 1.0)
+                      :phase (r/drandom rng m/-TWO_PI m/TWO_PI)
+                      :scale (u/sdrand rng 0.5 1.5)
+                      :pow (r/drandom rng -6.0 6.0)
+                      :contrast (r/drandom rng)})})
   ([^double amount {:keys [^double radius ^double radius1 ^double thickness ^double phi
                            ^double a ^double b ^double width ^double phase
                            ^double scale ^double pow ^double contrast]}]
@@ -249,12 +249,12 @@
 
 (defn glynnsim1
   ([] {:type :random
-       :config (fn [] {:radius (r/drand 0.2 2.0)
-                      :radius1 (u/sdrand 0.2 2.0)
-                      :phi (r/drand 360.0)
-                      :thickness (r/drand)
-                      :pow (r/drand -6.0 6.0)
-                      :contrast (r/drand)})})
+       :config (fn [rng] {:radius (r/drandom rng 0.2 2.0)
+                      :radius1 (u/sdrand rng 0.2 2.0)
+                      :phi (r/drandom rng 360.0)
+                      :thickness (r/drandom rng)
+                      :pow (r/drandom rng -6.0 6.0)
+                      :contrast (r/drandom rng)})})
   ([^double amount {:keys [^double radius ^double radius1 ^double phi
                            ^double thickness ^double pow ^double contrast]}]
    (let [a (m/radians phi)
@@ -283,12 +283,12 @@
 
 (defn glynnsim2
   ([] {:type :random
-       :config (fn [] {:radius (r/drand 0.2 2.0)
-                      :phi1 (r/drand 360.0)
-                      :phi2 (r/drand 360.0)
-                      :thickness (r/drand)
-                      :pow (r/drand -6.0 6.0)
-                      :contrast (r/drand)})})
+       :config (fn [rng] {:radius (r/drandom rng 0.2 2.0)
+                      :phi1 (r/drandom rng 360.0)
+                      :phi2 (r/drandom rng 360.0)
+                      :thickness (r/drandom rng)
+                      :pow (r/drandom rng -6.0 6.0)
+                      :contrast (r/drandom rng)})})
   ([^double amount {:keys [^double radius ^double phi1 ^double phi2 ^double thickness
                            ^double pow ^double contrast]}]
    (let [phi10 (m/radians phi1)
@@ -313,10 +313,10 @@
 
 (defn glynnsim3
   ([] {:type :random
-       :config (fn [] {:radius (r/drand 0.2 2.0)
-                      :thickness (r/drand)
-                      :pow (r/drand -6.0 6.0)
-                      :contrast (r/drand)})})
+       :config (fn [rng] {:radius (r/drandom rng 0.2 2.0)
+                      :thickness (r/drandom rng)
+                      :pow (r/drandom rng -6.0 6.0)
+                      :contrast (r/drandom rng)})})
   ([^double amount {:keys [^double radius ^double thickness ^double pow ^double contrast]}]
    (let [radius1 (m/+ radius thickness)
          radius2 (m// (m/sq radius) radius1)
@@ -338,17 +338,17 @@
 
 (defn glynnsupershape
   ([] {:type :random
-       :config (fn [] {:radius (u/sdrand 0.2 2.0)
-                      :radius1 (u/sdrand 0.2 2.0)
-                      :thickness (r/drand)
-                      :phi1 (r/drand 360.0)
-                      :m (r/randval (u/sirand 1 10) (u/sdrand 0.125 10.0))
-                      :n1 (r/randval (u/sirand 1 10) (u/sdrand 0.125 10.0))
-                      :n2 (r/randval (u/sirand 1 10) (u/sdrand 0.125 10.0))
-                      :n3 (r/randval (u/sirand 1 10) (u/sdrand 0.125 10.0))
-                      :scale (u/sdrand 0.5 1.5)
-                      :pow (r/drand -6.0 6.0)
-                      :contrast (r/drand)})})
+       :config (fn [rng] {:radius (u/sdrand rng 0.2 2.0)
+                      :radius1 (u/sdrand rng 0.2 2.0)
+                      :thickness (r/drandom rng)
+                      :phi1 (r/drandom rng 360.0)
+                      :m (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.125 10.0))
+                      :n1 (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.125 10.0))
+                      :n2 (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.125 10.0))
+                      :n3 (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.125 10.0))
+                      :scale (u/sdrand rng 0.5 1.5)
+                      :pow (r/drandom rng -6.0 6.0)
+                      :contrast (r/drandom rng)})})
   ([^double amount {:keys [^double radius ^double radius1 ^double thickness ^double phi1
                            ^double m ^double n1 ^double n2 ^double n3
                            ^double scale ^double pow ^double contrast]}]
@@ -395,10 +395,10 @@
 
 (defn glynnia3
   ([] {:type :random
-       :config (fn [] {:rscale (r/drand 0.1 2.0)
-                      :dscale (u/sdrand 0.1 2.0)
-                      :rthresh (r/drand)
-                      :ythresh (r/randval 0.0 (r/drand -0.5 0.5))})})
+       :config (fn [rng] {:rscale (r/drandom rng 0.1 2.0)
+                      :dscale (u/sdrand rng 0.1 2.0)
+                      :rthresh (r/drandom rng)
+                      :ythresh (r/randval-rng rng 0.0 (r/drandom rng -0.5 0.5))})})
   ([^double amount {:keys [^double rscale ^double dscale ^double rthresh ^double ythresh]}]
    (let [vvar2 (m/* amount m/SQRT2_2)]
      (fn [^Vec2 v]
@@ -451,10 +451,10 @@
 
 (defn gridout2
   ([] {:type :regular
-       :config (fn [] {:a (r/drand -2.0 2.0)
-                      :b (r/drand -2.0 2.0)
-                      :c (r/drand -2.0 2.0)
-                      :d (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:a (r/drandom rng -2.0 2.0)
+                      :b (r/drandom rng -2.0 2.0)
+                      :c (r/drandom rng -2.0 2.0)
+                      :d (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double a ^double b ^double c ^double d]}]
    (fn [^Vec2 v]
      (let [x (m/* (m/rint (.x v)) c)
@@ -504,7 +504,7 @@
 (defn general-noise
   "Perlin noise"
   ([] {:type :regular
-       :config (fn [] (assoc (r/random-noise-cfg) :scale (u/sdrand 0.1 1.5)))})
+       :config (fn [rng] (assoc (r/random-noise-cfg {:rng rng}) :scale (u/sdrand rng 0.1 1.5)))})
   ([amount cfg]
    (let [n (r/random-noise-fn cfg)]
      (u/make-noise-variation amount (:scale cfg) 2.0 n))))
@@ -512,7 +512,7 @@
 (defn general-noise2
   "Perlin noise"
   ([] {:type :regular
-       :config (fn [] (assoc (r/random-noise-cfg) :scale (u/sdrand 0.1 1.5)))})
+       :config (fn [rng] (assoc (r/random-noise-cfg {:rng rng}) :scale (u/sdrand rng 0.1 1.5)))})
   ([amount cfg]
    (let [n (r/random-noise-fn cfg)]
      (u/make-noise-variation2 amount (:scale cfg) n))))

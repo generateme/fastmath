@@ -13,13 +13,13 @@
 (defn cpow2
   "CPow2"
   ([] {:type :random
-       :config (fn [] {:r (u/sdrand 0.1 1.5)
-                      :a (u/sdrand 0.1 3.1)
-                      :divisor (u/sdrand 0.2 2.0)
-                      :range (r/randval (u/sdrand 0.1 10.0)
-                                        (let [v (double (r/irand 1 10))
-                                              v (r/randval v (m// v))]
-                                          (r/randval (m/* -1.0 v) v)))})})
+       :config (fn [rng] {:r (u/sdrand rng 0.1 1.5)
+                      :a (u/sdrand rng 0.1 3.1)
+                      :divisor (u/sdrand rng 0.2 2.0)
+                      :range (r/randval-rng rng (u/sdrand rng 0.1 10.0)
+                                        (let [v (double (r/irandom rng 1 10))
+                                              v (r/randval-rng rng v (m// v))]
+                                          (r/randval-rng rng (m/* -1.0 v) v)))})})
   ([^double amount {:keys [^double r ^double a ^double divisor ^double range]}]
    (let [ang (m// m/TWO_PI divisor)
          c (m// (m/* r (m/cos (m/* m/HALF_PI a))) divisor)
@@ -44,10 +44,10 @@
 (defn cpow3
   "CPow3"
   ([] {:type :random
-       :config (fn [] {:r (u/sdrand 0.1 1.5)
-                      :d (u/sdrand 0.1 24.0)
-                      :divisor (u/sdrand 0.5 1.5)
-                      :spread (r/drand -3.0 3.0)})})
+       :config (fn [rng] {:r (u/sdrand rng 0.1 1.5)
+                      :d (u/sdrand rng 0.1 24.0)
+                      :divisor (u/sdrand rng 0.5 1.5)
+                      :spread (r/drandom rng -3.0 3.0)})})
   ([^double amount {:keys [^double r ^double d ^double divisor ^double spread]}]
    (let [ang (m// m/TWO_PI divisor)
          pa (m/atan2 (if (m/neg? d) (m/- (m/log (m/- d))) (m/log d)) m/TWO_PI)
@@ -73,13 +73,13 @@
 (defn cpow3wf
   "CPow3WF"
   ([] {:type :random
-       :config (fn [] {:r (u/sdrand 0.1 1.5)
-                      :a (u/sdrand 0.1 3.1)
-                      :divisor (u/sdrand 0.5 1.5)
-                      :spread (r/drand -3.0 3.0)
-                      :discrete-spread (r/brand 0.7)
-                      :spread2 (r/drand -0.5 0.5)
-                      :offset2 (u/sdrand 0.15 3.5)})})
+       :config (fn [rng] {:r (u/sdrand rng 0.1 1.5)
+                      :a (u/sdrand rng 0.1 3.1)
+                      :divisor (u/sdrand rng 0.5 1.5)
+                      :spread (r/drandom rng -3.0 3.0)
+                      :discrete-spread (r/brandom rng 0.7)
+                      :spread2 (r/drandom rng -0.5 0.5)
+                      :offset2 (u/sdrand rng 0.15 3.5)})})
   ([^double amount {:keys [^double r ^double a ^double divisor ^double spread
                            discrete-spread ^double spread2 ^double offset2]}]
    (let [ang (m// m/TWO_PI divisor)
@@ -106,9 +106,9 @@
 (defn cpow
   "CPow"
   ([] {:type :random
-       :config (fn [] {:r (r/drand -2.0 2.0)
-                      :i (r/drand -2.0 2.0)
-                      :power (u/sdrand 0.1 12)})})
+       :config (fn [rng] {:r (r/drandom rng -2.0 2.0)
+                      :i (r/drandom rng -2.0 2.0)
+                      :power (u/sdrand rng 0.1 12)})})
   ([^double amount {:keys [^double r ^double i ^double power]}]
    (let [va (m// m/TWO_PI power)
          vc (m// r power)
@@ -126,7 +126,7 @@
 (defn csin
   "CSin by zephyrtronium, http://fractal-resources.deviantart.com/art/CSin-Apophysis-Plugin-158332287"
   ([] {:type :regular
-       :config (fn [] {:stretch (u/sdrand 0.3 3.0)})})
+       :config (fn [rng] {:stretch (u/sdrand rng 0.3 3.0)})})
   ([^double amount {:keys [^double stretch]}]
    (let [s-cx (Vec2. stretch 0.0)]
      (fn [^Vec2 v]
@@ -138,7 +138,7 @@
 (defn cannabiswf
   "CannabisWF"
   ([] {:type :pattern
-       :config (fn [] {:filled (r/randval 0.3 0.0 (r/randval 0.3 1.0 (r/drand)))})})
+       :config (fn [rng] {:filled (r/randval-rng rng 0.3 0.0 (r/randval-rng rng 0.3 1.0 (r/drandom rng)))})})
   ([^double amount {:keys [^double filled]}]
    (fn [v]
      (let [a (v/heading v)
@@ -154,7 +154,7 @@
 (defn cardioid
   "Cardioid"
   ([] {:type :regular
-       :config (fn [] {:a (r/randval 0.7 (u/sirand 1 9) (u/sdrand 0.5 9.0))})})
+       :config (fn [rng] {:a (r/randval-rng rng 0.7 (u/sirand rng 1 9) (u/sdrand rng 0.5 9.0))})})
   ([^double amount {:keys [^double a]}]
    (fn [^Vec2 v]
      (let [ai (v/heading v)
@@ -165,7 +165,7 @@
 (defn cell
   "Cell"
   ([] {:type :regular
-       :config (fn [] {:size (u/sdrand 0.1 2.0)})})
+       :config (fn [rng] {:size (u/sdrand rng 0.1 2.0)})})
   ([^double amount {:keys [^double size]}]
    (let [inv-cell-size (m// 1.0 size)
          av (Vec2. amount (m/- amount))]
@@ -191,10 +191,10 @@
 (defn checks
   "Checks"
   ([] {:type :random
-       :config (fn [] {:x (r/drand -3.0 3.0)
-                      :y (r/drand -3.0 3.0)
-                      :size (r/drand -2.0 2.0)
-                      :rnd (r/randval 0.0 (u/sdrand 0.1 1.0))})})
+       :config (fn [rng] {:x (r/drandom rng -3.0 3.0)
+                      :y (r/drandom rng -3.0 3.0)
+                      :size (r/drandom rng -2.0 2.0)
+                      :rnd (r/randval-rng rng 0.0 (u/sdrand rng 0.1 1.0))})})
   ([^double amount {:keys [^double x ^double y ^double size ^double rnd]}]
    (let [cs (m// 1.0 (m/+ size m/EPSILON))
          ncx (m/* -1.0 x)
@@ -229,13 +229,13 @@
 (defn chunk
   "Chunk, by zephyrtronium https://zephyrtronium.deviantart.com/art/Chunk-Apophysis-Plugin-Pack-182375397"
   ([] {:type :regular
-       :config (fn [] {:a (r/drand -1.2 1.2)
-                      :b (r/drand -1.2 1.2)
-                      :c (r/drand -1.2 1.2)
-                      :d (r/drand -1.2 1.2)
-                      :e (r/drand -1.2 1.2)
-                      :f (r/drand -1.2 1.2)
-                      :mode (r/brand)})})
+       :config (fn [rng] {:a (r/drandom rng -1.2 1.2)
+                      :b (r/drandom rng -1.2 1.2)
+                      :c (r/drandom rng -1.2 1.2)
+                      :d (r/drandom rng -1.2 1.2)
+                      :e (r/drandom rng -1.2 1.2)
+                      :f (r/drandom rng -1.2 1.2)
+                      :mode (r/brandom rng)})})
   ([^double amount {:keys [^double a ^double b ^double c ^double d ^double e ^double f mode]}]
    (fn [^Vec2 v]
      (let [r (m/* amount (m/+ (m/* a (m/sq (.x v)))
@@ -261,11 +261,11 @@
 (defn circlecrop
   "CircleCrop"
   ([] {:type :random
-       :config (fn [] {:radius (r/drand 0.1 2.0)
-                      :x (r/drand -1.5 1.5)
-                      :y (r/drand -1.5 1.5)
-                      :scatter-area (r/drand -1.0 1.0)
-                      :zero (r/brand)})})
+       :config (fn [rng] {:radius (r/drandom rng 0.1 2.0)
+                      :x (r/drandom rng -1.5 1.5)
+                      :y (r/drandom rng -1.5 1.5)
+                      :scatter-area (r/drandom rng -1.0 1.0)
+                      :zero (r/brandom rng)})})
   ([^double amount {:keys [^double radius ^double x ^double y ^double scatter-area zero]}]
    (let [ca (m/constrain scatter-area -1.0 1.0)
          v0 (Vec2. x y)]
@@ -287,12 +287,12 @@
 (defn circlelinear
   "CircleLinear by eralex, http://eralex61.deviantart.com/art/Circles-Plugins-126273412"
   ([] {:type :regular
-       :config (fn [] {:Sc (r/drand)
-                      :K (r/drand -2.0 2.0)
-                      :Dens1 (r/drand)
-                      :Dens2 (r/drand)
-                      :Reverse (r/drand -1.0 1.0)
-                      :Seed (r/irand)})})
+       :config (fn [rng] {:Sc (r/drandom rng)
+                      :K (r/drandom rng -2.0 2.0)
+                      :Dens1 (r/drandom rng)
+                      :Dens2 (r/drandom rng)
+                      :Reverse (r/drandom rng -1.0 1.0)
+                      :Seed (r/irandom rng)})})
   ([^double amount {:keys [^double Sc ^double K ^double Dens1 ^double Dens2 ^double Reverse ^long Seed]}]
    (let [dd (m/* Dens1 Dens2)]
      (fn [^Vec2 v]
@@ -353,11 +353,11 @@
 (defn circlerand
   "Circle Rand http://eralex61.deviantart.com/art/Circles-Plugins-126273412"
   ([] {:type :random
-       :config (fn [] {:Sc (r/drand 2.0)
-                      :Dens (r/drand)
-                      :X (u/sdrand 0.5 12.0)
-                      :Y (u/sdrand 0.5 12.0)
-                      :Seed (r/irand)})})
+       :config (fn [rng] {:Sc (r/drandom rng 2.0)
+                      :Dens (r/drandom rng)
+                      :X (u/sdrand rng 0.5 12.0)
+                      :Y (u/sdrand rng 0.5 12.0)
+                      :Seed (r/irandom rng)})})
   ([^double amount {:keys [^double Sc ^double Dens ^double X ^double Y ^double Seed]}]
    (let [xy (Vec2. X Y)] 
      (fn [_]
@@ -388,11 +388,11 @@
 
 (defn circletrans1
   ([] {:type :random
-       :config (fn [] {:Sc (r/drand)
-                      :X (r/drand -5.0 5.0)
-                      :Y (r/drand -5.0 5.0)
-                      :Dens (r/drand)
-                      :Seed (r/irand)})})
+       :config (fn [rng] {:Sc (r/drandom rng)
+                      :X (r/drandom rng -5.0 5.0)
+                      :Y (r/drandom rng -5.0 5.0)
+                      :Dens (r/drandom rng)
+                      :Seed (r/irandom rng)})})
   ([^double amount {:keys [^double Sc ^double X ^double Y ^double Dens ^long Seed]}]
    (let [AB (Vec2. X Y)
          aAB (v/abs AB)]
@@ -422,9 +422,9 @@
 
 (defn circlesplit
   ([] {:type :regular
-       :config (fn [] (let [r (r/drand 0.1 2.0)]
+       :config (fn [rng] (let [r (r/drandom rng 0.1 2.0)]
                        {:radius r
-                        :split (r/drand -2.0 r)}))})
+                        :split (r/drandom rng -2.0 r)}))})
   ([^double amount {:keys [^double radius ^double split]}]
    (let [diff (m/- radius split)]
      (fn [^Vec2 v]
@@ -438,7 +438,7 @@
 
 (defn circlize2
   ([] {:type :regular
-       :config (fn [] {:hole (r/drand -2.2 2.2)})})
+       :config (fn [rng] {:hole (r/drandom rng -2.2 2.2)})})
   ([^double amount {:keys [^double hole]}]
    (fn [^Vec2 v]
      (let [absx (m/abs (.x v))
@@ -459,7 +459,7 @@
 
 (defn circlize
   ([] {:type :regular
-       :config (fn [] {:hole (r/drand -1.2 1.2)})})
+       :config (fn [rng] {:hole (r/drandom rng -1.2 1.2)})})
   ([^double amount {:keys [^double hole]}]
    (let [var4-pi (m// amount m/M_PI_4)]
      (fn [^Vec2 v]
@@ -481,10 +481,10 @@
 
 (defn circular2
   ([] {:type :random
-       :config (fn [] {:angle (r/drand -45.0 45.0)
-                      :seed (r/drand m/TWO_PI)
-                      :xx (r/drand -100.0 100.0)
-                      :yy (r/drand -100.0 100.0)})})
+       :config (fn [rng] {:angle (r/drandom rng -45.0 45.0)
+                      :seed (r/drandom rng m/TWO_PI)
+                      :xx (r/drandom rng -100.0 100.0)
+                      :yy (r/drandom rng -100.0 100.0)})})
   ([^double amount {:keys [^double angle ^double seed ^double xx ^double yy]}]
    (let [ca (m/radians angle)]
      (fn [^Vec2 v]
@@ -501,8 +501,8 @@
 
 (defn circular
   ([] {:type :random
-       :config (fn [] {:angle (r/drand -45.0 45.0)
-                      :seed (r/drand m/TWO_PI)})})
+       :config (fn [rng] {:angle (r/drandom rng -45.0 45.0)
+                      :seed (r/drandom rng m/TWO_PI)})})
   ([^double amount {:keys [^double angle ^double seed]}]
    (let [ca (m/radians angle)]
      (fn [^Vec2 v]
@@ -519,7 +519,7 @@
 
 (defn circus
   ([] {:type :regular
-       :config (fn [] {:scale (u/sdrand 0.2 2.0)})})
+       :config (fn [rng] {:scale (u/sdrand rng 0.2 2.0)})})
   ([^double amount {:keys [^double scale]}]
    (let [scale-1 (m// scale)]
      (fn [^Vec2 v]
@@ -531,10 +531,10 @@
 (defn clifford
   "Clifford Pickover attractor"
   ([] {:type :regular
-       :config (fn [] {:a (r/drand -2.0 2.0)
-                      :b (r/drand -2.0 2.0)
-                      :c (r/drand -2.0 2.0)
-                      :d (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:a (r/drandom rng -2.0 2.0)
+                      :b (r/drandom rng -2.0 2.0)
+                      :c (r/drandom rng -2.0 2.0)
+                      :d (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double a ^double b ^double c ^double d]}]
    (fn [^Vec2 v]
      (v/mult (Vec2. (m/+ (m/sin (m/* a (.y v))) (m/* c (m/cos (m/* a (.x v)))))
@@ -543,7 +543,7 @@
 (defn cloverleafwf
   "CloverLeafWF"
   ([] {:type :pattern
-       :config (fn [] {:filled (r/randval 0.3 0.0 (r/randval 0.3 1.0 (r/drand)))})})
+       :config (fn [rng] {:filled (r/randval-rng rng 0.3 0.0 (r/randval-rng rng 0.3 1.0 (r/drandom rng)))})})
   ([^double amount {:keys [^double filled]}]
    (fn [v]
      (let [a (v/heading v)
@@ -555,8 +555,8 @@
 
 (defn collideoscope
   ([] {:type :regular
-       :config (fn [] {:a (r/drand)
-                      :num (r/randval (u/sirand 1 10) (u/sdrand 0.2 10.0))})})
+       :config (fn [rng] {:a (r/drandom rng)
+                      :num (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.2 10.0))})})
   ([^double amount {:keys [^double a ^long num]}]
    (let [kn-pi (m/* num m/M_1_PI)
          pi-kn (m// m/PI num)
@@ -579,8 +579,8 @@
 (defn conic
   "Conic"
   ([] {:type :random
-       :config (fn [] {:eccentricity (r/drand -3.0 3.0)
-                      :holes (r/drand -3.0 3.0)})})
+       :config (fn [rng] {:eccentricity (r/drandom rng -3.0 3.0)
+                      :holes (r/drandom rng -3.0 3.0)})})
   ([^double amount {:keys [^double eccentricity ^double holes]}]
    (fn [^Vec2 v]
      (let [magr (m// 1.0 (m/+ (v/mag v) m/EPSILON))
@@ -590,15 +590,15 @@
 
 (defn corners
   ([] {:type :regular
-       :config (fn [] {:x (r/drand -1.5 1.5)
-                      :y (r/drand -1.5 1.5)
-                      :mult-x (u/sdrand 0.5 1.5)
-                      :mult-y (u/sdrand 0.5 1.5)
-                      :x-power (u/sdrand 0.25 2.0)
-                      :y-power (u/sdrand 0.25 2.0)
-                      :xy-power-add (r/randval 0.0 (r/drand -2.0 2.0))
-                      :log-mode (r/brand)
-                      :log-base (r/drand 1.1 20.0)})})
+       :config (fn [rng] {:x (r/drandom rng -1.5 1.5)
+                      :y (r/drandom rng -1.5 1.5)
+                      :mult-x (u/sdrand rng 0.5 1.5)
+                      :mult-y (u/sdrand rng 0.5 1.5)
+                      :x-power (u/sdrand rng 0.25 2.0)
+                      :y-power (u/sdrand rng 0.25 2.0)
+                      :xy-power-add (r/randval-rng rng 0.0 (r/drandom rng -2.0 2.0))
+                      :log-mode (r/brandom rng)
+                      :log-base (r/drandom rng 1.1 20.0)})})
   ([^double amount {:keys [^double x ^double y ^double mult-x ^double mult-y
                            ^double x-power ^double y-power ^double xy-power-add
                            log-mode ^double log-base]}]
@@ -618,10 +618,10 @@
 
 (defn cos2bs
   ([] {:type :regular
-       :config (fn [] {:x1 (u/sdrand 0.1 2.0)
-                      :y1 (u/sdrand 0.1 2.0)
-                      :x2 (u/sdrand 0.1 2.0)
-                      :y2 (u/sdrand 0.1 2.0)})})
+       :config (fn [rng] {:x1 (u/sdrand rng 0.1 2.0)
+                      :y1 (u/sdrand rng 0.1 2.0)
+                      :x2 (u/sdrand rng 0.1 2.0)
+                      :y2 (u/sdrand rng 0.1 2.0)})})
   ([^double amount {:keys [^double x1 ^double x2 ^double y1 ^double y2]}]
    (fn [^Vec2 v]
      (let [cossin (m/sin (m/* (.x v) x1))
@@ -644,10 +644,10 @@
 
 (defn cosh2bs
   ([] {:type :regular
-       :config (fn [] {:x1 (u/sdrand 0.1 2.0)
-                      :y1 (u/sdrand 0.1 2.0)
-                      :x2 (u/sdrand 0.1 2.0)
-                      :y2 (u/sdrand 0.1 2.0)})})
+       :config (fn [rng] {:x1 (u/sdrand rng 0.1 2.0)
+                      :y1 (u/sdrand rng 0.1 2.0)
+                      :x2 (u/sdrand rng 0.1 2.0)
+                      :y2 (u/sdrand rng 0.1 2.0)})})
   ([^double amount {:keys [^double x1 ^double x2 ^double y1 ^double y2]}]
    (fn [^Vec2 v]
      (let [coshsin (m/sin (m/* (.y v) y1))
@@ -681,10 +681,10 @@
 (defn cot2bs
   "Cot2 bs"
   ([] {:type :regular
-       :config (fn [] {:x1 (u/sdrand 0.1 2.0)
-                      :y1 (u/sdrand 0.1 2.0)
-                      :x2 (u/sdrand 0.1 2.0)
-                      :y2 (u/sdrand 0.1 2.0)})})
+       :config (fn [rng] {:x1 (u/sdrand rng 0.1 2.0)
+                      :y1 (u/sdrand rng 0.1 2.0)
+                      :x2 (u/sdrand rng 0.1 2.0)
+                      :y2 (u/sdrand rng 0.1 2.0)})})
   ([^double amount {:keys [^double x1 ^double x2 ^double y1 ^double y2]}]
    (fn [^Vec2 v]
      (let [cotsin (m/sin (m/* x1 (.x v)))
@@ -711,10 +711,10 @@
 (defn coth2bs
   "Coth2 bs"
   ([] {:type :regular
-       :config (fn [] {:x1 (u/sdrand 0.1 2.0)
-                      :y1 (u/sdrand 0.1 2.0)
-                      :x2 (u/sdrand 0.1 2.0)
-                      :y2 (u/sdrand 0.1 2.0)})})
+       :config (fn [rng] {:x1 (u/sdrand rng 0.1 2.0)
+                      :y1 (u/sdrand rng 0.1 2.0)
+                      :x2 (u/sdrand rng 0.1 2.0)
+                      :y2 (u/sdrand rng 0.1 2.0)})})
   ([^double amount {:keys [^double x1 ^double x2 ^double y1 ^double y2]}]
    (fn [^Vec2 v]
      (let [cothsin (m/sin (m/* y1 (.y v)))
@@ -751,11 +751,11 @@
 (defn crackle
   "Crackle"
   ([] {:type :pattern
-       :config (fn [] {:cellsize (u/sdrand 0.1 2.0)
-                      :power (u/sdrand 0.01 2.0)
-                      :distort (r/drand -3.0 3.0)
-                      :scale (u/sdrand 0.1 1.5)
-                      :z (r/drand -4.0 4.0)})})
+       :config (fn [rng] {:cellsize (u/sdrand rng 0.1 2.0)
+                      :power (u/sdrand rng 0.01 2.0)
+                      :distort (r/drandom rng -3.0 3.0)
+                      :scale (u/sdrand rng 0.1 1.5)
+                      :z (r/drandom rng -4.0 4.0)})})
   ([^double amount {:keys [^double cellsize ^double power ^double distort ^double scale ^double z]}]
    (let [s (m// cellsize 2.0)
          cache (memoize (fn ^Vec2 [xy] (crackle-position xy z s distort)))]
@@ -783,13 +783,13 @@
 (defn crob
   "Crob"
   ([] {:type :random
-       :config (fn [] {:left (r/drand -0.1 -3.5)
-                      :right (r/drand 0.1 3.5)
-                      :top (r/drand -0.1 -3.5)
-                      :bottom (r/drand 0.1 3.5)
-                      :blur (r/brand 0.75)
-                      :ratioblur (u/sdrand 0.01 0.3)
-                      :directblur (r/drand 0.1 3.0)})})
+       :config (fn [rng] {:left (r/drandom rng -0.1 -3.5)
+                      :right (r/drandom rng 0.1 3.5)
+                      :top (r/drandom rng -0.1 -3.5)
+                      :bottom (r/drandom rng 0.1 3.5)
+                      :blur (r/brandom rng 0.75)
+                      :ratioblur (u/sdrand rng 0.01 0.3)
+                      :directblur (r/drandom rng 0.1 3.0)})})
   ([^double amount {:keys [^double left ^double right ^double top ^double bottom
                            blur ^double ratioblur ^double directblur]}]
    (let [[^double top ^double bottom] (if (m/> top bottom) [bottom top] [top bottom])
@@ -876,10 +876,10 @@
 (defn csc2bs
   "Csc2 bs"
   ([] {:type :regular
-       :config (fn [] {:x1 (u/sdrand 0.1 2.0)
-                      :y1 (u/sdrand 0.1 2.0)
-                      :x2 (u/sdrand 0.1 2.0)
-                      :y2 (u/sdrand 0.1 2.0)})})
+       :config (fn [rng] {:x1 (u/sdrand rng 0.1 2.0)
+                      :y1 (u/sdrand rng 0.1 2.0)
+                      :x2 (u/sdrand rng 0.1 2.0)
+                      :y2 (u/sdrand rng 0.1 2.0)})})
   ([^double amount {:keys [^double x1 ^double x2 ^double y1 ^double y2]}]
    (fn [^Vec2 v]
      (let [cscsin (m/sin (m/* x1 (.x v)))
@@ -910,13 +910,13 @@
 (defn cscsquared
   "Csc squared"
   ([] {:type :regular
-       :config (fn [] {:csc-div (u/sdrand 0.2 2.2)
-                      :cos-div (u/sdrand 0.2 2.2)
-                      :tan-div (u/sdrand 0.2 2.2)
-                      :csc-pow (r/drand -3.0 1.0)
-                      :pi-mult (r/drand 3.0)
-                      :csc-add (r/drand)
-                      :scale-y (u/sdrand 0.5 1.5)})})
+       :config (fn [rng] {:csc-div (u/sdrand rng 0.2 2.2)
+                      :cos-div (u/sdrand rng 0.2 2.2)
+                      :tan-div (u/sdrand rng 0.2 2.2)
+                      :csc-pow (r/drandom rng -3.0 1.0)
+                      :pi-mult (r/drandom rng 3.0)
+                      :csc-add (r/drandom rng)
+                      :scale-y (u/sdrand rng 0.5 1.5)})})
   ([^double amount {:keys [^double csc-div ^double cos-div ^double tan-div
                            ^double csc-pow ^double pi-mult ^double csc-add
                            ^double scale-y]}]
@@ -931,10 +931,10 @@
 (defn csch2bs
   "Csch2 bs"
   ([] {:type :regular
-       :config (fn [] {:x1 (u/sdrand 0.1 2.0)
-                      :y1 (u/sdrand 0.1 2.0)
-                      :x2 (u/sdrand 0.1 2.0)
-                      :y2 (u/sdrand 0.1 2.0)})})
+       :config (fn [rng] {:x1 (u/sdrand rng 0.1 2.0)
+                      :y1 (u/sdrand rng 0.1 2.0)
+                      :x2 (u/sdrand rng 0.1 2.0)
+                      :y2 (u/sdrand rng 0.1 2.0)})})
   ([^double amount {:keys [^double x1 ^double x2 ^double y1 ^double y2]}]
    (fn [^Vec2 v]
      (let [cschsin (m/sin (m/* y1 (.y v)))
@@ -965,8 +965,8 @@
 (defn curl
   "Curl"
   ([] {:type :regular
-       :config (fn [] {:c1 (r/drand -1.0 1.0)
-                      :c2 (r/drand -1.0 1.0)})})
+       :config (fn [rng] {:c1 (r/drandom rng -1.0 1.0)
+                      :c2 (r/drandom rng -1.0 1.0)})})
   ([^double amount {:keys [^double c1 ^double c2]}]
    (fn [^Vec2 v]
      (let [re (m/inc (m/+ (m/* c1 (.x v)) (m/* c2 (m/- (m/sq (.x v)) (m/sq (.y v))))))
@@ -977,10 +977,10 @@
 
 (defn curve
   ([] {:type :regular
-       :config (fn [] {:xamp (u/sdrand 0.1 3.0)
-                      :yamp (u/sdrand 0.1 3.0)
-                      :xlength (r/drand 0.1 2.0)
-                      :ylength (r/drand 0.1 2.0)})})
+       :config (fn [rng] {:xamp (u/sdrand rng 0.1 3.0)
+                      :yamp (u/sdrand rng 0.1 3.0)
+                      :xlength (r/drandom rng 0.1 2.0)
+                      :ylength (r/drandom rng 0.1 2.0)})})
   ([^double amount {:keys [^double xamp ^double yamp ^double xlength ^double ylength]}]
    (let [pc-xlen (m// (m/- (m/max m/EPSILON (m/* xlength xlength))))
          pc-ylen (m// (m/- (m/max m/EPSILON (m/* ylength ylength))))]
@@ -1018,9 +1018,9 @@
 (defn circle-inverse
   "Circle inverse"
   ([] {:type :regular
-       :config (fn [] {:x0 (r/randval 0.3 0.0 (r/randval (r/irand -3 3) (r/drand -3.0 3.0)))
-                      :y0 (r/randval 0.3 0.0 (r/randval (r/irand -3 3) (r/drand -3.0 3.0)))
-                      :r (r/drand 0.01 3.0)})})
+       :config (fn [rng] {:x0 (r/randval-rng rng 0.3 0.0 (r/randval-rng rng (r/irandom rng -3 3) (r/drandom rng -3.0 3.0)))
+                      :y0 (r/randval-rng rng 0.3 0.0 (r/randval-rng rng (r/irandom rng -3 3) (r/drandom rng -3.0 3.0)))
+                      :r (r/drandom rng 0.01 3.0)})})
   ([^double amount {:keys [^double x0 ^double y0 ^double r]}]
    (let [o (Vec2. x0 y0)
          r2 (m/* r r)]

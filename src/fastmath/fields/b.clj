@@ -25,8 +25,8 @@
 (defn bcollide
   "bCollide by Michael Faber, http://michaelfaber.deviantart.com/art/bSeries-320574477"
   ([] {:type :regular
-       :config (fn [] {:num (u/sdrand 1.0 30.0)
-                      :a (r/drand 2.0)})})
+       :config (fn [rng] {:num (u/sdrand rng 1.0 30.0)
+                      :a (r/drandom rng 2.0)})})
   ([^double amount {:keys [^double num ^double a]}]
    (let [bcn-pi (m/* num m/M_1_PI)
          pi-bcn (m// m/PI num)
@@ -46,8 +46,8 @@
 (defn bmod
   "bMod by Michael Faber, http://michaelfaber.deviantart.com/art/bSeries-320574477"
   ([] {:type :regular
-       :config (fn [] {:radius (r/drand 0.5 2.0)
-                      :distance (r/drand 2.0)})})
+       :config (fn [rng] {:radius (r/drandom rng 0.5 2.0)
+                      :distance (r/drandom rng 2.0)})})
   ([^double amount {:keys [^double radius ^double distance]}]
    (let [rd (m/* radius distance)
          r2 (m/+ radius radius)]
@@ -65,8 +65,8 @@
 (defn bsplit
   "Raykoid666, transcribed and modded by Nic Anderson, chronologicaldot"
   ([] {:type :regular
-       :config (fn [] {:x (r/drand -2.0 2.0)
-                      :y (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:x (r/drandom rng -2.0 2.0)
+                      :y (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double x ^double y]}]
    (fn [^Vec2 v]
      (let [xx (m/+ x (.x v))]      
@@ -76,8 +76,8 @@
 (defn bswirl
   "bSwirl by Michael Faber, http://michaelfaber.deviantart.com/art/bSeries-320574477"
   ([] {:type :regular
-       :config (fn [] {:in (r/drand -2.0 2.0)
-                      :out (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:in (r/drandom rng -2.0 2.0)
+                      :out (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double in ^double out]}]
    (fn [^Vec2 v]
      (let [v+ (v/add v u/unitx)
@@ -91,10 +91,10 @@
 (defn btransform
   "bTransform by Michael Faber, http://michaelfaber.deviantart.com/art/bSeries-320574477"
   ([] {:type :random
-       :config (fn [] {:rotate (r/drand m/TWO_PI)
-                      :power (r/randval (r/drand 10.0) (r/irand 10.0))
-                      :move (r/drand -2.0 2.0)
-                      :split (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:rotate (r/drandom rng m/TWO_PI)
+                      :power (r/randval-rng rng (r/drandom rng 10.0) (r/irandom rng 10.0))
+                      :move (r/drandom rng -2.0 2.0)
+                      :split (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double rotate ^double power ^double move ^double split]}]
    (let [mp (m// m/TWO_PI power)]
      (fn [^Vec2 v]
@@ -119,19 +119,19 @@
 (defn bwrands
   "bwrands"
   ([] {:type :random
-       :config (fn [] (let [min-petals (r/lrand 1 5)]
-                       {:cellsize (u/sdrand 0.1 2.0)
-                        :space (r/drand -1.0 1.0)
-                        :gain (r/drand -2.0 2.0)
-                        :inner-twist (r/drand -2.0 2.0)
-                        :outer-twist (r/drand -2.0 2.0)
-                        :seed (r/irand)
-                        :rrot (r/drand -1.0 1.0)
-                        :rmin (r/drand)
-                        :loonie-chance (r/drand 0.5 0.9)
-                        :petal-chance (r/drand 0.5 0.9)
+       :config (fn [rng] (let [min-petals (r/lrandom rng 1 5)]
+                       {:cellsize (u/sdrand rng 0.1 2.0)
+                        :space (r/drandom rng -1.0 1.0)
+                        :gain (r/drandom rng -2.0 2.0)
+                        :inner-twist (r/drandom rng -2.0 2.0)
+                        :outer-twist (r/drandom rng -2.0 2.0)
+                        :seed (r/irandom rng)
+                        :rrot (r/drandom rng -1.0 1.0)
+                        :rmin (r/drandom rng)
+                        :loonie-chance (r/drandom rng 0.5 0.9)
+                        :petal-chance (r/drandom rng 0.5 0.9)
                         :min-petals min-petals
-                        :max-petals (m/+ min-petals (r/lrand 15))}))})
+                        :max-petals (m/+ min-petals (r/lrandom rng 15))}))})
   ([^double amount {:keys [^double cellsize ^double space ^double gain ^double inner-twist ^double outer-twist
                            ^long seed ^double rrot ^double rmin ^double loonie-chance ^double petal-chance
                            ^long min-petals ^long max-petals]}]
@@ -203,11 +203,11 @@
 (defn bwraps7
   "http://slobo777.deviantart.com/art/Bubble-Wrap-WIP-Plugin-112370125"
   ([] {:type :regular
-       :config (fn [] {:cellsize (u/sdrand 0.5 2.0)
-                      :space (r/drand -1.0 1.0)
-                      :gain (r/drand -2.0 2.0)
-                      :inner-twist (r/drand -2.0 2.0)
-                      :outer-twist (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:cellsize (u/sdrand rng 0.5 2.0)
+                      :space (r/drandom rng -1.0 1.0)
+                      :gain (r/drandom rng -2.0 2.0)
+                      :inner-twist (r/drandom rng -2.0 2.0)
+                      :outer-twist (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double cellsize ^double space ^double gain
                            ^double inner-twist ^double outer-twist]}]
    (let [radius (m/* 0.5 (m// cellsize (m/inc (m/sq space))))
@@ -244,10 +244,10 @@
 (defn barycentroid
   "barycentroid from Xyrus02, http://xyrusworx.deviantart.com/art/Barycentroid-Plugin-144832371?q=sort%3Atime+favby%3Amistywisp&qo=0&offset=10"
   ([] {:type :regular
-       :config (fn [] {:a (r/drand -2.0 2.0)
-                      :b (r/drand -2.0 2.0)
-                      :c (r/drand -2.0 2.0)
-                      :d (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:a (r/drandom rng -2.0 2.0)
+                      :b (r/drandom rng -2.0 2.0)
+                      :c (r/drandom rng -2.0 2.0)
+                      :d (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double a ^double b ^double c ^double d]}]
    (let [dot00 (m/+ (m/* a a) (m/* b b))
          dot01 (m/+ (m/* a c) (m/* b d))
@@ -276,8 +276,8 @@
 (defn bent2
   "Bent2"
   ([] {:type :regular
-       :config (fn [] {:x (u/sdrand 0.5 2.0)
-                      :y (u/sdrand 0.5 2.0)})})
+       :config (fn [rng] {:x (u/sdrand rng 0.5 2.0)
+                      :y (u/sdrand rng 0.5 2.0)})})
   ([^double amount {:keys [^double x ^double y]}]
    (fn [^Vec2 v]
      (let [nx (if (m/neg? (.x v)) (m/* (.x v) x) (.x v))
@@ -296,7 +296,7 @@
 (defn bipolar
   "Bipolar"
   ([] {:type :regular
-       :config (fn [] {:shift (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:shift (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double shift]}]
    (let [ps (m/* (m/- m/HALF_PI) shift)]
      (fn [^Vec2 v]
@@ -321,15 +321,15 @@
 (defn bipolar2
   "Bipolar2"
   ([] {:type :regular
-       :config (fn [] {:shift (r/drand -2.0 2.0)
-                      :a (r/drand -2.0 2.0)
-                      :b (u/sdrand 1.5 3.0)
-                      :c (u/sdrand 0.8 2.0)
-                      :d (r/drand -1.0 2.0)
-                      :e (u/sdrand 0.5 3.0)
-                      :f1 (u/sdrand 0.8 3.0)
-                      :g1 (r/drand 0.5 2.0)
-                      :h (u/sdrand 0.8 2.0)})})
+       :config (fn [rng] {:shift (r/drandom rng -2.0 2.0)
+                      :a (r/drandom rng -2.0 2.0)
+                      :b (u/sdrand rng 1.5 3.0)
+                      :c (u/sdrand rng 0.8 2.0)
+                      :d (r/drandom rng -1.0 2.0)
+                      :e (u/sdrand rng 0.5 3.0)
+                      :f1 (u/sdrand rng 0.8 3.0)
+                      :g1 (r/drandom rng 0.5 2.0)
+                      :h (u/sdrand rng 0.8 2.0)})})
   ([^double amount {:keys [^double shift ^double a ^double b ^double c ^double d
                            ^double e ^double f1 ^double g1 ^double h]}]
    (let [ps (m/* (m/- m/HALF_PI) shift)]
@@ -377,9 +377,9 @@
 (defn blob
   "Blob"
   ([] {:type :regular
-       :config (fn [] {:low (u/sdrand 0.1 2.0)
-                      :high (u/sdrand 0.1 2.0)
-                      :waves (r/randval (r/irand -6 6) (r/drand -6.0 6.0))})})
+       :config (fn [rng] {:low (u/sdrand rng 0.1 2.0)
+                      :high (u/sdrand rng 0.1 2.0)
+                      :waves (r/randval-rng rng (r/irandom rng -6 6) (r/drandom rng -6.0 6.0))})})
   ([^double amount {:keys [^double low ^double high ^double waves]}]
    (let [hl (m/- high low)]
      (fn [^Vec2 v]
@@ -398,9 +398,9 @@
 (defn blocky
   "blocky from FracFx, http://fracfx.deviantart.com/art/FracFx-Plugin-Pack-171806681"
   ([] {:type :regular
-       :config (fn [] {:x (u/sdrand 0.5 1.5)
-                      :y (u/sdrand 0.5 1.5)
-                      :mp (u/sdrand 0.001 6.0)})})
+       :config (fn [rng] {:x (u/sdrand rng 0.5 1.5)
+                      :y (u/sdrand rng 0.5 1.5)
+                      :mp (u/sdrand rng 0.001 6.0)})})
   ([^double amount {:keys [^double x ^double y ^double mp]}]
    (let [vv (m// amount m/HALF_PI)]
      (fn [^Vec2 v]
@@ -457,8 +457,8 @@
 (defn blurlinear
   "Blur Linear"
   ([] {:type :random
-       :config (fn [] {:length (u/sdrand 0.1 2.0)
-                      :angle (r/drand m/-PI m/PI)})})
+       :config (fn [rng] {:length (u/sdrand rng 0.1 2.0)
+                      :angle (r/drandom rng m/-PI m/PI)})})
   ([^double amount {:keys [^double length ^double angle]}]
    (let [s (m/sin angle)
          c (m/cos angle)]
@@ -470,8 +470,8 @@
 (defn blurpixelize
   "Blur Pixelize from Apo7X15C"
   ([] {:type :random
-       :config (fn [] {:size (u/sdrand 0.01 1.2)
-                      :scale (r/drand -1.2 1.2)})})
+       :config (fn [rng] {:size (u/sdrand rng 0.01 1.2)
+                      :scale (r/drandom rng -1.2 1.2)})})
   ([^double amount {:keys [^double size ^double scale]}]
    (let [inv-size (m// 1.0 size)
          av (m/* amount size)
@@ -489,9 +489,9 @@
 (defn blurzoom
   "Blur Zoom from Apo7X15C"
   ([] {:type :random
-       :config (fn [] {:length (r/drand -1.2 1.2)
-                      :x (r/drand -1.2 1.2)
-                      :y (r/drand -1.2 1.2)})})
+       :config (fn [rng] {:length (r/drandom rng -1.2 1.2)
+                      :x (r/drandom rng -1.2 1.2)
+                      :y (r/drandom rng -1.2 1.2)})})
   ([^double amount {:keys [^double length ^double x ^double y]}]
    (let [xy (Vec2. x y)
          xy- (Vec2. x (m/- y))]
@@ -533,9 +533,9 @@
 (defn boarders2
   "Boarders"
   ([] {:type :random
-       :config (fn [] {:c (r/drand -1.2 1.2)
-                      :left (r/drand -1.2 1.2)
-                      :right (r/drand -1.2 1.2)})})
+       :config (fn [rng] {:c (r/drandom rng -1.2 1.2)
+                      :left (r/drandom rng -1.2 1.2)
+                      :right (r/drandom rng -1.2 1.2)})})
   ([^double amount {:keys [^double c ^double left ^double right]}]
    (let [cc (m/abs c)
          cl (m/abs left)
@@ -584,13 +584,13 @@
 (defn brownian
   "Brownian"
   ([] {:type :pattern
-       :config (fn [] {:level (r/irand 2 20)
-                      :variation (r/drand 3.0 10.0)
-                      :seed (r/irand)
-                      :line-thickness (r/drand 1.0 100.0)
-                      :point-thickness (r/drand 1.0 100.0)
-                      :show-lines (r/drand)
-                      :show-points (r/drand)})})
+       :config (fn [rng] {:level (r/irandom rng 2 20)
+                      :variation (r/drandom rng 3.0 10.0)
+                      :seed (r/irandom rng)
+                      :line-thickness (r/drandom rng 1.0 100.0)
+                      :point-thickness (r/drandom rng 1.0 100.0)
+                      :show-lines (r/drandom rng)
+                      :show-points (r/drandom rng)})})
   ([^double amount {:keys [^long level ^double variation ^long seed
                            ^double line-thickness ^double show-lines
                            ^double point-thickness ^double show-points]}]
@@ -632,7 +632,7 @@
 (defn bulge
   "Bulge"
   ([] {:type :regular
-       :config (fn [] {:N (r/drand -4.0 4.0)})})
+       :config (fn [rng] {:N (r/drandom rng -4.0 4.0)})})
   ([^double amount {:keys [^double N]}]
    (fn [v]
      (let [r (v/mag v)
@@ -642,16 +642,16 @@
 (defn butterflyfay
   "Butterfly Fay"
   ([] {:type :random
-       :config (fn [] {:offset (r/randval 0.0 (r/drand -5.0 5.0))
-                      :unified-inner-outer (r/brand)
-                      :outer-mode (r/irand 6)
-                      :inner-mode (r/irand 6)
-                      :outer-spread (r/drand -1.1 1.1)
-                      :inner-spread (r/drand -1.1 1.1)
-                      :outer-spread-ratio (u/sdrand 0.01 1.1)
-                      :inner-spread-ratio (u/sdrand 0.01 1.1)
-                      :spread-split (u/sdrand 0.5 1.5)
-                      :fill (r/randval 0.0 (r/drand -2.0 2.0))})})
+       :config (fn [rng] {:offset (r/randval-rng rng 0.0 (r/drandom rng -5.0 5.0))
+                      :unified-inner-outer (r/brandom rng)
+                      :outer-mode (r/irandom rng 6)
+                      :inner-mode (r/irandom rng 6)
+                      :outer-spread (r/drandom rng -1.1 1.1)
+                      :inner-spread (r/drandom rng -1.1 1.1)
+                      :outer-spread-ratio (u/sdrand rng 0.01 1.1)
+                      :inner-spread-ratio (u/sdrand rng 0.01 1.1)
+                      :spread-split (u/sdrand rng 0.5 1.5)
+                      :fill (r/randval-rng rng 0.0 (r/drandom rng -2.0 2.0))})})
   ([^double amount {:keys [^double spread-split ^double offset ^double fill
                            unified-inner-outer
                            ^long outer-mode ^double outer-spread ^double outer-spread-ratio

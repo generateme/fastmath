@@ -29,7 +29,7 @@
 
 (defn layeredspiral
   ([] {:type :regular
-       :config (fn [] {:radius (u/sdrand 0.4 1.5)})})
+       :config (fn [rng] {:radius (u/sdrand rng 0.4 1.5)})})
   ([^double amount {:keys [^double radius]}]
    (fn [^Vec2 v]
      (let [a (m/* (.x v) radius)
@@ -39,11 +39,11 @@
 
 (defn lazyjess
   ([] {:type :regular
-       :config (fn [] {:n (let [u (r/drand 8.0 25.0)]
-                           (r/randval (r/irand 2 (int u)) (r/drand 2.0 u)))
-                      :spin (r/drand m/TWO_PI)
-                      :space (r/drand -1.0 1.0)
-                      :corner (r/randval (r/irand -10 10) (r/drand -10 10))})})
+       :config (fn [rng] {:n (let [u (r/drandom rng 8.0 25.0)]
+                           (r/randval-rng rng (r/irandom rng 2 (int u)) (r/drandom rng 2.0 u)))
+                      :spin (r/drandom rng m/TWO_PI)
+                      :space (r/drandom rng -1.0 1.0)
+                      :corner (r/randval-rng rng (r/irandom rng -10 10) (r/drandom rng -10 10))})})
   ([^double amount {:keys [^double n ^double spin ^double space ^double corner]}]
    (let [vertex (m// (m/* m/PI (m/- n 2.0)) (m/* 2.0 n))
          sin-vertex (m/sin vertex)
@@ -94,11 +94,11 @@
 (defn lazysusan
   "Lazysusan"
   ([] {:type :regular
-       :config (fn [] {:twist (r/drand -6.0 6.0)
-                      :spin (r/drand -4.0 4.0)
-                      :space (r/drand -2.0 2.0)
-                      :x (r/drand -1.0 1.0)
-                      :y (r/drand -1.0 1.0)})})
+       :config (fn [rng] {:twist (r/drandom rng -6.0 6.0)
+                      :spin (r/drandom rng -4.0 4.0)
+                      :space (r/drandom rng -2.0 2.0)
+                      :x (r/drandom rng -1.0 1.0)
+                      :y (r/drandom rng -1.0 1.0)})})
   ([^double amount {:keys [^double twist ^double spin ^double space ^double x ^double y]}]
    (fn [^Vec2 v]
      (let [xx (m/- (.x v) x)
@@ -115,9 +115,9 @@
 
 (defn lazytravis
   ([] {:type :regular
-       :config (fn [] {:spin-in (r/drand -3.0 3.0)
-                      :spin-out (r/drand -3.0 3.0)
-                      :space (r/drand -1.5 1.5)})})
+       :config (fn [rng] {:spin-in (r/drandom rng -3.0 3.0)
+                      :spin-out (r/drandom rng -3.0 3.0)
+                      :space (r/drandom rng -1.5 1.5)})})
   ([^double amount {:keys [^double spin-in ^double spin-out ^double space]}]
    (let [-spin-in (m/* 4.0 spin-in)
          -spin-out (m/* 4.0 spin-out)]
@@ -166,8 +166,8 @@
 
 (defn lineart
   ([] {:type :regular
-       :config (fn [] {:powx (u/sdrand 0.2 2.0)
-                      :powy (u/sdrand 0.2 2.0)})})
+       :config (fn [rng] {:powx (u/sdrand rng 0.2 2.0)
+                      :powy (u/sdrand rng 0.2 2.0)})})
   ([^double amount {:keys [^double powx ^double powy]}]
    (fn [^Vec2 v]
      (Vec2. (m/* amount (m/sgn (.x v)) (m/pow (m/abs (.x v)) powx))
@@ -175,13 +175,13 @@
 
 (defn lissajous
   ([] {:type :pattern
-       :config (fn [] {:tmin (r/randval m/-PI (r/drand m/-TWO_PI m/-HALF_PI))
-                      :tmax (r/randval m/PI (r/drand m/HALF_PI m/TWO_PI))
-                      :a (r/randval (r/irand -6 7) (r/drand -6.0 7.0))
-                      :b (r/randval (r/irand -6 7) (r/drand -6.0 7.0))
-                      :c (r/drand -0.5 0.5)
-                      :d (r/drand m/TWO_PI)
-                      :e (m/sq (r/drand 0.0 1.0))})})
+       :config (fn [rng] {:tmin (r/randval-rng rng m/-PI (r/drandom rng m/-TWO_PI m/-HALF_PI))
+                      :tmax (r/randval-rng rng m/PI (r/drandom rng m/HALF_PI m/TWO_PI))
+                      :a (r/randval-rng rng (r/irandom rng -6 7) (r/drandom rng -6.0 7.0))
+                      :b (r/randval-rng rng (r/irandom rng -6 7) (r/drandom rng -6.0 7.0))
+                      :c (r/drandom rng -0.5 0.5)
+                      :d (r/drandom rng m/TWO_PI)
+                      :e (m/sq (r/drandom rng 0.0 1.0))})})
   ([^double amount {:keys [^double tmin ^double tmax
                            ^double a ^double b ^double c ^double d ^double e]}]
    (let [diff (m/- tmax tmin)]
@@ -197,7 +197,7 @@
 (defn logapo
   "LogApo"
   ([] {:type :regular
-       :config (fn [] {:base (r/drand 0.01 10)})})
+       :config (fn [rng] {:base (r/drandom rng 0.01 10)})})
   ([^double amount {:keys [^double base]}]
    (let [adenom (m/* amount (m// 0.5 (m/log base)))]
      (fn [v]
@@ -206,8 +206,8 @@
 
 (defn logdb
   ([] {:type :random
-       :config (fn [] {:base (r/drand 0.01 10)
-                      :fix-period (m/sq (r/drand 0.001 0.5))})})
+       :config (fn [rng] {:base (r/drandom rng 0.01 10)
+                      :fix-period (m/sq (r/drandom rng 0.001 0.5))})})
   ([^double amount {:keys [^double base ^double fix-period]}]
    (let [denom (m/* amount (if (m/> base 1.0e-20) (m// 0.5 (m/log (m/* m/E base))) 0.5))
          fixpe (if (m/> base 1.0e-20) (m/* m/PI fix-period) m/PI)]
@@ -232,9 +232,9 @@
 
 (defn loonie2
   ([] {:type :regular
-       :config (fn [] {:sides (r/randval (u/sirand 1 10) (u/sdrand 0.1 10.0))
-                      :star (u/sdrand 0.01 1.2)
-                      :circle (u/sdrand 0.01 1.2)})})
+       :config (fn [rng] {:sides (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.1 10.0))
+                      :star (u/sdrand rng 0.01 1.2)
+                      :circle (u/sdrand rng 0.01 1.2)})})
   ([^double amount {:keys [^double sides ^double star ^double circle]}]
    (let [sqrvvar (m/* amount amount)
          a (m// m/TWO_PI sides)
@@ -293,9 +293,9 @@
 
 (defn lozi
   ([] {:type :regular
-       :config (fn [] {:a (u/sdrand 0.3 2.0)
-                      :b (u/sdrand 0.3 2.0)
-                      :c (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:a (u/sdrand rng 0.3 2.0)
+                      :b (u/sdrand rng 0.3 2.0)
+                      :c (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double a ^double b ^double c]}]
    (fn [^Vec2 v]
      (Vec2. (m/* amount (m/+ (m/- c (m/* a (m/abs (.x v)))) (.y v)))

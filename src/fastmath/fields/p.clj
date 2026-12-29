@@ -13,10 +13,10 @@
 (defn pdj
   "PDJ"
   ([] {:type :regular
-       :config (fn [] {:a (r/drand -6.0 6.0)
-                      :b (r/drand -6.0 6.0)
-                      :c (r/drand -6.0 6.0)
-                      :d (r/drand -6.0 6.0)})})
+       :config (fn [rng] {:a (r/drandom rng -6.0 6.0)
+                      :b (r/drandom rng -6.0 6.0)
+                      :c (r/drandom rng -6.0 6.0)
+                      :d (r/drandom rng -6.0 6.0)})})
   ([^double amount {:keys [^double a ^double b ^double c ^double d]}]
    (fn [^Vec2 v]
      (Vec2. (m/* amount (m/- (m/sin (m/* a (.y v))) (m/cos (m/* b (.x v)))))
@@ -24,11 +24,11 @@
 
 (defn ptransform
   ([] {:type :regular
-       :config (fn [] {:rotate (r/drand m/TWO_PI)
-                      :power (u/sdrand 0.5 2.0)
-                      :move (r/drand -1.0 1.0)
-                      :split (r/drand -1.0 1.0)
-                      :log? (r/brand)})})
+       :config (fn [rng] {:rotate (r/drandom rng m/TWO_PI)
+                      :power (u/sdrand rng 0.5 2.0)
+                      :move (r/drandom rng -1.0 1.0)
+                      :split (r/drandom rng -1.0 1.0)
+                      :log? (r/brandom rng)})})
   ([^double amount {:keys [^double rotate ^double power ^double move ^double split log?]}]
    (fn [^Vec2 v]
      (let [rho (m/+ (m// (if log?
@@ -66,8 +66,8 @@
 (defn parabola
   "Parabola fn"
   ([] {:type :random
-       :config (fn [] {:width (u/sdrand 0.5 2.0)
-                      :height (u/sdrand 0.5 2.0)})})
+       :config (fn [rng] {:width (u/sdrand rng 0.5 2.0)
+                      :height (u/sdrand rng 0.5 2.0)})})
   ([^double amount {:keys [^double width ^double height]}]
    (fn [v]
      (let [r (v/mag v)
@@ -78,18 +78,18 @@
 
 (defn parallel
   ([] {:type :random
-       :config (fn [] {:x1width (u/sdrand 0.2 4.0)
-                      :x1tilesize (u/sdrand 0.2 2.0)
-                      :x1mod1 (u/sdrand 0.1 2.0)
-                      :x1mod2 (u/sdrand 0.1 2.0)
-                      :x1height (u/sdrand 0.2 4.0)
-                      :x1move (r/drand -1.0 1.0)
-                      :x2width (u/sdrand 0.2 4.0)
-                      :x2tilesize (u/sdrand 0.2 2.0)
-                      :x2mod1 (u/sdrand 0.1 2.0)
-                      :x2mod2 (u/sdrand 0.1 2.0)
-                      :x2height (u/sdrand 0.2 4.0)
-                      :x2move (r/drand -1.0 1.0)})})
+       :config (fn [rng] {:x1width (u/sdrand rng 0.2 4.0)
+                      :x1tilesize (u/sdrand rng 0.2 2.0)
+                      :x1mod1 (u/sdrand rng 0.1 2.0)
+                      :x1mod2 (u/sdrand rng 0.1 2.0)
+                      :x1height (u/sdrand rng 0.2 4.0)
+                      :x1move (r/drandom rng -1.0 1.0)
+                      :x2width (u/sdrand rng 0.2 4.0)
+                      :x2tilesize (u/sdrand rng 0.2 2.0)
+                      :x2mod1 (u/sdrand rng 0.1 2.0)
+                      :x2mod2 (u/sdrand rng 0.1 2.0)
+                      :x2height (u/sdrand rng 0.2 4.0)
+                      :x2move (r/drandom rng -1.0 1.0)})})
   ([^double amount {:keys [^double x1width ^double x1tilesize ^double x1mod1
                            ^double x1mod2 ^double x1height ^double x1move
                            ^double x2width ^double x2tilesize ^double x2mod1
@@ -116,8 +116,8 @@
 (defn perspective
   "Perspective"
   ([] {:type :regular
-       :config (fn [] {:angle (u/sdrand 0.2 m/PI)
-                      :dist (r/drand -5.0 5.0)})})
+       :config (fn [rng] {:angle (u/sdrand rng 0.2 m/PI)
+                      :dist (r/drandom rng -5.0 5.0)})})
   ([^double amount {:keys [^double angle ^double dist]}]
    (let [ang (m/* m/HALF_PI angle)
          vsin (m/sin ang)
@@ -141,10 +141,10 @@
 (defn phoenix-julia
   "Phoenix julia"
   ([] {:type :random
-       :config (fn [] {:power (u/sirand 1 10)
-                      :dist (r/drand -2.0 2.0)
-                      :x-distort (r/drand -2.0 2.0)
-                      :y-distort (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:power (u/sirand rng 1 10)
+                      :dist (r/drandom rng -2.0 2.0)
+                      :x-distort (r/drandom rng -2.0 2.0)
+                      :y-distort (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double power ^double dist ^double x-distort ^double y-distort]}]
    (let [inv-n (m// dist power)
          inv2pi-n (m// m/TWO_PI power)
@@ -163,9 +163,9 @@
 (defn pie
   "pie from jwildfire"
   ([] {:type :pattern
-       :config (fn [] {:slices (r/randval (u/sirand 1 10) (u/sdrand 0.01 10.0))
-                      :rotation (r/drand m/TWO_PI)
-                      :thickness (r/drand -1.0 1.0)})})
+       :config (fn [rng] {:slices (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.01 10.0))
+                      :rotation (r/drandom rng m/TWO_PI)
+                      :thickness (r/drandom rng -1.0 1.0)})})
   ([^double amount {:keys [^double slices ^double rotation ^double thickness]}]
    (fn [_]
      (let [sl (m/round (m/+ 0.5 (r/drand slices)))
@@ -192,10 +192,10 @@
 (defn pixelflow
   "Pixel Flow"
   ([] {:type :random
-       :config (fn [] {:angle (r/drand m/TWO_PI)
-                      :len (u/sdrand 0.01 3.0)
-                      :width (u/sdrand 0.1 10.0)
-                      :seed (r/lrand)})})
+       :config (fn [rng] {:angle (r/drandom rng m/TWO_PI)
+                      :len (u/sdrand rng 0.01 3.0)
+                      :width (u/sdrand rng 0.1 10.0)
+                      :seed (r/lrandom rng)})})
   ([^double amount {:keys [^double angle ^double len ^double width ^long seed]}]
    (let [vin (Vec2. (m/cos angle) (m/sin angle))
          seed2 (m// seed 2)
@@ -211,8 +211,8 @@
 
 (defn plusrecip
   ([] {:type :regular
-       :config (fn [] {:ar (u/sdrand 0.1 5.0)
-                      :ai (r/drand -5.0 5.0)})})
+       :config (fn [rng] {:ar (u/sdrand rng 0.1 5.0)
+                      :ai (r/drandom rng -5.0 5.0)})})
   ([^double amount {:keys [^double ar ^double ai]}]
    (let [a (c/complex ar ai)]
      (fn [^Vec2 z]
@@ -394,8 +394,8 @@
 
 (defn polylogarithm
   ([] {:type :regular
-       :config (fn [] {:n (r/irand 1 21)
-                      :zpow (u/sdrand 0.1 3.0)})})
+       :config (fn [rng] {:n (r/irandom rng 1 21)
+                      :zpow (u/sdrand rng 0.1 3.0)})})
   ([^double amount {:keys [^long n ^double zpow]}]
    (let [N (m/long-min 19 n)
          N- (m/long-dec N)
@@ -441,9 +441,9 @@
 (defn popcorn2
   "popcorn2 from apophysis"
   ([] {:type :regular
-       :config (fn [] {:x (r/drand -1.5 1.5)
-                      :y (r/drand -1.5 1.5)
-                      :c (r/drand -5.0 5.0)})})
+       :config (fn [rng] {:x (r/drandom rng -1.5 1.5)
+                      :y (r/drandom rng -1.5 1.5)
+                      :c (r/drandom rng -5.0 5.0)})})
   ([^double amount {:keys [^double x ^double y ^double c]}]
    (fn [^Vec2 v]
      (let [xx (->> (.y v)
@@ -464,19 +464,19 @@
 
 (defn popcorn
   ([] {:type :regular
-       :config (fn [] {:coeff20 (r/drand -1.5 1.5)
-                      :coeff21 (r/drand -1.5 1.5)})})
+       :config (fn [rng] {:coeff20 (r/drandom rng -1.5 1.5)
+                      :coeff21 (r/drandom rng -1.5 1.5)})})
   ([^double amount {:keys [^double coeff20 ^double coeff21]}]
    (popcorn2 amount {:x coeff20 :y coeff21 :c 3.0})))
 
 (defn powblock
   "PowBlock"
   ([] {:type :random
-       :config (fn [] {:numerator (r/drand -20.0 20.0)
-                      :denominator (r/drand -20.0 20.0)
-                      :root (r/drand -6.0 6.0)
-                      :correctn (r/drand -2.0 2.0)
-                      :correctd (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:numerator (r/drandom rng -20.0 20.0)
+                      :denominator (r/drandom rng -20.0 20.0)
+                      :root (r/drandom rng -6.0 6.0)
+                      :correctn (r/drandom rng -2.0 2.0)
+                      :correctd (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double numerator ^double denominator ^double root
                            ^double correctn ^double correctd]}]
    (let [power (m// (m/* denominator correctn) (m/+ m/EPSILON (m/abs correctd)))
@@ -503,8 +503,8 @@
 (defn pressure-wave
   "Pressure Wave"
   ([] {:type :regular
-       :config (fn [] {:x-freq (r/drand -6.0 6.0)
-                      :y-freq (r/drand -6.0 6.0)})})
+       :config (fn [rng] {:x-freq (r/drandom rng -6.0 6.0)
+                      :y-freq (r/drandom rng -6.0 6.0)})})
   ([^double amount {:keys [^double x-freq ^double y-freq]}]
    (let [[^double pwx ^double ipwx] (if (m/zero? x-freq)
                                       [1.0 1.0]
@@ -520,15 +520,15 @@
 
 (defn projective
   ([] {:type :regular
-       :config (fn [] {:A  (r/randval 0.3 0.0 (r/drand -1.5 1.5))
-                      :B  (r/randval 0.3 0.0 (r/drand -1.5 1.5))
-                      :C  (r/randval 0.3 0.0 (r/drand -1.5 1.5))
-                      :A1 (r/randval 0.3 0.0 (r/drand -1.5 1.5))
-                      :B1 (r/randval 0.3 0.0 (r/drand -1.5 1.5))
-                      :C1 (r/randval 0.3 0.0 (r/drand -1.5 1.5))
-                      :A2 (r/randval 0.3 0.0 (r/drand -1.5 1.5))
-                      :B2 (r/randval 0.3 0.0 (r/drand -1.5 1.5))
-                      :C2 (r/randval 0.3 0.0 (r/drand -1.5 1.5))})})
+       :config (fn [rng] {:A  (r/randval-rng rng 0.3 0.0 (r/drandom rng -1.5 1.5))
+                      :B  (r/randval-rng rng 0.3 0.0 (r/drandom rng -1.5 1.5))
+                      :C  (r/randval-rng rng 0.3 0.0 (r/drandom rng -1.5 1.5))
+                      :A1 (r/randval-rng rng 0.3 0.0 (r/drandom rng -1.5 1.5))
+                      :B1 (r/randval-rng rng 0.3 0.0 (r/drandom rng -1.5 1.5))
+                      :C1 (r/randval-rng rng 0.3 0.0 (r/drandom rng -1.5 1.5))
+                      :A2 (r/randval-rng rng 0.3 0.0 (r/drandom rng -1.5 1.5))
+                      :B2 (r/randval-rng rng 0.3 0.0 (r/drandom rng -1.5 1.5))
+                      :C2 (r/randval-rng rng 0.3 0.0 (r/drandom rng -1.5 1.5))})})
   ([^double amount {:keys [^double A ^double B ^double C
                            ^double A1 ^double B1 ^double C1
                            ^double A2 ^double B2 ^double C2]}]
@@ -539,10 +539,10 @@
 
 (defn pulse
   ([] {:type :regular
-       :config (fn [] {:freqx (r/randval 0.3 (u/sdrand 5.0 50.0) (u/sdrand 0.1 10.0))
-                      :freqy (r/randval 0.3 (u/sdrand 5.0 50.0) (u/sdrand 0.1 10.0))
-                      :scalex (u/sdrand 0.5 1.5)
-                      :scaley (u/sdrand 0.5 1.5)})})
+       :config (fn [rng] {:freqx (r/randval-rng rng 0.3 (u/sdrand rng 5.0 50.0) (u/sdrand rng 0.1 10.0))
+                      :freqy (r/randval-rng rng 0.3 (u/sdrand rng 5.0 50.0) (u/sdrand rng 0.1 10.0))
+                      :scalex (u/sdrand rng 0.5 1.5)
+                      :scaley (u/sdrand rng 0.5 1.5)})})
   ([^double amount {:keys [^double freqx ^double freqy ^double scalex ^double scaley]}]
    (let [freq (Vec2. freqx freqy)
          scale (Vec2. scalex scaley)]
@@ -558,9 +558,9 @@
 (defn perlin
   "Perlin noise"
   ([] {:type :regular
-       :config (fn [] {:seed (r/irand)
-                      :scale (u/sdrand 0.1 1.5)
-                      :octaves (r/irand 1 6)})})
+       :config (fn [rng] {:seed (r/irandom rng)
+                      :scale (u/sdrand rng 0.1 1.5)
+                      :octaves (r/irandom rng 1 6)})})
   ([amount {:keys [seed octaves scale]}]
    (let [n (r/fbm-noise {:seed seed :octaves octaves :gain 6})]
      (u/make-noise-variation amount scale 2.0 n))))
@@ -568,17 +568,17 @@
 (defn perlin2
   "Perlin noise"
   ([] {:type :regular
-       :config (fn [] {:seed (r/irand)
-                      :scale (u/sdrand 0.1 1.5)
-                      :octaves (r/irand 1 6)})})
+       :config (fn [rng] {:seed (r/irandom rng)
+                      :scale (u/sdrand rng 0.1 1.5)
+                      :octaves (r/irandom rng 1 6)})})
   ([^double amount {:keys [^int seed ^int octaves ^double scale]}]
    (let [n (r/fbm-noise {:seed seed :octaves octaves})]
      (u/make-noise-variation2 amount scale n))))
 
 (defn plusrecip2
   ([] {:type :regular
-       :config (fn [] {:ar (u/sdrand 0.1 5.0)
-                      :ai (r/drand -5.0 5.0)})})
+       :config (fn [rng] {:ar (u/sdrand rng 0.1 5.0)
+                      :ai (r/drandom rng -5.0 5.0)})})
   ([^double amount {:keys [^double ar ^double ai]}]
    (let [a (c/complex ar ai)]
      (fn [^Vec2 z]

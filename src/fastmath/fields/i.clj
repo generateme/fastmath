@@ -19,16 +19,16 @@
 
 (defn intersection
   ([] {:type :random
-       :config (fn [] {:xwidth (u/sdrand 0.2 4.0)
-                      :xtilesize (u/sdrand 0.2 2.0)
-                      :xmod1 (u/sdrand 0.1 2.0)
-                      :xmod2 (u/sdrand 0.1 2.0)
-                      :xheight (u/sdrand 0.2 4.0)
-                      :ywidth (u/sdrand 0.2 4.0)
-                      :ytilesize (u/sdrand 0.2 2.0)
-                      :ymod1 (u/sdrand 0.1 2.0)
-                      :ymod2 (u/sdrand 0.1 2.0)
-                      :yheight (u/sdrand 0.2 4.0)})})
+       :config (fn [rng] {:xwidth (u/sdrand rng 0.2 4.0)
+                      :xtilesize (u/sdrand rng 0.2 2.0)
+                      :xmod1 (u/sdrand rng 0.1 2.0)
+                      :xmod2 (u/sdrand rng 0.1 2.0)
+                      :xheight (u/sdrand rng 0.2 4.0)
+                      :ywidth (u/sdrand rng 0.2 4.0)
+                      :ytilesize (u/sdrand rng 0.2 2.0)
+                      :ymod1 (u/sdrand rng 0.1 2.0)
+                      :ymod2 (u/sdrand rng 0.1 2.0)
+                      :yheight (u/sdrand rng 0.2 4.0)})})
   ([^double amount {:keys [^double xwidth ^double xtilesize ^double xmod1 ^double xmod2 ^double xheight
                            ^double ywidth ^double ytilesize ^double ymod1 ^double ymod2 ^double yheight]}]
    (let [xr1 (m/* xmod2 xmod1)
@@ -73,15 +73,15 @@
 
 (defn inverted-julia
   ([] {:type :random
-       :config (fn [] {:power (u/sdrand 0.1 3.0)
-                      :y2-mult (r/drand 0.1 2.0)
-                      :a2x-mult (u/sdrand 0.5 2.0)
-                      :a2y-mult (u/sdrand 0.5 2.0)
-                      :a2y-add (r/drand -1.0 1.0)
-                      :cos-mult (r/drand -4.0 4.0)
-                      :y-mult (u/sdrand 0.5 2.0)
-                      :center (u/sdrand 0.5 4.0)
-                      :x2y2-add (r/drand -1.0 1.0)})})
+       :config (fn [rng] {:power (u/sdrand rng 0.1 3.0)
+                      :y2-mult (r/drandom rng 0.1 2.0)
+                      :a2x-mult (u/sdrand rng 0.5 2.0)
+                      :a2y-mult (u/sdrand rng 0.5 2.0)
+                      :a2y-add (r/drandom rng -1.0 1.0)
+                      :cos-mult (r/drandom rng -4.0 4.0)
+                      :y-mult (u/sdrand rng 0.5 2.0)
+                      :center (u/sdrand rng 0.5 4.0)
+                      :x2y2-add (r/drandom rng -1.0 1.0)})})
   ([^double amount {:keys [^double power ^double y2-mult ^double a2x-mult ^double a2y-mult ^double a2y-add
                            ^double cos-mult ^double y-mult ^double center ^double x2y2-add]}]
    (fn [^Vec2 v]

@@ -12,11 +12,11 @@
 
 (defn dlawf
   ([] {:type :pattern
-       :config (fn [] {:buffer-size (r/irand 200 1000)
-                      :max-iter (r/irand 1000 10000)
-                      :seed (r/irand)
-                      :scale (r/drand 5.0 15.0)
-                      :jitter (m/sq (r/drand 0.15))})})
+       :config (fn [rng] {:buffer-size (r/irandom rng 200 1000)
+                      :max-iter (r/irandom rng 1000 10000)
+                      :seed (r/irandom rng)
+                      :scale (r/drandom rng 5.0 15.0)
+                      :jitter (m/sq (r/drandom rng 0.15))})})
   ([^double amount {:keys [^long buffer-size ^long max-iter ^long seed
                            ^double scale ^double jitter]}]
    (let [jitter-radius (m/constrain jitter 0.0 1.0)
@@ -75,7 +75,7 @@
 
 (defn dspherical
   ([] {:type :random
-       :config (fn [] {:d-spher-weight (r/drand)})})
+       :config (fn [rng] {:d-spher-weight (r/drandom rng)})})
   ([^double amount {:keys [^double d-spher-weight]}]
    (fn [^Vec2 v]
      (if (m/< (r/drand) d-spher-weight)
@@ -98,13 +98,13 @@
 
 (defn devilwarp
   ([] {:type :regular
-       :config (fn [] (let [rmin (r/drand -20.0 0.0)]
-                       {:a (r/drand 0.1 3.0)
-                        :b (r/drand 0.1 3.0)
-                        :effect (u/sdrand 0.2 2.0)
-                        :warp (u/sdrand 0.1 3.0)
+       :config (fn [rng] (let [rmin (r/drandom rng -20.0 0.0)]
+                       {:a (r/drandom rng 0.1 3.0)
+                        :b (r/drandom rng 0.1 3.0)
+                        :effect (u/sdrand rng 0.2 2.0)
+                        :warp (u/sdrand rng 0.1 3.0)
                         :rmin rmin
-                        :rmax (r/drand (m/inc rmin) (m/+ rmin 40.0))}))})
+                        :rmax (r/drandom rng (m/inc rmin) (m/+ rmin 40.0))}))})
   ([^double amount {:keys [^double a ^double b ^double effect
                            ^double warp ^double rmin ^double rmax]}]
    (let [rmn (m/min rmin rmax)
@@ -135,8 +135,8 @@
 (defn disc2
   "Disc2"
   ([] {:type :regular
-       :config (fn [] {:rot (r/drand -3.0 3.0)
-                      :twist (r/drand m/-TWO_PI m/TWO_PI)})})
+       :config (fn [rng] {:rot (r/drandom rng -3.0 3.0)
+                      :twist (r/drandom rng m/-TWO_PI m/TWO_PI)})})
   ([^double amount {:keys [^double rot ^double twist]}]
    (let [timespi (m/* rot m/PI) 
          k1 (if (m/> twist m/TWO_PI) (m/- (m/inc twist) m/TWO_PI) 1.0)
@@ -154,14 +154,14 @@
 (defn disc3
   "Disc"
   ([] {:type :regular
-       :config (fn [] {:a (u/sdrand 0.5 1.5)
-                      :b (u/sdrand 0.5 1.5)
-                      :c (u/sdrand 0.5 2.0)
-                      :d (r/drand -2.0 2.0)
-                      :e (r/drand -2.0 2.0)
-                      :f (r/drand -2.0 2.0)
-                      :g (r/drand -2.0 2.0)
-                      :h (u/sdrand 0.5 1.5)})})
+       :config (fn [rng] {:a (u/sdrand rng 0.5 1.5)
+                      :b (u/sdrand rng 0.5 1.5)
+                      :c (u/sdrand rng 0.5 2.0)
+                      :d (r/drandom rng -2.0 2.0)
+                      :e (r/drandom rng -2.0 2.0)
+                      :f (r/drandom rng -2.0 2.0)
+                      :g (r/drandom rng -2.0 2.0)
+                      :h (u/sdrand rng 0.5 1.5)})})
   ([^double amount {:keys [^double a ^double b ^double c ^double d
                            ^double e ^double f ^double g ^double h]}]
    (let [api (m/* c (m// amount m/PI))

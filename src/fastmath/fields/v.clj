@@ -16,32 +16,32 @@
 (defn vibration2
   "Vibration 2 http://fractal-resources.deviantart.com/art/Apo-Plugins-Vibration-1-and-2-252001851"
   ([] {:type :regular
-       :config (fn [] {:dir (r/drand m/TWO_PI)
-                      :angle (r/drand m/TWO_PI)
-                      :freq (u/sdrand 0.01 2.0)
-                      :amp (u/sdrand 0.1 1.0)
-                      :phase (r/drand)
-                      :dir2 (r/drand m/TWO_PI)
-                      :angle2 (r/drand m/TWO_PI)
-                      :freq2 (u/sdrand 0.01 2.0)
-                      :amp2 (u/sdrand 0.1 1.0)
-                      :phase2 (r/drand)
-                      :dm (r/drand -0.5 0.5)
-                      :dmfreq (u/sdrand 0.01 1.0)
-                      :tm (r/drand -0.5 0.5)
-                      :tmfreq (u/sdrand 0.01 1.0)
-                      :fm (r/drand -0.5 0.5)
-                      :fmfreq (u/sdrand 0.01 1.0)
-                      :am (r/drand -0.5 0.5)
-                      :amfreq (u/sdrand 0.01 1.0)
-                      :d2m (r/drand -0.5 0.5)
-                      :d2mfreq (u/sdrand 0.01 1.0)
-                      :t2m (r/drand -0.5 0.5)
-                      :t2mfreq (u/sdrand 0.01 1.0)
-                      :f2m (r/drand -0.5 0.5)
-                      :f2mfreq (u/sdrand 0.01 1.0)
-                      :a2m (r/drand -0.5 0.5)
-                      :a2mfreq (u/sdrand 0.01 1.0)})})
+       :config (fn [rng] {:dir (r/drandom rng m/TWO_PI)
+                      :angle (r/drandom rng m/TWO_PI)
+                      :freq (u/sdrand rng 0.01 2.0)
+                      :amp (u/sdrand rng 0.1 1.0)
+                      :phase (r/drandom rng)
+                      :dir2 (r/drandom rng m/TWO_PI)
+                      :angle2 (r/drandom rng m/TWO_PI)
+                      :freq2 (u/sdrand rng 0.01 2.0)
+                      :amp2 (u/sdrand rng 0.1 1.0)
+                      :phase2 (r/drandom rng)
+                      :dm (r/drandom rng -0.5 0.5)
+                      :dmfreq (u/sdrand rng 0.01 1.0)
+                      :tm (r/drandom rng -0.5 0.5)
+                      :tmfreq (u/sdrand rng 0.01 1.0)
+                      :fm (r/drandom rng -0.5 0.5)
+                      :fmfreq (u/sdrand rng 0.01 1.0)
+                      :am (r/drandom rng -0.5 0.5)
+                      :amfreq (u/sdrand rng 0.01 1.0)
+                      :d2m (r/drandom rng -0.5 0.5)
+                      :d2mfreq (u/sdrand rng 0.01 1.0)
+                      :t2m (r/drandom rng -0.5 0.5)
+                      :t2mfreq (u/sdrand rng 0.01 1.0)
+                      :f2m (r/drandom rng -0.5 0.5)
+                      :f2mfreq (u/sdrand rng 0.01 1.0)
+                      :a2m (r/drandom rng -0.5 0.5)
+                      :a2mfreq (u/sdrand rng 0.01 1.0)})})
   ([^double amount {:keys [^double dir ^double angle ^double freq ^double amp ^double phase
                            ^double dir2 ^double angle2 ^double freq2 ^double amp2 ^double phase2
                            ^double dm ^double dmfreq
@@ -100,8 +100,8 @@
 
 (defn vogel
   ([] {:type :random
-       :config (fn [] {:scale (u/sdrand 0.01 0.5)
-                      :n (u/sdrand 0.01 5.0)})})
+       :config (fn [rng] {:scale (u/sdrand rng 0.01 0.5)
+                      :n (u/sdrand rng 0.01 5.0)})})
   ([^double amount {:keys [^double scale ^double n]}]
    (fn [^Vec2 v]
      (let [i (int (m/inc (r/drand n)))
@@ -119,11 +119,11 @@
 (defn voron
   "Voron by eralex61, http://eralex61.deviantart.com/art/Voronoi-Diagram-plugin-153126702"
   ([] {:type :regular
-       :config (fn [] {:k (u/sdrand 0.6 1.3)
-                      :step (u/sdrand 0.1 1.2)
-                      :num (r/drand 0.1 25.0)
-                      :xseed (r/irand)
-                      :yseed (r/irand)})})
+       :config (fn [rng] {:k (u/sdrand rng 0.6 1.3)
+                      :step (u/sdrand rng 0.1 1.2)
+                      :num (r/drandom rng 0.1 25.0)
+                      :xseed (r/irandom rng)
+                      :yseed (r/irandom rng)})})
   ([^double amount {:keys [^double k ^double step ^double num ^int xseed ^int yseed]}]
    (fn [^Vec2 v]
      (let [fk (fn ^VoronCalcType [^long M1 ^long N1]
@@ -162,16 +162,16 @@
 (defn vibration
   "Vibration http://fractal-resources.deviantart.com/art/Apo-Plugins-Vibration-1-and-2-252001851"
   ([] {:type :regular
-       :config (fn [] {:dir (r/drand m/TWO_PI)
-                      :angle (r/drand m/TWO_PI)
-                      :freq (u/sdrand 0.01 2.0)
-                      :amp (u/sdrand 0.1 1.0)
-                      :phase (r/drand)
-                      :dir2 (r/drand m/TWO_PI)
-                      :angle2 (r/drand m/TWO_PI)
-                      :freq2 (u/sdrand 0.01 2.0)
-                      :amp2 (u/sdrand 0.1 1.0)
-                      :phase2 (r/drand)})})
+       :config (fn [rng] {:dir (r/drandom rng m/TWO_PI)
+                      :angle (r/drandom rng m/TWO_PI)
+                      :freq (u/sdrand rng 0.01 2.0)
+                      :amp (u/sdrand rng 0.1 1.0)
+                      :phase (r/drandom rng)
+                      :dir2 (r/drandom rng m/TWO_PI)
+                      :angle2 (r/drandom rng m/TWO_PI)
+                      :freq2 (u/sdrand rng 0.01 2.0)
+                      :amp2 (u/sdrand rng 0.1 1.0)
+                      :phase2 (r/drandom rng)})})
   ([^double amount {:keys [^double dir ^double angle ^double freq ^double amp ^double phase
                            ^double dir2 ^double angle2 ^double freq2 ^double amp2 ^double phase2]}]
    (let [total-angle (m/+ angle dir)

@@ -10,19 +10,19 @@
 
 (defn y
   ([] {:type :regular
-       :config (fn [] {:hypergon (r/randval 0.0 (r/drand -3.0 3.0))
-                      :hypergon-n (r/randval (u/sirand 1 9) (u/sdrand 0.1 9.0))
-                      :hypergon-r (u/sdrand 0.2 1.5)
-                      :star (r/randval 0.0 (r/drand -3.0 3.0))
-                      :star-n (r/randval (u/sirand 1 9) (u/sdrand 0.1 9.0))                      
-                      :star-slope (r/drand -2.0 2.0)
-                      :lituus (r/randval 0.0 (r/drand -3.0 3.0))
-                      :lituus-a (r/drand -2.0 2.0)
-                      :super (r/randval 0.0 (r/drand -3.0 3.0))
-                      :super-m (r/randval (u/sirand 1 10) (u/sdrand 0.125 10.0))
-                      :super-n1 (r/randval (u/sirand 1 10) (u/sdrand 0.125 10.0))
-                      :super-n2 (r/randval (u/sirand 1 10) (u/sdrand 0.125 10.0))
-                      :super-n3 (r/randval (u/sirand 1 10) (u/sdrand 0.125 10.0))})})
+       :config (fn [rng] {:hypergon (r/randval-rng rng 0.0 (r/drandom rng -3.0 3.0))
+                      :hypergon-n (r/randval-rng rng (u/sirand rng 1 9) (u/sdrand rng 0.1 9.0))
+                      :hypergon-r (u/sdrand rng 0.2 1.5)
+                      :star (r/randval-rng rng 0.0 (r/drandom rng -3.0 3.0))
+                      :star-n (r/randval-rng rng (u/sirand rng 1 9) (u/sdrand rng 0.1 9.0))                      
+                      :star-slope (r/drandom rng -2.0 2.0)
+                      :lituus (r/randval-rng rng 0.0 (r/drandom rng -3.0 3.0))
+                      :lituus-a (r/drandom rng -2.0 2.0)
+                      :super (r/randval-rng rng 0.0 (r/drandom rng -3.0 3.0))
+                      :super-m (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.125 10.0))
+                      :super-n1 (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.125 10.0))
+                      :super-n2 (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.125 10.0))
+                      :super-n3 (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.125 10.0))})})
   ([^double amount {:keys [^double hypergon ^double hypergon-n ^double hypergon-r
                            ^double star ^double star-n ^double star-slope
                            ^double lituus ^double lituus-a
@@ -71,11 +71,11 @@
 
 (defn yinyang
   ([] {:type :random
-       :config (fn [] {:radius (u/sdrand 0.1 2.0)
-                      :dual-t (r/brand)
-                      :outside (r/brand)
-                      :ang1 (r/drand -2.0 2.0)
-                      :ang2 (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:radius (u/sdrand rng 0.1 2.0)
+                      :dual-t (r/brandom rng)
+                      :outside (r/brandom rng)
+                      :ang1 (r/drandom rng -2.0 2.0)
+                      :ang2 (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double radius ^double ang1 ^double ang2 dual-t outside]}]
    (let [sina (m/sin (m/* m/PI ang1))
          cosa (m/cos (m/* m/PI ang1))

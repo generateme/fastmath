@@ -35,9 +35,9 @@
 (defn anamorphcyl
   "AnamorphCyl"
   ([] {:type :regular
-       :config (fn [] {:a (u/sdrand 0.01 2.0)
-                      :b (r/drand -2.0 2.0)
-                      :k (u/sdrand 0.01 2.0)})})
+       :config (fn [rng] {:a (u/sdrand rng 0.01 2.0)
+                      :b (r/drandom rng -2.0 2.0)
+                      :k (u/sdrand rng 0.01 2.0)})})
   ([^double amount {:keys [^double a ^double b ^double k]}]
    (fn [^Vec2 v]
      (let [by (m/* a amount (m/+ b (.y v)))
@@ -97,13 +97,13 @@
 (defn arctruchet
   "Arc Truchet"
   ([] {:type :pattern
-       :config (fn [] (let [radius (m/sq (r/drand 0.25 0.99))]
-                       {:seed (r/irand)
-                        :thickness (r/drand 0.01 0.99)
+       :config (fn [rng] (let [radius (m/sq (r/drandom rng 0.25 0.86))] ;; radius < 0.75: at least 4 tiles per row
+                       {:seed (r/irandom rng)
+                        :thickness (r/drandom rng 0.01 0.99)
                         :radius radius
-                        :legacy? (r/brand)
-                        :tiles-per-row (r/irand 4 (m// 3.0 radius))
-                        :tiles-per-col (r/irand 4 (m// 3.0 radius))}))})
+                        :legacy? (r/brandom rng)
+                        :tiles-per-row (r/irandom rng 4 (long (m// 3.0 radius)))
+                        :tiles-per-col (r/irandom rng 4 (long (m// 3.0 radius)))}))})
   ([^double amount {:keys [seed ^double thickness ^double radius
                            ^long tiles-per-row ^long tiles-per-col legacy?]}]
    (let [rng (r/rng :well19937c seed)
@@ -181,7 +181,7 @@
 (defn asteria
   "asteria by dark-beam, http://jwildfire.org/forum/viewtopic.php?f=23&t=1464"
   ([] {:type :random
-       :config (fn [] {:alpha (r/drand -5 5)})})
+       :config (fn [rng] {:alpha (r/drandom rng -5 5)})})
   ([^double amount {:keys [^double alpha]}]
    (let [sina (m/sin (m/* m/PI alpha))
          cosa (m/cos (m/* m/PI alpha))]
@@ -211,20 +211,20 @@
 (defn atan2spirals
   "Atan2 Spirals"
   ([] {:type :regular
-       :config (fn [] {:r-mult (u/sdrand 0.01 2.0)
-                      :r-add (r/drand 0.9 1.1)
-                      :xy2-mult (u/sdrand 0.1 1.5)
-                      :xy2-add (u/sdrand 0.1 3.0)
-                      :x-mult (r/drand 0.7 3.0)
-                      :x-add (r/drand -0.5 3.0)
-                      :yx-div (u/sdrand 0.1 2.0)
-                      :yx-add (r/drand -0.5 0.5)
-                      :yy-div (u/sdrand 0.1 2.0)
-                      :yy-add (r/drand -0.5 0.5)
-                      :sin-add (r/drand m/-TWO_PI m/TWO_PI)
-                      :y-mult (u/sdrand 0.9 2.0)
-                      :r-power (r/drand 0.05 0.6)
-                      :x2y2-power (r/drand 0.9 4.0)})})
+       :config (fn [rng] {:r-mult (u/sdrand rng 0.01 2.0)
+                      :r-add (r/drandom rng 0.9 1.1)
+                      :xy2-mult (u/sdrand rng 0.1 1.5)
+                      :xy2-add (u/sdrand rng 0.1 3.0)
+                      :x-mult (r/drandom rng 0.7 3.0)
+                      :x-add (r/drandom rng -0.5 3.0)
+                      :yx-div (u/sdrand rng 0.1 2.0)
+                      :yx-add (r/drandom rng -0.5 0.5)
+                      :yy-div (u/sdrand rng 0.1 2.0)
+                      :yy-add (r/drandom rng -0.5 0.5)
+                      :sin-add (r/drandom rng m/-TWO_PI m/TWO_PI)
+                      :y-mult (u/sdrand rng 0.9 2.0)
+                      :r-power (r/drandom rng 0.05 0.6)
+                      :x2y2-power (r/drandom rng 0.9 4.0)})})
   ([^double amount {:keys [^double r-mult ^double r-add ^double xy2-mult ^double xy2-add
                            ^double x-mult ^double x-add ^double yx-div ^double yx-add
                            ^double yy-div ^double yy-add ^double sin-add ^double y-mult
@@ -242,8 +242,8 @@
 (defn atan
   "Atan"
   ([] {:type :regular
-       :config (fn [] {:mode (r/lrand 3)
-                      :stretch (u/sdrand 0.01 2.0)})})
+       :config (fn [rng] {:mode (r/lrandom rng 3)
+                      :stretch (u/sdrand rng 0.01 2.0)})})
   ([^double amount {:keys [^long mode ^double stretch]}]
    (let [m (m/constrain mode 0 2)
          norm (m// 1.0 (m/* m/M_PI_2 amount))]
@@ -259,10 +259,10 @@
 (defn auger
   "Auger by Xyrus02"
   ([] {:type :regular
-       :config (fn [] {:freq (r/drand -5.0 5.0)
-                      :weight (r/drand -1.0 1.0)
-                      :sym (r/drand -2.0 2.0)
-                      :scale (u/sdrand 0.5 2.0)})})
+       :config (fn [rng] {:freq (r/drandom rng -5.0 5.0)
+                      :weight (r/drandom rng -1.0 1.0)
+                      :sym (r/drandom rng -2.0 2.0)
+                      :scale (u/sdrand rng 0.5 2.0)})})
   ([^double amount {:keys [^double freq ^double weight ^double sym ^double scale]}]
    (fn [^Vec2 v]
      (let [x (.x v)

@@ -12,11 +12,11 @@
 
 (defn kaleidoscope
   ([] {:type :regular
-       :config (fn [] {:pull (r/drand -1.0 1.0)
-                      :x (r/drand -1.0 1.0)
-                      :y (r/drand -1.0 1.0)
-                      :line-up (r/drand -1.0 1.0)
-                      :rotate (u/sdrand 0.25 1.5)})})
+       :config (fn [rng] {:pull (r/drandom rng -1.0 1.0)
+                      :x (r/drandom rng -1.0 1.0)
+                      :y (r/drandom rng -1.0 1.0)
+                      :line-up (r/drandom rng -1.0 1.0)
+                      :rotate (u/sdrand rng 0.25 1.5)})})
   ([^double amount {:keys [^double pull ^double line-up ^double rotate ^double x ^double y]}]
    (let [w (m/* 0.5253219888177296 rotate) ;; cos(45)
          qe (m/+ pull line-up)] 
@@ -116,11 +116,11 @@
 
 (defn kleingroup
   ([] {:type :random
-       :config (fn [] {:a-re (r/drand -0.7 0.7)
-                      :a-im (r/randval 0.0 (r/drand -0.7 0.7))
-                      :b-re (r/drand -0.7 0.7)
-                      :b-im (r/randval 0.0 (r/drand -0.7 0.7))
-                      :recipe (r/irand 7)})})
+       :config (fn [rng] {:a-re (r/drandom rng -0.7 0.7)
+                      :a-im (r/randval-rng rng 0.0 (r/drandom rng -0.7 0.7))
+                      :b-re (r/drandom rng -0.7 0.7)
+                      :b-im (r/randval-rng rng 0.0 (r/drandom rng -0.7 0.7))
+                      :recipe (r/irandom rng 7)})})
   ([^double amount {:keys [^double a-re ^double a-im ^double b-re ^double b-im
                            ^long recipe]}]
    (let [a (c/complex a-re a-im)
@@ -137,7 +137,7 @@
          mat-inv-b (complex-inverse mat-b)
          all-matrices [mat-a mat-inv-a mat-b mat-inv-b]]
      (fn [^Vec2 v]
-       (let [^Tetrad mat (rand-nth all-matrices)
+       (let [^Tetrad mat (all-matrices (r/irand 4))
              win (v/div v amount)]
          (v/mult (-> (c/mult win (.a mat))
                      (c/add (.b mat))

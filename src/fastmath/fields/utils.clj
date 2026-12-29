@@ -17,17 +17,17 @@
 (deftype Tetrad [a b c d])
 
 (defn sdrand
-  "Symetric random from [-mx -mn] and [mn mx]"
-  ^double  [^double mn ^double mx]
-  (let [rand (r/drand mn mx)]
-    (r/randval rand (m/* -1.0 rand))))
+  "Symmetric random double from `[-mx, -mn]` and `[mn, mx]`, drawn with `rng`."
+  ^double [rng ^double mn ^double mx]
+  (let [rand (r/drandom rng mn mx)]
+    (r/randval-rng rng rand (m/* -1.0 rand))))
 
 (defn sirand
-  "Symmetric irand"
-  (^long [^long mx] (sirand 1 mx))
-  (^long [^long mn ^long mx]
-   (let [rand (r/lrand mn mx)]
-     (r/randval rand (m/* -1 rand)))))
+  "Symmetric random long from `[-mx, -mn]` and `[mn, mx]` (`mn` default 1), drawn with `rng`."
+  (^long [rng ^long mx] (sirand rng 1 mx))
+  (^long [rng ^long mn ^long mx]
+   (let [rand (r/lrandom rng mn mx)]
+     (r/randval-rng rng rand (m/* -1 rand)))))
 
 (defn spow
   ^double [^double x ^double p]

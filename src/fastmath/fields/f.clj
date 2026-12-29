@@ -10,14 +10,14 @@
 
 (defn fdisc
   ([] {:type :regular
-       :config (fn [] {:ashift (r/drand m/-PI m/PI)
-                      :rshift (r/drand m/-PI m/PI)
-                      :xshift (r/drand -2.0 2.0)
-                      :yshift (r/drand -2.0 2.0)
-                      :term1 (r/randval 0.0 (r/drand -2.0 2.0))
-                      :term2 (r/randval 0.0 (r/drand -2.0 2.0))
-                      :term3 (r/randval 0.0 (r/drand -2.0 2.0))
-                      :term4 (u/sdrand 0.5 1.5)})})
+       :config (fn [rng] {:ashift (r/drandom rng m/-PI m/PI)
+                      :rshift (r/drandom rng m/-PI m/PI)
+                      :xshift (r/drandom rng -2.0 2.0)
+                      :yshift (r/drandom rng -2.0 2.0)
+                      :term1 (r/randval-rng rng 0.0 (r/drandom rng -2.0 2.0))
+                      :term2 (r/randval-rng rng 0.0 (r/drandom rng -2.0 2.0))
+                      :term3 (r/randval-rng rng 0.0 (r/drandom rng -2.0 2.0))
+                      :term4 (u/sdrand rng 0.5 1.5)})})
   ([^double amount {:keys [^double ashift ^double rshift ^double xshift ^double yshift
                            ^double term1 ^double term2 ^double term3 ^double term4]}]
    (fn [^Vec2 v]
@@ -35,8 +35,8 @@
 (defn fan2
   "Fan2"
   ([] {:type :regular
-       :config (fn [] {:x (r/drand -2.0 2.0)
-                      :y (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:x (r/drandom rng -2.0 2.0)
+                      :y (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double x ^double y]}]
    (fn [^Vec2 v]
      (let [r (v/mag v)
@@ -54,8 +54,8 @@
 (defn fan
   "Fan"
   ([] {:type :regular
-       :config (fn [] {:coeff20 (r/drand -2.0 2.0)
-                      :coeff21 (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:coeff20 (r/drandom rng -2.0 2.0)
+                      :coeff21 (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double coeff20 ^double coeff21]}]
    (let [dx (m/+ m/EPSILON (m/* m/PI (m/sq coeff20)))
          dx2 (m/* 0.5 dx)]
@@ -73,8 +73,8 @@
 
 (defn fibonacci2
   ([] {:type :regular
-       :config (fn [] {:sc (u/sdrand 0.2 2.0)
-                      :sc2 (u/sdrand 0.2 2.0)})})
+       :config (fn [rng] {:sc (u/sdrand rng 0.2 2.0)
+                      :sc2 (u/sdrand rng 0.2 2.0)})})
   ([^double amount {:keys [^double sc ^double sc2]}]
    (let [affive (m// amount m/SQRT5)]
      (fn [^Vec2 v]
@@ -118,8 +118,8 @@
 (defn flower
   "Flower"
   ([] {:type :random
-       :config (fn [] {:petals (r/randval (u/sirand 1 11)(u/sdrand 0.1 10.0))
-                      :holes (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:petals (r/randval-rng rng (u/sirand rng 1 11)(u/sdrand rng 0.1 10.0))
+                      :holes (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double petals ^double holes]}]
    (fn [v]
      (let [theta (v/heading v)
@@ -130,7 +130,7 @@
 (defn flux
   "Flux"
   ([] {:type :regular
-       :config (fn [] {:spread (u/sdrand 0.1 2.0)})})
+       :config (fn [rng] {:spread (u/sdrand rng 0.1 2.0)})})
   ([^double amount {:keys [^double spread]}]
    (let [aspread2 (m/* amount (m/+ 2.0 spread))]
      (fn [^Vec2 v]
@@ -159,11 +159,11 @@
 
 (defn fourth
   ([] {:type :regular
-       :config (fn [] {:spin (r/drand m/-TWO_PI m/TWO_PI)
-                      :space (u/sdrand 0.1 2.0)
-                      :twist (r/drand m/-TWO_PI m/TWO_PI)
-                      :x (r/randval 0.0 (r/drand -0.5 0.5))
-                      :y (r/randval 0.0 (r/drand -0.5 0.5))})})
+       :config (fn [rng] {:spin (r/drandom rng m/-TWO_PI m/TWO_PI)
+                      :space (u/sdrand rng 0.1 2.0)
+                      :twist (r/drandom rng m/-TWO_PI m/TWO_PI)
+                      :x (r/randval-rng rng 0.0 (r/drandom rng -0.5 0.5))
+                      :y (r/randval-rng rng 0.0 (r/drandom rng -0.5 0.5))})})
   ([^double amount {:keys [^double spin ^double space ^double twist
                            ^double x ^double y]}]
    (let [sqrvvar (m/* amount amount)
@@ -197,7 +197,7 @@
 
 (defn funnel
   ([] {:type :regular
-       :config (fn [] {:effect (r/drand -1.6 1.6)})})
+       :config (fn [rng] {:effect (r/drandom rng -1.6 1.6)})})
   ([^double amount {:keys [^double effect]}]
    (let [effect (m/* effect m/PI)]
      (fn [v]

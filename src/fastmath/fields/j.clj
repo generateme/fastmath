@@ -14,9 +14,9 @@
 
 (defn jacasn
   ([] {:type :regular
-       :config (fn [] {:kr (r/drand -1.5 1.5)
-                      :ki (r/drand -1.5 1.5)
-                      :type (r/irand 8)})})
+       :config (fn [rng] {:kr (r/drandom rng -1.5 1.5)
+                      :ki (r/drandom rng -1.5 1.5)
+                      :type (r/irandom rng 8)})})
   ([^double amount {:keys [^double kr ^double ki ^long type]}]
    (let [type (m/max 0 (m/rem type 8))
          modul (c/complex kr ki)
@@ -71,7 +71,7 @@
 
 (defn jaccn
   ([] {:type :regular
-       :config (fn [] {:k (r/drand -1.0 1.0)})})
+       :config (fn [rng] {:k (r/drandom rng -1.0 1.0)})})
   ([^double amount {:keys [^double k]}]
    (fn [^Vec2 v]
      (let [^JacobiData jac-x (u/jacobi-elliptic (.x v) k)
@@ -85,7 +85,7 @@
 
 (defn jacdn
   ([] {:type :regular
-       :config (fn [] {:k (r/drand -1.0 1.0)})})
+       :config (fn [rng] {:k (r/drandom rng -1.0 1.0)})})
   ([^double amount {:keys [^double k]}]
    (fn [^Vec2 v]
      (let [^JacobiData jac-x (u/jacobi-elliptic (.x v) k)
@@ -134,7 +134,7 @@
 
 (defn jacelk
   ([] {:type :regular
-       :config (fn [] {:k (r/drand -1.0 1.0)})})
+       :config (fn [rng] {:k (r/drandom rng -1.0 1.0)})})
   ([^double amount {:keys [^double k]}]
    (fn [^Vec2 v]
      (let [phi (.x v)
@@ -160,7 +160,7 @@
 
 (defn jacsn
   ([] {:type :regular
-       :config (fn [] {:k (r/drand -1.0 1.0)})})
+       :config (fn [rng] {:k (r/drandom rng -1.0 1.0)})})
   ([^double amount {:keys [^double k]}]
    (fn [^Vec2 v]
      (let [^JacobiData jac-x (u/jacobi-elliptic (.x v) k)
@@ -174,9 +174,9 @@
 
 (defn joukowski
   ([] {:type :regular
-       :config (fn [] {:p1 (u/sdrand 0.1 3.0)
-                      :p2 (r/drand -3.0 3.0)
-                      :inverse (r/brand)})})
+       :config (fn [rng] {:p1 (u/sdrand rng 0.1 3.0)
+                      :p2 (r/drandom rng -3.0 3.0)
+                      :inverse (r/brandom rng)})})
   ([^double amount {:keys [^double p1 ^double p2 inverse]}]
    (let [z0 (Vec2. (m/- p2) 0.2)
          z1 (Vec2. (m/* p1 p1) 0.0)]
@@ -199,9 +199,9 @@
 (defn juliac
   "JuliaC"
   ([] {:type :random
-       :config (fn [] {:re (r/randval (u/sirand 1 10) (u/sdrand 0.1 10.0))
-                      :im (r/drand -2.0 2.0)
-                      :dist (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:re (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.1 10.0))
+                      :im (r/drandom rng -2.0 2.0)
+                      :dist (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double re ^double im ^double dist]}]
    (let [im (m/* 0.01 im)
          rre (m// (m/+ m/EPSILON re))]
@@ -227,14 +227,14 @@
 
 (defn julian2
   ([] {:type :random
-       :config (fn [] {:a (r/drand -1.5 1.5)
-                      :b (r/drand -1.5 1.5)
-                      :c (r/drand -1.5 1.5)
-                      :d (r/drand -1.5 1.5)
-                      :e (r/randval 0.0 (r/drand -1.5 1.5))
-                      :f (r/randval 0.0 (r/drand -1.5 1.5))
-                      :power (r/randval (u/sirand 1 10) (u/sdrand 0.1 10.0))
-                      :dist (u/sdrand 0.1 2.5)})})
+       :config (fn [rng] {:a (r/drandom rng -1.5 1.5)
+                      :b (r/drandom rng -1.5 1.5)
+                      :c (r/drandom rng -1.5 1.5)
+                      :d (r/drandom rng -1.5 1.5)
+                      :e (r/randval-rng rng 0.0 (r/drandom rng -1.5 1.5))
+                      :f (r/randval-rng rng 0.0 (r/drandom rng -1.5 1.5))
+                      :power (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.1 10.0))
+                      :dist (u/sdrand rng 0.1 2.5)})})
   ([^double amount {:keys [^double a ^double b ^double c ^double d ^double e ^double f
                            ^double power ^double dist]}]
    (let [absn (m/long-max 1 (long (m/abs power)))
@@ -250,8 +250,8 @@
 (defn julian
   "JuliaN"
   ([] {:type :random
-       :config (fn [] {:power (r/randval (u/sirand 1 10) (u/sdrand 0.1 10.0))
-                      :dist (u/sdrand 0.1 2.5)})})
+       :config (fn [rng] {:power (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.1 10.0))
+                      :dist (u/sdrand rng 0.1 2.5)})})
   ([^double amount {:keys [^double power ^double dist]}]
    (let [abspower (m/max 1 (int (m/abs power)))
          cpower (m/* 0.5 (m// dist power))]
@@ -262,9 +262,9 @@
 
 (defn juliaoutside
   ([] {:type :random
-       :config (fn [] {:mode (r/irand 3)
-                      :re-div (u/sdrand 0.1 2.0)
-                      :im-div (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:mode (r/irandom rng 3)
+                      :re-div (u/sdrand rng 0.1 2.0)
+                      :im-div (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^long mode ^double re-div ^double im-div]}]
    (let [mode (m/long-mod mode 3)
          z3 (c/complex re-div im-div)
@@ -287,8 +287,8 @@
 (defn juliaq
   "juliaq by Zueuk, http://zueuk.deviantart.com/art/juliaq-Apophysis-plugins-340813357"
   ([] {:type :random
-       :config (fn [] {:power (u/sirand 1 10)
-                      :divisor (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:power (u/sirand rng 1 10)
+                      :divisor (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double divisor ^double power]}]
    (let [inv-power (m// divisor power)
          half-inv-power (m/* 0.5 inv-power)
@@ -302,8 +302,8 @@
 (defn juliascope
   "JuliaScope"
   ([] {:type :random
-       :config (fn [] {:power (r/randval (u/sirand 1 10) (u/sdrand 0.1 10.0))
-                      :dist (u/sdrand 0.1 2.5)})})
+       :config (fn [rng] {:power (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.1 10.0))
+                      :dist (u/sdrand rng 0.1 2.5)})})
   ([^double amount {:keys [^double power ^double dist]}]
    (let [abspower (m/max 1 (int (m/abs power)))
          cpower (m/* 0.5 (m// dist power))]

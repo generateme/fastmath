@@ -12,13 +12,13 @@
 (defn stwin-jw
   "STwin JWildfire version"
   ([] {:type :regular
-       :config (fn [] {:distort (r/drand -6.0 6.0)
-                      :multiplier (u/sdrand 0.0001 3.0)
-                      :offset-xy (r/drand -1.0 1.0)
-                      :offset-x2 (r/drand -1.0 1.0)
-                      :offset-y2 (r/drand -1.0 1.0)
-                      :multiplier2 (u/sdrand 0.0001 2.0)
-                      :multiplier3 (u/sdrand 0.0001 2.0)})})
+       :config (fn [rng] {:distort (r/drandom rng -6.0 6.0)
+                      :multiplier (u/sdrand rng 0.0001 3.0)
+                      :offset-xy (r/drandom rng -1.0 1.0)
+                      :offset-x2 (r/drandom rng -1.0 1.0)
+                      :offset-y2 (r/drandom rng -1.0 1.0)
+                      :multiplier2 (u/sdrand rng 0.0001 2.0)
+                      :multiplier3 (u/sdrand rng 0.0001 2.0)})})
   ([^double amount {:keys [^double distort ^double multiplier
                            ^double offset-xy ^double offset-x2 ^double offset-y2
                            ^double multiplier2 ^double multiplier3]}]
@@ -42,8 +42,8 @@
 (defn stwin
   "STwin by Xyrus-02, http://timothy-vincent.deviantart.com/art/STwin-Plugin-136504836"
   ([] {:type :regular
-       :config (fn [] {:distort (r/drand -6.0 6.0)
-                      :multiplier (u/sdrand 0.001 3.0)})})
+       :config (fn [rng] {:distort (r/drandom rng -6.0 6.0)
+                      :multiplier (u/sdrand rng 0.001 3.0)})})
   ([^double amount {:keys [^double distort ^double multiplier]}]
    (let [amultiplier (m/* amount multiplier)]
      (fn [^Vec2 v]
@@ -61,7 +61,7 @@
 
 (defn sattractor
   ([] {:type :random
-       :config (fn [] {:m (r/randval (r/irand 2 15) (r/drand 2.0 15.0))})})
+       :config (fn [rng] {:m (r/randval-rng rng (r/irandom rng 2 15) (r/drandom rng 2.0 15.0))})})
   ([^double amount {:keys [^double m]}]
    (let [m (m/max 2.0 m)
          im (int m)
@@ -109,10 +109,10 @@
 
 (defn scrambly
   ([] {:type :regular
-       :config (fn [] {:l (r/irand 3 26)
-                      :seed (r/randval (r/irand 51) (r/irand))
-                      :byrows (r/brand)
-                      :cellsize (u/sdrand 1.0 5.0)})})
+       :config (fn [rng] {:l (r/irandom rng 3 26)
+                      :seed (r/randval-rng rng (r/irandom rng 51) (r/irandom rng))
+                      :byrows (r/brandom rng)
+                      :cellsize (u/sdrand rng 1.0 5.0)})})
   ([^double amount {:keys [^long l ^long seed byrows ^double cellsize]}]
    (let [LL (m/constrain (long (m/abs l)) 3 25)
          LL2 (m/long-mult LL LL)
@@ -149,9 +149,9 @@
 
 (defn scry2
   ([] {:type :regular
-       :config (fn [] {:sides (r/randval (u/sirand 1 10) (u/sdrand 0.1 10.0))
-                      :star (u/sdrand 0.01 1.2)
-                      :circle (u/sdrand 0.01 1.2)})})
+       :config (fn [rng] {:sides (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.1 10.0))
+                      :star (u/sdrand rng 0.01 1.2)
+                      :circle (u/sdrand rng 0.01 1.2)})})
   ([^double amount {:keys [^double sides ^double star ^double circle]}]
    (let [a (m// m/TWO_PI sides)
          sina (m/sin a)
@@ -195,10 +195,10 @@
 
 (defn sec2bs
   ([] {:type :regular
-       :config (fn [] {:x1 (u/sdrand 0.1 2.0)
-                      :x2 (u/sdrand 0.1 2.0)
-                      :y1 (u/sdrand 0.1 2.0)
-                      :y2 (u/sdrand 0.1 2.0)})})
+       :config (fn [rng] {:x1 (u/sdrand rng 0.1 2.0)
+                      :x2 (u/sdrand rng 0.1 2.0)
+                      :y1 (u/sdrand rng 0.1 2.0)
+                      :y2 (u/sdrand rng 0.1 2.0)})})
   ([^double amount {:keys [^double x1 ^double x2 ^double y1 ^double y2]}]
    (fn [^Vec2 v]
      (let [secsin (m/sin (m/* (.x v) x1))
@@ -239,10 +239,10 @@
 (defn sech2bs
   "Sech"
   ([] {:type :regular
-       :config (fn [] {:x1 (u/sdrand 0.1 2.0)
-                      :x2 (u/sdrand 0.1 2.0)
-                      :y1 (u/sdrand 0.1 2.0)
-                      :y2 (u/sdrand 0.1 2.0)})})
+       :config (fn [rng] {:x1 (u/sdrand rng 0.1 2.0)
+                      :x2 (u/sdrand rng 0.1 2.0)
+                      :y1 (u/sdrand rng 0.1 2.0)
+                      :y2 (u/sdrand rng 0.1 2.0)})})
   ([^double amount {:keys [^double x1 ^double x2 ^double y1 ^double y2]}]
    (fn [^Vec2 v]
      (let [sn (m/sin (m/* (.y v) y1))
@@ -274,10 +274,10 @@
 
 (defn separation
   ([] {:type :regular
-       :config (fn [] {:x (r/drand -1.2 1.2)
-                      :y (r/drand -1.2 1.2)
-                      :xinside (r/drand -1.2 1.2)
-                      :yinside (r/drand -1.2 1.2)})})
+       :config (fn [rng] {:x (r/drandom rng -1.2 1.2)
+                      :y (r/drandom rng -1.2 1.2)
+                      :xinside (r/drandom rng -1.2 1.2)
+                      :yinside (r/drandom rng -1.2 1.2)})})
   ([^double amount {:keys [^double x ^double y ^double xinside ^double yinside]}]
    (let [sx2 (m/* x x)
          sy2 (m/* y y)]
@@ -291,9 +291,9 @@
 
 (defn shift
   ([] {:type :regular
-       :config (fn [] {:angle (r/drand 360.0)
-                      :shift-x (r/drand -1.0 1.0)
-                      :shift-y (r/drand -1.0 1.0)})})
+       :config (fn [rng] {:angle (r/drandom rng 360.0)
+                      :shift-x (r/drandom rng -1.0 1.0)
+                      :shift-y (r/drandom rng -1.0 1.0)})})
   ([^double amount {:keys [^double angle ^double shift-x ^double shift-y]}]
    (let [ang (m/radians angle)
          sn (m/sin ang)
@@ -304,10 +304,10 @@
 
 (defn shredlin
   ([] {:type :regular
-       :config (fn [] {:xdistance (u/sdrand 0.2 2.0)
-                      :ydistance (u/sdrand 0.2 2.0)
-                      :xwidth (u/sdrand 0.1 2.0)
-                      :ywidth (u/sdrand 0.1 2.0)})})
+       :config (fn [rng] {:xdistance (u/sdrand rng 0.2 2.0)
+                      :ydistance (u/sdrand rng 0.2 2.0)
+                      :xwidth (u/sdrand rng 0.1 2.0)
+                      :ywidth (u/sdrand rng 0.1 2.0)})})
   ([^double amount {:keys [^double xdistance ^double ydistance ^double xwidth ^double ywidth]}]
    (let [asxd (m/* amount xdistance)
          asyd (m/* amount ydistance)
@@ -326,8 +326,8 @@
 (defn shredrad
   "ShreadRad"
   ([] {:type :regular
-       :config (fn [] {:n (r/randval (u/sirand 1 9) (u/sdrand 0.0001 8.0))
-                      :width (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:n (r/randval-rng rng (u/sirand rng 1 9) (u/sdrand rng 0.0001 8.0))
+                      :width (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double n ^double width]}]
    (let [sa (m// m/TWO_PI n)
          sa2 (m/* 0.5 sa)
@@ -345,8 +345,8 @@
 
 (defn sigmoid
   ([] {:type :regular
-       :config (fn [] {:shiftx (r/drand -2.0 2.0)
-                      :shifty (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:shiftx (r/drandom rng -2.0 2.0)
+                      :shifty (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double shiftx ^double shifty]}]
    (let [[ax sx] (if (m/< -1.0 shiftx 1.0)
                    (if (m/zero? shiftx)
@@ -368,10 +368,10 @@
 
 (defn sin2bs
   ([] {:type :regular
-       :config (fn [] {:x1 (u/sdrand 0.1 2.0)
-                      :x2 (u/sdrand 0.1 2.0)
-                      :y1 (u/sdrand 0.1 2.0)
-                      :y2 (u/sdrand 0.1 2.0)})})
+       :config (fn [rng] {:x1 (u/sdrand rng 0.1 2.0)
+                      :x2 (u/sdrand rng 0.1 2.0)
+                      :y1 (u/sdrand rng 0.1 2.0)
+                      :y2 (u/sdrand rng 0.1 2.0)})})
   ([^double amount {:keys [^double x1 ^double x2 ^double y1 ^double y2]}]
    (fn [^Vec2 v]
      (let [sinsin (m/sin (m/* (.x v) x1))
@@ -394,7 +394,7 @@
 
 (defn sineblur
   ([] {:type :pattern
-       :config (fn [] {:power (r/randval 0.2 1.0 (r/drand 0.1 2.2))})})
+       :config (fn [rng] {:power (r/randval-rng rng 0.2 1.0 (r/drandom rng 0.1 2.2))})})
   ([^double amount {:keys [^double power]}]
    (let [power (m/max 0.0 power)
          am (m// amount m/PI)]
@@ -408,10 +408,10 @@
 
 (defn sinh2bs
   ([] {:type :regular
-       :config (fn [] {:x1 (u/sdrand 0.1 2.0)
-                      :x2 (u/sdrand 0.1 2.0)
-                      :y1 (u/sdrand 0.1 2.0)
-                      :y2 (u/sdrand 0.1 2.0)})})
+       :config (fn [rng] {:x1 (u/sdrand rng 0.1 2.0)
+                      :x2 (u/sdrand rng 0.1 2.0)
+                      :y1 (u/sdrand rng 0.1 2.0)
+                      :y2 (u/sdrand rng 0.1 2.0)})})
   ([^double amount {:keys [^double x1 ^double x2 ^double y1 ^double y2]}]
    (fn [^Vec2 v]
      (let [sinhsin (m/sin (m/* (.y v) y1))
@@ -434,7 +434,7 @@
 
 (defn sintrange
   ([] {:type :regular
-       :config (fn [] {:w (r/drand -1.2 1.2)})})
+       :config (fn [rng] {:w (r/drandom rng -1.2 1.2)})})
   ([^double amount {:keys [^double w]}]
    (fn [^Vec2 v]
      (let [xx (m/* (.x v) (.x v))
@@ -445,10 +445,10 @@
 
 (defn sinusgrid
   ([] {:type :regular
-       :config (fn [] {:ampx (u/sdrand 0.1 0.9)
-                      :ampy (u/sdrand 0.1 0.9)
-                      :freqx (u/sdrand 0.1 5.0)
-                      :freqy (u/sdrand 0.1 5.0)})})
+       :config (fn [rng] {:ampx (u/sdrand rng 0.1 0.9)
+                      :ampy (u/sdrand rng 0.1 0.9)
+                      :freqx (u/sdrand rng 0.1 5.0)
+                      :freqy (u/sdrand rng 0.1 5.0)})})
   ([^double amount {:keys [^double ampx ^double ampy ^double freqx ^double freqy]}]
    (let [fx (m/* freqx m/TWO_PI)
          fy (m/* freqy m/TWO_PI)]
@@ -475,8 +475,8 @@
 
 (defn sphericaln
   ([] {:type :random
-       :config (fn [] {:power (u/sdrand 1.0 8.0)
-                      :dist (u/sdrand 0.1 3.0)})})
+       :config (fn [rng] {:power (u/sdrand rng 1.0 8.0)
+                      :dist (u/sdrand rng 0.1 3.0)})})
   ([^double amount {:keys [^double power ^double dist]}]
    (let [fpower (m// m/TWO_PI (m/floor power))]
      (fn [^Vec2 v]
@@ -513,9 +513,9 @@
 
 (defn spligon
   ([] {:type :regular
-       :config (fn [] {:sides (r/randval (u/sirand 1 10) (u/sdrand 0.1 10.0))
-                      :r (u/sdrand 0.5 1.5)
-                      :i (r/randval (u/sirand 1 10) (u/sdrand 0.1 10.0))})})
+       :config (fn [rng] {:sides (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.1 10.0))
+                      :r (u/sdrand rng 0.5 1.5)
+                      :i (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.1 10.0))})})
   ([^double amount {:keys [^double sides ^double r ^double i]}]
    (let [th (m// sides m/TWO_PI)
          thi (m// th)
@@ -529,8 +529,8 @@
 
 (defn splipticbs
   ([] {:type :random
-       :config (fn [] {:x (r/drand -1.0 1.0)
-                      :y (r/drand -1.0 1.0)})})
+       :config (fn [rng] {:x (r/drandom rng -1.0 1.0)
+                      :y (r/drandom rng -1.0 1.0)})})
   ([^double amount {:keys [^double x ^double y]}]
    (let [v- (m// amount m/HALF_PI)]
      (fn [^Vec2 v]
@@ -546,10 +546,10 @@
 
 (defn splitbrdr
   ([] {:type :random
-       :config (fn [] {:x (r/drand -1.0 1.0)
-                      :y (r/drand -1.0 1.0)
-                      :px (r/drand -0.5 0.5)
-                      :py (r/drand -0.5 0.5)})})
+       :config (fn [rng] {:x (r/drandom rng -1.0 1.0)
+                      :y (r/drandom rng -1.0 1.0)
+                      :px (r/drandom rng -0.5 0.5)
+                      :py (r/drandom rng -0.5 0.5)})})
   ([^double amount {:keys [^double x ^double y ^double px ^double py]}]
    (let [p (Vec2. px py)]
      (fn [^Vec2 v]
@@ -588,8 +588,8 @@
 (defn split
   "Split"
   ([] {:type :regular
-       :config (fn [] {:xsplit (r/drand m/-TWO_PI m/TWO_PI)
-                      :ysplit (r/drand m/-TWO_PI m/TWO_PI)})})
+       :config (fn [rng] {:xsplit (r/drandom rng m/-TWO_PI m/TWO_PI)
+                      :ysplit (r/drandom rng m/-TWO_PI m/TWO_PI)})})
   ([^double amount {:keys [^double xsplit ^double ysplit]}]
    (fn [^Vec2 v]
      (Vec2. (if (m/pos? (m/cos (m/* (.x v) xsplit)))
@@ -601,8 +601,8 @@
 
 (defn splits
   ([] {:type :regular
-       :config (fn [] {:x (r/drand -1.5 1.5)
-                      :y (r/drand -1.5 1.5)})})
+       :config (fn [rng] {:x (r/drandom rng -1.5 1.5)
+                      :y (r/drandom rng -1.5 1.5)})})
   ([^double amount {:keys [^double x ^double y]}]
    (fn [^Vec2 v]
      (Vec2. (if (m/pos? (.x v))
@@ -718,8 +718,8 @@
 (defn squirrel
   "Squirrel"
   ([] {:type :regular
-       :config (fn [] {:a (r/drand m/EPSILON 4.0)
-                      :b (r/drand m/EPSILON 4.0)})})
+       :config (fn [rng] {:a (r/drandom rng m/EPSILON 4.0)
+                      :b (r/drandom rng m/EPSILON 4.0)})})
   ([^double amount {:keys [^double a ^double b]}]
    (fn [^Vec2 v]
      (let [u (m/sqrt (m/+ (m/* a (m/sq (.x v)))
@@ -729,7 +729,7 @@
 
 (defn squish
   ([] {:type :random
-       :config (fn [] {:power (r/randval (u/sirand 1 10) (u/sdrand 0.1 10.0))})})
+       :config (fn [rng] {:power (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.1 10.0))})})
   ([^double amount {:keys [^double power]}]
    (let [inv-power (m// power)]
      (fn [^Vec2 v]
@@ -754,8 +754,8 @@
 
 (defn starblur
   ([] {:type :pattern
-       :config (fn [] {:power (r/randval (u/sirand 2 10) (u/sdrand 0.1 10.0))
-                      :range (u/sdrand 0.1 1.5)})})
+       :config (fn [rng] {:power (r/randval-rng rng (u/sirand rng 2 10) (u/sdrand rng 0.1 10.0))
+                      :range (u/sdrand rng 0.1 1.5)})})
   ([^double amount {:keys [^double power ^double range]}]
    (let [alpha (m// m/PI power)
          length (m/sqrt (m/inc (m/- (m/* range range) (m/* 2.0 range (m/cos alpha)))))
@@ -781,8 +781,8 @@
 
 (defn stripes
   ([] {:type :regular
-       :config (fn [] {:space (r/drand -2.0 2.0)
-                      :warp (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:space (r/drandom rng -2.0 2.0)
+                      :warp (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double space ^double warp]}]
    (let [space- (m/- 1.0 space)]
      (fn [^Vec2 v]
@@ -794,7 +794,7 @@
 
 (defn stripfit
   ([] {:type :regular
-       :config (fn [] {:dx (r/drand -3.0 3.0)})})
+       :config (fn [rng] {:dx (r/drandom rng -3.0 3.0)})})
   ([^double amount {:keys [^double dx]}]
    (let [dxp (m/* -0.5 dx)]
      (fn [^Vec2 v]
@@ -810,12 +810,12 @@
 (defn supershape
   "Supershape"
   ([] {:type :random
-       :config (fn [] {:rnd (r/drand -1.0 1.0)
-                      :m (r/drand m/TWO_PI)
-                      :n1 (r/drand -5.0 5.0)
-                      :n2 (r/drand -5.0 5.0)
-                      :n3 (r/drand -5.0 5.0)
-                      :holes (r/drand -1.0 1.0)})})
+       :config (fn [rng] {:rnd (r/drandom rng -1.0 1.0)
+                      :m (r/drandom rng m/TWO_PI)
+                      :n1 (r/drandom rng -5.0 5.0)
+                      :n2 (r/drandom rng -5.0 5.0)
+                      :n3 (r/drandom rng -5.0 5.0)
+                      :holes (r/drandom rng -1.0 1.0)})})
   ([^double amount {:keys [^double rnd ^double m ^double n1 ^double n2 ^double n3 ^double holes]}]
    (let [pm-4 (m// m 4.0)
          pneg1-n1 (m// -1.0 n1)]
@@ -832,10 +832,10 @@
 
 (defn svensson
   ([] {:type :regular
-       :config (fn [] {:a (r/drand -3.0 3.0)
-                      :b (r/drand -3.0 3.0)
-                      :c (r/drand -3.0 3.0)
-                      :d (r/drand -3.0 3.0)})})
+       :config (fn [rng] {:a (r/drandom rng -3.0 3.0)
+                      :b (r/drandom rng -3.0 3.0)
+                      :c (r/drandom rng -3.0 3.0)
+                      :d (r/drandom rng -3.0 3.0)})})
   ([^double amount {:keys [^double a ^double b ^double c ^double d]}]
    (fn [^Vec2 v]
      (let [ax (m/* a (.x v))
@@ -846,7 +846,7 @@
 (defn swirl3
   "Swirl3"
   ([] {:type :regular
-       :config (fn [] {:shift (r/drand -3.0 3.0)})})
+       :config (fn [rng] {:shift (r/drandom rng -3.0 3.0)})})
   ([^double amount {:keys [^double shift]}]
    (fn [^Vec2 v]
      (let [rad (v/magsq v)
@@ -901,13 +901,13 @@
 
 (defn symband
   ([] {:type :random
-       :config (fn [] {:stepx (r/drand -2.0 2.0)
-                      :stepy (r/drand -2.0 2.0)
-                      :id (r/irand 7)})})
+       :config (fn [rng] {:stepx (r/drandom rng -2.0 2.0)
+                      :stepy (r/drandom rng -2.0 2.0)
+                      :id (r/irandom rng 7)})})
   ([^double amount opts]
    (let [transform (get-symband opts)]
      (fn [v]
-       (let [f (rand-nth transform)]
+       (let [f (transform (r/irand (count transform)))]
          (v/mult (f v) amount))))))
 
 (defn- get-symnet
@@ -937,17 +937,17 @@
 ;; TODO: add more
 (defn symnet
   ([] {:type :random
-       :config (fn [] {:space (r/drand -3.0 3.0) 
-                      :spacex (r/drand -3.0 3.0)
-                      :spacey (r/drand -3.0 3.0)
-                      :stepx (r/drand -2.0 2.0)
-                      :stepy (r/drand -2.0 2.0)
-                      :id (r/irand 2)})})
+       :config (fn [rng] {:space (r/drandom rng -3.0 3.0) 
+                      :spacex (r/drandom rng -3.0 3.0)
+                      :spacey (r/drandom rng -3.0 3.0)
+                      :stepx (r/drandom rng -2.0 2.0)
+                      :stepy (r/drandom rng -2.0 2.0)
+                      :id (r/irandom rng 2)})})
   ([^double amount {:keys [^double space] :as opts}]
    (let [transform (get-symnet opts)
          vspace (Vec2. space space)]
      (fn [v]
-       (let [f (rand-nth transform)]
+       (let [f (transform (r/irand (count transform)))]
          (v/mult (f (v/add vspace v)) amount))))))
 
 ;;

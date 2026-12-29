@@ -10,8 +10,8 @@
 
 (defn ortho
   ([] {:type :regular
-       :config (fn [] {:in (r/drand -4.0 4.0)
-                      :out (r/drand -4.0 4.0)})})
+       :config (fn [rng] {:in (r/drandom rng -4.0 4.0)
+                      :out (r/drandom rng -4.0 4.0)})})
   ([^double amount {:keys [^double in ^double out]}]
    (fn [^Vec2 v]
      (let [r (v/magsq v)]
@@ -108,11 +108,11 @@
 
 (defn octapol
   ([] {:type :regular
-       :config (fn [] {:polarweight (r/randval 0.2 0.0 (r/drand 0.01 2.0))
-                      :radius (r/randval 0.2 0.0 (r/drand 0.2 2.0))
-                      :s (r/drand 0.01 1.0)
-                      :t (r/drand 0.01 1.0)
-                      :scale (u/sdrand 0.05 0.5)})})
+       :config (fn [rng] {:polarweight (r/randval-rng rng 0.2 0.0 (r/drandom rng 0.01 2.0))
+                      :radius (r/randval-rng rng 0.2 0.0 (r/drandom rng 0.2 2.0))
+                      :s (r/drandom rng 0.01 1.0)
+                      :t (r/drandom rng 0.01 1.0)
+                      :scale (u/sdrand rng 0.05 0.5)})})
   ([^double amount {:keys [^double polarweight ^double radius ^double s ^double t ^double scale]}]
    (let [-hs (m/* -0.5 s)
          hs (m/* 0.5 s)
@@ -153,10 +153,10 @@
 
 (defn oscilloscope
   ([] {:type :regular
-       :config (fn [] {:separation (r/drand 0.1 2.5)
-                      :frequency (u/sdrand 0.01 10.0)
-                      :amplitude (u/sdrand 0.1 2.0)
-                      :damping (r/randval 0.5 0.0 (m/sqrt (r/drand 0.01 0.99)))})})
+       :config (fn [rng] {:separation (r/drandom rng 0.1 2.5)
+                      :frequency (u/sdrand rng 0.01 10.0)
+                      :amplitude (u/sdrand rng 0.1 2.0)
+                      :damping (r/randval-rng rng 0.5 0.0 (m/sqrt (r/drandom rng 0.01 0.99)))})})
   ([^double amount {:keys [^double separation ^double frequency ^double amplitude ^double damping]}]
    (let [tpf (m/* m/TWO_PI frequency)]
      (fn [^Vec2 v]
@@ -171,12 +171,12 @@
 
 (defn oscilloscope2
   ([] {:type :regular
-       :config (fn [] {:separation (r/drand 0.1 2.5)
-                      :frequency-x (u/sdrand 0.01 10.0)
-                      :frequency-y (u/sdrand 0.01 10.0)
-                      :amplitude (u/sdrand 0.1 2.0)
-                      :perturbation (u/sdrand 0.1 2.0)
-                      :damping (r/randval 0.5 0.0 (m/sqrt (r/drand 0.01 0.99)))})})
+       :config (fn [rng] {:separation (r/drandom rng 0.1 2.5)
+                      :frequency-x (u/sdrand rng 0.01 10.0)
+                      :frequency-y (u/sdrand rng 0.01 10.0)
+                      :amplitude (u/sdrand rng 0.1 2.0)
+                      :perturbation (u/sdrand rng 0.1 2.0)
+                      :damping (r/randval-rng rng 0.5 0.0 (m/sqrt (r/drandom rng 0.01 0.99)))})})
   ([^double amount {:keys [^double separation ^double frequency-x ^double frequency-y ^double perturbation ^double amplitude ^double damping]}]
    (let [tpf (m/* m/TWO_PI frequency-x)
          tpf2 (m/* m/TWO_PI frequency-y)]
@@ -192,8 +192,8 @@
 
 (defn ovoid
   ([] {:type :regular
-       :config (fn [] {:x (u/sdrand 0.01 m/PI)
-                      :y (u/sdrand 0.01 m/PI)})})
+       :config (fn [rng] {:x (u/sdrand rng 0.01 m/PI)
+                      :y (u/sdrand rng 0.01 m/PI)})})
   ([^double amount {:keys [^double x ^double y]}]
    (fn [^Vec2 v]
      (let [r (m// amount (m/+ m/EPSILON (v/magsq v)))]

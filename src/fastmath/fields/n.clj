@@ -12,8 +12,8 @@
 
 (defn npolar
   ([] {:type :random
-       :config (fn [] {:parity (r/irand)
-                      :n (u/sirand 1 10)})})
+       :config (fn [rng] {:parity (r/irandom rng)
+                      :n (u/sirand rng 1 10)})})
   ([^double amount {:keys [^long parity ^long n]}]
    (let [nnz (double (if (m/zero? n) 1.0 n))
          vvar (m// amount m/PI)
@@ -37,10 +37,10 @@
 (defn ngon
   "Ngon"
   ([] {:type :regular
-       :config (fn [] {:circle (r/drand -2.0 2.0)
-                      :corners (r/drand -2.0 2.0)
-                      :power (r/drand -10.0 10.0)
-                      :sides (r/drand -10.0 10.0)})})
+       :config (fn [rng] {:circle (r/drandom rng -2.0 2.0)
+                      :corners (r/drandom rng -2.0 2.0)
+                      :power (r/drandom rng -10.0 10.0)
+                      :sides (r/drandom rng -10.0 10.0)})})
   ([^double amount {:keys [^double circle ^double corners ^double power ^double sides]}]
    (let [b (m// m/TWO_PI sides)
          hb (m// b 2.0)

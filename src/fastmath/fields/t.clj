@@ -10,27 +10,27 @@
 
 (defn tqmirror
   ([] {:type :regular
-       :config (fn [] {:a (r/randval (u/sdrand 0.2 1.5) (r/irand -1 2))
-                      :b (r/randval (u/sdrand 0.2 1.5) (r/irand -1 2))
-                      :c (r/randval (u/sdrand 0.2 1.5) (r/irand -1 2))
-                      :d (r/randval (u/sdrand 0.2 1.5) (r/irand -1 2))
-                      :e (r/randval (u/sdrand 0.2 1.5) (r/irand -1 2))
-                      :f (r/randval (u/sdrand 0.2 1.5) (r/irand -1 2))
-                      :g (r/randval (u/sdrand 0.2 1.5) (r/irand -1 2))
-                      :h (r/randval (r/drand -1.2 1.2) (u/sirand 1 2))
-                      :i (r/randval (r/drand -1.2 1.2) (u/sirand 1 2))
-                      :j (r/randval (r/drand -1.2 1.2) (u/sirand 1 2))
-                      :k (r/randval (r/drand -1.2 1.2) (u/sirand 1 2))
-                      :l (r/randval 0.1 (r/drand -1.0 1.0) (r/irand -1 2))
-                      :m (r/randval 0.1 (r/drand -1.0 1.0) (r/irand -1 2))
-                      :n (r/randval 0.1 (r/drand -1.0 1.0) (r/irand -1 2))
-                      :o (r/randval 0.1 (r/drand -1.0 1.0) (r/irand -1 2))
-                      :p (r/randval 0.1 (r/drand -1.0 1.0) (r/irand -1 2))
-                      :q (r/randval 0.1 (r/drand -1.0 1.0) (r/irand -1 2))
-                      :r (r/randval (r/drand -1.2 1.2) (u/sirand 1 2))
-                      :s (r/randval (r/drand -1.2 1.2) (u/sirand 1 2))
-                      :mode (r/irand 3)
-                      :type (r/brand)})})
+       :config (fn [rng] {:a (r/randval-rng rng (u/sdrand rng 0.2 1.5) (r/irandom rng -1 2))
+                      :b (r/randval-rng rng (u/sdrand rng 0.2 1.5) (r/irandom rng -1 2))
+                      :c (r/randval-rng rng (u/sdrand rng 0.2 1.5) (r/irandom rng -1 2))
+                      :d (r/randval-rng rng (u/sdrand rng 0.2 1.5) (r/irandom rng -1 2))
+                      :e (r/randval-rng rng (u/sdrand rng 0.2 1.5) (r/irandom rng -1 2))
+                      :f (r/randval-rng rng (u/sdrand rng 0.2 1.5) (r/irandom rng -1 2))
+                      :g (r/randval-rng rng (u/sdrand rng 0.2 1.5) (r/irandom rng -1 2))
+                      :h (r/randval-rng rng (r/drandom rng -1.2 1.2) (u/sirand rng 1 2))
+                      :i (r/randval-rng rng (r/drandom rng -1.2 1.2) (u/sirand rng 1 2))
+                      :j (r/randval-rng rng (r/drandom rng -1.2 1.2) (u/sirand rng 1 2))
+                      :k (r/randval-rng rng (r/drandom rng -1.2 1.2) (u/sirand rng 1 2))
+                      :l (r/randval-rng rng 0.1 (r/drandom rng -1.0 1.0) (r/irandom rng -1 2))
+                      :m (r/randval-rng rng 0.1 (r/drandom rng -1.0 1.0) (r/irandom rng -1 2))
+                      :n (r/randval-rng rng 0.1 (r/drandom rng -1.0 1.0) (r/irandom rng -1 2))
+                      :o (r/randval-rng rng 0.1 (r/drandom rng -1.0 1.0) (r/irandom rng -1 2))
+                      :p (r/randval-rng rng 0.1 (r/drandom rng -1.0 1.0) (r/irandom rng -1 2))
+                      :q (r/randval-rng rng 0.1 (r/drandom rng -1.0 1.0) (r/irandom rng -1 2))
+                      :r (r/randval-rng rng (r/drandom rng -1.2 1.2) (u/sirand rng 1 2))
+                      :s (r/randval-rng rng (r/drandom rng -1.2 1.2) (u/sirand rng 1 2))
+                      :mode (r/irandom rng 3)
+                      :type (r/brandom rng)})})
   ([^double amount {:keys [^double a ^double b ^double c ^double d ^double e
                            ^double f ^double g ^double h ^double i ^double j
                            ^double k ^double l ^double m ^double n ^double o
@@ -67,10 +67,10 @@
 
 (defn tan2bs
   ([] {:type :regular
-       :config (fn [] {:x1 (u/sdrand 0.1 2.0)
-                      :x2 (u/sdrand 0.1 2.0)
-                      :y1 (u/sdrand 0.1 2.0)
-                      :y2 (u/sdrand 0.1 2.0)})})
+       :config (fn [rng] {:x1 (u/sdrand rng 0.1 2.0)
+                      :x2 (u/sdrand rng 0.1 2.0)
+                      :y1 (u/sdrand rng 0.1 2.0)
+                      :y2 (u/sdrand rng 0.1 2.0)})})
   ([^double amount {:keys [^double x1 ^double x2 ^double y1 ^double y2]}]
    (fn [^Vec2 v]
      (let [tansin (m/sin (m/* (.x v) x1))
@@ -114,10 +114,10 @@
 
 (defn tanh2bs
   ([] {:type :regular
-       :config (fn [] {:x1 (u/sdrand 0.1 2.0)
-                      :x2 (u/sdrand 0.1 2.0)
-                      :y1 (u/sdrand 0.1 2.0)
-                      :y2 (u/sdrand 0.1 2.0)})})
+       :config (fn [rng] {:x1 (u/sdrand rng 0.1 2.0)
+                      :x2 (u/sdrand rng 0.1 2.0)
+                      :y1 (u/sdrand rng 0.1 2.0)
+                      :y2 (u/sdrand rng 0.1 2.0)})})
   ([^double amount {:keys [^double x1 ^double x2 ^double y1 ^double y2]}]
    (fn [^Vec2 v]
      (let [tanhsin (m/sin (m/* (.y v) y1))
@@ -142,9 +142,9 @@
 
 (defn target
   ([] {:type :regular
-       :config (fn [] {:even (r/drand m/TWO_PI)
-                      :odd (r/drand m/TWO_PI)
-                      :size (u/sdrand 0.1 1.5)})})
+       :config (fn [rng] {:even (r/drandom rng m/TWO_PI)
+                      :odd (r/drandom rng m/TWO_PI)
+                      :size (u/sdrand rng 0.1 1.5)})})
   ([^double amount {:keys [^double even ^double odd ^double size]}]
    (let [tsize (m/* 0.5 size)]
      (fn [^Vec2 v]
@@ -159,10 +159,10 @@
 
 (defn targetsp
   ([] {:type :regular
-       :config (fn [] {:twist (r/drand -1.0 1.0)
-                      :n-of-sp (u/sirand 1 8)
-                      :size (u/sdrand 0.1 1.5)
-                      :tightness (u/sdrand 0.1 1.5)})})
+       :config (fn [rng] {:twist (r/drandom rng -1.0 1.0)
+                      :n-of-sp (u/sirand rng 1 8)
+                      :size (u/sdrand rng 0.1 1.5)
+                      :tightness (u/sdrand rng 0.1 1.5)})})
   ([^double amount {:keys [^double twist ^double n-of-sp ^double size ^double tightness]}]
    (let [tsize (m/* 0.5 size)
          nsp (m/* n-of-sp m/M_1_PI)
@@ -183,9 +183,9 @@
 (defn taurus
   "Taurus"
   ([] {:type :regular
-       :config (fn [] {:r (r/drand -5.0 5.0)
-                      :n (r/drand -5.0 5.0)
-                      :inv (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:r (r/drandom rng -5.0 5.0)
+                      :n (r/drandom rng -5.0 5.0)
+                      :inv (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double r ^double n ^double inv]}]
    (let [rinv (m/* r inv)
          revinv (m/- 1.0 inv)]
@@ -214,7 +214,7 @@
 
 (defn tilehlp
   ([] {:type :random
-       :config (fn [] {:width (u/sdrand 0.1 1.5)})})
+       :config (fn [rng] {:width (u/sdrand rng 0.1 1.5)})})
   ([^double amount {:keys [^double width]}]
    (let [width2 (m/* amount width)
          -width2 (m/- width2)]
@@ -231,7 +231,7 @@
 
 (defn tile-log
   ([] {:type :random
-       :config (fn [] {:spread (u/sdrand 0.5 4.0)})})
+       :config (fn [rng] {:spread (u/sdrand rng 0.5 4.0)})})
   ([^double amount {:keys [^double spread]}]
    (let [-spread (m/- spread)]
      (fn [^Vec2 v]
@@ -241,9 +241,9 @@
 
 (defn tile-reverse
   ([] {:type :random
-       :config (fn [] {:space (u/sdrand 0.2 1.5)
-                      :reversal (r/brand)
-                      :vertical (r/brand)})})
+       :config (fn [rng] {:space (u/sdrand rng 0.2 1.5)
+                      :reversal (r/brandom rng)
+                      :vertical (r/brandom rng)})})
   ([^double amount {:keys [^double space reversal vertical]}]
    (let [rev (if reversal -1.0 1.0)]
      (fn [^Vec2 v]
@@ -258,10 +258,10 @@
 (defn trade
   "trade by Michael Faber,  http://michaelfaber.deviantart.com/art/The-Lost-Variations-258913970"
   ([] {:type :regular
-       :config (fn [] {:r1 (r/drand 0.1 3.0)
-                      :r2 (r/drand 0.1 3.0)
-                      :d1 (r/drand -2.0 2.0)
-                      :d2 (r/drand -2.0 2.0)})})
+       :config (fn [rng] {:r1 (r/drandom rng 0.1 3.0)
+                      :r2 (r/drandom rng 0.1 3.0)
+                      :d1 (r/drandom rng -2.0 2.0)
+                      :d2 (r/drandom rng -2.0 2.0)})})
   ([^double amount {:keys [^double r1 ^double r2 ^double d1 ^double d2]}]
    (let [c1 (m/+ r1 d1)
          c2 (m/+ r2 d2)]
@@ -289,10 +289,10 @@
 
 (defn triantruchet
   ([] {:type :pattern
-       :config (fn [] {:seed (r/irand)
-                      :size (u/sdrand 1.0 4.0)
-                      :numbertilesperrow (r/irand 3 20)
-                      :numbertilespercolumn (r/irand 3 20)})})
+       :config (fn [rng] {:seed (r/irandom rng)
+                      :size (u/sdrand rng 1.0 4.0)
+                      :numbertilesperrow (r/irandom rng 3 20)
+                      :numbertilespercolumn (r/irandom rng 3 20)})})
   ([^double amount {:keys [^long seed ^double size ^long numbertilesperrow ^long numbertilespercolumn]}]
    (let [tilesize (m// size numbertilesperrow)
          ts2 (m/* 0.5 tilesize)
@@ -335,13 +335,13 @@
 
 (defn truchet2
   ([] {:type :regular
-       :config (fn [] {:exponent1 (r/drand -1.0 3.0)
-                      :exponent2 (r/drand -1.0 3.0)
-                      :width1 (r/drand -1.0 2.0)
-                      :width2 (r/drand -1.0 2.0)
-                      :scale (u/sdrand 0.1 10.0)
-                      :seed (r/drand 1000.0)
-                      :inverse (r/brand)})})
+       :config (fn [rng] {:exponent1 (r/drandom rng -1.0 3.0)
+                      :exponent2 (r/drandom rng -1.0 3.0)
+                      :width1 (r/drandom rng -1.0 2.0)
+                      :width2 (r/drandom rng -1.0 2.0)
+                      :scale (u/sdrand rng 0.1 10.0)
+                      :seed (r/drandom rng 1000.0)
+                      :inverse (r/brandom rng)})})
   ([^double amount {:keys [^double exponent1 ^double exponent2 ^double width1 ^double width2
                            ^double scale ^double seed inverse]}]
    (let [seed (m/abs seed)
@@ -393,9 +393,9 @@
 
 (defn truchetfill
   ([] {:type :regular
-       :config (fn [] {:pexponent (r/drand 2.0)
-                      :arc-width (r/drand)
-                      :seed (r/drand 1000.0)})})
+       :config (fn [rng] {:pexponent (r/drandom rng 2.0)
+                      :arc-width (r/drandom rng)
+                      :seed (r/drandom rng 1000.0)})})
   ([^double amount {:keys [^double pexponent ^double arc-width ^double seed]}]
    (let [exponent (m/constrain pexponent 0.001 2.0)
          onen (m// exponent)
@@ -439,9 +439,9 @@
 
 (defn truchetflow
   ([] {:type :pattern
-       :config (fn [] {:seed (r/irand)
-                      :zoom (u/sdrand 0.1 20.0)
-                      :invert (r/brand)})})
+       :config (fn [rng] {:seed (r/irandom rng)
+                      :zoom (u/sdrand rng 0.1 20.0)
+                      :invert (r/brandom rng)})})
   ([^double amount {:keys [^double zoom ^long seed invert]}]
    (let [seed (m/* seed (m/sin (m/radians seed)))
          amount2 (m/* 2.0 amount)]
@@ -477,10 +477,10 @@
 
 (defn truchethexcrop
   ([] {:type :random
-       :config (fn [] {:seed (r/irand)
-                      :inv (r/brand)
-                      :mode (r/irand 3)
-                      :wd (r/drand 0.05 0.45)})})
+       :config (fn [rng] {:seed (r/irandom rng)
+                      :inv (r/brandom rng)
+                      :mode (r/irandom rng 3)
+                      :wd (r/drandom rng 0.05 0.45)})})
   ([^double amount {:keys [^long seed inv ^long mode ^double wd]}]
    (let [d1 (m/+ 0.5 wd)
          d2 (m/- 0.5 wd)
@@ -527,12 +527,12 @@
 
 (defn truchethexfill
   ([] {:type :random
-       :config (fn [] {:seed (r/irand)
-                      :flipx (r/brand)
-                      :flipy (r/brand)
-                      :n (u/sirand 1 20)
-                      :spreadx (u/sdrand 0.1 3.0)
-                      :spready (u/sdrand 0.1 3.0)})})
+       :config (fn [rng] {:seed (r/irandom rng)
+                      :flipx (r/brandom rng)
+                      :flipy (r/brandom rng)
+                      :n (u/sirand rng 1 20)
+                      :spreadx (u/sdrand rng 0.1 3.0)
+                      :spready (u/sdrand rng 0.1 3.0)})})
   ([^double amount {:keys [^double spreadx ^double spready ^long n ^long seed flipx flipy]}]
    (let [-spreadx (m/- spreadx)
          -spready (m/- spready)
