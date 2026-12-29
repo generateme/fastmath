@@ -3,11 +3,11 @@
 
   Univariate problems follow the collection of one dimensional global optimization problems by Gavana (https://infinity77.net/global_optimization/test_functions_1d.html). For every problem there are three functions: `problemNN` takes a number and returns the value, `problemNN-bounds` returns the search domain as a vector with one `[lo hi]` pair, and `dproblemNN` is the derivative, which takes a sequence with one number (the form used by the optimizers) and returns a vector with the derivative. The numbers follow the collection, so some of them are missing.
 
-  Multivariate problems follow the virtual library of simulation experiments by Surjanovic and Bingham (https://www.sfu.ca/~ssurjano/optimization.html). They take the point as one sequence of numbers and return a double. Every problem has a `-bounds` function with its usual search domain, a function of the number of dimensions for the problems with any number of dimensions. Groups:
+  Multivariate problems follow the virtual library of simulation experiments by Surjanovic and Bingham (https://www.sfu.ca/~ssurjano/optimization.html). They take the point as one sequence of numbers and return a double (except [[gramacy-lee-2012]], which takes a number). Every problem has a `-bounds` function with its usual search domain, a function of the number of dimensions for the problems with any number of dimensions. Groups:
 
   - two dimensions: [[beale]], [[bohachevsky-1]], [[bohachevsky-2]], [[bohachevsky-3]], [[booth]], [[branin]], [[bukin-no-6]], [[cross-in-tray]], [[de-jong-5]], [[drop-wave]], [[easom]], [[egg-holder]], [[goldstein-price]], [[himmelblau]], [[holder-table]], [[langerman]], [[levy-13]], [[matyas]], [[mccormick]], [[schaffer-2]], [[schaffer-4]], [[shubert]], [[six-hump-camel]], [[three-hump-camel]];
   - any number of dimensions: [[->ackley]], [[dixon-price]], [[griewank]], [[levy]], [[michalewicz]], [[rastrigin]], [[rosenbrock]], [[rotated-hyper-ellipsoid]], [[schwefel]], [[sphere]], [[styblinski-tang]], [[sum-of-different-powers]], [[sum-squares]], [[trid]], [[zakharov]];
-  - fixed other dimensions: [[colville]] and [[power-sum-4]] (four), [[forrester-2018]] and [[gramacy-lee-2012]] (one);
+  - fixed other dimensions: [[colville]] and [[power-sum-4]] (four), [[forrester-2018]] (one, a sequence with one number) and [[gramacy-lee-2012]] (one, a number);
   - constructors with parameters: [[->branin]], [[->langerman]], [[->langerman-general]], [[->michalewicz]], [[->perm-0db]], [[->perm-db]], [[->power-sum]].
 
   The gradients of [[rosenbrock]], [[himmelblau]], [[beale]] and [[sphere]] are given by [[rosenbrock-gradient]], [[himmelblau-gradient]], [[beale-gradient]] and [[sphere-gradient]].
@@ -706,7 +706,7 @@
 (defn problem22
   "Univariate test function number 22 of the collection of one dimensional global optimization problems: `exp(-3x) - sin(x)^3`.
 
-  Domain: `[0, 20]`, see [[problem22-bounds]]. Global minimum: `f(x*) = -1 (to about 1e-10) at x* = 5 pi / 2 = 7.853982 and further minima of the same depth`.
+  Domain: `[0, 20]`, see [[problem22-bounds]]. Global minimum: `f(x*) = -1 + exp(-27 pi / 2)` (`-1` in double precision) at `x* = 9 pi / 2 = 14.137167`; the minimum at `5 pi / 2 = 7.853982` is higher by `5.9e-11`.
 
   Parameters:
 
@@ -1008,6 +1008,8 @@
   - `N` (long): number of dimensions, from 1 to 10.
   - `m` (long): number of centres, from 1 to 30.
 
+  Larger `N` or `m` throw `IndexOutOfBoundsException` (the table has 10 columns and 30 rows).
+
   Returns a function of one sequence of `N` numbers (the point) which returns the value as a double. The usual domain is given by [[langerman-bounds]].
 
   See also [[langerman]] (the two dimensional function of Molga and Smutnicki)."
@@ -1031,7 +1033,7 @@
 (defn levy
   "Levy function for any number of dimensions: `sin(pi w_1)^2 + sum_i (w_i - 1)^2 (1 + 10 sin(pi w_i + 1)^2) + (w_d - 1)^2 (1 + sin(2 pi w_d)^2)`.
 
-  Here `w_i = 1 + (x_i - 1) / 4` and the sum runs over `i` from 1 to `d - 1`; for one dimension only the first term is used. The function has many local minima. Domain: `[-10, 10]^d`, see [[levy-bounds]]. Global minimum: `f(x*) = 0` at `x* = (1, ..., 1)`.
+  Here `w_i = 1 + (x_i - 1) / 4` and the sum runs over `i` from 1 to `d - 1`. The function has many local minima. Domain: `[-10, 10]^d`, see [[levy-bounds]]. Global minimum: `f(x*) = 0` at `x* = (1, ..., 1)`. For one dimension only the first term is used (the last term of the definition is left out), so the minimum `0` is not unique there: every `x = 1 + 4k` gives `0`, for example `-3`, `1` and `5`.
 
   Parameters:
 
@@ -1185,7 +1187,7 @@
 (defn shubert
   "Shubert function: `(sum_i i cos((i + 1) x1 + i)) (sum_i i cos((i + 1) x2 + i))`.
 
-  The sums run over `i` from 1 to 5. The function has many local minima and 18 global ones. Domain: `[-5.12, 5.12]^2` (also used: `[-10, 10]^2`), see [[shubert-bounds]]. Global minimum: `f(x*) = -186.7309`, for example at `x* = (-7.0835, 4.8580)`.
+  The sums run over `i` from 1 to 5. The function has many local minima; 18 of them are global on `[-10, 10]^2`, 4 on the default domain. Domain: `[-5.12, 5.12]^2` (also used: `[-10, 10]^2`), see [[shubert-bounds]]. Global minimum: `f(x*) = -186.7309`, on the default domain at `x* = (-0.80032, 4.85806)`, `(-0.80032, -1.42513)` and the two points with swapped coordinates.
 
   Parameters:
 
@@ -1762,7 +1764,7 @@
 
   Parameters:
 
-  - `m` (double): the steepness.
+  - `m` (double): the steepness, a positive integer for the usual definition; a non-integer `m` gives `NaN` where `sin(i x_i^2 / pi)` is negative.
 
   Returns a function of one sequence of numbers (the point) which returns the value as a double.
 

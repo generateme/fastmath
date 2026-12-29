@@ -172,7 +172,7 @@ The minima of the docstrings and the values there:
    ["12" p/problem12 p/problem12-bounds m/PI] ["13" p/problem13 p/problem13-bounds 0.707107]
    ["14" p/problem14 p/problem14-bounds 0.224885] ["15" p/problem15 p/problem15-bounds 2.414214]
    ["18" p/problem18 p/problem18-bounds 2.0] ["20" p/problem20 p/problem20-bounds 1.195137]
-   ["21" p/problem21 p/problem21-bounds 4.795400] ["22" p/problem22 p/problem22-bounds (/ (* 5.0 m/PI) 2.0)]])
+   ["21" p/problem21 p/problem21-bounds 4.795400] ["22" p/problem22 p/problem22-bounds (/ (* 9.0 m/PI) 2.0)]])
 ```
 :::
 
@@ -196,7 +196,7 @@ The minima of the docstrings and the values there:
 | `problem18` | [0.0 6.0] | 2.0 | 0.0 |
 | `problem20` | [-10.0 10.0] | 1.195137 | -0.06349052893642276 |
 | `problem21` | [0.0 10.0] | 4.7954 | -9.508350439707849 |
-| `problem22` | [0.0 20.0] | 7.853981633974483 | -0.9999999999414971 |
+| `problem22` | [0.0 20.0] | 14.137166941154069 | -1.0 |
 
 ::: {.clay-image}
 ![](optimization.problems_files/image0.png)
@@ -1125,7 +1125,7 @@ See also [`dproblem21`](#ref-fastmath-optimization-problems--dproblem21) (the de
 
 Univariate test function number 22 of the collection of one dimensional global optimization problems: `exp(-3x) - sin(x)^3`.
 
-Domain: `[0, 20]`, see [`problem22-bounds`](#ref-fastmath-optimization-problems--problem22_bounds). Global minimum: `f(x*) = -1 (to about 1e-10) at x* = 5 pi / 2 = 7.853982 and further minima of the same depth`.
+Domain: `[0, 20]`, see [`problem22-bounds`](#ref-fastmath-optimization-problems--problem22_bounds). Global minimum: `f(x*) = -1 + exp(-27 pi / 2)` (`-1` in double precision) at `x* = 9 pi / 2 = 14.137167`; the minimum at `5 pi / 2 = 7.853982` is higher by `5.9e-11`.
 
 Parameters:
 
@@ -1754,7 +1754,7 @@ Returns the value as a double.
 
 See also [`beale-gradient`](#ref-fastmath-optimization-problems--beale_gradient).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1791){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1793){.reference-source}
 
 
 ##### `p/bohachevsky-1` {#ref-fastmath-optimization-problems--bohachevsky_1 .reference-entry}
@@ -1776,7 +1776,7 @@ Returns the value as a double.
 
 See also [`bohachevsky-2`](#ref-fastmath-optimization-problems--bohachevsky_2), [`bohachevsky-3`](#ref-fastmath-optimization-problems--bohachevsky_3).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1204){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1206){.reference-source}
 
 
 ##### `p/bohachevsky-2` {#ref-fastmath-optimization-problems--bohachevsky_2 .reference-entry}
@@ -1798,7 +1798,7 @@ Returns the value as a double.
 
 See also [`bohachevsky-1`](#ref-fastmath-optimization-problems--bohachevsky_1), [`bohachevsky-3`](#ref-fastmath-optimization-problems--bohachevsky_3).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1221){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1223){.reference-source}
 
 
 ##### `p/bohachevsky-3` {#ref-fastmath-optimization-problems--bohachevsky_3 .reference-entry}
@@ -1820,7 +1820,7 @@ Returns the value as a double.
 
 See also [`bohachevsky-1`](#ref-fastmath-optimization-problems--bohachevsky_1), [`bohachevsky-2`](#ref-fastmath-optimization-problems--bohachevsky_2).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1237){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1239){.reference-source}
 
 
 ##### `p/booth` {#ref-fastmath-optimization-problems--booth .reference-entry}
@@ -1840,7 +1840,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1440){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1442){.reference-source}
 
 
 ##### `p/branin` {#ref-fastmath-optimization-problems--branin .reference-entry}
@@ -1851,7 +1851,7 @@ Domain: `[-5, 10] x [0, 15]`, see [`branin-bounds`](#ref-fastmath-optimization-p
 
 Takes a sequence of two numbers (the point) and returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1854){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1856){.reference-source}
 
 
 ##### `p/bukin-no-6` {#ref-fastmath-optimization-problems--bukin_no_6 .reference-entry}
@@ -1911,7 +1911,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1708){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1710){.reference-source}
 
 
 ##### `p/drop-wave` {#ref-fastmath-optimization-problems--drop_wave .reference-entry}
@@ -1951,7 +1951,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1730){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1732){.reference-source}
 
 
 ##### `p/egg-holder` {#ref-fastmath-optimization-problems--egg_holder .reference-entry}
@@ -1991,7 +1991,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1918){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1920){.reference-source}
 
 
 ##### `p/himmelblau` {#ref-fastmath-optimization-problems--himmelblau .reference-entry}
@@ -2013,7 +2013,7 @@ Returns the value as a double.
 
 See also [`himmelblau-gradient`](#ref-fastmath-optimization-problems--himmelblau_gradient).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L2015){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L2017){.reference-source}
 
 
 ##### `p/holder-table` {#ref-fastmath-optimization-problems--holder_table .reference-entry}
@@ -2064,7 +2064,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1058){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1060){.reference-source}
 
 
 ##### `p/matyas` {#ref-fastmath-optimization-problems--matyas .reference-entry}
@@ -2084,7 +2084,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1460){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1462){.reference-source}
 
 
 ##### `p/mccormick` {#ref-fastmath-optimization-problems--mccormick .reference-entry}
@@ -2104,7 +2104,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1480){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1482){.reference-source}
 
 
 ##### `p/schaffer-2` {#ref-fastmath-optimization-problems--schaffer_2 .reference-entry}
@@ -2126,7 +2126,7 @@ Returns the value as a double.
 
 See also [`schaffer-4`](#ref-fastmath-optimization-problems--schaffer_4).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1107){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1109){.reference-source}
 
 
 ##### `p/schaffer-4` {#ref-fastmath-optimization-problems--schaffer_4 .reference-entry}
@@ -2148,7 +2148,7 @@ Returns the value as a double.
 
 See also [`schaffer-2`](#ref-fastmath-optimization-problems--schaffer_2).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1129){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1131){.reference-source}
 
 
 ##### `p/shubert` {#ref-fastmath-optimization-problems--shubert .reference-entry}
@@ -2159,7 +2159,7 @@ See also [`schaffer-2`](#ref-fastmath-optimization-problems--schaffer_2).
 
 Shubert function: `(sum_i i cos((i + 1) x1 + i)) (sum_i i cos((i + 1) x2 + i))`.
 
-The sums run over `i` from 1 to 5. The function has many local minima and 18 global ones. Domain: `[-5.12, 5.12]^2` (also used: `[-10, 10]^2`), see [`shubert-bounds`](#ref-fastmath-optimization-problems--shubert_bounds). Global minimum: `f(x*) = -186.7309`, for example at `x* = (-7.0835, 4.8580)`.
+The sums run over `i` from 1 to 5. The function has many local minima; 18 of them are global on `[-10, 10]^2`, 4 on the default domain. Domain: `[-5.12, 5.12]^2` (also used: `[-10, 10]^2`), see [`shubert-bounds`](#ref-fastmath-optimization-problems--shubert_bounds). Global minimum: `f(x*) = -186.7309`, on the default domain at `x* = (-0.80032, 4.85806)`, `(-0.80032, -1.42513)` and the two points with swapped coordinates.
 
 Parameters:
 
@@ -2168,7 +2168,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1185){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1187){.reference-source}
 
 
 ##### `p/six-hump-camel` {#ref-fastmath-optimization-problems--six_hump_camel .reference-entry}
@@ -2188,7 +2188,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1597){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1599){.reference-source}
 
 
 ##### `p/three-hump-camel` {#ref-fastmath-optimization-problems--three_hump_camel .reference-entry}
@@ -2208,7 +2208,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1571){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1573){.reference-source}
 
 
 ##### `p/beale-bounds` {#ref-fastmath-optimization-problems--beale_bounds .reference-entry}
@@ -2219,7 +2219,7 @@ Returns the value as a double.
 
 Returns the usual search domain of [`beale`](#ref-fastmath-optimization-problems--beale): `[-4.5 4.5]` for x1 and `[-4.5 4.5]` for x2.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1787){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1789){.reference-source}
 
 
 ##### `p/bohachevsky-bounds` {#ref-fastmath-optimization-problems--bohachevsky_bounds .reference-entry}
@@ -2230,7 +2230,7 @@ Returns the usual search domain of [`beale`](#ref-fastmath-optimization-problems
 
 Returns the usual search domain of [`bohachevsky-1`](#ref-fastmath-optimization-problems--bohachevsky_1), [`bohachevsky-2`](#ref-fastmath-optimization-problems--bohachevsky_2) and [`bohachevsky-3`](#ref-fastmath-optimization-problems--bohachevsky_3): `[-100.0 100.0]` for x1 and x2, as a vector of `[lo hi]` pairs.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1200){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1202){.reference-source}
 
 
 ##### `p/booth-bounds` {#ref-fastmath-optimization-problems--booth_bounds .reference-entry}
@@ -2241,7 +2241,7 @@ Returns the usual search domain of [`bohachevsky-1`](#ref-fastmath-optimization-
 
 Returns the usual search domain of [`booth`](#ref-fastmath-optimization-problems--booth): `[-10.0 10.0]` for x1 and x2, as a vector of `[lo hi]` pairs.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1436){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1438){.reference-source}
 
 
 ##### `p/branin-bounds` {#ref-fastmath-optimization-problems--branin_bounds .reference-entry}
@@ -2252,7 +2252,7 @@ Returns the usual search domain of [`booth`](#ref-fastmath-optimization-problems
 
 Returns the usual search domain of [`branin`](#ref-fastmath-optimization-problems--branin): `[-5.0 10.0]` for x1 and `[0.0 15.0]` for x2, as a vector of `[lo hi]` pairs.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1829){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1831){.reference-source}
 
 
 ##### `p/bukin-no-6-bounds` {#ref-fastmath-optimization-problems--bukin_no_6_bounds .reference-entry}
@@ -2285,7 +2285,7 @@ Returns the usual search domain of [`cross-in-tray`](#ref-fastmath-optimization-
 
 Returns the usual search domain of [`de-jong-5`](#ref-fastmath-optimization-problems--de_jong_5): `[-65.536 65.536]` for x1 and x2, as a vector of `[lo hi]` pairs.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1702){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1704){.reference-source}
 
 
 ##### `p/drop-wave-bounds` {#ref-fastmath-optimization-problems--drop_wave_bounds .reference-entry}
@@ -2307,7 +2307,7 @@ Returns the usual search domain of [`drop-wave`](#ref-fastmath-optimization-prob
 
 Returns the usual search domain of [`easom`](#ref-fastmath-optimization-problems--easom): `[-100.0 100.0]` for x1 and x2, as a vector of `[lo hi]` pairs.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1726){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1728){.reference-source}
 
 
 ##### `p/egg-holder-bounds` {#ref-fastmath-optimization-problems--egg_holder_bounds .reference-entry}
@@ -2329,7 +2329,7 @@ Returns the usual search domain of [`egg-holder`](#ref-fastmath-optimization-pro
 
 Returns the usual search domain of [`goldstein-price`](#ref-fastmath-optimization-problems--goldstein_price): `[-2.0 2.0]` for x1 and x2, as a vector of `[lo hi]` pairs.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1914){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1916){.reference-source}
 
 
 ##### `p/himmelblau-bounds` {#ref-fastmath-optimization-problems--himmelblau_bounds .reference-entry}
@@ -2340,7 +2340,7 @@ Returns the usual search domain of [`goldstein-price`](#ref-fastmath-optimizatio
 
 Returns the usual search domain of [`himmelblau`](#ref-fastmath-optimization-problems--himmelblau): `[-5.0 5.0]` for x1 and `[-5.0 5.0]` for x2.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L2011){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L2013){.reference-source}
 
 
 ##### `p/holder-table-bounds` {#ref-fastmath-optimization-problems--holder_table_bounds .reference-entry}
@@ -2380,7 +2380,7 @@ Returns a sequence of `N` pairs `[lo hi]`.
 
 Returns the usual search domain of [`levy-13`](#ref-fastmath-optimization-problems--levy_13): `[-10.0 10.0]` for x1 and x2, as a vector of `[lo hi]` pairs.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1054){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1056){.reference-source}
 
 
 ##### `p/matyas-bounds` {#ref-fastmath-optimization-problems--matyas_bounds .reference-entry}
@@ -2391,7 +2391,7 @@ Returns the usual search domain of [`levy-13`](#ref-fastmath-optimization-proble
 
 Returns the usual search domain of [`matyas`](#ref-fastmath-optimization-problems--matyas): `[-10.0 10.0]` for x1 and x2, as a vector of `[lo hi]` pairs.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1456){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1458){.reference-source}
 
 
 ##### `p/mccormick-bounds` {#ref-fastmath-optimization-problems--mccormick_bounds .reference-entry}
@@ -2402,7 +2402,7 @@ Returns the usual search domain of [`matyas`](#ref-fastmath-optimization-problem
 
 Returns the usual search domain of [`mccormick`](#ref-fastmath-optimization-problems--mccormick): `[-1.5 4.0]` for x1 and `[-3.0 4.0]` for x2, as a vector of `[lo hi]` pairs.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1476){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1478){.reference-source}
 
 
 ##### `p/schaffer-2-bounds` {#ref-fastmath-optimization-problems--schaffer_2_bounds .reference-entry}
@@ -2413,7 +2413,7 @@ Returns the usual search domain of [`mccormick`](#ref-fastmath-optimization-prob
 
 Returns the usual search domain of [`schaffer-2`](#ref-fastmath-optimization-problems--schaffer_2): `[-100.0 100.0]` for x1 and x2, as a vector of `[lo hi]` pairs.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1103){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1105){.reference-source}
 
 
 ##### `p/schaffer-4-bounds` {#ref-fastmath-optimization-problems--schaffer_4_bounds .reference-entry}
@@ -2424,7 +2424,7 @@ Returns the usual search domain of [`schaffer-2`](#ref-fastmath-optimization-pro
 
 Returns the usual search domain of [`schaffer-4`](#ref-fastmath-optimization-problems--schaffer_4): `[-100.0 100.0]` for x1 and x2, as a vector of `[lo hi]` pairs.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1125){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1127){.reference-source}
 
 
 ##### `p/shubert-bounds` {#ref-fastmath-optimization-problems--shubert_bounds .reference-entry}
@@ -2435,7 +2435,7 @@ Returns the usual search domain of [`schaffer-4`](#ref-fastmath-optimization-pro
 
 Returns the usual search domain of [`shubert`](#ref-fastmath-optimization-problems--shubert): `[-5.12 5.12]` for x1 and x2, as a vector of `[lo hi]` pairs.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1173){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1175){.reference-source}
 
 
 ##### `p/six-hump-camel-bounds` {#ref-fastmath-optimization-problems--six_hump_camel_bounds .reference-entry}
@@ -2446,7 +2446,7 @@ Returns the usual search domain of [`shubert`](#ref-fastmath-optimization-proble
 
 Returns the usual search domain of [`six-hump-camel`](#ref-fastmath-optimization-problems--six_hump_camel): `[-3.0 3.0]` for x1 and `[-2.0 2.0]` for x2, as a vector of `[lo hi]` pairs.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1593){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1595){.reference-source}
 
 
 ##### `p/three-hump-camel-bounds` {#ref-fastmath-optimization-problems--three_hump_camel_bounds .reference-entry}
@@ -2457,7 +2457,7 @@ Returns the usual search domain of [`six-hump-camel`](#ref-fastmath-optimization
 
 Returns the usual search domain of [`three-hump-camel`](#ref-fastmath-optimization-problems--three_hump_camel): `[-5.0 5.0]` for x1 and x2, as a vector of `[lo hi]` pairs.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1567){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1569){.reference-source}
 
 
 ### Problems in any dimension {.unnumbered}
@@ -2500,7 +2500,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1630){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1632){.reference-source}
 
 
 ##### `p/griewank` {#ref-fastmath-optimization-problems--griewank .reference-entry}
@@ -2531,7 +2531,7 @@ Returns the value as a double.
 
 Levy function for any number of dimensions: `sin(pi w_1)^2 + sum_i (w_i - 1)^2 (1 + 10 sin(pi w_i + 1)^2) + (w_d - 1)^2 (1 + sin(2 pi w_d)^2)`.
 
-Here `w_i = 1 + (x_i - 1) / 4` and the sum runs over `i` from 1 to `d - 1`; for one dimension only the first term is used. The function has many local minima. Domain: `[-10, 10]^d`, see [`levy-bounds`](#ref-fastmath-optimization-problems--levy_bounds). Global minimum: `f(x*) = 0` at `x* = (1, ..., 1)`.
+Here `w_i = 1 + (x_i - 1) / 4` and the sum runs over `i` from 1 to `d - 1`. The function has many local minima. Domain: `[-10, 10]^d`, see [`levy-bounds`](#ref-fastmath-optimization-problems--levy_bounds). Global minimum: `f(x*) = 0` at `x* = (1, ..., 1)`. For one dimension only the first term is used (the last term of the definition is left out), so the minimum `0` is not unique there: every `x = 1 + 4k` gives `0`, for example `-3`, `1` and `5`.
 
 Parameters:
 
@@ -2540,7 +2540,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1031){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1033){.reference-source}
 
 
 ##### `p/michalewicz` {#ref-fastmath-optimization-problems--michalewicz .reference-entry}
@@ -2551,7 +2551,7 @@ Domain: `[0, pi]^d`, see [`michalewicz-bounds`](#ref-fastmath-optimization-probl
 
 Takes a sequence of numbers (the point) and returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1777){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1779){.reference-source}
 
 
 ##### `p/rastrigin` {#ref-fastmath-optimization-problems--rastrigin .reference-entry}
@@ -2571,7 +2571,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1085){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1087){.reference-source}
 
 
 ##### `p/rosenbrock` {#ref-fastmath-optimization-problems--rosenbrock .reference-entry}
@@ -2593,7 +2593,7 @@ Returns the value as a double. A point with fewer than two coordinates gives `0.
 
 See also [`rosenbrock-gradient`](#ref-fastmath-optimization-problems--rosenbrock_gradient).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1661){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1663){.reference-source}
 
 
 ##### `p/rotated-hyper-ellipsoid` {#ref-fastmath-optimization-problems--rotated_hyper_ellipsoid .reference-entry}
@@ -2613,7 +2613,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1300){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1302){.reference-source}
 
 
 ##### `p/schwefel` {#ref-fastmath-optimization-problems--schwefel .reference-entry}
@@ -2633,7 +2633,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1157){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1159){.reference-source}
 
 
 ##### `p/sphere` {#ref-fastmath-optimization-problems--sphere .reference-entry}
@@ -2655,7 +2655,7 @@ Returns the value as a double.
 
 See also [`sphere-gradient`](#ref-fastmath-optimization-problems--sphere_gradient).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1329){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1331){.reference-source}
 
 
 ##### `p/styblinski-tang` {#ref-fastmath-optimization-problems--styblinski_tang .reference-entry}
@@ -2675,7 +2675,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1992){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1994){.reference-source}
 
 
 ##### `p/sum-of-different-powers` {#ref-fastmath-optimization-problems--sum_of_different_powers .reference-entry}
@@ -2695,7 +2695,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1367){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1369){.reference-source}
 
 
 ##### `p/sum-squares` {#ref-fastmath-optimization-problems--sum_squares .reference-entry}
@@ -2715,7 +2715,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1393){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1395){.reference-source}
 
 
 ##### `p/trid` {#ref-fastmath-optimization-problems--trid .reference-entry}
@@ -2735,7 +2735,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1420){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1422){.reference-source}
 
 
 ##### `p/zakharov` {#ref-fastmath-optimization-problems--zakharov .reference-entry}
@@ -2755,7 +2755,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1549){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1551){.reference-source}
 
 
 ##### `p/ackley-bounds` {#ref-fastmath-optimization-problems--ackley_bounds .reference-entry}
@@ -2791,7 +2791,7 @@ Parameters:
 
 Returns a sequence of `N` pairs `[lo hi]`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1620){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1622){.reference-source}
 
 
 ##### `p/griewank-bounds` {#ref-fastmath-optimization-problems--griewank_bounds .reference-entry}
@@ -2827,7 +2827,7 @@ Parameters:
 
 Returns a sequence of `N` pairs `[lo hi]`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1021){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1023){.reference-source}
 
 
 ##### `p/michalewicz-bounds` {#ref-fastmath-optimization-problems--michalewicz_bounds .reference-entry}
@@ -2845,7 +2845,7 @@ Parameters:
 
 Returns a sequence of `N` pairs `[lo hi]`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1748){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1750){.reference-source}
 
 
 ##### `p/rastrigin-bounds` {#ref-fastmath-optimization-problems--rastrigin_bounds .reference-entry}
@@ -2863,7 +2863,7 @@ Parameters:
 
 Returns a sequence of `N` pairs `[lo hi]`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1075){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1077){.reference-source}
 
 
 ##### `p/rosenbrock-bounds` {#ref-fastmath-optimization-problems--rosenbrock_bounds .reference-entry}
@@ -2881,7 +2881,7 @@ Parameters:
 
 Returns a sequence of `N` pairs `[lo hi]`. A smaller domain `[-2.048, 2.048]` is also common.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1650){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1652){.reference-source}
 
 
 ##### `p/rotated-hyper-ellipsoid-bounds` {#ref-fastmath-optimization-problems--rotated_hyper_ellipsoid_bounds .reference-entry}
@@ -2899,7 +2899,7 @@ Parameters:
 
 Returns a sequence of `N` pairs `[lo hi]`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1290){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1292){.reference-source}
 
 
 ##### `p/schwefel-bounds` {#ref-fastmath-optimization-problems--schwefel_bounds .reference-entry}
@@ -2917,7 +2917,7 @@ Parameters:
 
 Returns a sequence of `N` pairs `[lo hi]`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1147){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1149){.reference-source}
 
 
 ##### `p/sphere-bounds` {#ref-fastmath-optimization-problems--sphere_bounds .reference-entry}
@@ -2935,7 +2935,7 @@ Parameters:
 
 Returns a sequence of `N` pairs `[lo hi]`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1318){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1320){.reference-source}
 
 
 ##### `p/styblinski-tang-bounds` {#ref-fastmath-optimization-problems--styblinski_tang_bounds .reference-entry}
@@ -2953,7 +2953,7 @@ Parameters:
 
 Returns a sequence of `N` pairs `[lo hi]`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1982){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1984){.reference-source}
 
 
 ##### `p/sum-of-different-powers-bounds` {#ref-fastmath-optimization-problems--sum_of_different_powers_bounds .reference-entry}
@@ -2971,7 +2971,7 @@ Parameters:
 
 Returns a sequence of `N` pairs `[lo hi]`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1357){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1359){.reference-source}
 
 
 ##### `p/sum-squares-bounds` {#ref-fastmath-optimization-problems--sum_squares_bounds .reference-entry}
@@ -2989,7 +2989,7 @@ Parameters:
 
 Returns a sequence of `N` pairs `[lo hi]`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1383){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1385){.reference-source}
 
 
 ##### `p/trid-bounds` {#ref-fastmath-optimization-problems--trid_bounds .reference-entry}
@@ -3007,7 +3007,7 @@ Parameters:
 
 Returns a sequence of `N` pairs `[lo hi]`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1410){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1412){.reference-source}
 
 
 ##### `p/zakharov-bounds` {#ref-fastmath-optimization-problems--zakharov_bounds .reference-entry}
@@ -3025,7 +3025,7 @@ Parameters:
 
 Returns a sequence of `N` pairs `[lo hi]`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1539){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1541){.reference-source}
 
 
 ### Problems of fixed dimension {.unnumbered}
@@ -3047,7 +3047,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1869){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1871){.reference-source}
 
 
 ##### `p/colville-bounds` {#ref-fastmath-optimization-problems--colville_bounds .reference-entry}
@@ -3058,7 +3058,7 @@ Returns the value as a double.
 
 Returns the usual search domain of [`colville`](#ref-fastmath-optimization-problems--colville): `[-10.0 10.0]` in each of the four dimensions, as a sequence of `[lo hi]` pairs.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1865){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1867){.reference-source}
 
 
 ##### `p/power-sum-4` {#ref-fastmath-optimization-problems--power_sum_4 .reference-entry}
@@ -3069,7 +3069,7 @@ Domain: `[0, 4]^4`, see [`power-sum-4-bounds`](#ref-fastmath-optimization-proble
 
 Takes a sequence of four numbers (the point) and returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1529){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1531){.reference-source}
 
 
 ##### `p/power-sum-4-bounds` {#ref-fastmath-optimization-problems--power_sum_4_bounds .reference-entry}
@@ -3080,7 +3080,7 @@ Takes a sequence of four numbers (the point) and returns the value as a double.
 
 Returns the usual search domain of [`power-sum-4`](#ref-fastmath-optimization-problems--power_sum_4): `[0.0 4.0]` in each of the four dimensions, as a sequence of `[lo hi]` pairs.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1525){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1527){.reference-source}
 
 
 ##### `p/forrester-2018` {#ref-fastmath-optimization-problems--forrester_2018 .reference-entry}
@@ -3100,7 +3100,7 @@ Parameters:
 
 Returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1898){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1900){.reference-source}
 
 
 ##### `p/forrester-2018-bounds` {#ref-fastmath-optimization-problems--forrester_2018_bounds .reference-entry}
@@ -3111,7 +3111,7 @@ Returns the value as a double.
 
 Returns the usual search domain of [`forrester-2018`](#ref-fastmath-optimization-problems--forrester_2018), the interval `[0.0 1.0]`, as a vector with one `[lo hi]` pair.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1894){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1896){.reference-source}
 
 
 ##### `p/gramacy-lee-2012` {#ref-fastmath-optimization-problems--gramacy_lee_2012 .reference-entry}
@@ -3166,7 +3166,7 @@ Returns a function of a sequence of two numbers (the point) which returns the va
 
 See also [`branin`](#ref-fastmath-optimization-problems--branin), [`branin-bounds`](#ref-fastmath-optimization-problems--branin_bounds).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1833){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1835){.reference-source}
 
 
 ##### `p/->langerman` {#ref-fastmath-optimization-problems--__GT_langerman .reference-entry}
@@ -3182,6 +3182,8 @@ Parameters:
 
 - `N` (long): number of dimensions, from 1 to 10.
 - `m` (long): number of centres, from 1 to 30.
+
+Larger `N` or `m` throw `IndexOutOfBoundsException` (the table has 10 columns and 30 rows).
 
 Returns a function of one sequence of `N` numbers (the point) which returns the value as a double. The usual domain is given by [`langerman-bounds`](#ref-fastmath-optimization-problems--langerman_bounds).
 
@@ -3226,13 +3228,13 @@ A larger `m` makes the valleys narrower. [`michalewicz`](#ref-fastmath-optimizat
 Parameters:
 
 
-- `m` (double): the steepness.
+- `m` (double): the steepness, a positive integer for the usual definition; a non-integer `m` gives `NaN` where `sin(i x_i^2 / pi)` is negative.
 
 Returns a function of one sequence of numbers (the point) which returns the value as a double.
 
 See also [`michalewicz`](#ref-fastmath-optimization-problems--michalewicz), [`michalewicz-bounds`](#ref-fastmath-optimization-problems--michalewicz_bounds).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1758){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1760){.reference-source}
 
 
 ##### `p/->perm-0db` {#ref-fastmath-optimization-problems--__GT_perm_0db .reference-entry}
@@ -3254,7 +3256,7 @@ Returns a function of one sequence of numbers (the point) which returns the valu
 
 See also [`->perm-db`](#ref-fastmath-optimization-problems--__GT_perm_db).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1266){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1268){.reference-source}
 
 
 ##### `p/perm-0db-bounds` {#ref-fastmath-optimization-problems--perm_0db_bounds .reference-entry}
@@ -3272,7 +3274,7 @@ Parameters:
 
 Returns a sequence of `N` pairs `[lo hi]`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1256){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1258){.reference-source}
 
 
 ##### `p/->perm-db` {#ref-fastmath-optimization-problems--__GT_perm_db .reference-entry}
@@ -3294,7 +3296,7 @@ Returns a function of one sequence of numbers (the point) which returns the valu
 
 See also [`->perm-0db`](#ref-fastmath-optimization-problems--__GT_perm_0db).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1959){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1961){.reference-source}
 
 
 ##### `p/perm-db-bounds` {#ref-fastmath-optimization-problems--perm_db_bounds .reference-entry}
@@ -3312,7 +3314,7 @@ Parameters:
 
 Returns a sequence of `N` pairs `[lo hi]`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1949){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1951){.reference-source}
 
 
 ##### `p/->power-sum` {#ref-fastmath-optimization-problems--__GT_power_sum .reference-entry}
@@ -3332,7 +3334,7 @@ Parameters:
 
 Returns a function of one sequence of numbers (the point) which returns the value as a double.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1509){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1511){.reference-source}
 
 
 ##### `p/power-sum-bounds` {#ref-fastmath-optimization-problems--power_sum_bounds .reference-entry}
@@ -3350,7 +3352,7 @@ Parameters:
 
 Returns a sequence of `N` pairs `[lo hi]`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1499){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1501){.reference-source}
 
 
 ### Gradients {.unnumbered}
@@ -3370,7 +3372,7 @@ Parameters:
 
 Returns a vector of doubles with the partial derivatives, one for every coordinate. A point with fewer than two coordinates gives zeros.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1680){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1682){.reference-source}
 
 
 ##### `p/himmelblau-gradient` {#ref-fastmath-optimization-problems--himmelblau_gradient .reference-entry}
@@ -3388,7 +3390,7 @@ Parameters:
 
 Returns a vector of two doubles with the partial derivatives.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L2031){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L2033){.reference-source}
 
 
 ##### `p/beale-gradient` {#ref-fastmath-optimization-problems--beale_gradient .reference-entry}
@@ -3406,7 +3408,7 @@ Parameters:
 
 Returns a vector of two doubles with the partial derivatives.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1810){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1812){.reference-source}
 
 
 ##### `p/sphere-gradient` {#ref-fastmath-optimization-problems--sphere_gradient .reference-entry}
@@ -3424,7 +3426,7 @@ Parameters:
 
 Returns the partial derivatives in the form of the argument (a vector for a vector, an array for an array).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1344){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1346){.reference-source}
 
 
 

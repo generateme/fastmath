@@ -2925,12 +2925,13 @@
 ;; spectral metrics
 
 (defn- coefficients!
-  "The window `w` as a double array; throws `ex-info` (`:type :invalid-input`) unless it holds finite numbers, at least `min-count`, with a non-zero sum."
+  "The window `w` (a sequence or a `double` array) as a double array; throws `ex-info` (`:type :invalid-input`) unless it holds finite numbers, at least `min-count`, with a non-zero sum."
   ^doubles [function w ^long min-count]
-  (let [ok? (and (sequential? w) (every? (fn [x] (and (number? x) (m/valid-double? (double x)))) w))
+  (let [ok? (and (or (sequential? w) (instance? m/double-array-type w))
+                 (every? (fn [x] (and (number? x) (m/valid-double? (double x)))) w))
         arr (when ok? (m/seq->double-array w))]
     (when-not (and ok? (m/>= (alength ^doubles arr) min-count) (m/not-zero? (v/sum w)))
-      (invalid-input! function :w "expected a sequence of finite window coefficients with a non-zero sum"
+      (invalid-input! function :w "expected a sequence or a double array of finite window coefficients with a non-zero sum"
                       w (str "at least " min-count " finite numbers, non-zero sum")))
     arr))
 
@@ -2945,8 +2946,11 @@
 (defn enbw
   "Returns the equivalent noise bandwidth of the window coefficients `w` in bins: `N sum(w^2) / sum(w)^2`."
   ^double [w]
-  (let [^doubles arr (coefficients! :enbw w 1)]
-    (m// (m/* (alength arr) (sum-squares arr)) (m/sq (v/sum arr)))))
+  (let [^doubles arr (coefficients! :enbw w 1)
+        ;; scaled by the largest magnitude: the squares neither overflow nor underflow
+        scale (double (reduce (fn [^double acc ^double x] (m/max acc (m/abs x))) 0.0 arr))
+        ^doubles scaled (amap arr i _ (m// (Array/aget arr i) scale))]
+    (m// (m/* (alength scaled) (sum-squares scaled)) (m/sq (v/sum scaled)))))
 
 (defn scalloping-loss
   "Returns the scalloping loss of the window coefficients `w` in dB, `-20 log10(|W(1/2)| / |W(0)|)`, `W(f)` the DTFT at `f` bins."
@@ -2961,7 +2965,8 @@
       (if (m/< i n)
         (let [x (Array/aget arr i) a (m/* step i)]
           (recur (m/inc i) (m/+ re (m/* x (m/cos a))) (m/- im (m/* x (m/sin a)))))
-        (m/- (m/* 20.0 (m/log10 (m// (m/hypot re im) asum))))))))
+        ;; adding 0.0 turns -0.0 (no loss) into 0.0
+        (m/+ 0.0 (m/- (m/* 20.0 (m/log10 (m// (m/hypot re im) asum)))))))))
 
 (defn- local-pad
   ^doubles [^doubles arr ^long n ^long M]
@@ -2969,17 +2974,23 @@
     (System/arraycopy arr 0 narr 0 n)
     narr))
 
+(def ^:private ^:const ^long max-pad (bit-shift-left 1 30))
+
 (defn psl
   "Returns the peak sidelobe level of the window coefficients `w` in dB, or `nil` for a spectrum without sidelobes."
   ([w] (psl w nil))
-  ([w {:keys [pad]}]
+  ([w options]
+   (when-not (or (nil? options) (map? options))
+     (invalid-input! :psl :options "expected a map" options "a map or nil"))
    (let [^doubles arr (coefficients! :psl w 2)
          n (alength arr)
+         pad (:pad options)
          M (if (nil? pad) (m/round-up-pow2 (m/long-mult 64 n)) pad)]
-     (when-not (and (integer? M) (m/>= (long M) n))
-       (invalid-input! :psl :pad "expected an integer not smaller than the number of coefficients"
-                       pad (str "an integer >= " n)))
-     
+     ;; at least 8 samples per bin: a coarser DFT can miss the first null or the peak of a sidelobe
+     (when-not (and (integer? M) (m/<= (m/long-mult 8 n) (long M) max-pad))
+       (invalid-input! :psl :pad "expected an integer from 8 times the number of coefficients to 2^30"
+                       pad (str "an integer from " (m/long-mult 8 n) " to " max-pad)))
+
      (let [spectrum (t/fft (local-pad arr n M))
            mags (mapv (fn [z] (cplx/abs z)) spectrum)
            a0 (double (mags 0))
@@ -2988,7 +2999,10 @@
            null (loop [i (long 1)]
                   (cond
                     (m/>= i last-id) nil
-                    (and (m/< (double (mags i)) half) (m/<= (double (mags i)) (double (mags (m/inc i))))) i
+                    ;; a null: below half the main lobe and rising by more than rounding (the flat tail near the
+                    ;; Nyquist frequency of a window without sidelobes changes only by rounding errors)
+                    (and (m/< (double (mags i)) half)
+                         (m/> (double (mags (m/inc i))) (m/* (double (mags i)) (m/+ 1.0 1.0e-9)))) i
                     :else (recur (m/inc i))))]
        (when null
          (m/* 20.0 (m/log10 (m// (v/mx (subvec mags null)) a0))))))))

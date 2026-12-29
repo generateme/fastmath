@@ -62,7 +62,7 @@
 
 (t/deftest invalid-options-throw-at-the-call
   ;; nothing is realized: the call alone throws
-  (doseq [v [0 -1 [] () 1.5 "3" nil]]
+  (doseq [v [0 -1 [] () 1.5 "3"]]
     (t/is (= {:init-points v} (ex-data-of #(bo {:init-points v}))) (pr-str v)))
   (doseq [v [0 -5 1.5 "10"]]
     (t/is (= {:warm-up v} (ex-data-of #(bo {:warm-up v}))) (pr-str v)))
@@ -136,3 +136,43 @@
     (t/is (= [5.0 1.0] (mean-and-sd [5.0])) "one value")
     (t/is (= [-4.0 1.0] (mean-and-sd [-4.0 -4.0])) "constant values")
     (t/is (m/delta-eq (m/sqrt 2.0) (second (mean-and-sd [0.0 2.0])) 1.0e-15))))
+
+;; checks of the inputs (code review 7.3)
+
+(t/deftest values-of-f-are-finite-numbers
+  ;; at an initial point: thrown at the call
+  (doseq [bad [nil ##NaN ##Inf "1" :a]]
+    (let [f (fn [[x]] (if (> x 0.5) bad (- x)))
+          {:keys [point value]} (ex-data-of #(sut/bayesian-optimization f {:bounds bounds :init-points [[0.0] [1.0]] :warm-up 50}))]
+      (t/is (= [1.0] point) (pr-str bad))
+      (t/is (if (and (number? bad) (m/nan? bad)) (m/nan? value) (= bad value)) (pr-str bad))))
+  ;; in a step: the evaluated point and its value
+  (let [f (fn [[x]] (if (< (m/abs (- x 1.0)) 0.5) ##NaN (- (m/sq (- x 1.0)))))
+        data (ex-data-of #(doall (take 5 (sut/bayesian-optimization f {:bounds bounds :init-points [[-3.0] [3.0]] :warm-up 50
+                                                                       :rng (r/rng :jdk 1)}))))]
+    (t/is (vector? (:point data)))
+    (t/is (m/nan? (:value data)))))
+
+(t/deftest initial-points-inside-the-bounds
+  (doseq [pts [[[10.0] [20.0]] [[0.0] [-3.5]] [[0.0 1.0]] [[:a]] [nil]]]
+    (t/is (some? (ex-data-of #(bo {:init-points pts}))) (pr-str pts)))
+  ;; the ends of the bounds and other sequence types are accepted, the points become vectors, the values doubles
+  (let [s (first (sut/bayesian-optimization (fn [[x]] (long (- x))) {:bounds bounds :warm-up 50 :rng (r/rng :jdk 1)
+                                                                    :init-points [(double-array [-3.0]) (list 3.0)]}))]
+    (t/is (= [[-3.0] [3.0]] (pop (:xs s))))
+    (t/is (every? double? (:ys s)))))
+
+(t/deftest nil-options-are-defaults
+  (t/is (= (steps {} 2)
+           (steps {:kernel nil :kscale nil :init-points nil :utility-function-type nil :jitter nil :noise nil
+                   :normalize? nil :optimizer nil :utility-param nil} 2)))
+  ;; :warm-up nil is the default 1000 per dimension, not the 50 of the helper
+  (t/is (= (mapv #(select-keys % [:xs]) (take 1 (sut/bayesian-optimization f1 {:bounds bounds :rng (r/rng :jdk 1)})))
+           (mapv #(select-keys % [:xs]) (take 1 (sut/bayesian-optimization f1 {:bounds bounds :rng (r/rng :jdk 1) :warm-up nil}))))))
+
+(t/deftest invalid-kernel-and-utility-param
+  (doseq [v ["matern" 5 [1 2]]]
+    (t/is (= {:kernel v} (ex-data-of #(bo {:kernel v}))) (pr-str v)))
+  (doseq [v ["0.1" :a ##NaN]]
+    (t/is (= v (:utility-param (ex-data-of #(bo {:utility-param v})))) (pr-str v))))
+

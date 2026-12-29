@@ -81,9 +81,9 @@ Each step is a map:
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
-| `f` | the function to maximize | a function of the point (one sequence, or separate arguments with `:vector-arg? false`) |
+| `f` | the function to maximize | a function of the point (one vector, or separate arguments with `:vector-arg? false`) returning a finite number; anything else throws `ex-info` with the point and the value |
 | `:bounds` | the box, required | finite `[[lo hi] ...]`, one pair per dimension |
-| `:init-points` | the initial evaluations | a positive integer (default 3) - points of a jittered low discrepancy sequence, or a non-empty sequence of points |
+| `:init-points` | the initial evaluations | a positive integer (default 3) - points of a jittered low discrepancy sequence, or a non-empty sequence of points inside the bounds |
 | `:utility-function-type` | the acquisition function | `:ei` (default), `:ucb`, `:poi`, `:log-ei`, `:log-ucb`, `:log-poi` ([Acquisition functions](#acquisition-functions)) |
 | `:utility-param` | the parameter of the acquisition | $\kappa$ of `:ucb` and `:log-ucb` (default 2.576), $\xi$ of the others (default 0.001) |
 | `:kernel` | the covariance of the Gaussian process | a keyword of `fastmath.kernel/kernel` (default `:matern-52`) or a kernel function ([kernels/vector.clj](kernels.vector.html)) |
@@ -223,7 +223,7 @@ true
 :::
 
 
-Invalid options throw `ex-info` at the call, before any step:
+Invalid options throw `ex-info` at the call, before any step; a `nil` option means its default:
 
 
 ::: {.sourceClojure}
@@ -575,7 +575,7 @@ third of the rule's and scores higher: the rule assumes one normal bump and over
 ##### `bayesian-optimization` {#ref-fastmath-optimization--bayesian_optimization .reference-entry}
 
 ::: {.reference-arglists}
-`(bayesian-optimization f {:keys [warm-up init-points bounds utility-function-type utility-param kernel kscale jitter noise optimizer optimizer-params normalize? vector-arg? rng], :or {kscale 1.0, kernel :matern-52, init-points 3, utility-function-type :ei, jitter 0.25, normalize? true, noise 1.0E-8}})`  
+`(bayesian-optimization f {:keys [warm-up init-points bounds utility-function-type utility-param kernel kscale jitter noise optimizer optimizer-params normalize? vector-arg? rng]})`  
 :::
 
 Maximizes an expensive to evaluate black box function with Bayesian optimization.
@@ -585,13 +585,13 @@ A Gaussian process is fitted to the visited points. In every step the point whic
 Parameters:
 
 
-- `f` (function): the function to maximize. It receives the point as one sequence, or as separate arguments when `:vector-arg?` is `false`.
-- `opts` (map):
+- `f` (function): the function to maximize, returning a finite number. It receives the point as one vector, or as separate arguments when `:vector-arg?` is `false`.
+- `opts` (map), `nil` means the default for every option:
   - `:bounds` (required) - sequence of `[lo hi]` pairs, one for each dimension, validated for the `:optimizer`. Infinite bounds are not allowed.
   - `:vector-arg?` - how `f` receives the point, default: `true`. The utility function is always optimized with sequences, so any `:optimizer` works, including `:brent`.
   - `:warm-up` - number of scanned points used to find the maximum of the utility function, a positive integer, default: `1000` for every dimension. At least `4.5 + d log2 d` points are scanned for `d` dimensions.
-  - `:init-points` - number of initial evaluations before the optimization starts, a positive integer, default: `3`. The points are selected with a jittered low discrepancy sequence generator (see `fastmath.random/jittered-sequence-generator`). A non-empty sequence of points can be given instead.
-  - `:utility-function-type` - `:ei` (default, expected improvement), `:ucb` (upper confidence bound) or `:poi` (probability of improvement), and their log versions: `:log-ei`, `:log-ucb` and `:log-poi`. With the posterior mean `mu` and standard deviation `sigma` at a point and the best value `y-best`: `:ucb` is `mu + kappa sigma`; `:ei` is `(mu - y-best - xi) Phi(z) + sigma phi(z)` and `:poi` is `Phi(z)` with `z = (mu - y-best - xi) / sigma` (where `sigma` is `0`, `:ei` is `max(mu - y-best - xi, 0)` and `:poi` is `1` or `0`). `:log-ei` and `:log-poi` are the logarithms of the values shifted by the machine epsilon. `:log-ucb` is `log(log(1 + exp(u)))` with `u = (mu + kappa sigma - mean) / sd`, where `mean` and `sd` are the mean and the sample standard deviation of the visited values (`sd` is `1` for one or constant values): finite for any values of `f`, with the maximum at the same point as `:ucb`.
+  - `:init-points` - number of initial evaluations before the optimization starts, a positive integer, default: `3`. The points are selected with a jittered low discrepancy sequence generator (see `fastmath.random/jittered-sequence-generator`). A non-empty sequence of points inside the bounds can be given instead.
+  - `:utility-function-type` - `:ei` (default, expected improvement), `:ucb` (upper confidence bound) or `:poi` (probability of improvement), and their log versions: `:log-ei`, `:log-ucb` and `:log-poi`. With the posterior mean `mu` and standard deviation `sigma` at a point and the best value `y-best`: `:ucb` is `mu + kappa sigma`; `:ei` is `(mu - y-best - xi) Phi(z) + sigma phi(z)` and `:poi` is `Phi(z)` with `z = (mu - y-best - xi) / sigma` (where `sigma` is `0`, `:ei` is `max(mu - y-best - xi, 0)` and `:poi` is `1` or `0`). `:log-ei` and `:log-poi` are the logarithms of the values shifted by the machine epsilon. `:log-ucb` is `log(log(1 + exp(u)))` with `u = (mu + kappa sigma - mean) / sd`, where `mean` and `sd` are the mean and the sample standard deviation of the visited values (`sd` is `1` for one or constant values): finite for finite values of `f` of any sign (values near the overflow limit, about `1e300`, break the Gaussian process for every utility), with the maximum at the same point as `:ucb`.
   - `:utility-param` - parameter of the utility function: `kappa` for `:ucb` and `:log-ucb` (default: `2.576`), `xi` for `:ei`, `:poi`, `:log-ei` and `:log-poi` (default: `0.001`).
   - `:kernel` - kernel of the Gaussian process, a keyword registered for [`fastmath.kernel/kernel`](kernels.vector.html#ref-fastmath-kernel--kernel) or a kernel function, default: `:matern-52`.
   - `:kscale` - scaling factor of the kernel, a positive number, default: `1.0`.
@@ -607,15 +607,15 @@ Returns a lazy sequence of consecutive steps. Every step is a map with:
 
 - `:x` - the best visited point, `:y` - its value,
 - `:xs` - all visited points in the order of evaluation (the initial points first, the point of the step last), `:ys` - their values, both vectors,
-- `:gp` - the current Gaussian process regression,
+- `:gp` - the Gaussian process fitted before the step, to the visited points without the point of the step (the process which chose `:util-best`),
 - `:util-fn` - the current utility function,
 - `:util-best` - the maximum of the utility function, the point evaluated in the step.
 
-Throws `ex-info`, before any step is realized, for invalid bounds, an unknown `:utility-function-type`, `:optimizer` or `:kernel`, invalid `:init-points` or `:warm-up`, and invalid options of the Gaussian process (`:kscale`, `:noise`). Throws `ex-info` when the maximum of the utility function cannot be found (all runs of the optimizer failed). The scan of the utility function drops the points where it is not finite (see [`scan-and-optimize`](optimization.overview.html#ref-fastmath-optimization--scan_and_optimize)); when it is not finite on any scanned point (for example a Gaussian process with `NaN` predictions), `ex-info` is thrown (`:type :invalid-input`) instead of the scan running forever.
+Throws `ex-info`, before any step is realized, for invalid bounds, an unknown `:utility-function-type`, `:optimizer` or `:kernel`, invalid `:init-points` (also given points outside the bounds), `:warm-up` or `:utility-param`, invalid options of the Gaussian process (`:kscale`, `:noise`), and when `f` does not return a finite number at an initial point; in a step, when `f` does not return a finite number at the evaluated point (`:point` and `:value` in the data). Throws `ex-info` when the maximum of the utility function cannot be found (all runs of the optimizer failed). The scan of the utility function drops the points where it is not finite (see [`scan-and-optimize`](optimization.overview.html#ref-fastmath-optimization--scan_and_optimize)); when it is not finite on any scanned point (for example a Gaussian process with `NaN` predictions), `ex-info` is thrown (`:type :invalid-input`) instead of the scan running forever.
 
 See also [`scan-and-maximize`](optimization.overview.html#ref-fastmath-optimization--scan_and_maximize), [`maximize`](optimization.overview.html#ref-fastmath-optimization--maximize).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization.clj#L404){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization.clj#L422){.reference-source}
 
 
 

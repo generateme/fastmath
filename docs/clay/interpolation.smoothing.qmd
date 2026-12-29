@@ -104,9 +104,9 @@ loess-fit
 ::: {.printedClojure}
 ```clojure
 {:spline
- #object[fastmath.interpolation.cubic$natural_spline$fn__17951 0x699c3444 "fastmath.interpolation.cubic$natural_spline$fn__17951@699c3444"],
+ #object[fastmath.interpolation.cubic$natural_spline$fn__17951 0x2f0e4848 "fastmath.interpolation.cubic$natural_spline$fn__17951@2f0e4848"],
  :stderr-spline
- #object[fastmath.interpolation.loess$model$fn__25341 0x16644d59 "fastmath.interpolation.loess$model$fn__25341@16644d59"],
+ #object[fastmath.interpolation.loess$model$fn__25341 0x16020f27 "fastmath.interpolation.loess$model$fn__25341@16020f27"],
  :sigma 0.3190814389145964,
  :df 72.40314699855536,
  :trace 7.039626941145421}

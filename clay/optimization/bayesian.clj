@@ -58,9 +58,9 @@
 ;; * `:util-fn` - the acquisition function of the step, a function of a point,
 ;; * `:util-best` - the maximum of the acquisition function, the point evaluated in the step.
 
-(book/parameters [{:name "`f`" :meaning "the function to maximize" :values "a function of the point (one sequence, or separate arguments with `:vector-arg? false`)"}
+(book/parameters [{:name "`f`" :meaning "the function to maximize" :values "a function of the point (one vector, or separate arguments with `:vector-arg? false`) returning a finite number; anything else throws `ex-info` with the point and the value"}
                   {:name "`:bounds`" :meaning "the box, required" :values "finite `[[lo hi] ...]`, one pair per dimension"}
-                  {:name "`:init-points`" :meaning "the initial evaluations" :values "a positive integer (default 3) - points of a jittered low discrepancy sequence, or a non-empty sequence of points"}
+                  {:name "`:init-points`" :meaning "the initial evaluations" :values "a positive integer (default 3) - points of a jittered low discrepancy sequence, or a non-empty sequence of points inside the bounds"}
                   {:name "`:utility-function-type`" :meaning "the acquisition function" :values (str "`:ei` (default), `:ucb`, `:poi`, `:log-ei`, `:log-ucb`, `:log-poi` (" (book/see "optimization/bayesian.clj" "Acquisition functions") ")")}
                   {:name "`:utility-param`" :meaning "the parameter of the acquisition" :values "$\\kappa$ of `:ucb` and `:log-ucb` (default 2.576), $\\xi$ of the others (default 0.001)"}
                   {:name "`:kernel`" :meaning "the covariance of the Gaussian process" :values (str "a keyword of `fastmath.kernel/kernel` (default `:matern-52`) or a kernel function (" (book/see "kernels/vector.clj") ")")}
@@ -129,7 +129,7 @@
 (= (map :xs (take 3 (opt/bayesian-optimization f1 {:bounds bounds-1 :rng (r/rng :jdk 5)})))
    (map :xs (take 3 (opt/bayesian-optimization f1 {:bounds bounds-1 :rng (r/rng :jdk 5)}))))
 
-;; Invalid options throw `ex-info` at the call, before any step:
+;; Invalid options throw `ex-info` at the call, before any step; a `nil` option means its default:
 
 (try (opt/bayesian-optimization f1 {:bounds bounds-1 :init-points 0}) (catch Exception e (ex-data e)))
 

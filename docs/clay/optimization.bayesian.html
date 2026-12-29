@@ -510,7 +510,7 @@ window.Quarto = {
 <tr class="odd">
 <td style="text-align: left;"><code>f</code></td>
 <td style="text-align: left;">the function to maximize</td>
-<td style="text-align: left;">a function of the point (one sequence, or separate arguments with <code>:vector-arg? false</code>)</td>
+<td style="text-align: left;">a function of the point (one vector, or separate arguments with <code>:vector-arg? false</code>) returning a finite number; anything else throws <code>ex-info</code> with the point and the value</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:bounds</code></td>
@@ -520,7 +520,7 @@ window.Quarto = {
 <tr class="odd">
 <td style="text-align: left;"><code>:init-points</code></td>
 <td style="text-align: left;">the initial evaluations</td>
-<td style="text-align: left;">a positive integer (default 3) - points of a jittered low discrepancy sequence, or a non-empty sequence of points</td>
+<td style="text-align: left;">a positive integer (default 3) - points of a jittered low discrepancy sequence, or a non-empty sequence of points inside the bounds</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:utility-function-type</code></td>
@@ -654,7 +654,7 @@ window.Quarto = {
 <div class="printedClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="va">true</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Invalid options throw <code>ex-info</code> at the call, before any step:</p>
+<p>Invalid options throw <code>ex-info</code> at the call, before any step; a <code>nil</code> option means its default:</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (opt/bayesian-optimization f1 {<span class="at">:bounds</span> bounds<span class="dv">-1</span> <span class="at">:init-points</span> <span class="dv">0</span>}) (<span class="kw">catch</span> Exception <span class="kw">e</span> (ex-data <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -860,20 +860,20 @@ window.Quarto = {
 <section id="ref-fastmath-optimization--bayesian_optimization" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization--bayesian_optimization"><code>bayesian-optimization</code></h5>
 <div class="reference-arglists">
-<p><code>(bayesian-optimization f {:keys [warm-up init-points bounds utility-function-type utility-param kernel kscale jitter noise optimizer optimizer-params normalize? vector-arg? rng], :or {kscale 1.0, kernel :matern-52, init-points 3, utility-function-type :ei, jitter 0.25, normalize? true, noise 1.0E-8}})</code></p>
+<p><code>(bayesian-optimization f {:keys [warm-up init-points bounds utility-function-type utility-param kernel kscale jitter noise optimizer optimizer-params normalize? vector-arg? rng]})</code></p>
 </div>
 <p>Maximizes an expensive to evaluate black box function with Bayesian optimization.</p>
 <p>A Gaussian process is fitted to the visited points. In every step the point which maximizes the utility function of the process is evaluated.</p>
 <p>Parameters:</p>
 <ul>
-<li><code>f</code> (function): the function to maximize. It receives the point as one sequence, or as separate arguments when <code>:vector-arg?</code> is <code>false</code>.</li>
-<li><code>opts</code> (map):
+<li><code>f</code> (function): the function to maximize, returning a finite number. It receives the point as one vector, or as separate arguments when <code>:vector-arg?</code> is <code>false</code>.</li>
+<li><code>opts</code> (map), <code>nil</code> means the default for every option:
 <ul>
 <li><code>:bounds</code> (required) - sequence of <code>[lo hi]</code> pairs, one for each dimension, validated for the <code>:optimizer</code>. Infinite bounds are not allowed.</li>
 <li><code>:vector-arg?</code> - how <code>f</code> receives the point, default: <code>true</code>. The utility function is always optimized with sequences, so any <code>:optimizer</code> works, including <code>:brent</code>.</li>
 <li><code>:warm-up</code> - number of scanned points used to find the maximum of the utility function, a positive integer, default: <code>1000</code> for every dimension. At least <code>4.5 + d log2 d</code> points are scanned for <code>d</code> dimensions.</li>
-<li><code>:init-points</code> - number of initial evaluations before the optimization starts, a positive integer, default: <code>3</code>. The points are selected with a jittered low discrepancy sequence generator (see <code>fastmath.random/jittered-sequence-generator</code>). A non-empty sequence of points can be given instead.</li>
-<li><code>:utility-function-type</code> - <code>:ei</code> (default, expected improvement), <code>:ucb</code> (upper confidence bound) or <code>:poi</code> (probability of improvement), and their log versions: <code>:log-ei</code>, <code>:log-ucb</code> and <code>:log-poi</code>. With the posterior mean <code>mu</code> and standard deviation <code>sigma</code> at a point and the best value <code>y-best</code>: <code>:ucb</code> is <code>mu + kappa sigma</code>; <code>:ei</code> is <code>(mu - y-best - xi) Phi(z) + sigma phi(z)</code> and <code>:poi</code> is <code>Phi(z)</code> with <code>z = (mu - y-best - xi) / sigma</code> (where <code>sigma</code> is <code>0</code>, <code>:ei</code> is <code>max(mu - y-best - xi, 0)</code> and <code>:poi</code> is <code>1</code> or <code>0</code>). <code>:log-ei</code> and <code>:log-poi</code> are the logarithms of the values shifted by the machine epsilon. <code>:log-ucb</code> is <code>log(log(1 + exp(u)))</code> with <code>u = (mu + kappa sigma - mean) / sd</code>, where <code>mean</code> and <code>sd</code> are the mean and the sample standard deviation of the visited values (<code>sd</code> is <code>1</code> for one or constant values): finite for any values of <code>f</code>, with the maximum at the same point as <code>:ucb</code>.</li>
+<li><code>:init-points</code> - number of initial evaluations before the optimization starts, a positive integer, default: <code>3</code>. The points are selected with a jittered low discrepancy sequence generator (see <code>fastmath.random/jittered-sequence-generator</code>). A non-empty sequence of points inside the bounds can be given instead.</li>
+<li><code>:utility-function-type</code> - <code>:ei</code> (default, expected improvement), <code>:ucb</code> (upper confidence bound) or <code>:poi</code> (probability of improvement), and their log versions: <code>:log-ei</code>, <code>:log-ucb</code> and <code>:log-poi</code>. With the posterior mean <code>mu</code> and standard deviation <code>sigma</code> at a point and the best value <code>y-best</code>: <code>:ucb</code> is <code>mu + kappa sigma</code>; <code>:ei</code> is <code>(mu - y-best - xi) Phi(z) + sigma phi(z)</code> and <code>:poi</code> is <code>Phi(z)</code> with <code>z = (mu - y-best - xi) / sigma</code> (where <code>sigma</code> is <code>0</code>, <code>:ei</code> is <code>max(mu - y-best - xi, 0)</code> and <code>:poi</code> is <code>1</code> or <code>0</code>). <code>:log-ei</code> and <code>:log-poi</code> are the logarithms of the values shifted by the machine epsilon. <code>:log-ucb</code> is <code>log(log(1 + exp(u)))</code> with <code>u = (mu + kappa sigma - mean) / sd</code>, where <code>mean</code> and <code>sd</code> are the mean and the sample standard deviation of the visited values (<code>sd</code> is <code>1</code> for one or constant values): finite for finite values of <code>f</code> of any sign (values near the overflow limit, about <code>1e300</code>, break the Gaussian process for every utility), with the maximum at the same point as <code>:ucb</code>.</li>
 <li><code>:utility-param</code> - parameter of the utility function: <code>kappa</code> for <code>:ucb</code> and <code>:log-ucb</code> (default: <code>2.576</code>), <code>xi</code> for <code>:ei</code>, <code>:poi</code>, <code>:log-ei</code> and <code>:log-poi</code> (default: <code>0.001</code>).</li>
 <li><code>:kernel</code> - kernel of the Gaussian process, a keyword registered for <a href="kernels.vector.html#ref-fastmath-kernel--kernel"><code>fastmath.kernel/kernel</code></a> or a kernel function, default: <code>:matern-52</code>.</li>
 <li><code>:kscale</code> - scaling factor of the kernel, a positive number, default: <code>1.0</code>.</li>
@@ -889,13 +889,13 @@ window.Quarto = {
 <ul>
 <li><code>:x</code> - the best visited point, <code>:y</code> - its value,</li>
 <li><code>:xs</code> - all visited points in the order of evaluation (the initial points first, the point of the step last), <code>:ys</code> - their values, both vectors,</li>
-<li><code>:gp</code> - the current Gaussian process regression,</li>
+<li><code>:gp</code> - the Gaussian process fitted before the step, to the visited points without the point of the step (the process which chose <code>:util-best</code>),</li>
 <li><code>:util-fn</code> - the current utility function,</li>
 <li><code>:util-best</code> - the maximum of the utility function, the point evaluated in the step.</li>
 </ul>
-<p>Throws <code>ex-info</code>, before any step is realized, for invalid bounds, an unknown <code>:utility-function-type</code>, <code>:optimizer</code> or <code>:kernel</code>, invalid <code>:init-points</code> or <code>:warm-up</code>, and invalid options of the Gaussian process (<code>:kscale</code>, <code>:noise</code>). Throws <code>ex-info</code> when the maximum of the utility function cannot be found (all runs of the optimizer failed). The scan of the utility function drops the points where it is not finite (see <a href="optimization.overview.html#ref-fastmath-optimization--scan_and_optimize"><code>scan-and-optimize</code></a>); when it is not finite on any scanned point (for example a Gaussian process with <code>NaN</code> predictions), <code>ex-info</code> is thrown (<code>:type :invalid-input</code>) instead of the scan running forever.</p>
+<p>Throws <code>ex-info</code>, before any step is realized, for invalid bounds, an unknown <code>:utility-function-type</code>, <code>:optimizer</code> or <code>:kernel</code>, invalid <code>:init-points</code> (also given points outside the bounds), <code>:warm-up</code> or <code>:utility-param</code>, invalid options of the Gaussian process (<code>:kscale</code>, <code>:noise</code>), and when <code>f</code> does not return a finite number at an initial point; in a step, when <code>f</code> does not return a finite number at the evaluated point (<code>:point</code> and <code>:value</code> in the data). Throws <code>ex-info</code> when the maximum of the utility function cannot be found (all runs of the optimizer failed). The scan of the utility function drops the points where it is not finite (see <a href="optimization.overview.html#ref-fastmath-optimization--scan_and_optimize"><code>scan-and-optimize</code></a>); when it is not finite on any scanned point (for example a Gaussian process with <code>NaN</code> predictions), <code>ex-info</code> is thrown (<code>:type :invalid-input</code>) instead of the scan running forever.</p>
 <p>See also <a href="optimization.overview.html#ref-fastmath-optimization--scan_and_maximize"><code>scan-and-maximize</code></a>, <a href="optimization.overview.html#ref-fastmath-optimization--maximize"><code>maximize</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization.clj#L404" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization.clj#L422" class="reference-source">source</a></p>
 <div style="background-color:grey;height:2px;width:100%;"></div>
 <div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/optimization/bayesian.clj">clay/optimization/bayesian.clj</a></small></small></pre></div>
 

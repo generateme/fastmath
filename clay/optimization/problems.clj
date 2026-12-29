@@ -75,7 +75,7 @@
    ["12" p/problem12 p/problem12-bounds m/PI] ["13" p/problem13 p/problem13-bounds 0.707107]
    ["14" p/problem14 p/problem14-bounds 0.224885] ["15" p/problem15 p/problem15-bounds 2.414214]
    ["18" p/problem18 p/problem18-bounds 2.0] ["20" p/problem20 p/problem20-bounds 1.195137]
-   ["21" p/problem21 p/problem21-bounds 4.795400] ["22" p/problem22 p/problem22-bounds (/ (* 5.0 m/PI) 2.0)]])
+   ["21" p/problem21 p/problem21-bounds 4.795400] ["22" p/problem22 p/problem22-bounds (/ (* 9.0 m/PI) 2.0)]])
 
 (book/table ["problem" "domain" "$x^*$" "$f(x^*)$"]
             (for [[n f bounds x] univariate-minima] [(str "`problem" n "`") (first (bounds)) x (f x)]))

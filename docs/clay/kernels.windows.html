@@ -994,7 +994,7 @@ window.Quarto = {
 <tr class="even">
 <td style="text-align: left;"><code>:pad</code></td>
 <td style="text-align: left;">the length <span class="math inline">\(M\)</span> of the padded DFT of <code>psl</code></td>
-<td style="text-align: left;">an integer <span class="math inline">\(\ge N\)</span>, default: the power of two <span class="math inline">\(\ge 64N\)</span></td>
+<td style="text-align: left;">an integer from <span class="math inline">\(8N\)</span> to <span class="math inline">\(2^{30}\)</span>, default: the power of two <span class="math inline">\(\ge 64N\)</span>; fewer than 8 samples per bin can miss the first null or the peak of a sidelobe</td>
 </tr>
 </tbody>
 </table>
@@ -3103,14 +3103,14 @@ window.Quarto = {
 <p>The response is the magnitude of the DFT of <code>w</code> padded with zeros. The main lobe ends at the first null: the first local minimum of the magnitude below half the value at frequency <code>0</code> (a rule which skips the ripple of the flat-top main lobes). The PSL is the highest level beyond it, up to the Nyquist frequency.</p>
 <p>Parameters:</p>
 <ul>
-<li><code>w</code> - a sequence of at least 2 finite window coefficients with a non-zero sum, e.g.&nbsp;from <a href="#ref-fastmath-kernel--window"><code>window</code></a></li>
-<li><code>options</code> (optional map):
+<li><code>w</code> - a sequence or a <code>double</code> array of at least 2 finite window coefficients with a non-zero sum, e.g.&nbsp;from <a href="#ref-fastmath-kernel--window"><code>window</code></a></li>
+<li><code>options</code> (optional map or <code>nil</code>):
 <ul>
-<li><code>:pad</code> - the length of the padded DFT, an integer not smaller than the number of coefficients (default: the power of two not smaller than <code>64 N</code>); a longer DFT samples the sidelobes more finely</li>
+<li><code>:pad</code> - the length of the padded DFT, an integer from <code>8 N</code> to <code>2^30</code> (default: the power of two not smaller than <code>64 N</code>); a longer DFT samples the sidelobes more finely, a shorter one than <code>8 N</code> can miss the first null or the peak of a sidelobe</li>
 </ul></li>
 </ul>
 <p>Returns a negative double for a usual window (<code>-13.26</code> for the rectangular window, <code>-31.5</code> for Hann), or <code>nil</code> when the magnitude has no such minimum, a spectrum without sidelobes (e.g.&nbsp;<code>:hanning-poisson</code>).</p>
-<p>Throws <code>ex-info</code> (<code>:type :invalid-input</code>) for invalid coefficients or <code>:pad</code>.</p>
+<p>Throws <code>ex-info</code> (<code>:type :invalid-input</code>) for invalid coefficients, <code>options</code> which are not a map, or an invalid <code>:pad</code>.</p>
 <p>See also <a href="#ref-fastmath-kernel--enbw"><code>enbw</code></a>, <a href="#ref-fastmath-kernel--coherent_gain"><code>coherent-gain</code></a>, <a href="#ref-fastmath-kernel--scalloping_loss"><code>scalloping-loss</code></a>, <a href="#ref-fastmath-kernel--window"><code>window</code></a>.</p>
 <p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L785" class="reference-source">source</a></p>
 </section>
@@ -3123,7 +3123,7 @@ window.Quarto = {
 <p>It is the width of the rectangular filter which passes the same noise power as the window, a measure of the resolution: <code>1.0</code> for the rectangular window, <code>1.5</code> for Hann; a wider main lobe gives a larger ENBW. It does not depend on the scale of <code>w</code>.</p>
 <p>Parameters:</p>
 <ul>
-<li><code>w</code> - a sequence of finite window coefficients with a non-zero sum, e.g.&nbsp;from <a href="#ref-fastmath-kernel--window"><code>window</code></a></li>
+<li><code>w</code> - a sequence or a <code>double</code> array of finite window coefficients with a non-zero sum, e.g.&nbsp;from <a href="#ref-fastmath-kernel--window"><code>window</code></a></li>
 </ul>
 <p>Returns a double. Throws <code>ex-info</code> (<code>:type :invalid-input</code>) for an empty sequence, a non-finite coefficient or a zero sum.</p>
 <p>See also <a href="#ref-fastmath-kernel--psl"><code>psl</code></a>, <a href="#ref-fastmath-kernel--coherent_gain"><code>coherent-gain</code></a>, <a href="#ref-fastmath-kernel--scalloping_loss"><code>scalloping-loss</code></a>.</p>
@@ -3135,10 +3135,10 @@ window.Quarto = {
 <p><code>(coherent-gain w)</code></p>
 </div>
 <p>Returns the coherent gain of the window coefficients <code>w</code>, their mean <code>sum(w) / N</code>.</p>
-<p>The window multiplies the amplitude of a sinusoid at the centre of a bin by this factor: <code>1.0</code> for the rectangular window, <code>0.5</code> for Hann (both with the peak <code>1</code>). Divide a windowed amplitude spectrum by it to read amplitudes, or normalise the window with <code>:normalize? :N</code> (mean <code>1</code>).</p>
+<p>The window multiplies the amplitude of a sinusoid at the centre of a bin by this factor: <code>1.0</code> for the rectangular window, <code>0.5</code> for the periodic Hann window (<code>0.4995</code> for the symmetric one of length 1024; both with the peak <code>1</code>). Divide a windowed amplitude spectrum by it to read amplitudes, or normalise the window with <code>:normalize? :N</code> (mean <code>1</code>).</p>
 <p>Parameters:</p>
 <ul>
-<li><code>w</code> - a sequence of finite window coefficients with a non-zero sum, e.g.&nbsp;from <a href="#ref-fastmath-kernel--window"><code>window</code></a></li>
+<li><code>w</code> - a sequence or a <code>double</code> array of finite window coefficients with a non-zero sum, e.g.&nbsp;from <a href="#ref-fastmath-kernel--window"><code>window</code></a></li>
 </ul>
 <p>Returns a double. Throws <code>ex-info</code> (<code>:type :invalid-input</code>) for an empty sequence, a non-finite coefficient or a zero sum.</p>
 <p>See also <a href="#ref-fastmath-kernel--enbw"><code>enbw</code></a>, <a href="#ref-fastmath-kernel--scalloping_loss"><code>scalloping-loss</code></a>, <a href="#ref-fastmath-kernel--psl"><code>psl</code></a>.</p>
@@ -3153,9 +3153,9 @@ window.Quarto = {
 <p>It is the largest amplitude error of a sinusoid falling between two bins: <code>3.92</code> dB for the rectangular window, <code>1.42</code> for Hann, near <code>0</code> for the flat-top windows. It does not depend on the scale of <code>w</code>.</p>
 <p>Parameters:</p>
 <ul>
-<li><code>w</code> - a sequence of finite window coefficients with a non-zero sum, e.g.&nbsp;from <a href="#ref-fastmath-kernel--window"><code>window</code></a></li>
+<li><code>w</code> - a sequence or a <code>double</code> array of finite window coefficients with a non-zero sum, e.g.&nbsp;from <a href="#ref-fastmath-kernel--window"><code>window</code></a></li>
 </ul>
-<p>Returns a double, positive for a loss. Throws <code>ex-info</code> (<code>:type :invalid-input</code>) for an empty sequence, a non-finite coefficient or a zero sum.</p>
+<p>Returns a double, positive for a loss, <code>0.0</code> for no loss. Throws <code>ex-info</code> (<code>:type :invalid-input</code>) for an empty sequence, a non-finite coefficient or a zero sum.</p>
 <p>See also <a href="#ref-fastmath-kernel--coherent_gain"><code>coherent-gain</code></a>, <a href="#ref-fastmath-kernel--enbw"><code>enbw</code></a>, <a href="#ref-fastmath-kernel--psl"><code>psl</code></a>.</p>
 <p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/kernel.clj#L831" class="reference-source">source</a></p>
 <div style="background-color:grey;height:2px;width:100%;"></div>

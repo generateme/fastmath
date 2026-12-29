@@ -788,13 +788,13 @@
 
   Parameters:
 
-  - `w` - a sequence of at least 2 finite window coefficients with a non-zero sum, e.g. from [[window]]
-  - `options` (optional map):
-      - `:pad` - the length of the padded DFT, an integer not smaller than the number of coefficients (default: the power of two not smaller than `64 N`); a longer DFT samples the sidelobes more finely
+  - `w` - a sequence or a `double` array of at least 2 finite window coefficients with a non-zero sum, e.g. from [[window]]
+  - `options` (optional map or `nil`):
+      - `:pad` - the length of the padded DFT, an integer from `8 N` to `2^30` (default: the power of two not smaller than `64 N`); a longer DFT samples the sidelobes more finely, a shorter one than `8 N` can miss the first null or the peak of a sidelobe
 
   Returns a negative double for a usual window (`-13.26` for the rectangular window, `-31.5` for Hann), or `nil` when the magnitude has no such minimum, a spectrum without sidelobes (e.g. `:hanning-poisson`).
 
-  Throws `ex-info` (`:type :invalid-input`) for invalid coefficients or `:pad`.
+  Throws `ex-info` (`:type :invalid-input`) for invalid coefficients, `options` which are not a map, or an invalid `:pad`.
 
   See also [[enbw]], [[coherent-gain]], [[scalloping-loss]], [[window]]."
        :arglists '([w] [w options])}
@@ -806,7 +806,7 @@
 
   Parameters:
 
-  - `w` - a sequence of finite window coefficients with a non-zero sum, e.g. from [[window]]
+  - `w` - a sequence or a `double` array of finite window coefficients with a non-zero sum, e.g. from [[window]]
 
   Returns a double. Throws `ex-info` (`:type :invalid-input`) for an empty sequence, a non-finite coefficient or a zero sum.
 
@@ -816,11 +816,11 @@
 
 (def ^{:doc "Returns the coherent gain of the window coefficients `w`, their mean `sum(w) / N`.
 
-  The window multiplies the amplitude of a sinusoid at the centre of a bin by this factor: `1.0` for the rectangular window, `0.5` for Hann (both with the peak `1`). Divide a windowed amplitude spectrum by it to read amplitudes, or normalise the window with `:normalize? :N` (mean `1`).
+  The window multiplies the amplitude of a sinusoid at the centre of a bin by this factor: `1.0` for the rectangular window, `0.5` for the periodic Hann window (`0.4995` for the symmetric one of length 1024; both with the peak `1`). Divide a windowed amplitude spectrum by it to read amplitudes, or normalise the window with `:normalize? :N` (mean `1`).
 
   Parameters:
 
-  - `w` - a sequence of finite window coefficients with a non-zero sum, e.g. from [[window]]
+  - `w` - a sequence or a `double` array of finite window coefficients with a non-zero sum, e.g. from [[window]]
 
   Returns a double. Throws `ex-info` (`:type :invalid-input`) for an empty sequence, a non-finite coefficient or a zero sum.
 
@@ -834,9 +834,9 @@
 
   Parameters:
 
-  - `w` - a sequence of finite window coefficients with a non-zero sum, e.g. from [[window]]
+  - `w` - a sequence or a `double` array of finite window coefficients with a non-zero sum, e.g. from [[window]]
 
-  Returns a double, positive for a loss. Throws `ex-info` (`:type :invalid-input`) for an empty sequence, a non-finite coefficient or a zero sum.
+  Returns a double, positive for a loss, `0.0` for no loss. Throws `ex-info` (`:type :invalid-input`) for an empty sequence, a non-finite coefficient or a zero sum.
 
   See also [[coherent-gain]], [[enbw]], [[psl]]."
        :arglists '([w])}

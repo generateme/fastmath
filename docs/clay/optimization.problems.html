@@ -771,7 +771,7 @@ window.Quarto = {
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"12"</span> p/problem12 p/problem12-bounds m/PI] [<span class="st">"13"</span> p/problem13 p/problem13-bounds <span class="fl">0.707107</span>]</span>
 <span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"14"</span> p/problem14 p/problem14-bounds <span class="fl">0.224885</span>] [<span class="st">"15"</span> p/problem15 p/problem15-bounds <span class="fl">2.414214</span>]</span>
 <span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"18"</span> p/problem18 p/problem18-bounds <span class="fl">2.0</span>] [<span class="st">"20"</span> p/problem20 p/problem20-bounds <span class="fl">1.195137</span>]</span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"21"</span> p/problem21 p/problem21-bounds <span class="fl">4.795400</span>] [<span class="st">"22"</span> p/problem22 p/problem22-bounds (<span class="kw">/</span> (<span class="kw">*</span> <span class="fl">5.0</span> m/PI) <span class="fl">2.0</span>)]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"21"</span> p/problem21 p/problem21-bounds <span class="fl">4.795400</span>] [<span class="st">"22"</span> p/problem22 p/problem22-bounds (<span class="kw">/</span> (<span class="kw">*</span> <span class="fl">9.0</span> m/PI) <span class="fl">2.0</span>)]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top table">
 <colgroup>
@@ -894,8 +894,8 @@ window.Quarto = {
 <tr class="even">
 <td style="text-align: left;"><code>problem22</code></td>
 <td style="text-align: left;">[0.0 20.0]</td>
-<td style="text-align: left;">7.853981633974483</td>
-<td style="text-align: left;">-0.9999999999414971</td>
+<td style="text-align: left;">14.137166941154069</td>
+<td style="text-align: left;">-1.0</td>
 </tr>
 </tbody>
 </table>
@@ -2029,7 +2029,7 @@ window.Quarto = {
 <p><code>(p/problem22 x)</code></p>
 </div>
 <p>Univariate test function number 22 of the collection of one dimensional global optimization problems: <code>exp(-3x) - sin(x)^3</code>.</p>
-<p>Domain: <code>[0, 20]</code>, see <a href="#ref-fastmath-optimization-problems--problem22_bounds"><code>problem22-bounds</code></a>. Global minimum: <code>f(x*) = -1 (to about 1e-10) at x* = 5 pi / 2 = 7.853982 and further minima of the same depth</code>.</p>
+<p>Domain: <code>[0, 20]</code>, see <a href="#ref-fastmath-optimization-problems--problem22_bounds"><code>problem22-bounds</code></a>. Global minimum: <code>f(x*) = -1 + exp(-27 pi / 2)</code> (<code>-1</code> in double precision) at <code>x* = 9 pi / 2 = 14.137167</code>; the minimum at <code>5 pi / 2 = 7.853982</code> is higher by <code>5.9e-11</code>.</p>
 <p>Parameters:</p>
 <ul>
 <li><code>x</code> (number): the point.</li>
@@ -2468,7 +2468,7 @@ window.Quarto = {
 </ul>
 <p>Returns the value as a double.</p>
 <p>See also <a href="#ref-fastmath-optimization-problems--beale_gradient"><code>beale-gradient</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1791" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1793" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--bohachevsky_1" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--bohachevsky_1"><code>p/bohachevsky-1</code></h5>
@@ -2483,7 +2483,7 @@ window.Quarto = {
 </ul>
 <p>Returns the value as a double.</p>
 <p>See also <a href="#ref-fastmath-optimization-problems--bohachevsky_2"><code>bohachevsky-2</code></a>, <a href="#ref-fastmath-optimization-problems--bohachevsky_3"><code>bohachevsky-3</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1204" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1206" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--bohachevsky_2" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--bohachevsky_2"><code>p/bohachevsky-2</code></h5>
@@ -2498,7 +2498,7 @@ window.Quarto = {
 </ul>
 <p>Returns the value as a double.</p>
 <p>See also <a href="#ref-fastmath-optimization-problems--bohachevsky_1"><code>bohachevsky-1</code></a>, <a href="#ref-fastmath-optimization-problems--bohachevsky_3"><code>bohachevsky-3</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1221" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1223" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--bohachevsky_3" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--bohachevsky_3"><code>p/bohachevsky-3</code></h5>
@@ -2513,7 +2513,7 @@ window.Quarto = {
 </ul>
 <p>Returns the value as a double.</p>
 <p>See also <a href="#ref-fastmath-optimization-problems--bohachevsky_1"><code>bohachevsky-1</code></a>, <a href="#ref-fastmath-optimization-problems--bohachevsky_2"><code>bohachevsky-2</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1237" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1239" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--booth" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--booth"><code>p/booth</code></h5>
@@ -2527,14 +2527,14 @@ window.Quarto = {
 <li><code>[x1 x2]</code> (sequence of two numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1440" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1442" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--branin" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--branin"><code>p/branin</code></h5>
 <p>Branin function: <code>(x2 - 5.1 x1^2 / (4 pi^2) + 5 x1 / pi - 6)^2 + 10 (1 - 1 / (8 pi)) cos(x1) + 10</code>, created by <a href="#ref-fastmath-optimization-problems--__GT_branin"><code>-&gt;branin</code></a>.</p>
 <p>Domain: <code>[-5, 10] x [0, 15]</code>, see <a href="#ref-fastmath-optimization-problems--branin_bounds"><code>branin-bounds</code></a>. Global minimum: <code>f(x*) = 5 / (4 pi) = 0.397887</code> at <code>x* = (-pi, 12.275)</code>, <code>(pi, 2.275)</code> and <code>(9.42478, 2.475)</code>.</p>
 <p>Takes a sequence of two numbers (the point) and returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1854" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1856" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--bukin_no_6" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--bukin_no_6"><code>p/bukin-no-6</code></h5>
@@ -2576,7 +2576,7 @@ window.Quarto = {
 <li><code>[x1 x2]</code> (sequence of two numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1708" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1710" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--drop_wave" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--drop_wave"><code>p/drop-wave</code></h5>
@@ -2604,7 +2604,7 @@ window.Quarto = {
 <li><code>[x1 x2]</code> (sequence of two numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1730" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1732" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--egg_holder" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--egg_holder"><code>p/egg-holder</code></h5>
@@ -2632,7 +2632,7 @@ window.Quarto = {
 <li><code>[x1 x2]</code> (sequence of two numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1918" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1920" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--himmelblau" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--himmelblau"><code>p/himmelblau</code></h5>
@@ -2647,7 +2647,7 @@ window.Quarto = {
 </ul>
 <p>Returns the value as a double.</p>
 <p>See also <a href="#ref-fastmath-optimization-problems--himmelblau_gradient"><code>himmelblau-gradient</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L2015" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L2017" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--holder_table" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--holder_table"><code>p/holder-table</code></h5>
@@ -2682,7 +2682,7 @@ window.Quarto = {
 <li><code>[x1 x2]</code> (sequence of two numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1058" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1060" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--matyas" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--matyas"><code>p/matyas</code></h5>
@@ -2696,7 +2696,7 @@ window.Quarto = {
 <li><code>[x1 x2]</code> (sequence of two numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1460" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1462" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--mccormick" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--mccormick"><code>p/mccormick</code></h5>
@@ -2710,7 +2710,7 @@ window.Quarto = {
 <li><code>[x1 x2]</code> (sequence of two numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1480" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1482" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--schaffer_2" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--schaffer_2"><code>p/schaffer-2</code></h5>
@@ -2725,7 +2725,7 @@ window.Quarto = {
 </ul>
 <p>Returns the value as a double.</p>
 <p>See also <a href="#ref-fastmath-optimization-problems--schaffer_4"><code>schaffer-4</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1107" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1109" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--schaffer_4" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--schaffer_4"><code>p/schaffer-4</code></h5>
@@ -2740,7 +2740,7 @@ window.Quarto = {
 </ul>
 <p>Returns the value as a double.</p>
 <p>See also <a href="#ref-fastmath-optimization-problems--schaffer_2"><code>schaffer-2</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1129" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1131" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--shubert" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--shubert"><code>p/shubert</code></h5>
@@ -2748,13 +2748,13 @@ window.Quarto = {
 <p><code>(p/shubert [x1 x2])</code></p>
 </div>
 <p>Shubert function: <code>(sum_i i cos((i + 1) x1 + i)) (sum_i i cos((i + 1) x2 + i))</code>.</p>
-<p>The sums run over <code>i</code> from 1 to 5. The function has many local minima and 18 global ones. Domain: <code>[-5.12, 5.12]^2</code> (also used: <code>[-10, 10]^2</code>), see <a href="#ref-fastmath-optimization-problems--shubert_bounds"><code>shubert-bounds</code></a>. Global minimum: <code>f(x*) = -186.7309</code>, for example at <code>x* = (-7.0835, 4.8580)</code>.</p>
+<p>The sums run over <code>i</code> from 1 to 5. The function has many local minima; 18 of them are global on <code>[-10, 10]^2</code>, 4 on the default domain. Domain: <code>[-5.12, 5.12]^2</code> (also used: <code>[-10, 10]^2</code>), see <a href="#ref-fastmath-optimization-problems--shubert_bounds"><code>shubert-bounds</code></a>. Global minimum: <code>f(x*) = -186.7309</code>, on the default domain at <code>x* = (-0.80032, 4.85806)</code>, <code>(-0.80032, -1.42513)</code> and the two points with swapped coordinates.</p>
 <p>Parameters:</p>
 <ul>
 <li><code>[x1 x2]</code> (sequence of two numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1185" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1187" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--six_hump_camel" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--six_hump_camel"><code>p/six-hump-camel</code></h5>
@@ -2768,7 +2768,7 @@ window.Quarto = {
 <li><code>[x1 x2]</code> (sequence of two numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1597" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1599" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--three_hump_camel" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--three_hump_camel"><code>p/three-hump-camel</code></h5>
@@ -2782,7 +2782,7 @@ window.Quarto = {
 <li><code>[x1 x2]</code> (sequence of two numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1571" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1573" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--beale_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--beale_bounds"><code>p/beale-bounds</code></h5>
@@ -2790,7 +2790,7 @@ window.Quarto = {
 <p><code>(p/beale-bounds)</code></p>
 </div>
 <p>Returns the usual search domain of <a href="#ref-fastmath-optimization-problems--beale"><code>beale</code></a>: <code>[-4.5 4.5]</code> for x1 and <code>[-4.5 4.5]</code> for x2.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1787" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1789" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--bohachevsky_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--bohachevsky_bounds"><code>p/bohachevsky-bounds</code></h5>
@@ -2798,7 +2798,7 @@ window.Quarto = {
 <p><code>(p/bohachevsky-bounds)</code></p>
 </div>
 <p>Returns the usual search domain of <a href="#ref-fastmath-optimization-problems--bohachevsky_1"><code>bohachevsky-1</code></a>, <a href="#ref-fastmath-optimization-problems--bohachevsky_2"><code>bohachevsky-2</code></a> and <a href="#ref-fastmath-optimization-problems--bohachevsky_3"><code>bohachevsky-3</code></a>: <code>[-100.0 100.0]</code> for x1 and x2, as a vector of <code>[lo hi]</code> pairs.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1200" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1202" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--booth_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--booth_bounds"><code>p/booth-bounds</code></h5>
@@ -2806,7 +2806,7 @@ window.Quarto = {
 <p><code>(p/booth-bounds)</code></p>
 </div>
 <p>Returns the usual search domain of <a href="#ref-fastmath-optimization-problems--booth"><code>booth</code></a>: <code>[-10.0 10.0]</code> for x1 and x2, as a vector of <code>[lo hi]</code> pairs.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1436" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1438" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--branin_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--branin_bounds"><code>p/branin-bounds</code></h5>
@@ -2814,7 +2814,7 @@ window.Quarto = {
 <p><code>(p/branin-bounds)</code></p>
 </div>
 <p>Returns the usual search domain of <a href="#ref-fastmath-optimization-problems--branin"><code>branin</code></a>: <code>[-5.0 10.0]</code> for x1 and <code>[0.0 15.0]</code> for x2, as a vector of <code>[lo hi]</code> pairs.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1829" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1831" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--bukin_no_6_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--bukin_no_6_bounds"><code>p/bukin-no-6-bounds</code></h5>
@@ -2838,7 +2838,7 @@ window.Quarto = {
 <p><code>(p/de-jong-5-bounds)</code></p>
 </div>
 <p>Returns the usual search domain of <a href="#ref-fastmath-optimization-problems--de_jong_5"><code>de-jong-5</code></a>: <code>[-65.536 65.536]</code> for x1 and x2, as a vector of <code>[lo hi]</code> pairs.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1702" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1704" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--drop_wave_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--drop_wave_bounds"><code>p/drop-wave-bounds</code></h5>
@@ -2854,7 +2854,7 @@ window.Quarto = {
 <p><code>(p/easom-bounds)</code></p>
 </div>
 <p>Returns the usual search domain of <a href="#ref-fastmath-optimization-problems--easom"><code>easom</code></a>: <code>[-100.0 100.0]</code> for x1 and x2, as a vector of <code>[lo hi]</code> pairs.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1726" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1728" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--egg_holder_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--egg_holder_bounds"><code>p/egg-holder-bounds</code></h5>
@@ -2870,7 +2870,7 @@ window.Quarto = {
 <p><code>(p/goldstein-price-bounds)</code></p>
 </div>
 <p>Returns the usual search domain of <a href="#ref-fastmath-optimization-problems--goldstein_price"><code>goldstein-price</code></a>: <code>[-2.0 2.0]</code> for x1 and x2, as a vector of <code>[lo hi]</code> pairs.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1914" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1916" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--himmelblau_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--himmelblau_bounds"><code>p/himmelblau-bounds</code></h5>
@@ -2878,7 +2878,7 @@ window.Quarto = {
 <p><code>(p/himmelblau-bounds)</code></p>
 </div>
 <p>Returns the usual search domain of <a href="#ref-fastmath-optimization-problems--himmelblau"><code>himmelblau</code></a>: <code>[-5.0 5.0]</code> for x1 and <code>[-5.0 5.0]</code> for x2.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L2011" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L2013" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--holder_table_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--holder_table_bounds"><code>p/holder-table-bounds</code></h5>
@@ -2907,7 +2907,7 @@ window.Quarto = {
 <p><code>(p/levy-13-bounds)</code></p>
 </div>
 <p>Returns the usual search domain of <a href="#ref-fastmath-optimization-problems--levy_13"><code>levy-13</code></a>: <code>[-10.0 10.0]</code> for x1 and x2, as a vector of <code>[lo hi]</code> pairs.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1054" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1056" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--matyas_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--matyas_bounds"><code>p/matyas-bounds</code></h5>
@@ -2915,7 +2915,7 @@ window.Quarto = {
 <p><code>(p/matyas-bounds)</code></p>
 </div>
 <p>Returns the usual search domain of <a href="#ref-fastmath-optimization-problems--matyas"><code>matyas</code></a>: <code>[-10.0 10.0]</code> for x1 and x2, as a vector of <code>[lo hi]</code> pairs.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1456" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1458" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--mccormick_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--mccormick_bounds"><code>p/mccormick-bounds</code></h5>
@@ -2923,7 +2923,7 @@ window.Quarto = {
 <p><code>(p/mccormick-bounds)</code></p>
 </div>
 <p>Returns the usual search domain of <a href="#ref-fastmath-optimization-problems--mccormick"><code>mccormick</code></a>: <code>[-1.5 4.0]</code> for x1 and <code>[-3.0 4.0]</code> for x2, as a vector of <code>[lo hi]</code> pairs.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1476" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1478" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--schaffer_2_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--schaffer_2_bounds"><code>p/schaffer-2-bounds</code></h5>
@@ -2931,7 +2931,7 @@ window.Quarto = {
 <p><code>(p/schaffer-2-bounds)</code></p>
 </div>
 <p>Returns the usual search domain of <a href="#ref-fastmath-optimization-problems--schaffer_2"><code>schaffer-2</code></a>: <code>[-100.0 100.0]</code> for x1 and x2, as a vector of <code>[lo hi]</code> pairs.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1103" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1105" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--schaffer_4_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--schaffer_4_bounds"><code>p/schaffer-4-bounds</code></h5>
@@ -2939,7 +2939,7 @@ window.Quarto = {
 <p><code>(p/schaffer-4-bounds)</code></p>
 </div>
 <p>Returns the usual search domain of <a href="#ref-fastmath-optimization-problems--schaffer_4"><code>schaffer-4</code></a>: <code>[-100.0 100.0]</code> for x1 and x2, as a vector of <code>[lo hi]</code> pairs.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1125" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1127" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--shubert_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--shubert_bounds"><code>p/shubert-bounds</code></h5>
@@ -2947,7 +2947,7 @@ window.Quarto = {
 <p><code>(p/shubert-bounds)</code></p>
 </div>
 <p>Returns the usual search domain of <a href="#ref-fastmath-optimization-problems--shubert"><code>shubert</code></a>: <code>[-5.12 5.12]</code> for x1 and x2, as a vector of <code>[lo hi]</code> pairs.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1173" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1175" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--six_hump_camel_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--six_hump_camel_bounds"><code>p/six-hump-camel-bounds</code></h5>
@@ -2955,7 +2955,7 @@ window.Quarto = {
 <p><code>(p/six-hump-camel-bounds)</code></p>
 </div>
 <p>Returns the usual search domain of <a href="#ref-fastmath-optimization-problems--six_hump_camel"><code>six-hump-camel</code></a>: <code>[-3.0 3.0]</code> for x1 and <code>[-2.0 2.0]</code> for x2, as a vector of <code>[lo hi]</code> pairs.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1593" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1595" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--three_hump_camel_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--three_hump_camel_bounds"><code>p/three-hump-camel-bounds</code></h5>
@@ -2963,7 +2963,7 @@ window.Quarto = {
 <p><code>(p/three-hump-camel-bounds)</code></p>
 </div>
 <p>Returns the usual search domain of <a href="#ref-fastmath-optimization-problems--three_hump_camel"><code>three-hump-camel</code></a>: <code>[-5.0 5.0]</code> for x1 and x2, as a vector of <code>[lo hi]</code> pairs.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1567" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1569" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="problems-in-any-dimension-1" class="level3 unnumbered">
@@ -2995,7 +2995,7 @@ window.Quarto = {
 <li><code>v</code> (sequence of numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1630" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1632" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--griewank" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--griewank"><code>p/griewank</code></h5>
@@ -3017,20 +3017,20 @@ window.Quarto = {
 <p><code>(p/levy v)</code></p>
 </div>
 <p>Levy function for any number of dimensions: <code>sin(pi w_1)^2 + sum_i (w_i - 1)^2 (1 + 10 sin(pi w_i + 1)^2) + (w_d - 1)^2 (1 + sin(2 pi w_d)^2)</code>.</p>
-<p>Here <code>w_i = 1 + (x_i - 1) / 4</code> and the sum runs over <code>i</code> from 1 to <code>d - 1</code>; for one dimension only the first term is used. The function has many local minima. Domain: <code>[-10, 10]^d</code>, see <a href="#ref-fastmath-optimization-problems--levy_bounds"><code>levy-bounds</code></a>. Global minimum: <code>f(x*) = 0</code> at <code>x* = (1, ..., 1)</code>.</p>
+<p>Here <code>w_i = 1 + (x_i - 1) / 4</code> and the sum runs over <code>i</code> from 1 to <code>d - 1</code>. The function has many local minima. Domain: <code>[-10, 10]^d</code>, see <a href="#ref-fastmath-optimization-problems--levy_bounds"><code>levy-bounds</code></a>. Global minimum: <code>f(x*) = 0</code> at <code>x* = (1, ..., 1)</code>. For one dimension only the first term is used (the last term of the definition is left out), so the minimum <code>0</code> is not unique there: every <code>x = 1 + 4k</code> gives <code>0</code>, for example <code>-3</code>, <code>1</code> and <code>5</code>.</p>
 <p>Parameters:</p>
 <ul>
 <li><code>v</code> (sequence of numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1031" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1033" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--michalewicz" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--michalewicz"><code>p/michalewicz</code></h5>
 <p>Michalewicz function with <code>m = 10</code>, created by <a href="#ref-fastmath-optimization-problems--__GT_michalewicz"><code>-&gt;michalewicz</code></a>, for any number of dimensions.</p>
 <p>Domain: <code>[0, pi]^d</code>, see <a href="#ref-fastmath-optimization-problems--michalewicz_bounds"><code>michalewicz-bounds</code></a>. Global minimum: <code>f(x*) = -1.8013</code> at <code>x* = (2.2029, 1.5708)</code> in two dimensions, <code>-4.687658</code> in five and <code>-9.66015</code> in ten.</p>
 <p>Takes a sequence of numbers (the point) and returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1777" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1779" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--rastrigin" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--rastrigin"><code>p/rastrigin</code></h5>
@@ -3044,7 +3044,7 @@ window.Quarto = {
 <li><code>v</code> (sequence of numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1085" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1087" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--rosenbrock" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--rosenbrock"><code>p/rosenbrock</code></h5>
@@ -3059,7 +3059,7 @@ window.Quarto = {
 </ul>
 <p>Returns the value as a double. A point with fewer than two coordinates gives <code>0.0</code>.</p>
 <p>See also <a href="#ref-fastmath-optimization-problems--rosenbrock_gradient"><code>rosenbrock-gradient</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1661" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1663" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--rotated_hyper_ellipsoid" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--rotated_hyper_ellipsoid"><code>p/rotated-hyper-ellipsoid</code></h5>
@@ -3073,7 +3073,7 @@ window.Quarto = {
 <li><code>v</code> (sequence of numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1300" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1302" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--schwefel" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--schwefel"><code>p/schwefel</code></h5>
@@ -3087,7 +3087,7 @@ window.Quarto = {
 <li><code>v</code> (sequence of numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1157" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1159" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--sphere" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--sphere"><code>p/sphere</code></h5>
@@ -3102,7 +3102,7 @@ window.Quarto = {
 </ul>
 <p>Returns the value as a double.</p>
 <p>See also <a href="#ref-fastmath-optimization-problems--sphere_gradient"><code>sphere-gradient</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1329" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1331" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--styblinski_tang" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--styblinski_tang"><code>p/styblinski-tang</code></h5>
@@ -3116,7 +3116,7 @@ window.Quarto = {
 <li><code>v</code> (sequence of numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1992" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1994" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--sum_of_different_powers" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--sum_of_different_powers"><code>p/sum-of-different-powers</code></h5>
@@ -3130,7 +3130,7 @@ window.Quarto = {
 <li><code>v</code> (sequence of numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1367" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1369" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--sum_squares" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--sum_squares"><code>p/sum-squares</code></h5>
@@ -3144,7 +3144,7 @@ window.Quarto = {
 <li><code>v</code> (sequence of numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1393" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1395" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--trid" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--trid"><code>p/trid</code></h5>
@@ -3158,7 +3158,7 @@ window.Quarto = {
 <li><code>v</code> (sequence of numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1420" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1422" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--zakharov" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--zakharov"><code>p/zakharov</code></h5>
@@ -3172,7 +3172,7 @@ window.Quarto = {
 <li><code>v</code> (sequence of numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1549" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1551" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--ackley_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--ackley_bounds"><code>p/ackley-bounds</code></h5>
@@ -3198,7 +3198,7 @@ window.Quarto = {
 <li><code>N</code> (long): number of dimensions.</li>
 </ul>
 <p>Returns a sequence of <code>N</code> pairs <code>[lo hi]</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1620" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1622" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--griewank_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--griewank_bounds"><code>p/griewank-bounds</code></h5>
@@ -3224,7 +3224,7 @@ window.Quarto = {
 <li><code>N</code> (long): number of dimensions.</li>
 </ul>
 <p>Returns a sequence of <code>N</code> pairs <code>[lo hi]</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1021" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1023" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--michalewicz_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--michalewicz_bounds"><code>p/michalewicz-bounds</code></h5>
@@ -3237,7 +3237,7 @@ window.Quarto = {
 <li><code>N</code> (long): number of dimensions.</li>
 </ul>
 <p>Returns a sequence of <code>N</code> pairs <code>[lo hi]</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1748" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1750" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--rastrigin_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--rastrigin_bounds"><code>p/rastrigin-bounds</code></h5>
@@ -3250,7 +3250,7 @@ window.Quarto = {
 <li><code>N</code> (long): number of dimensions.</li>
 </ul>
 <p>Returns a sequence of <code>N</code> pairs <code>[lo hi]</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1075" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1077" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--rosenbrock_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--rosenbrock_bounds"><code>p/rosenbrock-bounds</code></h5>
@@ -3263,7 +3263,7 @@ window.Quarto = {
 <li><code>N</code> (long): number of dimensions.</li>
 </ul>
 <p>Returns a sequence of <code>N</code> pairs <code>[lo hi]</code>. A smaller domain <code>[-2.048, 2.048]</code> is also common.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1650" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1652" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--rotated_hyper_ellipsoid_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--rotated_hyper_ellipsoid_bounds"><code>p/rotated-hyper-ellipsoid-bounds</code></h5>
@@ -3276,7 +3276,7 @@ window.Quarto = {
 <li><code>N</code> (long): number of dimensions.</li>
 </ul>
 <p>Returns a sequence of <code>N</code> pairs <code>[lo hi]</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1290" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1292" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--schwefel_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--schwefel_bounds"><code>p/schwefel-bounds</code></h5>
@@ -3289,7 +3289,7 @@ window.Quarto = {
 <li><code>N</code> (long): number of dimensions.</li>
 </ul>
 <p>Returns a sequence of <code>N</code> pairs <code>[lo hi]</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1147" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1149" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--sphere_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--sphere_bounds"><code>p/sphere-bounds</code></h5>
@@ -3302,7 +3302,7 @@ window.Quarto = {
 <li><code>N</code> (long): number of dimensions.</li>
 </ul>
 <p>Returns a sequence of <code>N</code> pairs <code>[lo hi]</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1318" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1320" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--styblinski_tang_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--styblinski_tang_bounds"><code>p/styblinski-tang-bounds</code></h5>
@@ -3315,7 +3315,7 @@ window.Quarto = {
 <li><code>N</code> (long): number of dimensions.</li>
 </ul>
 <p>Returns a sequence of <code>N</code> pairs <code>[lo hi]</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1982" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1984" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--sum_of_different_powers_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--sum_of_different_powers_bounds"><code>p/sum-of-different-powers-bounds</code></h5>
@@ -3328,7 +3328,7 @@ window.Quarto = {
 <li><code>N</code> (long): number of dimensions.</li>
 </ul>
 <p>Returns a sequence of <code>N</code> pairs <code>[lo hi]</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1357" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1359" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--sum_squares_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--sum_squares_bounds"><code>p/sum-squares-bounds</code></h5>
@@ -3341,7 +3341,7 @@ window.Quarto = {
 <li><code>N</code> (long): number of dimensions.</li>
 </ul>
 <p>Returns a sequence of <code>N</code> pairs <code>[lo hi]</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1383" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1385" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--trid_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--trid_bounds"><code>p/trid-bounds</code></h5>
@@ -3354,7 +3354,7 @@ window.Quarto = {
 <li><code>N</code> (long): number of dimensions.</li>
 </ul>
 <p>Returns a sequence of <code>N</code> pairs <code>[lo hi]</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1410" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1412" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--zakharov_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--zakharov_bounds"><code>p/zakharov-bounds</code></h5>
@@ -3367,7 +3367,7 @@ window.Quarto = {
 <li><code>N</code> (long): number of dimensions.</li>
 </ul>
 <p>Returns a sequence of <code>N</code> pairs <code>[lo hi]</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1539" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1541" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="problems-of-fixed-dimension-1" class="level3 unnumbered">
@@ -3384,7 +3384,7 @@ window.Quarto = {
 <li><code>[x1 x2 x3 x4]</code> (sequence of four numbers): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1869" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1871" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--colville_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--colville_bounds"><code>p/colville-bounds</code></h5>
@@ -3392,14 +3392,14 @@ window.Quarto = {
 <p><code>(p/colville-bounds)</code></p>
 </div>
 <p>Returns the usual search domain of <a href="#ref-fastmath-optimization-problems--colville"><code>colville</code></a>: <code>[-10.0 10.0]</code> in each of the four dimensions, as a sequence of <code>[lo hi]</code> pairs.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1865" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1867" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--power_sum_4" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--power_sum_4"><code>p/power-sum-4</code></h5>
 <p>Power sum function in four dimensions, <a href="#ref-fastmath-optimization-problems--__GT_power_sum"><code>-&gt;power-sum</code></a> with the targets <code>[8 18 44 114]</code>.</p>
 <p>Domain: <code>[0, 4]^4</code>, see <a href="#ref-fastmath-optimization-problems--power_sum_4_bounds"><code>power-sum-4-bounds</code></a>. Global minimum: <code>f(x*) = 0</code> at <code>x* = (1, 2, 2, 3)</code> and its permutations.</p>
 <p>Takes a sequence of four numbers (the point) and returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1529" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1531" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--power_sum_4_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--power_sum_4_bounds"><code>p/power-sum-4-bounds</code></h5>
@@ -3407,7 +3407,7 @@ window.Quarto = {
 <p><code>(p/power-sum-4-bounds)</code></p>
 </div>
 <p>Returns the usual search domain of <a href="#ref-fastmath-optimization-problems--power_sum_4"><code>power-sum-4</code></a>: <code>[0.0 4.0]</code> in each of the four dimensions, as a sequence of <code>[lo hi]</code> pairs.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1525" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1527" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--forrester_2018" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--forrester_2018"><code>p/forrester-2018</code></h5>
@@ -3421,7 +3421,7 @@ window.Quarto = {
 <li><code>[x]</code> (sequence with one number): the point.</li>
 </ul>
 <p>Returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1898" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1900" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--forrester_2018_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--forrester_2018_bounds"><code>p/forrester-2018-bounds</code></h5>
@@ -3429,7 +3429,7 @@ window.Quarto = {
 <p><code>(p/forrester-2018-bounds)</code></p>
 </div>
 <p>Returns the usual search domain of <a href="#ref-fastmath-optimization-problems--forrester_2018"><code>forrester-2018</code></a>, the interval <code>[0.0 1.0]</code>, as a vector with one <code>[lo hi]</code> pair.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1894" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1896" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--gramacy_lee_2012" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--gramacy_lee_2012"><code>p/gramacy-lee-2012</code></h5>
@@ -3469,7 +3469,7 @@ window.Quarto = {
 </ul>
 <p>Returns a function of a sequence of two numbers (the point) which returns the value as a double.</p>
 <p>See also <a href="#ref-fastmath-optimization-problems--branin"><code>branin</code></a>, <a href="#ref-fastmath-optimization-problems--branin_bounds"><code>branin-bounds</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1833" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1835" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--__GT_langerman" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--__GT_langerman"><code>p/-&gt;langerman</code></h5>
@@ -3482,6 +3482,7 @@ window.Quarto = {
 <li><code>N</code> (long): number of dimensions, from 1 to 10.</li>
 <li><code>m</code> (long): number of centres, from 1 to 30.</li>
 </ul>
+<p>Larger <code>N</code> or <code>m</code> throw <code>IndexOutOfBoundsException</code> (the table has 10 columns and 30 rows).</p>
 <p>Returns a function of one sequence of <code>N</code> numbers (the point) which returns the value as a double. The usual domain is given by <a href="#ref-fastmath-optimization-problems--langerman_bounds"><code>langerman-bounds</code></a>.</p>
 <p>See also <a href="#ref-fastmath-optimization-problems--langerman"><code>langerman</code></a> (the two dimensional function of Molga and Smutnicki).</p>
 <p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1003" class="reference-source">source</a></p>
@@ -3511,11 +3512,11 @@ window.Quarto = {
 <p>A larger <code>m</code> makes the valleys narrower. <a href="#ref-fastmath-optimization-problems--michalewicz"><code>michalewicz</code></a> uses <code>m = 10</code>.</p>
 <p>Parameters:</p>
 <ul>
-<li><code>m</code> (double): the steepness.</li>
+<li><code>m</code> (double): the steepness, a positive integer for the usual definition; a non-integer <code>m</code> gives <code>NaN</code> where <code>sin(i x_i^2 / pi)</code> is negative.</li>
 </ul>
 <p>Returns a function of one sequence of numbers (the point) which returns the value as a double.</p>
 <p>See also <a href="#ref-fastmath-optimization-problems--michalewicz"><code>michalewicz</code></a>, <a href="#ref-fastmath-optimization-problems--michalewicz_bounds"><code>michalewicz-bounds</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1758" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1760" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--__GT_perm_0db" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--__GT_perm_0db"><code>p/-&gt;perm-0db</code></h5>
@@ -3530,7 +3531,7 @@ window.Quarto = {
 </ul>
 <p>Returns a function of one sequence of numbers (the point) which returns the value as a double.</p>
 <p>See also <a href="#ref-fastmath-optimization-problems--__GT_perm_db"><code>-&gt;perm-db</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1266" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1268" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--perm_0db_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--perm_0db_bounds"><code>p/perm-0db-bounds</code></h5>
@@ -3543,7 +3544,7 @@ window.Quarto = {
 <li><code>N</code> (long): number of dimensions.</li>
 </ul>
 <p>Returns a sequence of <code>N</code> pairs <code>[lo hi]</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1256" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1258" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--__GT_perm_db" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--__GT_perm_db"><code>p/-&gt;perm-db</code></h5>
@@ -3558,7 +3559,7 @@ window.Quarto = {
 </ul>
 <p>Returns a function of one sequence of numbers (the point) which returns the value as a double.</p>
 <p>See also <a href="#ref-fastmath-optimization-problems--__GT_perm_0db"><code>-&gt;perm-0db</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1959" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1961" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--perm_db_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--perm_db_bounds"><code>p/perm-db-bounds</code></h5>
@@ -3571,7 +3572,7 @@ window.Quarto = {
 <li><code>N</code> (long): number of dimensions.</li>
 </ul>
 <p>Returns a sequence of <code>N</code> pairs <code>[lo hi]</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1949" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1951" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--__GT_power_sum" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--__GT_power_sum"><code>p/-&gt;power-sum</code></h5>
@@ -3585,7 +3586,7 @@ window.Quarto = {
 <li><code>b</code> (sequence of numbers): the targets of the power sums.</li>
 </ul>
 <p>Returns a function of one sequence of numbers (the point) which returns the value as a double.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1509" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1511" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--power_sum_bounds" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--power_sum_bounds"><code>p/power-sum-bounds</code></h5>
@@ -3598,7 +3599,7 @@ window.Quarto = {
 <li><code>N</code> (long): number of dimensions.</li>
 </ul>
 <p>Returns a sequence of <code>N</code> pairs <code>[lo hi]</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1499" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1501" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="gradients-1" class="level3 unnumbered">
@@ -3614,7 +3615,7 @@ window.Quarto = {
 <li><code>v</code> (sequence of numbers): the point.</li>
 </ul>
 <p>Returns a vector of doubles with the partial derivatives, one for every coordinate. A point with fewer than two coordinates gives zeros.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1680" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1682" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--himmelblau_gradient" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--himmelblau_gradient"><code>p/himmelblau-gradient</code></h5>
@@ -3627,7 +3628,7 @@ window.Quarto = {
 <li><code>[x1 x2]</code> (sequence of two numbers): the point.</li>
 </ul>
 <p>Returns a vector of two doubles with the partial derivatives.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L2031" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L2033" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--beale_gradient" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--beale_gradient"><code>p/beale-gradient</code></h5>
@@ -3640,7 +3641,7 @@ window.Quarto = {
 <li><code>[x1 x2]</code> (sequence of two numbers): the point.</li>
 </ul>
 <p>Returns a vector of two doubles with the partial derivatives.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1810" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1812" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-optimization-problems--sphere_gradient" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-optimization-problems--sphere_gradient"><code>p/sphere-gradient</code></h5>
@@ -3653,7 +3654,7 @@ window.Quarto = {
 <li><code>v</code> (sequence of numbers): the point.</li>
 </ul>
 <p>Returns the partial derivatives in the form of the argument (a vector for a vector, an array for an array).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1344" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/optimization/problems.clj#L1346" class="reference-source">source</a></p>
 <div style="background-color:grey;height:2px;width:100%;"></div>
 <div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/optimization/problems.clj">clay/optimization/problems.clj</a></small></small></pre></div>
 

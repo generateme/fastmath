@@ -10,7 +10,7 @@
 ;; Univariate problems: the collection of one dimensional global optimization problems by Gavana,
 ;; https://infinity77.net/global_optimization/test_functions_1d.html (published minima), where the values of
 ;; the collection were not at hand the minimum was found with a dense grid search (python, numpy, 4-5 million
-;; points): problem10 (7.978665, -7.916727), problem21 (4.7954, -9.508350), problem22 (-1 at 5 pi / 2).
+;; points): problem10 (7.978665, -7.916727), problem21 (4.7954, -9.508350), problem22 (-1 at 9 pi / 2; 5 pi / 2 is higher by 5.9e-11).
 ;; problem03 and problem08 are sums of k = 1..5, they used to have a sixth term and the published minima
 ;; -12.03125 and -14.508 were not reproduced.
 ;;
@@ -38,7 +38,7 @@
    "18" [0.0 [2.0]]
    "20" [-0.063491 [1.195137]]
    "21" [-9.508350 [4.795400]]
-   "22" [-1.0 [(/ (* 5.0 Math/PI) 2.0)]]})
+   "22" [-1.0 [(/ (* 9.0 Math/PI) 2.0)]]})
 
 (defn- var-of [prefix n] (deref (ns-resolve 'fastmath.optimization.problems (symbol (str prefix n)))))
 
@@ -359,7 +359,16 @@
            ["perm-db" (sut/->perm-db 0.5) [1.0 2.0 3.0] 0.0 0.0]
            ["perm-0db" (sut/->perm-0db 10.0) [1.0 0.5 (/ 1.0 3.0)] 0.0 1.0e-12]
            ["power-sum-4" sut/power-sum-4 [1.0 2.0 2.0 3.0] 0.0 0.0]
-           ["forrester-2018" sut/forrester-2018 [0.757249] -6.020740 1.0e-6]]]
+           ["forrester-2018" sut/forrester-2018 [0.757249] -6.020740 1.0e-6]
+           ["cross-in-tray" sut/cross-in-tray [1.34941 -1.34941] -2.06261 1.0e-5]
+           ["drop-wave" sut/drop-wave [0.0 0.0] -1.0 0.0]
+           ["egg-holder" sut/egg-holder [512.0 404.2319] -959.6407 1.0e-4]
+           ["bukin-no-6" sut/bukin-no-6 [-10.0 1.0] 0.0 0.0]
+           ["ackley" (sut/->ackley) [0.0 0.0 0.0] 0.0 1.0e-15]
+           ["himmelblau" sut/himmelblau [3.0 2.0] 0.0 0.0]
+           ["sphere" sut/sphere [0.0 0.0] 0.0 0.0]
+           ["shubert default domain" sut/shubert [-0.80032 -1.42513] -186.7309 1.0e-4]
+           ["problem22" (fn [[x]] (sut/problem22 x)) [(* 4.5 m/PI)] -1.0 0.0]]]
     (t/is (m/delta-eq expected (f x) tol) label))
   (t/is (m/delta-eq -0.869011 (sut/gramacy-lee-2012 0.548563) 1.0e-6) "gramacy-lee-2012"))
 
@@ -371,6 +380,5 @@
   ;; holder table: sin(x1) cos(x2)
   (t/is (m/delta-eq (- (m/abs (* (m/sin 1.0) (m/cos 2.0) (m/exp (m/abs (- 1.0 (/ (m/sqrt 5.0) m/PI)))))))
                     (sut/holder-table [1.0 2.0])))
-  ;; shubert: the phases are i, not 1
-  (let [s (fn [x] (reduce + (map (fn [i] (* i (m/cos (+ (* (inc i) x) i)))) (range 1 6))))]
-    (t/is (m/delta-eq (* (s 0.3) (s -1.2)) (sut/shubert [0.3 -1.2])))))
+  ;; shubert: the phases are i, not 1 (value from an independent Python evaluation of the definition)
+  (t/is (m/delta-eq -19.361270490428 (sut/shubert [0.3 -1.2]) 1.0e-11)))

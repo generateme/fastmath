@@ -136,10 +136,15 @@
       (let [data (ex-data-of #(sut/integrate exp-minus 0.0 1.0 options))]
         (t/is (= option (:option data)) (pr-str options))
         (t/is (= value (:value data)) (pr-str options)))))
-  (t/testing "one minimal iteration: rejected where Commons Math returns a wrong result, exact elsewhere"
-    (doseq [integrator [:romberg :trapezoid :gauss-legendre]]
+  (t/testing "one minimal iteration: rejected where Commons Math returns a wrong result, correct elsewhere"
+    ;; Romberg and Gauss-Legendre integrate x^2 exactly (to rounding), the trapezoid rule converges to the tolerance
+    (doseq [[integrator tol] [[:romberg 1.0e-15] [:gauss-legendre 1.0e-15] [:trapezoid 1.0e-6]]]
       (t/is (m/delta-eq (/ 1.0 3.0) (sut/integrate (fn [^double x] (* x x)) 0.0 1.0 {:integrator integrator :min-iters 1})
-                        1.0e-6)
+                        tol)
+            (str integrator)))
+    ;; the smallest accepted value for Simpson and the midpoint rule
+    (doseq [integrator [:simpson :midpoint]]
+      (t/is (m/delta-eq 0.2 (sut/integrate (fn [^double x] (m/pow x 4.0)) 0.0 1.0 {:integrator integrator :min-iters 2}) 1.0e-6)
             (str integrator))))
   (t/testing "NaN bounds and two equal infinite bounds"
     (doseq [[lower upper] [[##NaN 1.0] [0.0 ##NaN] [##Inf ##Inf] [##-Inf ##-Inf]]

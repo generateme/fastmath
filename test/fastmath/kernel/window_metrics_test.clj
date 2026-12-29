@@ -57,12 +57,34 @@
     (is (< (m/abs (k/scalloping-loss (k/window :hft95 1025))) 0.01))))
 
 (deftest no-sidelobes-test
-  (is (nil? (k/psl (k/window :hanning-poisson 1025)))))
+  (is (nil? (k/psl (k/window :hanning-poisson 1025))))
+  ;; a long DFT: the rounding noise of the flat tail near the Nyquist frequency is not a null
+  (is (nil? (k/psl (k/window :hanning-poisson 1024 {:alpha 1.0 :symmetric? false}) {:pad 1048576}))))
 
 (deftest pad-test
   (is (m/delta-eq (k/psl (k/window :hann 65)) (k/psl (k/window :hann 65) {:pad 65536}) 0.01))
   (is (thrown? clojure.lang.ExceptionInfo (k/psl (k/window :hann 65) {:pad 32})))
-  (is (thrown? clojure.lang.ExceptionInfo (k/psl (k/window :hann 65) {:pad 100.5}))))
+  (is (thrown? clojure.lang.ExceptionInfo (k/psl (k/window :hann 65) {:pad 100.5})))
+  ;; at least 8 samples per bin, at most 2^30
+  (is (thrown? clojure.lang.ExceptionInfo (k/psl (k/window :hann 65) {:pad 65})))
+  (is (thrown? clojure.lang.ExceptionInfo (k/psl (k/window :hann 65) {:pad 519})))
+  (is (m/delta-eq -31.5 (k/psl (k/window :hann 65) {:pad 520}) 0.1))
+  (is (thrown? clojure.lang.ExceptionInfo (k/psl (k/window :hann 65) {:pad 3000000000})))
+  ;; options are a map or nil
+  (is (= (k/psl [1 2 1]) (k/psl [1 2 1] nil)))
+  (is (thrown? clojure.lang.ExceptionInfo (k/psl [1 2 1] 5))))
+
+(deftest scale-and-types-test
+  ;; enbw does not depend on the scale, also at the ends of the double range
+  (doseq [s [1.0e-200 1.0 1.0e200]]
+    (is (m/delta-eq 1.0 (k/enbw [s s])) (str s))
+    (is (m/delta-eq 1.5 (k/enbw (map (fn [x] (* s x)) (k/window :hann 64 {:symmetric? false})))) (str s)))
+  ;; a double array, as a custom window returns it
+  (let [arr (k/window (fn [n _] (double-array (repeat n 1.0))) 8)]
+    (doseq [f [k/enbw k/coherent-gain k/scalloping-loss k/psl]]
+      (is (= (f (seq arr)) (f arr)))))
+  ;; no loss is 0.0, not -0.0
+  (is (= (Double/doubleToLongBits 0.0) (Double/doubleToLongBits (k/scalloping-loss [1 0 0 0])))))
 
 (deftest invalid-input-test
   (doseq [f [k/enbw k/coherent-gain k/scalloping-loss k/psl]]

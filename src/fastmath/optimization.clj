@@ -361,17 +361,35 @@
          (take init-points)
          (map int-fn))))
 
+(defn- checked-value
+  "The value `y` of the function at `point` as a double; throws `ex-info` unless it is a finite number."
+  ^double [point y]
+  (if (and (number? y) (m/valid-double? (double y)))
+    (double y)
+    (throw (ex-info "The function should return a finite number" {:point (vec point) :value y}))))
+
+(defn- check-initial-point!
+  "Throws `ex-info` unless `point` is a sequence of numbers inside `bounds`."
+  [point bounds]
+  (when-not (and (or (sequential? point) (instance? m/double-array-type point))
+                 (m/== (count point) (count bounds))
+                 (every? (fn [[x [lo hi]]] (and (number? x) (m/<= (double lo) (double x) (double hi))))
+                         (map vector point bounds)))
+    (throw (ex-info "An initial point should be a sequence of numbers inside the bounds" {:point point :bounds bounds}))))
+
 (defn- initial-values
-  "Evaluates `f` at the initial points and returns the points and their values as vectors. Throws `ex-info` when there is no initial point."
+  "Evaluates `f` at the initial points and returns the points (vectors) and their values (doubles), both realized. Throws `ex-info` when there is no initial point, a given point is not inside the bounds or a value is not a finite number."
   [f init-points bounds jitter rng]
   (when-not (if (sequential? init-points)
               (seq init-points)
               (and (integer? init-points) (m/pos? (long init-points))))
     (throw (ex-info "`:init-points` should be a positive integer or a non-empty sequence of points" {:init-points init-points})))
-  (let [pts (vec (if (sequential? init-points)
-                   init-points
-                   (gen-sequence init-points bounds jitter rng)))]
-    [pts (mapv f pts)]))
+  (when (sequential? init-points)
+    (run! (fn [point] (check-initial-point! point bounds)) init-points))
+  (let [pts (mapv vec (if (sequential? init-points)
+                        init-points
+                        (gen-sequence init-points bounds jitter rng)))]
+    [pts (mapv (fn [point] (checked-value point (f point))) pts)]))
 
 (defn- bayesian-step-fn
   [f util-fn warm-up bounds gp jitter optimizer optimizer-params rng]
@@ -390,7 +408,7 @@
                      (or (first (scan-and-maximize optimizer curr-util params))
                          (throw (ex-info "No maximum of the utility function found" {:optimizer optimizer :bounds bounds})))
                      bounds)
-            by (double (f bx))
+            by (checked-value bx (f bx))
             nxs (conj xs bx)
             nys (conj ys by)]
         {:x (if (m/> by y) bx x)
@@ -408,13 +426,13 @@
 
   Parameters:
 
-  - `f` (function): the function to maximize. It receives the point as one sequence, or as separate arguments when `:vector-arg?` is `false`.
-  - `opts` (map):
+  - `f` (function): the function to maximize, returning a finite number. It receives the point as one vector, or as separate arguments when `:vector-arg?` is `false`.
+  - `opts` (map), `nil` means the default for every option:
     - `:bounds` (required) - sequence of `[lo hi]` pairs, one for each dimension, validated for the `:optimizer`. Infinite bounds are not allowed.
     - `:vector-arg?` - how `f` receives the point, default: `true`. The utility function is always optimized with sequences, so any `:optimizer` works, including `:brent`.
     - `:warm-up` - number of scanned points used to find the maximum of the utility function, a positive integer, default: `1000` for every dimension. At least `4.5 + d log2 d` points are scanned for `d` dimensions.
-    - `:init-points` - number of initial evaluations before the optimization starts, a positive integer, default: `3`. The points are selected with a jittered low discrepancy sequence generator (see [[fastmath.random/jittered-sequence-generator]]). A non-empty sequence of points can be given instead.
-    - `:utility-function-type` - `:ei` (default, expected improvement), `:ucb` (upper confidence bound) or `:poi` (probability of improvement), and their log versions: `:log-ei`, `:log-ucb` and `:log-poi`. With the posterior mean `mu` and standard deviation `sigma` at a point and the best value `y-best`: `:ucb` is `mu + kappa sigma`; `:ei` is `(mu - y-best - xi) Phi(z) + sigma phi(z)` and `:poi` is `Phi(z)` with `z = (mu - y-best - xi) / sigma` (where `sigma` is `0`, `:ei` is `max(mu - y-best - xi, 0)` and `:poi` is `1` or `0`). `:log-ei` and `:log-poi` are the logarithms of the values shifted by the machine epsilon. `:log-ucb` is `log(log(1 + exp(u)))` with `u = (mu + kappa sigma - mean) / sd`, where `mean` and `sd` are the mean and the sample standard deviation of the visited values (`sd` is `1` for one or constant values): finite for any values of `f`, with the maximum at the same point as `:ucb`.
+    - `:init-points` - number of initial evaluations before the optimization starts, a positive integer, default: `3`. The points are selected with a jittered low discrepancy sequence generator (see [[fastmath.random/jittered-sequence-generator]]). A non-empty sequence of points inside the bounds can be given instead.
+    - `:utility-function-type` - `:ei` (default, expected improvement), `:ucb` (upper confidence bound) or `:poi` (probability of improvement), and their log versions: `:log-ei`, `:log-ucb` and `:log-poi`. With the posterior mean `mu` and standard deviation `sigma` at a point and the best value `y-best`: `:ucb` is `mu + kappa sigma`; `:ei` is `(mu - y-best - xi) Phi(z) + sigma phi(z)` and `:poi` is `Phi(z)` with `z = (mu - y-best - xi) / sigma` (where `sigma` is `0`, `:ei` is `max(mu - y-best - xi, 0)` and `:poi` is `1` or `0`). `:log-ei` and `:log-poi` are the logarithms of the values shifted by the machine epsilon. `:log-ucb` is `log(log(1 + exp(u)))` with `u = (mu + kappa sigma - mean) / sd`, where `mean` and `sd` are the mean and the sample standard deviation of the visited values (`sd` is `1` for one or constant values): finite for finite values of `f` of any sign (values near the overflow limit, about `1e300`, break the Gaussian process for every utility), with the maximum at the same point as `:ucb`.
     - `:utility-param` - parameter of the utility function: `kappa` for `:ucb` and `:log-ucb` (default: `2.576`), `xi` for `:ei`, `:poi`, `:log-ei` and `:log-poi` (default: `0.001`).
     - `:kernel` - kernel of the Gaussian process, a keyword registered for [[fastmath.kernel/kernel]] or a kernel function, default: `:matern-52`.
     - `:kscale` - scaling factor of the kernel, a positive number, default: `1.0`.
@@ -429,23 +447,24 @@
 
   - `:x` - the best visited point, `:y` - its value,
   - `:xs` - all visited points in the order of evaluation (the initial points first, the point of the step last), `:ys` - their values, both vectors,
-  - `:gp` - the current Gaussian process regression,
+  - `:gp` - the Gaussian process fitted before the step, to the visited points without the point of the step (the process which chose `:util-best`),
   - `:util-fn` - the current utility function,
   - `:util-best` - the maximum of the utility function, the point evaluated in the step.
 
-  Throws `ex-info`, before any step is realized, for invalid bounds, an unknown `:utility-function-type`, `:optimizer` or `:kernel`, invalid `:init-points` or `:warm-up`, and invalid options of the Gaussian process (`:kscale`, `:noise`). Throws `ex-info` when the maximum of the utility function cannot be found (all runs of the optimizer failed). The scan of the utility function drops the points where it is not finite (see [[scan-and-optimize]]); when it is not finite on any scanned point (for example a Gaussian process with `NaN` predictions), `ex-info` is thrown (`:type :invalid-input`) instead of the scan running forever.
+  Throws `ex-info`, before any step is realized, for invalid bounds, an unknown `:utility-function-type`, `:optimizer` or `:kernel`, invalid `:init-points` (also given points outside the bounds), `:warm-up` or `:utility-param`, invalid options of the Gaussian process (`:kscale`, `:noise`), and when `f` does not return a finite number at an initial point; in a step, when `f` does not return a finite number at the evaluated point (`:point` and `:value` in the data). Throws `ex-info` when the maximum of the utility function cannot be found (all runs of the optimizer failed). The scan of the utility function drops the points where it is not finite (see [[scan-and-optimize]]); when it is not finite on any scanned point (for example a Gaussian process with `NaN` predictions), `ex-info` is thrown (`:type :invalid-input`) instead of the scan running forever.
 
   See also [[scan-and-maximize]], [[maximize]]."
-  [f {:keys [^long warm-up init-points bounds utility-function-type utility-param kernel kscale
-             jitter noise optimizer optimizer-params normalize? vector-arg? rng]
-      :or {kscale 1.0
-           kernel :matern-52
-           init-points 3
-           utility-function-type :ei
-           jitter 0.25
-           normalize? true
-           noise 1.0e-8}}]
+  [f {:keys [warm-up init-points bounds utility-function-type utility-param kernel kscale
+             jitter noise optimizer optimizer-params normalize? vector-arg? rng]}]
+  ;; `nil` means the default for every option
   (let [rng (r/ensure-rng rng)
+        kscale (or kscale 1.0)
+        kernel (or kernel :matern-52)
+        init-points (if (nil? init-points) 3 init-points)
+        utility-function-type (or utility-function-type :ei)
+        jitter (or jitter 0.25)
+        noise (or noise 1.0e-8)
+        normalize? (if (nil? normalize?) true normalize?)
         ;; the default optimizer depends on the number of dimensions, which any structural check of the bounds gives
         optimizer (or optimizer :lbfgsb)
         bounds (or (common/normalize-bounds optimizer bounds nil)
@@ -454,13 +473,16 @@
         warm-up (or warm-up (m/* (count bounds) 1000))
         _ (when-not (and (integer? warm-up) (m/pos? (long warm-up)))
             (throw (ex-info "`:warm-up` should be a positive integer" {:warm-up warm-up})))
+        _ (when-not (or (nil? utility-param) (and (number? utility-param) (m/valid-double? (double utility-param))))
+            (throw (ex-info "`:utility-param` should be a finite number" {:utility-param utility-param})))
         utility-param (double (or utility-param (if (#{:ei :poi :log-ei :log-poi} utility-function-type) 0.001 2.576)))
         util-fn (utility-function utility-function-type utility-param)
-        kernel (if (keyword? kernel)
-                 (if (contains? (methods k/kernel) kernel)
-                   (k/kernel kernel)
-                   (common/throw-unknown :kernel kernel (set (keys (methods k/kernel)))))
-                 kernel)
+        kernel (cond
+                 (keyword? kernel) (if (contains? (methods k/kernel) kernel)
+                                     (k/kernel kernel)
+                                     (common/throw-unknown :kernel kernel (set (keys (methods k/kernel)))))
+                 (fn? kernel) kernel
+                 :else (throw (ex-info "`:kernel` should be a keyword of `fastmath.kernel/kernel` or a kernel function" {:kernel kernel})))
         [xs ys] (initial-values f init-points bounds jitter rng)
         [maxx maxy] (first (sort-by second m/> (map vector xs ys)))
         gp #(gp/gaussian-process %1 %2 {:normalize? normalize? :kernel kernel :kscale kscale :noise noise})
@@ -493,8 +515,24 @@
                       {:side side :coefficients n :variables variables})))
     (m/seq->double-array (concat coefficients (repeat (m/long-sub variables n) 0.0)))))
 
+(defn- numbers?
+  "A non-empty sequence of finite numbers."
+  [xs]
+  (and (or (sequential? xs) (instance? m/double-array-type xs))
+       (seq xs)
+       (every? (fn [x] (and (number? x) (m/valid-double? (double x)))) xs)))
+
+(defn- check-triplet!
+  "Throws `ex-info` unless `left` is a non-empty sequence of finite numbers and `right` a finite number or such a sequence."
+  [left relation right]
+  (when-not (and (numbers? left)
+                 (or (and (number? right) (m/valid-double? (double right))) (numbers? right)))
+    (throw (ex-info "A constraint should be `[coefficients] R number` or `[coefficients constant] R [coefficients constant]` with finite numbers"
+                    {:left left :relation relation :right right}))))
+
 (defn- build-constraint
   ^LinearConstraint [^long variables [left relation right]]
+  (check-triplet! left relation right)
   (let [relationship (constraint-relation relation)]
     (if (number? right)
       (let [^doubles lhs (coefficients-array :left left variables)]
@@ -520,7 +558,7 @@
   - `target` (vector of numbers): coefficients of the objective function with the constant term as the last value. `[a1 a2 a3 ... c]` represents `f(x1,x2,x3,...) = a1*x1 + a2*x2 + a3*x3 + ... + c`.
   - `constraints` (flat sequence): a concatenation of triplets `left R right`, each of one of the following forms:
       - `[a1 a2 a3 ...] R n` — means `a1*x1 + a2*x2 + a3*x3 + ... R n`, where `n` is a number.
-      - `[a1 a2 a3 ... ca] R [b1 b2 b3 ... cb]` — means `a1*x1 + a2*x2 + a3*x3 + ... + ca R b1*x1 + b2*x2 + b3*x3 + ... + cb`.
+      - `[a1 a2 a3 ... ca] R [b1 b2 b3 ... cb]` — means `a1*x1 + a2*x2 + a3*x3 + ... + ca R b1*x1 + b2*x2 + b3*x3 + ... + cb`. The last value of each side is always the constant: `[1 1] R [4]` means `x1 + 1 R 4`, not `x1 + x2 R 4`.
       - `R` is the relationship: `<=`, `>=` or `=` (as symbols or keywords), or `:leq`, `:geq` or `:eq`. Nothing else is accepted.
   - `options` (optional map):
       - `:goal` — `:minimize` (default) or `:maximize`.
@@ -534,7 +572,7 @@
 
   Returns a pair `[point value]`, where `point` is a vector of optimal variable values and `value` is the optimal objective function value. When `:stats?` is set to `true`, returns instead a map with `:point`, `:value`, `:evaluations` (always `0`) and `:iterations`.
 
-  Every three consecutive values of `constraints` are treated as one triplet, so the collection must contain a multiple of three elements matching the pattern above. Throws `ex-info` otherwise, for a `target` without coefficients, for a constraint with more coefficients than the target has variables (missing coefficients are zeros), and for an unknown relationship, `:goal` or `:rule`. Infeasible and unbounded problems throw the exceptions of Apache Commons Math.
+  Every three consecutive values of `constraints` are treated as one triplet, so the collection must contain a multiple of three elements matching the pattern above. Throws `ex-info` otherwise, for a `target` without coefficients, for a side of a constraint which is not a non-empty sequence of finite numbers (or a finite number on the right), for a constraint with more coefficients than the target has variables (missing coefficients are zeros), and for an unknown relationship, `:goal` or `:rule`. Infeasible and unbounded problems throw the exceptions of Apache Commons Math.
 
   For example `(linear-optimization [-1 4 0] [[-3 1] :<= 6 [-1 -2] :>= -4 [0 1] :>= -3])` returns `[[9.999999999999995 -3.0] -21.999999999999993]`."
   ([target constraints] (linear-optimization target constraints {}))

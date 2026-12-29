@@ -195,7 +195,7 @@
 ;;   a sinusoid between two bins.
 
 (book/parameters [{:name "`w`" :meaning "the window coefficients" :values "finite numbers with a non-zero sum, at least 2 for `psl`"}
-                  {:name "`:pad`" :meaning "the length $M$ of the padded DFT of `psl`" :values "an integer $\\ge N$, default: the power of two $\\ge 64N$"}])
+                  {:name "`:pad`" :meaning "the length $M$ of the padded DFT of `psl`" :values "an integer from $8N$ to $2^{30}$, default: the power of two $\\ge 64N$; fewer than 8 samples per bin can miss the first null or the peak of a sidelobe"}])
 
 ;; The Hann window, 65 coefficients:
 

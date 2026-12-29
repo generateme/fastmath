@@ -337,7 +337,7 @@ throws instead of silently dropping the derivative:
 
 ::: {.printedClojure}
 ```clojure
-"class fastmath.calculus.autodiff.dual.Dual cannot be cast to class java.lang.Number (fastmath.calculus.autodiff.dual.Dual is in unnamed module of loader clojure.lang.DynamicClassLoader @1ec45b8e; java.lang.Number is in module java.base of loader 'bootstrap')"
+"class fastmath.calculus.autodiff.dual.Dual cannot be cast to class java.lang.Number (fastmath.calculus.autodiff.dual.Dual is in unnamed module of loader clojure.lang.DynamicClassLoader @35986e74; java.lang.Number is in module java.base of loader 'bootstrap')"
 
 ```
 :::

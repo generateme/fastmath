@@ -653,6 +653,11 @@
   ;; equal and fewer coefficients are valid, the missing ones are zeros
   (t/is (m/delta-eq 6.0 (second (sut/linear-optimization [1 1 0] [[1] :<= 4 [0 1] :<= 2] {:goal :maximize :non-negative? true}))))
   (t/is (m/delta-eq 4.0 (second (sut/linear-optimization [1 1 0] [[1 0] :<= [0 -1 4]] {:goal :maximize :non-negative? true}))))
+  ;; malformed sides of a constraint
+  (doseq [c [[4 :>= [1 1 0]] [[] :<= [1 1 4]] [[1] :<= "4"] [nil :<= 4] [[1 :a] :<= 4] [[1 ##NaN] :<= 4] [[1 1] :<= ##Inf] [[1 0] :<= []]]]
+    (t/is (= (first c) (:left (ex-data-of #(sut/linear-optimization [1 1 0] c {:non-negative? true})))) (pr-str c)))
+  ;; arrays are sides too
+  (t/is (m/delta-eq 4.0 (second (sut/linear-optimization [1 1 0] [(double-array [1 1]) :<= 4] {:goal :maximize :non-negative? true}))))
   ;; a target without coefficients
   (doseq [target [[] [0]]]
     (t/is (= {:target target} (ex-data-of #(sut/linear-optimization target [[1] :<= 4]))) (pr-str target))))
