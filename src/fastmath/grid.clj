@@ -1,39 +1,21 @@
 (ns fastmath.grid
-  "Grid calculation functions.
+  "Tessellations of the plane into cells: square, shifted square, triangle, rhombus and two hexagonal grids.
 
-  Convert 2d coordinates into various grid coordinates and back.
+  A grid maps a point `(x,y)` to the cell containing it and a cell back to points: its anchor, its midpoint and its corners. Use it for binning 2d data (see `fastmath.stats/histogram2d`), tiling, pixelation and generative patterns.
 
-  Terms used:
+  Terms:
 
-  * cell type - grid cell shape: square, triangular, hexagonal, rhomboidal
-  * coords - 2d euclidean coordinates (x,y)
-  * cell - cell coordinates (q,r)
-  * anchor - cell position in 2d euclidean space
-  * corners - shape vertices
-  * size - size of the cell.
+  * cell type - the cell shape, one of [[cell-names]],
+  * coords - a point `(x,y)` of the plane,
+  * cell - integer cell coordinates `(q,r)`, axial for the hexagonal, rhombus and triangle grids,
+  * anchor - the reference point of a cell: the center for hexagons, the leftmost of the vertices with the smallest y for the other types (top left with the y axis pointing down),
+  * mid - the centroid of a cell,
+  * corners - the vertices of a cell,
+  * size - the distance between the anchors of neighbouring cells; for `:square`, `:shifted-square`, `:rhombus` and `:triangle` it is the side of a cell, for the hexagons the circumradius is `size/√3`.
 
-  ### Grids
+  A grid is created by [[grid]] from a cell type, a size and an optional translation vector. Triangle cells come in pairs sharing an anchor: even `q` has its apex at the anchor and its base at larger y (pointy topped with the y axis down), odd `q` has its top side from the anchor to larger x; the third coordinate of the anchor is `0` or `1` respectively.
 
-  Each grid is defined by cell type and size. Optionally you can provide translating vector.
-
-  Each cell has it's own coordinates, mostly axial based (only square has offset).
-
-  `size` means the distance between neighboring cell anchors (equivalently, for `:square`/`:rhombus`/`:triangle`, the cell's own side length; `:shifted-square` keeps its own q-direction/side-length convention, see below). For hexagonal cells, [[grid]]'s `size` argument is scaled internally to a circumradius of `size/√3` (so that adjacent hex centers are `size` apart); for the rest of the cell types `size` is the length of the side, used as passed.
-
-  Cell types are:
-
-  * `:square`
-  * `:shifted-square`
-  * `:triangle`
-  * `:rhombus`
-  * `:flat-hex` - flat topped
-  * `:pointy-hex` - pointy topped
-
-  ### Notes
-
-  * Hexagonal grids are based on https://www.redblobgames.com/grids/hexagons/
-  * Only hexagonal cells have anchor at the center. For the rest the anchor is at the top left vertex.
-      * Anchors for triangular grids are shared between two cells: even and odd `q` coordinate. Even `q` is pointy topped, odd `q` is flat topped which is marked in the third coordinate of anchor."
+  Hexagonal grids follow https://www.redblobgames.com/grids/hexagons/"
   (:require [fastmath.core :as m]
             [fastmath.vector :as v]
             [fastmath.protocols :as prot])
@@ -102,17 +84,21 @@
   ^double [g] (prot/area g))
 
 (defn corners
-  "Returns the vertices of the cell containing given 2d space coordinates.
+  "Returns the vertices of the cell containing the point `(x,y)`.
 
   Parameters:
 
   - `g`: a grid object created by [[grid]].
-  - `coords`: `[x y]` pair, or pass `x`/`y` separately.
+  - `coords`: `[x y]` pair of 2d space coordinates (a point, not cell coordinates `(q,r)`), or pass `x`/`y` separately as numbers.
   - `scale` (double, optional, default `1.0`): scales the cell size used to compute vertices, without moving the cell's anchor. Values `<1.0` shrink the polygon toward the anchor, `>1.0` grow it.
 
-  Returns a sequence of 2d vertices, in a fixed winding order: 4 for `:square`/`:shifted-square`/`:rhombus`, 3 for `:triangle`, 6 for `:flat-hex`/`:pointy-hex`."
+  The 3-argument call is `(corners g x y)` when the second argument is a number, `(corners g coords scale)` otherwise.
+
+  Returns a sequence of 2d vertices, in a fixed winding order: 4 for `:square`/`:shifted-square`/`:rhombus`, 3 for `:triangle`, 6 for `:flat-hex`/`:pointy-hex`. Use [[cell->anchor]] first to get the corners of a cell `(q,r)`."
   ([g coords] (prot/corners g coords))
-  ([g coords scale] (prot/corners g coords scale))
+  ([g coords-or-x scale-or-y] (if (number? coords-or-x)
+                                (prot/corners g coords-or-x scale-or-y 1.0)
+                                (prot/corners g coords-or-x scale-or-y)))
   ([g x y scale] (prot/corners g x y scale)))
 
 (defn coords->anchor
@@ -137,7 +123,7 @@
 
   Returns the centroid of the given cell. For `:pointy-hex`/`:flat-hex` this equals [[cell->anchor]] (the anchor is already the center)."
   ([g cell] (prot/cell->mid g cell))
-  ([g x y] (prot/cell->mid g x y)))
+  ([g q r] (prot/cell->mid g q r)))
 
 (defn- grid-obj
   "Create grid object."
@@ -263,9 +249,23 @@
   ([lst ^double size center]
    (map #(v/add center (v/mult % size)) lst)))
 
-(def ^{:doc "Function which returns vertices for pointy topped hexagon for given size and coordinates."}
+(def ^{:doc "Returns the 6 vertices of a pointy topped regular hexagon: `(pointy-hex-corners size center)` or `(pointy-hex-corners size x y)`.
+
+  - `size` (double): the circumradius, the distance from the center to a vertex. A `:pointy-hex` [[grid]] of `size` s has hexagons of circumradius `s/√3`.
+  - `center`: `[x y]` center, or pass `x`/`y` separately.
+
+  Returns a sequence of 6 vertices (`Vec2`), in order of increasing angle from the vertex at 30 degrees.
+
+  See also [[flat-hex-corners]], [[corners]]."}
   pointy-hex-corners (partial hex-corners pointy-topped-sc))
-(def ^{:doc "Function which returns vertices for flat topped hexagon for given size and coordinates."}
+(def ^{:doc "Returns the 6 vertices of a flat topped regular hexagon: `(flat-hex-corners size center)` or `(flat-hex-corners size x y)`.
+
+  - `size` (double): the circumradius, the distance from the center to a vertex. A `:flat-hex` [[grid]] of `size` s has hexagons of circumradius `s/√3`.
+  - `center`: `[x y]` center, or pass `x`/`y` separately.
+
+  Returns a sequence of 6 vertices (`Vec2`), in order of increasing angle from the vertex at 0 degrees.
+
+  See also [[pointy-hex-corners]], [[corners]]."}
   flat-hex-corners (partial hex-corners flat-topped-sc))
 
 (defn- hex->mid [_ v] v)
@@ -302,7 +302,7 @@
   (let [h (m/* size m/SQRT3_2)
         ys (m// y h)
         yy (m/floor ys)
-        fy (if (m/neg? ys) (m/- 1.0 (m/frac ys)) (m/frac ys))
+        fy (m/- ys yy) ;; floor-based fractional part, exact at integer boundaries (as in pixel->triangle)
         hs (m/* 0.5 size)]
     (v/vec2 (m/floor (m// (m/+ (m/* fy hs)
                                (m/- x (m/* yy hs))) size))
@@ -454,7 +454,7 @@
 
   Returns an object satisfying [[fastmath.protocols/GridProto]] (and `Named`/`Object`), usable with [[coords->cell]], [[cell->anchor]], [[coords->mid]], [[cell->mid]], [[corners]], [[coords->anchor]] and [[grid-type]].
 
-  Throws `ExceptionInfo` when `type` is not one of [[cell-names]].
+  Throws `ExceptionInfo` when `type` is not one of [[cell-names]] or `size` is not a positive finite number.
 
   Defaults: `(grid type size)` translates by `[0.0 0.0]`; `(grid type)` also sets `size` to `10.0`; `(grid)` creates `(grid :square)`."
   ([type ^double size ^double svx ^double svy] (grid type size [svx svy]))
@@ -462,6 +462,8 @@
    (when-not (cell-names-set type)
      (throw (ex-info (str "Unknown grid type: " type ". Valid types are: " cell-names)
                      {:type type :valid-types cell-names})))
+   (when-not (and (m/pos? size) (m/valid-double? size))
+     (throw (ex-info (str "Grid size should be a positive finite number, got " size ".") {:size size})))
    (let [sv (v/vec2 sv)
          size (if (or (= type :pointy-hex)
                       (= type :flat-hex)) (m// size m/SQRT3) size)

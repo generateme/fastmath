@@ -50,6 +50,7 @@ All notable changes to this project will be documented in this file. This change
 
 ### Fixed
 
+* `fastmath.grid`: a point on a negative row boundary of `:rhombus` got the wrong cell; `corners` accepts `x y`; `grid` throws `ex-info` for a size that is not positive and finite
 * `fastmath.vector/dist-emd` (and `fastmath.distance/earth-movers`, clustering `:earth-movers`) adds the last cumulative term (mass difference), as Commons Math; `dist-ang` is exact for parallel vectors (was NaN); `sim-cos` is clamped to [-1,1]
 * `fastmath.distance`: points of different sizes throw `ex-info` (were truncated); `weierstrass` without cancellation (was NaN at equal points); `minkowski` `##Inf` is Chebyshev, `p <= 0` throws; `euclidean`, `cosine`, `angular` handle overflow and underflow; `canberra-1d` 0 for two zeros; `discrete` counts NaN pairs equal; `->acm-distance` works with `apply`; `mahalanobis-sq` caches only the last inverse
 * `fastmath.calculus/integrate` throws `ex-info` for `:min-iters` below 2 of `:simpson` and `:midpoint` (Commons Math returned a wrong result)

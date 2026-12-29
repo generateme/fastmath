@@ -30,10 +30,15 @@ easing functions, plane curves and floating point numbers with error bounds. Eac
 * [Distances](utilities.distance.html): `fastmath.distance`, metrics between numbers, vectors and sequences, and
   transformations of metrics.
 
+* [Grids](utilities.grid.html): `fastmath.grid`, square, triangle, rhombus and hexagonal cells, from points to
+  cells and back.
+
 This page holds the namespace descriptions in its Reference.
 
 
 ## Reference
+
+### `fastmath.distance` {.unnumbered}
 
 Distance functions between numbers, vectors and sequences, and transformations of distances.
 
@@ -44,6 +49,27 @@ True metrics (non-negative, symmetric, `d(x,y) = 0` only for `x = y`, triangle i
 Transformations: [`bound`](utilities.distance.html#ref-fastmath-distance--bound) and [`schoenberg-transform`](utilities.distance.html#ref-fastmath-distance--schoenberg_transform) map a metric into a bounded metric. [`->acm-distance`](utilities.distance.html#ref-fastmath-distance--__GT_acm_distance) wraps a function as an Apache Commons Math `DistanceMeasure`.
 
 Most vector distances delegate to `fastmath.vector` (`dist`, `dist-abs`, ...), which skips the length check; [`euclidean`](utilities.distance.html#ref-fastmath-distance--euclidean), [`cosine`](utilities.distance.html#ref-fastmath-distance--cosine), [`cosine-distance`](utilities.distance.html#ref-fastmath-distance--cosine_distance) and [`angular`](utilities.distance.html#ref-fastmath-distance--angular) also handle points whose plain computation overflows or underflows.
+
+### `fastmath.grid` {.unnumbered}
+
+Tessellations of the plane into cells: square, shifted square, triangle, rhombus and two hexagonal grids.
+
+A grid maps a point `(x,y)` to the cell containing it and a cell back to points: its anchor, its midpoint and its corners. Use it for binning 2d data (see `fastmath.stats/histogram2d`), tiling, pixelation and generative patterns.
+
+Terms:
+
+
+* cell type - the cell shape, one of [`cell-names`](utilities.grid.html#ref-fastmath-grid--cell_names),
+* coords - a point `(x,y)` of the plane,
+* cell - integer cell coordinates `(q,r)`, axial for the hexagonal, rhombus and triangle grids,
+* anchor - the reference point of a cell: the center for hexagons, the leftmost of the vertices with the smallest y for the other types (top left with the y axis pointing down),
+* mid - the centroid of a cell,
+* corners - the vertices of a cell,
+* size - the distance between the anchors of neighbouring cells; for `:square`, `:shifted-square`, `:rhombus` and `:triangle` it is the side of a cell, for the hexagons the circumradius is `size/√3`.
+
+A grid is created by [`grid`](utilities.grid.html#ref-fastmath-grid--grid) from a cell type, a size and an optional translation vector. Triangle cells come in pairs sharing an anchor: even `q` has its apex at the anchor and its base at larger y (pointy topped with the y axis down), odd `q` has its top side from the anchor to larger x; the third coordinate of the anchor is `0` or `1` respectively.
+
+Hexagonal grids follow https://www.redblobgames.com/grids/hexagons/
 
 
 ```{=html}

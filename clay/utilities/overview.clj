@@ -4,7 +4,7 @@
             [fastmath.dev.clay.reference :as reference]))
 
 ^:kindly/hide-code
-(book/chapter! 'fastmath.distance)
+(book/chapter! 'fastmath.distance 'fastmath.grid)
 
 ;; # Utilities {.unnumbered}
 
@@ -13,6 +13,8 @@
 ;;
 ;; * [Distances](utilities.distance.html): `fastmath.distance`, metrics between numbers, vectors and sequences, and
 ;;   transformations of metrics.
+;; * [Grids](utilities.grid.html): `fastmath.grid`, square, triangle, rhombus and hexagonal cells, from points to
+;;   cells and back.
 ;;
 ;; This page holds the namespace descriptions in its Reference.
 

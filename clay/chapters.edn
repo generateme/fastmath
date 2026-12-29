@@ -14,7 +14,7 @@
  {:part "Optimization" :chapters ["optimization/overview.clj" "optimization/local.clj" "optimization/global.clj" "optimization/bayesian.clj" "optimization/linear.clj" "optimization/problems.clj"]}
  "transform.clj"
  "ml.clj"
- {:part "Utilities" :chapters ["utilities/overview.clj" "utilities/distance.clj"]}
+ {:part "Utilities" :chapters ["utilities/overview.clj" "utilities/distance.clj" "utilities/grid.clj"]}
  "easings.clj"
  "fields.clj"
  "efloat.clj"]

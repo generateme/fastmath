@@ -306,5 +306,31 @@
 
 (t/deftest area-size-zero-boundary-test
   (doseq [type sut/cell-names]
-    (t/is (= 0.0 (sut/area (sut/grid type 0.0))) (str type))
+    ;; book round 4 (Spec 4.3.3): a grid of size 0 throws; the inverse of area 0 is still size 0
+    (t/is (thrown? clojure.lang.ExceptionInfo (sut/grid type 0.0)) (str type))
     (t/is (= 0.0 (sut/area->size type 0.0)) (str type))))
+
+;; Book round 4 (Spec 4.3)
+
+(t/deftest rhombus-negative-boundary-test
+  ;; a point exactly on a negative row boundary belongs to the cell whose polygon contains it
+  (let [gr (sut/grid :rhombus 1.0)
+        p [-0.25 (- m/SQRT3)]]
+    (t/is (= [0.0 -2.0] (mapv double (xy (sut/coords->cell gr p)))))
+    (t/is (point-in-polygon? p (map xy (sut/corners gr p))))))
+
+(t/deftest corners-x-y-test
+  (doseq [typ sut/cell-names]
+    (let [gr (sut/grid typ 3.0)]
+      (t/is (= (sut/corners gr [1.0 2.0]) (sut/corners gr 1.0 2.0)) (str typ))
+      (t/is (= (sut/corners gr [1.0 2.0] 0.5) (sut/corners gr 1.0 2.0 0.5)) (str typ)))))
+
+(t/deftest size-check-test
+  (doseq [size [0.0 -1.0 ##NaN ##Inf]]
+    (t/is (contains? (try (sut/grid :square size) nil (catch clojure.lang.ExceptionInfo e (ex-data e))) :size)
+          (str size))))
+
+(t/deftest hex-corners-circumradius-test
+  (doseq [f [sut/pointy-hex-corners sut/flat-hex-corners]]
+    (t/is (every? #(m/delta-eq 2.0 (v/dist [1.0 1.0] %) 1.0e-12) (f 2.0 [1.0 1.0])))
+    (t/is (= (f 2.0 [1.0 1.0]) (f 2.0 1.0 1.0)))))

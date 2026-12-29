@@ -138,6 +138,12 @@ ul.task-list li input[type="checkbox"] {
  <span class="menu-text">Distances</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.grid.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Grids</span></a>
+  </div>
+</li>
       </ul>
   </li>
     </ul>
@@ -150,7 +156,11 @@ ul.task-list li input[type="checkbox"] {
     <h2 id="toc-title">Table of contents</h2>
    
   <ul>
-  <li><a href="#reference" id="toc-reference" class="nav-link active" data-scroll-target="#reference">Reference</a></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link active" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#fastmath.distance" id="toc-fastmath.distance" class="nav-link" data-scroll-target="#fastmath.distance"><code>fastmath.distance</code></a></li>
+  <li><a href="#fastmath.grid" id="toc-fastmath.grid" class="nav-link" data-scroll-target="#fastmath.grid"><code>fastmath.grid</code></a></li>
+  </ul></li>
   </ul>
 </nav>
     </div>
@@ -190,20 +200,41 @@ ul.task-list li input[type="checkbox"] {
 <script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
 <p>Small namespaces used across fastmath and in generative graphics: distances between points, plane tessellations, easing functions, plane curves and floating point numbers with error bounds. Each has its own page:</p>
 <ul>
-<li><a href="utilities.distance.html">Distances</a>: <code>fastmath.distance</code>, metrics between numbers, vectors and sequences, and transformations of metrics.</li>
+<li><p><a href="utilities.distance.html">Distances</a>: <code>fastmath.distance</code>, metrics between numbers, vectors and sequences, and transformations of metrics.</p></li>
+<li><p><a href="utilities.grid.html">Grids</a>: <code>fastmath.grid</code>, square, triangle, rhombus and hexagonal cells, from points to cells and back.</p></li>
 </ul>
 <p>This page holds the namespace descriptions in its Reference.</p>
 <section id="reference" class="level2">
 <h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="fastmath.distance" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="fastmath.distance"><code>fastmath.distance</code></h3>
 <p>Distance functions between numbers, vectors and sequences, and transformations of distances.</p>
 <p>A distance takes two points and returns a non-negative double. Points are anything <code>fastmath.vector</code> accepts: <code>Vec2</code>, <code>Vec3</code>, <code>Vec4</code>, <code>double[]</code>, Clojure sequences of numbers. Both points must have the same number of elements, otherwise <code>ex-info</code> is thrown.</p>
 <p>True metrics (non-negative, symmetric, <code>d(x,y) = 0</code> only for <code>x = y</code>, triangle inequality): <a href="utilities.distance.html#ref-fastmath-distance--euclidean"><code>euclidean</code></a>, <a href="utilities.distance.html#ref-fastmath-distance--manhattan"><code>manhattan</code></a>, <a href="utilities.distance.html#ref-fastmath-distance--chebyshev"><code>chebyshev</code></a>, <a href="utilities.distance.html#ref-fastmath-distance--minkowski"><code>minkowski</code></a> with <code>p &gt;= 1</code>, <a href="utilities.distance.html#ref-fastmath-distance--canberra"><code>canberra</code></a>, <a href="utilities.distance.html#ref-fastmath-distance--discrete"><code>discrete</code></a>, <a href="utilities.distance.html#ref-fastmath-distance--angular"><code>angular</code></a> (on directions), <a href="utilities.distance.html#ref-fastmath-distance--weierstrass"><code>weierstrass</code></a>, <a href="utilities.distance.html#ref-fastmath-distance--periodic_euclidean"><code>periodic-euclidean</code></a>, <a href="utilities.distance.html#ref-fastmath-distance--mahalanobis"><code>mahalanobis</code></a> with a positive definite covariance, <a href="utilities.distance.html#ref-fastmath-distance--haversine"><code>haversine</code></a> and <a href="utilities.distance.html#ref-fastmath-distance--earth_movers"><code>earth-movers</code></a>. Not metrics: <a href="utilities.distance.html#ref-fastmath-distance--euclidean_sq"><code>euclidean-sq</code></a>, <a href="utilities.distance.html#ref-fastmath-distance--minkowski"><code>minkowski</code></a> with <code>p &lt; 1</code>, <a href="utilities.distance.html#ref-fastmath-distance--cosine_distance"><code>cosine-distance</code></a> (no triangle inequality). <a href="utilities.distance.html#ref-fastmath-distance--cosine"><code>cosine</code></a> is a similarity, not a distance.</p>
 <p>Transformations: <a href="utilities.distance.html#ref-fastmath-distance--bound"><code>bound</code></a> and <a href="utilities.distance.html#ref-fastmath-distance--schoenberg_transform"><code>schoenberg-transform</code></a> map a metric into a bounded metric. <a href="utilities.distance.html#ref-fastmath-distance--__GT_acm_distance"><code>-&gt;acm-distance</code></a> wraps a function as an Apache Commons Math <code>DistanceMeasure</code>.</p>
 <p>Most vector distances delegate to <code>fastmath.vector</code> (<code>dist</code>, <code>dist-abs</code>, …), which skips the length check; <a href="utilities.distance.html#ref-fastmath-distance--euclidean"><code>euclidean</code></a>, <a href="utilities.distance.html#ref-fastmath-distance--cosine"><code>cosine</code></a>, <a href="utilities.distance.html#ref-fastmath-distance--cosine_distance"><code>cosine-distance</code></a> and <a href="utilities.distance.html#ref-fastmath-distance--angular"><code>angular</code></a> also handle points whose plain computation overflows or underflows.</p>
+</section>
+<section id="fastmath.grid" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="fastmath.grid"><code>fastmath.grid</code></h3>
+<p>Tessellations of the plane into cells: square, shifted square, triangle, rhombus and two hexagonal grids.</p>
+<p>A grid maps a point <code>(x,y)</code> to the cell containing it and a cell back to points: its anchor, its midpoint and its corners. Use it for binning 2d data (see <code>fastmath.stats/histogram2d</code>), tiling, pixelation and generative patterns.</p>
+<p>Terms:</p>
+<ul>
+<li>cell type - the cell shape, one of <a href="utilities.grid.html#ref-fastmath-grid--cell_names"><code>cell-names</code></a>,</li>
+<li>coords - a point <code>(x,y)</code> of the plane,</li>
+<li>cell - integer cell coordinates <code>(q,r)</code>, axial for the hexagonal, rhombus and triangle grids,</li>
+<li>anchor - the reference point of a cell: the center for hexagons, the leftmost of the vertices with the smallest y for the other types (top left with the y axis pointing down),</li>
+<li>mid - the centroid of a cell,</li>
+<li>corners - the vertices of a cell,</li>
+<li>size - the distance between the anchors of neighbouring cells; for <code>:square</code>, <code>:shifted-square</code>, <code>:rhombus</code> and <code>:triangle</code> it is the side of a cell, for the hexagons the circumradius is <code>size/√3</code>.</li>
+</ul>
+<p>A grid is created by <a href="utilities.grid.html#ref-fastmath-grid--grid"><code>grid</code></a> from a cell type, a size and an optional translation vector. Triangle cells come in pairs sharing an anchor: even <code>q</code> has its apex at the anchor and its base at larger y (pointy topped with the y axis down), odd <code>q</code> has its top side from the anchor to larger x; the third coordinate of the anchor is <code>0</code> or <code>1</code> respectively.</p>
+<p>Hexagonal grids follow https://www.redblobgames.com/grids/hexagons/</p>
 <div style="background-color:grey;height:2px;width:100%;"></div>
 <div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/utilities/overview.clj">clay/utilities/overview.clj</a></small></small></pre></div>
 
 
+</section>
 </section>
 
 </main> <!-- /main -->
