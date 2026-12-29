@@ -1,9 +1,16 @@
-(ns ^:no-doc fastmath.optimization.problems
+(ns fastmath.optimization.problems
   "A collection of test functions for optimization with known global minima.
 
   Univariate problems follow the collection of one dimensional global optimization problems by Gavana (https://infinity77.net/global_optimization/test_functions_1d.html). For every problem there are three functions: `problemNN` takes a number and returns the value, `problemNN-bounds` returns the search domain as a vector with one `[lo hi]` pair, and `dproblemNN` is the derivative, which takes a sequence with one number (the form used by the optimizers) and returns a vector with the derivative. The numbers follow the collection, so some of them are missing.
 
-  Multivariate problems follow the virtual library of simulation experiments by Surjanovic and Bingham (https://www.sfu.ca/~ssurjano/optimization.html): [[->ackley]], [[bukin-no-6]], [[cross-in-tray]], [[drop-wave]], [[egg-holder]], [[rosenbrock]], [[himmelblau]], [[beale]] and [[sphere]]. They take the point as one sequence of numbers and return a double. Every problem has a `-bounds` function with its usual search domain (a function of the number of dimensions for the problems with any number of dimensions). The gradients of [[rosenbrock]], [[himmelblau]], [[beale]] and [[sphere]] are given by [[rosenbrock-gradient]], [[himmelblau-gradient]], [[beale-gradient]] and [[sphere-gradient]].
+  Multivariate problems follow the virtual library of simulation experiments by Surjanovic and Bingham (https://www.sfu.ca/~ssurjano/optimization.html). They take the point as one sequence of numbers and return a double. Every problem has a `-bounds` function with its usual search domain, a function of the number of dimensions for the problems with any number of dimensions. Groups:
+
+  - two dimensions: [[beale]], [[bohachevsky-1]], [[bohachevsky-2]], [[bohachevsky-3]], [[booth]], [[branin]], [[bukin-no-6]], [[cross-in-tray]], [[de-jong-5]], [[drop-wave]], [[easom]], [[egg-holder]], [[goldstein-price]], [[himmelblau]], [[holder-table]], [[langerman]], [[levy-13]], [[matyas]], [[mccormick]], [[schaffer-2]], [[schaffer-4]], [[shubert]], [[six-hump-camel]], [[three-hump-camel]];
+  - any number of dimensions: [[->ackley]], [[dixon-price]], [[griewank]], [[levy]], [[michalewicz]], [[rastrigin]], [[rosenbrock]], [[rotated-hyper-ellipsoid]], [[schwefel]], [[sphere]], [[styblinski-tang]], [[sum-of-different-powers]], [[sum-squares]], [[trid]], [[zakharov]];
+  - fixed other dimensions: [[colville]] and [[power-sum-4]] (four), [[forrester-2018]] and [[gramacy-lee-2012]] (one);
+  - constructors with parameters: [[->branin]], [[->langerman]], [[->langerman-general]], [[->michalewicz]], [[->perm-0db]], [[->perm-db]], [[->power-sum]].
+
+  The gradients of [[rosenbrock]], [[himmelblau]], [[beale]] and [[sphere]] are given by [[rosenbrock-gradient]], [[himmelblau-gradient]], [[beale-gradient]] and [[sphere-gradient]].
 
   The docstrings give the global minimum of every function."
   (:require [fastmath.core :as m]
@@ -844,33 +851,84 @@
 
 ;;
 
-(defn gramacy-lee-2012-bounds [] [[0.5 2.5]])
+(defn gramacy-lee-2012-bounds
+  "Returns the usual search domain of [[gramacy-lee-2012]], the interval `[0.5 2.5]`, as a vector with one `[lo hi]` pair."
+  [] [[0.5 2.5]])
 
 (defn gramacy-lee-2012
+  "Gramacy and Lee (2012) function: `sin(10 pi x) / (2x) + (x - 1)^4`.
+
+  Domain: `[0.5, 2.5]`, see [[gramacy-lee-2012-bounds]]. Global minimum: `f(x*) = -0.869011` at `x* = 0.548563`.
+
+  Parameters:
+
+  - `x` (number): the point.
+
+  Returns the value as a double."
   ^double [^double x]
   (m/+ (m// (m/sinpi (m/* 10.0 x)) (m/* 2.0 x))
        (m/fpow (m/dec x) 4)))
 
 ;;
 
-(defn griewank-bounds [^long N] (repeat N [-600.0 600.0]))
+(defn griewank-bounds
+  "Returns the usual search domain of [[griewank]] for `N` dimensions: `[-600.0 600.0]` in every dimension.
+
+  Parameters:
+
+  - `N` (long): number of dimensions.
+
+  Returns a sequence of `N` pairs `[lo hi]`."
+  [^long N] (repeat N [-600.0 600.0]))
 
 (defn griewank
+  "Griewank function for any number of dimensions: `1 + sum(x_i^2) / 4000 - prod(cos(x_i / sqrt(i)))`.
+
+  The function has many regular local minima. Domain: `[-600, 600]^d`, see [[griewank-bounds]]. Global minimum: `f(x*) = 0` at `x* = (0, ..., 0)`.
+
+  Parameters:
+
+  - `v` (sequence of numbers): the point.
+
+  Returns the value as a double."
   ^double [v]
   (m/inc (m/- (m// (v/magsq v) 4000.0)
               (v/prod (map-indexed (fn [^long i ^double x] (m/cos (m// x (m/sqrt (m/inc i))))) v)))))
 
 ;;
 
-(defn holder-table-bounds [] [[-10.0 10.0] [-10.0 10.0]])
+(defn holder-table-bounds
+  "Returns the usual search domain of [[holder-table]]: `[-10.0 10.0]` for x1 and x2, as a vector of `[lo hi]` pairs."
+  [] [[-10.0 10.0] [-10.0 10.0]])
 
 (defn holder-table
+  "Holder table function: `-|sin(x1) cos(x2) exp(|1 - sqrt(x1^2 + x2^2) / pi|)|`.
+
+  The function has many local minima and four global ones. Domain: `[-10, 10]^2`, see [[holder-table-bounds]]. Global minimum: `f(x*) = -19.2085` at `x* = (8.05502, 9.66459)`, `(8.05502, -9.66459)`, `(-8.05502, 9.66459)` and `(-8.05502, -9.66459)`.
+
+  Parameters:
+
+  - `[x1 x2]` (sequence of two numbers): the point.
+
+  Returns the value as a double."
   ^double [[^double x1 ^double x2 :as v]]
-  (m/- (m/abs (m/* (m/sin x1) (m/sin x2) (m/exp (m/abs (m/- 1.0 (m// (v/mag v) m/PI))))))))
+  (m/- (m/abs (m/* (m/sin x1) (m/cos x2) (m/exp (m/abs (m/- 1.0 (m// (v/mag v) m/PI))))))))
 
 ;;
 
 (defn ->langerman-general
+  "Creates a Langerman function with the weights `c` and the centres `A-rows`: the sum of `c_i exp(-d_i / pi) cos(pi d_i)`, where `d_i` is the squared distance of the point from the centre `i`.
+
+  Parameters:
+
+  - `c` (sequence of numbers): the weights, one per centre.
+  - `A-rows` (sequence of points): the centres, each with the dimension of the point.
+
+  Returns a function of one sequence of numbers (the point) which returns the value as a double.
+
+  Throws `ex-info` when `c` and `A-rows` have different lengths.
+
+  See also [[langerman]], [[->langerman]]."
   [c A-rows]
   (when-not (m/== (count c) (count A-rows)) (throw (ex-info "c and A dimensionality do not agree."
                                                             {:m (count c) :shape-A [(count A-rows)
@@ -881,10 +939,24 @@
                       (m/* (m/exp (m/- (m// d m/PI)))
                            (m/cospi d)))) A-rows))))
 
-(defn langerman-bounds [^long N] (repeat N [0.0 10.0]))
+(defn langerman-bounds
+  "Returns the usual search domain of [[langerman]] for `N` dimensions: `[0.0 10.0]` in every dimension.
+
+  Parameters:
+
+  - `N` (long): number of dimensions.
+
+  Returns a sequence of `N` pairs `[lo hi]`."
+  [^long N] (repeat N [0.0 10.0]))
 
 ;;  As defined in Molga/Smutnicki
-(def langerman (->langerman-general [1.0 2.0 5.0 2.0 3.0]
+(def langerman
+  "Langerman function in two dimensions with five centres (Molga and Smutnicki): [[->langerman-general]] with the weights `[1 2 5 2 3]` and the centres `(3, 5)`, `(5, 2)`, `(2, 1)`, `(1, 4)`, `(7, 9)`.
+
+  Domain: `[0, 10]^2`, see [[langerman-bounds]]. The smallest value found numerically: `f(x) = -4.155809` at `x = (2.793353, 1.597290)`.
+
+  Takes a sequence of two numbers (the point) and returns the value as a double."
+  (->langerman-general [1.0 2.0 5.0 2.0 3.0]
                                     [[3.0 5.0] [5.0 2.0] [2.0 1.0] [1.0 4.0] [7.0 9.0]]))
 
 ;; (sceua/sceua langerman {:bounds (langerman-bounds 2)})
@@ -929,7 +1001,16 @@
                             0.360,0.369,0.992,0.332,0.817,0.632,0.883,0.608,0.326])
 
 (defn ->langerman
-  "As defined in Adorio, 1<=N<=10; 1<=m<=30"
+  "Creates the Langerman function of Adorio with `N` dimensions and `m` centres: [[->langerman-general]] with the first `m` weights and the first `N` coordinates of the first `m` centres of the table of Adorio.
+
+  Parameters:
+
+  - `N` (long): number of dimensions, from 1 to 10.
+  - `m` (long): number of centres, from 1 to 30.
+
+  Returns a function of one sequence of `N` numbers (the point) which returns the value as a double. The usual domain is given by [[langerman-bounds]].
+
+  See also [[langerman]] (the two dimensional function of Molga and Smutnicki)."
   [^long N ^long m]
   (let [c (subvec langerman-c 0 m)
         A-rows (take m (map (fn [row] (subvec row 0 N)) langerman-A))]
@@ -937,9 +1018,26 @@
 
 ;;
 
-(defn levy-bounds [^long N] (repeat N [-10.0 10.0]))
+(defn levy-bounds
+  "Returns the usual search domain of [[levy]] for `N` dimensions: `[-10.0 10.0]` in every dimension.
+
+  Parameters:
+
+  - `N` (long): number of dimensions.
+
+  Returns a sequence of `N` pairs `[lo hi]`."
+  [^long N] (repeat N [-10.0 10.0]))
 
 (defn levy
+  "Levy function for any number of dimensions: `sin(pi w_1)^2 + sum_i (w_i - 1)^2 (1 + 10 sin(pi w_i + 1)^2) + (w_d - 1)^2 (1 + sin(2 pi w_d)^2)`.
+
+  Here `w_i = 1 + (x_i - 1) / 4` and the sum runs over `i` from 1 to `d - 1`; for one dimension only the first term is used. The function has many local minima. Domain: `[-10, 10]^d`, see [[levy-bounds]]. Global minimum: `f(x*) = 0` at `x* = (1, ..., 1)`.
+
+  Parameters:
+
+  - `v` (sequence of numbers): the point.
+
+  Returns the value as a double."
   ^double [v]
   (let [[w1 & r] (v/mult (v/shift v 3.0) 0.25)
         t1 (m/sq (m/sinpi w1))]
@@ -953,9 +1051,20 @@
 
 ;;
 
-(defn levy-13-bounds [] [[-10.0 10.0] [-10.0 10.0]])
+(defn levy-13-bounds
+  "Returns the usual search domain of [[levy-13]]: `[-10.0 10.0]` for x1 and x2, as a vector of `[lo hi]` pairs."
+  [] [[-10.0 10.0] [-10.0 10.0]])
 
 (defn levy-13
+  "Levy function 13: `sin(3 pi x1)^2 + (x1 - 1)^2 (1 + sin(3 pi x2)^2) + (x2 - 1)^2 (1 + sin(2 pi x2)^2)`.
+
+  The function has many local minima. Domain: `[-10, 10]^2`, see [[levy-13-bounds]]. Global minimum: `f(x*) = 0` at `x* = (1, 1)`.
+
+  Parameters:
+
+  - `[x1 x2]` (sequence of two numbers): the point.
+
+  Returns the value as a double."
   ^double [[^double x1 ^double x2]]
   (m/+ (m/sq (m/sin (m/* 3.0 m/PI x1)))
        (m/* (m/sq (m/dec x1)) (m/inc (m/sq (m/sin (m/* 3.0 m/PI x2)))))
@@ -963,9 +1072,26 @@
 
 ;;
 
-(defn rastrigin-bounds [^long N] (repeat N [-5.12 5.12]))
+(defn rastrigin-bounds
+  "Returns the usual search domain of [[rastrigin]] for `N` dimensions: `[-5.12 5.12]` in every dimension.
+
+  Parameters:
+
+  - `N` (long): number of dimensions.
+
+  Returns a sequence of `N` pairs `[lo hi]`."
+  [^long N] (repeat N [-5.12 5.12]))
 
 (defn rastrigin
+  "Rastrigin function for any number of dimensions: `10 d + sum(x_i^2 - 10 cos(2 pi x_i))`.
+
+  The function has many regular local minima. Domain: `[-5.12, 5.12]^d`, see [[rastrigin-bounds]]. Global minimum: `f(x*) = 0` at `x* = (0, ..., 0)`.
+
+  Parameters:
+
+  - `v` (sequence of numbers): the point.
+
+  Returns the value as a double."
   ^double [v]
   (m/+ (m/* 10.0 (count v))
        (v/sum (map (fn [^double xi]
@@ -974,64 +1100,152 @@
 
 ;;
 
-(defn schaffer-2-bounds [] [[-100.0 100.0] [-100.0 100.0]])
+(defn schaffer-2-bounds
+  "Returns the usual search domain of [[schaffer-2]]: `[-100.0 100.0]` for x1 and x2, as a vector of `[lo hi]` pairs."
+  [] [[-100.0 100.0] [-100.0 100.0]])
 
 (defn schaffer-2
+  "Schaffer function 2: `0.5 + (sin(x1^2 - x2^2)^2 - 0.5) / (1 + 0.001 (x1^2 + x2^2))^2`.
+
+  Domain: `[-100, 100]^2`, see [[schaffer-2-bounds]]. Global minimum: `f(x*) = 0` at `x* = (0, 0)`.
+
+  Parameters:
+
+  - `[x1 x2]` (sequence of two numbers): the point.
+
+  Returns the value as a double.
+
+  See also [[schaffer-4]]."
   ^double [[^double x1 ^double x2]]
   (m/+ 0.5 (m// (m/- (m/sq (m/sin (m/- (m/* x1 x1) (m/* x2 x2)))) 0.5)
                 (m/sq (m/inc (m/* 0.001 (m/+ (m/* x1 x1) (m/* x2 x2))))))))
 
 ;;
 
-(defn schaffer-4-bounds [] [[-100.0 100.0] [-100.0 100.0]])
+(defn schaffer-4-bounds
+  "Returns the usual search domain of [[schaffer-4]]: `[-100.0 100.0]` for x1 and x2, as a vector of `[lo hi]` pairs."
+  [] [[-100.0 100.0] [-100.0 100.0]])
 
 (defn schaffer-4
+  "Schaffer function 4: `0.5 + (cos(sin(|x1^2 - x2^2|))^2 - 0.5) / (1 + 0.001 (x1^2 + x2^2))^2`.
+
+  Domain: `[-100, 100]^2`, see [[schaffer-4-bounds]]. Global minimum: `f(x*) = 0.292579` at `x* = (0, 1.25313)`, `(0, -1.25313)`, `(1.25313, 0)` and `(-1.25313, 0)`.
+
+  Parameters:
+
+  - `[x1 x2]` (sequence of two numbers): the point.
+
+  Returns the value as a double.
+
+  See also [[schaffer-2]]."
   ^double [[^double x1 ^double x2]]
   (m/+ 0.5 (m// (m/- (m/sq (m/cos (m/sin (m/abs (m/- (m/* x1 x1) (m/* x2 x2)))))) 0.5)
                 (m/sq (m/inc (m/* 0.001 (m/+ (m/* x1 x1) (m/* x2 x2))))))))
 
 ;;
 
-(defn schwefel-bounds [^long N] (repeat N [-500.0 500.0]))
+(defn schwefel-bounds
+  "Returns the usual search domain of [[schwefel]] for `N` dimensions: `[-500.0 500.0]` in every dimension.
+
+  Parameters:
+
+  - `N` (long): number of dimensions.
+
+  Returns a sequence of `N` pairs `[lo hi]`."
+  [^long N] (repeat N [-500.0 500.0]))
 
 (defn schwefel
+  "Schwefel function for any number of dimensions: `418.9829 d - sum(x_i sin(sqrt(|x_i|)))`.
+
+  The function has many local minima, the global one far from the next best. Domain: `[-500, 500]^d`, see [[schwefel-bounds]]. Global minimum: `f(x*) = 0` (about `1.3e-5 d` with the rounded constant) at `x_i = 420.9687`.
+
+  Parameters:
+
+  - `v` (sequence of numbers): the point.
+
+  Returns the value as a double."
   ^double [v]
   (m/- (m/* 418.9829 (count v))
        (v/sum (map (fn [^double xi] (m/* xi (m/sin (m/sqrt (m/abs xi))))) v))))
 
 ;;
 
-(defn shubert-bounds [] [[-5.12 5.12] [-5.12 5.12]])
+(defn shubert-bounds
+  "Returns the usual search domain of [[shubert]]: `[-5.12 5.12]` for x1 and x2, as a vector of `[lo hi]` pairs."
+  [] [[-5.12 5.12] [-5.12 5.12]])
+
+(defn- shubert-sum
+  "The sum of `i cos((i + 1) x + i)` for `i` from 1 to 5."
+  ^double [^double x]
+  (loop [i 1 acc 0.0]
+    (if (m/> i 5)
+      acc
+      (recur (m/inc i) (m/+ acc (m/* i (m/cos (m/+ (m/* (m/inc i) x) i))))))))
 
 (defn shubert
+  "Shubert function: `(sum_i i cos((i + 1) x1 + i)) (sum_i i cos((i + 1) x2 + i))`.
+
+  The sums run over `i` from 1 to 5. The function has many local minima and 18 global ones. Domain: `[-5.12, 5.12]^2` (also used: `[-10, 10]^2`), see [[shubert-bounds]]. Global minimum: `f(x*) = -186.7309`, for example at `x* = (-7.0835, 4.8580)`.
+
+  Parameters:
+
+  - `[x1 x2]` (sequence of two numbers): the point.
+
+  Returns the value as a double."
   ^double [[^double x1 ^double x2]]
-  (m/* (m/+ (m/cos (m/inc (m/* 2.0 x1)))
-            (m/* 2.0 (m/cos (m/inc (m/* 3.0 x1))))
-            (m/* 3.0 (m/cos (m/inc (m/* 4.0 x1))))
-            (m/* 4.0 (m/cos (m/inc (m/* 5.0 x1))))
-            (m/* 5.0 (m/cos (m/inc (m/* 6.0 x1)))))
-       (m/+ (m/cos (m/inc (m/* 2.0 x2)))
-            (m/* 2.0 (m/cos (m/inc (m/* 3.0 x2))))
-            (m/* 3.0 (m/cos (m/inc (m/* 4.0 x2))))
-            (m/* 4.0 (m/cos (m/inc (m/* 5.0 x2))))
-            (m/* 5.0 (m/cos (m/inc (m/* 6.0 x2)))))))
+  (m/* (shubert-sum x1) (shubert-sum x2)))
 
 ;;
 
-(defn bohachevsky-bounds [] [[-100.0 100.0] [-100.0 100.0]])
+(defn bohachevsky-bounds
+  "Returns the usual search domain of [[bohachevsky-1]], [[bohachevsky-2]] and [[bohachevsky-3]]: `[-100.0 100.0]` for x1 and x2, as a vector of `[lo hi]` pairs."
+  [] [[-100.0 100.0] [-100.0 100.0]])
 
 (defn bohachevsky-1
+  "Bohachevsky function 1: `x1^2 + 2 x2^2 - 0.3 cos(3 pi x1) - 0.4 cos(4 pi x2) + 0.7`.
+
+  The function is bowl shaped. Domain: `[-100, 100]^2`, see [[bohachevsky-bounds]]. Global minimum: `f(x*) = 0` at `x* = (0, 0)`.
+
+  Parameters:
+
+  - `[x1 x2]` (sequence of two numbers): the point.
+
+  Returns the value as a double.
+
+  See also [[bohachevsky-2]], [[bohachevsky-3]]."
   ^double [[^double x1 ^double x2]]
   (m/- (m/+ (m/* x1 x1) (m/* 2.0 x2 x2) 0.7)
        (m/* 0.3 (m/cos (m/* 3.0 m/PI x1)))
        (m/* 0.4 (m/cos (m/* 4.0 m/PI x2)))))
 
 (defn bohachevsky-2
+  "Bohachevsky function 2: `x1^2 + 2 x2^2 - 0.3 cos(3 pi x1) cos(4 pi x2) + 0.3`.
+
+  The function is bowl shaped. Domain: `[-100, 100]^2`, see [[bohachevsky-bounds]]. Global minimum: `f(x*) = 0` at `x* = (0, 0)`.
+
+  Parameters:
+
+  - `[x1 x2]` (sequence of two numbers): the point.
+
+  Returns the value as a double.
+
+  See also [[bohachevsky-1]], [[bohachevsky-3]]."
   ^double [[^double x1 ^double x2]]
   (m/- (m/+ (m/* x1 x1) (m/* 2.0 x2 x2) 0.3)
        (m/* 0.3 (m/cos (m/* 3.0 m/PI x1)) (m/cos (m/* 4.0 m/PI x2)))))
 
 (defn bohachevsky-3
+  "Bohachevsky function 3: `x1^2 + 2 x2^2 - 0.3 cos(3 pi x1 + 4 pi x2) + 0.3`.
+
+  The function is bowl shaped. Domain: `[-100, 100]^2`, see [[bohachevsky-bounds]]. Global minimum: `f(x*) = 0` at `x* = (0, 0)`.
+
+  Parameters:
+
+  - `[x1 x2]` (sequence of two numbers): the point.
+
+  Returns the value as a double.
+
+  See also [[bohachevsky-1]], [[bohachevsky-2]]."
   ^double [[^double x1 ^double x2]]
   (m/- (m/+ (m/* x1 x1) (m/* 2.0 x2 x2) 0.3)
        (m/* 0.3 (m/cos (m/+ (m/* 3.0 m/PI x1)
@@ -1039,9 +1253,28 @@
 
 ;;
 
-(defn perm-0db-bounds [^long N] (repeat N [(m/- N) N]))
+(defn perm-0db-bounds
+  "Returns the usual search domain of [[->perm-0db]] for `N` dimensions: `[-N N]` in every dimension.
+
+  Parameters:
+
+  - `N` (long): number of dimensions.
+
+  Returns a sequence of `N` pairs `[lo hi]`."
+  [^long N] (repeat N [(m/- N) N]))
 
 (defn ->perm-0db
+  "Creates the Perm function 0, d, beta: `sum_i (sum_j (j + beta) (x_j^i - 1 / j^i))^2` for `i` and `j` from 1 to `d`.
+
+  Global minimum: `f(x*) = 0` at `x* = (1, 1/2, ..., 1/d)`. The usual domain is given by [[perm-0db-bounds]].
+
+  Parameters:
+
+  - `beta` (double): the parameter, a smaller value makes the minimum harder to find.
+
+  Returns a function of one sequence of numbers (the point) which returns the value as a double.
+
+  See also [[->perm-db]]."
   [^double beta]
   (fn ^double [v]
     (v/sum (for [^long i (range (count v))
@@ -1054,9 +1287,26 @@
 
 ;;
 
-(defn rotated-hyper-ellipsoid-bounds [^long N] (repeat N [-65.536 65.536]))
+(defn rotated-hyper-ellipsoid-bounds
+  "Returns the usual search domain of [[rotated-hyper-ellipsoid]] for `N` dimensions: `[-65.536 65.536]` in every dimension.
+
+  Parameters:
+
+  - `N` (long): number of dimensions.
+
+  Returns a sequence of `N` pairs `[lo hi]`."
+  [^long N] (repeat N [-65.536 65.536]))
 
 (defn rotated-hyper-ellipsoid
+  "Rotated hyper-ellipsoid function for any number of dimensions: `sum_i sum_(j <= i) x_j^2`.
+
+  The function is bowl shaped. Domain: `[-65.536, 65.536]^d`, see [[rotated-hyper-ellipsoid-bounds]]. Global minimum: `f(x*) = 0` at `x* = (0, ..., 0)`.
+
+  Parameters:
+
+  - `v` (sequence of numbers): the point.
+
+  Returns the value as a double."
   ^double [v]
   (let [v (vec v)]
     (v/sum (for [^long i (range 1 (m/inc (count v)))
@@ -1104,18 +1354,52 @@
 
 ;;
 
-(defn sum-of-different-powers-bounds [^long N] (repeat N [-1.0 1.0]))
+(defn sum-of-different-powers-bounds
+  "Returns the usual search domain of [[sum-of-different-powers]] for `N` dimensions: `[-1.0 1.0]` in every dimension.
+
+  Parameters:
+
+  - `N` (long): number of dimensions.
+
+  Returns a sequence of `N` pairs `[lo hi]`."
+  [^long N] (repeat N [-1.0 1.0]))
 
 (defn sum-of-different-powers
+  "Sum of different powers function for any number of dimensions: `sum(|x_i|^(i + 1))`.
+
+  The function is bowl shaped. Domain: `[-1, 1]^d`, see [[sum-of-different-powers-bounds]]. Global minimum: `f(x*) = 0` at `x* = (0, ..., 0)`.
+
+  Parameters:
+
+  - `v` (sequence of numbers): the point.
+
+  Returns the value as a double."
   ^double [v]
   (v/sum (map-indexed (fn [^long i ^double xi]
                         (m/fpow (m/abs xi) (m/long-add i 2))) v)))
 
 ;;
 
-(defn sum-squares-bounds [^long N] (repeat N [-10.0 10.0]))
+(defn sum-squares-bounds
+  "Returns the usual search domain of [[sum-squares]] for `N` dimensions: `[-10.0 10.0]` in every dimension.
+
+  Parameters:
+
+  - `N` (long): number of dimensions.
+
+  Returns a sequence of `N` pairs `[lo hi]`."
+  [^long N] (repeat N [-10.0 10.0]))
 
 (defn sum-squares
+  "Sum squares function for any number of dimensions: `sum(i x_i^2)`.
+
+  The function is bowl shaped. Domain: `[-10, 10]^d`, see [[sum-squares-bounds]]. Global minimum: `f(x*) = 0` at `x* = (0, ..., 0)`.
+
+  Parameters:
+
+  - `v` (sequence of numbers): the point.
+
+  Returns the value as a double."
   ^double [v]
   (v/sum (map-indexed (fn [^long i ^double xi]
                         (m/* (m/inc i) xi xi)) v)))
@@ -1123,36 +1407,86 @@
 
 ;;
 
-(defn trid-bounds [^long N] (let [n2 (m/sq N)] (repeat N [(m/- n2) n2])))
+(defn trid-bounds
+  "Returns the usual search domain of [[trid]] for `N` dimensions: `[-N^2 N^2]` in every dimension.
+
+  Parameters:
+
+  - `N` (long): number of dimensions.
+
+  Returns a sequence of `N` pairs `[lo hi]`."
+  [^long N] (let [n2 (m/sq N)] (repeat N [(m/- n2) n2])))
 
 (defn trid
+  "Trid function for any number of dimensions: `sum((x_i - 1)^2) - sum(x_i x_(i-1))`.
+
+  The second sum runs over `i` from 2. The function is bowl shaped. Domain: `[-d^2, d^2]^d`, see [[trid-bounds]]. Global minimum: `f(x*) = -d (d + 4) (d - 1) / 6` at `x_i = i (d + 1 - i)`.
+
+  Parameters:
+
+  - `v` (sequence of numbers): the point.
+
+  Returns the value as a double."
   ^double [v]
   (m/- (v/sum (map (fn [^double x] (m/sq (m/dec x))) v))
        (v/sum (map (fn [[^double xp ^double xn]] (m/* xp xn)) (partition 2 1 v)))))
 
 ;;
 
-(defn booth-bounds [] [[-10.0 10.0] [-10.0 10.0]])
+(defn booth-bounds
+  "Returns the usual search domain of [[booth]]: `[-10.0 10.0]` for x1 and x2, as a vector of `[lo hi]` pairs."
+  [] [[-10.0 10.0] [-10.0 10.0]])
 
 (defn booth
+  "Booth function: `(x1 + 2 x2 - 7)^2 + (2 x1 + x2 - 5)^2`.
+
+  The function is a plate shaped quadratic. Domain: `[-10, 10]^2`, see [[booth-bounds]]. Global minimum: `f(x*) = 0` at `x* = (1, 3)`.
+
+  Parameters:
+
+  - `[x1 x2]` (sequence of two numbers): the point.
+
+  Returns the value as a double."
   ^double [[^double x1 ^double x2]]
   (m/+ (m/sq (m/+ x1 (m/* 2.0 x2) -7.0))
        (m/sq (m/+ (m/* 2.0 x1) x2 -5.0))))
 
 ;;
 
-(defn matyas-bounds [] [[-10.0 10.0] [-10.0 10.0]])
+(defn matyas-bounds
+  "Returns the usual search domain of [[matyas]]: `[-10.0 10.0]` for x1 and x2, as a vector of `[lo hi]` pairs."
+  [] [[-10.0 10.0] [-10.0 10.0]])
 
 (defn matyas
+  "Matyas function: `0.26 (x1^2 + x2^2) - 0.48 x1 x2`.
+
+  The function is a plate shaped quadratic. Domain: `[-10, 10]^2`, see [[matyas-bounds]]. Global minimum: `f(x*) = 0` at `x* = (0, 0)`.
+
+  Parameters:
+
+  - `[x1 x2]` (sequence of two numbers): the point.
+
+  Returns the value as a double."
   ^double [[^double x1 ^double x2]]
   (m/- (m/* 0.26 (m/+ (m/* x1 x1) (m/* x2 x2)))
        (m/* 0.48 x1 x2)))
 
 ;;
 
-(defn mccormick-bounds [] [[-1.5 4.0] [-3.0 4.0]])
+(defn mccormick-bounds
+  "Returns the usual search domain of [[mccormick]]: `[-1.5 4.0]` for x1 and `[-3.0 4.0]` for x2, as a vector of `[lo hi]` pairs."
+  [] [[-1.5 4.0] [-3.0 4.0]])
 
-(defn mccormick 
+(defn mccormick
+  "McCormick function: `sin(x1 + x2) + (x1 - x2)^2 - 1.5 x1 + 2.5 x2 + 1`.
+
+  Domain: `[-1.5, 4] x [-3, 4]`, see [[mccormick-bounds]]. Global minimum: `f(x*) = -1.913223` at `x* = (-0.547198, -1.547198)`, where `x1 + x2 = -2 pi / 3` and `x1 - x2 = 1`.
+
+  Parameters:
+
+  - `[x1 x2]` (sequence of two numbers): the point.
+
+  Returns the value as a double."
   ^double [[^double x1 ^double x2]]
   (m/inc (m/+ (m/sin (m/+ x1 x2))
               (m/sq (m/- x1 x2))
@@ -1162,35 +1496,88 @@
 
 ;;
 
-(defn power-sum-bounds [^long N] (repeat N [0.0 N]))
+(defn power-sum-bounds
+  "Returns the usual search domain of [[->power-sum]] for `N` dimensions: `[0.0 N]` in every dimension.
+
+  Parameters:
+
+  - `N` (long): number of dimensions.
+
+  Returns a sequence of `N` pairs `[lo hi]`."
+  [^long N] (repeat N [0.0 N]))
 
 (defn ->power-sum
+  "Creates the Power sum function with the targets `b`: `sum_i (sum_j x_j^i - b_i)^2` for `i` from 1 to the length of `b`.
+
+  [[power-sum-4]] is the usual four dimensional function. The usual domain is given by [[power-sum-bounds]].
+
+  Parameters:
+
+  - `b` (sequence of numbers): the targets of the power sums.
+
+  Returns a function of one sequence of numbers (the point) which returns the value as a double."
   [b]
   (fn ^double [v]
     (v/sum (map-indexed (fn [^long i ^double bi]
                           (m/sq (m/- (v/sum (v/pow v (m/inc i))) bi))) b))))
 
 
-(defn power-sum-4-bounds [] (power-sum-bounds 4))
+(defn power-sum-4-bounds
+  "Returns the usual search domain of [[power-sum-4]]: `[0.0 4.0]` in each of the four dimensions, as a sequence of `[lo hi]` pairs."
+  [] (power-sum-bounds 4))
 
-(def power-sum-4 (->power-sum [8.0 18.0 44.0 114.0]))
+(def power-sum-4
+  "Power sum function in four dimensions, [[->power-sum]] with the targets `[8 18 44 114]`.
+
+  Domain: `[0, 4]^4`, see [[power-sum-4-bounds]]. Global minimum: `f(x*) = 0` at `x* = (1, 2, 2, 3)` and its permutations.
+
+  Takes a sequence of four numbers (the point) and returns the value as a double."
+  (->power-sum [8.0 18.0 44.0 114.0]))
 
 ;;
 
-(defn zakharov-bounds [^long N] (repeat N [-5.0 10.0]))
+(defn zakharov-bounds
+  "Returns the usual search domain of [[zakharov]] for `N` dimensions: `[-5.0 10.0]` in every dimension.
+
+  Parameters:
+
+  - `N` (long): number of dimensions.
+
+  Returns a sequence of `N` pairs `[lo hi]`."
+  [^long N] (repeat N [-5.0 10.0]))
 
 (defn zakharov
+  "Zakharov function for any number of dimensions: `sum(x_i^2) + (sum(0.5 i x_i))^2 + (sum(0.5 i x_i))^4`.
+
+  The function is plate shaped. Domain: `[-5, 10]^d`, see [[zakharov-bounds]]. Global minimum: `f(x*) = 0` at `x* = (0, ..., 0)`.
+
+  Parameters:
+
+  - `v` (sequence of numbers): the point.
+
+  Returns the value as a double."
   ^double [v]
   (let [s (v/sum (map-indexed (fn [^long i ^double xi]
                                 (m/* 0.5 (m/inc i) xi)) v))
         ss (m/sq s)]
-    (m/+ (v/magsq s) ss (m/sq ss))))
+    (m/+ (v/magsq v) ss (m/sq ss))))
 
 ;;
 
-(defn three-hump-camel-bounds [] [[-5.0 5.0] [-5.0 5.0]])
+(defn three-hump-camel-bounds
+  "Returns the usual search domain of [[three-hump-camel]]: `[-5.0 5.0]` for x1 and x2, as a vector of `[lo hi]` pairs."
+  [] [[-5.0 5.0] [-5.0 5.0]])
 
 (defn three-hump-camel
+  "Three-hump camel function: `2 x1^2 - 1.05 x1^4 + x1^6 / 6 + x1 x2 + x2^2`.
+
+  The function has three local minima. Domain: `[-5, 5]^2`, see [[three-hump-camel-bounds]]. Global minimum: `f(x*) = 0` at `x* = (0, 0)`.
+
+  Parameters:
+
+  - `[x1 x2]` (sequence of two numbers): the point.
+
+  Returns the value as a double."
   ^double [[^double x1 ^double x2]]
   (let [x12 (m/* x1 x1)
         x14 (m/* x12 x12)
@@ -1203,9 +1590,20 @@
 
 ;;
 
-(defn six-hump-camel-bounds [] [[-3.0 3.0] [-2.0 2.0]])
+(defn six-hump-camel-bounds
+  "Returns the usual search domain of [[six-hump-camel]]: `[-3.0 3.0]` for x1 and `[-2.0 2.0]` for x2, as a vector of `[lo hi]` pairs."
+  [] [[-3.0 3.0] [-2.0 2.0]])
 
 (defn six-hump-camel
+  "Six-hump camel function: `(4 - 2.1 x1^2 + x1^4 / 3) x1^2 + x1 x2 + (-4 + 4 x2^2) x2^2`.
+
+  The function has six local minima, two of them global. Domain: `[-3, 3] x [-2, 2]`, see [[six-hump-camel-bounds]]. Global minimum: `f(x*) = -1.031628` at `x* = (0.0898, -0.7126)` and `(-0.0898, 0.7126)`.
+
+  Parameters:
+
+  - `[x1 x2]` (sequence of two numbers): the point.
+
+  Returns the value as a double."
   ^double [[^double x1 ^double x2]]
   (let [x12 (m/* x1 x1)
         x14 (m/* x12 x12)
@@ -1219,9 +1617,26 @@
 
 ;;
 
-(defn dixon-price-bounds [^long N] (repeat N [-10.0 10.0]))
+(defn dixon-price-bounds
+  "Returns the usual search domain of [[dixon-price]] for `N` dimensions: `[-10.0 10.0]` in every dimension.
+
+  Parameters:
+
+  - `N` (long): number of dimensions.
+
+  Returns a sequence of `N` pairs `[lo hi]`."
+  [^long N] (repeat N [-10.0 10.0]))
 
 (defn dixon-price
+  "Dixon-Price function for any number of dimensions: `(x1 - 1)^2 + sum_i i (2 x_i^2 - x_(i-1))^2`.
+
+  The sum runs over `i` from 2. The function is valley shaped. Domain: `[-10, 10]^d`, see [[dixon-price-bounds]]. Global minimum: `f(x*) = 0` at `x_i = 2^(-(2^i - 2) / 2^i)`.
+
+  Parameters:
+
+  - `v` (sequence of numbers): the point.
+
+  Returns the value as a double."
   ^double [[^double x1 :as v]]
   (m/+ (m/sq (m/dec x1))
        (->> (partition 2 1 v)
@@ -1284,11 +1699,22 @@
 
 ;;
 
-(defn de-jong-5-bounds [] [[-65.536 65.536] [-65.536 65.536]])
+(defn de-jong-5-bounds
+  "Returns the usual search domain of [[de-jong-5]]: `[-65.536 65.536]` for x1 and x2, as a vector of `[lo hi]` pairs."
+  [] [[-65.536 65.536] [-65.536 65.536]])
 
 (def ^:private de-jong-a [[-32.0 -32.0] [-16.0 -32.0] [0.0 -32.0] [16.0 -32.0] [32.0 -32.0] [-32.0 -16.0] [-16.0 -16.0] [0.0 -16.0] [16.0 -16.0] [32.0 -16.0] [-32.0 0.0] [-16.0 0.0] [0.0 0.0] [16.0 0.0] [32.0 0.0] [-32.0 16.0] [-16.0 16.0] [0.0 16.0] [16.0 16.0] [32.0 16.0] [-32.0 32.0] [-16.0 32.0] [0.0 32.0] [16.0 32.0] [32.0 32.0]])
 
 (defn de-jong-5
+  "De Jong function 5 (Shekel's foxholes): `1 / (0.002 + sum_i 1 / (i + (x1 - a1i)^6 + (x2 - a2i)^6))`.
+
+  The 25 holes `(a1i, a2i)` lie on the grid `{-32, -16, 0, 16, 32}^2`. Domain: `[-65.536, 65.536]^2`, see [[de-jong-5-bounds]]. Global minimum: `f(x*) = 0.998004` at `x* = (-32, -32)`.
+
+  Parameters:
+
+  - `[x1 x2]` (sequence of two numbers): the point.
+
+  Returns the value as a double."
   ^double [[^double x1 ^double x2]]
   (m// (m/+ 0.002 (->> de-jong-a
                        (map-indexed (fn [^long i [^double a1 ^double a2]]
@@ -1297,9 +1723,20 @@
 
 ;;
 
-(defn easom-bounds [] [[-100.0 100.0] [-100.0 100.0]])
+(defn easom-bounds
+  "Returns the usual search domain of [[easom]]: `[-100.0 100.0]` for x1 and x2, as a vector of `[lo hi]` pairs."
+  [] [[-100.0 100.0] [-100.0 100.0]])
 
 (defn easom
+  "Easom function: `-cos(x1) cos(x2) exp(-(x1 - pi)^2 - (x2 - pi)^2)`.
+
+  The function is almost flat with one narrow hole. Domain: `[-100, 100]^2`, see [[easom-bounds]]. Global minimum: `f(x*) = -1` at `x* = (pi, pi)`.
+
+  Parameters:
+
+  - `[x1 x2]` (sequence of two numbers): the point.
+
+  Returns the value as a double."
   ^double [[^double x1 ^double x2]]
   (m/- (m/* (m/cos x1)
             (m/cos x2)
@@ -1308,9 +1745,28 @@
 
 ;;
 
-(defn michalewicz-bounds [^long N] (repeat N [0.0 m/PI]))
+(defn michalewicz-bounds
+  "Returns the usual search domain of [[michalewicz]] for `N` dimensions: `[0.0 pi]` in every dimension.
+
+  Parameters:
+
+  - `N` (long): number of dimensions.
+
+  Returns a sequence of `N` pairs `[lo hi]`."
+  [^long N] (repeat N [0.0 m/PI]))
 
 (defn ->michalewicz
+  "Creates the Michalewicz function with the steepness `m`: `-sum(sin(x_i) sin(i x_i^2 / pi)^(2m))` for `i` from 1.
+
+  A larger `m` makes the valleys narrower. [[michalewicz]] uses `m = 10`.
+
+  Parameters:
+
+  - `m` (double): the steepness.
+
+  Returns a function of one sequence of numbers (the point) which returns the value as a double.
+
+  See also [[michalewicz]], [[michalewicz-bounds]]."
   [^double m]
   (let [m2 (m/* 2.0 m)]
     (fn ^double [v]
@@ -1318,7 +1774,13 @@
                                  (m/* (m/sin xi)
                                       (m/pow (m/sin (m// (m/* (m/inc i) xi xi) m/PI)) m2))) v))))))
 
-(def michalewicz (->michalewicz 10.0))
+(def michalewicz
+  "Michalewicz function with `m = 10`, created by [[->michalewicz]], for any number of dimensions.
+
+  Domain: `[0, pi]^d`, see [[michalewicz-bounds]]. Global minimum: `f(x*) = -1.8013` at `x* = (2.2029, 1.5708)` in two dimensions, `-4.687658` in five and `-9.66015` in ten.
+
+  Takes a sequence of numbers (the point) and returns the value as a double."
+  (->michalewicz 10.0))
 
 ;;
 
@@ -1364,9 +1826,22 @@
 
 ;;
 
-(defn branin-bounds [] [[-5.0 10.0] [0.0 15.0]])
+(defn branin-bounds
+  "Returns the usual search domain of [[branin]]: `[-5.0 10.0]` for x1 and `[0.0 15.0]` for x2, as a vector of `[lo hi]` pairs."
+  [] [[-5.0 10.0] [0.0 15.0]])
 
 (defn ->branin
+  "Creates the Branin function with the parameters `[a b c r s t]`: `a (x2 - b x1^2 + c x1 - r)^2 + s (1 - t) cos(x1) + s`.
+
+  [[branin]] is the function with the usual parameters.
+
+  Parameters:
+
+  - `[a b c r s t]` (sequence of six numbers): the parameters.
+
+  Returns a function of a sequence of two numbers (the point) which returns the value as a double.
+
+  See also [[branin]], [[branin-bounds]]."
   [[^double a ^double b ^double c ^double r ^double s ^double t]]
   (let [st (m/* s (m/- 1.0 t))]
     (fn ^double [[^double x1 ^double x2]]
@@ -1376,14 +1851,31 @@
            (m/* st (m/cos x1))
            s))))
 
-(def branin (->branin [1.0 (m// 5.1 (m/* 4.0 m/PI2)) (m// 5.0 m/PI)
+(def branin
+  "Branin function: `(x2 - 5.1 x1^2 / (4 pi^2) + 5 x1 / pi - 6)^2 + 10 (1 - 1 / (8 pi)) cos(x1) + 10`, created by [[->branin]].
+
+  Domain: `[-5, 10] x [0, 15]`, see [[branin-bounds]]. Global minimum: `f(x*) = 5 / (4 pi) = 0.397887` at `x* = (-pi, 12.275)`, `(pi, 2.275)` and `(9.42478, 2.475)`.
+
+  Takes a sequence of two numbers (the point) and returns the value as a double."
+  (->branin [1.0 (m// 5.1 (m/* 4.0 m/PI2)) (m// 5.0 m/PI)
                        6.0 10.0 (m// (m/* 8.0 m/PI))]))
 
 ;;
 
-(defn colville-bounds [] (repeat 4 [-10.0 10.0]))
+(defn colville-bounds
+  "Returns the usual search domain of [[colville]]: `[-10.0 10.0]` in each of the four dimensions, as a sequence of `[lo hi]` pairs."
+  [] (repeat 4 [-10.0 10.0]))
 
 (defn colville
+  "Colville function in four dimensions: `100 (x1^2 - x2)^2 + (x1 - 1)^2 + (x3 - 1)^2 + 90 (x3^2 - x4)^2 + 10.1 ((x2 - 1)^2 + (x4 - 1)^2) + 19.8 (x2 - 1) (x4 - 1)`.
+
+  Domain: `[-10, 10]^4`, see [[colville-bounds]]. Global minimum: `f(x*) = 0` at `x* = (1, 1, 1, 1)`.
+
+  Parameters:
+
+  - `[x1 x2 x3 x4]` (sequence of four numbers): the point.
+
+  Returns the value as a double."
   ^double [[^double x1 ^double x2 ^double x3 ^double x4]]
   (let [x1- (m/dec x1)
         x2- (m/dec x2)
@@ -1399,18 +1891,40 @@
 
 ;;
 
-(defn forrester-2018-bounds [] [[0.0 1.0]])
+(defn forrester-2018-bounds
+  "Returns the usual search domain of [[forrester-2018]], the interval `[0.0 1.0]`, as a vector with one `[lo hi]` pair."
+  [] [[0.0 1.0]])
 
 (defn forrester-2018
+  "Forrester function: `(6x - 2)^2 sin(12x - 4)`.
+
+  Domain: `[0, 1]`, see [[forrester-2018-bounds]]. Global minimum: `f(x*) = -6.020740` at `x* = 0.757249`.
+
+  Parameters:
+
+  - `[x]` (sequence with one number): the point.
+
+  Returns the value as a double."
   ^double [[^double x]]
   (m/* (m/sq (m/- (m/* 6.0 x) 2.0))
        (m/sin (m/- (m/* 12.0 x) 4.0))))
 
 ;;
 
-(defn goldstein-price-bounds [] [[-2.0 2.0] [-2.0 2.0]])
+(defn goldstein-price-bounds
+  "Returns the usual search domain of [[goldstein-price]]: `[-2.0 2.0]` for x1 and x2, as a vector of `[lo hi]` pairs."
+  [] [[-2.0 2.0] [-2.0 2.0]])
 
 (defn goldstein-price
+  "Goldstein-Price function: `(1 + (x1 + x2 + 1)^2 (19 - 14 x1 + 3 x1^2 - 14 x2 + 6 x1 x2 + 3 x2^2)) (30 + (2 x1 - 3 x2)^2 (18 - 32 x1 + 12 x1^2 + 48 x2 - 36 x1 x2 + 27 x2^2))`.
+
+  The function has several local minima. Domain: `[-2, 2]^2`, see [[goldstein-price-bounds]]. Global minimum: `f(x*) = 3` at `x* = (0, -1)`.
+
+  Parameters:
+
+  - `[x1 x2]` (sequence of two numbers): the point.
+
+  Returns the value as a double."
   ^double [[^double x1 ^double x2]]
   (let [x12 (m/* x1 x1)
         x22 (m/* x2 x2)]
@@ -1432,9 +1946,28 @@
 
 ;;
 
-(defn perm-db-bounds [^long N] (repeat N [(m/- N) N]))
+(defn perm-db-bounds
+  "Returns the usual search domain of [[->perm-db]] for `N` dimensions: `[-N N]` in every dimension.
+
+  Parameters:
+
+  - `N` (long): number of dimensions.
+
+  Returns a sequence of `N` pairs `[lo hi]`."
+  [^long N] (repeat N [(m/- N) N]))
 
 (defn ->perm-db
+  "Creates the Perm function d, beta: `sum_i (sum_j (j^i + beta) ((x_j / j)^i - 1))^2` for `i` and `j` from 1 to `d`.
+
+  Global minimum: `f(x*) = 0` at `x* = (1, 2, ..., d)`. The usual domain is given by [[perm-db-bounds]].
+
+  Parameters:
+
+  - `beta` (double): the parameter.
+
+  Returns a function of one sequence of numbers (the point) which returns the value as a double.
+
+  See also [[->perm-0db]]."
   [^double beta]
   (fn ^double [v]
     (v/sum (for [^long i (range (count v))
@@ -1446,9 +1979,26 @@
 
 ;;
 
-(defn styblinski-tang-bounds [^long N] (repeat N [-5.0 5.0]))
+(defn styblinski-tang-bounds
+  "Returns the usual search domain of [[styblinski-tang]] for `N` dimensions: `[-5.0 5.0]` in every dimension.
+
+  Parameters:
+
+  - `N` (long): number of dimensions.
+
+  Returns a sequence of `N` pairs `[lo hi]`."
+  [^long N] (repeat N [-5.0 5.0]))
 
 (defn styblinski-tang
+  "Styblinski-Tang function for any number of dimensions: `0.5 sum(x_i^4 - 16 x_i^2 + 5 x_i)`.
+
+  Domain: `[-5, 5]^d`, see [[styblinski-tang-bounds]]. Global minimum: `f(x*) = -39.16617 d` at `x_i = -2.903534`.
+
+  Parameters:
+
+  - `v` (sequence of numbers): the point.
+
+  Returns the value as a double."
   ^double [v]
   (m/* 0.5 (v/sum (map (fn [^double xi]
                          (let [xi2 (m/* xi xi)]

@@ -18,7 +18,7 @@
 ;; * **Linear optimization**: the target, the two forms of constraints, the options and the feasible region of a
 ;;   problem in two variables.
 ;; * **Infeasible and unbounded problems**: what is thrown.
-;; * A **Comparison** of the pivot rules on the Klee-Minty cubes, and a **Use case**: the cheapest diet.
+;; * A **Comparison** of the pivot rules on the Klee-Minty cubes, and **Use cases**: the cheapest diet and a sudoku.
 
 (require '[fastmath.optimization :as opt])
 
@@ -225,6 +225,83 @@ optimum
 
 (for [[nutrient amount] requirements]
   [nutrient (reduce + (map (fn [food x] (* (nutrient food) x)) foods (first diet))) amount])
+
+;; #### Sudoku
+
+;; A sudoku is a linear program in 729 variables $x_{v,r,c} \in [0, 1]$: $x_{v,r,c} = 1$ when the cell in row $r$ and
+;; column $c$ holds the value $v + 1$. Every constraint is an equality with the right side 1, and the target is 0, so
+;; any feasible point is a solution.
+;;
+;; 1. Number the variables: $81v + 9r + c$ for $v, r, c$ from 0 to 8.
+;; 2. Write the constraints: each cell holds one value, each value appears once in every row, every column and every
+;;    box, and the given cells are fixed.
+;; 3. Solve with non-negative variables and a limit of iterations above the default.
+;; 4. Check that the solution is integral: the linear program has no integer constraints, so a fractional vertex is
+;;    possible.
+;; 5. Read the grid.
+
+;; The puzzle, rows top to bottom, 0 for an empty cell:
+
+(def puzzle
+  [[0 0 8 0 4 2 0 0 3]
+   [0 6 0 0 0 0 0 1 0]
+   [0 3 0 0 0 7 0 0 0]
+   [0 0 0 0 0 5 3 0 0]
+   [0 4 0 9 0 1 0 7 0]
+   [0 0 5 2 0 0 0 0 0]
+   [0 0 0 3 0 0 0 4 0]
+   [0 5 0 0 0 0 0 6 0]
+   [7 0 0 6 1 0 9 0 0]])
+
+(book/table (map str (range 1 10)) (map (fn [row] (map (fn [v] (if (zero? v) "" v)) row)) puzzle)
+            {:widths (repeat 9 1)})
+
+;; The variable index and a constraint, the sum of the given variables equal to 1:
+
+(defn variable [v r c] (+ (* 81 v) (* 9 r) c))
+
+(defn exactly-one [indices]
+  [(reduce (fn [row i] (assoc row i 1)) (vec (repeat 729 0)) indices) := 1])
+
+(def sudoku-constraints
+  (concat
+   (mapcat exactly-one (for [r (range 9) c (range 9)] (for [v (range 9)] (variable v r c))))
+   (mapcat exactly-one (for [v (range 9) r (range 9)] (for [c (range 9)] (variable v r c))))
+   (mapcat exactly-one (for [v (range 9) c (range 9)] (for [r (range 9)] (variable v r c))))
+   (mapcat exactly-one (for [v (range 9) br (range 3) bc (range 3)]
+                         (for [r (range (* 3 br) (* 3 (inc br))) c (range (* 3 bc) (* 3 (inc bc)))] (variable v r c))))
+   (mapcat exactly-one (for [r (range 9) c (range 9) :let [v (get-in puzzle [r c])] :when (pos? v)]
+                         [(variable (dec v) r c)]))))
+
+;; The number of constraints:
+
+(/ (count sudoku-constraints) 3)
+
+(def sudoku (opt/linear-optimization (conj (vec (repeat 729 0)) 0) sudoku-constraints
+                                     {:non-negative? true :max-iters 100000 :stats? true}))
+
+;; The iterations, and the largest distance of a variable from an integer:
+
+[(:iterations sudoku) (apply max (map (fn [x] (m/abs (- x (m/round x)))) (:point sudoku)))]
+
+;; The solved grid:
+
+(def solution
+  (let [point (:point sudoku)]
+    (for [r (range 9)]
+      (for [c (range 9)]
+        (inc (first (filter (fn [v] (> (point (variable v r c)) 0.5)) (range 9))))))))
+
+(book/table (map str (range 1 10)) solution {:widths (repeat 9 1)})
+
+;; Every row, column and box holds the values 1 to 9:
+
+(let [complete? (fn [cells] (= (set cells) (set (range 1 10))))
+      rows (vec (map vec solution))]
+  (and (every? complete? rows)
+       (every? complete? (apply map vector rows))
+       (every? complete? (for [br (range 3) bc (range 3)]
+                           (for [r (range (* 3 br) (* 3 (inc br))) c (range (* 3 bc) (* 3 (inc bc)))] (get-in rows [r c]))))))
 
 ;; ## Reference
 

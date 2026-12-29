@@ -28,8 +28,8 @@ a likelihood maximised, a cost or an error minimised, the best setting of an exp
 program. This page covers:
 
 
-* **Minimizing and maximizing**: `minimize`, `maximize` and `optimize`, the entry points to the nine methods, their
-  common options and the `:stats?` maps.
+* **Minimizing and maximizing**: `minimize`, `maximize` and `optimize`, the entry points to the methods, the function
+  they accept, their common options and the `:stats?` maps.
 
 * **Methods**: what each method needs and gives, and the page where it is described.
 * **Procedures around a method**: `minimizer` and `maximizer` for many runs from chosen points, `scan-and-minimize`
@@ -50,6 +50,20 @@ The pages of this part:
 
 * [Bayesian optimization](optimization.bayesian.html): `bayesian-optimization` for expensive functions.
 * [Linear programming](optimization.linear.html): `linear-optimization`, the simplex method.
+* [Test problems](optimization.problems.html): `fastmath.optimization.problems`, functions with known minima.
+
+The methods, by their keys:
+
+
+* `:brent` - Brent's method, one variable in an interval,
+* `:nelder-mead` - the Nelder-Mead simplex,
+* `:multidirectional-simplex` - the multidirectional simplex of Torczon,
+* `:powell` - Powell's conjugate directions,
+* `:bobyqa` - BOBYQA, quadratic models in a box,
+* `:conjugate-gradient` (also `:non-linear-conjugate-gradient`) - the non-linear conjugate gradient,
+* `:lbfgsb` - L-BFGS-B, a quasi-Newton method in a box,
+* `:cmaes` - CMA-ES, the covariance matrix adaptation evolution strategy,
+* `:sceua` - SCE-UA, the Shuffled Complex Evolution method of the University of Arizona.
 
 
 ::: {.sourceClojure}
@@ -59,15 +73,15 @@ The pages of this part:
 :::
 
 
-The running example is the Rosenbrock function, a curved valley with the minimum $f(1, 1) = 0$ at its flat
-bottom:
+The running example is the Rosenbrock function `p/rosenbrock` of the [test problems](optimization.problems.html),
+a curved valley with the minimum $f(1, 1) = 0$ at its flat bottom:
 
 $$f(x, y) = (1 - x)^2 + 100\,(y - x^2)^2$$
 
 
 ::: {.sourceClojure}
 ```clojure
-(defn rosenbrock [[x y]] (+ (m/sq (- 1.0 x)) (* 100.0 (m/sq (- y (* x x))))))
+(require '[fastmath.optimization.problems :as p])
 ```
 :::
 
@@ -80,7 +94,9 @@ $$f(x, y) = (1 - x)^2 + 100\,(y - x^2)^2$$
 :::
 
 
-The map shows $\log_{10}(1 + f)$, so the valley is visible:
+Its values on this box reach about 2500, so a linear colour scale shows only the two high corners. The maps of this
+part colour $\log_{10}(1 + f)$: the logarithm shows the valley, the shift keeps the minimum $f = 0$ at 0. The
+surface beside the map shows the same values in 3D:
 
 ::: {.clay-image}
 ![](optimization.overview_files/image0.png)
@@ -99,9 +115,19 @@ The map shows $\log_{10}(1 + f)$, so the valley is visible:
 
 `minimize` finds a point where a function has its smallest value, `maximize` its largest one. The method is the
 first argument. A minimum is local: the smallest value in a neighbourhood. Local methods (the
-[Local methods](optimization.local.html) page) find the one nearest to the start. Global methods
-([Global methods](optimization.global.html)) and the scan ([Scan and optimize](#scan-and-optimize)) search for the
-smallest one of a box.
+[Local methods](optimization.local.html) page) find the one nearest to the start, global methods
+([Global methods](optimization.global.html)) search for the smallest one of a box. For a cheap function with many
+minima `scan-and-minimize` is the alternative (see [Scan and optimize](#scan-and-optimize)).
+
+The function `f` receives the point and returns a number:
+
+
+* by default the point is one sequence of numbers: a Java `double` array in the methods, a lazy sequence at the
+  scanned points of the scan, a vector in `bayesian-optimization`. Read it with destructuring or `nth`, not with
+  functions of vectors only, and don't change it (SCE-UA reuses the array),
+
+* with `:vector-arg? false` the coordinates are separate arguments, `(f x y)`,
+* `:brent` passes a number by default, a sequence with one number with `:vector-arg? true`.
 
 The calls:
 
@@ -111,6 +137,73 @@ The calls:
 * `(optimize method f options)` returns the same, with the goal from `:goal` of `options`.
 
 With `:stats? true` the result is a map (see [The statistics](#the-statistics)).
+
+The three forms of `f`, one call each:
+
+
+::: {.sourceClojure}
+```clojure
+[(opt/minimize :nelder-mead (fn [[x y]] (+ (m/sq (- x 1.0)) (m/sq (+ y 2.0)))) {:initial [0.0 0.0]})
+ (opt/minimize :nelder-mead (fn [x y] (+ (m/sq (- x 1.0)) (m/sq (+ y 2.0)))) {:initial [0.0 0.0] :vector-arg? false})
+ (opt/minimize :brent (fn [x] (m/sq (- x 1.0))) {:bounds [[-3.0 3.0]]})]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[[[1.0000003548799643 -2.000002334876916] 5.577590001048897E-12]
+ [[1.0000003548799643 -2.000002334876916] 5.577590001048897E-12]
+ [1.0 0.0]]
+
+```
+:::
+
+
+The types of the points `f` receives from a method, from the scan and from `bayesian-optimization`:
+
+
+::: {.sourceClojure}
+```clojure
+(defn point-types
+  "The set of the types of the points passed to `f` by `run`, a function of `f`."
+  [run]
+  (let [types (atom #{})]
+    (run (fn [v] (swap! types conj (type v)) (p/sphere v)))
+    @types))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def square [[-1.0 1.0] [-1.0 1.0]])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(point-types (fn [f] (opt/minimize :lbfgsb f {:bounds square})))
+ (point-types (fn [f] (opt/scan-and-minimize :nelder-mead f {:bounds square :parallel? false :rng (r/rng :jdk 1)})))
+ (point-types (fn [f] (doall (take 2 (opt/bayesian-optimization f {:bounds square :warm-up 50 :rng (r/rng :jdk 1)})))))]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[#{double/1}
+ #{double/1 clojure.lang.LazySeq}
+ #{clojure.lang.PersistentVector}]
+
+```
+:::
+
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
@@ -130,11 +223,11 @@ With `:stats? true` the result is a map (see [The statistics](#the-statistics)).
 
 ::: {.sourceClojure}
 ```clojure
-(opt/minimize :nelder-mead rosenbrock {:bounds rosenbrock-bounds}) ;; => [[0.9999944990889711 0.9999889709872123] 3.03341203771397E-11]
-(opt/minimize :lbfgsb rosenbrock {:bounds rosenbrock-bounds, :initial [-1.5 2.5]}) ;; => [[0.9999999997652602 0.9999999995271982] 5.620648793478426E-20]
+(opt/minimize :nelder-mead p/rosenbrock {:bounds rosenbrock-bounds}) ;; => [[0.9999944990889711 0.9999889709872123] 3.03341203771397E-11]
+(opt/minimize :lbfgsb p/rosenbrock {:bounds rosenbrock-bounds, :initial [-1.5 2.5]}) ;; => [[0.9999999997652602 0.9999999995271982] 5.620648793478426E-20]
 (opt/maximize :brent m/sin {:bounds [[0.0 3.0]]}) ;; => [1.5707963267358214 1.0]
 (opt/optimize :brent m/sin {:bounds [[0.0 3.0]], :goal :maximize}) ;; => [1.5707963267358214 1.0]
-(opt/minimize :powell (fn [x y] (rosenbrock [x y])) {:initial [0.0 0.0], :vector-arg? false}) ;; => [[1.0000193802111004 1.000032331176285] 7.992128545227155E-10]
+(opt/minimize :powell (fn [x y] (p/rosenbrock [x y])) {:initial [0.0 0.0], :vector-arg? false}) ;; => [[1.0000193802111004 1.000032331176285] 7.992128545227155E-10]
 ```
 :::
 
@@ -166,7 +259,7 @@ of the tolerance, the value to the tolerance itself:
 
 ::: {.sourceClojure}
 ```clojure
-(opt/minimize :nelder-mead rosenbrock {:bounds rosenbrock-bounds :initial [-1.5 2.5]})
+(opt/minimize :nelder-mead p/rosenbrock {:bounds rosenbrock-bounds :initial [-1.5 2.5]})
 ```
 :::
 
@@ -185,7 +278,7 @@ A limit too small throws:
 
 ::: {.sourceClojure}
 ```clojure
-(try (opt/minimize :nelder-mead rosenbrock {:bounds rosenbrock-bounds :max-evals 50})
+(try (opt/minimize :nelder-mead p/rosenbrock {:bounds rosenbrock-bounds :max-evals 50})
      (catch Exception e (ex-message e)))
 ```
 :::
@@ -203,7 +296,7 @@ A limit too small throws:
 
 ::: {.sourceClojure}
 ```clojure
-(try (opt/minimize :nelder-mead rosenbrock {:bounds rosenbrock-bounds :max-iters 10})
+(try (opt/minimize :nelder-mead p/rosenbrock {:bounds rosenbrock-bounds :max-iters 10})
      (catch Exception e (ex-message e)))
 ```
 :::
@@ -223,7 +316,7 @@ An unknown method throws `ex-info` with the allowed values:
 
 ::: {.sourceClojure}
 ```clojure
-(try (opt/minimize :bfgs rosenbrock {:bounds rosenbrock-bounds})
+(try (opt/minimize :bfgs p/rosenbrock {:bounds rosenbrock-bounds})
      (catch Exception e (ex-data e)))
 ```
 :::
@@ -264,7 +357,7 @@ An unknown method throws `ex-info` with the allowed values:
 
 ::: {.sourceClojure}
 ```clojure
-(opt/minimize :nelder-mead rosenbrock {:bounds rosenbrock-bounds :stats? true})
+(opt/minimize :nelder-mead p/rosenbrock {:bounds rosenbrock-bounds :stats? true})
 ```
 :::
 
@@ -315,7 +408,7 @@ An unknown method throws `ex-info` with the allowed values:
 
 ::: {.sourceClojure}
 ```clojure
-(opt/minimize :lbfgsb rosenbrock {:bounds rosenbrock-bounds :stats? true})
+(opt/minimize :lbfgsb p/rosenbrock {:bounds rosenbrock-bounds :stats? true})
 ```
 :::
 
@@ -345,7 +438,7 @@ An unknown method throws `ex-info` with the allowed values:
 
 ::: {.sourceClojure}
 ```clojure
-(opt/minimize :sceua rosenbrock {:bounds rosenbrock-bounds :stats? true :rng (r/rng :jdk 1)})
+(opt/minimize :sceua p/rosenbrock {:bounds rosenbrock-bounds :stats? true :rng (r/rng :jdk 1)})
 ```
 :::
 
@@ -370,17 +463,17 @@ An unknown method throws `ex-info` with the allowed values:
 The methods differ in what they need (bounds, a gradient) and what they are for (one minimum near a start, or
 the smallest one of a box). The method-specific options are described with each method.
 
-| method | dimensions | bounds | derivatives | search | page |
-|:--|:--|:--|:--|:--|:--|
-| `:brent` | 1 | required, an interval | none | local | [Brent](optimization.local.html#brents-method) |
-| `:nelder-mead` | any | optional, the size of the initial simplex | none | local | [Simplex methods](optimization.local.html#simplex-methods) |
-| `:multidirectional-simplex` | any | optional, the size of the initial simplex | none | local | [Simplex methods](optimization.local.html#simplex-methods) |
-| `:powell` | any | optional, only the default start | none | local | [Powell](optimization.local.html#powells-method) |
-| `:bobyqa` | 2 or more | required, constraints | none | local | [BOBYQA](optimization.local.html#bobyqa) |
-| `:conjugate-gradient` | any | optional, only the default start | gradient | local | [Conjugate gradient](optimization.local.html#conjugate-gradient) |
-| `:lbfgsb` | any | required, constraints, infinite with `:initial` | gradient | local | [L-BFGS-B](optimization.local.html#l-bfgs-b) |
-| `:cmaes` | any | required, constraints | none | global, random | [CMA-ES](optimization.global.html#cma-es) |
-| `:sceua` | any | required, constraints | none | global, random | [Shuffled complex evolution](optimization.global.html#shuffled-complex-evolution) |
+| method | dimensions | bounds | derivatives | search |
+|:--------------------|:--------|:------------------------|:--------|:------------|
+| `:brent` | 1 | required, an interval | none | local |
+| `:nelder-mead` | any | optional, the size of the initial simplex | none | local |
+| `:multidirectional-simplex` | any | optional, the size of the initial simplex | none | local |
+| `:powell` | any | optional, only the default start | none | local |
+| `:bobyqa` | 2 or more | required, constraints | none | local |
+| `:conjugate-gradient` | any | optional, only the default start | gradient | local |
+| `:lbfgsb` | any | required, constraints, infinite with `:initial` | gradient | local |
+| `:cmaes` | any | required, constraints | none | global, random |
+| `:sceua` | any | required, constraints | none | global, random |
 
 A procedure to choose:
 
@@ -423,22 +516,19 @@ The initial point replaces `:initial` of `options`, `nil` means the default star
 | `method`, `f`, `options` | as `minimize` | see [Minimizing and maximizing](#minimizing-and-maximizing) |
 | the argument of the result | the initial point | a sequence of numbers (a number for `:brent`), `nil` - the default |
 
-Himmelblau's function has four minima with the value 0:
+Himmelblau's function `p/himmelblau` has four minima with the value 0:
 
 $$f(x, y) = (x^2 + y - 11)^2 + (x + y^2 - 7)^2$$
 
-
-::: {.sourceClojure}
-```clojure
-(defn himmelblau [[x y]] (+ (m/sq (+ (* x x) y -11.0)) (m/sq (+ x (* y y) -7.0))))
-```
+::: {.clay-image}
+![](optimization.overview_files/image1.png)
 :::
 
 
 
 ::: {.sourceClojure}
 ```clojure
-(def himmelblau-minimizer (opt/minimizer :lbfgsb himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]]}))
+(def himmelblau-minimizer (opt/minimizer :lbfgsb p/himmelblau {:bounds (p/himmelblau-bounds)}))
 ```
 :::
 
@@ -482,7 +572,7 @@ himmelblau-minima
 
 
 ::: {.clay-image}
-![](optimization.overview_files/image1.png)
+![](optimization.overview_files/image2.png)
 :::
 
 
@@ -539,7 +629,7 @@ The four best results on Himmelblau's function are the four minima:
 
 ::: {.sourceClojure}
 ```clojure
-(opt/scan-and-minimize :lbfgsb himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]] :N 200 :n 20 :take-last-n 4
+(opt/scan-and-minimize :lbfgsb p/himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]] :N 200 :n 20 :take-last-n 4
                                             :rng (r/rng :jdk 1)})
 ```
 :::
@@ -562,8 +652,8 @@ The same seed gives the same result, in parallel and one after another:
 
 ::: {.sourceClojure}
 ```clojure
-(= (opt/scan-and-minimize :cmaes himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]] :rng (r/rng :jdk 3)})
-   (opt/scan-and-minimize :cmaes himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]] :rng (r/rng :jdk 3) :parallel? false}))
+(= (opt/scan-and-minimize :cmaes p/himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]] :rng (r/rng :jdk 3)})
+   (opt/scan-and-minimize :cmaes p/himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]] :rng (r/rng :jdk 3) :parallel? false}))
 ```
 :::
 
@@ -582,9 +672,9 @@ true
 
 ::: {.sourceClojure}
 ```clojure
-(opt/scan-and-minimize :nelder-mead himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]], :N 50, :n 3, :rng (r/rng :jdk 2)}) ;; => [[3.5844285138333714 -1.8481263020332035] 2.590054200056316E-12]
+(opt/scan-and-minimize :nelder-mead p/himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]], :N 50, :n 3, :rng (r/rng :jdk 2)}) ;; => [[3.5844285138333714 -1.8481263020332035] 2.590054200056316E-12]
 (opt/scan-and-maximize :brent m/sin {:bounds [[0.0 20.0]], :rng (r/rng :jdk 2)}) ;; => [14.137166941681667 1.0]
-(opt/scan-and-optimize :powell himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]], :goal :minimize, :n 0.1, :jitter 0.0, :rng (r/rng :jdk 2)}) ;; => [[-2.8051180862946694 3.131312513974894] 7.456801300651882E-16]
+(opt/scan-and-optimize :powell p/himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]], :goal :minimize, :n 0.1, :jitter 0.0, :rng (r/rng :jdk 2)}) ;; => [[-2.8051180862946694 3.131312513974894] 7.456801300651882E-16]
 ```
 :::
 
@@ -596,7 +686,7 @@ A run which throws (a limit exceeded) is skipped; when every run fails the resul
 
 ::: {.sourceClojure}
 ```clojure
-(opt/scan-and-minimize :nelder-mead himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]] :max-evals 5 :rng (r/rng :jdk 2)})
+(opt/scan-and-minimize :nelder-mead p/himmelblau {:bounds [[-5.0 5.0] [-5.0 5.0]] :max-evals 5 :rng (r/rng :jdk 2)})
 ```
 :::
 
@@ -623,7 +713,7 @@ a method. These lines are all that is needed, the point is copied into a vector 
   "`f` which stores every evaluated point, and the atom with the points."
   [f]
   (let [points (atom [])]
-    [(fn [p] (swap! points conj (vec p)) (f p)) points]))
+    [(fn [pt] (swap! points conj (vec pt)) (f pt)) points]))
 ```
 :::
 
@@ -634,7 +724,7 @@ The evaluations of Nelder-Mead and of L-BFGS-B on the Rosenbrock function from $
 ::: {.sourceClojure}
 ```clojure
 (def nelder-mead-points
-  (let [[f points] (recorded rosenbrock)]
+  (let [[f points] (recorded p/rosenbrock)]
     (opt/minimize :nelder-mead f {:bounds rosenbrock-bounds :initial [-1.5 2.5]})
     @points))
 ```
@@ -645,7 +735,7 @@ The evaluations of Nelder-Mead and of L-BFGS-B on the Rosenbrock function from $
 ::: {.sourceClojure}
 ```clojure
 (def lbfgsb-points
-  (let [[f points] (recorded rosenbrock)]
+  (let [[f points] (recorded p/rosenbrock)]
     (opt/minimize :lbfgsb f {:bounds rosenbrock-bounds :initial [-1.5 2.5]})
     @points))
 ```
@@ -670,12 +760,13 @@ The evaluations of Nelder-Mead and of L-BFGS-B on the Rosenbrock function from $
 
 
 ::: {.clay-image}
-![](optimization.overview_files/image2.png)
+![](optimization.overview_files/image3.png)
 :::
 
 
-Each finite difference gradient of L-BFGS-B evaluates two neighbours per variable around the point, so its points
-form small clusters.
+Nelder-Mead leaves the box of the bounds early: its bounds only size the first simplex. Each finite difference
+gradient of L-BFGS-B evaluates two neighbours per variable around the point, so its points form small clusters;
+it reaches the corners of the box in its first line searches.
 
 
 ## Comparison
@@ -689,7 +780,7 @@ counted by `recorded`.
 ```clojure
 (def comparison
   (for [method comparison-methods]
-    (let [[f points] (recorded rosenbrock)
+    (let [[f points] (recorded p/rosenbrock)
           [[x y] value] (opt/minimize method f {:bounds rosenbrock-bounds :initial [-1.5 2.5] :rng (r/rng :jdk 1)
                                                 :max-evals 100000 :max-iters 100000})]
       {:method method :value value :distance (m/hypot (- x 1.0) (- y 1.0)) :evaluations (count @points)})))
@@ -709,7 +800,7 @@ counted by `recorded`.
 | :sceua | 2.626241046025239E-11 | 6.063153766589166E-6 | 1037 |
 
 ::: {.clay-image}
-![](optimization.overview_files/image3.png)
+![](optimization.overview_files/image4.png)
 :::
 
 
@@ -800,7 +891,7 @@ fitted
 
 
 ::: {.clay-image}
-![](optimization.overview_files/image4.png)
+![](optimization.overview_files/image5.png)
 :::
 
 
@@ -901,6 +992,24 @@ Functions:
 
 
 - [`sceua`](optimization.global.html#ref-fastmath-optimization-sceua--sceua) - the optimizer.
+
+### `fastmath.optimization.problems` {.unnumbered}
+
+A collection of test functions for optimization with known global minima.
+
+Univariate problems follow the collection of one dimensional global optimization problems by Gavana (https://infinity77.net/global_optimization/test_functions_1d.html). For every problem there are three functions: `problemNN` takes a number and returns the value, `problemNN-bounds` returns the search domain as a vector with one `[lo hi]` pair, and `dproblemNN` is the derivative, which takes a sequence with one number (the form used by the optimizers) and returns a vector with the derivative. The numbers follow the collection, so some of them are missing.
+
+Multivariate problems follow the virtual library of simulation experiments by Surjanovic and Bingham (https://www.sfu.ca/~ssurjano/optimization.html). They take the point as one sequence of numbers and return a double. Every problem has a `-bounds` function with its usual search domain, a function of the number of dimensions for the problems with any number of dimensions. Groups:
+
+
+- two dimensions: [`beale`](optimization.problems.html#ref-fastmath-optimization-problems--beale), [`bohachevsky-1`](optimization.problems.html#ref-fastmath-optimization-problems--bohachevsky_1), [`bohachevsky-2`](optimization.problems.html#ref-fastmath-optimization-problems--bohachevsky_2), [`bohachevsky-3`](optimization.problems.html#ref-fastmath-optimization-problems--bohachevsky_3), [`booth`](optimization.problems.html#ref-fastmath-optimization-problems--booth), [`branin`](optimization.problems.html#ref-fastmath-optimization-problems--branin), [`bukin-no-6`](optimization.problems.html#ref-fastmath-optimization-problems--bukin_no_6), [`cross-in-tray`](optimization.problems.html#ref-fastmath-optimization-problems--cross_in_tray), [`de-jong-5`](optimization.problems.html#ref-fastmath-optimization-problems--de_jong_5), [`drop-wave`](optimization.problems.html#ref-fastmath-optimization-problems--drop_wave), [`easom`](optimization.problems.html#ref-fastmath-optimization-problems--easom), [`egg-holder`](optimization.problems.html#ref-fastmath-optimization-problems--egg_holder), [`goldstein-price`](optimization.problems.html#ref-fastmath-optimization-problems--goldstein_price), [`himmelblau`](optimization.problems.html#ref-fastmath-optimization-problems--himmelblau), [`holder-table`](optimization.problems.html#ref-fastmath-optimization-problems--holder_table), [`langerman`](optimization.problems.html#ref-fastmath-optimization-problems--langerman), [`levy-13`](optimization.problems.html#ref-fastmath-optimization-problems--levy_13), [`matyas`](optimization.problems.html#ref-fastmath-optimization-problems--matyas), [`mccormick`](optimization.problems.html#ref-fastmath-optimization-problems--mccormick), [`schaffer-2`](optimization.problems.html#ref-fastmath-optimization-problems--schaffer_2), [`schaffer-4`](optimization.problems.html#ref-fastmath-optimization-problems--schaffer_4), [`shubert`](optimization.problems.html#ref-fastmath-optimization-problems--shubert), [`six-hump-camel`](optimization.problems.html#ref-fastmath-optimization-problems--six_hump_camel), [`three-hump-camel`](optimization.problems.html#ref-fastmath-optimization-problems--three_hump_camel);
+- any number of dimensions: [`->ackley`](optimization.problems.html#ref-fastmath-optimization-problems--__GT_ackley), [`dixon-price`](optimization.problems.html#ref-fastmath-optimization-problems--dixon_price), [`griewank`](optimization.problems.html#ref-fastmath-optimization-problems--griewank), [`levy`](optimization.problems.html#ref-fastmath-optimization-problems--levy), [`michalewicz`](optimization.problems.html#ref-fastmath-optimization-problems--michalewicz), [`rastrigin`](optimization.problems.html#ref-fastmath-optimization-problems--rastrigin), [`rosenbrock`](optimization.problems.html#ref-fastmath-optimization-problems--rosenbrock), [`rotated-hyper-ellipsoid`](optimization.problems.html#ref-fastmath-optimization-problems--rotated_hyper_ellipsoid), [`schwefel`](optimization.problems.html#ref-fastmath-optimization-problems--schwefel), [`sphere`](optimization.problems.html#ref-fastmath-optimization-problems--sphere), [`styblinski-tang`](optimization.problems.html#ref-fastmath-optimization-problems--styblinski_tang), [`sum-of-different-powers`](optimization.problems.html#ref-fastmath-optimization-problems--sum_of_different_powers), [`sum-squares`](optimization.problems.html#ref-fastmath-optimization-problems--sum_squares), [`trid`](optimization.problems.html#ref-fastmath-optimization-problems--trid), [`zakharov`](optimization.problems.html#ref-fastmath-optimization-problems--zakharov);
+- fixed other dimensions: [`colville`](optimization.problems.html#ref-fastmath-optimization-problems--colville) and [`power-sum-4`](optimization.problems.html#ref-fastmath-optimization-problems--power_sum_4) (four), [`forrester-2018`](optimization.problems.html#ref-fastmath-optimization-problems--forrester_2018) and [`gramacy-lee-2012`](optimization.problems.html#ref-fastmath-optimization-problems--gramacy_lee_2012) (one);
+- constructors with parameters: [`->branin`](optimization.problems.html#ref-fastmath-optimization-problems--__GT_branin), [`->langerman`](optimization.problems.html#ref-fastmath-optimization-problems--__GT_langerman), [`->langerman-general`](optimization.problems.html#ref-fastmath-optimization-problems--__GT_langerman_general), [`->michalewicz`](optimization.problems.html#ref-fastmath-optimization-problems--__GT_michalewicz), [`->perm-0db`](optimization.problems.html#ref-fastmath-optimization-problems--__GT_perm_0db), [`->perm-db`](optimization.problems.html#ref-fastmath-optimization-problems--__GT_perm_db), [`->power-sum`](optimization.problems.html#ref-fastmath-optimization-problems--__GT_power_sum).
+
+The gradients of [`rosenbrock`](optimization.problems.html#ref-fastmath-optimization-problems--rosenbrock), [`himmelblau`](optimization.problems.html#ref-fastmath-optimization-problems--himmelblau), [`beale`](optimization.problems.html#ref-fastmath-optimization-problems--beale) and [`sphere`](optimization.problems.html#ref-fastmath-optimization-problems--sphere) are given by [`rosenbrock-gradient`](optimization.problems.html#ref-fastmath-optimization-problems--rosenbrock_gradient), [`himmelblau-gradient`](optimization.problems.html#ref-fastmath-optimization-problems--himmelblau_gradient), [`beale-gradient`](optimization.problems.html#ref-fastmath-optimization-problems--beale_gradient) and [`sphere-gradient`](optimization.problems.html#ref-fastmath-optimization-problems--sphere_gradient).
+
+The docstrings give the global minimum of every function.
 
 ### Minimizing and maximizing {.unnumbered}
 

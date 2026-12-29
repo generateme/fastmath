@@ -62,7 +62,9 @@
              (assoc zeros (sudoku-idx (dec v) r c) 1))
         all (reduce (fn [buff c]
                       (conj buff c :eq 1)) [] (mapcat identity [c1 c2 c3 c4 c5]))
-        res (vec (first (sut/linear-optimization (conj zeros 0) all {:non-negative? true})))
+        res (vec (first (sut/linear-optimization (conj zeros 0) all {:non-negative? true :max-iters 100000})))
+        ;; no integer constraints: the solution is decoded only when the vertex is integral
+        _ (t/is (every? (fn [x] (m/delta-eq x (m/round x) 1.0e-9)) res) "integral solution")
         solution (vec (repeat 81 0))]
     (->> (for [r (range 9)
                c (range 9)

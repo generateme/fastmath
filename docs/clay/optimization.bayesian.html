@@ -379,6 +379,12 @@ window.Quarto = {
  <span class="menu-text">Linear programming</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./optimization.problems.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Test problems</span></a>
+  </div>
+</li>
       </ul>
   </li>
     </ul>
@@ -763,16 +769,14 @@ window.Quarto = {
 </section>
 <section id="minimizing" class="level2">
 <h2 class="anchored" data-anchor-id="minimizing">Minimizing</h2>
-<p><code>bayesian-optimization</code> maximizes, so a minimum is the maximum of <span class="math inline">\(-f\)</span>; the values in the steps are then the values of <span class="math inline">\(-f\)</span>. Branin’s function has three minima <span class="math inline">\(f^* = 5/(4\pi) \approx 0.397887\)</span> in <span class="math inline">\([-5, 10] \times [0, 15]\)</span>:</p>
+<p><code>bayesian-optimization</code> maximizes, so a minimum is the maximum of <span class="math inline">\(-f\)</span>; the values in the steps are then the values of <span class="math inline">\(-f\)</span>. Branin’s function <code>p/branin</code> of the <a href="optimization.problems.html">test problems</a> has three minima <span class="math inline">\(f^* = 5/(4\pi) \approx 0.397887\)</span> in <span class="math inline">\([-5, 10] \times [0, 15]\)</span>:</p>
 <p><span class="math display">\[f(x, y) = \left(y - \frac{5.1}{4\pi^2}x^2 + \frac{5}{\pi}x - 6\right)^2 + 10\left(1 - \frac{1}{8\pi}\right)\cos x + 10\]</span></p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> branin </span>[[x y]]</span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">+</span> (m/sq (<span class="kw">+</span> y (<span class="kw">*</span> (<span class="kw">/</span> -<span class="fl">5.1</span> (<span class="kw">*</span> <span class="fl">4.0</span> m/PI m/PI)) x x) (<span class="kw">*</span> (<span class="kw">/</span> <span class="fl">5.0</span> m/PI) x) -<span class="fl">6.0</span>))</span>
-<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">*</span> <span class="fl">10.0</span> (<span class="kw">-</span> <span class="fl">1.0</span> (<span class="kw">/</span> <span class="fl">1.0</span> (<span class="kw">*</span> <span class="fl">8.0</span> m/PI))) (m/cos x)) <span class="fl">10.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.optimization.problems <span class="at">:as</span> p])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> branin-steps</span></span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">vec</span> (<span class="kw">take</span> <span class="dv">25</span> (opt/bayesian-optimization (<span class="kw">fn</span> [p] (<span class="kw">-</span> (branin p))) {<span class="at">:bounds</span> [[-<span class="fl">5.0</span> <span class="fl">10.0</span>] [<span class="fl">0.0</span> <span class="fl">15.0</span>]]</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">vec</span> (<span class="kw">take</span> <span class="dv">25</span> (opt/bayesian-optimization (<span class="kw">fn</span> [pt] (<span class="kw">-</span> (p/branin pt))) {<span class="at">:bounds</span> (p/branin-bounds)</span>
 <span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>                                                                    <span class="at">:warm-up</span> <span class="dv">500</span> <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">1</span>)}))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The best point and the error of its value after 25 steps:</p>
@@ -780,7 +784,7 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">let</span> [{<span class="at">:keys</span> [x y]} (<span class="kw">peek</span> branin-steps)] [x (<span class="kw">-</span> (<span class="kw">-</span> y) (problems/truth <span class="at">:opt-branin</span>))])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">9.421422587110294</span> <span class="fl">2.5324577518510734</span>] <span class="fl">0.0036885300999570103</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">9.421422575340522</span> <span class="fl">2.532457747808703</span>] <span class="fl">0.0036885311875883287</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="optimization.bayesian_files/image5.png" class="img-fluid"></p>
@@ -794,7 +798,7 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> comparison</span></span>
 <span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [t [<span class="at">:ei</span> <span class="at">:ucb</span> <span class="at">:poi</span> <span class="at">:log-ei</span> <span class="at">:log-ucb</span> <span class="at">:log-poi</span>]</span>
 <span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>        [problem f bounds truth] [[<span class="st">"f1"</span> f1 bounds<span class="dv">-1</span> (<span class="kw">apply</span> <span class="kw">max</span> (<span class="kw">map</span> (<span class="kw">fn</span> [x] (f1 [x])) (m/slice-range -<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="dv">30001</span>)))]</span>
-<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>                                  [<span class="st">"Branin"</span> (<span class="kw">fn</span> [p] (<span class="kw">-</span> (branin p))) [[-<span class="fl">5.0</span> <span class="fl">10.0</span>] [<span class="fl">0.0</span> <span class="fl">15.0</span>]] (<span class="kw">-</span> (problems/truth <span class="at">:opt-branin</span>))]]</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>                                  [<span class="st">"Branin"</span> (<span class="kw">fn</span> [pt] (<span class="kw">-</span> (p/branin pt))) (p/branin-bounds) (<span class="kw">-</span> (problems/truth <span class="at">:opt-branin</span>))]]</span>
 <span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>        seed (<span class="kw">range</span> <span class="dv">10</span>)]</span>
 <span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">let</span> [{<span class="at">:keys</span> [y]} (<span class="kw">nth</span> (opt/bayesian-optimization f {<span class="at">:bounds</span> bounds <span class="at">:utility-function-type</span> t <span class="at">:warm-up</span> <span class="dv">200</span></span>
 <span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>                                                         <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> seed)}) <span class="dv">9</span>)]</span>

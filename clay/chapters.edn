@@ -11,7 +11,7 @@
  "root_finding.clj"
  {:part "Kernels" :chapters ["kernels/overview.clj" "kernels/rbf.clj" "kernels/vector.clj" "kernels/density.clj" "kernels/windows.clj"]}
  {:part "Interpolation" :chapters ["interpolation/overview.clj" "interpolation/one_d.clj" "interpolation/smoothing.clj" "interpolation/grid_2d.clj" "interpolation/scattered.clj" "interpolation/variograms.clj" "interpolation/gp.clj" "interpolation/extrapolation.clj"]}
- {:part "Optimization" :chapters ["optimization/overview.clj" "optimization/local.clj" "optimization/global.clj" "optimization/bayesian.clj" "optimization/linear.clj"]}
+ {:part "Optimization" :chapters ["optimization/overview.clj" "optimization/local.clj" "optimization/global.clj" "optimization/bayesian.clj" "optimization/linear.clj" "optimization/problems.clj"]}
  "transform.clj"
  "ml.clj"
  "easings.clj"

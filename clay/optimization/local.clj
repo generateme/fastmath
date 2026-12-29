@@ -1,6 +1,7 @@
 ^:kindly/hide-code
 (ns optimization.local
   (:require [fastmath.optimization :as opt]
+            [fastmath.optimization.problems :as p]
             [fastmath.optimization.acm :as acm]
             [fastmath.optimization.lbfgsb :as lbfgsb]
             [fastmath.calculus.autodiff :as ad]
@@ -35,11 +36,12 @@
 
 (require '[fastmath.optimization :as opt])
 
-;; The running example is the Rosenbrock function with the minimum $f(1, 1) = 0$:
+;; The running example is the Rosenbrock function `p/rosenbrock` of the [test problems](optimization.problems.html),
+;; with the minimum $f(1, 1) = 0$:
 ;;
 ;; $$f(x, y) = (1 - x)^2 + 100\,(y - x^2)^2$$
 
-(defn rosenbrock [[x y]] (+ (m/sq (- 1.0 x)) (* 100.0 (m/sq (- y (* x x))))))
+(require '[fastmath.optimization.problems :as p])
 
 (def rosenbrock-bounds [[-2.0 2.0] [-1.0 3.0]])
 
@@ -49,12 +51,12 @@
 
 (defn recorded [f]
   (let [points (atom [])]
-    [(fn [p] (swap! points conj (vec p)) (f p)) points]))
+    [(fn [pt] (swap! points conj (vec pt)) (f pt)) points]))
 
 (defn evaluated-points
   "The points evaluated by `method` on the Rosenbrock function from `start`."
   [method options]
-  (let [[f points] (recorded rosenbrock)]
+  (let [[f points] (recorded p/rosenbrock)]
     (opt/minimize method f (merge {:bounds rosenbrock-bounds :initial start} options))
     @points))
 
@@ -62,9 +64,12 @@
 (defn rosenbrock-paths
   "The Rosenbrock map with paths."
   [paths title]
-  (charts/field (fn [p] (m/log10 (inc (rosenbrock p))))
+  (charts/field (fn [x] (m/log10 (inc (p/rosenbrock x))))
                 {:domain {:x [-2 2] :y [-1 3]} :paths paths :x "$x$" :y "$y$" :value "$\\log_{10}(1 + f)$"
-                 :width 600 :title title}))
+                 :width 600 :title (str title ", log colour scale")}))
+
+;; The maps colour $\log_{10}(1 + f)$: the values reach about 2500 on the box, the logarithm shows the valley and the
+;; shift keeps the minimum at 0.
 
 ;; ## Brent's method
 
@@ -85,21 +90,19 @@
                   {:name "`:find-bracket`" :meaning "move the interval to a bracket of a minimum first" :values "`nil` (default) - search `:bounds`, `true` - find a bracket from the ends of `:bounds`, a map `{:grow-limit :max-evals}` (defaults 100 and 500) - with these settings"}
                   {:name "`:vector-arg?`" :meaning "how `f` receives the point" :values "`false` (default) - a number, `true` - a sequence with one number"}])
 
-;; Problem 02 of Gavana's collection has three local minima in $[2.7, 7.5]$:
+;; Problem 02 of Gavana's collection, `p/problem02`, has three local minima in $[2.7, 7.5]$:
 ;;
 ;; $$f(x) = \sin x + \sin\frac{10x}{3}$$
-
-(defn gavana-02 [x] (+ (m/sin x) (m/sin (/ (* 10.0 x) 3.0))))
 
 ;; The interval decides the minimum:
 
 (def brent-results
   (for [bounds [[2.7 7.5] [2.7 4.0] [6.5 7.5]]]
-    (opt/minimize :brent gavana-02 {:bounds [bounds]})))
+    (opt/minimize :brent p/problem02 {:bounds [bounds]})))
 
 brent-results
 
-(charts/functions gavana-02 {:domain [2.7 7.5] :points (map vec brent-results) :x "$x$" :y "$f(x)$"
+(charts/functions p/problem02 {:domain [2.7 7.5] :points (map vec brent-results) :x "$x$" :y "$f(x)$"
                              :title "Problem 02: the minima found in three intervals"})
 
 ;; The global minimum is $f(x^*) = -1.899599\dots$ (mpmath); the error of the first result:
@@ -107,16 +110,16 @@ brent-results
 (- (second (first brent-results)) (problems/truth :opt-gavana-02))
 
 (book/examples
- (opt/minimize :brent gavana-02 {:bounds [[2.7 7.5]] :initial 3.5})
- (opt/minimize :brent gavana-02 {:bounds [[2.7 7.5]] :rel 1.0e-4 :abs 1.0e-4})
- (opt/minimize :brent gavana-02 {:bounds [[3.0 3.2]] :find-bracket true})
- (opt/minimize :brent gavana-02 {:bounds [[3.0 3.2]] :find-bracket {:grow-limit 10.0 :max-evals 50}})
- (opt/minimize :brent (fn [[x]] (gavana-02 x)) {:bounds [[2.7 7.5]] :vector-arg? true})
- (acm/brent gavana-02 {:bounds [[2.7 7.5]] :goal :maximize}))
+ (opt/minimize :brent p/problem02 {:bounds [[2.7 7.5]] :initial 3.5})
+ (opt/minimize :brent p/problem02 {:bounds [[2.7 7.5]] :rel 1.0e-4 :abs 1.0e-4})
+ (opt/minimize :brent p/problem02 {:bounds [[3.0 3.2]] :find-bracket true})
+ (opt/minimize :brent p/problem02 {:bounds [[3.0 3.2]] :find-bracket {:grow-limit 10.0 :max-evals 50}})
+ (opt/minimize :brent (fn [[x]] (p/problem02 x)) {:bounds [[2.7 7.5]] :vector-arg? true})
+ (acm/brent p/problem02 {:bounds [[2.7 7.5]] :goal :maximize}))
 
 ;; With `:find-bracket` the searched interval is in the statistics:
 
-(opt/minimize :brent gavana-02 {:bounds [[3.0 3.2]] :find-bracket true :stats? true})
+(opt/minimize :brent p/problem02 {:bounds [[3.0 3.2]] :find-bracket true :stats? true})
 
 ;; ## Simplex methods
 
@@ -154,12 +157,12 @@ brent-results
  (count (evaluated-points :multidirectional-simplex {:max-evals 100000 :max-iters 100000}))]
 
 (book/examples
- (opt/minimize :nelder-mead rosenbrock {:initial start})
- (opt/minimize :nelder-mead rosenbrock {:initial start :length 0.1})
- (opt/minimize :nelder-mead rosenbrock {:bounds rosenbrock-bounds :length 0.1})
- (opt/minimize :nelder-mead rosenbrock {:initial start :rho 1.2 :khi 2.5 :gamma 0.4 :sigma 0.6})
- (opt/minimize :nelder-mead rosenbrock {:initial start :rel 1.0e-4 :abs 1.0e-4})
- (opt/minimize :multidirectional-simplex rosenbrock {:initial start :khi 3.0 :gamma 0.3 :max-evals 100000 :max-iters 100000}))
+ (opt/minimize :nelder-mead p/rosenbrock {:initial start})
+ (opt/minimize :nelder-mead p/rosenbrock {:initial start :length 0.1})
+ (opt/minimize :nelder-mead p/rosenbrock {:bounds rosenbrock-bounds :length 0.1})
+ (opt/minimize :nelder-mead p/rosenbrock {:initial start :rho 1.2 :khi 2.5 :gamma 0.4 :sigma 0.6})
+ (opt/minimize :nelder-mead p/rosenbrock {:initial start :rel 1.0e-4 :abs 1.0e-4})
+ (opt/minimize :multidirectional-simplex p/rosenbrock {:initial start :khi 3.0 :gamma 0.3 :max-evals 100000 :max-iters 100000}))
 
 ;; The bounds don't constrain the search: the minimum of $(x - 5)^2 + y^2$ is found outside them:
 
@@ -183,10 +186,10 @@ brent-results
 (rosenbrock-paths [["powell" (evaluated-points :powell {})]] "Evaluated points of Powell's method")
 
 (book/examples
- (opt/minimize :powell rosenbrock {:initial start})
- (opt/minimize :powell rosenbrock {:initial start :rel 1.0e-6 :abs 1.0e-6})
- (opt/minimize :powell rosenbrock {:initial start :line-rel 1.0e-3 :line-abs 1.0e-3})
- (opt/maximize :powell (fn [[x y]] (- (rosenbrock [x y]))) {:initial start}))
+ (opt/minimize :powell p/rosenbrock {:initial start})
+ (opt/minimize :powell p/rosenbrock {:initial start :rel 1.0e-6 :abs 1.0e-6})
+ (opt/minimize :powell p/rosenbrock {:initial start :line-rel 1.0e-3 :line-abs 1.0e-3})
+ (opt/maximize :powell (fn [[x y]] (- (p/rosenbrock [x y]))) {:initial start}))
 
 ;; ## BOBYQA
 
@@ -209,15 +212,15 @@ brent-results
 (rosenbrock-paths [["bobyqa" (evaluated-points :bobyqa {})]] "Evaluated points of BOBYQA")
 
 (book/examples
- (opt/minimize :bobyqa rosenbrock {:bounds rosenbrock-bounds :initial start})
- (opt/minimize :bobyqa rosenbrock {:bounds rosenbrock-bounds :number-of-points 6})
- (opt/minimize :bobyqa rosenbrock {:bounds rosenbrock-bounds :initial-radius 0.1})
- (opt/minimize :bobyqa rosenbrock {:bounds rosenbrock-bounds :initial-radius :default})
- (opt/minimize :bobyqa rosenbrock {:bounds rosenbrock-bounds :stopping-radius 1.0e-4}))
+ (opt/minimize :bobyqa p/rosenbrock {:bounds rosenbrock-bounds :initial start})
+ (opt/minimize :bobyqa p/rosenbrock {:bounds rosenbrock-bounds :number-of-points 6})
+ (opt/minimize :bobyqa p/rosenbrock {:bounds rosenbrock-bounds :initial-radius 0.1})
+ (opt/minimize :bobyqa p/rosenbrock {:bounds rosenbrock-bounds :initial-radius :default})
+ (opt/minimize :bobyqa p/rosenbrock {:bounds rosenbrock-bounds :stopping-radius 1.0e-4}))
 
 ;; The bounds are constraints: the minimum in $[-1, 0.5]^2$ lies on the edge:
 
-(opt/minimize :bobyqa rosenbrock {:bounds [[-1.0 0.5] [-1.0 0.5]]})
+(opt/minimize :bobyqa p/rosenbrock {:bounds [[-1.0 0.5] [-1.0 0.5]]})
 
 ;; ## Conjugate gradient
 
@@ -247,12 +250,12 @@ brent-results
                   "Evaluated points of the conjugate gradient method")
 
 (book/examples
- (opt/minimize :conjugate-gradient rosenbrock {:initial start})
- (opt/minimize :conjugate-gradient rosenbrock {:initial start :formula :fletcher-reeves :max-evals 100000 :max-iters 100000})
- (opt/minimize :conjugate-gradient rosenbrock {:initial start :preconditioner :hessian :hessian-h 1.0e-3})
- (opt/minimize :conjugate-gradient rosenbrock {:initial start :gradient-h 1.0e-4 :gradient-acc 4})
- (opt/minimize :conjugate-gradient rosenbrock {:initial start :bracketing-range 1.0e-6})
- (opt/minimize :conjugate-gradient rosenbrock {:initial start :rel 1.0e-6 :abs 1.0e-6 :line-rel 1.0e-2 :line-abs 1.0e-2}))
+ (opt/minimize :conjugate-gradient p/rosenbrock {:initial start})
+ (opt/minimize :conjugate-gradient p/rosenbrock {:initial start :formula :fletcher-reeves :max-evals 100000 :max-iters 100000})
+ (opt/minimize :conjugate-gradient p/rosenbrock {:initial start :preconditioner :hessian :hessian-h 1.0e-3})
+ (opt/minimize :conjugate-gradient p/rosenbrock {:initial start :gradient-h 1.0e-4 :gradient-acc 4})
+ (opt/minimize :conjugate-gradient p/rosenbrock {:initial start :bracketing-range 1.0e-6})
+ (opt/minimize :conjugate-gradient p/rosenbrock {:initial start :rel 1.0e-6 :abs 1.0e-6 :line-rel 1.0e-2 :line-abs 1.0e-2}))
 
 ;; ## L-BFGS-B
 
@@ -290,24 +293,24 @@ brent-results
 
 ;; The statistics tell why the method stopped:
 
-(opt/minimize :lbfgsb rosenbrock {:bounds rosenbrock-bounds :initial start :stats? true})
+(opt/minimize :lbfgsb p/rosenbrock {:bounds rosenbrock-bounds :initial start :stats? true})
 
-(opt/minimize :lbfgsb rosenbrock {:bounds rosenbrock-bounds :initial start :stats? true :max-iters 5})
+(opt/minimize :lbfgsb p/rosenbrock {:bounds rosenbrock-bounds :initial start :stats? true :max-iters 5})
 
-(opt/minimize :lbfgsb rosenbrock {:bounds rosenbrock-bounds :initial start :stats? true :delta 1.0e-3})
+(opt/minimize :lbfgsb p/rosenbrock {:bounds rosenbrock-bounds :initial start :stats? true :delta 1.0e-3})
 
 (book/examples
- (opt/minimize :lbfgsb rosenbrock {:bounds [[##-Inf ##Inf] [##-Inf ##Inf]] :initial start})
- (opt/minimize :lbfgsb rosenbrock {:bounds rosenbrock-bounds :m 3})
- (opt/minimize :lbfgsb rosenbrock {:bounds rosenbrock-bounds :abs 1.0e-4 :rel 1.0e-4})
- (opt/minimize :lbfgsb rosenbrock {:bounds rosenbrock-bounds :past 0})
- (opt/minimize :lbfgsb rosenbrock {:bounds rosenbrock-bounds :max-submin 2 :max-linesearch 5})
- (opt/minimize :lbfgsb rosenbrock {:bounds rosenbrock-bounds :linesearch :more-thuente-lbfgspp})
- (opt/minimize :lbfgsb rosenbrock {:bounds rosenbrock-bounds :linesearch :lewis-overton})
- (opt/minimize :lbfgsb rosenbrock {:bounds rosenbrock-bounds :xtol 1.0e-4 :ftol 1.0e-3 :wolfe 0.5 :weak-wolfe? false})
- (opt/minimize :lbfgsb rosenbrock {:bounds rosenbrock-bounds :min-step 1.0e-10 :max-step 1.0})
- (opt/minimize :lbfgsb rosenbrock {:bounds rosenbrock-bounds :gradient-h 1.0e-4})
- (lbfgsb/lbfgsb rosenbrock {:bounds rosenbrock-bounds :goal :minimize})
+ (opt/minimize :lbfgsb p/rosenbrock {:bounds [[##-Inf ##Inf] [##-Inf ##Inf]] :initial start})
+ (opt/minimize :lbfgsb p/rosenbrock {:bounds rosenbrock-bounds :m 3})
+ (opt/minimize :lbfgsb p/rosenbrock {:bounds rosenbrock-bounds :abs 1.0e-4 :rel 1.0e-4})
+ (opt/minimize :lbfgsb p/rosenbrock {:bounds rosenbrock-bounds :past 0})
+ (opt/minimize :lbfgsb p/rosenbrock {:bounds rosenbrock-bounds :max-submin 2 :max-linesearch 5})
+ (opt/minimize :lbfgsb p/rosenbrock {:bounds rosenbrock-bounds :linesearch :more-thuente-lbfgspp})
+ (opt/minimize :lbfgsb p/rosenbrock {:bounds rosenbrock-bounds :linesearch :lewis-overton})
+ (opt/minimize :lbfgsb p/rosenbrock {:bounds rosenbrock-bounds :xtol 1.0e-4 :ftol 1.0e-3 :wolfe 0.5 :weak-wolfe? false})
+ (opt/minimize :lbfgsb p/rosenbrock {:bounds rosenbrock-bounds :min-step 1.0e-10 :max-step 1.0})
+ (opt/minimize :lbfgsb p/rosenbrock {:bounds rosenbrock-bounds :gradient-h 1.0e-4})
+ (lbfgsb/lbfgsb p/rosenbrock {:bounds rosenbrock-bounds :goal :minimize})
  (some? (lbfgsb/parameters {:m 10})))
 
 ;; `:debug? true` prints the iterations to the standard output; this page doesn't show it.
@@ -332,7 +335,8 @@ brent-results
   [(- (* -2.0 (- 1.0 x)) (* 400.0 x (- y (* x x))))
    (* 200.0 (- y (* x x)))])
 
-;; and by automatic differentiation, from the function written with `ad/` operations:
+;; (the test problems give the same as `p/rosenbrock-gradient`) and by automatic differentiation, from the function
+;; written with `ad/` operations:
 
 (defn rosenbrock-ad [[x y]] (ad/+ (ad/sq (ad/- 1.0 x)) (ad/* 100.0 (ad/sq (ad/- y (ad/* x x))))))
 
@@ -348,7 +352,7 @@ brent-results
 (def gradient-costs
   (for [method [:lbfgsb :conjugate-gradient]
         [source gradient] [["finite differences" nil] ["by hand" rosenbrock-gradient] ["ad/gradient" rosenbrock-ad-gradient]]]
-    (let [[f points] (recorded rosenbrock)
+    (let [[f points] (recorded p/rosenbrock)
           [g calls] (if gradient (recorded gradient) [nil (atom [])])
           [_ value] (opt/minimize method f (cond-> {:bounds rosenbrock-bounds :initial start :max-evals 100000 :max-iters 100000}
                                              g (assoc :gradient g)))]
@@ -361,26 +365,22 @@ brent-results
 
 ;; ## Comparison
 
-;; Eight test functions of two variables (Surjanovic and Bingham, [virtual library of simulation
-;; experiments](https://www.sfu.ca/~ssurjano/optimization.html)); the minima are computed with mpmath.
+;; Eight [test problems](optimization.problems.html) of two variables on their usual domains; the minima are
+;; computed with mpmath.
 
 (def problems
-  [{:name "Rosenbrock" :f rosenbrock :bounds [[-2.0 2.0] [-1.0 3.0]] :truth :opt-rosenbrock}
-   {:name "Beale" :f (fn [[x y]] (+ (m/sq (+ 1.5 (- x) (* x y))) (m/sq (+ 2.25 (- x) (* x y y))) (m/sq (+ 2.625 (- x) (* x y y y)))))
-    :bounds [[-4.5 4.5] [-4.5 4.5]] :truth :opt-beale}
-   {:name "Booth" :f (fn [[x y]] (+ (m/sq (+ x (* 2.0 y) -7.0)) (m/sq (+ (* 2.0 x) y -5.0)))) :bounds [[-10.0 10.0] [-10.0 10.0]] :truth :opt-booth}
-   {:name "Matyas" :f (fn [[x y]] (- (* 0.26 (+ (* x x) (* y y))) (* 0.48 x y))) :bounds [[-10.0 10.0] [-10.0 10.0]] :truth :opt-matyas}
-   {:name "Himmelblau" :f (fn [[x y]] (+ (m/sq (+ (* x x) y -11.0)) (m/sq (+ x (* y y) -7.0)))) :bounds [[-5.0 5.0] [-5.0 5.0]] :truth :opt-himmelblau}
-   {:name "six-hump camel" :f (fn [[x y]] (+ (* (+ 4.0 (* -2.1 x x) (/ (* x x x x) 3.0)) x x) (* x y) (* (+ -4.0 (* 4.0 y y)) y y)))
-    :bounds [[-3.0 3.0] [-2.0 2.0]] :truth :opt-six-hump-camel}
-   {:name "Branin" :f (fn [[x y]] (+ (m/sq (+ y (* (/ -5.1 (* 4.0 m/PI m/PI)) x x) (* (/ 5.0 m/PI) x) -6.0))
-                                     (* 10.0 (- 1.0 (/ 1.0 (* 8.0 m/PI))) (m/cos x)) 10.0))
-    :bounds [[-5.0 10.0] [0.0 15.0]] :truth :opt-branin}
-   {:name "McCormick" :f (fn [[x y]] (+ (m/sin (+ x y)) (m/sq (- x y)) (* -1.5 x) (* 2.5 y) 1.0)) :bounds [[-1.5 4.0] [-3.0 4.0]] :truth :opt-mccormick}])
+  [{:name "Rosenbrock" :f p/rosenbrock :bounds (p/rosenbrock-bounds 2) :truth :opt-rosenbrock}
+   {:name "Beale" :f p/beale :bounds (p/beale-bounds) :truth :opt-beale}
+   {:name "Booth" :f p/booth :bounds (p/booth-bounds) :truth :opt-booth}
+   {:name "Matyas" :f p/matyas :bounds (p/matyas-bounds) :truth :opt-matyas}
+   {:name "Himmelblau" :f p/himmelblau :bounds (p/himmelblau-bounds) :truth :opt-himmelblau}
+   {:name "six-hump camel" :f p/six-hump-camel :bounds (p/six-hump-camel-bounds) :truth :opt-six-hump-camel}
+   {:name "Branin" :f p/branin :bounds (p/branin-bounds) :truth :opt-branin}
+   {:name "McCormick" :f p/mccormick :bounds (p/mccormick-bounds) :truth :opt-mccormick}])
 
 (charts/arrange (for [{:keys [name f bounds truth]} problems
                       :let [[[x0 x1] [y0 y1]] bounds lo (problems/truth truth)]]
-                  (charts/field (fn [p] (m/log10 (+ 1.0 (- (f p) lo))))
+                  (charts/field (fn [pt] (m/log10 (+ 1.0 (- (f pt) lo))))
                                 {:domain {:x [x0 x1] :y [y0 y1]} :iso? false :x "$x$" :y "$y$" :value "log"
                                  :title (str name " [" x0 ", " x1 "] × [" y0 ", " y1 "]")}))
                 {:columns 3 :height 800 :title "The test functions, $\\log_{10}(1 + f - f^*)$"})

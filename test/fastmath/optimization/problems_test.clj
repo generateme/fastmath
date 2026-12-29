@@ -45,7 +45,7 @@
 (t/deftest public-api
   (let [publics (ns-publics 'fastmath.optimization.problems)]
     (t/is (seq publics))
-    #_(t/is (empty? (remove (comp :doc meta val) publics)) "every public var is documented")
+    (t/is (empty? (remove (comp :doc meta val) publics)) "every public var is documented")
     (t/is (:doc (meta (the-ns 'fastmath.optimization.problems))))
     ;; names with the typo are gone, the new names are there
     (t/is (nil? (ns-resolve 'fastmath.optimization.problems '->auckley)))
@@ -315,3 +315,62 @@
     (let [[pt val] (opt/minimize :lbfgsb sut/problem02 {:bounds (sut/problem02-bounds) :gradient sut/dproblem02 :vector-arg? false})]
       (t/is (m/delta-eq 5.145735 (first pt) 1.0e-4))
       (t/is (m/delta-eq -1.899599 val 1.0e-5)))))
+
+;; the minima stated in the docstrings (Surjanovic and Bingham), at the stated minimizers
+(t/deftest documented-minima
+  (doseq [[label f x expected tol]
+          [["booth" sut/booth [1.0 3.0] 0.0 0.0]
+           ["matyas" sut/matyas [0.0 0.0] 0.0 0.0]
+           ["mccormick" sut/mccormick [-0.547198 -1.547198] -1.913223 1.0e-6]
+           ["three-hump-camel" sut/three-hump-camel [0.0 0.0] 0.0 0.0]
+           ["six-hump-camel" sut/six-hump-camel [0.0898 -0.7126] -1.031628 1.0e-6]
+           ["six-hump-camel 2" sut/six-hump-camel [-0.0898 0.7126] -1.031628 1.0e-6]
+           ["branin" sut/branin [m/PI 2.275] 0.397887 1.0e-6]
+           ["branin 2" sut/branin [(- m/PI) 12.275] 0.397887 1.0e-6]
+           ["branin 3" sut/branin [9.42478 2.475] 0.397887 1.0e-6]
+           ["colville" sut/colville [1.0 1.0 1.0 1.0] 0.0 0.0]
+           ["goldstein-price" sut/goldstein-price [0.0 -1.0] 3.0 1.0e-12]
+           ["easom" sut/easom [m/PI m/PI] -1.0 1.0e-15]
+           ["holder-table" sut/holder-table [8.05502 9.66459] -19.2085 1.0e-4]
+           ["holder-table 2" sut/holder-table [-8.05502 -9.66459] -19.2085 1.0e-4]
+           ["levy-13" sut/levy-13 [1.0 1.0] 0.0 1.0e-15]
+           ["levy" sut/levy [1.0 1.0 1.0] 0.0 1.0e-15]
+           ["rastrigin" sut/rastrigin [0.0 0.0 0.0] 0.0 0.0]
+           ["schwefel" sut/schwefel [420.9687 420.9687] 2.55e-5 1.0e-7]
+           ["shubert" sut/shubert [-7.0835 4.8580] -186.7309 1.0e-4]
+           ["shubert 2" sut/shubert [-0.8003 -7.7083] -186.7309 1.0e-4]
+           ["schaffer-2" sut/schaffer-2 [0.0 0.0] 0.0 0.0]
+           ["schaffer-4" sut/schaffer-4 [0.0 1.25313] 0.292579 1.0e-6]
+           ["griewank" sut/griewank [0.0 0.0] 0.0 0.0]
+           ["bohachevsky-1" sut/bohachevsky-1 [0.0 0.0] 0.0 1.0e-15]
+           ["bohachevsky-2" sut/bohachevsky-2 [0.0 0.0] 0.0 1.0e-15]
+           ["bohachevsky-3" sut/bohachevsky-3 [0.0 0.0] 0.0 1.0e-15]
+           ["sum-of-different-powers" sut/sum-of-different-powers [0.0 0.0] 0.0 0.0]
+           ["sum-squares" sut/sum-squares [0.0 0.0] 0.0 0.0]
+           ["rotated-hyper-ellipsoid" sut/rotated-hyper-ellipsoid [0.0 0.0] 0.0 0.0]
+           ["trid 2" sut/trid [2.0 2.0] -2.0 0.0]
+           ["trid 6" sut/trid [6.0 10.0 12.0 12.0 10.0 6.0] -50.0 0.0]
+           ["zakharov" sut/zakharov [0.0 0.0] 0.0 0.0]
+           ["dixon-price" sut/dixon-price [1.0 (m/pow 2.0 -0.5)] 0.0 1.0e-15]
+           ["styblinski-tang" sut/styblinski-tang [-2.903534 -2.903534] (* 2 -39.16617) 1.0e-5]
+           ["michalewicz" sut/michalewicz [2.20290552 1.57079633] -1.8013 1.0e-4]
+           ["de-jong-5" sut/de-jong-5 [-32.0 -32.0] 0.998004 1.0e-6]
+           ["langerman" sut/langerman [2.793353 1.597290] -4.155809 1.0e-5]
+           ["perm-db" (sut/->perm-db 0.5) [1.0 2.0 3.0] 0.0 0.0]
+           ["perm-0db" (sut/->perm-0db 10.0) [1.0 0.5 (/ 1.0 3.0)] 0.0 1.0e-12]
+           ["power-sum-4" sut/power-sum-4 [1.0 2.0 2.0 3.0] 0.0 0.0]
+           ["forrester-2018" sut/forrester-2018 [0.757249] -6.020740 1.0e-6]]]
+    (t/is (m/delta-eq expected (f x) tol) label))
+  (t/is (m/delta-eq -0.869011 (sut/gramacy-lee-2012 0.548563) 1.0e-6) "gramacy-lee-2012"))
+
+;; regressions: values away from the minima
+(t/deftest fixed-definitions
+  ;; zakharov: sum of squares, not the square of the weighted sum
+  (t/is (m/delta-eq 1.3125 (sut/zakharov [1.0 0.0])))
+  (t/is (m/delta-eq (+ 5.0 6.25 39.0625) (sut/zakharov [1.0 2.0])))
+  ;; holder table: sin(x1) cos(x2)
+  (t/is (m/delta-eq (- (m/abs (* (m/sin 1.0) (m/cos 2.0) (m/exp (m/abs (- 1.0 (/ (m/sqrt 5.0) m/PI)))))))
+                    (sut/holder-table [1.0 2.0])))
+  ;; shubert: the phases are i, not 1
+  (let [s (fn [x] (reduce + (map (fn [i] (* i (m/cos (+ (* (inc i) x) i)))) (range 1 6))))]
+    (t/is (m/delta-eq (* (s 0.3) (s -1.2)) (sut/shubert [0.3 -1.2])))))

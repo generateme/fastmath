@@ -1,6 +1,7 @@
 ^:kindly/hide-code
 (ns optimization.bayesian
   (:require [fastmath.optimization :as opt]
+            [fastmath.optimization.problems :as p]
             [fastmath.interpolation.gp :as gp]
             [fastmath.kernel :as k]
             [fastmath.core :as m]
@@ -236,16 +237,15 @@
 ;; ## Minimizing
 
 ;; `bayesian-optimization` maximizes, so a minimum is the maximum of $-f$; the values in the steps are then the
-;; values of $-f$. Branin's function has three minima $f^* = 5/(4\pi) \approx 0.397887$ in $[-5, 10] \times [0, 15]$:
+;; values of $-f$. Branin's function `p/branin` of the [test problems](optimization.problems.html) has three minima
+;; $f^* = 5/(4\pi) \approx 0.397887$ in $[-5, 10] \times [0, 15]$:
 ;;
 ;; $$f(x, y) = \left(y - \frac{5.1}{4\pi^2}x^2 + \frac{5}{\pi}x - 6\right)^2 + 10\left(1 - \frac{1}{8\pi}\right)\cos x + 10$$
 
-(defn branin [[x y]]
-  (+ (m/sq (+ y (* (/ -5.1 (* 4.0 m/PI m/PI)) x x) (* (/ 5.0 m/PI) x) -6.0))
-     (* 10.0 (- 1.0 (/ 1.0 (* 8.0 m/PI))) (m/cos x)) 10.0))
+(require '[fastmath.optimization.problems :as p])
 
 (def branin-steps
-  (vec (take 25 (opt/bayesian-optimization (fn [p] (- (branin p))) {:bounds [[-5.0 10.0] [0.0 15.0]]
+  (vec (take 25 (opt/bayesian-optimization (fn [pt] (- (p/branin pt))) {:bounds (p/branin-bounds)
                                                                     :warm-up 500 :rng (r/rng :jdk 1)}))))
 
 ;; The best point and the error of its value after 25 steps:
@@ -253,9 +253,9 @@
 (let [{:keys [x y]} (peek branin-steps)] [x (- (- y) (problems/truth :opt-branin))])
 
 (charts/arrange
- [(charts/field (fn [p] (m/log10 (branin p)))
+ [(charts/field (fn [pt] (m/log10 (p/branin pt)))
                 {:domain {:x [-5 10] :y [0 15]} :points (:xs (peek branin-steps)) :x "$x$" :y "$y$"
-                 :value "$\\log_{10} f$" :title "Branin's function: the 28 visited points"})
+                 :value "$\\log_{10} f$" :title "Branin's function, log colour scale: the 28 visited points"})
   (charts/series [["best value" (map-indexed (fn [i s] [(inc i) (- (- (:y s)) (problems/truth :opt-branin))]) branin-steps)]]
                  {:log-y? true :x "step" :y "$f - f^*$" :title "Error of the best value"})]
  {:height 450})
@@ -272,7 +272,7 @@
 (def comparison
   (for [t [:ei :ucb :poi :log-ei :log-ucb :log-poi]
         [problem f bounds truth] [["f1" f1 bounds-1 (apply max (map (fn [x] (f1 [x])) (m/slice-range -1.0 2.0 30001)))]
-                                  ["Branin" (fn [p] (- (branin p))) [[-5.0 10.0] [0.0 15.0]] (- (problems/truth :opt-branin))]]
+                                  ["Branin" (fn [pt] (- (p/branin pt))) (p/branin-bounds) (- (problems/truth :opt-branin))]]
         seed (range 10)]
     (let [{:keys [y]} (nth (opt/bayesian-optimization f {:bounds bounds :utility-function-type t :warm-up 200
                                                          :rng (r/rng :jdk seed)}) 9)]

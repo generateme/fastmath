@@ -11,6 +11,7 @@
   (:require [clojure.string :as str]
             [scicloj.kindly.v4.kind :as kind]
             [scicloj.kindly.v4.api :as kindly]
+            [fastmath.core :as m]
             [fastmath.dev.clay.homes :as homes]))
 
 (set! *unchecked-math* :warn-on-boxed)
@@ -172,10 +173,16 @@
 (defn table
   "A table of markdown cells, code hidden: `header` - the column titles, `rows` - vectors of cells (a string as it is,
   anything else printed with `str`). For decision tables and error tables; datasets use
-  [[fastmath.dev.clay.data/data-table]]."
-  [header rows]
-  (let [cell (fn [v] (if (string? v) v (str v)))]
-    (kindly/hide-code
-     (kind/md (str "| " (str/join " | " header) " |\n"
-                   "|" (str/join "|" (repeat (count header) ":--")) "|\n"
-                   (str/join "\n" (map (fn [row] (str "| " (str/join " | " (map cell row)) " |")) rows)))))))
+  [[fastmath.dev.clay.data/data-table]]. Option `:widths` - relative column widths, one number per column (e.g.
+  `[3 1 2]`); Quarto otherwise gives the columns of a table with long cells equal widths, so short keywords wrap."
+  ([header rows] (table header rows nil))
+  ([header rows {:keys [widths]}]
+   (let [cell (fn [v] (if (string? v) v (str v)))
+         total (double (reduce + (or widths [1])))
+         separator (if widths
+                     (map (fn [w] (str ":" (apply str (repeat (m/long-max 1 (m/round (m// (m/* 72.0 (double w)) total))) "-")))) widths)
+                     (repeat (count header) ":--"))]
+     (kindly/hide-code
+      (kind/md (str "| " (str/join " | " header) " |\n"
+                    "|" (str/join "|" separator) "|\n"
+                    (str/join "\n" (map (fn [row] (str "| " (str/join " | " (map cell row)) " |")) rows))))))))

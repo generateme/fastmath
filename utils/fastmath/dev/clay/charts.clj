@@ -69,13 +69,19 @@
     colour-domain (assoc :domain colour-domain)
     value (assoc :title value)))
 
+(def ^:private point-outline
+  "The outline of the dots of field charts: white, so dots stay visible in the dark minima."
+  {:stroke-color [255 255 255 230] :stroke-width 1.2})
+
 (defn- points-chart
   "Scatter of `[x y]` pairs: small translucent near-black dots; `size` and `alpha` (0-255) override the default 5 and
-  170, e.g. smaller and fainter dots for thousands of samples."
+  170, e.g. smaller and fainter dots for thousands of samples; `outline?` adds the white outline of field charts."
   ([points] (points-chart points nil nil))
-  ([points size alpha]
-   (chart/scatter {:data (map (fn [[x y]] {:x x :y y}) points) :mapping {:x :x :y :y} :size (or size charts-point-size)
-                   :color (if alpha (assoc point-colour 3 alpha) point-colour)})))
+  ([points size alpha] (points-chart points size alpha false))
+  ([points size alpha outline?]
+   (chart/scatter (cond-> {:data (map (fn [[x y]] {:x x :y y}) points) :mapping {:x :x :y :y} :size (or size charts-point-size)
+                           :color (if alpha (assoc point-colour 3 alpha) point-colour)}
+                    outline? (merge point-outline)))))
 
 (defn- y-scales
   "Position scales of the options `:x-domain`, `:y-domain`, `:log-x?` and `:log-y?` (logarithmic axes), nil when none
@@ -138,13 +144,20 @@
   [label-format f indices]
   (mapv (fn [i] [(format label-format i) (fn [x] (f i x))]) indices))
 
+(def ^:private path-line-colour [25 25 25 110])
+
+(def ^:private path-marker-colour [25 25 25 140])
+
 (defn- path-charts
-  "Lines through the rows `{:x :y :path}` in data order with markers, near-black, told apart by the dash and the marker
-  shape of `:path` (a field owns the colour scale, so the paths can't be coloured by label)."
+  "Lines through the rows `{:x :y :path}` in data order with markers, translucent near-black (long paths stay
+  readable), told apart by the dash and the marker shape of `:path` (a field owns the colour scale, so the paths can't
+  be coloured by label); the rows may carry `:method` for facets."
   [path-rows]
-  [(chart/line {:data path-rows :order :data :mapping {:x :x :y :y :dash :path :group :path}
-                :color point-colour :line-width 1.5})
-   (chart/scatter {:data path-rows :mapping {:x :x :y :y :shape :path} :color point-colour :size 7})])
+  (let [facet? (contains? (first path-rows) :method)]
+    [(chart/line {:data path-rows :order :data :color path-line-colour :line-width 1.2
+                  :mapping (cond-> {:x :x :y :y :dash :path :group :path} facet? (assoc :facet :method))})
+     (chart/scatter {:data path-rows :color path-marker-colour :size 6
+                     :mapping (cond-> {:x :x :y :y :shape :path} facet? (assoc :facet :method))})]))
 
 (defn- grid-rows
   [{:keys [xs ys vss]}]
@@ -165,7 +178,7 @@
   "A scalar field over a rectangle coloured by value with a colour bar, antialiased. `source` - a function of a point
   `[x y]` sampled over `:domain` `{:x [lo hi] :y [lo hi]}` (required then), or a grid `{:xs :ys :vss}` (`(get-in vss
   [i j])` - the value at `(xs[i], ys[j])`, drawn bilinear between the nodes). Options: `:points` (`[x y]` pairs drawn
-  as dots, e.g. the nodes; `:point-size` and `:point-alpha` (0-255) change the dots, e.g. for many samples), `:paths` (`[label points]` pairs: each sequence of `[x y]` drawn in order as a near-black
+  as dots with a white outline, e.g. the nodes; `:point-size` and `:point-alpha` (0-255) change the dots, e.g. for many samples), `:paths` (`[label points]` pairs: each sequence of `[x y]` drawn in order as a translucent near-black
   line with markers, told apart by dash and marker shape, e.g. the iterates of methods), `:colour-domain` `[lo hi]` (fixes the colour scale, e.g. to compare maps; values outside are drawn at its ends), `:diverging?`
   (blue - white - red with white at 0, for signed errors; default viridis), `:title`, `:x`, `:y`, `:value` (the colour bar title),
   `:iso?` (equal axis scales, default true), `:width` (500), `:height` (500)."
@@ -179,7 +192,7 @@
         colour (colour-scale colour-domain diverging? value)]
     (render (cond-> {:charts (cond-> [chart]
                                (seq path-rows) (into (path-charts path-rows))
-                               (seq points) (conj (points-chart points point-size point-alpha)))
+                               (seq points) (conj (points-chart points point-size point-alpha true)))
                      :labels (cond-> (labels options) (seq path-rows) (assoc :dash "" :shape ""))
                      :scales {:color colour}}
               iso? (assoc :aspect :iso))
@@ -552,11 +565,12 @@
   "One facet per `[label source]` pair, all over one rectangle with shared axes and one colour scale (e.g. error maps
   of several methods). `source` - a function of a point `[x y]` sampled on an `:n` x `:n` grid over `:domain`
   (`{:x [lo hi] :y [lo hi]}`), or a grid `{:xs :ys :vss}`. Options: `:columns` (default 3), `:n` (default 80),
-  `:points` (drawn in every facet), `:facet-points` (a map label -> `[x y]` pairs drawn in that facet only, e.g. the
-  samples of each iteration), `:point-size`, `:point-alpha` (0-255, of the points), `:colour-domain`, `:diverging?`,
+  `:points` (drawn in every facet, white outlined dots), `:facet-points` (a map label -> `[x y]` pairs drawn in that facet only, e.g. the
+  samples of each iteration), `:facet-paths` (a map label -> `[path-label points]` pairs drawn as the paths of
+  [[field]] in that facet only, e.g. the evaluations of each method), `:point-size`, `:point-alpha` (0-255, of the points), `:colour-domain`, `:diverging?`,
   `:value`, `:x`, `:y`, `:width` (default 1000),
   `:height` (default: fitted to the aspect of the rectangle, at most 800)."
-  [sources {:keys [domain columns n points facet-points point-size point-alpha colour-domain diverging? value width height]
+  [sources {:keys [domain columns n points facet-points facet-paths point-size point-alpha colour-domain diverging? value width height]
             :or {columns 3 n 80 width 1000} :as options}]
   (let [facet-labels (mapv first sources)
         columns (m/long-min (long columns) (count sources))
@@ -570,6 +584,8 @@
                      (-> row (update :value (partial clamp-to colour-domain)) (assoc :method label)))
         point-rows (concat (for [label facet-labels [x y] points] {:x x :y y :method label})
                            (for [[label pts] facet-points [x y] pts] {:x x :y y :method label}))
+        path-rows (for [[label paths] facet-paths [path-label path] paths [x y] path]
+                    {:x x :y y :path path-label :method label})
         colour (colour-scale colour-domain diverging? value)
         rows (facet-rows (count sources) columns)
         {gxs :xs gys :ys} (grid-of (second (first sources)))
@@ -580,13 +596,15 @@
         fitted-height (m/+ 50.0 (m/* rows (m/+ 50.0 (m/* aspect (m// (m/- (double width) 130.0) columns)))))]
     (render {:charts (cond-> [(chart/field {:data value-rows :antialias true
                                             :mapping {:x :x :y :y :value :value :facet :method}})]
-                       (seq point-rows) (conj (chart/scatter {:data point-rows :size (or point-size charts-point-size)
-                                                              :color (if point-alpha (assoc point-colour 3 point-alpha) point-colour)
-                                                              :mapping {:x :x :y :y :facet :method}})))
+                       (seq path-rows) (into (path-charts path-rows))
+                       (seq point-rows) (conj (chart/scatter (merge {:data point-rows :size (or point-size charts-point-size)
+                                                                     :color (if point-alpha (assoc point-colour 3 point-alpha) point-colour)
+                                                                     :mapping {:x :x :y :y :facet :method}}
+                                                                    point-outline))))
              :facets {:columns columns}
              :aspect :iso
              :scales (assoc (facet-order facet-labels) :color colour)
-             :labels (labels options)}
+             :labels (cond-> (labels options) (seq path-rows) (assoc :dash "" :shape ""))}
             (long width)
             (long (or height (m/min 800.0 fitted-height))))))
 

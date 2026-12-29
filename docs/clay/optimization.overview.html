@@ -379,6 +379,12 @@ window.Quarto = {
  <span class="menu-text">Linear programming</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./optimization.problems.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Test problems</span></a>
+  </div>
+</li>
       </ul>
   </li>
     </ul>
@@ -413,6 +419,7 @@ window.Quarto = {
   <li><a href="#fastmath.optimization.acm" id="toc-fastmath.optimization.acm" class="nav-link" data-scroll-target="#fastmath.optimization.acm"><code>fastmath.optimization.acm</code></a></li>
   <li><a href="#fastmath.optimization.lbfgsb" id="toc-fastmath.optimization.lbfgsb" class="nav-link" data-scroll-target="#fastmath.optimization.lbfgsb"><code>fastmath.optimization.lbfgsb</code></a></li>
   <li><a href="#fastmath.optimization.sceua" id="toc-fastmath.optimization.sceua" class="nav-link" data-scroll-target="#fastmath.optimization.sceua"><code>fastmath.optimization.sceua</code></a></li>
+  <li><a href="#fastmath.optimization.problems" id="toc-fastmath.optimization.problems" class="nav-link" data-scroll-target="#fastmath.optimization.problems"><code>fastmath.optimization.problems</code></a></li>
   <li><a href="#minimizing-and-maximizing-1" id="toc-minimizing-and-maximizing-1" class="nav-link" data-scroll-target="#minimizing-and-maximizing-1">Minimizing and maximizing</a>
   <ul>
   <li><a href="#ref-fastmath-optimization--minimize" id="toc-ref-fastmath-optimization--minimize" class="nav-link" data-scroll-target="#ref-fastmath-optimization--minimize"><code>minimize</code></a></li>
@@ -470,7 +477,7 @@ window.Quarto = {
 <script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
 <p><code>fastmath.optimization</code> finds the minimum or the maximum of a function: parameters of a model fitted to data, a likelihood maximised, a cost or an error minimised, the best setting of an expensive experiment, a linear program. This page covers:</p>
 <ul>
-<li><p><strong>Minimizing and maximizing</strong>: <code>minimize</code>, <code>maximize</code> and <code>optimize</code>, the entry points to the nine methods, their common options and the <code>:stats?</code> maps.</p></li>
+<li><p><strong>Minimizing and maximizing</strong>: <code>minimize</code>, <code>maximize</code> and <code>optimize</code>, the entry points to the methods, the function they accept, their common options and the <code>:stats?</code> maps.</p></li>
 <li><p><strong>Methods</strong>: what each method needs and gives, and the page where it is described.</p></li>
 <li><p><strong>Procedures around a method</strong>: <code>minimizer</code> and <code>maximizer</code> for many runs from chosen points, <code>scan-and-minimize</code> and <code>scan-and-maximize</code> for a search of the whole domain.</p></li>
 <li><p><strong>Recording evaluations</strong>: a few lines which show where a method evaluated the function.</p></li>
@@ -482,19 +489,32 @@ window.Quarto = {
 <li><p><a href="optimization.global.html">Global methods</a>: CMA-ES and the shuffled complex evolution for functions with many local minima.</p></li>
 <li><p><a href="optimization.bayesian.html">Bayesian optimization</a>: <code>bayesian-optimization</code> for expensive functions.</p></li>
 <li><p><a href="optimization.linear.html">Linear programming</a>: <code>linear-optimization</code>, the simplex method.</p></li>
+<li><p><a href="optimization.problems.html">Test problems</a>: <code>fastmath.optimization.problems</code>, functions with known minima.</p></li>
+</ul>
+<p>The methods, by their keys:</p>
+<ul>
+<li><code>:brent</code> - Brent’s method, one variable in an interval,</li>
+<li><code>:nelder-mead</code> - the Nelder-Mead simplex,</li>
+<li><code>:multidirectional-simplex</code> - the multidirectional simplex of Torczon,</li>
+<li><code>:powell</code> - Powell’s conjugate directions,</li>
+<li><code>:bobyqa</code> - BOBYQA, quadratic models in a box,</li>
+<li><code>:conjugate-gradient</code> (also <code>:non-linear-conjugate-gradient</code>) - the non-linear conjugate gradient,</li>
+<li><code>:lbfgsb</code> - L-BFGS-B, a quasi-Newton method in a box,</li>
+<li><code>:cmaes</code> - CMA-ES, the covariance matrix adaptation evolution strategy,</li>
+<li><code>:sceua</code> - SCE-UA, the Shuffled Complex Evolution method of the University of Arizona.</li>
 </ul>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.optimization <span class="at">:as</span> opt])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The running example is the Rosenbrock function, a curved valley with the minimum <span class="math inline">\(f(1, 1) = 0\)</span> at its flat bottom:</p>
+<p>The running example is the Rosenbrock function <code>p/rosenbrock</code> of the <a href="optimization.problems.html">test problems</a>, a curved valley with the minimum <span class="math inline">\(f(1, 1) = 0\)</span> at its flat bottom:</p>
 <p><span class="math display">\[f(x, y) = (1 - x)^2 + 100\,(y - x^2)^2\]</span></p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> rosenbrock </span>[[x y]] (<span class="kw">+</span> (m/sq (<span class="kw">-</span> <span class="fl">1.0</span> x)) (<span class="kw">*</span> <span class="fl">100.0</span> (m/sq (<span class="kw">-</span> y (<span class="kw">*</span> x x))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.optimization.problems <span class="at">:as</span> p])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> rosenbrock-bounds </span>[[-<span class="fl">2.0</span> <span class="fl">2.0</span>] [-<span class="fl">1.0</span> <span class="fl">3.0</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The map shows <span class="math inline">\(\log_{10}(1 + f)\)</span>, so the valley is visible:</p>
+<p>Its values on this box reach about 2500, so a linear colour scale shows only the two high corners. The maps of this part colour <span class="math inline">\(\log_{10}(1 + f)\)</span>: the logarithm shows the valley, the shift keeps the minimum <span class="math inline">\(f = 0\)</span> at 0. The surface beside the map shows the same values in 3D:</p>
 <div class="clay-image">
 <p><img src="optimization.overview_files/image0.png" class="img-fluid"></p>
 </div>
@@ -517,7 +537,13 @@ window.Quarto = {
 </ul>
 </div>
 </div>
-<p><code>minimize</code> finds a point where a function has its smallest value, <code>maximize</code> its largest one. The method is the first argument. A minimum is local: the smallest value in a neighbourhood. Local methods (the <a href="optimization.local.html">Local methods</a> page) find the one nearest to the start. Global methods (<a href="optimization.global.html">Global methods</a>) and the scan (<a href="#scan-and-optimize">Scan and optimize</a>) search for the smallest one of a box.</p>
+<p><code>minimize</code> finds a point where a function has its smallest value, <code>maximize</code> its largest one. The method is the first argument. A minimum is local: the smallest value in a neighbourhood. Local methods (the <a href="optimization.local.html">Local methods</a> page) find the one nearest to the start, global methods (<a href="optimization.global.html">Global methods</a>) search for the smallest one of a box. For a cheap function with many minima <code>scan-and-minimize</code> is the alternative (see <a href="#scan-and-optimize">Scan and optimize</a>).</p>
+<p>The function <code>f</code> receives the point and returns a number:</p>
+<ul>
+<li><p>by default the point is one sequence of numbers: a Java <code>double</code> array in the methods, a lazy sequence at the scanned points of the scan, a vector in <code>bayesian-optimization</code>. Read it with destructuring or <code>nth</code>, not with functions of vectors only, and don’t change it (SCE-UA reuses the array),</p></li>
+<li><p>with <code>:vector-arg? false</code> the coordinates are separate arguments, <code>(f x y)</code>,</p></li>
+<li><p><code>:brent</code> passes a number by default, a sequence with one number with <code>:vector-arg? true</code>.</p></li>
+</ul>
 <p>The calls:</p>
 <ul>
 <li><code>(minimize method f options)</code> returns <code>[point value]</code>, the point of the minimum and the value of <code>f</code> there,</li>
@@ -525,6 +551,39 @@ window.Quarto = {
 <li><code>(optimize method f options)</code> returns the same, with the goal from <code>:goal</code> of <code>options</code>.</li>
 </ul>
 <p>With <code>:stats? true</code> the result is a map (see <a href="#the-statistics">The statistics</a>).</p>
+<p>The three forms of <code>f</code>, one call each:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>[(opt/minimize <span class="at">:nelder-mead</span> (<span class="kw">fn</span> [[x y]] (<span class="kw">+</span> (m/sq (<span class="kw">-</span> x <span class="fl">1.0</span>)) (m/sq (<span class="kw">+</span> y <span class="fl">2.0</span>)))) {<span class="at">:initial</span> [<span class="fl">0.0</span> <span class="fl">0.0</span>]})</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a> (opt/minimize <span class="at">:nelder-mead</span> (<span class="kw">fn</span> [x y] (<span class="kw">+</span> (m/sq (<span class="kw">-</span> x <span class="fl">1.0</span>)) (m/sq (<span class="kw">+</span> y <span class="fl">2.0</span>)))) {<span class="at">:initial</span> [<span class="fl">0.0</span> <span class="fl">0.0</span>] <span class="at">:vector-arg</span>? <span class="va">false</span>})</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a> (opt/minimize <span class="at">:brent</span> (<span class="kw">fn</span> [x] (m/sq (<span class="kw">-</span> x <span class="fl">1.0</span>))) {<span class="at">:bounds</span> [[-<span class="fl">3.0</span> <span class="fl">3.0</span>]]})]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>[[[<span class="fl">1.0000003548799643</span> -<span class="fl">2.000002334876916</span>] <span class="fl">5.577590001048897E-12</span>]</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a> [[<span class="fl">1.0000003548799643</span> -<span class="fl">2.000002334876916</span>] <span class="fl">5.577590001048897E-12</span>]</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a> [<span class="fl">1.0</span> <span class="fl">0.0</span>]]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The types of the points <code>f</code> receives from a method, from the scan and from <code>bayesian-optimization</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> point-types</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"The set of the types of the points passed to `f` by `run`, a function of `f`."</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  [run]</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [types (<span class="kw">atom</span> #{})]</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    (run (<span class="kw">fn</span> [v] (<span class="kw">swap!</span> types <span class="kw">conj</span> (<span class="kw">type</span> v)) (p/sphere v)))</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">@types</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> square </span>[[-<span class="fl">1.0</span> <span class="fl">1.0</span>] [-<span class="fl">1.0</span> <span class="fl">1.0</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>[(point-types (<span class="kw">fn</span> [f] (opt/minimize <span class="at">:lbfgsb</span> f {<span class="at">:bounds</span> square})))</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a> (point-types (<span class="kw">fn</span> [f] (opt/scan-and-minimize <span class="at">:nelder-mead</span> f {<span class="at">:bounds</span> square <span class="at">:parallel</span>? <span class="va">false</span> <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">1</span>)})))</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a> (point-types (<span class="kw">fn</span> [f] (<span class="kw">doall</span> (<span class="kw">take</span> <span class="dv">2</span> (opt/bayesian-optimization f {<span class="at">:bounds</span> square <span class="at">:warm-up</span> <span class="dv">50</span> <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">1</span>)})))))]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>[#{double/<span class="dv">1</span>}</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a> #{double/<span class="dv">1</span> clojure.lang.LazySeq}</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a> #{clojure.lang.PersistentVector}]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -597,61 +656,61 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(opt/minimize <span class="at">:nelder-mead</span> rosenbrock {<span class="at">:bounds</span> rosenbrock-bounds}) <span class="co">;; =&gt; [[0.9999944990889711 0.9999889709872123] 3.03341203771397E-11]</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>(opt/minimize <span class="at">:lbfgsb</span> rosenbrock {<span class="at">:bounds</span> rosenbrock-bounds, <span class="at">:initial</span> [-<span class="fl">1.5</span> <span class="fl">2.5</span>]}) <span class="co">;; =&gt; [[0.9999999997652602 0.9999999995271982] 5.620648793478426E-20]</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>(opt/maximize <span class="at">:brent</span> m/sin {<span class="at">:bounds</span> [[<span class="fl">0.0</span> <span class="fl">3.0</span>]]}) <span class="co">;; =&gt; [1.5707963267358214 1.0]</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>(opt/optimize <span class="at">:brent</span> m/sin {<span class="at">:bounds</span> [[<span class="fl">0.0</span> <span class="fl">3.0</span>]], <span class="at">:goal</span> <span class="at">:maximize</span>}) <span class="co">;; =&gt; [1.5707963267358214 1.0]</span></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>(opt/minimize <span class="at">:powell</span> (<span class="kw">fn</span> [x y] (rosenbrock [x y])) {<span class="at">:initial</span> [<span class="fl">0.0</span> <span class="fl">0.0</span>], <span class="at">:vector-arg</span>? <span class="va">false</span>}) <span class="co">;; =&gt; [[1.0000193802111004 1.000032331176285] 7.992128545227155E-10]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(opt/minimize <span class="at">:nelder-mead</span> p/rosenbrock {<span class="at">:bounds</span> rosenbrock-bounds}) <span class="co">;; =&gt; [[0.9999944990889711 0.9999889709872123] 3.03341203771397E-11]</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>(opt/minimize <span class="at">:lbfgsb</span> p/rosenbrock {<span class="at">:bounds</span> rosenbrock-bounds, <span class="at">:initial</span> [-<span class="fl">1.5</span> <span class="fl">2.5</span>]}) <span class="co">;; =&gt; [[0.9999999997652602 0.9999999995271982] 5.620648793478426E-20]</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>(opt/maximize <span class="at">:brent</span> m/sin {<span class="at">:bounds</span> [[<span class="fl">0.0</span> <span class="fl">3.0</span>]]}) <span class="co">;; =&gt; [1.5707963267358214 1.0]</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>(opt/optimize <span class="at">:brent</span> m/sin {<span class="at">:bounds</span> [[<span class="fl">0.0</span> <span class="fl">3.0</span>]], <span class="at">:goal</span> <span class="at">:maximize</span>}) <span class="co">;; =&gt; [1.5707963267358214 1.0]</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>(opt/minimize <span class="at">:powell</span> (<span class="kw">fn</span> [x y] (p/rosenbrock [x y])) {<span class="at">:initial</span> [<span class="fl">0.0</span> <span class="fl">0.0</span>], <span class="at">:vector-arg</span>? <span class="va">false</span>}) <span class="co">;; =&gt; [[1.0000193802111004 1.000032331176285] 7.992128545227155E-10]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
 <p>The value is the value of <code>f</code>, also when maximizing:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(opt/maximize <span class="at">:bobyqa</span> (<span class="kw">fn</span> [[x y]] (<span class="kw">-</span> <span class="fl">2.0</span> (m/sq x) (m/sq y))) {<span class="at">:bounds</span> [[-<span class="fl">1.0</span> <span class="fl">1.0</span>] [-<span class="fl">1.0</span> <span class="fl">1.0</span>]]})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(opt/maximize <span class="at">:bobyqa</span> (<span class="kw">fn</span> [[x y]] (<span class="kw">-</span> <span class="fl">2.0</span> (m/sq x) (m/sq y))) {<span class="at">:bounds</span> [[-<span class="fl">1.0</span> <span class="fl">1.0</span>] [-<span class="fl">1.0</span> <span class="fl">1.0</span>]]})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">0.0</span> <span class="fl">0.0</span>] <span class="fl">2.0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">0.0</span> <span class="fl">0.0</span>] <span class="fl">2.0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>A method stops when the value changes less than its tolerance, so the point is accurate to about the square root of the tolerance, the value to the tolerance itself:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(opt/minimize <span class="at">:nelder-mead</span> rosenbrock {<span class="at">:bounds</span> rosenbrock-bounds <span class="at">:initial</span> [-<span class="fl">1.5</span> <span class="fl">2.5</span>]})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(opt/minimize <span class="at">:nelder-mead</span> p/rosenbrock {<span class="at">:bounds</span> rosenbrock-bounds <span class="at">:initial</span> [-<span class="fl">1.5</span> <span class="fl">2.5</span>]})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">0.9999957324001483</span> <span class="fl">0.9999912013080487</span>] <span class="fl">2.515618475951453E-11</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">0.9999957324001483</span> <span class="fl">0.9999912013080487</span>] <span class="fl">2.515618475951453E-11</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>A limit too small throws:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (opt/minimize <span class="at">:nelder-mead</span> rosenbrock {<span class="at">:bounds</span> rosenbrock-bounds <span class="at">:max-evals</span> <span class="dv">50</span>})</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">catch</span> Exception <span class="kw">e</span> (ex-message <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (opt/minimize <span class="at">:nelder-mead</span> p/rosenbrock {<span class="at">:bounds</span> rosenbrock-bounds <span class="at">:max-evals</span> <span class="dv">50</span>})</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">catch</span> Exception <span class="kw">e</span> (ex-message <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="st">"illegal state: maximal count (50) exceeded: evaluations"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="st">"illegal state: maximal count (50) exceeded: evaluations"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (opt/minimize <span class="at">:nelder-mead</span> rosenbrock {<span class="at">:bounds</span> rosenbrock-bounds <span class="at">:max-iters</span> <span class="dv">10</span>})</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">catch</span> Exception <span class="kw">e</span> (ex-message <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (opt/minimize <span class="at">:nelder-mead</span> p/rosenbrock {<span class="at">:bounds</span> rosenbrock-bounds <span class="at">:max-iters</span> <span class="dv">10</span>})</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">catch</span> Exception <span class="kw">e</span> (ex-message <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="st">"illegal state: maximal count (10) exceeded: iterations"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="st">"illegal state: maximal count (10) exceeded: iterations"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>An unknown method throws <code>ex-info</code> with the allowed values:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (opt/minimize <span class="at">:bfgs</span> rosenbrock {<span class="at">:bounds</span> rosenbrock-bounds})</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">catch</span> Exception <span class="kw">e</span> (ex-data <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (opt/minimize <span class="at">:bfgs</span> p/rosenbrock {<span class="at">:bounds</span> rosenbrock-bounds})</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">catch</span> Exception <span class="kw">e</span> (ex-data <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:method</span> <span class="at">:bfgs</span>,</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:allowed</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a> #{<span class="at">:cmaes</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>   <span class="at">:non-linear-conjugate-gradient</span></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>   <span class="at">:lbfgsb</span></span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>   <span class="at">:powell</span></span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>   <span class="at">:nelder-mead</span></span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>   <span class="at">:brent</span></span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>   <span class="at">:multidirectional-simplex</span></span>
-<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>   <span class="at">:conjugate-gradient</span></span>
-<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>   <span class="at">:bobyqa</span></span>
-<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>   <span class="at">:sceua</span>}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:method</span> <span class="at">:bfgs</span>,</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:allowed</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a> #{<span class="at">:cmaes</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>   <span class="at">:non-linear-conjugate-gradient</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>   <span class="at">:lbfgsb</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>   <span class="at">:powell</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>   <span class="at">:nelder-mead</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>   <span class="at">:brent</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>   <span class="at">:multidirectional-simplex</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>   <span class="at">:conjugate-gradient</span></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>   <span class="at">:bobyqa</span></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>   <span class="at">:sceua</span>}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <section id="the-statistics" class="level4">
 <h4 class="anchored" data-anchor-id="the-statistics">The statistics</h4>
@@ -663,24 +722,24 @@ window.Quarto = {
 <li><code>:lo</code>, <code>:hi</code> - the interval searched, <code>:brent</code> only.</li>
 </ul>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(opt/minimize <span class="at">:nelder-mead</span> rosenbrock {<span class="at">:bounds</span> rosenbrock-bounds <span class="at">:stats</span>? <span class="va">true</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(opt/minimize <span class="at">:nelder-mead</span> p/rosenbrock {<span class="at">:bounds</span> rosenbrock-bounds <span class="at">:stats</span>? <span class="va">true</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:point</span> [<span class="fl">0.9999944990889711</span> <span class="fl">0.9999889709872123</span>],</span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:value</span> <span class="fl">3.03341203771397E-11</span>,</span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:evaluations</span> <span class="dv">94</span>,</span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:iterations</span> <span class="dv">46</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:point</span> [<span class="fl">0.9999944990889711</span> <span class="fl">0.9999889709872123</span>],</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:value</span> <span class="fl">3.03341203771397E-11</span>,</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:evaluations</span> <span class="dv">94</span>,</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:iterations</span> <span class="dv">46</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(opt/minimize <span class="at">:brent</span> m/sin {<span class="at">:bounds</span> [[<span class="fl">2.0</span> <span class="fl">6.0</span>]] <span class="at">:stats</span>? <span class="va">true</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(opt/minimize <span class="at">:brent</span> m/sin {<span class="at">:bounds</span> [[<span class="fl">2.0</span> <span class="fl">6.0</span>]] <span class="at">:stats</span>? <span class="va">true</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:point</span> <span class="fl">4.7123889803975185</span>,</span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:value</span> -<span class="fl">1.0</span>,</span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:evaluations</span> <span class="dv">10</span>,</span>
-<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:iterations</span> <span class="dv">9</span>,</span>
-<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:lo</span> <span class="fl">2.0</span>,</span>
-<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a> <span class="at">:hi</span> <span class="fl">6.0</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:point</span> <span class="fl">4.7123889803975185</span>,</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:value</span> -<span class="fl">1.0</span>,</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:evaluations</span> <span class="dv">10</span>,</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:iterations</span> <span class="dv">9</span>,</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:lo</span> <span class="fl">2.0</span>,</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a> <span class="at">:hi</span> <span class="fl">6.0</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>:lbfgsb</code> gives:</p>
 <ul>
@@ -690,14 +749,14 @@ window.Quarto = {
 <li><code>:status</code> - why it stopped: <code>:converged</code> (the gradient is small), <code>:stalled</code> (the value stopped changing) or <code>:max-iterations</code>.</li>
 </ul>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(opt/minimize <span class="at">:lbfgsb</span> rosenbrock {<span class="at">:bounds</span> rosenbrock-bounds <span class="at">:stats</span>? <span class="va">true</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(opt/minimize <span class="at">:lbfgsb</span> p/rosenbrock {<span class="at">:bounds</span> rosenbrock-bounds <span class="at">:stats</span>? <span class="va">true</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:point</span> [<span class="fl">0.9999999997907054</span> <span class="fl">0.9999999995809976</span>],</span>
-<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:value</span> <span class="fl">4.382129740546109E-20</span>,</span>
-<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:iterations</span> <span class="dv">25</span>,</span>
-<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:gradient</span> (<span class="fl">1.4666967629289464E-10</span> -<span class="fl">8.265610418665163E-11</span>),</span>
-<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:status</span> <span class="at">:converged</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:point</span> [<span class="fl">0.9999999997907054</span> <span class="fl">0.9999999995809976</span>],</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:value</span> <span class="fl">4.382129740546109E-20</span>,</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:iterations</span> <span class="dv">25</span>,</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:gradient</span> (<span class="fl">1.4666967629289464E-10</span> -<span class="fl">8.265610418665163E-11</span>),</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:status</span> <span class="at">:converged</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>:sceua</code> gives:</p>
 <ul>
@@ -706,15 +765,15 @@ window.Quarto = {
 <li><p><code>:complexes</code> - the number of complexes in the last loop.</p></li>
 </ul>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(opt/minimize <span class="at">:sceua</span> rosenbrock {<span class="at">:bounds</span> rosenbrock-bounds <span class="at">:stats</span>? <span class="va">true</span> <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">1</span>)})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(opt/minimize <span class="at">:sceua</span> p/rosenbrock {<span class="at">:bounds</span> rosenbrock-bounds <span class="at">:stats</span>? <span class="va">true</span> <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">1</span>)})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:point</span> [<span class="fl">0.9999685074473297</span> <span class="fl">0.999934677027362</span>],</span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:value</span> <span class="fl">1.5388070524551811E-9</span>,</span>
-<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:evaluations</span> <span class="dv">932</span>,</span>
-<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:iterations</span> <span class="dv">21</span>,</span>
-<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:status</span> <span class="at">:converged-range</span>,</span>
-<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a> <span class="at">:complexes</span> <span class="dv">5</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:point</span> [<span class="fl">0.9999685074473297</span> <span class="fl">0.999934677027362</span>],</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:value</span> <span class="fl">1.5388070524551811E-9</span>,</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:evaluations</span> <span class="dv">932</span>,</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:iterations</span> <span class="dv">21</span>,</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:status</span> <span class="at">:converged-range</span>,</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a> <span class="at">:complexes</span> <span class="dv">5</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 </section>
@@ -722,6 +781,13 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="methods">Methods</h2>
 <p>The methods differ in what they need (bounds, a gradient) and what they are for (one minimum near a start, or the smallest one of a box). The method-specific options are described with each method.</p>
 <table class="caption-top table">
+<colgroup>
+<col style="width: 27%">
+<col style="width: 11%">
+<col style="width: 32%">
+<col style="width: 11%">
+<col style="width: 16%">
+</colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">method</th>
@@ -729,7 +795,6 @@ window.Quarto = {
 <th style="text-align: left;">bounds</th>
 <th style="text-align: left;">derivatives</th>
 <th style="text-align: left;">search</th>
-<th style="text-align: left;">page</th>
 </tr>
 </thead>
 <tbody>
@@ -739,7 +804,6 @@ window.Quarto = {
 <td style="text-align: left;">required, an interval</td>
 <td style="text-align: left;">none</td>
 <td style="text-align: left;">local</td>
-<td style="text-align: left;"><a href="optimization.local.html#brents-method">Brent</a></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:nelder-mead</code></td>
@@ -747,7 +811,6 @@ window.Quarto = {
 <td style="text-align: left;">optional, the size of the initial simplex</td>
 <td style="text-align: left;">none</td>
 <td style="text-align: left;">local</td>
-<td style="text-align: left;"><a href="optimization.local.html#simplex-methods">Simplex methods</a></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:multidirectional-simplex</code></td>
@@ -755,7 +818,6 @@ window.Quarto = {
 <td style="text-align: left;">optional, the size of the initial simplex</td>
 <td style="text-align: left;">none</td>
 <td style="text-align: left;">local</td>
-<td style="text-align: left;"><a href="optimization.local.html#simplex-methods">Simplex methods</a></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:powell</code></td>
@@ -763,7 +825,6 @@ window.Quarto = {
 <td style="text-align: left;">optional, only the default start</td>
 <td style="text-align: left;">none</td>
 <td style="text-align: left;">local</td>
-<td style="text-align: left;"><a href="optimization.local.html#powells-method">Powell</a></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:bobyqa</code></td>
@@ -771,7 +832,6 @@ window.Quarto = {
 <td style="text-align: left;">required, constraints</td>
 <td style="text-align: left;">none</td>
 <td style="text-align: left;">local</td>
-<td style="text-align: left;"><a href="optimization.local.html#bobyqa">BOBYQA</a></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:conjugate-gradient</code></td>
@@ -779,7 +839,6 @@ window.Quarto = {
 <td style="text-align: left;">optional, only the default start</td>
 <td style="text-align: left;">gradient</td>
 <td style="text-align: left;">local</td>
-<td style="text-align: left;"><a href="optimization.local.html#conjugate-gradient">Conjugate gradient</a></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:lbfgsb</code></td>
@@ -787,7 +846,6 @@ window.Quarto = {
 <td style="text-align: left;">required, constraints, infinite with <code>:initial</code></td>
 <td style="text-align: left;">gradient</td>
 <td style="text-align: left;">local</td>
-<td style="text-align: left;"><a href="optimization.local.html#l-bfgs-b">L-BFGS-B</a></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:cmaes</code></td>
@@ -795,7 +853,6 @@ window.Quarto = {
 <td style="text-align: left;">required, constraints</td>
 <td style="text-align: left;">none</td>
 <td style="text-align: left;">global, random</td>
-<td style="text-align: left;"><a href="optimization.global.html#cma-es">CMA-ES</a></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:sceua</code></td>
@@ -803,7 +860,6 @@ window.Quarto = {
 <td style="text-align: left;">required, constraints</td>
 <td style="text-align: left;">none</td>
 <td style="text-align: left;">global, random</td>
-<td style="text-align: left;"><a href="optimization.global.html#shuffled-complex-evolution">Shuffled complex evolution</a></td>
 </tr>
 </tbody>
 </table>
@@ -865,32 +921,32 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<p>Himmelblau’s function has four minima with the value 0:</p>
+<p>Himmelblau’s function <code>p/himmelblau</code> has four minima with the value 0:</p>
 <p><span class="math display">\[f(x, y) = (x^2 + y - 11)^2 + (x + y^2 - 7)^2\]</span></p>
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> himmelblau </span>[[x y]] (<span class="kw">+</span> (m/sq (<span class="kw">+</span> (<span class="kw">*</span> x x) y -<span class="fl">11.0</span>)) (m/sq (<span class="kw">+</span> x (<span class="kw">*</span> y y) -<span class="fl">7.0</span>))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="clay-image">
+<p><img src="optimization.overview_files/image1.png" class="img-fluid"></p>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> himmelblau-minimizer </span>(opt/minimizer <span class="at">:lbfgsb</span> himmelblau {<span class="at">:bounds</span> [[-<span class="fl">5.0</span> <span class="fl">5.0</span>] [-<span class="fl">5.0</span> <span class="fl">5.0</span>]]}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> himmelblau-minimizer </span>(opt/minimizer <span class="at">:lbfgsb</span> p/himmelblau {<span class="at">:bounds</span> (p/himmelblau-bounds)}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Four starts give the four minima:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> himmelblau-starts </span>[[<span class="fl">4.0</span> <span class="fl">4.0</span>] [-<span class="fl">4.0</span> <span class="fl">4.0</span>] [-<span class="fl">4.0</span> -<span class="fl">4.0</span>] [<span class="fl">4.0</span> -<span class="fl">4.0</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> himmelblau-starts </span>[[<span class="fl">4.0</span> <span class="fl">4.0</span>] [-<span class="fl">4.0</span> <span class="fl">4.0</span>] [-<span class="fl">4.0</span> -<span class="fl">4.0</span>] [<span class="fl">4.0</span> -<span class="fl">4.0</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> himmelblau-minima </span>(<span class="kw">map</span> himmelblau-minimizer himmelblau-starts))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> himmelblau-minima </span>(<span class="kw">map</span> himmelblau-minimizer himmelblau-starts))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>himmelblau-minima</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>himmelblau-minima</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>([[-<span class="fl">2.80511808681686</span> <span class="fl">3.131312518084458</span>] <span class="fl">1.6800369714908557E-18</span>]</span>
-<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a> [[-<span class="fl">2.805118087139041</span> <span class="fl">3.131312518284232</span>] <span class="fl">1.164461579585286E-18</span>]</span>
-<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a> [[-<span class="fl">3.7793102533700016</span> -<span class="fl">3.283185991274658</span>] <span class="fl">6.814686610367784E-21</span>]</span>
-<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a> [[-<span class="fl">2.8051180869544377</span> <span class="fl">3.1313125182420523</span>] <span class="fl">3.0320643309031635E-21</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>([[-<span class="fl">2.80511808681686</span> <span class="fl">3.131312518084458</span>] <span class="fl">1.6800369714908557E-18</span>]</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a> [[-<span class="fl">2.805118087139041</span> <span class="fl">3.131312518284232</span>] <span class="fl">1.164461579585286E-18</span>]</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a> [[-<span class="fl">3.7793102533700016</span> -<span class="fl">3.283185991274658</span>] <span class="fl">6.814686610367784E-21</span>]</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a> [[-<span class="fl">2.8051180869544377</span> <span class="fl">3.1313125182420523</span>] <span class="fl">3.0320643309031635E-21</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
-<p><img src="optimization.overview_files/image1.png" class="img-fluid"></p>
+<p><img src="optimization.overview_files/image2.png" class="img-fluid"></p>
 </div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
@@ -903,8 +959,8 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(himmelblau-minimizer <span class="va">nil</span>) <span class="co">;; =&gt; [[3.000000000137409 1.9999999998168476] 7.655318493008114E-19]</span></span>
-<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>((opt/maximizer <span class="at">:brent</span> m/sin {<span class="at">:bounds</span> [[<span class="fl">0.0</span> <span class="fl">7.0</span>]]}) <span class="fl">1.0</span>) <span class="co">;; =&gt; [1.5707963268152423 1.0]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(himmelblau-minimizer <span class="va">nil</span>) <span class="co">;; =&gt; [[3.000000000137409 1.9999999998168476] 7.655318493008114E-19]</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>((opt/maximizer <span class="at">:brent</span> m/sin {<span class="at">:bounds</span> [[<span class="fl">0.0</span> <span class="fl">7.0</span>]]}) <span class="fl">1.0</span>) <span class="co">;; =&gt; [1.5707963268152423 1.0]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -998,22 +1054,22 @@ window.Quarto = {
 </table>
 <p>The four best results on Himmelblau’s function are the four minima:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(opt/scan-and-minimize <span class="at">:lbfgsb</span> himmelblau {<span class="at">:bounds</span> [[-<span class="fl">5.0</span> <span class="fl">5.0</span>] [-<span class="fl">5.0</span> <span class="fl">5.0</span>]] <span class="at">:N</span> <span class="dv">200</span> <span class="at">:n</span> <span class="dv">20</span> <span class="at">:take-last-n</span> <span class="dv">4</span></span>
-<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>                                            <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">1</span>)})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(opt/scan-and-minimize <span class="at">:lbfgsb</span> p/himmelblau {<span class="at">:bounds</span> [[-<span class="fl">5.0</span> <span class="fl">5.0</span>] [-<span class="fl">5.0</span> <span class="fl">5.0</span>]] <span class="at">:N</span> <span class="dv">200</span> <span class="at">:n</span> <span class="dv">20</span> <span class="at">:take-last-n</span> <span class="dv">4</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>                                            <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">1</span>)})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>([[-<span class="fl">2.805118086953546</span> <span class="fl">3.1313125182500006</span>] <span class="fl">3.4611291938094523E-23</span>]</span>
-<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a> [[<span class="fl">3.58442834033317</span> -<span class="fl">1.84812652696373</span>] <span class="fl">3.950065735068069E-22</span>]</span>
-<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a> [[-<span class="fl">3.7793102533828034</span> -<span class="fl">3.2831859912895593</span>] <span class="fl">1.5091020188493411E-21</span>]</span>
-<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a> [[-<span class="fl">2.805118086944529</span> <span class="fl">3.1313125182504304</span>] <span class="fl">2.191303471555869E-21</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>([[-<span class="fl">2.805118086953546</span> <span class="fl">3.1313125182500006</span>] <span class="fl">3.4611291938094523E-23</span>]</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a> [[<span class="fl">3.58442834033317</span> -<span class="fl">1.84812652696373</span>] <span class="fl">3.950065735068069E-22</span>]</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a> [[-<span class="fl">3.7793102533828034</span> -<span class="fl">3.2831859912895593</span>] <span class="fl">1.5091020188493411E-21</span>]</span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a> [[-<span class="fl">2.805118086944529</span> <span class="fl">3.1313125182504304</span>] <span class="fl">2.191303471555869E-21</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The same seed gives the same result, in parallel and one after another:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">=</span> (opt/scan-and-minimize <span class="at">:cmaes</span> himmelblau {<span class="at">:bounds</span> [[-<span class="fl">5.0</span> <span class="fl">5.0</span>] [-<span class="fl">5.0</span> <span class="fl">5.0</span>]] <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">3</span>)})</span>
-<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>   (opt/scan-and-minimize <span class="at">:cmaes</span> himmelblau {<span class="at">:bounds</span> [[-<span class="fl">5.0</span> <span class="fl">5.0</span>] [-<span class="fl">5.0</span> <span class="fl">5.0</span>]] <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">3</span>) <span class="at">:parallel</span>? <span class="va">false</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">=</span> (opt/scan-and-minimize <span class="at">:cmaes</span> p/himmelblau {<span class="at">:bounds</span> [[-<span class="fl">5.0</span> <span class="fl">5.0</span>] [-<span class="fl">5.0</span> <span class="fl">5.0</span>]] <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">3</span>)})</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>   (opt/scan-and-minimize <span class="at">:cmaes</span> p/himmelblau {<span class="at">:bounds</span> [[-<span class="fl">5.0</span> <span class="fl">5.0</span>] [-<span class="fl">5.0</span> <span class="fl">5.0</span>]] <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">3</span>) <span class="at">:parallel</span>? <span class="va">false</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="va">true</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="va">true</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
@@ -1026,18 +1082,18 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(opt/scan-and-minimize <span class="at">:nelder-mead</span> himmelblau {<span class="at">:bounds</span> [[-<span class="fl">5.0</span> <span class="fl">5.0</span>] [-<span class="fl">5.0</span> <span class="fl">5.0</span>]], <span class="at">:N</span> <span class="dv">50</span>, <span class="at">:n</span> <span class="dv">3</span>, <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">2</span>)}) <span class="co">;; =&gt; [[3.5844285138333714 -1.8481263020332035] 2.590054200056316E-12]</span></span>
-<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>(opt/scan-and-maximize <span class="at">:brent</span> m/sin {<span class="at">:bounds</span> [[<span class="fl">0.0</span> <span class="fl">20.0</span>]], <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">2</span>)}) <span class="co">;; =&gt; [14.137166941681667 1.0]</span></span>
-<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>(opt/scan-and-optimize <span class="at">:powell</span> himmelblau {<span class="at">:bounds</span> [[-<span class="fl">5.0</span> <span class="fl">5.0</span>] [-<span class="fl">5.0</span> <span class="fl">5.0</span>]], <span class="at">:goal</span> <span class="at">:minimize</span>, <span class="at">:n</span> <span class="fl">0.1</span>, <span class="at">:jitter</span> <span class="fl">0.0</span>, <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">2</span>)}) <span class="co">;; =&gt; [[-2.8051180862946694 3.131312513974894] 7.456801300651882E-16]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>(opt/scan-and-minimize <span class="at">:nelder-mead</span> p/himmelblau {<span class="at">:bounds</span> [[-<span class="fl">5.0</span> <span class="fl">5.0</span>] [-<span class="fl">5.0</span> <span class="fl">5.0</span>]], <span class="at">:N</span> <span class="dv">50</span>, <span class="at">:n</span> <span class="dv">3</span>, <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">2</span>)}) <span class="co">;; =&gt; [[3.5844285138333714 -1.8481263020332035] 2.590054200056316E-12]</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>(opt/scan-and-maximize <span class="at">:brent</span> m/sin {<span class="at">:bounds</span> [[<span class="fl">0.0</span> <span class="fl">20.0</span>]], <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">2</span>)}) <span class="co">;; =&gt; [14.137166941681667 1.0]</span></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>(opt/scan-and-optimize <span class="at">:powell</span> p/himmelblau {<span class="at">:bounds</span> [[-<span class="fl">5.0</span> <span class="fl">5.0</span>] [-<span class="fl">5.0</span> <span class="fl">5.0</span>]], <span class="at">:goal</span> <span class="at">:minimize</span>, <span class="at">:n</span> <span class="fl">0.1</span>, <span class="at">:jitter</span> <span class="fl">0.0</span>, <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">2</span>)}) <span class="co">;; =&gt; [[-2.8051180862946694 3.131312513974894] 7.456801300651882E-16]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
 <p>A run which throws (a limit exceeded) is skipped; when every run fails the result is <code>nil</code>:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(opt/scan-and-minimize <span class="at">:nelder-mead</span> himmelblau {<span class="at">:bounds</span> [[-<span class="fl">5.0</span> <span class="fl">5.0</span>] [-<span class="fl">5.0</span> <span class="fl">5.0</span>]] <span class="at">:max-evals</span> <span class="dv">5</span> <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">2</span>)})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>(opt/scan-and-minimize <span class="at">:nelder-mead</span> p/himmelblau {<span class="at">:bounds</span> [[-<span class="fl">5.0</span> <span class="fl">5.0</span>] [-<span class="fl">5.0</span> <span class="fl">5.0</span>]] <span class="at">:max-evals</span> <span class="dv">5</span> <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">2</span>)})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="va">nil</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="va">nil</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 </section>
@@ -1045,46 +1101,46 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="recording-evaluations">Recording evaluations</h2>
 <p>A method calls <code>f</code> many times. A wrapper which stores each point shows where: the path of the search, the cost of a method. These lines are all that is needed, the point is copied into a vector because the methods pass an array:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> recorded</span></span>
-<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"`f` which stores every evaluated point, and the atom with the points."</span></span>
-<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>  [f]</span>
-<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [points (<span class="kw">atom</span> [])]</span>
-<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>    [(<span class="kw">fn</span> [p] (<span class="kw">swap!</span> points <span class="kw">conj</span> (<span class="kw">vec</span> p)) (f p)) points]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> recorded</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"`f` which stores every evaluated point, and the atom with the points."</span></span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>  [f]</span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [points (<span class="kw">atom</span> [])]</span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>    [(<span class="kw">fn</span> [pt] (<span class="kw">swap!</span> points <span class="kw">conj</span> (<span class="kw">vec</span> pt)) (f pt)) points]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The evaluations of Nelder-Mead and of L-BFGS-B on the Rosenbrock function from <span class="math inline">\((-1.5, 2.5)\)</span>:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> nelder-mead-points</span></span>
-<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [[f points] (recorded rosenbrock)]</span>
-<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>    (opt/minimize <span class="at">:nelder-mead</span> f {<span class="at">:bounds</span> rosenbrock-bounds <span class="at">:initial</span> [-<span class="fl">1.5</span> <span class="fl">2.5</span>]})</span>
-<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">@points</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> nelder-mead-points</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [[f points] (recorded p/rosenbrock)]</span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>    (opt/minimize <span class="at">:nelder-mead</span> f {<span class="at">:bounds</span> rosenbrock-bounds <span class="at">:initial</span> [-<span class="fl">1.5</span> <span class="fl">2.5</span>]})</span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">@points</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> lbfgsb-points</span></span>
-<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [[f points] (recorded rosenbrock)]</span>
-<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>    (opt/minimize <span class="at">:lbfgsb</span> f {<span class="at">:bounds</span> rosenbrock-bounds <span class="at">:initial</span> [-<span class="fl">1.5</span> <span class="fl">2.5</span>]})</span>
-<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">@points</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> lbfgsb-points</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [[f points] (recorded p/rosenbrock)]</span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>    (opt/minimize <span class="at">:lbfgsb</span> f {<span class="at">:bounds</span> rosenbrock-bounds <span class="at">:initial</span> [-<span class="fl">1.5</span> <span class="fl">2.5</span>]})</span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">@points</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>[(<span class="kw">count</span> nelder-mead-points) (<span class="kw">count</span> lbfgsb-points)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>[(<span class="kw">count</span> nelder-mead-points) (<span class="kw">count</span> lbfgsb-points)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>[<span class="dv">186</span> <span class="dv">465</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>[<span class="dv">186</span> <span class="dv">465</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
-<p><img src="optimization.overview_files/image2.png" class="img-fluid"></p>
+<p><img src="optimization.overview_files/image3.png" class="img-fluid"></p>
 </div>
-<p>Each finite difference gradient of L-BFGS-B evaluates two neighbours per variable around the point, so its points form small clusters.</p>
+<p>Nelder-Mead leaves the box of the bounds early: its bounds only size the first simplex. Each finite difference gradient of L-BFGS-B evaluates two neighbours per variable around the point, so its points form small clusters; it reaches the corners of the box in its first line searches.</p>
 </section>
 <section id="comparison" class="level2">
 <h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
 <p>Every method from <span class="math inline">\((-1.5, 2.5)\)</span> on the Rosenbrock function (<code>:brent</code> takes one variable and is left out): the error of the value (the minimum is 0), the distance of the point from <span class="math inline">\((1, 1)\)</span>, and the number of evaluations counted by <code>recorded</code>.</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> comparison</span></span>
-<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [method comparison-methods]</span>
-<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">let</span> [[f points] (recorded rosenbrock)</span>
-<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>          [[x y] value] (opt/minimize method f {<span class="at">:bounds</span> rosenbrock-bounds <span class="at">:initial</span> [-<span class="fl">1.5</span> <span class="fl">2.5</span>] <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">1</span>)</span>
-<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>                                                <span class="at">:max-evals</span> <span class="dv">100000</span> <span class="at">:max-iters</span> <span class="dv">100000</span>})]</span>
-<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a>      {<span class="at">:method</span> method <span class="at">:value</span> value <span class="at">:distance</span> (m/hypot (<span class="kw">-</span> x <span class="fl">1.0</span>) (<span class="kw">-</span> y <span class="fl">1.0</span>)) <span class="at">:evaluations</span> (<span class="kw">count</span> <span class="at">@points</span>)})))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> comparison</span></span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [method comparison-methods]</span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">let</span> [[f points] (recorded p/rosenbrock)</span>
+<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a>          [[x y] value] (opt/minimize method f {<span class="at">:bounds</span> rosenbrock-bounds <span class="at">:initial</span> [-<span class="fl">1.5</span> <span class="fl">2.5</span>] <span class="at">:rng</span> (r/rng <span class="at">:jdk</span> <span class="dv">1</span>)</span>
+<span id="cb47-5"><a href="#cb47-5" aria-hidden="true" tabindex="-1"></a>                                                <span class="at">:max-evals</span> <span class="dv">100000</span> <span class="at">:max-iters</span> <span class="dv">100000</span>})]</span>
+<span id="cb47-6"><a href="#cb47-6" aria-hidden="true" tabindex="-1"></a>      {<span class="at">:method</span> method <span class="at">:value</span> value <span class="at">:distance</span> (m/hypot (<span class="kw">-</span> x <span class="fl">1.0</span>) (<span class="kw">-</span> y <span class="fl">1.0</span>)) <span class="at">:evaluations</span> (<span class="kw">count</span> <span class="at">@points</span>)})))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top table">
 <colgroup>
@@ -1153,7 +1209,7 @@ window.Quarto = {
 </tbody>
 </table>
 <div class="clay-image">
-<p><img src="optimization.overview_files/image3.png" class="img-fluid"></p>
+<p><img src="optimization.overview_files/image4.png" class="img-fluid"></p>
 </div>
 <p>BOBYQA and L-BFGS-B reach the rounding level, with 131 and 465 evaluations; most evaluations of L-BFGS-B go to the finite difference gradient (see <a href="optimization.local.html#gradients">Gradients</a>). The multidirectional simplex needs over twenty thousand for a much larger error: the simplex keeps its shape and crawls along the curved valley.</p>
 </section>
@@ -1170,38 +1226,38 @@ window.Quarto = {
 </ol>
 <p>The data:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> eruptions </span>(<span class="kw">map</span> <span class="at">:eruptions</span> (data/dataset <span class="at">:faithful</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> eruptions </span>(<span class="kw">map</span> <span class="at">:eruptions</span> (data/dataset <span class="at">:faithful</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Data: Old Faithful geyser eruptions, R datasets package <code>faithful</code> (Hardle 1991; Azzalini &amp; Bowman 1990); licence: Part of R (GPL-2 | GPL-3). <a href="clay/data/faithful.csv">CSV</a>.</p>
 <p>The log likelihood of the mixture:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> mixture </span>[[w mu1 sd1 mu2 sd2]]</span>
-<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>  (r/distribution <span class="at">:mixture</span> {<span class="at">:distrs</span> [(r/distribution <span class="at">:normal</span> {<span class="at">:mu</span> mu1 <span class="at">:sd</span> sd1})</span>
-<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>                                     (r/distribution <span class="at">:normal</span> {<span class="at">:mu</span> mu2 <span class="at">:sd</span> sd2})]</span>
-<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>                            <span class="at">:weights</span> [w (<span class="kw">-</span> <span class="fl">1.0</span> w)]}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> mixture </span>[[w mu1 sd1 mu2 sd2]]</span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>  (r/distribution <span class="at">:mixture</span> {<span class="at">:distrs</span> [(r/distribution <span class="at">:normal</span> {<span class="at">:mu</span> mu1 <span class="at">:sd</span> sd1})</span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a>                                     (r/distribution <span class="at">:normal</span> {<span class="at">:mu</span> mu2 <span class="at">:sd</span> sd2})]</span>
+<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a>                            <span class="at">:weights</span> [w (<span class="kw">-</span> <span class="fl">1.0</span> w)]}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> log-likelihood </span>[params] (r/log-likelihood (mixture params) eruptions))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> log-likelihood </span>[params] (r/log-likelihood (mixture params) eruptions))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The maximum, with BOBYQA in a box:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> fitted</span></span>
-<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>  (opt/maximize <span class="at">:bobyqa</span> log-likelihood {<span class="at">:bounds</span> [[<span class="fl">0.05</span> <span class="fl">0.95</span>] [<span class="fl">1.0</span> <span class="fl">6.0</span>] [<span class="fl">0.05</span> <span class="fl">2.0</span>] [<span class="fl">1.0</span> <span class="fl">6.0</span>] [<span class="fl">0.05</span> <span class="fl">2.0</span>]]</span>
-<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>                                        <span class="at">:initial</span> [<span class="fl">0.5</span> <span class="fl">2.0</span> <span class="fl">0.5</span> <span class="fl">4.0</span> <span class="fl">0.5</span>]}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> fitted</span></span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>  (opt/maximize <span class="at">:bobyqa</span> log-likelihood {<span class="at">:bounds</span> [[<span class="fl">0.05</span> <span class="fl">0.95</span>] [<span class="fl">1.0</span> <span class="fl">6.0</span>] [<span class="fl">0.05</span> <span class="fl">2.0</span>] [<span class="fl">1.0</span> <span class="fl">6.0</span>] [<span class="fl">0.05</span> <span class="fl">2.0</span>]]</span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a>                                        <span class="at">:initial</span> [<span class="fl">0.5</span> <span class="fl">2.0</span> <span class="fl">0.5</span> <span class="fl">4.0</span> <span class="fl">0.5</span>]}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>fitted</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>fitted</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">0.3484046300841621</span></span>
-<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a>  <span class="fl">2.0186078092443007</span></span>
-<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a>  <span class="fl">0.2356217635536806</span></span>
-<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>  <span class="fl">4.273343406855918</span></span>
-<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a>  <span class="fl">0.4370631491196143</span>]</span>
-<span id="cb48-6"><a href="#cb48-6" aria-hidden="true" tabindex="-1"></a> -<span class="fl">276.3600404957339</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">0.3484046300841621</span></span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>  <span class="fl">2.0186078092443007</span></span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>  <span class="fl">0.2356217635536806</span></span>
+<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a>  <span class="fl">4.273343406855918</span></span>
+<span id="cb53-5"><a href="#cb53-5" aria-hidden="true" tabindex="-1"></a>  <span class="fl">0.4370631491196143</span>]</span>
+<span id="cb53-6"><a href="#cb53-6" aria-hidden="true" tabindex="-1"></a> -<span class="fl">276.3600404957339</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
-<p><img src="optimization.overview_files/image4.png" class="img-fluid"></p>
+<p><img src="optimization.overview_files/image5.png" class="img-fluid"></p>
 </div>
 </section>
 </section>
@@ -1280,6 +1336,20 @@ window.Quarto = {
 <ul>
 <li><a href="optimization.global.html#ref-fastmath-optimization-sceua--sceua"><code>sceua</code></a> - the optimizer.</li>
 </ul>
+</section>
+<section id="fastmath.optimization.problems" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="fastmath.optimization.problems"><code>fastmath.optimization.problems</code></h3>
+<p>A collection of test functions for optimization with known global minima.</p>
+<p>Univariate problems follow the collection of one dimensional global optimization problems by Gavana (https://infinity77.net/global_optimization/test_functions_1d.html). For every problem there are three functions: <code>problemNN</code> takes a number and returns the value, <code>problemNN-bounds</code> returns the search domain as a vector with one <code>[lo hi]</code> pair, and <code>dproblemNN</code> is the derivative, which takes a sequence with one number (the form used by the optimizers) and returns a vector with the derivative. The numbers follow the collection, so some of them are missing.</p>
+<p>Multivariate problems follow the virtual library of simulation experiments by Surjanovic and Bingham (https://www.sfu.ca/~ssurjano/optimization.html). They take the point as one sequence of numbers and return a double. Every problem has a <code>-bounds</code> function with its usual search domain, a function of the number of dimensions for the problems with any number of dimensions. Groups:</p>
+<ul>
+<li>two dimensions: <a href="optimization.problems.html#ref-fastmath-optimization-problems--beale"><code>beale</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--bohachevsky_1"><code>bohachevsky-1</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--bohachevsky_2"><code>bohachevsky-2</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--bohachevsky_3"><code>bohachevsky-3</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--booth"><code>booth</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--branin"><code>branin</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--bukin_no_6"><code>bukin-no-6</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--cross_in_tray"><code>cross-in-tray</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--de_jong_5"><code>de-jong-5</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--drop_wave"><code>drop-wave</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--easom"><code>easom</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--egg_holder"><code>egg-holder</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--goldstein_price"><code>goldstein-price</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--himmelblau"><code>himmelblau</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--holder_table"><code>holder-table</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--langerman"><code>langerman</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--levy_13"><code>levy-13</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--matyas"><code>matyas</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--mccormick"><code>mccormick</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--schaffer_2"><code>schaffer-2</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--schaffer_4"><code>schaffer-4</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--shubert"><code>shubert</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--six_hump_camel"><code>six-hump-camel</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--three_hump_camel"><code>three-hump-camel</code></a>;</li>
+<li>any number of dimensions: <a href="optimization.problems.html#ref-fastmath-optimization-problems--__GT_ackley"><code>-&gt;ackley</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--dixon_price"><code>dixon-price</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--griewank"><code>griewank</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--levy"><code>levy</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--michalewicz"><code>michalewicz</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--rastrigin"><code>rastrigin</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--rosenbrock"><code>rosenbrock</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--rotated_hyper_ellipsoid"><code>rotated-hyper-ellipsoid</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--schwefel"><code>schwefel</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--sphere"><code>sphere</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--styblinski_tang"><code>styblinski-tang</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--sum_of_different_powers"><code>sum-of-different-powers</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--sum_squares"><code>sum-squares</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--trid"><code>trid</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--zakharov"><code>zakharov</code></a>;</li>
+<li>fixed other dimensions: <a href="optimization.problems.html#ref-fastmath-optimization-problems--colville"><code>colville</code></a> and <a href="optimization.problems.html#ref-fastmath-optimization-problems--power_sum_4"><code>power-sum-4</code></a> (four), <a href="optimization.problems.html#ref-fastmath-optimization-problems--forrester_2018"><code>forrester-2018</code></a> and <a href="optimization.problems.html#ref-fastmath-optimization-problems--gramacy_lee_2012"><code>gramacy-lee-2012</code></a> (one);</li>
+<li>constructors with parameters: <a href="optimization.problems.html#ref-fastmath-optimization-problems--__GT_branin"><code>-&gt;branin</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--__GT_langerman"><code>-&gt;langerman</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--__GT_langerman_general"><code>-&gt;langerman-general</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--__GT_michalewicz"><code>-&gt;michalewicz</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--__GT_perm_0db"><code>-&gt;perm-0db</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--__GT_perm_db"><code>-&gt;perm-db</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--__GT_power_sum"><code>-&gt;power-sum</code></a>.</li>
+</ul>
+<p>The gradients of <a href="optimization.problems.html#ref-fastmath-optimization-problems--rosenbrock"><code>rosenbrock</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--himmelblau"><code>himmelblau</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--beale"><code>beale</code></a> and <a href="optimization.problems.html#ref-fastmath-optimization-problems--sphere"><code>sphere</code></a> are given by <a href="optimization.problems.html#ref-fastmath-optimization-problems--rosenbrock_gradient"><code>rosenbrock-gradient</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--himmelblau_gradient"><code>himmelblau-gradient</code></a>, <a href="optimization.problems.html#ref-fastmath-optimization-problems--beale_gradient"><code>beale-gradient</code></a> and <a href="optimization.problems.html#ref-fastmath-optimization-problems--sphere_gradient"><code>sphere-gradient</code></a>.</p>
+<p>The docstrings give the global minimum of every function.</p>
 </section>
 <section id="minimizing-and-maximizing-1" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="minimizing-and-maximizing-1">Minimizing and maximizing</h3>
