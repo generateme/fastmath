@@ -53,7 +53,9 @@
    (clay/make! (merge {:source-path (chapters)
                        :format [:quarto :html]
                        :book {:favicon "clay/resources/favicon.png"
-                              :title "Fastmath documentation"}
+                              :title "Fastmath documentation"
+                              ;; parts collapsed, Quarto expands the part of the current page
+                              :sidebar {:collapse-level 1}}
                        :show false
                        :browse false}
                       options))))

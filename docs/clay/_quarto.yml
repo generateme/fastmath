@@ -23,3 +23,4 @@ book:
     chapters: [optimization.overview.qmd, optimization.local.qmd, optimization.global.qmd, optimization.bayesian.qmd, optimization.linear.qmd, optimization.problems.qmd]
   favicon: clay/resources/favicon.png
   title: Fastmath documentation
+  sidebar: {collapse-level: 1}
