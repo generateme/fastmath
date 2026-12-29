@@ -1,0 +1,1863 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# EFloat {.unnumbered}
+
+Every floating point operation rounds its result. An `EFloat` carries, next to the value computed in ordinary
+floating point, an interval that is guaranteed to contain the exact real result of the same computation. When
+the interval excludes zero, the sign of the result is certain; when it is narrow, the digits are. This page covers:
+
+
+* **Creating an EFloat**: from a value, a value with its error, or bounds; reading the value, the bounds and the error.
+* **Arithmetic**: the four operations, `fma`, how the error grows over a long sum, and why a variable used twice widens the interval.
+* **Products**: `difference-of-products` and `sum-of-products` for terms that nearly cancel, as in $b^2 - 4ac$.
+* **Powers and logarithms**: squares, roots, integer and real powers, `hypot`, exponentials and logarithms.
+* **Trigonometric and hyperbolic functions**, with their inverses.
+* **Minimum, maximum and rounding**.
+* **Quadratic equations**: roots with guaranteed bounds, or no roots when they are not guaranteed.
+* **Limits** of the method, a **Comparison** of EFloat, double and exact evaluation of a polynomial near its root, and **Use cases**: a ray hitting a sphere and the orientation of three points.
+
+The design follows `EFloat` of pbrt-v3 and `Interval` of pbrt-v4, where it makes ray-shape intersections robust.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.efloat :as efloat])
+```
+:::
+
+
+
+## Creating an EFloat
+
+::: {.callout-tip title="Defined functions"}
+::: {layout-ncol=3}
+::: {}
+**create**
+
+
+- [`efloat`](#ref-fastmath-efloat--efloat)
+:::
+
+::: {}
+**read**
+
+
+- [`->double`](#ref-fastmath-efloat--__GT_double)
+- [`lower-bound`](#ref-fastmath-efloat--lower_bound)
+- [`upper-bound`](#ref-fastmath-efloat--upper_bound)
+- [`mid-point`](#ref-fastmath-efloat--mid_point)
+- [`width`](#ref-fastmath-efloat--width)
+- [`absolute-error`](#ref-fastmath-efloat--absolute_error)
+- [`relative-error`](#ref-fastmath-efloat--relative_error)
+:::
+
+::: {}
+**test**
+
+
+- [`equals?`](#ref-fastmath-efloat--equals_QMARK_)
+- [`in-range?`](#ref-fastmath-efloat--in_range_QMARK_)
+:::
+:::
+:::
+
+An `EFloat` is a record of three doubles: the value $v$, the lower bound $l$ and the upper bound $h$. The exact
+result $x$ of the computation lies in the interval:
+
+$$l \le x \le h$$
+
+Create it from:
+
+
+* `(efloat v)` - an exact number, the interval $[v, v]$; returns an `EFloat`.
+* `(efloat v err)` - a number known up to an absolute error, the interval $[v - |err|, v + |err|]$ rounded outward; returns an `EFloat`.
+* `(efloat v low high)` - a value and explicit bounds; returns an `EFloat`.
+
+Read it with:
+
+
+* `(->double ev)` - the value $v$; returns a double.
+* `(lower-bound ev)`, `(upper-bound ev)` - $l$ and $h$; return doubles.
+* `(mid-point ev)` - the middle of the interval, $(l + h)/2$; returns a double.
+* `(width ev)` - $h - l$; returns a double.
+* `(absolute-error ev)` - the larger distance from $v$ to a bound, rounded up; returns a double.
+* `(relative-error ev)` - the absolute error divided by $|v|$; returns a double.
+* `(equals? ev v)` - true when both bounds are the number `v`.
+* `(in-range? ev v)` - true when $l \le v \le h$.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `v` | the value | a double |
+| `err` | the absolute error of `v` | a double, its sign is ignored; zero gives an exact number |
+| `low`, `high` | the bounds | doubles, swapped when given in reverse; `v` is not checked against them |
+| `ev` | an EFloat | a record created by `efloat` or returned by an operation |
+
+A measured length of 2.5 with an error of 0.01:
+
+
+::: {.sourceClojure}
+```clojure
+(def len (efloat/efloat 2.5 0.01))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+len
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:v 2.5, :low 2.4899999999999998, :high 2.5100000000000002}
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(efloat/->double len) ;; => 2.5
+(efloat/lower-bound len) ;; => 2.4899999999999998
+(efloat/upper-bound len) ;; => 2.5100000000000002
+(efloat/width len) ;; => 0.020000000000000462
+(efloat/absolute-error len) ;; => 0.010000000000000233
+(efloat/relative-error len) ;; => 0.004000000000000093
+(efloat/in-range? len 2.505) ;; => true
+(efloat/equals? (efloat/efloat 3.0) 3.0) ;; => true
+```
+:::
+
+
+:::
+
+The bounds of `(efloat v low high)` are ordered:
+
+
+::: {.sourceClojure}
+```clojure
+(efloat/efloat 1.0 2.0 0.0)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:v 1.0, :low 0.0, :high 2.0}
+
+```
+:::
+
+
+The value $v$ is the result in ordinary floating point; it differs from the middle of the interval as soon as the
+error is uneven:
+
+
+::: {.sourceClojure}
+```clojure
+(def skewed (efloat/efloat 1.0 0.0 3.0))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(efloat/->double skewed) (efloat/mid-point skewed)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[1.0 1.5]
+
+```
+:::
+
+
+
+## Arithmetic
+
+::: {.callout-tip title="Defined functions"}
+::: {layout-ncol=2}
+::: {}
+**EFloat operands**
+
+
+- [`add`](#ref-fastmath-efloat--add)
+- [`sub`](#ref-fastmath-efloat--sub)
+- [`mul`](#ref-fastmath-efloat--mul)
+- [`div`](#ref-fastmath-efloat--div)
+- [`neg`](#ref-fastmath-efloat--neg)
+- [`fma`](#ref-fastmath-efloat--fma)
+:::
+
+::: {}
+**a double operand**
+
+
+- [`addf`](#ref-fastmath-efloat--addf)
+- [`subf`](#ref-fastmath-efloat--subf)
+- [`mulf`](#ref-fastmath-efloat--mulf)
+- [`divf`](#ref-fastmath-efloat--divf)
+:::
+:::
+:::
+
+Each operation computes the bounds of the result from the bounds of the operands, then moves each bound one ulp
+outward to cover its own rounding. For $x \in [l_1, h_1]$ and $y \in [l_2, h_2]$:
+
+$$x + y \in [l_1 + l_2,\ h_1 + h_2]$$
+
+$$x - y \in [l_1 - h_2,\ h_1 - l_2]$$
+
+$$x y \in [\min P,\ \max P], \quad P = \{l_1 l_2,\ l_1 h_2,\ h_1 l_2,\ h_1 h_2\}$$
+
+Division uses the quotients of the bounds in the same way. The value is the plain floating point result of the
+values.
+
+
+* `(add ev1 ev2)`, `(sub ev1 ev2)`, `(mul ev1 ev2)`, `(div ev1 ev2)` - returns an `EFloat`.
+* `(neg ev)` - $-x$, exact; returns an `EFloat`.
+* `(fma ev1 ev2 ev3)` - $x y + z$, each bound with a single rounding; returns an `EFloat`.
+* `(addf ev v)`, `(subf ev v)`, `(mulf ev v)`, `(divf ev v)` - the same with the exact double `v` as the second operand; return an `EFloat`.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `ev`, `ev1`, `ev2`, `ev3` | the operands $x$, $y$, $z$ | EFloats |
+| `v` | an exact second operand | a double |
+
+
+::: {.sourceClojure}
+```clojure
+(def x (efloat/efloat 1.0 0.1))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def y (efloat/efloat 3.0 0.2))
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(efloat/add x y) ;; => #fastmath.efloat.EFloat{:v 4.0, :low 3.699999999999999, :high 4.300000000000002}
+(efloat/sub x y) ;; => #fastmath.efloat.EFloat{:v -2.0, :low -2.300000000000001, :high -1.6999999999999988}
+(efloat/mul x y) ;; => #fastmath.efloat.EFloat{:v 3.0, :low 2.5199999999999987, :high 3.5200000000000022}
+(efloat/div x y) ;; => #fastmath.efloat.EFloat{:v 0.3333333333333333, :low 0.2812499999999999, :high 0.3928571428571431}
+(efloat/neg x) ;; => #fastmath.efloat.EFloat{:v -1.0, :low -1.1000000000000003, :high -0.8999999999999999}
+(efloat/fma x y x) ;; => #fastmath.efloat.EFloat{:v 4.0, :low 3.4199999999999986, :high 4.620000000000003}
+(efloat/mulf x 2.0) ;; => #fastmath.efloat.EFloat{:v 2.0, :low 1.7999999999999996, :high 2.200000000000001}
+(efloat/divf y 4.0) ;; => #fastmath.efloat.EFloat{:v 0.75, :low 0.6999999999999997, :high 0.8000000000000003}
+```
+:::
+
+
+:::
+
+Division by an interval that contains zero gives the whole real line; the value is still the quotient of the values:
+
+
+::: {.sourceClojure}
+```clojure
+(efloat/div y (efloat/efloat 0.5 -0.5 1.0))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:v 6.0, :low ##-Inf, :high ##Inf}
+
+```
+:::
+
+
+
+#### Error growth
+
+Adding the double `0.1` a million times accumulates rounding errors. The EFloat interval follows the worst case
+of every addition, so it grows faster than the actual error of the sum, but it always contains the exact sum.
+The exact sum of $n$ copies of the double nearest to 0.1 comes from `BigDecimal` arithmetic:
+
+
+::: {.sourceClojure}
+```clojure
+(defn sum-of-tenths
+  "The EFloat sum of `n` doubles 0.1, its exact value and the actual error of the floating point sum."
+  [n]
+  (let [s (reduce (fn [acc _] (efloat/addf acc 0.1)) (efloat/efloat 0.0) (range n))
+        exact (.doubleValue (.multiply (BigDecimal. 0.1) (BigDecimal. (long n))))]
+    {:n n :sum s :exact exact :actual-error (m/abs (- (efloat/->double s) exact))}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def sums (mapv sum-of-tenths [10 100 1000 10000 100000 1000000]))
+```
+:::
+
+
+| n | value | width | actual error | exact inside |
+|:--|:--|:--|:--|:--|
+| 10 | 0.9999999999999999 | 1.67e-15 | 1.11e-16 | true |
+| 100 | 9.99999999999998 | 1.67e-13 | 1.95e-14 | true |
+| 1000 | 99.9999999999986 | 1.63e-11 | 1.41e-12 | true |
+| 10000 | 1000.0000000001588 | 1.50e-09 | 1.59e-10 | true |
+| 100000 | 10000.000000018848 | 1.65e-07 | 1.88e-08 | true |
+| 1000000 | 100000.00000133288 | 1.64e-05 | 1.33e-06 | true |
+
+::: {.clay-image}
+![](utilities.efloat_files/image0.png)
+:::
+
+
+
+#### The dependency problem
+
+The interval of a result knows the bounds of the operands, not where they come from. When a variable appears
+twice, both copies are treated as independent, so $x - x$ is not zero and $x \cdot x$ can be negative:
+
+
+::: {.sourceClojure}
+```clojure
+(def z (efloat/efloat 0.5 -1.0 2.0))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(efloat/sub z z)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:v 0.0, :low -3.0000000000000004, :high 3.0000000000000004}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(efloat/mul z z)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:v 0.25, :low -2.0000000000000004, :high 4.000000000000001}
+
+```
+:::
+
+
+`sq` knows that both factors are the same number, so its interval is the exact range of $x^2$:
+
+
+::: {.sourceClojure}
+```clojure
+(efloat/sq z)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:v 0.25, :low 0.0, :high 4.000000000000001}
+
+```
+:::
+
+
+Rewrite expressions so that each variable appears once where possible: `(sq x)` instead of `(mul x x)`,
+$x(1 - x)$ as $\frac14 - (x - \frac12)^2$.
+
+
+## Products
+
+::: {.callout-tip title="Defined functions"}
+
+- [`difference-of-products`](#ref-fastmath-efloat--difference_of_products)
+- [`sum-of-products`](#ref-fastmath-efloat--sum_of_products)
+:::
+
+A difference of two nearly equal products loses its leading digits. With intervals, the width of
+`(sub (mul a b) (mul c d))` is set by the size of the products, not by the size of their difference.
+`difference-of-products` computes each bound to a few ulps of the result, so its width follows the difference:
+
+$$a b - c d \qquad a b + c d$$
+
+
+* `(difference-of-products a b c d)` - $ab - cd$; returns an `EFloat`.
+* `(sum-of-products a b c d)` - $ab + cd$; returns an `EFloat`.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `a`, `b`, `c`, `d` | the factors | EFloats |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(efloat/difference-of-products x y y x) ;; => #fastmath.efloat.EFloat{:v 0.0, :low -1.0000000000000029, :high 1.0000000000000029}
+(efloat/sum-of-products x y y x) ;; => #fastmath.efloat.EFloat{:v 6.0, :low 5.0399999999999965, :high 7.040000000000005}
+```
+:::
+
+
+:::
+
+The discriminant $b^2 - 4ac$ of $t^2 + 2.000001\,t + 1.000001$ is close to $10^{-12}$ while $b^2$ is close to 4.
+With exact coefficients and $4a$ as one exact number:
+
+
+::: {.sourceClojure}
+```clojure
+(def b (efloat/efloat 2.000001))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def four-a (efloat/efloat 4.0))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def c (efloat/efloat 1.000001))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def naive-discriminant (efloat/sub (efloat/mul b b) (efloat/mul four-a c)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def discriminant (efloat/difference-of-products b b four-a c))
+```
+:::
+
+
+| expression | lower bound | upper bound | width |
+|:--|:--|:--|:--|
+| `(sub (mul b b) (mul four-a c))` | 9.992007221626407E-13 | 1.0027534358414416E-12 | 3.6e-15 |
+| `(difference-of-products b b four-a c)` | 1.0008881786992556E-12 | 1.0008881786992565E-12 | 8.1e-28 |
+
+
+## Powers and logarithms
+
+::: {.callout-tip title="Defined functions"}
+::: {layout-ncol=2}
+::: {}
+**powers**
+
+
+- [`sq`](#ref-fastmath-efloat--sq)
+- [`sqrt`](#ref-fastmath-efloat--sqrt)
+- [`cbrt`](#ref-fastmath-efloat--cbrt)
+- [`pown`](#ref-fastmath-efloat--pown)
+- [`pow`](#ref-fastmath-efloat--pow)
+- [`hypot`](#ref-fastmath-efloat--hypot)
+- [`abs`](#ref-fastmath-efloat--abs)
+:::
+
+::: {}
+**exponential**
+
+
+- [`exp`](#ref-fastmath-efloat--exp)
+- [`expm1`](#ref-fastmath-efloat--expm1)
+- [`log`](#ref-fastmath-efloat--log)
+- [`log1p`](#ref-fastmath-efloat--log1p)
+:::
+:::
+:::
+
+The bounds of a function come from its values at the ends of the interval, or at the extreme magnitudes for the
+even functions. The functions of `java.lang.Math` are accurate to 1 ulp, so these bounds move 2 ulps outward
+instead of 1. A part of the interval outside the domain is ignored; an interval entirely outside gives `NaN` bounds.
+
+
+* `(sq ev)` - $x^2$, the lower bound is 0 when the interval contains zero; returns an `EFloat`.
+* `(sqrt ev)` - $\sqrt{x}$, for $x \ge 0$; returns an `EFloat`.
+* `(cbrt ev)` - $\sqrt[3]{x}$, for any $x$; returns an `EFloat`.
+* `(pown ev n)` - $x^n$ for an integer $n$, even powers like `sq`; returns an `EFloat`.
+* `(pow base exponent)` - $x^y$ for $x \ge 0$; returns an `EFloat`.
+* `(hypot ev1 ev2)` - $\sqrt{x^2 + y^2}$ without overflow of the squares; returns an `EFloat`.
+* `(abs ev)` - $|x|$; returns an `EFloat`.
+* `(exp ev)`, `(expm1 ev)` - $e^x$ and $e^x - 1$, the second accurate near zero; return an `EFloat`.
+* `(log ev)`, `(log1p ev)` - $\ln x$ for $x \ge 0$ and $\ln(1 + x)$ for $x \ge -1$, the second accurate near zero; return an `EFloat`.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `ev`, `ev1`, `ev2`, `base`, `exponent` | the arguments $x$, $y$ | EFloats |
+| `n` | the integer exponent | a long; `0` gives exactly 1 |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(efloat/sq x) ;; => #fastmath.efloat.EFloat{:v 1.0, :low 0.8099999999999997, :high 1.2100000000000009}
+(efloat/sqrt y) ;; => #fastmath.efloat.EFloat{:v 1.7320508075688772, :low 1.6733200530681507, :high 1.7888543819998322}
+(efloat/cbrt (efloat/efloat -8.0)) ;; => #fastmath.efloat.EFloat{:v -2.0, :low -2.000000000000001, :high -1.9999999999999996}
+(efloat/pown y 3) ;; => #fastmath.efloat.EFloat{:v 27.0, :low 21.951999999999977, :high 32.768000000000036}
+(efloat/pow y x) ;; => #fastmath.efloat.EFloat{:v 3.0, :low 2.526051661105032, :high 3.594719240073469}
+(efloat/hypot x y) ;; => #fastmath.efloat.EFloat{:v 3.1622776601683795, :low 2.941088233970547, :high 3.383784863137728}
+(efloat/abs z) ;; => #fastmath.efloat.EFloat{:v 0.5, :low 0.0, :high 2.0}
+(efloat/exp x) ;; => #fastmath.efloat.EFloat{:v 2.718281828459045, :low 2.4596031111569485, :high 3.0041660239464347}
+(efloat/expm1 (efloat/efloat 1.0E-10)) ;; => #fastmath.efloat.EFloat{:v 1.00000000005E-10, :low 1.0000000000499997E-10, :high 1.0000000000500003E-10}
+(efloat/log y) ;; => #fastmath.efloat.EFloat{:v 1.0986122886681098, :low 1.0296194171811577, :high 1.1631508098056815}
+(efloat/log1p (efloat/efloat 1.0E-10)) ;; => #fastmath.efloat.EFloat{:v 9.999999999500001E-11, :low 9.999999999499998E-11, :high 9.999999999500003E-11}
+```
+:::
+
+
+:::
+
+`pown` treats the base as one variable, like `sq`. The cube of $[-1, 2]$ by `pown` and by repeated `mul`:
+
+
+::: {.sourceClojure}
+```clojure
+[(efloat/pown z 3) (efloat/mul z (efloat/mul z z))]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[{:v 0.125, :low -1.0000000000000004, :high 8.000000000000004}
+ {:v 0.125, :low -4.000000000000002, :high 8.000000000000004}]
+
+```
+:::
+
+
+The parts outside the domain are ignored: the logarithm of $[-1, 2]$ is the logarithm of $[0, 2]$:
+
+
+::: {.sourceClojure}
+```clojure
+(efloat/log z)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:v -0.6931471805599453, :low ##-Inf, :high 0.6931471805599455}
+
+```
+:::
+
+
+
+## Trigonometric and hyperbolic functions
+
+::: {.callout-tip title="Defined functions"}
+::: {layout-ncol=2}
+::: {}
+**trigonometric**
+
+
+- [`sin`](#ref-fastmath-efloat--sin)
+- [`cos`](#ref-fastmath-efloat--cos)
+- [`tan`](#ref-fastmath-efloat--tan)
+- [`asin`](#ref-fastmath-efloat--asin)
+- [`acos`](#ref-fastmath-efloat--acos)
+- [`atan`](#ref-fastmath-efloat--atan)
+:::
+
+::: {}
+**hyperbolic**
+
+
+- [`sinh`](#ref-fastmath-efloat--sinh)
+- [`cosh`](#ref-fastmath-efloat--cosh)
+- [`tanh`](#ref-fastmath-efloat--tanh)
+- [`asinh`](#ref-fastmath-efloat--asinh)
+- [`acosh`](#ref-fastmath-efloat--acosh)
+- [`atanh`](#ref-fastmath-efloat--atanh)
+:::
+:::
+:::
+
+
+* `(sin ev)`, `(cos ev)` - for any interval on the real line, including the extrema it contains; return an `EFloat`.
+* `(tan ev)` - for any interval; one that may contain a pole gives $[-\infty, \infty]$; returns an `EFloat`.
+* `(asin ev)`, `(acos ev)` - for $x \in [-1, 1]$; return an `EFloat`.
+* `(atan ev)` - returns an `EFloat` in $(-\pi/2, \pi/2)$.
+* `(sinh ev)`, `(cosh ev)`, `(tanh ev)` - accurate to 2.5 ulps in `java.lang.Math`, so the bounds move 3 ulps outward; return an `EFloat`.
+* `(asinh ev)`, `(acosh ev)`, `(atanh ev)` - `acosh` for $x \ge 1$, `atanh` for $x \in [-1, 1]$; return an `EFloat`.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `ev` | the argument $x$ | an EFloat |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(efloat/sin x) ;; => #fastmath.efloat.EFloat{:v 0.8414709848078965, :low 0.7833269096274831, :high 0.8912073600614357}
+(efloat/cos y) ;; => #fastmath.efloat.EFloat{:v -0.9899924966004454, :low -1.0, :high -0.9422223406686577}
+(efloat/tan x) ;; => #fastmath.efloat.EFloat{:v 1.5574077246549023, :low 1.2601582175503385, :high 1.9647596572486539}
+(efloat/asin (efloat/efloat 0.5 0.01)) ;; => #fastmath.efloat.EFloat{:v 0.5235987755982989, :low 0.5120897529341475, :high 0.5351847902756002}
+(efloat/acos (efloat/efloat 0.5 0.01)) ;; => #fastmath.efloat.EFloat{:v 1.0471975511965979, :low 1.0356115365192962, :high 1.0587065738607495}
+(efloat/atan y) ;; => #fastmath.efloat.EFloat{:v 1.2490457723982544, :low 1.2277723863741927, :high 1.2679114584199258}
+(efloat/sinh x) ;; => #fastmath.efloat.EFloat{:v 1.1752011936438014, :low 1.0265167257081744, :high 1.335647470124178}
+(efloat/cosh z) ;; => #fastmath.efloat.EFloat{:v 1.1276259652063807, :low 1.0, :high 3.7621956910836327}
+(efloat/tanh y) ;; => #fastmath.efloat.EFloat{:v 0.9950547536867305, :low 0.9926315202011277, :high 0.9966823978396515}
+(efloat/asinh y) ;; => #fastmath.efloat.EFloat{:v 1.8184464592320668, :low 1.7532289011102669, :high 1.879863584396911}
+(efloat/acosh y) ;; => #fastmath.efloat.EFloat{:v 1.762747174039086, :low 1.689235549980295, :high 1.8309380069269228}
+(efloat/atanh (efloat/efloat 0.5 0.01)) ;; => #fastmath.efloat.EFloat{:v 0.5493061443340548, :low 0.5360603366105662, :high 0.5627297693521495}
+```
+:::
+
+
+:::
+
+An interval that contains a maximum or a minimum of the sine reaches 1 or -1. The sine of $x \pm 0.5$ along the
+real line:
+
+
+::: {.sourceClojure}
+```clojure
+(defn sin-band
+  "The bounds of the sine of the interval [x - 0.5, x + 0.5]."
+  [x]
+  (let [s (efloat/sin (efloat/efloat x (- x 0.5) (+ x 0.5)))]
+    [(efloat/lower-bound s) (efloat/upper-bound s)]))
+```
+:::
+
+
+::: {.clay-image}
+![](utilities.efloat_files/image1.png)
+:::
+
+
+An interval that may contain a pole of the tangent has unbounded bounds:
+
+
+::: {.sourceClojure}
+```clojure
+(efloat/tan (efloat/efloat 1.5 1.0 2.0))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:v 14.101419947171719, :low ##-Inf, :high ##Inf}
+
+```
+:::
+
+
+
+## Minimum, maximum and rounding
+
+::: {.callout-tip title="Defined functions"}
+
+- [`min`](#ref-fastmath-efloat--min)
+- [`max`](#ref-fastmath-efloat--max)
+- [`floor`](#ref-fastmath-efloat--floor)
+- [`ceil`](#ref-fastmath-efloat--ceil)
+:::
+
+
+* `(min ev1 ev2)`, `(max ev1 ev2)` - the range of $\min(x, y)$ and $\max(x, y)$: each field is the minimum (maximum) of the fields; return an `EFloat`.
+* `(floor ev)`, `(ceil ev)` - the floor of the lower bound and the ceiling of the upper bound; return doubles.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `ev`, `ev1`, `ev2` | the arguments $x$, $y$ | EFloats |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(efloat/min x y) ;; => #fastmath.efloat.EFloat{:v 1.0, :low 0.8999999999999999, :high 1.1000000000000003}
+(efloat/max x y) ;; => #fastmath.efloat.EFloat{:v 3.0, :low 2.7999999999999994, :high 3.2000000000000006}
+(efloat/floor y) ;; => 2.0
+(efloat/ceil y) ;; => 4.0
+```
+:::
+
+
+:::
+
+
+## Quadratic equations
+
+::: {.callout-tip title="Defined functions"}
+
+- [`quadratic`](#ref-fastmath-efloat--quadratic)
+:::
+
+`quadratic` solves
+
+$$a t^2 + b t + c = 0$$
+
+with EFloat coefficients and returns both roots as EFloats, or `nil` when the lower bound of the discriminant
+$b^2 - 4ac$ is negative, that is when real roots are not guaranteed. The roots come from the stable form
+
+$$q = -\tfrac12\left(b \pm \sqrt{b^2 - 4ac}\right), \quad t_0 = \frac{q}{a}, \quad t_1 = \frac{c}{q}$$
+
+with the sign of $b$, which avoids subtracting nearly equal numbers.
+
+
+* `(quadratic a b c)` - returns a `Pair` record or `nil`.
+
+The `Pair` has two keys:
+
+
+* `:a` - the smaller root, an `EFloat`,
+* `:b` - the larger root, an `EFloat`.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `a`, `b`, `c` | the coefficients | EFloats; when `a` contains zero a root is $[-\infty, \infty]$ |
+
+The roots of $t^2 - 3t + 2$:
+
+
+::: {.sourceClojure}
+```clojure
+(efloat/quadratic (efloat/efloat 1.0) (efloat/efloat -3.0) (efloat/efloat 2.0))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:a {:v 1.0, :low 0.9999999999999997, :high 1.0000000000000004},
+ :b {:v 2.0, :low 1.9999999999999996, :high 2.000000000000001}}
+
+```
+:::
+
+
+A coefficient known only to $\pm 0.1$ makes the discriminant possibly negative, so no roots are returned:
+
+
+::: {.sourceClojure}
+```clojure
+(efloat/quadratic (efloat/efloat 1.0) (efloat/efloat 0.0 0.1) (efloat/efloat 0.001))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+nil
+
+```
+:::
+
+
+
+## Limits
+
+The interval is a guarantee, not an estimate:
+
+
+* it grows with every operation, by the worst case of each rounding (see [Error growth](#error-growth)),
+* a variable used twice widens it more than needed (see [The dependency problem](#the-dependency-problem)),
+* a division by an interval containing zero gives $[-\infty, \infty]$,
+* `sin` and `cos` of an interval of width $2\pi$ or more give $[-1, 1]$,
+* `tan` of an interval that may contain a pole gives $[-\infty, \infty]$,
+* `NaN` and infinite values propagate as in ordinary floating point.
+
+::: {.callout-important title="Possible issue: iterated maps"}
+
+The logistic map $x_{n+1} = 3.7\,x_n (1 - x_n)$ uses $x_n$ twice per step, and its sensitivity to the initial value amplifies every widening. The interval soon covers the whole range of the map, although each double iterate is a fine approximation of some nearby orbit. The width after $n$ steps from the exact $x_0 = 0.3$:
+
+| steps n | width |
+|:--|:--|
+| 10 | 1.29e-10 |
+| 20 | 6.22e-05 |
+| 30 | 9.32e+02 |
+| 40 | Infinity |
+
+:::
+
+
+## Comparison
+
+The polynomial $(x - 1)^7$ expanded and evaluated by Horner's rule near $x = 1$ is a classic case of cancellation.
+Three evaluations of
+
+$$p(x) = x^7 - 7x^6 + 21x^5 - 35x^4 + 35x^3 - 21x^2 + 7x - 1$$
+
+are compared:
+
+
+* double: Horner's rule in floating point,
+* EFloat: the same steps with EFloats, giving the value and the interval,
+* exact: $(x - 1)^7$ in `BigDecimal`, rounded to a double (the curve "truth").
+
+
+::: {.sourceClojure}
+```clojure
+(def coeffs [1.0 -7.0 21.0 -35.0 35.0 -21.0 7.0 -1.0])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn horner-double [x] (reduce (fn [acc c] (+ (* acc x) c)) coeffs))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn horner-efloat
+  [x]
+  (let [ex (efloat/efloat x)]
+    (reduce (fn [acc c] (efloat/addf (efloat/mul acc ex) c)) (efloat/efloat (first coeffs)) (rest coeffs))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn exact-p [x] (.doubleValue (.pow (.subtract (BigDecimal. (double x)) BigDecimal/ONE) 7)))
+```
+:::
+
+
+::: {.clay-image}
+![](utilities.efloat_files/image2.png)
+:::
+
+
+The double evaluation is noise near the root: its sign is wrong at some points. The EFloat interval contains the
+exact value everywhere, and where it excludes zero the sign is certain. Over 201
+points of $[0.99, 1.01]$:
+
+
+::: {.sourceClojure}
+```clojure
+(def comparison-xs (map (fn [i] (+ 0.99 (* i 1.0e-4))) (range 201)))
+```
+:::
+
+
+| quantity | value |
+|:--|:--|
+| largest error of the double evaluation | 4.96e-15 |
+| largest half width of the EFloat interval | 2.22e-14 |
+| points with the exact value inside the interval | 201 |
+| points with a double of the wrong sign | 77 |
+| points where the interval contains zero | 201 |
+
+
+## Use cases
+
+
+#### A ray hitting a sphere
+
+A ray $o + t\,d$ meets the sphere of radius $r$ around the origin where
+
+$$(d \cdot d)\,t^2 + 2 (o \cdot d)\,t + (o \cdot o - r^2) = 0$$
+
+A renderer accepts a hit only when it is certainly in front of the origin of the ray, $t > 0$. With EFloats:
+
+1. Turn the coordinates into EFloats, with their errors if they come from earlier computations.
+2. Compute the coefficients with EFloat operations.
+3. Solve with `quadratic`; `nil` means no certain hit.
+4. Accept the nearest root whose lower bound is positive.
+
+
+::: {.sourceClojure}
+```clojure
+(defn dot [u v] (reduce efloat/add (map efloat/mul u v)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn ray-sphere-hit
+  "The nearest root `t` certainly in front of the origin, or nil."
+  [o d r]
+  (let [o (mapv efloat/efloat o)
+        d (mapv efloat/efloat d)
+        roots (efloat/quadratic (dot d d)
+                                (efloat/mulf (dot o d) 2.0)
+                                (efloat/sub (dot o o) (efloat/sq (efloat/efloat r))))]
+    (when roots
+      (first (filter (fn [t] (pos? (efloat/lower-bound t))) [(:a roots) (:b roots)])))))
+```
+:::
+
+
+A ray from $(0, 0, -5)$ along the $z$ axis hits the unit sphere at $t = 4$:
+
+
+::: {.sourceClojure}
+```clojure
+(ray-sphere-hit [0.0 0.0 -5.0] [0.0 0.0 1.0] 1.0)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:v 4.0, :low 3.9999999999999805, :high 4.000000000000021}
+
+```
+:::
+
+
+A ray starting on the surface, as a reflected ray does, must not hit the surface at its own origin. Sent from
+$(0.6, 0, 0.8)$ into the sphere, its first root is $t = 0$ in exact arithmetic; the interval of that root contains
+zero, so only the far side, $t = 1.6$, is accepted:
+
+
+::: {.sourceClojure}
+```clojure
+(def surface-point [0.6 0.0 0.8])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(efloat/quadratic (efloat/efloat 1.0)
+                  (efloat/mulf (dot (mapv efloat/efloat surface-point) (mapv efloat/efloat [0.0 0.0 -1.0])) 2.0)
+                  (efloat/sub (dot (mapv efloat/efloat surface-point) (mapv efloat/efloat surface-point))
+                              (efloat/efloat 1.0)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:a
+ {:v 0.0, :low -1.3877787807814474E-16, :high 4.163336342344342E-16},
+ :b {:v 1.6, :low 1.5999999999999983, :high 1.6000000000000014}}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(ray-sphere-hit surface-point [0.0 0.0 -1.0] 1.0)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:v 1.6, :low 1.5999999999999976, :high 1.6000000000000023}
+
+```
+:::
+
+
+
+#### The orientation of three points
+
+The sign of
+
+$$(b_x - a_x)(c_y - a_y) - (b_y - a_y)(c_x - a_x)$$
+
+tells whether $c$ lies to the left of the line from $a$ to $b$ (positive), to the right (negative) or on it
+(zero). Geometric algorithms break when this sign is wrong. With EFloats:
+
+1. Compute the differences with `sub`.
+2. Combine them with `difference-of-products`.
+3. Trust the sign when the interval excludes zero; otherwise fall back to exact arithmetic.
+
+
+::: {.sourceClojure}
+```clojure
+(defn orientation
+  [[ax ay] [bx by] [cx cy]]
+  (let [ef efloat/efloat]
+    (efloat/difference-of-products (efloat/sub (ef bx) (ef ax)) (efloat/sub (ef cy) (ef ay))
+                                   (efloat/sub (ef by) (ef ay)) (efloat/sub (ef cx) (ef ax)))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn certain-sign
+  [ev]
+  (cond (pos? (efloat/lower-bound ev)) "left"
+        (neg? (efloat/upper-bound ev)) "right"
+        :else "uncertain"))
+```
+:::
+
+
+The exact sign comes from `BigDecimal` arithmetic:
+
+
+::: {.sourceClojure}
+```clojure
+(defn exact-orientation
+  [[ax ay] [bx by] [cx cy]]
+  (let [bd (fn [v] (BigDecimal. (double v)))]
+    (.signum (.subtract (.multiply (.subtract (bd bx) (bd ax)) (.subtract (bd cy) (bd ay)))
+                        (.multiply (.subtract (bd by) (bd ay)) (.subtract (bd cx) (bd ax)))))))
+```
+:::
+
+
+Points $c$ near the line $y = x$ through $a = (12, 12)$ and $b = (24, 24)$:
+
+
+::: {.sourceClojure}
+```clojure
+(def orientation-cases
+  [["(0.5, 0.5)" [0.5 0.5]]
+   ["(0.5, next(0.5))" [0.5 (m/next-double 0.5)]]
+   ["(next(0.5), 0.5)" [(m/next-double 0.5) 0.5]]
+   ["(0.5, 0.5 + 1e-12)" [0.5 (+ 0.5 1.0e-12)]]
+   ["(0.4, 0.6)" [0.4 0.6]]])
+```
+:::
+
+
+| point c | exact sign | double result | interval | certain sign |
+|:--|:--|:--|:--|:--|
+| (0.5, 0.5) | 0 | 0.0 | [-8.35e-14, 8.35e-14] | uncertain |
+| (0.5, next(0.5)) | 1 | 0.0 | [-8.35e-14, 8.35e-14] | uncertain |
+| (next(0.5), 0.5) | -1 | 0.0 | [-8.35e-14, 8.35e-14] | uncertain |
+| (0.5, 0.5 + 1e-12) | 1 | 1.1993961379630491E-11 | [1.19e-11, 1.21e-11] | left |
+| (0.4, 0.6) | 1 | 2.3999999999999773 | [2.40e+00, 2.40e+00] | left |
+
+The double result is zero for the points one ulp off the line, which have a definite sign; the interval contains zero
+and the sign is reported as uncertain.
+
+
+## Reference
+
+### Creating an EFloat {.unnumbered}
+
+##### `efloat` {#ref-fastmath-efloat--efloat .reference-entry}
+
+::: {.reference-arglists}
+`(efloat v)`  
+`(efloat v err)`  
+`(efloat v low high)`  
+:::
+
+Creates an `EFloat` from a value, a value with an absolute error, or a value with bounds.
+
+Parameters:
+
+
+- `v` (double): the value; alone it gives the exact interval `[v, v]`.
+- `err` (double): the absolute error of `v`; the interval is `[v - |err|, v + |err|]` rounded outward. Zero gives the exact interval.
+- `low`, `high` (doubles): the bounds, ordered if given in reverse. `v` is not checked against them.
+
+Returns an `EFloat` record with fields `:v`, `:low`, `:high`.
+
+See also [`->double`](#ref-fastmath-efloat--__GT_double), [`lower-bound`](#ref-fastmath-efloat--lower_bound), [`upper-bound`](#ref-fastmath-efloat--upper_bound).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L67){.reference-source}
+
+
+##### `->double` {#ref-fastmath-efloat--__GT_double .reference-entry}
+
+::: {.reference-arglists}
+`(->double ev)`  
+:::
+
+Returns the value `v` of `ev`, the result of the computation in ordinary floating point.
+
+See also [`mid-point`](#ref-fastmath-efloat--mid_point), [`efloat`](#ref-fastmath-efloat--efloat).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L112){.reference-source}
+
+
+##### `lower-bound` {#ref-fastmath-efloat--lower_bound .reference-entry}
+
+::: {.reference-arglists}
+`(lower-bound ev)`  
+:::
+
+Returns the lower bound `low` of `ev`.
+
+See also [`upper-bound`](#ref-fastmath-efloat--upper_bound), [`width`](#ref-fastmath-efloat--width).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L94){.reference-source}
+
+
+##### `upper-bound` {#ref-fastmath-efloat--upper_bound .reference-entry}
+
+::: {.reference-arglists}
+`(upper-bound ev)`  
+:::
+
+Returns the upper bound `high` of `ev`.
+
+See also [`lower-bound`](#ref-fastmath-efloat--lower_bound), [`width`](#ref-fastmath-efloat--width).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L88){.reference-source}
+
+
+##### `mid-point` {#ref-fastmath-efloat--mid_point .reference-entry}
+
+::: {.reference-arglists}
+`(mid-point ev)`  
+:::
+
+Returns the middle of the interval `[low, high]` of `ev`, which may differ from the value `v`.
+
+See also [`->double`](#ref-fastmath-efloat--__GT_double), [`width`](#ref-fastmath-efloat--width).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L100){.reference-source}
+
+
+##### `width` {#ref-fastmath-efloat--width .reference-entry}
+
+::: {.reference-arglists}
+`(width ev)`  
+:::
+
+Returns the width `high - low` of `ev`, rounded to nearest. Infinite for an unbounded interval.
+
+See also [`absolute-error`](#ref-fastmath-efloat--absolute_error), [`mid-point`](#ref-fastmath-efloat--mid_point).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L106){.reference-source}
+
+
+##### `absolute-error` {#ref-fastmath-efloat--absolute_error .reference-entry}
+
+::: {.reference-arglists}
+`(absolute-error ev)`  
+:::
+
+Returns a bound on the absolute error of the value `v`: the larger distance from `v` to a bound, rounded up.
+
+See also [`relative-error`](#ref-fastmath-efloat--relative_error), [`width`](#ref-fastmath-efloat--width).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L118){.reference-source}
+
+
+##### `relative-error` {#ref-fastmath-efloat--relative_error .reference-entry}
+
+::: {.reference-arglists}
+`(relative-error ev)`  
+:::
+
+Returns a bound on the relative error of the value `v`: [`absolute-error`](#ref-fastmath-efloat--absolute_error) divided by `|v|`.
+
+When `v` is zero the result is `##Inf`, or `NaN` for an exact zero.
+
+See also [`absolute-error`](#ref-fastmath-efloat--absolute_error).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L126){.reference-source}
+
+
+##### `equals?` {#ref-fastmath-efloat--equals_QMARK_ .reference-entry}
+
+::: {.reference-arglists}
+`(equals? ev v)`  
+:::
+
+Returns true when `ev` is exactly the number `v`: both bounds equal `v`.
+
+See also [`in-range?`](#ref-fastmath-efloat--in_range_QMARK_).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L137){.reference-source}
+
+
+##### `in-range?` {#ref-fastmath-efloat--in_range_QMARK_ .reference-entry}
+
+::: {.reference-arglists}
+`(in-range? ev v)`  
+:::
+
+Returns true when the number `v` lies in `[low, high]` of `ev` (bounds included).
+
+See also [`equals?`](#ref-fastmath-efloat--equals_QMARK_).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L145){.reference-source}
+
+
+### Arithmetic {.unnumbered}
+
+##### `add` {#ref-fastmath-efloat--add .reference-entry}
+
+::: {.reference-arglists}
+`(add ev1 ev2)`  
+:::
+
+Adds two `EFloat`s.
+
+See also [`addf`](#ref-fastmath-efloat--addf), [`sub`](#ref-fastmath-efloat--sub), [`sum-of-products`](#ref-fastmath-efloat--sum_of_products).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L159){.reference-source}
+
+
+##### `sub` {#ref-fastmath-efloat--sub .reference-entry}
+
+::: {.reference-arglists}
+`(sub ev1 ev2)`  
+:::
+
+Subtracts `ev2` from `ev1`.
+
+The bounds are `[low1 - high2, high1 - low2]`, so `(sub x x)` contains zero but is as wide as twice `x`.
+
+See also [`subf`](#ref-fastmath-efloat--subf), [`add`](#ref-fastmath-efloat--add), [`difference-of-products`](#ref-fastmath-efloat--difference_of_products).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L166){.reference-source}
+
+
+##### `mul` {#ref-fastmath-efloat--mul .reference-entry}
+
+::: {.reference-arglists}
+`(mul ev1 ev2)`  
+:::
+
+Multiplies two `EFloat`s.
+
+The bounds are the smallest and the largest product of the bounds. `(mul x x)` is wider than [`sq`](#ref-fastmath-efloat--sq) when `x` contains zero.
+
+See also [`mulf`](#ref-fastmath-efloat--mulf), [`sq`](#ref-fastmath-efloat--sq), [`fma`](#ref-fastmath-efloat--fma).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L175){.reference-source}
+
+
+##### `div` {#ref-fastmath-efloat--div .reference-entry}
+
+::: {.reference-arglists}
+`(div ev1 ev2)`  
+:::
+
+Divides `ev1` by `ev2`.
+
+When `ev2` contains zero (bounds included) the bounds are `[##-Inf, ##Inf]`; the value is still `v1 / v2`.
+
+See also [`divf`](#ref-fastmath-efloat--divf), [`mul`](#ref-fastmath-efloat--mul).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L190){.reference-source}
+
+
+##### `neg` {#ref-fastmath-efloat--neg .reference-entry}
+
+::: {.reference-arglists}
+`(neg ev)`  
+:::
+
+Negates `ev`; exact.
+
+See also [`sub`](#ref-fastmath-efloat--sub), [`abs`](#ref-fastmath-efloat--abs).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L153){.reference-source}
+
+
+##### `fma` {#ref-fastmath-efloat--fma .reference-entry}
+
+::: {.reference-arglists}
+`(fma ev1 ev2 ev3)`  
+:::
+
+Fused multiply-add `ev1 * ev2 + ev3`, each bound computed with a single rounding.
+
+See also [`mul`](#ref-fastmath-efloat--mul), [`add`](#ref-fastmath-efloat--add), [`difference-of-products`](#ref-fastmath-efloat--difference_of_products).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L234){.reference-source}
+
+
+##### `addf` {#ref-fastmath-efloat--addf .reference-entry}
+
+::: {.reference-arglists}
+`(addf ev v)`  
+:::
+
+Adds the number `v` to `ev`.
+
+See also [`add`](#ref-fastmath-efloat--add).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L407){.reference-source}
+
+
+##### `subf` {#ref-fastmath-efloat--subf .reference-entry}
+
+::: {.reference-arglists}
+`(subf ev v)`  
+:::
+
+Subtracts the number `v` from `ev`.
+
+See also [`sub`](#ref-fastmath-efloat--sub).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L413){.reference-source}
+
+
+##### `mulf` {#ref-fastmath-efloat--mulf .reference-entry}
+
+::: {.reference-arglists}
+`(mulf ev v)`  
+:::
+
+Multiplies `ev` by the number `v`.
+
+See also [`mul`](#ref-fastmath-efloat--mul).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L419){.reference-source}
+
+
+##### `divf` {#ref-fastmath-efloat--divf .reference-entry}
+
+::: {.reference-arglists}
+`(divf ev v)`  
+:::
+
+Divides `ev` by the number `v`. Division by zero gives the bounds `[##-Inf, ##Inf]`.
+
+See also [`div`](#ref-fastmath-efloat--div).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L428){.reference-source}
+
+
+### Products {.unnumbered}
+
+##### `difference-of-products` {#ref-fastmath-efloat--difference_of_products .reference-entry}
+
+::: {.reference-arglists}
+`(difference-of-products a b c d)`  
+:::
+
+Computes `a * b - c * d` with each bound accurate to a few ulps, also when the two products nearly cancel.
+
+Tighter than `(sub (mul a b) (mul c d))`, whose width is driven by the size of the products rather than by their difference.
+
+See also [`sum-of-products`](#ref-fastmath-efloat--sum_of_products), [`fma`](#ref-fastmath-efloat--fma), [`quadratic`](#ref-fastmath-efloat--quadratic).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L268){.reference-source}
+
+
+##### `sum-of-products` {#ref-fastmath-efloat--sum_of_products .reference-entry}
+
+::: {.reference-arglists}
+`(sum-of-products a b c d)`  
+:::
+
+Computes `a * b + c * d` with each bound accurate to a few ulps, also when the two products nearly cancel.
+
+See also [`difference-of-products`](#ref-fastmath-efloat--difference_of_products), [`fma`](#ref-fastmath-efloat--fma).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L287){.reference-source}
+
+
+### Powers and logarithms {.unnumbered}
+
+##### `sq` {#ref-fastmath-efloat--sq .reference-entry}
+
+::: {.reference-arglists}
+`(sq ev)`  
+:::
+
+Squares `ev`. The lower bound is zero when `ev` contains zero, which makes it tighter than `(mul ev ev)`.
+
+See also [`mul`](#ref-fastmath-efloat--mul), [`sqrt`](#ref-fastmath-efloat--sqrt).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L208){.reference-source}
+
+
+##### `sqrt` {#ref-fastmath-efloat--sqrt .reference-entry}
+
+::: {.reference-arglists}
+`(sqrt ev)`  
+:::
+
+Square root of `ev`.
+
+The negative part of the interval is ignored: the lower bound is at least zero. An interval entirely below zero gives `NaN` bounds.
+
+See also [`sq`](#ref-fastmath-efloat--sq), [`cbrt`](#ref-fastmath-efloat--cbrt), [`pow`](#ref-fastmath-efloat--pow).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L222){.reference-source}
+
+
+##### `cbrt` {#ref-fastmath-efloat--cbrt .reference-entry}
+
+::: {.reference-arglists}
+`(cbrt ev)`  
+:::
+
+Cube root of `ev`, defined for negative values too.
+
+See also [`sqrt`](#ref-fastmath-efloat--sqrt), [`pown`](#ref-fastmath-efloat--pown).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L549){.reference-source}
+
+
+##### `pown` {#ref-fastmath-efloat--pown .reference-entry}
+
+::: {.reference-arglists}
+`(pown ev n)`  
+:::
+
+Integer power `x^n` of `ev`.
+
+Tighter than repeated [`mul`](#ref-fastmath-efloat--mul): an even power of an interval containing zero starts at zero, as [`sq`](#ref-fastmath-efloat--sq). A negative odd power of an interval containing zero gives `[##-Inf, ##Inf]`; `n = 0` gives exactly 1.
+
+Parameters:
+
+
+- `ev` (EFloat): the base.
+- `n` (long): the exponent.
+
+See also [`pow`](#ref-fastmath-efloat--pow), [`sq`](#ref-fastmath-efloat--sq).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L498){.reference-source}
+
+
+##### `pow` {#ref-fastmath-efloat--pow .reference-entry}
+
+::: {.reference-arglists}
+`(pow base exponent)`  
+:::
+
+Real power `x^y` of two `EFloat`s.
+
+The negative part of the base is ignored; a base entirely below zero gives `NaN` bounds. A base reaching zero with an exponent reaching below zero has the upper bound `##Inf`.
+
+Parameters:
+
+
+- `base` (EFloat): `x`.
+- `exponent` (EFloat): `y`.
+
+See also [`pown`](#ref-fastmath-efloat--pown), [`exp`](#ref-fastmath-efloat--exp), [`sqrt`](#ref-fastmath-efloat--sqrt).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L527){.reference-source}
+
+
+##### `hypot` {#ref-fastmath-efloat--hypot .reference-entry}
+
+::: {.reference-arglists}
+`(hypot ev1 ev2)`  
+:::
+
+`sqrt(x² + y²)` of two `EFloat`s, without overflow or underflow of the squares.
+
+See also [`sq`](#ref-fastmath-efloat--sq), [`sqrt`](#ref-fastmath-efloat--sqrt).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L558){.reference-source}
+
+
+##### `abs` {#ref-fastmath-efloat--abs .reference-entry}
+
+::: {.reference-arglists}
+`(abs ev)`  
+:::
+
+Absolute value of `ev`. The lower bound is zero when `ev` contains zero.
+
+See also [`neg`](#ref-fastmath-efloat--neg), [`sq`](#ref-fastmath-efloat--sq).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L294){.reference-source}
+
+
+##### `exp` {#ref-fastmath-efloat--exp .reference-entry}
+
+::: {.reference-arglists}
+`(exp ev)`  
+:::
+
+Exponential `e^x` of `ev`.
+
+See also [`expm1`](#ref-fastmath-efloat--expm1), [`log`](#ref-fastmath-efloat--log), [`pow`](#ref-fastmath-efloat--pow).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L440){.reference-source}
+
+
+##### `expm1` {#ref-fastmath-efloat--expm1 .reference-entry}
+
+::: {.reference-arglists}
+`(expm1 ev)`  
+:::
+
+`e^x - 1` of `ev`, accurate for `x` near zero.
+
+See also [`exp`](#ref-fastmath-efloat--exp), [`log1p`](#ref-fastmath-efloat--log1p).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L449){.reference-source}
+
+
+##### `log` {#ref-fastmath-efloat--log .reference-entry}
+
+::: {.reference-arglists}
+`(log ev)`  
+:::
+
+Natural logarithm of `ev`.
+
+The negative part of the interval is ignored; an interval reaching zero has the lower bound `##-Inf`, one entirely below zero gives `NaN` bounds.
+
+See also [`log1p`](#ref-fastmath-efloat--log1p), [`exp`](#ref-fastmath-efloat--exp).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L458){.reference-source}
+
+
+##### `log1p` {#ref-fastmath-efloat--log1p .reference-entry}
+
+::: {.reference-arglists}
+`(log1p ev)`  
+:::
+
+`ln(1 + x)` of `ev`, accurate for `x` near zero.
+
+The part of the interval below `-1` is ignored; an interval reaching `-1` has the lower bound `##-Inf`, one entirely below `-1` gives `NaN` bounds.
+
+See also [`log`](#ref-fastmath-efloat--log), [`expm1`](#ref-fastmath-efloat--expm1).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L472){.reference-source}
+
+
+### Trigonometric and hyperbolic functions {.unnumbered}
+
+##### `sin` {#ref-fastmath-efloat--sin .reference-entry}
+
+::: {.reference-arglists}
+`(sin ev)`  
+:::
+
+Sine of `ev`, for any interval on the real line.
+
+An interval of width `2π` or more, or an unbounded one, gives `[-1, 1]`.
+
+See also [`cos`](#ref-fastmath-efloat--cos).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L369){.reference-source}
+
+
+##### `cos` {#ref-fastmath-efloat--cos .reference-entry}
+
+::: {.reference-arglists}
+`(cos ev)`  
+:::
+
+Cosine of `ev`, for any interval on the real line.
+
+An interval of width `2π` or more, or an unbounded one, gives `[-1, 1]`.
+
+See also [`sin`](#ref-fastmath-efloat--sin), [`acos`](#ref-fastmath-efloat--acos).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L381){.reference-source}
+
+
+##### `tan` {#ref-fastmath-efloat--tan .reference-entry}
+
+::: {.reference-arglists}
+`(tan ev)`  
+:::
+
+Tangent of `ev`, for any interval on the real line.
+
+An interval that may contain a pole (`π/2 + kπ`), or of width `π` or more, gives `[##-Inf, ##Inf]`.
+
+See also [`atan`](#ref-fastmath-efloat--atan), [`sin`](#ref-fastmath-efloat--sin), [`cos`](#ref-fastmath-efloat--cos).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L393){.reference-source}
+
+
+##### `asin` {#ref-fastmath-efloat--asin .reference-entry}
+
+::: {.reference-arglists}
+`(asin ev)`  
+:::
+
+Arc sine of `ev`, in `[-π/2, π/2]`.
+
+The interval is clipped to `[-1, 1]`; an interval entirely outside gives `NaN` bounds.
+
+See also [`sin`](#ref-fastmath-efloat--sin), [`acos`](#ref-fastmath-efloat--acos).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L318){.reference-source}
+
+
+##### `acos` {#ref-fastmath-efloat--acos .reference-entry}
+
+::: {.reference-arglists}
+`(acos ev)`  
+:::
+
+Arc cosine of `ev`, in `[0, π]`.
+
+The interval is clipped to `[-1, 1]`; an interval entirely outside gives `NaN` bounds.
+
+See also [`cos`](#ref-fastmath-efloat--cos), [`asin`](#ref-fastmath-efloat--asin).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L304){.reference-source}
+
+
+##### `atan` {#ref-fastmath-efloat--atan .reference-entry}
+
+::: {.reference-arglists}
+`(atan ev)`  
+:::
+
+Arc tangent of `ev`, in `(-π/2, π/2)`.
+
+See also [`tan`](#ref-fastmath-efloat--tan).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L332){.reference-source}
+
+
+##### `sinh` {#ref-fastmath-efloat--sinh .reference-entry}
+
+::: {.reference-arglists}
+`(sinh ev)`  
+:::
+
+Hyperbolic sine of `ev`.
+
+See also [`cosh`](#ref-fastmath-efloat--cosh), [`tanh`](#ref-fastmath-efloat--tanh), [`asinh`](#ref-fastmath-efloat--asinh).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L569){.reference-source}
+
+
+##### `cosh` {#ref-fastmath-efloat--cosh .reference-entry}
+
+::: {.reference-arglists}
+`(cosh ev)`  
+:::
+
+Hyperbolic cosine of `ev`, at least 1; the lower bound is 1 when `ev` contains zero.
+
+See also [`sinh`](#ref-fastmath-efloat--sinh), [`acosh`](#ref-fastmath-efloat--acosh).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L578){.reference-source}
+
+
+##### `tanh` {#ref-fastmath-efloat--tanh .reference-entry}
+
+::: {.reference-arglists}
+`(tanh ev)`  
+:::
+
+Hyperbolic tangent of `ev`, in `[-1, 1]`.
+
+See also [`sinh`](#ref-fastmath-efloat--sinh), [`atanh`](#ref-fastmath-efloat--atanh).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L587){.reference-source}
+
+
+##### `asinh` {#ref-fastmath-efloat--asinh .reference-entry}
+
+::: {.reference-arglists}
+`(asinh ev)`  
+:::
+
+Inverse hyperbolic sine of `ev`.
+
+See also [`sinh`](#ref-fastmath-efloat--sinh).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L613){.reference-source}
+
+
+##### `acosh` {#ref-fastmath-efloat--acosh .reference-entry}
+
+::: {.reference-arglists}
+`(acosh ev)`  
+:::
+
+Inverse hyperbolic cosine of `ev`, at least 0.
+
+The part of the interval below 1 is ignored; an interval entirely below 1 gives `NaN` bounds.
+
+See also [`cosh`](#ref-fastmath-efloat--cosh).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L629){.reference-source}
+
+
+##### `atanh` {#ref-fastmath-efloat--atanh .reference-entry}
+
+::: {.reference-arglists}
+`(atanh ev)`  
+:::
+
+Inverse hyperbolic tangent of `ev`.
+
+The interval is clipped to `[-1, 1]` (`±1` give `±##Inf`); an interval entirely outside gives `NaN` bounds.
+
+See also [`tanh`](#ref-fastmath-efloat--tanh).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L656){.reference-source}
+
+
+### Minimum, maximum and rounding {.unnumbered}
+
+##### `min` {#ref-fastmath-efloat--min .reference-entry}
+
+::: {.reference-arglists}
+`(min ev1 ev2)`  
+:::
+
+Minimum of two `EFloat`s: the value and each bound are the minimum of the corresponding fields.
+
+See also [`max`](#ref-fastmath-efloat--max).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L680){.reference-source}
+
+
+##### `max` {#ref-fastmath-efloat--max .reference-entry}
+
+::: {.reference-arglists}
+`(max ev1 ev2)`  
+:::
+
+Maximum of two `EFloat`s: the value and each bound are the maximum of the corresponding fields.
+
+See also [`min`](#ref-fastmath-efloat--min).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L687){.reference-source}
+
+
+##### `floor` {#ref-fastmath-efloat--floor .reference-entry}
+
+::: {.reference-arglists}
+`(floor ev)`  
+:::
+
+Returns the floor of the lower bound of `ev`, a double.
+
+See also [`ceil`](#ref-fastmath-efloat--ceil).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L668){.reference-source}
+
+
+##### `ceil` {#ref-fastmath-efloat--ceil .reference-entry}
+
+::: {.reference-arglists}
+`(ceil ev)`  
+:::
+
+Returns the ceiling of the upper bound of `ev`, a double.
+
+See also [`floor`](#ref-fastmath-efloat--floor).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L674){.reference-source}
+
+
+### Quadratic equations {.unnumbered}
+
+##### `quadratic` {#ref-fastmath-efloat--quadratic .reference-entry}
+
+::: {.reference-arglists}
+`(quadratic a b c)`  
+:::
+
+Solves `a t² + b t + c = 0`, returning both roots as `EFloat`s.
+
+Parameters:
+
+
+- `a`, `b`, `c` (EFloat): the coefficients.
+
+Returns a `Pair` record with the smaller root in `:a` and the larger in `:b` (ordered by lower bound), or `nil` when the lower bound of the discriminant `b² - 4ac` is negative, that is when real roots are not guaranteed. The roots are computed in the stable form `q = -(b ± sqrt(b² - 4ac)) / 2`, `t0 = q / a`, `t1 = c / q`. A root whose divisor contains zero, as when `a` contains zero, is `[##-Inf, ##Inf]`.
+
+See also [`difference-of-products`](#ref-fastmath-efloat--difference_of_products), `fastmath.solver/quadratic`.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/efloat.clj#L702){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/utilities/efloat.clj">clay/utilities/efloat.clj</a></small></small></pre></div>
+```

@@ -4,7 +4,7 @@
             [fastmath.dev.clay.reference :as reference]))
 
 ^:kindly/hide-code
-(book/chapter! 'fastmath.distance 'fastmath.grid 'fastmath.easings 'fastmath.curves)
+(book/chapter! 'fastmath.distance 'fastmath.grid 'fastmath.easings 'fastmath.curves 'fastmath.efloat)
 
 ;; # Utilities {.unnumbered}
 
@@ -18,6 +18,8 @@
 ;; * [Easings](utilities.easings.html): `fastmath.easings`, shapes of transitions in time for animations and gradients.
 ;; * [Curves](utilities.curves.html): `fastmath.curves`, parametric plane curves: astroids, Lissajous figures, trochoids,
 ;;   superellipses, the superformula.
+;; * [EFloat](utilities.efloat.html): `fastmath.efloat`, floating point numbers with guaranteed bounds of the rounding
+;;   error.
 ;;
 ;; This page holds the namespace descriptions in its Reference.
 

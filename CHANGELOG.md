@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file. This change
 
 * `fastmath.curves` curves `:epitrochoid`, `:rose`, `:archimedean-spiral`, `:logarithmic-spiral`, `:lemniscate`, `:limacon`, `:butterfly`, `:cycloid`; `:delta` (phase) of `:lissajous`
 * `fastmath.distance/cosine-distance`
+* `fastmath.efloat` `exp`, `expm1`, `log`, `log1p`, `pown`, `pow`, `cbrt`, `hypot`, `tan`, `asin`, `atan`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`
 * `fastmath.polynomials/integrate` (antiderivative of any order, definite integral), `compose`, `divide` (quotient and remainder), `polynomial->ratio-polynomial` (exact values of double coefficients), `ratio-polynomial->polynomial`
 * `fastmath.interpolation/loess` returns a `Loess` record: `(f x true)` gives `[fit stderr]` (hat matrix of the local fits, as R `predict.loess(se = TRUE)`), with `:sigma`, `:df`, `:trace`; `fastmath.interpolation/bootstrap` - bootstrap band of any 1D interpolator / smoother (`Bootstrap` record, `(f x level)`; samples from `fastmath.stats.bootstrap`, `:ci` percentile / basic / normal / bc)
 * `fastmath.interpolation/kriging` returns `[value sd]` for `(f x true)` - the kriging standard deviation (gstat `var1.var` is `sd^2`)
@@ -51,6 +52,7 @@ All notable changes to this project will be documented in this file. This change
 
 ### Fixed
 
+* `fastmath.efloat` is sound: `sub`, `sin`, `cos`, `difference-of-products`, `sum-of-products` (and `quadratic`) could miss the exact result; `sin`/`cos` work on the whole real line; `min`/`max` return `EFloat`; `efloat` orders the bounds; `sqrt` clamps at 0; `div` keeps `v1/v2`
 * `fastmath.easings`: `exp` and `elastic` end exactly at 0 and 1 (rescaled as d3-ease 3), an elastic amplitude below 1 is clamped in the swing too, `sin-in` and `back` end exactly; `reflect` throws for a center outside (0,1)
 * `fastmath.grid`: a point on a negative row boundary of `:rhombus` got the wrong cell; `corners` accepts `x y`; `grid` throws `ex-info` for a size that is not positive and finite
 * `fastmath.vector/dist-emd` (and `fastmath.distance/earth-movers`, clustering `:earth-movers`) adds the last cumulative term (mass difference), as Commons Math; `dist-ang` is exact for parallel vectors (was NaN); `sim-cos` is clamped to [-1,1]

@@ -33,7 +33,7 @@ ul.task-list li input[type="checkbox"] {
 <script src="site_libs/quarto-search/fuse.min.js"></script>
 <script src="site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="./">
-<link href="./utilities.distance.html" rel="next">
+<link href="./utilities.efloat.html" rel="next">
 <link href="./index.html" rel="prev">
 <link href="./clay/resources/favicon.png" rel="icon" type="image/png">
 <script src="site_libs/quarto-html/quarto.js" type="module"></script>
@@ -134,26 +134,8 @@ ul.task-list li input[type="checkbox"] {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./utilities.distance.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Distances</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./utilities.grid.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Grids</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./utilities.easings.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Easings</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./utilities.curves.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Curves</span></a>
+  <a href="./utilities.efloat.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">EFloat</span></a>
   </div>
 </li>
       </ul>
@@ -174,6 +156,7 @@ ul.task-list li input[type="checkbox"] {
   <li><a href="#fastmath.grid" id="toc-fastmath.grid" class="nav-link" data-scroll-target="#fastmath.grid"><code>fastmath.grid</code></a></li>
   <li><a href="#fastmath.easings" id="toc-fastmath.easings" class="nav-link" data-scroll-target="#fastmath.easings"><code>fastmath.easings</code></a></li>
   <li><a href="#fastmath.curves" id="toc-fastmath.curves" class="nav-link" data-scroll-target="#fastmath.curves"><code>fastmath.curves</code></a></li>
+  <li><a href="#fastmath.efloat" id="toc-fastmath.efloat" class="nav-link" data-scroll-target="#fastmath.efloat"><code>fastmath.efloat</code></a></li>
   </ul></li>
   </ul>
 </nav>
@@ -218,6 +201,7 @@ ul.task-list li input[type="checkbox"] {
 <li><p><a href="utilities.grid.html">Grids</a>: <code>fastmath.grid</code>, square, triangle, rhombus and hexagonal cells, from points to cells and back.</p></li>
 <li><p><a href="utilities.easings.html">Easings</a>: <code>fastmath.easings</code>, shapes of transitions in time for animations and gradients.</p></li>
 <li><p><a href="utilities.curves.html">Curves</a>: <code>fastmath.curves</code>, parametric plane curves: astroids, Lissajous figures, trochoids, superellipses, the superformula.</p></li>
+<li><p><a href="utilities.efloat.html">EFloat</a>: <code>fastmath.efloat</code>, floating point numbers with guaranteed bounds of the rounding error.</p></li>
 </ul>
 <p>This page holds the namespace descriptions in its Reference.</p>
 <section id="reference" class="level2">
@@ -260,6 +244,20 @@ ul.task-list li input[type="checkbox"] {
 <p>A curve is created by <a href="utilities.curves.html#ref-fastmath-curves--curve"><code>curve</code></a> from its name and parameters; <a href="utilities.curves.html#ref-fastmath-curves--parametrization"><code>parametrization</code></a> completes a partial map of parameters with defaults, random for the shape parameters. <a href="utilities.curves.html#ref-fastmath-curves--curves_list"><code>curves-list</code></a> lists the names. <a href="utilities.curves.html#ref-fastmath-curves--add"><code>add</code></a> and <a href="utilities.curves.html#ref-fastmath-curves--mult"><code>mult</code></a> combine two curves.</p>
 <p>Curves: <code>:archimedean-spiral</code>, <code>:astroid</code>, <code>:astroid-pedal-curve</code>, <code>:butterfly</code>, <code>:cardioid-pedal-curve</code>, <code>:cycloid</code>, <code>:epitrochoid</code>, <code>:hypotrochoid</code>, <code>:lemniscate</code>, <code>:limacon</code>, <code>:lissajous</code>, <code>:logarithmic-spiral</code>, <code>:piriform</code>, <code>:rose</code>, <code>:superellipse</code>, <code>:superellipse-general</code> (Lamé curves), <code>:superformula</code>, <code>:superformula-general</code> (Gielis). Each curve’s parameters are listed in the docstring of <a href="utilities.curves.html#ref-fastmath-curves--curve"><code>curve</code></a>.</p>
 <p>Random parameters come from the <code>:rng</code> of the parameter map; without it a fresh generator is created, so pass a seeded <code>:rng</code> to reproduce them.</p>
+</section>
+<section id="fastmath.efloat" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="fastmath.efloat"><code>fastmath.efloat</code></h3>
+<p>Floating point numbers with a guaranteed enclosure of the rounding error (interval arithmetic).</p>
+<p>An <code>EFloat</code> carries the value <code>v</code> computed in ordinary floating point and an interval <code>[low, high]</code> that contains the exact real result of the same computation on the exact inputs. Every operation computes its bounds in round-to-nearest and moves them outward by its maximal rounding error (one ulp for the arithmetic, more for the functions of <code>java.lang.Math</code>, by their documented accuracy), so the enclosure holds for any chain of operations, at the price of a few ulps of excess width per operation. When a variable appears more than once in an expression, the interval does not know that both copies are equal (<code>(sub x x)</code> is not zero), so the bounds can be much wider than the actual error.</p>
+<p>The design follows <code>EFloat</code> from pbrt-v3 (the separate value <code>v</code>) and <code>Interval</code> from pbrt-v4 (the operations), where it makes ray-shape intersection tests robust.</p>
+<ul>
+<li>Construction and access: <a href="utilities.efloat.html#ref-fastmath-efloat--efloat"><code>efloat</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--__GT_double"><code>-&gt;double</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--lower_bound"><code>lower-bound</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--upper_bound"><code>upper-bound</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--mid_point"><code>mid-point</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--width"><code>width</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--absolute_error"><code>absolute-error</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--relative_error"><code>relative-error</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--equals_QMARK_"><code>equals?</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--in_range_QMARK_"><code>in-range?</code></a>.</li>
+<li>Arithmetic: <a href="utilities.efloat.html#ref-fastmath-efloat--add"><code>add</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--sub"><code>sub</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--mul"><code>mul</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--div"><code>div</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--neg"><code>neg</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--addf"><code>addf</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--subf"><code>subf</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--mulf"><code>mulf</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--divf"><code>divf</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--fma"><code>fma</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--difference_of_products"><code>difference-of-products</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--sum_of_products"><code>sum-of-products</code></a>.</li>
+<li>Powers and logarithms: <a href="utilities.efloat.html#ref-fastmath-efloat--sq"><code>sq</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--sqrt"><code>sqrt</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--cbrt"><code>cbrt</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--pown"><code>pown</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--pow"><code>pow</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--exp"><code>exp</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--expm1"><code>expm1</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--log"><code>log</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--log1p"><code>log1p</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--hypot"><code>hypot</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--abs"><code>abs</code></a>.</li>
+<li>Trigonometric and hyperbolic: <a href="utilities.efloat.html#ref-fastmath-efloat--sin"><code>sin</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--cos"><code>cos</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--tan"><code>tan</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--asin"><code>asin</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--acos"><code>acos</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--atan"><code>atan</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--sinh"><code>sinh</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--cosh"><code>cosh</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--tanh"><code>tanh</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--asinh"><code>asinh</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--acosh"><code>acosh</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--atanh"><code>atanh</code></a>.</li>
+<li>Order: <a href="utilities.efloat.html#ref-fastmath-efloat--min"><code>min</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--max"><code>max</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--floor"><code>floor</code></a>, <a href="utilities.efloat.html#ref-fastmath-efloat--ceil"><code>ceil</code></a>.</li>
+<li>Equations: <a href="utilities.efloat.html#ref-fastmath-efloat--quadratic"><code>quadratic</code></a>.</li>
+</ul>
 <div style="background-color:grey;height:2px;width:100%;"></div>
 <div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/utilities/overview.clj">clay/utilities/overview.clj</a></small></small></pre></div>
 
@@ -675,8 +673,8 @@ ul.task-list li input[type="checkbox"] {
       </a>          
   </div>
   <div class="nav-page nav-page-next">
-      <a href="./utilities.distance.html" class="pagination-link" aria-label="Distances">
-        <span class="nav-page-text">Distances</span> <i class="bi bi-arrow-right-short"></i>
+      <a href="./utilities.efloat.html" class="pagination-link" aria-label="EFloat">
+        <span class="nav-page-text">EFloat</span> <i class="bi bi-arrow-right-short"></i>
       </a>
   </div>
 </nav>

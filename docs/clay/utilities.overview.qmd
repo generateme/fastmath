@@ -37,6 +37,9 @@ easing functions, plane curves and floating point numbers with error bounds. Eac
 * [Curves](utilities.curves.html): `fastmath.curves`, parametric plane curves: astroids, Lissajous figures, trochoids,
   superellipses, the superformula.
 
+* [EFloat](utilities.efloat.html): `fastmath.efloat`, floating point numbers with guaranteed bounds of the rounding
+  error.
+
 This page holds the namespace descriptions in its Reference.
 
 
@@ -94,6 +97,22 @@ A curve is created by [`curve`](utilities.curves.html#ref-fastmath-curves--curve
 Curves: `:archimedean-spiral`, `:astroid`, `:astroid-pedal-curve`, `:butterfly`, `:cardioid-pedal-curve`, `:cycloid`, `:epitrochoid`, `:hypotrochoid`, `:lemniscate`, `:limacon`, `:lissajous`, `:logarithmic-spiral`, `:piriform`, `:rose`, `:superellipse`, `:superellipse-general` (Lamé curves), `:superformula`, `:superformula-general` (Gielis). Each curve's parameters are listed in the docstring of [`curve`](utilities.curves.html#ref-fastmath-curves--curve).
 
 Random parameters come from the `:rng` of the parameter map; without it a fresh generator is created, so pass a seeded `:rng` to reproduce them.
+
+### `fastmath.efloat` {.unnumbered}
+
+Floating point numbers with a guaranteed enclosure of the rounding error (interval arithmetic).
+
+An `EFloat` carries the value `v` computed in ordinary floating point and an interval `[low, high]` that contains the exact real result of the same computation on the exact inputs. Every operation computes its bounds in round-to-nearest and moves them outward by its maximal rounding error (one ulp for the arithmetic, more for the functions of `java.lang.Math`, by their documented accuracy), so the enclosure holds for any chain of operations, at the price of a few ulps of excess width per operation. When a variable appears more than once in an expression, the interval does not know that both copies are equal (`(sub x x)` is not zero), so the bounds can be much wider than the actual error.
+
+The design follows `EFloat` from pbrt-v3 (the separate value `v`) and `Interval` from pbrt-v4 (the operations), where it makes ray-shape intersection tests robust.
+
+
+- Construction and access: [`efloat`](utilities.efloat.html#ref-fastmath-efloat--efloat), [`->double`](utilities.efloat.html#ref-fastmath-efloat--__GT_double), [`lower-bound`](utilities.efloat.html#ref-fastmath-efloat--lower_bound), [`upper-bound`](utilities.efloat.html#ref-fastmath-efloat--upper_bound), [`mid-point`](utilities.efloat.html#ref-fastmath-efloat--mid_point), [`width`](utilities.efloat.html#ref-fastmath-efloat--width), [`absolute-error`](utilities.efloat.html#ref-fastmath-efloat--absolute_error), [`relative-error`](utilities.efloat.html#ref-fastmath-efloat--relative_error), [`equals?`](utilities.efloat.html#ref-fastmath-efloat--equals_QMARK_), [`in-range?`](utilities.efloat.html#ref-fastmath-efloat--in_range_QMARK_).
+- Arithmetic: [`add`](utilities.efloat.html#ref-fastmath-efloat--add), [`sub`](utilities.efloat.html#ref-fastmath-efloat--sub), [`mul`](utilities.efloat.html#ref-fastmath-efloat--mul), [`div`](utilities.efloat.html#ref-fastmath-efloat--div), [`neg`](utilities.efloat.html#ref-fastmath-efloat--neg), [`addf`](utilities.efloat.html#ref-fastmath-efloat--addf), [`subf`](utilities.efloat.html#ref-fastmath-efloat--subf), [`mulf`](utilities.efloat.html#ref-fastmath-efloat--mulf), [`divf`](utilities.efloat.html#ref-fastmath-efloat--divf), [`fma`](utilities.efloat.html#ref-fastmath-efloat--fma), [`difference-of-products`](utilities.efloat.html#ref-fastmath-efloat--difference_of_products), [`sum-of-products`](utilities.efloat.html#ref-fastmath-efloat--sum_of_products).
+- Powers and logarithms: [`sq`](utilities.efloat.html#ref-fastmath-efloat--sq), [`sqrt`](utilities.efloat.html#ref-fastmath-efloat--sqrt), [`cbrt`](utilities.efloat.html#ref-fastmath-efloat--cbrt), [`pown`](utilities.efloat.html#ref-fastmath-efloat--pown), [`pow`](utilities.efloat.html#ref-fastmath-efloat--pow), [`exp`](utilities.efloat.html#ref-fastmath-efloat--exp), [`expm1`](utilities.efloat.html#ref-fastmath-efloat--expm1), [`log`](utilities.efloat.html#ref-fastmath-efloat--log), [`log1p`](utilities.efloat.html#ref-fastmath-efloat--log1p), [`hypot`](utilities.efloat.html#ref-fastmath-efloat--hypot), [`abs`](utilities.efloat.html#ref-fastmath-efloat--abs).
+- Trigonometric and hyperbolic: [`sin`](utilities.efloat.html#ref-fastmath-efloat--sin), [`cos`](utilities.efloat.html#ref-fastmath-efloat--cos), [`tan`](utilities.efloat.html#ref-fastmath-efloat--tan), [`asin`](utilities.efloat.html#ref-fastmath-efloat--asin), [`acos`](utilities.efloat.html#ref-fastmath-efloat--acos), [`atan`](utilities.efloat.html#ref-fastmath-efloat--atan), [`sinh`](utilities.efloat.html#ref-fastmath-efloat--sinh), [`cosh`](utilities.efloat.html#ref-fastmath-efloat--cosh), [`tanh`](utilities.efloat.html#ref-fastmath-efloat--tanh), [`asinh`](utilities.efloat.html#ref-fastmath-efloat--asinh), [`acosh`](utilities.efloat.html#ref-fastmath-efloat--acosh), [`atanh`](utilities.efloat.html#ref-fastmath-efloat--atanh).
+- Order: [`min`](utilities.efloat.html#ref-fastmath-efloat--min), [`max`](utilities.efloat.html#ref-fastmath-efloat--max), [`floor`](utilities.efloat.html#ref-fastmath-efloat--floor), [`ceil`](utilities.efloat.html#ref-fastmath-efloat--ceil).
+- Equations: [`quadratic`](utilities.efloat.html#ref-fastmath-efloat--quadratic).
 
 
 ```{=html}
