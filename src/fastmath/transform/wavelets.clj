@@ -8,14 +8,21 @@
 
   Multi-level transforms, wavelet packets and their inverses are in `fastmath.transform` ([[fastmath.transform/dwt]], [[fastmath.transform/wpt]]).
 
-  [[scaling-function]] and [[wavelet-function]] approximate the functions phi and psi by the cascade algorithm."
+  [[scaling-function]] and [[wavelet-function]] approximate the functions phi and psi by the cascade algorithm.
+
+  Continuous wavelets (for [[fastmath.transform/cwt]]) are functions, not filter banks: [[continuous-wavelet]], [[continuous-wavelet-names]], [[central-frequency]], [[scale->frequency]], [[frequency->scale]]; [[wavelet-function]] returns their psi.
+
+  Filter values, continuous wavelet definitions and algorithms follow PyWavelets (MIT License; Copyright (c) 2006-2012 Filip Wasilewski, Copyright (c) 2012- The PyWavelets Developers)."
   (:require [clojure.java.io :as io]
             [clojure.edn :as edn]
             [fastmath.core :as m]
+            [fastmath.complex :as cplx]
             [fastmath.protocols.wavelets :as prot]
             [fastmath.signal.pad :as pad]
             [fastmath.interpolation.linear :as il])
-  (:import [fastmath.java Array]))
+  (:import [fastmath.java Array]
+           [fastmath.vector Vec2]
+           [org.jtransforms.fft DoubleFFT_1D]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
@@ -66,34 +73,6 @@
                 (m/seq->double-array rec-lo)
                 (m/seq->double-array rec-hi)))))
 
-(defn coeffs-size
-  "Returns the filter length of a wavelet."
-  ^long [wv] (prot/coeffs-size wv))
-
-(defn wavelet-name
-  "Returns the wavelet name."
-  [wv] (prot/wavelet-name wv))
-
-(defn phi
-  "Returns the scaling (low-pass) filter, decomposition by default.
-
-  Kind can be:
-  
-  * `:deconstruction`, `:dec`, `:de` or `:d` - decomposition filter (default)
-  * `:reconstruction`, `:rec`, `:re` or `:r` - reconstruction filter"
-  ([wv] (prot/phi wv))
-  ([wv kind] (prot/phi wv kind)))
-
-(defn psi
-  "Returns the wavelet (high-pass) filter, decomposition by default.
-
-  Kind can be:
-  
-  * `:deconstruction`, `:dec`, `:de` or `:d` - decomposition filter (default)
-  * `:reconstruction`, `:rec`, `:re` or `:r` - reconstruction filter"
-  ([wv] (prot/psi wv))
-  ([wv kind] (prot/psi wv kind)))
-
 ;; filter table
 
 (def ^:private filter-table
@@ -136,6 +115,34 @@
     (let [nm (get aliases wavelet-name wavelet-name)]
       (or (@filter-table nm)
           (throw (ex-info "Unknown wavelet." {:wavelet wavelet-name}))))))
+
+(defn coeffs-size
+  "Returns the filter length of a wavelet (name or object)."
+  ^long [wv] (prot/coeffs-size (wavelet wv)))
+
+(defn wavelet-name
+  "Returns the name of a wavelet (name or object): the filter table name, so an alias returns its target (`(wavelet-name :daubechies-4)` is `\"db4\"`)."
+  [wv] (prot/wavelet-name (wavelet wv)))
+
+(defn phi
+  "Returns the scaling (low-pass) filter of a wavelet (name or object) as a `double-array`, decomposition by default.
+
+  Kind can be:
+  
+  * `:deconstruction`, `:dec`, `:de` or `:d` - decomposition filter (default)
+  * `:reconstruction`, `:rec`, `:re` or `:r` - reconstruction filter"
+  ([wv] (prot/phi (wavelet wv)))
+  ([wv kind] (prot/phi (wavelet wv) kind)))
+
+(defn psi
+  "Returns the wavelet (high-pass) filter of a wavelet (name or object) as a `double-array`, decomposition by default.
+
+  Kind can be:
+  
+  * `:deconstruction`, `:dec`, `:de` or `:d` - decomposition filter (default)
+  * `:reconstruction`, `:rec`, `:re` or `:r` - reconstruction filter"
+  ([wv] (prot/psi (wavelet wv)))
+  ([wv kind] (prot/psi (wavelet wv) kind)))
 
 ;; engine
 
@@ -250,6 +257,245 @@
                            s))))))
           out)))))
 
+;; continuous wavelets, as pywt.ContinuousWavelet
+
+(defrecord ContinuousWavelet [name family ^double lower ^double upper complex? efolding psi])
+
+(defn- hermite
+  "Physicists' Hermite polynomial `H_p` at `x + iy`."
+  ^Vec2 [^long p ^double x ^double y]
+  (if (m/zero? p)
+    (Vec2. 1.0 0.0)
+    (loop [k 1 r0 1.0 i0 0.0 r1 (m/* 2.0 x) i1 (m/* 2.0 y)]
+      (if (m/== k p)
+        (Vec2. r1 i1)
+        (recur (m/inc k) r1 i1
+               (m/- (m/* 2.0 (m/- (m/* x r1) (m/* y i1))) (m/* 2.0 k r0))
+               (m/- (m/* 2.0 (m/+ (m/* x i1) (m/* y r1))) (m/* 2.0 k i0)))))))
+
+(defn- l2-norm
+  "L2 norm of a function returning `Vec2`, negligible outside [-10, 10] (trapezoid rule, exact to double precision for Gaussian envelopes)."
+  ^double [f]
+  (let [h 0.005]
+    (m/sqrt (m/* h (double (reduce (fn [^double acc ^long i] (m/+ acc (m/sq (cplx/abs (f (m/+ -10.0 (m/* h i)))))))
+                                   0.0 (range 4001)))))))
+
+(defn- gaussian-derivative
+  "`d^p/dx^p exp(-x^2)` (`gausP`, sign as PyWavelets) or `d^p/dx^p exp(-x^2 - ix)` (`cgauP`), unit L2 norm."
+  [^long p complex?]
+  (let [f (if complex?
+            (fn [^double x] (cplx/mult (cplx/scale (hermite p x 0.5) (if (m/even? p) 1.0 -1.0))
+                                       (cplx/scale (Vec2. (m/cos x) (m/- (m/sin x))) (m/exp (m/- (m/* x x))))))
+            (fn [^double x] (let [^Vec2 h (hermite p x 0.0)]
+                              (Vec2. (m/* (if (m/even? (m/long-add p (m/long-quot p 2))) 1.0 -1.0)
+                                          (.x h) (m/exp (m/- (m/* x x))))
+                                     0.0))))
+        c (m// (l2-norm f))]
+    (if complex?
+      (fn [^double x] (cplx/scale (f x) c))
+      (fn ^double [^double x] (m/* c (.x ^Vec2 (f x)))))))
+
+(defn- carrier
+  "`amplitude * exp(2 pi i c x)`."
+  ^Vec2 [^double amplitude ^double c ^double x]
+  (let [a (m/* m/TWO_PI c x)]
+    (Vec2. (m/* amplitude (m/cos a)) (m/* amplitude (m/sin a)))))
+
+(def ^:private continuous-name-patterns
+  "Name patterns: family and its parameters (bandwidth `B`, centre frequency `C`, order `M`)."
+  (let [num "([0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)"]
+    {:gaussian (re-pattern "(gaus|cgau)([1-8])")
+     :cmor-shan (re-pattern (str "(cmor|shan)(?:" num "-" num ")?"))
+     :fbsp (re-pattern (str "fbsp(?:([0-9]+)-" num "-" num ")?"))}))
+
+(defn- positive-bandwidth!
+  ^double [nm ^double b]
+  (when-not (m/pos? b) (throw (ex-info "Bandwidth B of a continuous wavelet should be positive." {:wavelet nm})))
+  b)
+
+(defn- make-continuous-wavelet
+  "Continuous wavelet for a name, `nil` when the name is not a continuous wavelet."
+  [nm]
+  (when (string? nm)
+    (let [{:keys [gaussian cmor-shan fbsp]} continuous-name-patterns]
+      (if-let [[_ family p] (re-matches gaussian nm)]
+        (let [complex? (= family "cgau")]
+          (->ContinuousWavelet nm family -5.0 5.0 complex? 1.0 (gaussian-derivative (Long/parseLong p) complex?)))
+        (if-let [[_ family b c] (re-matches cmor-shan nm)]
+          (let [cmor? (= family "cmor")
+                b (positive-bandwidth! nm (if b (Double/parseDouble b) (if cmor? 1.0 0.5)))
+                c (if c (Double/parseDouble c) (if cmor? 0.5 1.0))]
+            (if cmor?
+              (let [amp (m// (m/sqrt (m/* m/PI b)))]
+                (->ContinuousWavelet nm family -8.0 8.0 true (m/sqrt b)
+                                     (fn [^double x] (carrier (m/* amp (m/exp (m// (m/- (m/* x x)) b))) c x))))
+              (let [amp (m/sqrt b)]
+                (->ContinuousWavelet nm family -20.0 20.0 true nil
+                                     (fn [^double x] (carrier (m/* amp (m/sinc (m/* b x))) c x))))))
+          (if-let [[_ o b c] (re-matches fbsp nm)]
+            (let [o (if o (Long/parseLong o) 2)
+                  _ (when-not (m/pos? o) (throw (ex-info "Order M of fbsp should be positive." {:wavelet nm})))
+                  o (double o)
+                  b (positive-bandwidth! nm (if b (Double/parseDouble b) 1.0))
+                  c (if c (Double/parseDouble c) 0.5)
+                  amp (m/sqrt b)]
+              (->ContinuousWavelet nm "fbsp" -20.0 20.0 true nil
+                                   (fn [^double x] (carrier (m/* amp (m/pow (m/sinc (m// (m/* b x) o)) o)) c x))))
+            (case nm
+              "mexh" (let [c (m// 2.0 (m/* (m/sqrt 3.0) (m/pow m/PI 0.25)))]
+                       (->ContinuousWavelet nm nm -8.0 8.0 false m/SQRT2
+                                            (fn ^double [^double x] (m/* c (m/- 1.0 (m/* x x)) (m/exp (m/* -0.5 x x))))))
+              "morl" (->ContinuousWavelet nm nm -8.0 8.0 false m/SQRT2
+                                          (fn ^double [^double x] (m/* (m/cos (m/* 5.0 x)) (m/exp (m/* -0.5 x x)))))
+              nil)))))))
+
+(def ^{:doc "Names of the continuous wavelets, as in PyWavelets.
+
+  * `gaus1`-`gaus8` - derivatives of the Gaussian `exp(-x^2)`, real, support [-5, 5]
+  * `mexh` - Mexican hat (Ricker), `(1 - x^2) exp(-x^2/2)`, real, support [-8, 8]
+  * `morl` - Morlet, `cos(5x) exp(-x^2/2)`, real, support [-8, 8]
+  * `cgau1`-`cgau8` - derivatives of the complex Gaussian `exp(-x^2 - ix)`, complex, support [-5, 5]
+  * `cmorB-C` - complex Morlet, `exp(-x^2/B) exp(2 pi i C x) / sqrt(pi B)`, support [-8, 8]; bare `cmor` is `cmor1.0-0.5`
+  * `shanB-C` - Shannon, `sqrt(B) sinc(B x) exp(2 pi i C x)`, support [-20, 20]; bare `shan` is `shan0.5-1.0`
+  * `fbspM-B-C` - frequency B-spline, `sqrt(B) sinc(B x / M)^M exp(2 pi i C x)`, support [-20, 20]; bare `fbsp` is `fbsp2-1.0-0.5`
+
+  Gaussian derivatives are scaled to unit L2 norm. `B` (bandwidth, positive) and `C` (centre frequency) are decimal numbers, `M` (order) a positive integer, e.g. `\"cmor1.5-1.0\"`, `\"fbsp3-0.5-2.0\"`. PyWavelets rounds `B` and `C` to single precision, so for values not exact in single precision (e.g. 0.1) the results differ by about `1e-8` relative."}
+  continuous-wavelet-names
+  (vec (concat (map #(str "gaus" %) (range 1 9)) ["mexh" "morl"] (map #(str "cgau" %) (range 1 9)) ["cmor" "shan" "fbsp"])))
+
+(defn continuous-wavelet
+  "Returns a continuous wavelet for a name from [[continuous-wavelet-names]]; a continuous wavelet object is returned as is.
+
+  The object is a record with keys:
+
+  * `:name` - the name
+  * `:family` - `gaus`, `cgau`, `mexh`, `morl`, `cmor`, `shan` or `fbsp`
+  * `:lower`, `:upper` - support used for sampling, as PyWavelets
+  * `:complex?` - `true` when psi is complex valued
+  * `:efolding` - e-folding time of the wavelet power at scale `s` in units of `s` (Torrence and Compo), used by [[fastmath.transform/cone-of-influence]]: `sqrt(2)` for `morl` and `mexh`, 1 for `gaus` and `cgau`, `sqrt(B)` for `cmor`, `nil` for `shan` and `fbsp` (no Gaussian envelope)
+  * `:psi` - the wavelet function of `x`, returning a double or, when complex, a `Vec2`
+
+  Throws `ex-info` for a name which is not a continuous wavelet (discrete wavelets included) or invalid parameters."
+  [wavelet]
+  (if (instance? ContinuousWavelet wavelet)
+    wavelet
+    (or (make-continuous-wavelet wavelet)
+        (throw (ex-info "Unknown continuous wavelet." {:wavelet wavelet})))))
+
+(defn- continuous-wavelet-or-nil
+  [wavelet]
+  (if (instance? ContinuousWavelet wavelet) wavelet (make-continuous-wavelet wavelet)))
+
+(defn- precision!
+  ^long [precision]
+  (when-not (and (integer? precision) (m/<= 1 (long precision) 24))
+    (throw (ex-info "Precision should be an integer from 1 to 24." {:precision precision})))
+  (long precision))
+
+(defn- psi-samples
+  "Sample points of the support (as `numpy.linspace`) and psi at them, real and imaginary parts (`nil` for a real wavelet)."
+  [^ContinuousWavelet w ^long precision]
+  (let [n (m/<< 1 precision)
+        lo (.lower w)
+        hi (.upper w)
+        grid-step (m// (m/- hi lo) (m/long-dec n))
+        xs (double-array n)
+        re (double-array n)
+        im (when (.complex? w) (double-array n))
+        psi (.psi w)]
+    (dotimes [i n]
+      (let [x (if (m/== i (m/dec n)) hi (m/+ (m/* (double i) grid-step) lo))]
+        (Array/aset xs i x)
+        (if im
+          (let [^Vec2 z (psi x)]
+            (Array/aset re i (.x z))
+            (Array/aset ^doubles im i (.y z)))
+          (Array/aset re i (double (psi x))))))
+    [xs re im]))
+
+(defn- cumulative-sum!
+  ^doubles [^doubles arr ^double step]
+  (loop [i 0 s 0.0]
+    (when (m/< i (alength arr))
+      (let [s (m/+ s (Array/aget arr i))]
+        (Array/aset arr i (m/* s step))
+        (recur (m/inc i) s))))
+  arr)
+
+(defn integrate-wavelet
+  "Integral of psi from the lower end of the support, as `pywt.integrate_wavelet`: psi is sampled at `2^precision` points of the support (as `numpy.linspace`) and summed (rectangle rule).
+
+  * `wavelet` - continuous wavelet name or object, see [[continuous-wavelet]]
+  * `precision` - default 12, an integer from 1 to 24
+
+  Returns a map: `:x` the sample points, `:re` the integral (real part for a complex wavelet) and `:im` its imaginary part (`nil` for a real wavelet), all `double-array`s.
+
+  Throws `ex-info` for an unknown wavelet or an invalid precision."
+  ([wavelet] (integrate-wavelet wavelet 12))
+  ([wavelet precision]
+   (let [[^doubles xs re im] (psi-samples (continuous-wavelet wavelet) (precision! precision))
+         step (m/- (Array/aget xs 1) (Array/aget xs 0))]
+     {:x xs :re (cumulative-sum! re step) :im (when im (cumulative-sum! im step))})))
+
+(defn- central-frequency*
+  ^double [^ContinuousWavelet w ^long precision]
+  (let [[_ ^doubles re ^doubles im] (psi-samples w precision)
+        n (alength re)
+        arr (double-array (m/* 2 n))]
+    (dotimes [i n]
+      (Array/aset arr (m/* 2 i) (Array/aget re i))
+      (when im (Array/aset arr (m/inc (m/* 2 i)) (Array/aget im i))))
+    (.complexForward (DoubleFFT_1D. n) arr)
+    (let [best (loop [k 1 best 1 mx -1.0]
+                 (if (m/< k n)
+                   (let [a (m/hypot (Array/aget arr (m/* 2 k)) (Array/aget arr (m/inc (m/* 2 k))))]
+                     (if (m/> a mx) (recur (m/inc k) k a) (recur (m/inc k) best mx)))
+                   best))
+          index (m/long-inc best)
+          index (if (m/> index (m// n 2.0)) (m/long-add (m/long-sub n index) 2) index)]
+      (m// 1.0 (m// (m/- (.upper w) (.lower w)) (m/long-dec index))))))
+
+(def ^:private central-frequency-memo (memoize (fn [nm ^long precision] (central-frequency* (continuous-wavelet nm) precision))))
+
+(defn central-frequency
+  "Central frequency of a continuous wavelet, as `pywt.central_frequency`: the frequency (in cycles per unit of `x`) of the largest Fourier coefficient of psi sampled at `2^precision` points of its support.
+
+  * `wavelet` - continuous wavelet name or object, see [[continuous-wavelet]]
+  * `precision` - default 12 (as `pywt.cwt`; `pywt.central_frequency` defaults to 8, which gives the same value for all wavelets except a narrow-band `shan`)
+
+  The value is quantised to multiples of `1 / (upper - lower)`, e.g. `morl` gives 0.8125, not the 0.7958 of `5 / (2 pi)`.
+
+  Throws `ex-info` for an unknown wavelet or an invalid precision."
+  (^double [wavelet] (central-frequency wavelet 12))
+  (^double [wavelet precision]
+   (let [^ContinuousWavelet w (continuous-wavelet wavelet)
+         p (precision! precision)]
+     (if (string? wavelet)
+       (double (central-frequency-memo wavelet p))
+       (central-frequency* w p)))))
+
+(defn scale->frequency
+  "Frequency of a continuous wavelet scale, as `pywt.scale2frequency`: `central-frequency / scale / dt`.
+
+  * `wavelet` - continuous wavelet name or object
+  * `scale` - positive scale, in samples
+  * `dt` - sampling period, default 1.0 (frequency in cycles per sample); with `dt` in seconds the frequency is in Hz
+
+  Inverse of [[frequency->scale]]. See [[central-frequency]]."
+  (^double [wavelet ^double scale] (scale->frequency wavelet scale 1.0))
+  (^double [wavelet ^double scale ^double dt] (m// (m// (central-frequency wavelet) scale) dt)))
+
+(defn frequency->scale
+  "Scale of a continuous wavelet for a frequency, as `pywt.frequency2scale`: `central-frequency / frequency / dt`.
+
+  * `wavelet` - continuous wavelet name or object
+  * `frequency` - positive frequency, in cycles per sample, or in Hz when `dt` is given in seconds
+  * `dt` - sampling period, default 1.0
+
+  Inverse of [[scale->frequency]]."
+  (^double [wavelet ^double frequency] (frequency->scale wavelet frequency 1.0))
+  (^double [wavelet ^double frequency ^double dt] (m// (m// (central-frequency wavelet) frequency) dt)))
+
 ;; scaling and wavelet functions, as pywt.Wavelet.wavefun
 
 (defn- upsample-convolve
@@ -351,8 +597,12 @@
 (defn wavelet-function
   "Returns the wavelet function psi of a wavelet, as a function of `x`, computed as `pywt.Wavelet.wavefun(level)`.
 
-  Arguments as in [[scaling-function]]. Like PyWavelets, psi of a biorthogonal wavelet is negated when the number of vanishing moments of psi (`X` in `biorX.Y`) modulo 4 is not 1."
+  Arguments as in [[scaling-function]]. Like PyWavelets, psi of a biorthogonal wavelet is negated when the number of vanishing moments of psi (`X` in `biorX.Y`) modulo 4 is not 1.
+
+  For a continuous wavelet (see [[continuous-wavelet-names]]) returns its exact psi, `level` and `reconstruction?` are ignored; a complex psi returns `Vec2`."
   ([wv] (wavelet-function wv 8))
   ([wv ^long level] (wavelet-function wv level false))
   ([wv ^long level reconstruction?]
-   (samples->function (wavefun-samples wv level false reconstruction?))))
+   (if-let [^ContinuousWavelet cw (continuous-wavelet-or-nil wv)]
+     (.psi cw)
+     (samples->function (wavefun-samples wv level false reconstruction?)))))

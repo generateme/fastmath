@@ -46,7 +46,10 @@
           (test/is (close? (apply concat wavedec) flat) "flat")
           (test/is (reconstructed? x (t/idwt flat wavelet)) "flat round trip")))
       (when wavedec2
-        (test/is (close? wavedec2 (t/dwt x wavelet {:mode mode :level 2})) "level 2")))))
+        (if (<= 2 (sut/max-level n (sut/coeffs-size wavelet)))
+          (test/is (close? wavedec2 (t/dwt x wavelet {:mode mode :level 2})) "level 2")
+          (test/is (thrown? clojure.lang.ExceptionInfo (t/dwt x wavelet {:mode mode :level 2}))
+                   "level 2 above the maximum throws (pywt warns)"))))))
 
 (test/deftest packets-vs-pywavelets
   (doseq [{:keys [wavelet mode n x levels]} (:packets @reference)
@@ -82,7 +85,8 @@
     (test/is (= 0 (sut/max-level 10 0)))
     (test/is (= 3 (sut/coeffs-length 5 2 :symmetric)))
     (test/is (thrown? clojure.lang.ExceptionInfo (sut/coeffs-length 10 4 :foo)))
-    (test/is (reconstructed? x (t/idwt (t/dwt x "db4" {:level 5}) "db4")) "beyond the maximum level, short filter")
+    (test/is (reconstructed? x (t/idwt (t/dwt x "db4" {:level 2}) "db4")) "maximum level")
+    (test/is (thrown? clojure.lang.ExceptionInfo (t/dwt x "db4" {:level 3})) "beyond the maximum level")
     (test/is (close? [3.5] (t/idwt (t/dwt [3.5] "haar") "haar")) "one sample")))
 
 (test/deftest aliases
@@ -129,7 +133,13 @@
     (test/is (thrown? clojure.lang.ExceptionInfo (sut/->wavelet "one" [1.0])) "filters of length 1")
     (test/is (thrown? clojure.lang.ExceptionInfo (sut/->wavelet "empty" [])))
     (test/is (thrown? clojure.lang.ExceptionInfo (sut/phi w :both)))
-    (test/is (thrown? clojure.lang.ExceptionInfo (sut/psi w :both)))))
+    (test/is (thrown? clojure.lang.ExceptionInfo (sut/psi w :both)))
+    (test/is (= (seq (sut/phi w)) (seq (sut/phi "db4"))) "names accepted")
+    (test/is (= (seq (sut/psi w :rec)) (seq (sut/psi :daubechies-4 :rec))))
+    (test/is (= 8 (sut/coeffs-size "db4")))
+    (test/is (= "db4" (sut/wavelet-name :daubechies-4)) "alias resolved")
+    (test/is (thrown? clojure.lang.ExceptionInfo (sut/phi "nope")))
+    (test/is (thrown? clojure.lang.ExceptionInfo (sut/coeffs-size "morl")) "continuous wavelet has no filters")))
 
 (defn- function-close?
   "Same algorithm as `pywt.Wavelet.wavefun`; level-10 refinement accumulates up to 2.9e-12 (rbio3.1, measured)."

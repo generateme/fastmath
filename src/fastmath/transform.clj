@@ -8,7 +8,10 @@
   * Sine: [[dst]], [[idst]] - types I, II and III
   * Hartley: [[dht]], [[idht]]
   * Walsh-Hadamard: [[hadamard]], [[ihadamard]]
-  * Wavelets: [[dwt]], [[idwt]], [[wpt]], [[iwpt]], [[wpd]] (see also `fastmath.transform.wavelets`)
+  * Wavelets: [[dwt]], [[idwt]], [[wpt]], [[iwpt]], [[wpd]], [[mra]] (see also `fastmath.transform.wavelets`)
+  * Continuous wavelets: [[cwt]], [[cone-of-influence]]
+
+  [[fftshift]] and [[ifftshift]] reorder a double-sided spectrum around the zero frequency.
 
   Fourier, cosine, sine and Hartley functions accept a `:norm` option with the meaning used by `scipy.fft`:
 
@@ -22,7 +25,7 @@
 
   Low-level transform objects are created by [[transformer]] and used with [[forward-1d]], [[reverse-1d]], [[forward-2d]] and [[reverse-2d]]. They wrap JTransforms (FFT, DCT-II/III, DST-II/III, DHT, also 2d), Apache Commons Math (DCT-I/DST-I of power-of-two sizes, Hadamard) and the wavelet transforms.
 
-  Fourier transforms are computed by JTransforms."
+  Fourier transforms are computed by JTransforms. Wavelet transforms follow PyWavelets."
   (:require [fastmath.core :as m]
             [fastmath.complex :as cplx]
             [fastmath.protocols.wavelets :as prot]
@@ -510,6 +513,23 @@
        nil (throw (ex-info "Unknown spectrum kind: provide metadata from fft or the :kind option." {:options options}))
        (unknown :kind kind [:real :complex])))))
 
+(defn fftshift
+  "Moves the zero-frequency coefficient to the centre of a spectrum, as `numpy.fft.fftshift`: rotates `xs` right by `floor(N/2)`.
+
+  For a double-sided spectrum of [[fft]] (or the frequencies of `fastmath.signal/fft-frequencies` with negative frequencies) the result runs from the most negative frequency to the most positive one. Works on any sequence; returns a vector without metadata, so the result is not an input of [[ifft]] (undo the shift with [[ifftshift]] first)."
+  [xs]
+  (let [v (vec xs)
+        n (count v)
+        k (m/long-sub n (m/long-quot n 2))]
+    (into (subvec v k) (subvec v 0 k))))
+
+(defn ifftshift
+  "Inverse of [[fftshift]], as `numpy.fft.ifftshift`: rotates `xs` left by `floor(N/2)`, moving the centre coefficient to index 0. Returns a vector without metadata."
+  [xs]
+  (let [v (vec xs)
+        k (m/long-quot (count v) 2)]
+    (into (subvec v k) (subvec v 0 k))))
+
 ;; DCT / DST
 
 (defn- type-23-weights
@@ -821,19 +841,22 @@
   * `xs` - signal, any length
   * `wavelet` - name from `fastmath.transform.wavelets/wavelet-names` (e.g. `\"db4\"`, `\"sym8\"`, `:daubechies-4`) or a wavelet object
   * `options`:
-      * `:level` - number of decomposition levels, default: the maximum useful level `floor(log2(N / (L - 1)))` (`pywt.dwt_max_level`)
+      * `:level` - number of decomposition levels, from 0 to the maximum useful level `floor(log2(N / (L - 1)))` (`fastmath.transform.wavelets/max-level`, as `pywt.dwt_max_level`), which is the default
       * `:mode` - boundary extension, default `:symmetric`; see `fastmath.transform.wavelets` for all modes, `:periodization` keeps the total length
       * `:flat?` - return one concatenated vector instead of bands (default `false`)
 
   Returns a vector of bands `[cA_n cD_n cD_n-1 ... cD_1]` (approximation at the coarsest level followed by details from coarsest to finest), each a vector of doubles; with `:level 0` the only band is the signal. Metadata under `:fastmath.transform/dwt` holds `{:wavelet :mode :level :n}` (and `:lengths` of the bands for flat output), used by [[idwt]].
 
-  Throws `ex-info` for an empty signal, an unknown wavelet or mode, a negative level, or a one-sample signal with `:reflect` / `:antireflect` and `:level` at least 1 (the default level of a one-sample signal is 0, the result is `[[x]]`, as in PyWavelets)."
+  Throws `ex-info` for an empty signal, an unknown wavelet or mode, a negative level or a level above the maximum (PyWavelets only warns). The maximum level of a one-sample signal is 0, the result is `[[x]]`, as in PyWavelets."
   ([xs wavelet] (dwt xs wavelet nil))
   ([xs wavelet {:keys [level mode flat?] :or {mode :symmetric}}]
    (let [[w l] (wavelet-options wavelet mode)
          x (signal->array xs)
          n (alength x)
          level (resolve-level level n l)
+         max-level (wv/max-level n l)
+         _ (when (m/> level max-level)
+             (throw (ex-info "Level is above the maximum useful level." {:level level :max-level max-level})))
          bands (mapv vec (dwt-bands w x mode level))
          info {:wavelet wavelet :mode mode :level level :n n}]
      (if flat?
@@ -851,6 +874,8 @@
       * `:lengths` - band lengths, required for flat coefficients
 
   At every level an approximation one sample longer than the next detail band is trimmed (as in PyWavelets). Returns a vector of doubles.
+
+  Reconstruction is exact to about `1e-14` for most wavelets; filters with limited precision reconstruct to their precision (`dmey` about `1e-2`, `mb*`, `fk*`, `bl*`, `vaid` between `4e-4` and `5e-10`), see `fastmath.transform.wavelets/wavelet-names`.
 
   Throws `ex-info` for empty input or empty bands, a missing wavelet, a wavelet other than the one in the metadata, an unknown wavelet or mode, flat coefficients without `:lengths`, or band lengths that do not fit together."
   ([coeffs] (idwt coeffs nil nil))
@@ -917,7 +942,7 @@
       * `:level` - required for flat coefficients
       * `:n` - length of the original signal; every reconstructed node is trimmed to its length in the tree (as PyWavelets does with a known data shape), without it nodes can be one sample longer
 
-  Returns a vector of doubles. Throws `ex-info` for empty input or empty nodes, a missing wavelet, a wavelet other than the one in the metadata, an unknown wavelet or mode, a node count which is not a power of two, nodes of different lengths or lengths which do not match `:n`."
+  Returns a vector of doubles; reconstruction precision as for [[idwt]]. Throws `ex-info` for empty input or empty nodes, a missing wavelet, a wavelet other than the one in the metadata, an unknown wavelet or mode, a node count which is not a power of two, nodes of different lengths or lengths which do not match `:n`."
   ([coeffs] (iwpt coeffs nil nil))
   ([coeffs wavelet] (iwpt coeffs wavelet nil))
   ([coeffs wavelet options]
@@ -971,6 +996,193 @@
                                     (if flat? (vec (apply concat nodes)) nodes)))
                       (packet-nodes w x mode level))
        {::wpd {:wavelet wavelet :mode mode :level level :n n}}))))
+
+;; Multiresolution analysis
+
+(defn mra
+  "Computes the multiresolution analysis of a 1d signal, as `pywt.mra` with `transform='dwt'`: an additive decomposition into components which sum to the signal.
+
+  Component `j` is the [[idwt]] of the [[dwt]] bands with every band except `j` set to zero, trimmed to the signal length.
+
+  * `xs` - signal, any length
+  * `wavelet` - name from `fastmath.transform.wavelets/wavelet-names` or a wavelet object
+  * `options`:
+      * `:level` - number of decomposition levels, default the maximum useful level (as [[dwt]])
+      * `:mode` - boundary extension, default `:symmetric` (as [[dwt]]; `pywt.mra` defaults to `periodization`)
+
+  Returns a vector of `level + 1` components `[A_n D_n D_n-1 ... D_1]` (smooth part, then details from the coarsest to the finest), each a vector of doubles of the signal length. Their sum reconstructs the signal up to the reconstruction error of the wavelet (see `fastmath.transform.wavelets/wavelet-names`). Metadata under `:fastmath.transform/mra` holds `{:wavelet :mode :level :n}`.
+
+  Throws `ex-info` as [[dwt]]."
+  ([xs wavelet] (mra xs wavelet nil))
+  ([xs wavelet {:keys [level mode] :or {mode :symmetric}}]
+   (let [bands (dwt xs wavelet {:level level :mode mode})
+         {:keys [n] :as info} (::dwt (meta bands))
+         zeros (mapv (fn [band] (vec (repeat (count band) 0.0))) bands)]
+     (with-meta (mapv (fn [j] (idwt (assoc zeros j (bands j)) wavelet {:mode mode :n n})) (range (count bands)))
+       {::mra info}))))
+
+;; Continuous wavelet transform
+
+(defn- positive-finite!
+  ^double [k x]
+  (when-not (and (number? x) (m/pos? (double x)) (m/valid-double? (double x)))
+    (throw (ex-info (str (name k) " should be a positive finite number.") {k x})))
+  (double x))
+
+(defn- cwt-kernel
+  "Integrated psi resampled for `scale` and reversed, as in `pywt.cwt`: `[re im]` (`im` is `nil` for a real wavelet)."
+  [^doubles int-re int-im support step scale]
+  (let [size (alength int-re)
+        denom (m/* (double scale) (double step))
+        ;; sample i of the resampled wavelet is int-psi[floor(i / denom)], kept while the index is in range
+        k (m/long-min (long (m/ceil (m/+ (m/* (double scale) (double support)) 1.0)))
+                      (long (m/ceil (m/* size denom))))
+        k (if (and (m/pos? k) (m/>= (long (m// (double (m/long-dec k)) denom)) size)) (m/long-dec k) k)
+        re (double-array k)
+        im (when int-im (double-array k))]
+    (when (m/< k 2)
+      (throw (ex-info "Scale is too small." {:scale scale})))
+    (dotimes [i k]
+      (let [j (long (m// (double i) denom))
+            r (m/long-sub (m/long-dec k) i)]
+        (Array/aset re r (Array/aget int-re j))
+        (when im (Array/aset ^doubles im r (m/- (Array/aget ^doubles int-im j))))))
+    [re im]))
+
+(defn- direct-convolution
+  "Values `from`, ..., `from + count - 1` of the full convolution of `x` and `kernel`."
+  ^doubles [^doubles x ^doubles kernel ^long from ^long cnt]
+  (let [n (alength x)
+        k (alength kernel)
+        out (double-array cnt)]
+    (dotimes [t cnt]
+      (let [i (m/long-add from t)
+            k0 (m/long-max 0 (m/long-sub i (m/long-dec n)))
+            k1 (m/long-min (m/long-dec k) i)]
+        (loop [j k0 s 0.0]
+          (if (m/> j k1)
+            (Array/aset out t s)
+            (recur (m/long-inc j) (m/+ s (m/* (Array/aget kernel j) (Array/aget x (m/long-sub i j)))))))))
+    out))
+
+(defn- interleaved-spectrum
+  "Complex FFT of `re` (and `im`) zero-padded to `size`, interleaved."
+  ^doubles [^doubles re im ^long size]
+  (let [arr (double-array (m/* 2 size))]
+    (dotimes [i (alength re)]
+      (Array/aset arr (m/* 2 i) (Array/aget re i))
+      (when im (Array/aset arr (m/inc (m/* 2 i)) (Array/aget ^doubles im i))))
+    (.complexForward (DoubleFFT_1D. size) arr)
+    arr))
+
+(defn- fft-convolution
+  "Values `from`, ..., `from + count - 1` of the full convolution of the spectrum `xs` (size `size`) and the kernel `[re im]`, as `[re im]`."
+  [^doubles xs [^doubles re im] size from cnt]
+  (let [size (long size)
+        from (long from)
+        cnt (long cnt)
+        ^doubles ks (interleaved-spectrum re im size)]
+    (dotimes [i size]
+      (let [a (Array/aget xs (m/* 2 i)) b (Array/aget xs (m/inc (m/* 2 i)))
+            c (Array/aget ks (m/* 2 i)) d (Array/aget ks (m/inc (m/* 2 i)))]
+        (Array/aset ks (m/* 2 i) (m/- (m/* a c) (m/* b d)))
+        (Array/aset ks (m/inc (m/* 2 i)) (m/+ (m/* a d) (m/* b c)))))
+    (.complexInverse (DoubleFFT_1D. size) ks true)
+    (let [out-re (double-array cnt) out-im (double-array cnt)]
+      (dotimes [t cnt]
+        (Array/aset out-re t (Array/aget ks (m/long-mult 2 (m/long-add from t))))
+        (Array/aset out-im t (Array/aget ks (m/long-inc (m/long-mult 2 (m/long-add from t))))))
+      [out-re out-im])))
+
+(defn- negated-scaled-difference
+  "`-c (a[t+1] - a[t])` for `t` in `0..n-1`."
+  ^doubles [^doubles a ^double c ^long n]
+  (let [out (double-array n)]
+    (dotimes [t n] (Array/aset out t (m/* (m/- c) (m/- (Array/aget a (m/long-inc t)) (Array/aget a t)))))
+    out))
+
+(defn cwt
+  "Computes the continuous wavelet transform of a 1d signal, as `pywt.cwt`.
+
+  The coefficient at scale `a` and sample `b` is `C(a, b) = 1/sqrt(a) sum_n x(n) conj(psi((n - b) / a))`, computed as PyWavelets does: the integral of psi (see `fastmath.transform.wavelets/integrate-wavelet`) is resampled for the scale, convolved with the signal and differentiated. Scales and positions are in samples, so the coefficients do not depend on `:dt`.
+
+  * `xs` - real signal, any length
+  * `wavelet` - continuous wavelet name or object, see `fastmath.transform.wavelets/continuous-wavelet-names` (e.g. `\"morl\"`, `\"mexh\"`, `\"cmor1.5-1.0\"`)
+  * `scales` - sequence of positive scales, in samples; a scale `a` corresponds to the frequency `central-frequency / a / dt`, see `fastmath.transform.wavelets/frequency->scale`
+  * `options`:
+      * `:dt` - sampling period, default 1.0; used only for the `:frequencies` in the metadata (Hz when `:dt` is in seconds)
+      * `:method` - `:fft` (default, FFT convolution, fast for long signals) or `:conv` (direct convolution, `pywt.cwt` default); the results agree to about `1e-14`
+      * `:precision` - psi is sampled at `2^precision` points, default 12, an integer from 1 to 24
+
+  Returns a vector of rows, one per scale in the order of `scales`, each a vector of the signal length: doubles for a real wavelet, `Vec2` (complex numbers) for a complex one. Values near the ends are affected by the zero padding of the signal, see [[cone-of-influence]]. Metadata under `:fastmath.transform/cwt` holds `{:wavelet :scales :frequencies :dt :n :precision}`, `:frequencies` as `pywt.cwt` returns them.
+
+  There is no inverse: the transform is redundant.
+
+  Throws `ex-info` for an empty signal or one with a non-number, empty scales, a scale which is not positive and finite or so small that the resampled wavelet has fewer than two samples, a non-positive `:dt`, an unknown wavelet (discrete wavelets included), method or precision."
+  ([xs wavelet scales] (cwt xs wavelet scales nil))
+  ([xs wavelet scales {:keys [dt method precision] :or {dt 1.0 method :fft precision 12}}]
+   (non-empty! xs)
+   (when-let [id (first-index (complement number?) xs)]
+     (throw (ex-info "Signal should contain only numbers." {:index id :value (nth xs id)})))
+   (when-not (and (seqable? scales) (not (string? scales)) (seq scales))
+     (throw (ex-info "Scales should be a non-empty sequence." {:scales scales})))
+   (let [scales (mapv (partial positive-finite! :scale) scales)
+         dt (positive-finite! :dt dt)
+         _ (when-not (#{:fft :conv} method) (unknown :method method [:fft :conv]))
+         w (wv/continuous-wavelet wavelet)
+         {:keys [^doubles x re im]} (wv/integrate-wavelet w precision)
+         size-psi (alength x)
+         support (m/- (Array/aget x (m/long-dec size-psi)) (Array/aget x 0))
+         step (m/- (Array/aget x 1) (Array/aget x 0))
+         signal (m/seq->double-array xs)
+         n (alength signal)
+         spectra (volatile! {})
+         spectrum (fn [^long size]
+                    (or (@spectra size)
+                        (let [s (interleaved-spectrum signal nil size)]
+                          (vswap! spectra assoc size s)
+                          s)))
+         row (fn [^double scale]
+               (let [[^doubles kre kim :as kernel] (cwt-kernel re im support step scale)
+                     k (alength kre)
+                     from (m/long-quot (m/long-sub k 2) 2)
+                     c (m/sqrt scale)
+                     [cre cim] (if (= method :conv)
+                                 [(direct-convolution signal kre from (m/long-inc n))
+                                  (when kim (direct-convolution signal kim from (m/long-inc n)))]
+                                 (let [size (m/round-up-pow2 (m/long-dec (m/long-add n k)))]
+                                   (fft-convolution (spectrum size) kernel size from (m/long-inc n))))
+                     ^doubles dre (negated-scaled-difference cre c n)]
+                 (if kim
+                   (let [^doubles dim (negated-scaled-difference cim c n)]
+                     (mapv (fn [^long i] (Vec2. (Array/aget dre i) (Array/aget dim i))) (range n)))
+                   (vec dre))))
+         cf (wv/central-frequency w precision)]
+     (with-meta (mapv row scales)
+       {::cwt {:wavelet wavelet :scales scales :frequencies (mapv (fn [^double s] (m// (m// cf s) dt)) scales)
+               :dt dt :n n :precision precision}}))))
+
+(defn cone-of-influence
+  "Cone of influence of a [[cwt]] result: for every sample, the largest scale whose coefficient is not affected by the signal ends (Torrence and Compo).
+
+  At scale `s` the wavelet power of a spike decays by `e^-2` within `efolding * s` samples, so the coefficient at sample `i` is affected by the ends when `efolding * s` exceeds the distance `d_i = min(i + 1/2, n - 1/2 - i)` to the nearest end. Returns `d_i / efolding` for every sample, a vector of `n` scales; convert them to frequencies with `fastmath.transform.wavelets/scale->frequency`.
+
+  * `coeffs` - result of [[cwt]], with its metadata
+  * `options`:
+      * `:factor` - e-folding factor, default the `:efolding` of the wavelet (`sqrt(2)` for `morl` and `mexh`, 1 for `gaus` and `cgau`, `sqrt(B)` for `cmorB-C`); required for `shan` and `fbsp`
+
+  Throws `ex-info` when `coeffs` has no [[cwt]] metadata, or the factor is missing or not positive and finite."
+  ([coeffs] (cone-of-influence coeffs nil))
+  ([coeffs {:keys [factor]}]
+   (let [{:keys [wavelet n]} (::cwt (meta coeffs))
+         _ (when-not n (throw (ex-info "Coefficients need the metadata of cwt." {})))
+         factor (positive-finite! :factor (or factor
+                                              (:efolding (wv/continuous-wavelet wavelet))
+                                              (throw (ex-info "Wavelet has no e-folding factor, provide :factor." {:wavelet wavelet}))))
+         n (long n)
+         half (m/* 0.5 n)
+         center (m/* 0.5 (m/dec n))]
+     (mapv (fn [^long i] (m// (m/- half (m/abs (m/- i center))) factor)) (range n)))))
 
 (defn- wavelet-transformer
   "Transform object over [[dwt]] / [[wpt]] with flat `double-array` coefficients; the reverse transform needs `:n`."
