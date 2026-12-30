@@ -1,4 +1,5 @@
-(ns fastmath.stats.logmean
+(ns ^:no-doc fastmath.stats.logmean
+  "Generalized logarithmic means, see `fastmath.stats/logmean`."
   (:require [fastmath.core :as m]
             [fastmath.vector :as v]
             [fastmath.calculus.divided :as div])
@@ -16,31 +17,69 @@
        x
        (m// diff (m/- (m/log x) (m/log y)))))))
 
+(declare logmean-integral)
+
+(defn- log-difference
+  "Divided difference of the logarithm at `x <= y`, `1/x` for equal arguments."
+  ^double [^double x ^double y]
+  (let [t (m// (m/- y x) x)]
+    (if (m/zero? t) (m// x) (m// (m/log1p t) (m/- y x)))))
+
+(defn- log-difference3-series
+  "Minus the second divided difference of the logarithm at three points close to `x`, `a` and `b` being the relative distances of the other two from `x`."
+  ^double [^double x ^double a ^double b]
+  ;; the Taylor series at x: sum over k of (-1)^k h_k(a, b) / (k + 2), h_k = a^k + a^(k-1) b + ... + b^k
+  (m// (double (loop [k (long 0)
+                      ak 1.0
+                      h 1.0
+                      sum 0.0]
+                 (let [term (m// h (m/+ k 2.0))
+                       nsum (if (m/even? k) (m/+ sum term) (m/- sum term))]
+                   (if (m/== nsum sum)
+                     sum
+                     (let [ak (m/* ak a)]
+                       (recur (m/inc k) ak (m/+ ak (m/* b h)) nsum))))))
+       (m/* x x)))
+
 (defn logmean3-mean-value
   "Generalized logarithmic mean, mean value for 3 values."
   (^double [[^double x ^double y ^double z]] (logmean3-mean-value x y z))
   (^double [^double x ^double y ^double z]
-   (if (m/== x y z)
-     x
-     (m/sqrt (m// (m/* (m/- x y) (m/- y z) (m/- z x))
-                  (m/* 2.0 (m/+ (m/* (m/- y z) (m/log x))
-                                (m/* (m/- z x) (m/log y))
-                                (m/* (m/- x y) (m/log z)))))))))
+   (let [mn (m/min x y z)
+         mx (m/max x y z)
+         mid (m/max (m/min x y) (m/min (m/max x y) z))]
+     ;; the difference of divided differences cancels for close values
+     (m// (m/sqrt (m/* 2.0 (if (m/< (m/- mx mn) (m/* 0.1 mn))
+                             (log-difference3-series mn (m// (m/- mid mn) mn) (m// (m/- mx mn) mn))
+                             (m// (m/- (log-difference mn mid) (log-difference mid mx)) (m/- mx mn)))))))))
+
+(defn- exp-difference
+  "Divided difference of the exponential at `u <= v`, `exp(u)` for equal arguments."
+  ^double [^double u ^double v]
+  (let [h (m/* 0.5 (m/- v u))]
+    (m/* (m/exp (m/* 0.5 (m/+ u v)))
+         (if (m/zero? h) 1.0 (m// (m/sinh h) h)))))
 
 (defn logmean3-integral
   "Generalized logarithmic mean, integral method for 3 values."
   (^double [[^double x ^double y ^double z]] (logmean3-integral x y z))
   (^double [^double x ^double y ^double z]
-   (if (m/== x y z)
-     x
-     (let [lx (m/log x)
-           ly (m/log y)
-           lz (m/log z)
-           dxy (m/- lx ly)
-           dyz (m/- ly lz)
-           dzx (m/- lz lx)]
-       (m// (m/+ (m/* x dyz) (m/* y dzx) (m/* z dxy))
-            (m/* -0.5 dxy dyz dzx))))))
+   (let [mn (m/log (m/min x y z))
+         mx (m/log (m/max x y z))
+         mid (m/log (m/max (m/min x y) (m/min (m/max x y) z)))
+         spread (m/- mx mn)]
+     ;; the difference of divided differences cancels for close values, the series converges fast there
+     (if (m/< spread 1.0)
+       (logmean-integral [x y z])
+       (m/* 2.0 (m// (m/- (exp-difference mid mx) (exp-difference mn mid)) spread))))))
+
+(defn- log-derivatives
+  "The first `n` derivatives of the logarithm."
+  [^long n]
+  (map (fn [^long k]
+         (let [fact (m/* (if (m/odd? k) 1.0 -1.0) (m/factorial (m/long-dec k)))]
+           (fn [^double x] (m// fact (m/pow x k)))))
+       (range 1 (m/long-inc n))))
 
 (defn logmean-mean-value
   "Generalized logarithmic mean - mean value / divided differences method."
@@ -48,7 +87,8 @@
   (^double [vs ^long cnt]
    (if (m/one? cnt)(first vs)
        (let [n- (m/dec cnt)]
-         (m/pow (m/* n- (-> (div/divided m/log vs) m/abs))
+         ;; equal nodes have to be adjacent
+         (m/pow (m/* n- (-> (div/divided m/log (sort vs) {:derivatives (log-derivatives (m/long-dec cnt))}) m/abs))
                 (m// -1.0 n-))))))
 
 (defn middle

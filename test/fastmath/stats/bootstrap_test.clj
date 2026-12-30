@@ -310,3 +310,14 @@
       (t/is (contains? bs :data) "sanity: :data is present, this is the path that used to crash")
       (t/is (= (sut/ci-bca bs) (sut/ci-bca (dissoc bs :data)))))))
 
+(t/deftest constant-data-test
+  (t/testing "constant data give an interval of zero width"
+    (let [bs (sut/bootstrap [5 5 5 5] stats/mean {:samples 50 :rng (r/rng :jdk 1)})]
+      (doseq [ci [sut/ci-bca sut/ci-bc sut/ci-percentile sut/ci-basic sut/ci-normal]]
+        (t/is (= [5.0 5.0 5.0] (ci bs))))
+      (t/is (= [5.0 5.0 5.0] (sut/ci-bca (dissoc bs :data))) "acceleration from the replicates")))
+  (t/testing "no replicate below or above the statistic"
+    (let [data [5 1 2 5 7 8]
+          ci (fn [statistic] (sut/ci-bca (sut/bootstrap data statistic {:samples 200 :rng (r/rng :jdk 1)})))]
+      (t/is (= [1.0 1.0 1.0] (ci stats/minimum)))
+      (t/is (every? m/valid-double? (ci stats/maximum))))))

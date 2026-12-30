@@ -1,4 +1,5 @@
 (ns fastmath.stats.bins
+  "Estimators of the number of histogram bins (1d) and of the cell area or size (2d) of a sample."
   (:require [fastmath.core :as m]
             [fastmath.vector :as v]
             [fastmath.grid :as grid])
@@ -379,6 +380,7 @@
       acc)))
 
 (deftype ^:private Sample1d [^doubles avs ^double mn ^double mx ^long shifts])
+(alter-meta! #'->Sample1d assoc :no-doc true)
 
 (defn- cost-1d
   "Cost of `nbins` bins over the range of the sample for `method` (`:cross-validation` or `:shimazaki-shinomoto`), averaged over the shifted origins."
@@ -468,6 +470,7 @@
 ;; ### 2d
 
 (deftype ^:private CellCounts [^double sum-of-squares ^double cells-in-range])
+(alter-meta! #'->CellCounts assoc :no-doc true)
 
 (def ^{:private true :const true :tag 'double} max-cell-key
   "Combined cell keys are used while the number of cells in the index range is below this (`Long/MAX_VALUE / 2`)."
@@ -518,6 +521,7 @@
       (CellCounts. ss cells))))
 
 (deftype ^:private Sample2d [^doubles xs ^doubles ys type ^double svx ^double svy ^long shifts])
+(alter-meta! #'->Sample2d assoc :no-doc true)
 
 (defn- cost-2d
   "Cost of cells of `size` for `method`, averaged over the shifted grid offsets."

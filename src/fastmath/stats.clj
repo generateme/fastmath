@@ -82,7 +82,7 @@
 
   - `vs` (sequence of numbers or `double-array`): Input data.
 
-  Returns the minimum value as a double. Throws an exception when `vs` is empty.
+  Returns the minimum value as a double. For empty `vs` returns `##Inf` when it is a `double-array` and throws an exception otherwise.
 
   See also [[maximum]], [[extent]]."
   ^double [vs]
@@ -99,7 +99,7 @@
 
   - `vs` (sequence of numbers or `double-array`): Input data.
 
-  Returns the maximum value as a double. Throws an exception when `vs` is empty.
+  Returns the maximum value as a double. For empty `vs` returns `##-Inf` when it is a `double-array` and throws an exception otherwise.
 
   See also [[minimum]], [[extent]]."
   ^double [vs]
@@ -169,9 +169,9 @@
   Parameters:
 
   - `vs` (sequence of numbers or `double-array`): Values to sum.
-  - `compensation-method` (keyword, optional): Compensated summation algorithm. One of `:kahan`, `:neumayer` (Neumaier's improved Kahan algorithm) or `:klein` (second-order compensated summation). Any other value falls back to plain summation.
+  - `compensation-method` (keyword, optional): Compensated summation algorithm. One of `:kahan`, `:neumayer` (Neumaier's improved Kahan algorithm) or `:klein` (second-order compensated summation).
 
-  Returns the sum as a double."
+  Returns the sum as a double. Throws for an unknown `compensation-method`."
   (^double [vs]
    (if (= (type vs) m/double-array-type)
      (Array/sum ^doubles vs)
@@ -549,10 +549,10 @@
   Returns the generalized logarithmic mean as a `double`. Returns `##NaN` for an empty sequence.
   All values in `xs` must be strictly positive.
 
-  Note 1: `:mean-value` can be unstable for large number of entries (`n >= 100`) or when differences are very small.
+  Note 1: `:mean-value` for more than three values loses accuracy when their number grows or when the differences are small. The relative error is about `1.0e-8` for 10 values and exceeds `1.0e-3` from 15 values when the values lie within a factor of 2. It is about `1.0e-4` for 25 values spread over a factor of 10. Use `:integral` for longer sequences.
   Note 2: `:mean-value` and `:integral` are two different interpretations (definitions) and produce different results.
 
-  See also [[mean]], [[geometric-mean]], [[harmonic-mean]].
+  See also [[mean]], [[geomean]], [[harmean]].
 
   Generalized integral method is made with Opus 4.8"
   (^double [xs] (logmean xs nil))
@@ -985,6 +985,14 @@
    (let [a (m/* 0.5 (m/- 1.0 size))]
      (quantile-extent vs a (m/- 1.0 a) estimation-strategy))))
 
+(defn- sorted-doubles
+  "Sorted copy of `vs`; `vs` itself, possibly a `double[]`, stays unchanged."
+  ^doubles [vs]
+  (let [avs (m/seq->double-array vs)
+        ^doubles avs (if (identical? avs vs) (aclone avs) avs)]
+    (java.util.Arrays/sort avs)
+    avs))
+
 (defn hpdi-extent
   "Calculates the Highest Posterior Density Interval (HPDI) of `vs` together with its median.
 
@@ -1000,11 +1008,10 @@
   See also [[pi-extent]], [[quantile-extent]]."
   ([vs] (hpdi-extent vs 0.95))
   ([vs ^double size]
-   (let [avs (m/seq->double-array vs)
+   (let [avs (sorted-doubles vs)
          nsamp (alength avs)
          gap (m/constrain (m/round (m/* nsamp size)) 1 (m/dec nsamp))
          max-idx (m/- nsamp gap)]
-     (java.util.Arrays/sort avs)
      (loop [idx (long 0)
             min-idx (long 0)
             mn Double/MAX_VALUE]
@@ -1058,11 +1065,10 @@
          [q1 m q3] (percentiles avs [25.0 50.0 75.0] estimation-strategy)]
      (adjacent-values avs q1 q3 m)))
   ([vs ^double q1 ^double q3 ^double m]
-   (let [avs (m/seq->double-array vs)
+   (let [avs (sorted-doubles vs)
          iqr (m/* 1.5 (m/- q3 q1))
          lav-thr (m/- q1 iqr)
          uav-thr (m/+ q3 iqr)]
-     (java.util.Arrays/sort avs)
      [(first (filter (fn [^double v] (m/>= v lav-thr)) avs))
       (last (filter (fn [^double v] (m/<= v uav-thr)) avs))
       m])))
@@ -1450,8 +1456,7 @@
 
   See also [[l-moment]], [[variation]], [[mean]]."
   ^double [vs]
-  (let [svs (m/seq->double-array vs)]
-    (java.util.Arrays/sort svs)
+  (let [svs (sorted-doubles vs)]
     (m// (l-moment svs 2 {:sorted? true})
          (mean svs))))
 
@@ -1756,13 +1761,13 @@
   - `vs` (sequence of numbers): Input data.
   - `typ` (keyword or sequence): Skewness measure to calculate. Defaults to `:G1`. One of:
     - `:G1` (default): sample skewness based on the third standardized moment, adjusted for sample size bias, as implemented by Apache Commons Math `Skewness`.
-    - `:g1` or `:pearson`: Pearson's moment coefficient of skewness, a bias-adjusted version of the third standardized moment. Expected value `0` for symmetric distributions.
+    - `:g1` or `:pearson`: Pearson's moment coefficient of skewness, the third standardized moment without a bias adjustment (`:G1` is the adjusted version). Expected value `0` for symmetric distributions.
     - `:b1`: sample skewness coefficient (b1), related to `:g1`.
     - `:B1` or `:yule`: Yule's coefficient (robust), based on quantiles. The sequence form `[:B1 u]` or `[:yule u]` sets the quantile `u` used, default `0.25`.
     - `:B3`: robust measure comparing the mean and median relative to the mean absolute deviation around the median.
     - `:skew`: an adjusted skewness definition sometimes used in bootstrap (BCa) calculations.
-    - `:mode`: Pearson's second skewness coefficient, `(mean - mode) / stddev`. The sequence form `[:mode method opts]` sets the mode estimation `method` and its `opts`, see [[mode]].
-    - `:median`: robust measure, `3 * (mean - median) / stddev`.
+    - `:mode`: Pearson's first skewness coefficient, `(mean - mode) / stddev`. The sequence form `[:mode method opts]` sets the mode estimation `method` and its `opts`, see [[mode]].
+    - `:median`: Pearson's second skewness coefficient, `3 * (mean - median) / stddev`.
     - `:bowley`: Bowley's coefficient (robust), also known as the Yule-Bowley coefficient, based on quartiles `Q1`, `Q2`, `Q3`: `(Q3 + Q1 - 2*Q2) / (Q3 - Q1)`.
     - `:hogg`: Hogg's robust measure, based on the ratio of differences between trimmed means.
     - `:l-skewness`: L-skewness (τ₃), the ratio of the third L-moment (λ₃) to the second L-moment (λ₂, L-scale), a robust measure of asymmetry. Calculated directly using [[l-moment]] with `:ratio?` set to `true`. Expected value `0` for symmetric distributions.
@@ -1915,7 +1920,7 @@
   Last parameter is statistical function used to measure, default: [[mean]].
 
   Returns ci and statistical function value."
-  {:deprecated "Please use fastmath.stats.boostrap/ci-basic instead"}
+  {:deprecated "Please use fastmath.stats.bootstrap/ci-basic instead"}
   ([vs] (bootstrap-ci vs 0.98))
   ([vs alpha] (bootstrap-ci vs alpha 1000))
   ([vs alpha samples] (bootstrap-ci vs alpha samples mean))
@@ -1924,7 +1929,7 @@
          cnt (count vs)
          dist (r/distribution :enumerated-real {:data vsa})
          m (double (stat-fn vsa))
-         deltas (m/seq->double-array (repeatedly samples #(m/- (mean (r/->seq dist cnt)) m)))
+         deltas (m/seq->double-array (repeatedly samples #(m/- (double (stat-fn (r/->seq dist cnt))) m)))
          q1 (quantile deltas alpha)
          q2 (quantile deltas (m/- 1.0 alpha))]
      [(m/- m q1) (m/- m q2) m])))
@@ -1946,7 +1951,7 @@
   Parameters:
 
   - `vs` (sequence of numbers): Input data.
-  - `estimation-strategy` (keyword): Quantile estimation method used for the median, quartiles, and fence-related statistics, one of the keys of [[estimation-strategies-list]]. Defaults to `:legacy`.
+  - `estimation-strategy` (keyword): Quantile estimation method used for the quartiles and the statistics derived from them (`:IQR`, fences, adjacent values, outliers), one of the keys of [[estimation-strategies-list]]. Defaults to `:legacy`. It does not affect `:Median` and `:MAD`.
 
   Returns a map with the following keys:
 
@@ -2085,7 +2090,7 @@
 
   Returns a lazy sequence of the same length as `vs`, rescaled to `[low, high]`.
 
-  Values are not clamped beyond `[low, high]`, since `min(vs)` and `max(vs)` always map exactly to `low` and `high`. Constant input (`min(vs) = max(vs)`) leads to division by zero.
+  Values are not clamped beyond `[low, high]`, since `min(vs)` and `max(vs)` always map exactly to `low` and `high`. Constant input (`min(vs) = max(vs)`) gives `low` for every value.
 
   See also [[standardize]], [[demean]], [[extent]]."
   ([vs] (rescale vs 0.0 1.0))
@@ -2425,6 +2430,8 @@
   is a single number, it is effectively treated as a sequence of that number
   repeated `count(vs1)` times.
 
+  The optional third argument `weights` (sequence of numbers) gives the weighted average of the absolute percentage errors.
+
   Returns the calculated Mean Absolute Percentage Error as a double.
 
   Note: MAPE is scale-independent and useful for comparing performance across
@@ -2440,8 +2447,8 @@
   (^double [vs1 vs2-or-val weights]
    (let [[v1 v2] (maybe-number->seq vs1 vs2-or-val)]
      (m// (sum (map (fn [^double a ^double b ^double w]
-                      (m/abs (m/* w (m/- a b)))) v1 v2 weights))
-          (v/dot v1 weights)))))
+                      (m/* w (m/abs (m// (m/- a b) a)))) v1 v2 weights))
+          (sum weights)))))
 
 (defn rss
   "Calculates the Residual Sum of Squares (RSS) between two sequences or a sequence and a constant value.
@@ -2614,7 +2621,7 @@
    (let [[v1 v2] (maybe-number->seq vs1 vs2-or-val)]
      (count (filter (fn [^double v] (m/zero? v)) (map m/- v1 v2))))))
 
-(def ^{:doc "Count equal values in both seqs. Alias for [[count==]]"} L0 count=)
+(def ^{:doc "Count equal values in both seqs. Alias for [[count=]]"} L0 count=)
 
 (defn L1
   "Calculates the L1 distance (Manhattan or City Block distance) between two sequences or a sequence and a constant value.
@@ -2729,8 +2736,8 @@
 
   If `vs2-or-val` is a sequence, both `vs1` and `vs2` must have the same length.
 
-  Returns the calculated Peak Signal-to-Noise Ratio as a double. Returns `-Double/Infinity`
-  if the MSE is zero (perfect match). Returns `NaN` if MSE is non-positive.
+  Returns the calculated Peak Signal-to-Noise Ratio as a double. Returns `##Inf`
+  if the MSE is zero (perfect match).
 
   See also [[mse]], [[rmse]]."
   (^double [[vs1 vs2-or-val]] (psnr vs1 vs2-or-val))
@@ -2767,7 +2774,7 @@
 
   The data-driven methods (`:cross-validation`, `:shimazaki-shinomoto`) pass over the data once per candidate and vary more from sample to sample than the rules of thumb. For discretized data their bin count is limited to the range divided by twice the smallest gap between values.
 
-  Returns the estimated number of bins as a long, never higher than the number of samples in `vs`.
+  Returns the estimated number of bins as a long, never higher than the number of samples in `vs` when a method is used. An explicit bin count is returned unchanged.
 
   See also [[histogram]]."
   (^long [vs] (estimate-bins vs :freedman-diaconis))
@@ -2992,16 +2999,15 @@
 ;; distances
 
 (defn- quantize-distribution
-  "Find probabilities from distribution for given intervals from histogram."
+  "Counts of the histogram bins of `xs` and their probabilities under `distr`, the outer bins being open-ended."
   [xs distr bins]
-  (let [{:keys [^double step bins]} (if (map? xs) xs (histogram xs bins))
-        last-idx (m/dec (count bins))
-        counts (map second bins)]
-    [counts (map-indexed (fn [^long id [^double s]]
-                           (condp = id
-                             0 (r/cdf distr (m/+ s step))
-                             last-idx (m/- 1.0 (r/cdf distr s))
-                             (r/cdf distr s (m/+ s step)))) bins)]))
+  (let [{:keys [bins intervals]} (if (map? xs) xs (histogram xs bins))
+        inner-cdfs (map (fn [^double edge] (r/cdf distr edge)) (rest (butlast intervals)))]
+    [(map second bins)
+     (map (fn [^double lower ^double upper] (m/- upper lower))
+          (cons 0.0 inner-cdfs)
+          (concat inner-cdfs [1.0]))]))
+
 (defn- pq-from-histograms
   [P Q bins]
   (let [[Ph Qh] (histogram [P Q] bins)]
@@ -3058,6 +3064,10 @@
 
   `method` is one of: `:euclidean`, `:city-block`, `:manhattan`, `:chebyshev`, `:minkowski`, `:sorensen`, `:gower`, `:soergel`, `:kulczynski`, `:canberra`, `:lorentzian`, `:non-intersection`, `:wave-hedges`, `:czekanowski`, `:motyka`, `:tanimoto`, `:jaccard`, `:dice`, `:bhattacharyya`, `:hellinger`, `:matusita`, `:squared-chord`, `:euclidean-sq`, `:squared-euclidean`, `:pearson-chisq`, `:chisq`, `:neyman-chisq`, `:squared-chisq`, `:symmetric-chisq`, `:divergence`, `:clark`, `:additive-symmetric-chisq`, `:kullback-leibler`, `:jeffreys`, `:k-divergence`, `:topsoe`, `:jensen-shannon`, `:jensen-difference`, `:taneja`, `:kumar-johnson`, `:avg` (the mean of the `:city-block` and `:chebyshev` distances).
 
+  `:hellinger` and `:matusita` are calculated from the differences of the square roots of the values and include the pairs dropped by `:remove-zeros?`.
+
+  When `Q-expected` is a distribution, the first and the last bin are extended to the infinities.
+
   Returns the calculated dissimilarity as a double.
 
   Definitions for the individual methods are given in the Comprehensive Survey on Distance/Similarity Measures between Probability Density Functions by Sung-Hyuk Cha.
@@ -3096,8 +3106,9 @@
        :dice (safe-div (L2sq P Q) (m/+ (v/sum (v/sq P))
                                        (v/sum (v/sq Q))) epsilon)
        :bhattacharyya (m/- (double (log-fn (v/sum (v/sqrt (v/emult P Q))))))
-       :hellinger (m/* 2.0 (m/sqrt (m/- 1.0 (v/sum (v/sqrt (v/emult P Q))))))
-       :matusita (m/sqrt (m/- 2.0 (m/* 2.0 (v/sum (v/sqrt (v/emult P Q))))))
+       ;; a pair with one zero contributes here, so `:remove-zeros?` does not apply
+       :hellinger (m/* m/SQRT2 (L2 (v/sqrt (first pq)) (v/sqrt (second pq))))
+       :matusita (L2 (v/sqrt (first pq)) (v/sqrt (second pq)))
        :squared-chord (L2sq (v/sqrt P) (v/sqrt Q))
        :euclidean-sq (L2sq P Q)
        :squared-euclidean (L2sq P Q)
@@ -3544,7 +3555,7 @@
   - A value of +1 indicates complete separation where every value in `group1` is greater than every value in `group2`.
   - A value of -1 indicates complete separation where every value in `group2` is greater than every value in `group1`.
   - A value of 0 indicates complete overlap between the distributions.
-  - Values between -1 and 1 indicate varying degrees of overlap. Cohen (1988) suggested guidelines for effect size: |δ| < 0.147 (negligible), 0.147 ≤ |δ| < 0.33 (small), 0.33 ≤ |δ| < 0.474 (medium), |δ| ≥ 0.474 (large).
+  - Values between -1 and 1 indicate varying degrees of overlap. Commonly quoted thresholds, credited to Romano et al. (2006), are: |δ| < 0.147 (negligible), 0.147 ≤ |δ| < 0.33 (small), 0.33 ≤ |δ| < 0.474 (medium), |δ| ≥ 0.474 (large).
 
   Cliff's Delta is a robust measure, suitable for ordinal data or when assumptions of parametric tests (like normality or equal variances) are violated. It is closely related to the [[wmw-odds]] (Wilcoxon-Mann-Whitney odds) and the [[ameasure]] (Vargha-Delaney A).
 
@@ -3661,9 +3672,8 @@
 (defn cohens-u1-normal
   "Calculates Cohen's U1, a measure of non-overlap between two distributions assumed to be normal with equal variances.
 
-  Cohen's U1 quantifies the proportion of scores in the lower-scoring group that overlap
-  with the scores in the higher-scoring group. A U1 of 0 means no overlap, while
-  a U1 of 1 means complete overlap (distributions are identical).
+  Cohen's U1 is the proportion of the combined area of both distributions that is not shared.
+  A U1 of 0 means complete overlap (distributions are identical), values close to 1 mean almost no overlap.
 
   This measure is calculated directly from Cohen's d statistic ([[cohens-d]]) assuming
   normal distributions and equal variances.
@@ -3702,7 +3712,7 @@
   - `method` (optional keyword): Specifies the method for calculating the pooled standard deviation used in the underlying [[cohens-d]] calculation. Possible values are `:unbiased` (default), `:biased`, or `:avg`. See [[pooled-stddev]] for details.
   - `d` (double): A pre-calculated Cohen's d value. If provided, `group1`, `group2`, and `method` are ignored.
 
-  Returns the calculated Cohen's U2 as a double [0.0, 1.0]. A value closer to 0.5 indicates greater overlap between the distributions; values closer to 0 or 1 indicate less overlap.
+  Returns the calculated Cohen's U2 as a double. The value is in the range [0.5, 1.0]: 0.5 indicates complete overlap, values closer to 1 indicate less overlap.
 
   Assumptions:
   - Both samples are drawn from normally distributed populations.
@@ -3765,7 +3775,7 @@
 (defn cohens-u2
   "Calculates a measure of overlap between two samples, referred to as Cohen's U2.
 
-  This function quantifies the degree to which the distributions of `group1` and `group2` overlap. It is related to comparing values at corresponding percentile levels across the two groups or the proportion of values in one group that are below the median of the other. A value of 0 indicates no overlap, while a value of 1 indicates complete overlap (distributions are identical).
+  This function quantifies the degree to which the distributions of `group1` and `group2` overlap. It is the proportion of one group that exceeds the same proportion of the other group. A value of 0.5 indicates complete overlap (distributions are identical), higher values indicate less overlap.
 
   The measure is symmetric, meaning `(cohens-u2 group1 group2)` is equal to `(cohens-u2 group2 group1)`.
 
@@ -3775,7 +3785,7 @@
 
   - `group1`, `group2` (sequences): The two samples directly as arguments.
 
-  Returns the calculated Cohen's U2 value as a double. The value typically ranges from 0 to 1. A value closer to 0.5 indicates substantial overlap between the distributions (e.g., the median of one group is near the median of the other); values closer to 0 or 1 indicate less overlap (greater separation between the distributions).
+  Returns the calculated Cohen's U2 value as a double. The value ranges from 0.5 to 1. The highest value is reached by fully separated samples and is a bit lower than 1, e.g. `1 - 1/n` for two samples of size `n`.
 
   Implementation note: the underlying objective (a function of the two samples'
   empirical, step-function quantiles) is piecewise-constant with jumps only at
@@ -3868,8 +3878,8 @@
   Interpretation:
 
   - A value of 0 indicates maximum overlap (the two distributions are identical).
-  - A value of 1 indicates complete separation (no overlap between the distributions).
-  - Values in between indicate intermediate degrees of separation.
+  - Higher values indicate a greater separation. The highest value is reached by fully separated samples
+    and is a bit lower than 1, e.g. `(n-2)/(n-1)` for two samples of size `n`.
 
   This measure is symmetric, meaning the order of `group1` and `group2` does not
   affect the result. It is a non-parametric measure applicable to any data samples.
@@ -4470,6 +4480,18 @@
         diag (filter (fn [[[a b]]] (= a b)) ct)]
     {:rows rows :cols cols :n n :diag diag}))
 
+(defn- aligned-marginals
+  "Marginal totals of a table of two ratings of the same items, over the categories of both ratings.
+
+  `:rows` and `:cols` hold one total per category in the same order, `0` for a category used by one rating only."
+  [ct]
+  (let [{:keys [rows cols n diag]} (contingency-table->marginals ct)
+        row-totals (into {} rows)
+        col-totals (into {} cols)
+        categories (distinct (concat (map first rows) (map first cols)))
+        totals (fn [m] (map #(double (get m % 0.0)) categories))]
+    {:rows (totals row-totals) :cols (totals col-totals) :n n :agreed (sum (map second diag))}))
+
 (defn mcc
   "Calculates the Matthews Correlation Coefficient (MCC), also known as the Phi coefficient,
   for a 2x2 contingency table or binary classification outcomes.
@@ -4494,10 +4516,10 @@
   2.  With a contingency table:
       The contingency table can be provided as:
       - A map where keys are `[row-index, column-index]` tuples and values are counts
-        (e.g., `{[0 0] TP, [0 1] FP, [1 0] FN, [1 1] TN}`). This is the output format
+        (e.g., `{[0 0] TP, [0 1] FN, [1 0] FP, [1 1] TN}`). This is the output format
         of [[contingency-table]] with two inputs.
       - A sequence of sequences representing the rows of the table
-        (e.g., `[[TP FP] [FN TN]]`). This is equivalent to `rows->contingency-table`.
+        (e.g., `[[TP FN] [FP TN]]`). This is equivalent to `rows->contingency-table`.
 
   Parameters:
 
@@ -4508,23 +4530,19 @@
 
   Returns the calculated Matthews Correlation Coefficient as a double.
 
-  Note: The implementation uses marginal sums from the contingency table, which
-  is mathematically equivalent to the standard formula but avoids potential
-  division by zero in the denominator product if any marginal sum is zero.
+  Tables with more than two categories are accepted too, a category used in one sequence only counts as a row (or a column) of zeros.
+  The result is `NaN` when all the values of one of the sequences are the same.
 
   See also [[contingency-table]], [[contingency-2x2-measures]], [[binary-measures-all]]."
   ([group1 group2] (mcc (contingency-table group1 group2)))
   ([ct]
-   (let [{:keys [diag rows cols ^long n]} (contingency-table->marginals (infer-ct ct))
-         t (map second rows)
-         p (map second cols)
-         d (map second diag)
+   (let [{:keys [rows cols ^double n ^double agreed]} (aligned-marginals ct)
          s2 (m/* n n)]
-     (m// (m/- (m/* n (sum d)) (v/dot t p))
-        (m/* (m/sqrt (m/- s2 (v/dot p p)))
-           (m/sqrt (m/- s2 (v/dot t t))))))))
+     (m// (m/- (m/* n agreed) (v/dot rows cols))
+          (m/* (m/sqrt (m/- s2 (v/dot cols cols)))
+               (m/sqrt (m/- s2 (v/dot rows rows))))))))
 
-(declare chisq-test)
+(declare pdt-multi)
 
 (defn cramers-c
   "Calculates Cramer's C, a measure of association (effect size) between two
@@ -4557,8 +4575,8 @@
   See also [[chisq-test]], [[cramers-v]], [[cohens-w]], [[tschuprows-t]], [[contingency-table]]."
   (^double [group1 group2] (cramers-c (contingency-table group1 group2)))
   (^double [contingency-table]
-   (let [{:keys [^double chi2 ^long n]} (chisq-test (infer-ct contingency-table))]
-     (m/sqrt (m// chi2 (m/+ n chi2))))))
+   (let [{:keys [^double stat ^long n]} (pdt-multi contingency-table 1.0)]
+     (m/sqrt (m// stat (m/+ n stat))))))
 
 (defn cramers-v
   "Calculates Cramer's V, a measure of association (effect size) between two
@@ -4592,8 +4610,8 @@
   See also [[chisq-test]], [[cramers-c]], [[cohens-w]], [[tschuprows-t]], [[contingency-table]]."
   (^double [group1 group2] (cramers-v (contingency-table group1 group2)))
   (^double [contingency-table]
-   (let [{:keys [^double chi2 ^long k ^long r ^long n]} (chisq-test (infer-ct contingency-table))]
-     (m/sqrt (m// (m// chi2 n)
+   (let [{:keys [^double stat ^long k ^long r ^long n]} (pdt-multi contingency-table 1.0)]
+     (m/sqrt (m// (m// stat n)
                   (m/min (m/dec k) (m/dec r)))))))
 
 (defn cramers-v-corrected
@@ -4632,12 +4650,12 @@
   [[tschuprows-t]], [[contingency-table]]."
   (^double [group1 group2] (cramers-v-corrected (contingency-table group1 group2)))
   (^double [contingency-table]
-   (let [{:keys [^double chi2 ^long k ^long r ^long n]} (chisq-test (infer-ct contingency-table))
+   (let [{:keys [^double stat ^long k ^long r ^long n]} (pdt-multi contingency-table 1.0)
          dk (double k) dr (double r) dn (double n)
          k1 (m/dec dk)
          r1 (m/dec dr)
          n1 (m/dec dn)
-         phi2_ (m/max 0.0 (m/- (m// chi2 dn) (m// (m/* k1 r1) n1)))
+         phi2_ (m/max 0.0 (m/- (m// stat dn) (m// (m/* k1 r1) n1)))
          k_ (m/- dk (m// (m/* k1 k1) n1))
          r_ (m/- dr (m// (m/* r1 r1) n1))]
      (m/sqrt (m// phi2_
@@ -4680,8 +4698,8 @@
   See also [[chisq-test]], [[cramers-v]], [[cramers-c]], [[tschuprows-t]], [[contingency-table]]."
   (^double [group1 group2] (cohens-w (contingency-table group1 group2)))
   (^double [contingency-table]
-   (let [{:keys [^double chi2 ^long n]} (chisq-test (infer-ct contingency-table))]
-     (m/sqrt (m// chi2 n)))))
+   (let [{:keys [^double stat ^long n]} (pdt-multi contingency-table 1.0)]
+     (m/sqrt (m// stat n)))))
 
 (defn tschuprows-t
   "Calculates Tschuprow's T, a measure of association between two nominal variables
@@ -4720,8 +4738,8 @@
   See also [[chisq-test]], [[cramers-c]], [[cramers-v]], [[cohens-w]], [[contingency-table]]."
   (^double [group1 group2] (tschuprows-t (contingency-table group1 group2)))
   (^double [contingency-table]
-   (let [{:keys [^double chi2 ^long k ^long r ^long n]} (chisq-test (infer-ct contingency-table))]
-     (m/sqrt (m// (m// chi2 n)
+   (let [{:keys [^double stat ^long k ^long r ^long n]} (pdt-multi contingency-table 1.0)]
+     (m/sqrt (m// (m// stat n)
                 (m/sqrt (m/* (m/dec k) (m/dec r))))))))
 
 (defn- entropy-log-fn
@@ -4847,14 +4865,14 @@
   2.  With a contingency table:
       The contingency table can be provided as:
       - A map where keys are `[row-index, column-index]` tuples and values are counts
-        (e.g., `{[0 0] TP, [0 1] FP, [1 0] FN, [1 1] TN}`). This is the output format
+        (e.g., `{[0 0] TP, [0 1] FN, [1 0] FP, [1 1] TN}`). This is the output format
         of [[contingency-table]] with two inputs. The mapping of indices to TP/TN/FP/FN
         depends on the order of unique values in the original data if generated by
         [[contingency-table]], or the explicit structure if created manually or via
-        [[rows->contingency-table]]. Standard convention maps `[0 0]` to TP, `[0 1]` to FP,
-        `[1 0]` to FN, and `[1 1]` to TN for binary outcomes.
+        [[rows->contingency-table]]. With the actual values as `group1`, `[0 0]` is TP, `[0 1]` is FN,
+        `[1 0]` is FP, and `[1 1]` is TN for binary outcomes.
       - A sequence of sequences representing the rows of the table
-        (e.g., `[[TP FP] [FN TN]]`). This is equivalent to [[rows->contingency-table]].
+        (e.g., `[[TP FN] [FP TN]]`). This is equivalent to [[rows->contingency-table]].
 
   Parameters:
 
@@ -4869,11 +4887,9 @@
   See also [[weighted-kappa]] (for ordinal data with partial agreement), [[contingency-table]], [[contingency-2x2-measures]], [[binary-measures-all]]."
   (^double [group1 group2] (cohens-kappa (contingency-table group1 group2)))
   (^double [contingency-table]
-   (let [{:keys [^long n rows cols diag]} (contingency-table->marginals (infer-ct contingency-table))
-         n2 (m/* n n)
-         pe (m// (sum (map (fn [r c]
-                             (m/* (double (second r)) (double (second c)))) rows cols)) n2)
-         p0 (m// (sum (map second diag)) n)]
+   (let [{:keys [rows cols ^double n ^double agreed]} (aligned-marginals contingency-table)
+         pe (m// (v/dot rows cols) (m/* n n))
+         p0 (m// agreed n)]
      (m// (m/- p0 pe) (m/- 1.0 pe)))))
 
 (defn- weighted-kappa-equal-spacing
@@ -4883,6 +4899,32 @@
 (defn- weighted-kappa-fleiss-cohen
   ^double [^long R ^long id1 ^long id2]
   (m/- 1.0 (m// (m/sq (m/- id1 id2)) (m/sq R))))
+
+(defn- ranked-categories
+  "Replaces the categories of a table by their positions among the sorted categories of both ratings."
+  [ct]
+  (let [positions (zipmap (sort (distinct (mapcat key ct))) (range))]
+    (into {} (map (fn [[[row col] n]] [[(positions row) (positions col)] n])) ct)))
+
+(defn- weighted-kappa-table
+  ^double [contingency-table weights]
+  (let [ct (infer-ct contingency-table)
+        ct (if (every? integer? (mapcat key ct)) ct (ranked-categories ct))
+        R (long (reduce (fn [^long c [^long a ^long b]]
+                          (m/max c (m/abs a) (m/abs b))) 0 (keys ct)))
+        {:keys [^long n rows cols]} (contingency-table->marginals ct)
+        wfn (cond
+              (= weights :equal-spacing) weighted-kappa-equal-spacing
+              (= weights :fleiss-cohen) weighted-kappa-fleiss-cohen
+              (fn? weights) weights
+              :else (fn [_ id1 id2] (get weights [id1 id2] 0.0)))
+        n2 (m/* n n)
+        pe (m// (sum (for [[^long idr ^long r] rows
+                           [^long idc ^long c] cols]
+                       (m/* (double (wfn R idr idc)) r c))) n2)
+        p0 (m// (sum (map (fn [[[^long idr ^long idc] ^long v]]
+                            (m/* (double (wfn R idr idc)) v)) ct)) n)]
+    (m// (m/- p0 pe) (m/- 1.0 pe))))
 
 (defn weighted-kappa
   "Calculates Cohen's weighted Kappa coefficient (κ) for a contingency table,
@@ -4898,8 +4940,7 @@
   1.  With two sequences `group1` and `group2`:
       The function will automatically construct a contingency table from
       the unique values in the sequences. These values are assumed to be ordinal
-      and their position in the sorted unique value list determines their index.
-      The mapping of values to table indices might need verification.
+      and their position in the sorted list of the unique values of both sequences determines their index.
 
   2.  With a contingency table:
       The contingency table can be provided as:
@@ -4910,6 +4951,7 @@
       - A sequence of sequences representing the rows of the table
         (e.g., `[[10 5] [3 12]]`). This is equivalent to [[rows->contingency-table]].
       The row and column indices are assumed to correspond to the ordered categories.
+      When the keys of the map are not integers, the positions of the sorted categories are used instead.
 
   Parameters:
 
@@ -4941,23 +4983,12 @@
 
   See also [[cohens-kappa]] (unweighted Kappa)."
   (^double [contingency-table] (weighted-kappa contingency-table :equal-spacing))
-  (^double [contingency-table weights]
-   (let [ct (infer-ct contingency-table)
-         R (long (reduce (fn [^long c [^long a ^long b]]
-                           (m/max c a b)) 0 (keys ct)))
-         {:keys [^long n rows cols]} (contingency-table->marginals ct)
-         wfn (cond
-               (= weights :equal-spacing) weighted-kappa-equal-spacing
-               (= weights :fleiss-cohen) weighted-kappa-fleiss-cohen
-               (fn? weights) weights
-               :else (fn [_ id1 id2] (get weights [id1 id2] 0.0)))
-         n2 (m/* n n)
-         pe (m// (sum (for [[^long idr ^long r] rows
-                            [^long idc ^long c] cols]
-                        (m/* (double (wfn R idr idc)) r c))) n2)
-         p0 (m// (sum (map (fn [[[^long idr ^long idc] ^long v]]
-                             (m/* (double (wfn R idr idc)) v)) ct)) n)]
-     (m// (m/- p0 pe) (m/- 1.0 pe)))))
+  (^double [group1 group2 weights]
+   (weighted-kappa (ranked-categories (contingency-table group1 group2)) weights))
+  (^double [contingency-table-or-group1 weights-or-group2]
+   (if (sequential? weights-or-group2)
+     (weighted-kappa contingency-table-or-group1 weights-or-group2 :equal-spacing)
+     (weighted-kappa-table contingency-table-or-group1 weights-or-group2))))
 
 (defn durbin-watson
   "Calculates the Durbin-Watson statistic (d) for a sequence of residuals.
@@ -5007,7 +5038,7 @@
   2.  `(confusion-matrix confusion-matrix-representation)`: Input as a structured representation.
       - `confusion-matrix-representation`: Can be:
         - A map with keys like `:tp`, `:fn`, `:fp`, `:tn` (e.g., `{:tp 10 :fn 2 :fp 5 :tn 80}`).
-        - A sequence of sequences representing rows `[[TP FP] [FN TN]]` (e.g., `[[10 5] [2 80]]`).
+        - A sequence of sequences representing rows `[[TP FN] [FP TN]]` (e.g., `[[10 2] [5 80]]`), a row for each actual value.
         - A flat sequence `[TP FN FP TN]` (e.g., `[10 2 5 80]`).
 
   3.  `(confusion-matrix actual prediction)`: Input as two sequences of outcomes.
@@ -5022,6 +5053,7 @@
       - `encode-true`: Specifies how values in `actual` and `prediction` are converted to boolean `true` or `false`.
         - `nil` (default): Non-`nil`/non-zero is true.
         - Any sequence/set: Values found in this collection are true.
+        - A keyword, symbol, string, number or boolean: Values equal to it are true.
         - A map: Values are mapped according to the map; if a key is not found or maps to `false`, the value is false.
         - A predicate function: Returns `true` if the value satisfies the predicate.
 
@@ -5065,7 +5097,7 @@
   2.  `(binary-measures-all confusion-matrix)`: Input as a structured representation of the confusion matrix.
       - `confusion-matrix`: Can be:
         - A map with keys like `:tp`, `:fn`, `:fp`, `:tn` (e.g., `{:tp 10 :fn 2 :fp 5 :tn 80}`).
-        - A sequence of sequences representing rows `[[TP FP] [FN TN]]` (e.g., `[[10 5] [2 80]]`).
+        - A sequence of sequences representing rows `[[TP FN] [FP TN]]` (e.g., `[[10 2] [5 80]]`), a row for each actual value.
         - A flat sequence `[TP FN FP TN]` (e.g., `[10 2 5 80]`).
 
   3.  `(binary-measures-all actual prediction)`: Input as two sequences of outcomes.
@@ -5080,6 +5112,7 @@
       - `true-value` (optional): Specifies how values in `actual` and `prediction` are converted to boolean `true` (success) or `false` (failure).
         - `nil` (default): Non-`nil`/non-zero (for numbers) is true.
         - Any sequence/set: Values found in this collection are true.
+        - A keyword, symbol, string, number or boolean: Values equal to it are true.
         - A map: Values are mapped according to the map; if a key is not found or maps to `false`, the value is false.
         - A predicate function: Returns `true` if the value satisfies the predicate.
 
@@ -5152,7 +5185,7 @@
   1.  `(binary-measures tp fn fp tn)`: Direct input of the four counts.
   2.  `(binary-measures confusion-matrix)`: Input as a structured representation
       (map with keys like `:tp`, `:fn`, `:fp`, `:tn`; sequence of sequences
-      `[ [TP FP] [FN TN] ]`; or flat sequence `[TP FN FP TN]`).
+      `[ [TP FN] [FP TN] ]`; or flat sequence `[TP FN FP TN]`).
   3.  `(binary-measures actual prediction)`: Input as two sequences of outcomes.
   4.  `(binary-measures actual prediction true-value)`: Input as two sequences with
       a specified encoding for `true` (success).
@@ -5207,13 +5240,13 @@
   - `:average` - average function, `nil` or `:micro` (default: `mean`)
   - `:metric` - measure to calculate (default: `:f1-score`).
   - `:weighted?` - `weighted` average variant (default: `false`)
-  - `:beta` - beta for `:f-beta` (default: `0.5`)"
+  - `:beta` - beta for `:f-beta` (default: `1.0`)"
   ([actual prediction] (multiclass-measure actual prediction nil))
   ([actual prediction {:keys [average metric weighted? ^double beta]
                        :or {average mean metric :f1-score weighted? false beta 1.0}}]
    (let [metric-fn (->metric-fn metric beta)
          all-classes (distinct (concat actual prediction))
-         cm (partial confusion-matrix actual prediction)]
+         cm (fn [cl] (confusion-matrix actual prediction [cl]))]
      (when-not metric-fn (throw (ex-info "Unknown metric!" {:metric metric})))
      (if (= average :micro)
        (->> (map cm all-classes)
@@ -5224,7 +5257,7 @@
                            (map (fn [^double v] (if (m/nan? v) 0.0 v))))]
          (cond
            (not average) (zipmap all-classes measures)
-           weighted? (let [weights (map (frequencies actual) all-classes)]
+           weighted? (let [weights (map #(get (frequencies actual) % 0) all-classes)]
                        (average measures weights))
            :else (average measures)))))))
 
@@ -5246,7 +5279,7 @@
   * `:thr` - thresholds  
   * `:p`, `:n`, `:total`
   * `:tp`, `:fp`, `:fn`, `:tn`
-  * `:tpr`/`:recall`/`:sensitivity`, `:fnr`/`:miss-rate`, `:fpr`/`:fallout`, `:tnr`/`:specificity`
+  * `:tpr`/`:recall`/`:sensitivity`, `:fnr`/`:miss-rate`, `:fpr`/`:fall-out`, `:tnr`/`:specificity`
   * `:ppv`/`:precision`, `:fdr`, `:for`, `:npv`
   * `:mcc`
   * `:f1-score`
@@ -5315,7 +5348,7 @@
 
   Returns the AUC score as a double in the range `[0.0, 1.0]`. A value of `1.0` means perfect ranking,
   `0.5` corresponds to a random classifier, and values below `0.5` indicate worse-than-random ranking.
-  Returns `0.0` when there are no positive or no negative examples.
+  Returns `##NaN` when there are no positive or no negative examples.
 
   See also [[auc]], [[binary-measures-thr]], [[multiclass-auc]]."
   ([labels scores] (auc-roc labels scores nil))
@@ -5327,6 +5360,18 @@
      (m/constrain (m// (m/- sum (m/* t (m/inc t) 0.5))
                        (m/* t f)) 0.0 1.0))))
 
+(defn- multiclass-scores
+  "Map from every class to the sequence of its scores, one per instance, for all the forms accepted by `multiclass-auc`."
+  [all-classes scores]
+  (cond
+    (map? scores) scores
+    (number? (first scores)) (zipmap all-classes (repeat scores))
+    :else (let [n (count all-classes)]
+            (when-let [invalid (first (remove #(m/== n (count %)) scores))]
+              (throw (ex-info "A score vector should have one score per class, use a map from class to scores otherwise."
+                              {:option :scores :value (count invalid) :expected n})))
+            (zipmap (sort all-classes) (apply map vector scores)))))
+
 (defn multiclass-auc
   "Calculates AUC for a multiclass problem using a one-vs-rest strategy.
 
@@ -5336,8 +5381,11 @@
   Parameters:
 
   - `classes` - a sequence of true class labels (any comparable values).
-  - `scores` - either a sequence of score vectors (one per instance, shared across all classes)
-    or a map from class label to a sequence of per-instance scores for that class.
+  - `scores` - one of:
+    - a map from class label to a sequence of per-instance scores for that class.
+    - a sequence of score vectors, one per instance. A vector contains one score per class, in the order of the sorted class labels.
+      Throws `ex-info` when the number of scores differs from the number of classes present in `classes`.
+    - a sequence of numbers, one per instance, shared across all classes.
   - `opts` - (optional) a map of options:
     - `:metric` - the curve to integrate over (default: `:roc`); supported values:
       - `:roc` - ROC curve (`:fpr` vs `:tpr`)
@@ -5363,13 +5411,13 @@
                            :det [:fpr :fnr]
                            metric)
          all-classes (distinct classes)
-         scores-map (if (map? scores) scores (zipmap all-classes (repeat scores)))]
+         scores-map (multiclass-scores all-classes scores)]
      (if (= average :micro)
-       (let [combined-classes (mapcat (fn [cl] (binary/binary-process-list classes #{cl})) all-classes)
+       (let [combined-classes (mapcat (fn [cl] (binary/binary-process-list classes [cl])) all-classes)
              combined-scores (mapcat scores-map all-classes)]
          (auc (binary-measures-thr combined-classes combined-scores) x-axis y-axis))
        (let [measures (->> all-classes
-                           (map (fn [cl] (-> (binary-measures-thr classes (scores-map cl) #{cl})
+                           (map (fn [cl] (-> (binary-measures-thr classes (scores-map cl) [cl])
                                              (auc x-axis y-axis))))
                            (map (fn [^double v] (if (m/nan? v) 0.0 v))))]
          (cond
@@ -5482,7 +5530,7 @@
   This function calculates numerous measures, including:
 
   *   Chi-squared statistics (Pearson, Yates' corrected, CMH) and their p-values.
-  *   Measures of association (Phi, Yule's Q, Holley-Guilford's G, Hubert's Gamma, Yule's Y, Cramer's V, Scott's Pi, Cohen's H, Pearson/Tschuprow's CC).
+  *   Measures of association (Phi, Yule's Q, Holley-Guilford's G, Hubert's Gamma, Yule's Y, Cramer's V, Scott's Pi, Cohen's H, Pearson's CC, tetrachoric CC).
   *   Measures of agreement (Cohen's Kappa).
   *   Risk and effect size measures (Odds Ratio (OR), Relative Risk (RR), Risk Difference (RD), NNT, etc.).
   *   Table marginals and proportions.
@@ -5555,7 +5603,7 @@
   - `:cohens-h`: Cohen's H measure
   - `:PCC`: Pearson's Contingency Coefficient
   - `:PCC-adjusted`: Adjusted Pearson's Contingency Coefficient
-  - `:TCC`: Tschuprow's Contingency Coefficient
+  - `:TCC`: Tetrachoric correlation coefficient, the approximation `cos(pi / (1 + sqrt(OR)))`
   - `:F1`: F1 Score
   - `:bangdiwalas-b`: Bangdiwala's B statistic
   - `:mcnemars-chi2`: McNemar's Chi-squared test statistic
@@ -5607,6 +5655,22 @@
                                                      (seq lags))))))
 
 ;; http://feldman.faculty.pstat.ucsb.edu/174-03/lectures/l13
+(defn- pacf-durbin-levinson
+  [data ^long lags]
+  (let [acfs (vec (acf data lags))
+        phis (reductions (fn [curr ^long id]
+                           (let [phi (m// (m/- (double (acfs id))
+                                               (sum
+                                                (map-indexed (fn [^long idx ^double c]
+                                                               (m/* c (double (acfs (m/dec (m/- id idx)))))) curr)))
+                                          (m/- 1.0
+                                               (sum (map-indexed (fn [^long id ^double c]
+                                                                   (m/* c (double (acfs (m/inc id))))) curr))))]
+
+                             (conj (mapv (fn [^double p1 ^double p2]
+                                           (m/- p1 (m/* phi p2))) curr (reverse curr)) phi))) [(acfs 1)] (range 2 (m/inc lags)))]
+    (conj (map last phis) 0.0)))
+
 (defn pacf
   "Calculates the Partial Autocorrelation Function (PACF) for a given time series `data`.
 
@@ -5617,24 +5681,14 @@
   * `data` (seq of numbers): The time series data.
   * `lags` (long, optional): The maximum lag for which to calculate the PACF. If omitted, calculates PACF for lags from 0 up to `(dec (count data))`.
 
-  Returns a sequence of doubles representing the partial autocorrelation coefficients for the specified lags. The value at lag 0 is always 0.0.
+  Returns a sequence of doubles representing the partial autocorrelation coefficients for the specified lags. The value at lag 0 is always 0.0 (it is 1.0 in some other software).
 
   See also [[acf]], [[acf-ci]], [[pacf-ci]]."
   ([data] (pacf data (m/long-dec (count data))))
   ([data ^long lags]
-   (let [acfs (vec (acf data lags))
-         phis (reductions (fn [curr ^long id]
-                            (let [phi (m// (m/- (double (acfs id))
-                                                (sum
-                                                 (map-indexed (fn [^long idx ^double c]
-                                                                (m/* c (double (acfs (m/dec (m/- id idx)))))) curr)))
-                                           (m/- 1.0
-                                                (sum (map-indexed (fn [^long id ^double c]
-                                                                    (m/* c (double (acfs (m/inc id))))) curr))))]
-
-                              (conj (mapv (fn [^double p1 ^double p2]
-                                            (m/- p1 (m/* phi p2))) curr (reverse curr)) phi))) [(acfs 1)] (range 2 (m/inc lags)))]
-     (conj (map last phis) 0.0))))
+   (if (m/zero? lags)
+     '(0.0)
+     (pacf-durbin-levinson data lags))))
 
 (defn- p-acf-ci-value
   ^double [data ^double alpha]
@@ -5700,20 +5754,27 @@
   * `:acf` (seq of doubles): The sequence of autocorrelation coefficients
     at lags from 0 up to `lags` (or specified lags if `lags` is a sequence), calculated
     using [[acf]].
-  * `:cis` (seq of doubles): Cumulative confidence intervals for ACF. These are based on the
-    variance of the sum of squared sample autocorrelations up to each lag.
+  * `:cis` (seq of doubles): Bartlett's confidence interval bound for every returned lag. The bound at lag `k`
+    is based on the autocorrelations at the lags from 1 to `k - 1`, assuming that the series is a moving
+    average of order `k - 1`. It is `0.0` at lag 0 and equal to `:ci` at lag 1.
 
   See also [[acf]], [[pacf]], [[pacf-ci]]."
   ([data] (acf-ci data (m/long-dec (count data))))
   ([data lags] (acf-ci data lags 0.05))
-  ([data ^long lags ^double alpha]
-   (let [acf-data (acf data lags)
-         ci (p-acf-ci-value data alpha)]
+  ([data lags ^double alpha]
+   (let [ci (p-acf-ci-value data alpha)
+         max-lag (long (if (number? lags) lags (reduce m/max 0 lags)))
+         all-acf (vec (acf data max-lag))
+         ;; Bartlett: the variance at lag k uses the correlations at the lags 1 to k-1
+         all-cis (->> (subvec all-acf 1)
+                      (reductions (fn [^double acc ^double r] (m/+ acc (m/* 2.0 r r))) 1.0)
+                      (map (fn [^double v] (m/* ci (m/sqrt v))))
+                      (cons 0.0)
+                      (vec))
+         selected-lags (if (number? lags) (range (m/inc max-lag)) lags)]
      {:ci ci
-      :acf acf-data
-      :cis (map (fn [^double r]
-                  (m/* ci (m/sqrt (m/dec (m/+ r r))))) (reductions (fn [^double acc ^double s]
-                                                                     (m/+ acc (m/* s s))) acf-data))})))
+      :acf (map all-acf selected-lags)
+      :cis (map all-cis selected-lags)})))
 
 ;;
 
@@ -5725,9 +5786,10 @@
 (defn- cdf-accelerated-quantile
   ^double [^double z0 ^double z ^double a]
   (let [num (m/+ z0 z)
+        a (if (m/nan? a) 0.0 a) ;; undefined skewness of constant data
         denom (m/- 1.0 (m/* a num))]
-    (->> (m/+ z0 (m// num denom))
-         (r/cdf r/default-normal))))
+    ;; `z0` is infinite when no replicate is below (or above) the statistic
+    (r/cdf r/default-normal (if (m/inf? z0) z0 (m/+ z0 (m// num denom))))))
 
 (defn- empirical-cdf
   ^double [vs ^double value]
@@ -5778,8 +5840,9 @@
 
 ;;
 
-(def binomial-ci-methods (sort [:asymptotic :agresti-coull :clopper-pearson :wilson :prop.test
-                                :cloglog :logit :probit :arcsine]))
+(def ^{:doc "Methods accepted by [[binomial-ci]], without `:all`."} binomial-ci-methods
+  (sort [:asymptotic :agresti-coull :clopper-pearson :wilson :prop.test
+         :cloglog :logit :probit :arcsine]))
 
 (defn binomial-ci
   "Calculates a confidence interval for a binomial proportion.
@@ -5927,12 +5990,23 @@
 
 ;; t-test, reimplementation of R version
 
+(def ^{:private true :doc "Every accepted name of a side, mapped to its canonical name."} canonical-sides
+  {:two-sided :two-sided :both :two-sided
+   :one-sided-greater :one-sided-greater :greater :one-sided-greater :right :one-sided-greater
+   :one-sided-less :one-sided-less :less :one-sided-less :left :one-sided-less :one-sided :one-sided-less})
+
+(defn- known-sides
+  "Returns `sides` when it is an accepted name, `default` otherwise (also for `nil`)."
+  [sides default]
+  (if (contains? canonical-sides sides) sides default))
+
 (defmacro ^:private sides-case
+  "Selects the form for `sides`, a name accepted by `known-sides`."
   [sides both right left]
-  `(case ~sides
-     (:two-sided :both) ~both
-     (:one-sided-greater :right) ~right
-     ~left))
+  `(case (canonical-sides ~sides)
+     :two-sided ~both
+     :one-sided-greater ~right
+     :one-sided-less ~left))
 
 (defn p-value
   "Calculates the p-value for a given test statistic based on a reference probability distribution.
@@ -5953,12 +6027,14 @@
     - `:two-sided` or `:both`: Alternative hypothesis is that the true parameter is
       different from the null value (tests for extremeness in either tail).
       Calculates `2 * min(CDF(stat), CCDF(stat))` (adjusted for discrete).
-    - `:one-sided-greater` or `:right`: Alternative hypothesis is that the true
+    - `:one-sided-greater`, `:greater` or `:right`: Alternative hypothesis is that the true
       parameter is greater than the null value (tests for extremeness in the right tail).
       Calculates `CCDF(stat)` (adjusted for discrete).
-    - `:one-sided-less`, `:left`, or `:one-sided`: Alternative hypothesis is that the true
+    - `:one-sided-less`, `:less`, `:left`, or `:one-sided`: Alternative hypothesis is that the true
       parameter is less than the null value (tests for extremeness in the left tail).
       Calculates `CDF(stat)`.
+
+  All the tests accept the same names of sides. An unknown name or `nil` selects the default of the given test.
 
   Note: For discrete distributions, a continuity correction (`stat - 1` for CCDF calculations)
   is applied when calculating right-tail or two-tail probabilities involving the
@@ -5969,7 +6045,8 @@
   ([^double stat] (p-value r/default-normal stat))
   ([distribution ^double stat] (p-value distribution stat :two-sided))
   ([distribution ^double stat sides]
-   (let [stat2 (if (r/continuous? distribution) stat (m/dec stat))]
+   (let [sides (known-sides sides :two-sided)
+         stat2 (if (r/continuous? distribution) stat (m/dec stat))]
      (sides-case sides
                  (m/min 1.0 (m/* 2.0 (m/min (r/cdf distribution stat)
                                             (r/ccdf distribution stat2))))
@@ -6009,13 +6086,15 @@
   - `:stat`: Alias for `:Z`.
   - `:p-value`: The p-value associated with `Z` and the specified `:sides`.
   - `:skewness`: The sample skewness value used in the test (either provided or calculated).
+  - `:sides`: The alternative hypothesis side used.
 
   See also [[kurtosis-test]], [[normality-test]], [[jarque-bera-test]]."
   ([xs] (skewness-test xs nil))
   ([xs params] (skewness-test xs nil params))
   ([xs skew {:keys [sides type]
              :or {sides :two-sided type :g1}}]
-   (let [skew (double (or skew (skewness xs type)))
+   (let [sides (known-sides sides :two-sided)
+         skew (double (or skew (skewness xs type)))
          n (count xs)
          y (m/* skew (m/sqrt (m// (m/* (m/inc n) (m/+ n 3))
                                   (m/* 6.0 (m/- n 2)))))
@@ -6027,8 +6106,19 @@
          ya (double (if (m/zero? y) (m// 1.0 alpha) (m// y alpha)))
          Z (m/* delta (m/log (m/+ ya (m/sqrt (m/inc (m/* ya ya))))))]
      {:p-value (p-value r/default-normal Z sides)
-      :Z Z
+      :stat Z :Z Z
+      :sides sides
       :skewness skew})))
+
+(defn- kurtosis->kurt
+  "Converts a moment based kurtosis of a sample of size `n` from the definition `type` to `:kurt` (3 for a normal distribution)."
+  ^double [^double k type ^long n]
+  (let [n (double n)]
+    (case type
+      (:g2 :excess) (m/+ k 3.0)
+      :G2 (m/+ 3.0 (m// (m/- (m// (m/* k (m/- n 2.0) (m/- n 3.0)) (m/dec n)) 6.0) (m/inc n)))
+      :b2 (m// (m/+ k 3.0) (m/sq (m/- 1.0 (m// n))))
+      k)))
 
 (defn kurtosis-test
   "Performs a test for normality based on sample kurtosis.
@@ -6056,22 +6146,26 @@
       - `:two-sided` (default): The population kurtosis is different from normal.
       - `:one-sided-greater`: The population kurtosis is greater than normal (leptokurtic).
       - `:one-sided-less`: The population kurtosis is less than normal (platykurtic).
-    - `:type` (keyword, default `:kurt`): The type of kurtosis to calculate if `kurt` is not provided. See [[kurtosis]] for options (e.g., `:kurt`, `:G2`, `:g2`).
+    - `:type` (keyword, default `:kurt`): The type of kurtosis to calculate if `kurt` is not provided. One of `:kurt`, `:g2` (or `:excess`), `:G2`, `:b2`, see [[kurtosis]]. It also tells the type of a provided `kurt`. The test itself always uses `:kurt`, so the p-value does not depend on the type.
 
   Returns a map containing:
 
   - `:Z`: The final test statistic, approximately standard normal under H0.
   - `:stat`: Alias for `:Z`.
   - `:p-value`: The p-value associated with `Z` and the specified `:sides`.
-  - `:kurtosis`: The sample kurtosis value used in the test (either provided or calculated).
+  - `:kurtosis`: The sample kurtosis of the given `:type` (either provided or calculated).
+  - `:sides`: The alternative hypothesis side used.
 
   See also [[skewness-test]], [[normality-test]], [[jarque-bera-test]], [[bonett-seier-test]]."
   ([xs] (kurtosis-test xs nil))
   ([xs params] (kurtosis-test xs nil params))
   ([xs kurt {:keys [sides type]
              :or {sides :two-sided type :kurt}}]
-   (let [kurt (double (or kurt (kurtosis xs type)))
+   (let [sides (known-sides sides :two-sided)
+         type (if (#{:kurt :g2 :excess :G2 :b2} type) type :kurt)
+         reported-kurt (double (or kurt (kurtosis xs type)))
          n (count xs)
+         kurt (kurtosis->kurt reported-kurt type n)
          e (m// (m/* 3.0 (m/dec n)) (m/inc n))
          varb2 (m// (m/* 24.0 n (m/- n 2) (m/- n 3))
                   (m/* (m/sq (m/inc n)) (m/+ n 3) (m/+ n 5)))
@@ -6089,8 +6183,9 @@
          Z (m// (m/- term1 term2)
               (m/sqrt (m// 2.0 (m/* 9.0 a))))]
      {:p-value (p-value r/default-normal Z sides)
-      :Z Z
-      :kurtosis kurt})))
+      :stat Z :Z Z
+      :sides sides
+      :kurtosis reported-kurt})))
 
 (defn normality-test
   "Performs the D'Agostino-Pearson K² omnibus test for normality.
@@ -6127,18 +6222,21 @@
   - `:p-value`: The p-value associated with the K² statistic and `:sides`.
   - `:skewness`: The sample skewness value used (either provided or calculated).
   - `:kurtosis`: The sample kurtosis value used (either provided or calculated).
+  - `:sides`: The side used for the p-value.
 
   See also [[skewness-test]], [[kurtosis-test]], [[jarque-bera-test]]."
   ([xs] (normality-test xs nil))
   ([xs params] (normality-test xs nil nil params))
   ([xs skew kurt {:keys [sides]
                   :or {sides :one-sided-greater}}]
-   (let [{^double skew-Z :Z skew :skewness} (skewness-test xs skew nil)
+   (let [sides (known-sides sides :one-sided-greater)
+         {^double skew-Z :Z skew :skewness} (skewness-test xs skew nil)
          {^double kurt-Z :Z kurt :kurtosis} (kurtosis-test xs kurt nil)
          Z (m/+ (m/* skew-Z skew-Z)
               (m/* kurt-Z kurt-Z))]
      {:p-value (p-value (r/distribution :chi-squared {:degrees-of-freedom 2}) Z sides)
-      :Z Z
+      :stat Z :Z Z
+      :sides sides
       :skewness skew
       :kurtosis kurt})))
 
@@ -6181,18 +6279,21 @@
                  from the Chi-squared(2) distribution.
   - `:skewness`: The sample skewness (type `:g1`) used in the calculation.
   - `:kurtosis`: The sample kurtosis (type `:g2`) used in the calculation.
+  - `:sides`: The side used for the p-value.
 
   See also [[skewness-test]], [[kurtosis-test]], [[normality-test]], [[bonett-seier-test]]."
   ([xs] (jarque-bera-test xs nil))
   ([xs params] (jarque-bera-test xs nil nil params))
   ([xs skew kurt {:keys [sides]
                   :or {sides :one-sided-greater}}]
-   (let [skew (double (or skew (skewness xs :g1)))
+   (let [sides (known-sides sides :one-sided-greater)
+         skew (double (or skew (skewness xs :g1)))
          kurt (double (or kurt (kurtosis xs :g2)))
          n (count xs)
          Z (m/* n m/SIXTH (m/+ (m/* skew skew) (m/* 0.25 kurt kurt)))]
      {:p-value (p-value (r/distribution :chi-squared {:degrees-of-freedom 2}) Z sides)
-      :Z Z
+      :stat Z :Z Z
+      :sides sides
       :skewness skew
       :kurtosis kurt})))
 
@@ -6232,7 +6333,8 @@
   ([xs] (bonett-seier-test xs nil))
   ([xs params] (bonett-seier-test xs nil params))
   ([xs geary-kurtosis {:keys [sides] :or {sides :two-sided}}]
-   (let [n (count xs)]
+   (let [sides (known-sides sides :two-sided)
+         n (count xs)]
      (when (m/<= n 3) (throw (ex-info "Test requires sample size > 3 for variance calculation." {:n n})))
      (let [g (double (or geary-kurtosis (kurtosis xs :geary)))
            omega (m/* -13.29 (m/log g))
@@ -6285,7 +6387,7 @@
   - `:sides` / `:test-type`: Alternative hypothesis side used.
   - `:stat`: The test statistic (the observed number of successes).
   - `:estimate`: The observed proportion of successes (`successes / trials`).
-  - `:ci-method`: Confidence interval method used.
+  - `:ci-method`: Confidence interval method used. With `:all`, `:confidence-interval` is a map from every method to its interval.
   - `:confidence-interval`: A confidence interval for the true probability of success, calculated using the specified `:ci-method` and adjusted for the `:sides` parameter."
   ([xs] (binomial-test xs {}))
   ([xs maybe-params]
@@ -6299,22 +6401,28 @@
   ([^long number-of-successes ^long number-of-trials {:keys [^double alpha ^double p ci-method sides]
                                                       :or {alpha 0.05 p 0.5
                                                            ci-method :asymptotic sides :two-sided}}]
-   (let [distr (r/distribution :binomial {:trials number-of-trials :p p})]
+   (let [sides (known-sides sides :two-sided)
+         distr (r/distribution :binomial {:trials number-of-trials :p p})]
      {:p-value (p-value distr (double number-of-successes) sides)
       :p p
       :successes number-of-successes
       :trials number-of-trials
       :alpha alpha
       :level (m/- 1.0 alpha)
+      :sides sides
       :test-type sides
       :stat number-of-successes
       :estimate (m// (double number-of-successes) number-of-trials)
       :ci-method ci-method
-      :confidence-interval (let [bci (partial binomial-ci number-of-successes number-of-trials ci-method)]
-                             (sides-case sides
-                                         (vec (butlast (bci alpha)))
-                                         [(first (bci (m/* alpha 2.0))) 1.0]
-                                         [0.0 (second (bci (m/* alpha 2.0)))]))})))
+      :confidence-interval (let [ci (fn [method]
+                                      (let [bci (partial binomial-ci number-of-successes number-of-trials method)]
+                                        (sides-case sides
+                                                    (vec (butlast (bci alpha)))
+                                                    [(first (bci (m/* alpha 2.0))) 1.0]
+                                                    [0.0 (second (bci (m/* alpha 2.0)))])))]
+                             (if (= ci-method :all)
+                               (into {} (map (juxt identity ci)) binomial-ci-methods)
+                               (ci ci-method)))})))
 
 ;; t/z
 
@@ -6334,7 +6442,8 @@
 (defn- test-one-sample
   [xs {:keys [^double alpha sides ^double mu]
        :or {alpha 0.05 sides :two-sided mu 0.0}}]
-  (let [axs (m/seq->double-array xs)
+  (let [sides (known-sides sides :two-sided)
+        axs (m/seq->double-array xs)
         n (alength axs)
         m (mean axs)
         v (variance axs)
@@ -6344,6 +6453,7 @@
      :estimate m
      :mu mu
      :stat (m// (m/- m mu) stderr)
+     :sides sides
      :test-type sides
      :stderr stderr
      :alpha alpha
@@ -6464,7 +6574,8 @@
 (defn- test-two-samples-not-paired
   [xs ys {:keys [^double alpha sides ^double mu equal-variances?]
           :or {alpha 0.05 sides :two-sided mu 0.0 equal-variances? false}}]
-  (let [axs (m/seq->double-array xs)
+  (let [sides (known-sides sides :two-sided)
+        axs (m/seq->double-array xs)
         ays (m/seq->double-array ys)
         nx (alength axs)
         ny (alength ays)
@@ -6478,7 +6589,7 @@
     {:n [nx ny] :nx nx :ny ny
      :estimated-mu [mx my]
      :mu mu
-     :estimate (m/- mx my mu)
+     :estimate (m/- mx my)
      :stat (m// (m/- mx my mu) stderr)
      :sides sides
      :test-type sides
@@ -6523,7 +6634,7 @@
   - `:df`: Degrees of freedom used for the t-distribution.
   - `:p-value`: The p-value associated with the t-statistic and `:sides`.
   - `:confidence-interval`: Confidence interval for the true difference in means.
-  - `:estimate`: The observed difference between sample means (`mean(xs) - mean(ys)` or `mean(differences)`).
+  - `:estimate`: The observed difference between sample means, `:mu` is not subtracted (`mean(xs) - mean(ys)` or `mean(differences)`).
   - `:n`: Sample sizes as `[count xs, count ys]` (or `count diffs` if paired).
   - `:nx`: Sample size of `xs` (if unpaired).
   - `:ny`: Sample size of `ys` (if unpaired).
@@ -6589,7 +6700,7 @@
   - `:stat`: Alias for `:z`.
   - `:p-value`: The p-value associated with the Z-statistic and the specified `:sides`.
   - `:confidence-interval`: Confidence interval for the true difference in means.
-  - `:estimate`: The observed difference between sample means (`mean(xs) - mean(ys)`).
+  - `:estimate`: The observed difference between sample means, `:mu` is not subtracted (`mean(xs) - mean(ys)`).
   - `:n`: Sample sizes as `[count xs, count ys]`.
   - `:nx`: Sample size of `xs`.
   - `:ny`: Sample size of `ys`.
@@ -6656,12 +6767,15 @@
   - `:ny`: Sample size of `ys`.
   - `:sides`: The alternative hypothesis side used (`:two-sided`, `:one-sided-greater`, or `:one-sided-less`).
   - `:test-type`: Alias for `:sides`.
+  - `:alpha`: Significance level used.
+  - `:level`: Confidence level (`1 - alpha`).
   - `:p-value`: The p-value associated with the F-statistic and the specified `:sides`.
   - `:confidence-interval`: A confidence interval for the true ratio of the population variances (Var(xs) / Var(ys))."
   ([xs ys] (f-test xs ys {}))
   ([xs ys {:keys [sides ^double alpha]
            :or {sides :two-sided alpha 0.05}}]
-   (let [nx (count xs)
+   (let [sides (known-sides sides :two-sided)
+         nx (count xs)
          ny (count ys)
          dfx (m/dec nx)
          dfy (m/dec ny)
@@ -6675,12 +6789,30 @@
       :n [nx ny] :nx nx :ny ny
       :sides sides
       :test-type sides
+      :alpha alpha
+      :level (m/- 1.0 alpha)
       :p-value (p-value distr F sides)
       :confidence-interval (sides-case sides
                                        [(m// F (double (r/icdf distr (m/- 1.0 (m/* alpha 0.5)))))
                                         (m// F (double (r/icdf distr (m/* alpha 0.5))))]
                                        [(m// F (double (r/icdf distr (m/- 1.0 alpha)))) ##Inf]
                                        [0.0 (m// F (double (r/icdf distr alpha)))])})))
+
+(defn- power-divergence
+  "Power divergence statistic of the pairs of `observed` and `expected` counts with equal totals.
+
+  The textbook form `2 / (lambda (lambda + 1)) sum(o ((o / e)^lambda - 1))` is `0/0` at `lambda` equal to 0 and -1. Because the totals are equal it can be written with only one of the two factors in the denominator, `(x^p - 1) / p` being `log(x)` at `p = 0`; the form weighted by the observed counts is used above -0.5, the one weighted by the expected counts below."
+  ^double [observed expected ^double lambda]
+  (let [observed-weights? (m/> lambda -0.5)
+        p (double (if observed-weights? lambda (m/inc lambda)))
+        cell (fn ^double [^double o ^double e]
+               (let [w (double (if observed-weights? o e))]
+                 (if (m/zero? w)
+                   0.0
+                   (let [l (m/log (m// o e))]
+                     (m/* w (double (if (m/zero? p) l (m// (m/expm1 (m/* p l)) p))))))))]
+    (m/* (m// 2.0 (double (if observed-weights? (m/inc lambda) lambda)))
+         (sum (map cell observed expected)))))
 
 (defn- pdt-gof
   "Goodness of fit"
@@ -6691,16 +6823,8 @@
         p (or p (repeat cnt 1.0))
         psum (sum p)
         p (map (fn [^double p] (m// p psum)) p)
-        xhat (map (fn [^double p] (m/* n p)) p)
-        stat (condp = lambda
-               0.0 (m/* 2.0 (sum (map (fn [^long a ^double b]
-                                      (m/* a (m/- (m/log a) (m/log b)))) xs xhat)))
-               -1.0 (m/* 2.0 (sum (map (fn [^double a ^long b]
-                                       (m/* a (m/- (m/log a) (m/log b)))) xhat xs)))
-               (m/* (m// 2.0 (m/* lambda (m/inc lambda)))
-                  (sum (map (fn [^long a ^double b]
-                              (m/* a (m/dec (m/pow (m// a b) lambda)))) xs xhat))))]
-    {:stat stat :df df :n n :expected xhat :p p
+        xhat (map (fn [^double p] (m/* n p)) p)]
+    {:stat (power-divergence xs xhat lambda) :df df :n n :expected xhat :p p
      :estimate (map (fn [^double v] (m// v n)) xs)}))
 
 (defn- pdt-distribution
@@ -6710,7 +6834,7 @@
 
 (defn- pdt-bootstrap-ci
   [{:keys [estimate ^long n ^double alpha ci-sides]} samples]
-  (let [alpha (if (#{:both :two-sided} ci-sides) alpha (m/* alpha 2.0))
+  (let [alpha (if (= :two-sided (canonical-sides ci-sides)) alpha (m/* alpha 2.0))
         d (r/distribution :multinomial {:n n :ps (if (map? estimate) (vals estimate) estimate)})
         rands (apply map (comp m/seq->double-array vector) (r/->seq d samples))
         vs (sides-case ci-sides
@@ -6730,19 +6854,11 @@
   then recomputes the same `lambda`-family statistic on the adjusted counts. Correctly handles
   cells absent from `xs` (i.e. with a true observed count of `0.0`)."
   ^double [xhat xs ^double lambda]
-  (let [adj (for [[k ^double e] xhat
-                  :let [^double o (get xs k 0.0)
-                        diff (m/- e o)
-                        mag (m/min 0.5 (m/abs diff))]]
-              [(m/+ o (m/* mag (m/signum diff))) e])]
-    (condp = lambda
-      0.0 (m/* 2.0 (sum (map (fn [[^double o ^double e]]
-                               (if (m/zero? o) 0.0 (m/* o (m/- (m/log o) (m/log e))))) adj)))
-      -1.0 (m/* 2.0 (sum (map (fn [[^double o ^double e]]
-                                (m/* e (m/- (m/log e) (m/log o)))) adj)))
-      (m/* (m// 2.0 (m/* lambda (m/inc lambda)))
-           (sum (map (fn [[^double o ^double e]]
-                       (if (m/zero? o) 0.0 (m/* o (m/dec (m/pow (m// o e) lambda))))) adj))))))
+  (power-divergence (map (fn [[k ^double e]]
+                           (let [o (double (get xs k 0.0))
+                                 diff (m/- e o)]
+                             (m/+ o (m/* (m/min 0.5 (m/abs diff)) (m/signum diff))))) xhat)
+                    (vals xhat) lambda))
 
 (defn- pdt-multi
   [ct ^double lambda]
@@ -6756,15 +6872,7 @@
         n1 (count (map first rows))
         n2 (count (map second cols))
         df (m/* (m/dec n1) (m/dec n2))
-        stat (condp = lambda
-               0.0 (m/* 2.0 (double (reduce (fn [^double sum [k ^long cnt]]
-                                              (m/+ sum (m/* cnt (m/- (m/log cnt) (m/log (xhat k)))))) 0.0 xs)))
-               -1.0 (m/* 2.0 (double (reduce (fn [^double sum [k ^double xhv]]
-                                               (let [^double cnt (get xs k 0.0)]
-                                                 (m/+ sum (m/* xhv (m/- (m/log xhv) (m/log cnt) ))))) 0.0 xhat)))
-               (m/* (m// 2.0 (m/* lambda (m/inc lambda)))
-                    (double (reduce (fn [^double sum [k ^long cnt]]
-                                      (m/+ sum (m/* cnt (m/dec (m/pow (m// cnt ^double (xhat k)) lambda))))) 0.0 xs))))
+        stat (power-divergence (map (fn [k] (get xs k 0.0)) (keys xhat)) (vals xhat) lambda)
         res {:stat stat :df df :n n :k n1 :r n2
              :expected xhat
              :estimate (into {} (map (fn [[k ^long v]] [k (m// v n)]) xs))}]
@@ -6813,6 +6921,8 @@
   Returns a map containing:
 
   - `:stat`: The calculated power divergence test statistic.
+    Cells with a zero observed count are allowed: they give `##Inf` (and the p-value `0.0`) for `:lambda` equal to
+    or lower than `-1.0`, and a finite term otherwise.
   - `:chi2`: Alias for `:stat`.
   - `:df`: Degrees of freedom for the test.
   - `:p-value`: The p-value associated with the test statistic.
@@ -6833,7 +6943,9 @@
                                     ^long ddof bins]
                              :or {lambda m/TWO_THIRD sides :one-sided-greater ci-sides :two-sided
                                   alpha 0.05 bootstrap-samples 1000 ddof 0}}]
-   (let [{:keys [df stat yates] :as res} (-> (cond
+   (let [sides (known-sides sides :one-sided-greater)
+         ci-sides (known-sides ci-sides :two-sided)
+         {:keys [df stat yates] :as res} (-> (cond
                                                 (and p (r/distribution? p))
                                                 (pdt-distribution contingency-table-or-xs p bins lambda)
 
@@ -6894,11 +7006,13 @@
 
 (defn- update-f-p-value
   [{:keys [DFt DFe ^double MSt ^double MSe] :as aov} sides]
-  (let [F (m// MSt MSe)
+  (let [sides (known-sides sides :one-sided-greater)
+        F (m// MSt MSe)
         distr (r/distribution :f {:numerator-degrees-of-freedom DFt
                                   :denominator-degrees-of-freedom DFe})]
     (assoc aov
            :F F :df [DFt DFe] :stat F
+           :sides sides
            :p-value (p-value distr F sides))))
 
 (defn one-way-anova-test
@@ -7024,7 +7138,8 @@
   ([xss] (fligner-killeen-test xss {}))
   ([xss {:keys [sides]
          :or {sides :one-sided-greater}}]
-   (let [Z (mapcat (fn [xs]
+   (let [sides (known-sides sides :one-sided-greater)
+         Z (mapcat (fn [xs]
                      (let [s (median xs)]
                        (map (fn [^double v] (m/abs (m/- v s))) xs))) xss)
          ranks (m/rank Z)
@@ -7042,6 +7157,7 @@
          distr (r/distribution :chi-squared {:degrees-of-freedom DFt})]
      (assoc res
             :chi2 chi2 :df DFt :stat chi2
+            :sides sides
             :p-value (p-value distr chi2 sides)))))
 
 ;; ad/ks tests
@@ -7186,6 +7302,8 @@
         - `:enumerated`: Creates a discrete empirical distribution from `ys`.
     - `:bandwidth` (double, optional): Bandwidth for KDE (if applicable).
 
+  A sequence `ys` is treated as the exact true distribution, its own sampling error is ignored. The p-value is then too small: samples from the same distribution are rejected far more often than the significance level. Use [[ks-test-two-samples]] to compare two samples.
+
   Returns a map containing:
 
   - `:A2`: The Anderson-Darling test statistic (A^2).
@@ -7198,7 +7316,8 @@
   ([xs] (ad-test-one-sample xs r/default-normal))
   ([xs distribution-or-ys] (ad-test-one-sample xs distribution-or-ys {}))
   ([xs distribution-or-ys {:keys [sides kernel bandwidth] :or {sides :right kernel :gaussian}}]
-   (let [d (cond
+   (let [sides (known-sides sides :right)
+         d (cond
              (r/distribution? distribution-or-ys) distribution-or-ys
              (= kernel :enumerated) (r/distribution :enumerated-real {:data distribution-or-ys})
              :else (r/distribution :continuous-distribution {:data distribution-or-ys :kde kernel
@@ -7229,6 +7348,8 @@
     - `:kernel` (keyword, default `:gaussian`): Used only when `distribution-or-ys` is a sequence. `:gaussian` (or other KDE kernels) uses Kernel Density Estimation, `:enumerated` creates a discrete empirical distribution from `ys`.
     - `:bandwidth` (double, optional): Bandwidth for KDE (if applicable).
 
+  A sequence `ys` is treated as the exact true distribution, its own sampling error is ignored. The p-value is then too small: samples from the same distribution are rejected far more often than the significance level. Use [[ks-test-two-samples]] to compare two samples.
+
   Returns a map containing:
 
   - `:W2`: The Cramer-von Mises statistic, see [[cvm-statistic]].
@@ -7245,7 +7366,8 @@
   ([xs] (cvm-test-one-sample xs r/default-normal))
   ([xs distribution-or-ys] (cvm-test-one-sample xs distribution-or-ys {}))
   ([xs distribution-or-ys {:keys [sides kernel bandwidth] :or {sides :right kernel :gaussian}}]
-   (let [d (cond
+   (let [sides (known-sides sides :right)
+         d (cond
              (r/distribution? distribution-or-ys) distribution-or-ys
              (= kernel :enumerated) (r/distribution :enumerated-real {:data distribution-or-ys})
              :else (r/distribution :continuous-distribution {:data distribution-or-ys :kde kernel
@@ -7299,8 +7421,8 @@
     - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis
       regarding the difference between the ECDF of `xs` and the reference CDF.
       - `:two-sided` (default): Tests if the ECDF of `xs` is different from the reference CDF.
-      - `:right`: Tests if the ECDF of `xs` is significantly *below* the reference CDF (i.e., `xs` tends to have larger values, stochastically greater).
-      - `:left`: Tests if the ECDF of `xs` is significantly *above* the reference CDF (i.e., `xs` tends to have smaller values, stochastically smaller).
+      - `:right`: Tests if the ECDF of `xs` is *above* the reference CDF, i.e., `xs` tends to have smaller values (stochastically smaller). The same as `greater` in R `ks.test`.
+      - `:left`: Tests if the ECDF of `xs` is *below* the reference CDF, i.e., `xs` tends to have larger values (stochastically greater).
     - `:kernel` (keyword, default `:gaussian`): Used only when `distribution-or-ys`
       is a sequence. Specifies the method to estimate the empirical distribution:
       - `:gaussian` (or other KDE kernels): Uses Kernel Density Estimation.
@@ -7310,6 +7432,8 @@
       - `true` (default): Removes duplicate values from `xs` before computation.
       - `false`: Uses all values in `xs`, including duplicates.
       - `:jitter`: Adds a small amount of random noise to each value in `xs` to break ties.
+
+  A sequence `ys` is treated as the exact true distribution, its own sampling error is ignored. The p-value is then too small: samples from the same distribution are rejected far more often than the significance level. Use [[ks-test-two-samples]] to compare two samples.
 
   Returns a map containing:
 
@@ -7324,7 +7448,8 @@
   ([xs distribution-or-ys] (ks-test-one-sample xs distribution-or-ys {}))
   ([xs distribution-or-ys {:keys [sides kernel bandwidth distinct?]
                            :or {sides :two-sided kernel :gaussian distinct? true}}]
-   (let [d (cond
+   (let [sides (known-sides sides :two-sided)
+         d (cond
              (r/distribution? distribution-or-ys) distribution-or-ys
              (= kernel :enumerated) (r/distribution :enumerated-real {:data distribution-or-ys})
              :else (r/distribution :continuous-distribution {:data distribution-or-ys :kde kernel
@@ -7437,8 +7562,8 @@
         - `:approximate`: Uses the asymptotic Kolmogorov distribution (suitable for larger samples). Default otherwise.
     - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis.
         - `:two-sided` (default): Tests if the distributions differ (ECDFs are different).
-        - `:right`: Tests if `xs` is stochastically greater than `ys` (ECDF(xs) is below ECDF(ys)).
-        - `:left`: Tests if `xs` is stochastically smaller than `ys` (ECDF(xs) is above ECDF(ys)).
+        - `:right`: Tests if `xs` is stochastically smaller than `ys` (ECDF(xs) is above ECDF(ys)). The same as `greater` in R `ks.test`.
+        - `:left`: Tests if `xs` is stochastically greater than `ys` (ECDF(xs) is below ECDF(ys)).
     - `:distinct?` (keyword or boolean, default `:ties`): How to handle duplicate values (ties).
         - `:ties` (default): Includes all points. Passes information about ties to the `:exact` calculation method. Accuracy depends on the exact method's tie handling.
         - `:jitter`: Adds a small amount of random noise to break ties before comparison. A practical approach if exact tie handling is complex or not required.
@@ -7450,7 +7575,7 @@
 
   - `:nx`: Number of observations in `xs` (after `:distinct?` processing if applicable).
   - `:ny`: Number of observations in `ys` (after `:distinct?` processing if applicable).
-  - `:n`: Effective sample size used for asymptotic calculation (`nx*ny / (nx+ny)`).
+  - `:n`: Number of observations `nx+ny` for `:exact`, effective sample size `nx*ny / (nx+ny)` for `:approximate`.
   - `:dp`: Maximum positive difference (ECDF(xs) - ECDF(ys)).
   - `:dn`: Maximum positive difference (ECDF(ys) - ECDF(xs)).
   - `:d`: The KS test statistic (max absolute difference: `max(dp, dn)`).
@@ -7465,7 +7590,8 @@
   ([xs ys] (ks-test-two-samples xs ys {}))
   ([xs ys {:keys [method sides distinct? correct?]
            :or {sides :two-sided distinct? :ties  correct? true}}]
-   (let [[xs ys] (ks-distinct xs ys distinct?)
+   (let [sides (known-sides sides :two-sided)
+         [xs ys] (ks-distinct xs ys distinct?)
          nx (count xs)
          ny (count ys)
          method (or method (if (m/< (m/* nx ny) 10000) :exact :approximate))
@@ -7517,7 +7643,8 @@
   - `:p-value`: The p-value for the test (null hypothesis: all groups have the same distribution)."
   ([xss] (kruskal-test xss {}))
   ([xss {:keys [sides] :or {sides :right}}] ;; as in R
-   (let [k (count xss)
+   (let [sides (known-sides sides :right)
+         k (count xss)
          df (m/dec k)
          xs (flatten xss)
          groups (mapcat (fn [[xs id]] (repeat (count xs) id)) (map vector xss (range)))
@@ -7603,8 +7730,9 @@
   [xs {:keys [^double alpha negative?]
        :or {alpha 0.0}}]
   (let [d (if (m/zero? alpha) xs (v/shift xs alpha))]
-    [(v/abs d)
-     (when negative? (map m/sgn d))]))
+    (if negative?
+      [(v/abs d) (map m/sgn d)]
+      [(map (fn [^double x] (if (m/neg? x) ##NaN x)) d) nil])))
 
 (defn- box-cox-maximize-ll
   ^double [nxs sgn lambda-range]
@@ -7616,10 +7744,12 @@
                        v (variance res)]
                    (m/+ (m/* n- (m/log v))
                         (m/* (m/dec l) lxs))))]
-    (-> (lbfgsb/lbfgsb target {:bounds [lr]
-                               :goal :maximize
-                               :initial [(m/lerp lambda-min lambda-max 0.51)]})
-        (ffirst))))
+    (if (m/nan? lxs)
+      ##NaN
+      (-> (lbfgsb/lbfgsb target {:bounds [lr]
+                                 :goal :maximize
+                                 :initial [(m/lerp lambda-min lambda-max 0.51)]})
+          (ffirst)))))
 
 (defn box-cox-infer-lambda
   "Finds the optimal lambda (λ) parameter for the Box-Cox transformation of a dataset using the Maximum Likelihood Estimation (MLE) method.
@@ -7634,7 +7764,7 @@
     - `:alpha` (double, default 0.0): A constant value added to `xs` before estimating lambda. This is often used when `xs` contains zero or negative values and the standard Box-Cox (which requires positive input) is desired, or to explore transformations around a shifted location.
     - `:negative?` (boolean, default `false`): If `true`, indicates that the likelihood is estimated based on the modified Box-Cox transformation (Bickel and Doksum approach) suitable for negative values. The estimation process will work with the absolute values of the data shifted by `:alpha`.
 
-  Returns the estimated optimal lambda value as a double.
+  Returns the estimated optimal lambda value as a double. Returns `##NaN` when the data contain negative values (after the shift by `:alpha`) and `:negative?` is not set.
 
   The inferred lambda value can then be used as the `lambda` parameter for the [[box-cox-transformation]] function to apply the actual transformation to the dataset.
 
@@ -7653,16 +7783,16 @@
   Parameters:
 
   - `xs` (seq of numbers): The input data.
-  - `lambda` (default `0.0`): The power parameter. If `nil` or `[lambda-min, lambda-max]`, `lambda` is inferred using maximum log likelihood.
+  - `lambda` (optional): The power parameter. If omitted, `nil` or `[lambda-min, lambda-max]`, `lambda` is inferred using maximum log likelihood.
   - Options map:
     - `alpha` (optional): A shift parameter applied before transformation.
     - `scaled?` (default `false`): Scale by geometric mean or any other number
-    - `negative?` (default `false`): Allow negative values
+    - `negative?` (default `false`): Allow negative values, the modified (Bickel and Doksum) transformation is used
     - `inverse?` (default: `false`): Perform inverse operation, `lambda` can't be inferred.
 
-  Returns transformed data.
+  Returns transformed data. Without `negative?` a negative value (after the shift by `alpha`) gives `##NaN`, and the results are all `##NaN` when `lambda` is inferred or the geometric mean is calculated from such data.
 
-  Related: `yeo-johnson-transformation`"
+  See also [[box-cox-infer-lambda]], [[yeo-johnson-transformation]]."
   ([xs] (box-cox-transformation xs nil))
   ([xs lambda] (box-cox-transformation xs lambda nil))
   ([xs lambda {:keys [scaled? inverse?] :as opts}]
@@ -7731,7 +7861,7 @@
   Parameters:
 
   - `xs`: The input dataset.
-  - `lambda` (default: 0.0): The power parameter controlling the transformation. If `lambda` is `nil` or a range `[lambda-min, lambda-max]` it will be inferred using maximum log-likelihood method.
+  - `lambda` (optional): The power parameter controlling the transformation. If `lambda` is omitted, `nil` or a range `[lambda-min, lambda-max]` it will be inferred using maximum log-likelihood method.
   - Options map:
     - `:alpha` (optional): A shift parameter applied before transformation.
     - `:inverse?` (optional): Perform inverse operation, `lambda` should be provided (can't be inferred). 
@@ -7755,7 +7885,7 @@
 
 (defn power-transformation
   "Applies a power transformation to a data."
-  {:deprecated "Use `(box-cox-transformation xs lambda {:scaled true})"}
+  {:deprecated "Use `(box-cox-transformation xs lambda {:scaled? true})"}
   ([xs] (power-transformation xs 0.0))
   ([xs ^double lambda]
    (box-cox-transformation xs lambda {:scaled? true}))

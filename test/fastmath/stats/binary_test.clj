@@ -382,3 +382,30 @@
       (t/is (= (:adj-f-score (sut/binary-measures-all-calc mat))
                (:agf (sut/binary-measures-all-calc mat)))))))
 
+(t/deftest binary-process-list-true-value
+  (t/testing "keywords, symbols, strings, numbers and booleans are compared"
+    (t/are [xs true-value] (= [true false true] (sut/binary-process-list xs true-value))
+      [:y :n :y] :y
+      ['y 'n 'y] 'y
+      ["y" "n" "y"] "y"
+      [1 2 1] 1
+      [0 1 0] 0
+      [false true false] false
+      [true false true] true))
+  (t/testing "collections, also with false and nil"
+    (t/are [xs true-value] (= [true false true] (sut/binary-process-list xs true-value))
+      [:y :n :z] [:y :z]
+      [:y :n :z] #{:y :z}
+      [false :n nil] [false nil]
+      [false :n nil] #{false nil}
+      [false :n nil] '(nil false))
+    (t/is (= [false false] (sut/binary-process-list [1 2] []))))
+  (t/testing "maps and functions are called"
+    (t/is (= [true false false] (sut/binary-process-list [:a :b :c] {:a 1 :b false})))
+    (t/is (= [true false] (sut/binary-process-list [1 2] odd?)))
+    (t/is (= [true false] (sut/binary-process-list [1 2] #'odd?)))
+    (t/is (= [true false] (sut/binary-process-list [{:x 1} {:x nil}] (fn [m] (:x m))))))
+  (t/testing "nil"
+    (t/is (= [true false] (sut/binary-process-list [2 0] nil)))
+    (t/is (= [true false] (sut/binary-process-list [:a nil] nil)))
+    (t/is (= [] (sut/binary-process-list [] :y)))))

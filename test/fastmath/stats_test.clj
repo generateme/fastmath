@@ -540,7 +540,7 @@
       (t/is (m/delta= 0.7272727273 (sut/mae v1 v2 w)))
       (t/is (m/delta= 0.7272727273 (sut/mse v1 v2 w)) "previously threw ArityException")
       (t/is (m/delta= 0.8528028654 (sut/rmse v1 v2 w)) "previously threw ArityException (via mse)")
-      (t/is (m/delta= 0.1509433962 (sut/mape v1 v2 w))))
+      (t/is (m/delta-eq 0.24063852813852812 (sut/mape v1 v2 w)) "sum(w |(a-b)/a|) / sum(w)"))
     (t/testing "scalar (vs2-or-val) broadcast arity"
       (t/is (m/delta= 0.1428571429 (sut/me v1 5.0)))
       (t/is (m/delta= 2.7142857143 (sut/mae v1 5.0))))
@@ -1040,7 +1040,7 @@
 
 ;; acf / pacf / acf-ci / pacf-ci: reference R base acf()/pacf() (type="correlation"), and a
 ;; manual R reproduction of the CI formulas -- flat white-noise band qnorm(0.975)/sqrt(n), and
-;; acf-ci's :cis cumulative Bartlett band qnorm(0.975)/sqrt(n) * sqrt(2*cumsum(r^2)-1).
+;; acf-ci's :cis cumulative Bartlett band qnorm(0.975)/sqrt(n) * sqrt(2*cumsum(r^2)-1) one lag later.
 (def ts-data [2.0 4.0 3.0 6.0 5.0 8.0 7.0 9.0 10.0 8.0 7.0 9.0 11.0 10.0 12.0 13.0 11.0 14.0 13.0 15.0])
 
 (t/deftest acf-pacf-test
@@ -1062,10 +1062,10 @@
   (t/testing "acf-ci / pacf-ci: :ci matches the flat white-noise band qnorm(0.975)/sqrt(n)"
     (t/is (m/delta-eq 0.43826127028829076 (:ci (sut/acf-ci ts-data 10))))
     (t/is (m/delta-eq 0.43826127028829076 (:ci (sut/pacf-ci ts-data 10)))))
-  (t/testing "acf-ci: :cis matches the cumulative Bartlett formula"
+  (t/testing "acf-ci: :cis matches the cumulative Bartlett formula, the band at lag k uses the lags below k"
     (t/is (seq-delta-eq (:cis (sut/acf-ci ts-data 10))
-                         [0.4382613 0.6185480 0.7265979 0.7679731 0.7956190 0.8020746
-                          0.8041182 0.8042881 0.8052729 0.8061603 0.8081105]
+                         [0.0 0.4382613 0.6185480 0.7265979 0.7679731 0.7956190 0.8020746
+                          0.8041182 0.8042881 0.8052729 0.8061603]
                          1.0e-6))))
 
 ;; binomial-ci: reference R binom::binom.confint(x, n, methods=c(8 shared methods)) for 8 of the
@@ -2580,3 +2580,295 @@ matches auc-roc"
         (t/is (v/delta-eq (sut/wquantiles vs+ ws+ [0.1 0.25 0.5 0.75 0.9] method)
                           (sut/wquantiles vs ws [0.1 0.25 0.5 0.75 0.9] method)
                           1.0e-12))))))
+
+;; reference values: utils/fastmath/dev/generate_stats_tests_reference.{R,py}
+
+(def ^:private r-reference (delay (edn/read-string (slurp (io/resource "stats/tests_r_reference.edn")))))
+(def ^:private py-reference (delay (edn/read-string (slurp (io/resource "stats/tests_py_reference.edn")))))
+
+;; sides: every test accepts all the names, an unknown name or nil selects its default
+
+(def ^:private sample-1 [1.83 0.50 1.62 2.48 1.68 1.88 1.55 3.06 1.30])
+(def ^:private sample-2 [0.878 0.647 0.598 2.05 1.06 1.29 1.06001 3.14 1.29002])
+(def ^:private sample-groups [sample-1 sample-2 [2.0 2.5 1.5 3.5 4.0]])
+
+(def ^:private tests-with-sides
+  "name -> [default side, function of the options map]"
+  {:skewness [:two-sided #(sut/skewness-test sample-1 %)]
+   :kurtosis [:two-sided #(sut/kurtosis-test sample-1 %)]
+   :normality [:one-sided-greater #(sut/normality-test sample-1 %)]
+   :jarque-bera [:one-sided-greater #(sut/jarque-bera-test sample-1 %)]
+   :bonett-seier [:two-sided #(sut/bonett-seier-test sample-1 %)]
+   :binomial [:two-sided #(sut/binomial-test 3 10 %)]
+   :t-one-sample [:two-sided #(sut/t-test-one-sample sample-1 (assoc % :mu 1.5))]
+   :z-one-sample [:two-sided #(sut/z-test-one-sample sample-1 (assoc % :mu 1.5))]
+   :t-two-samples [:two-sided #(sut/t-test-two-samples sample-1 sample-2 %)]
+   :t-equal-variances [:two-sided #(sut/t-test-two-samples sample-1 sample-2 (assoc % :equal-variances? true))]
+   :t-paired [:two-sided #(sut/t-test-two-samples sample-1 sample-2 (assoc % :paired? true))]
+   :z-two-samples [:two-sided #(sut/z-test-two-samples sample-1 sample-2 %)]
+   :z-paired [:two-sided #(sut/z-test-two-samples sample-1 sample-2 (assoc % :paired? true))]
+   :f [:two-sided #(sut/f-test sample-1 sample-2 %)]
+   :power-divergence [:one-sided-greater #(sut/power-divergence-test [[10 5] [3 12]] (assoc % :bootstrap-samples 1))]
+   :chisq [:one-sided-greater #(sut/chisq-test [10 5 12] (assoc % :bootstrap-samples 1))]
+   :anova [:one-sided-greater #(sut/one-way-anova-test sample-groups %)]
+   :levene [:one-sided-greater #(sut/levene-test sample-groups %)]
+   :brown-forsythe [:one-sided-greater #(sut/brown-forsythe-test sample-groups %)]
+   :fligner-killeen [:one-sided-greater #(sut/fligner-killeen-test sample-groups %)]
+   :ad [:right #(sut/ad-test-one-sample sample-1 r/default-normal %)]
+   :cvm [:right #(sut/cvm-test-one-sample sample-1 r/default-normal %)]
+   :ks-one-sample [:two-sided #(sut/ks-test-one-sample sample-1 r/default-normal %)]
+   :ks-exact [:two-sided #(sut/ks-test-two-samples sample-1 sample-2 (assoc % :method :exact))]
+   :ks-approximate [:two-sided #(sut/ks-test-two-samples sample-1 sample-2 (assoc % :method :approximate))]
+   :kruskal [:right #(sut/kruskal-test sample-groups %)]})
+
+(t/deftest sides-names-test
+  (doseq [[test-name [default f]] tests-with-sides
+          :let [result (fn [sides] (dissoc (f {:sides sides}) :sides :test-type :confidence-interval))
+                interval (fn [sides] (:confidence-interval (f {:sides sides})))
+                random-interval? (#{:power-divergence :chisq} test-name)]]
+    (t/testing (name test-name)
+      (doseq [aliases [[:two-sided :both] [:one-sided-greater :greater :right] [:one-sided-less :less :left :one-sided]]]
+        (t/is (apply = (map result aliases)) (str aliases))
+        (when-not random-interval? (t/is (apply = (map interval aliases)) (str aliases))))
+      (doseq [sides [:typo nil "right"]]
+        (t/is (= default (:sides (f {:sides sides}))) (pr-str sides))
+        (t/is (= (result default) (result sides) (dissoc (f {}) :sides :test-type :confidence-interval)) (pr-str sides)))
+      (t/is (not= (:p-value (result :greater)) (:p-value (result :less))) "the sides differ"))))
+
+(t/deftest sides-of-p-value-and-ci-sides-test
+  (t/are [sides expected] (m/delta-eq expected (sut/p-value r/default-normal 1.5 sides))
+    :two-sided 0.13361440253771617 :both 0.13361440253771617 :typo 0.13361440253771617 nil 0.13361440253771617
+    :greater 0.06680720126885809 :right 0.06680720126885809 :less 0.9331927987311419 :left 0.9331927987311419)
+  (let [intervals (fn [ci-sides] (:confidence-interval (sut/chisq-test [10 5 12] {:ci-sides ci-sides})))]
+    (t/is (every? (fn [[_ hi]] (== 1.0 hi)) (intervals :greater)))
+    (t/is (every? (fn [[lo _]] (== 0.0 lo)) (intervals :less)))
+    (doseq [ci-sides [:two-sided :typo nil]]
+      (t/is (every? (fn [[lo hi]] (< 0.0 lo hi 1.0)) (intervals ci-sides)) (pr-str ci-sides)))))
+
+(t/deftest test-keys-test
+  (doseq [[test-name [_ f]] tests-with-sides
+          :let [res (f {})]]
+    (t/testing (name test-name)
+      (t/is (every? #(some? (res %)) [:stat :p-value :sides]))
+      (when (contains? res :confidence-interval)
+        (t/is (every? #(some? (res %)) [:estimate :alpha :level])))))
+  (t/testing "the statistic under its own name"
+    (doseq [[test-name k] {:skewness :Z :kurtosis :Z :normality :Z :jarque-bera :Z :bonett-seier :Z :t-one-sample :t :t-paired :t
+                           :t-two-samples :t :z-one-sample :z :z-paired :z :z-two-samples :z :f :F :chisq :chi2 :anova :F :levene :W
+                           :brown-forsythe :W :fligner-killeen :chi2 :ad :A2 :cvm :W2 :ks-exact :KS}
+            :let [res ((second (tests-with-sides test-name)) {})]]
+      (t/is (= (:stat res) (res k)) (name test-name))))
+  (t/testing "the estimate does not depend on the hypothesized difference"
+    (let [observed (- (sut/mean sample-1) (sut/mean sample-2))]
+      (doseq [f [sut/t-test-two-samples sut/z-test-two-samples] paired? [true false]
+              :let [res (f sample-1 sample-2 {:mu 0.5 :paired? paired?})]]
+        (t/is (m/delta-eq observed (:estimate res)))
+        (t/is (m/delta-eq (:stat res) (/ (- observed 0.5) (:stderr res))))
+        (t/is (v/delta-eq (:confidence-interval (f sample-1 sample-2 {:paired? paired?})) (:confidence-interval res)))))))
+
+(t/deftest ks-two-samples-direction-test
+  (doseq [{:keys [x y results]} (:ks-two-samples @r-reference)
+          {:keys [sides stat p]} results
+          :let [res (sut/ks-test-two-samples x y {:sides sides})]]
+    (t/is (m/delta-eq stat (:stat res)))
+    (t/is (m/delta-eq p (:p-value res))))
+  (t/testing ":right - xs smaller, its ECDF is above"
+    (let [xs [1 2 3 4] ys [11 12 13 14]]
+      (t/is (< (:p-value (sut/ks-test-two-samples xs ys {:sides :right})) 0.05))
+      (t/is (> (:p-value (sut/ks-test-two-samples xs ys {:sides :left})) 0.95))
+      (let [d (r/distribution :uniform-real {:lower 10 :upper 15})]
+        (t/is (< (:p-value (sut/ks-test-one-sample xs d {:sides :right})) 0.05))
+        (t/is (> (:p-value (sut/ks-test-one-sample xs d {:sides :left})) 0.95))))))
+
+(t/deftest one-way-anova-reference-test
+  (doseq [{:keys [groups classic]} (:anova @r-reference)
+          :let [res (sut/one-way-anova-test groups)]]
+    (t/is (m/delta-eq (:stat classic) (:stat res)))
+    (t/is (m/delta-eq (:p classic) (:p-value res)))
+    (t/is (= (map long (:df classic)) (:df res)))))
+
+(t/deftest kurtosis-test-types-test
+  (doseq [{:keys [x results] :as reference} (:kurtosis @py-reference)
+          {:keys [sides stat p]} results
+          kurtosis-type [:kurt :g2 :excess :G2 :b2 nil :typo]
+          :let [res (sut/kurtosis-test x {:type kurtosis-type :sides sides})
+                given (reference kurtosis-type)]]
+    (t/testing (str kurtosis-type sides)
+      (t/is (m/delta-eq stat (:stat res)))
+      (t/is (m/delta-eq p (:p-value res)))
+      (when given
+        (t/is (m/delta-eq given (:kurtosis res)) "reported in the requested type")
+        (t/is (m/delta-eq p (:p-value (sut/kurtosis-test x given {:type kurtosis-type :sides sides}))) "provided kurtosis"))))
+  (t/testing "rejection of normal data"
+    (let [d (r/distribution :normal {:rng (r/rng :mersenne 6)})
+          samples (doall (repeatedly 2000 #(r/->seq d 30)))]
+      (doseq [kurtosis-type [:kurt :g2 :G2]
+              :let [rejected (count (filter #(< (:p-value (sut/kurtosis-test % {:type kurtosis-type})) 0.05) samples))]]
+        (t/is (< 0.035 (/ rejected 2000.0) 0.065))))))
+
+(t/deftest power-divergence-reference-test
+  (doseq [[data-key ->data] {:goodness-of-fit :counts :tables :table}
+          {:keys [results] :as reference} (data-key @py-reference)
+          {:keys [lambda stat p]} results
+          :let [data (->data reference)
+                res (sut/power-divergence-test data {:lambda lambda :bootstrap-samples 1})]]
+    (t/testing (str data lambda)
+      (t/is (or (= stat (:stat res)) (m/delta-eq stat (:stat res) 1.0e-9 1.0e-9)))
+      (t/is (m/delta-eq p (:p-value res) 1.0e-9))))
+  (t/testing "continuous at the poles"
+    (doseq [[pole ds] {0.0 [1.0e-16 -1.0e-16 1.0e-12 -1.0e-12] -1.0 [2.0e-16 -2.0e-16 1.0e-12 -1.0e-12]}
+            d ds
+            :let [p (fn [lambda] (:p-value (sut/power-divergence-test [20 30 25 12 8] {:lambda lambda :bootstrap-samples 1})))]]
+      (t/is (m/delta-eq (p pole) (p (+ pole d)) 1.0e-9))))
+  (t/testing "an impossible cell"
+    (t/is (= [##Inf 0.0] ((juxt :stat :p-value) (sut/chisq-test [1 2] {:p [1 0]}))))
+    (t/is (zero? (:stat (sut/chisq-test [2 0] {:p [1 0]}))))))
+
+(t/deftest agreement-missing-categories-test
+  (doseq [{:keys [actual predicted kappa mcc linear quadratic]} (:agreement @py-reference)
+          [label ->label] {"strings" identity "keywords" keyword "symbols" symbol "numbers" (zipmap ["a" "b" "c" "d"] (range))}
+          :let [xs (map ->label actual) ys (map ->label predicted)]]
+    (t/testing (str label actual predicted)
+      (t/is (m/delta-eq kappa (sut/cohens-kappa xs ys)))
+      (t/is (m/delta-eq mcc (sut/mcc xs ys)))
+      (t/is (m/delta-eq linear (sut/weighted-kappa xs ys)))
+      (t/is (m/delta-eq linear (sut/weighted-kappa xs ys :equal-spacing)))
+      (t/is (m/delta-eq quadratic (sut/weighted-kappa xs ys :fleiss-cohen)))
+      (t/is (m/delta-eq linear (sut/weighted-kappa (sut/contingency-table xs ys) :equal-spacing)) "a table with categories as keys")))
+  (t/testing "one category"
+    (t/is (m/nan? (sut/mcc [1 1] [1 1])))
+    (t/is (m/nan? (sut/cohens-kappa [1 1] [1 1])))
+    (t/is (m/nan? (sut/weighted-kappa [1 1] [1 1]))))
+  (t/testing "integer categories: positions for sequences, values for a table"
+    (t/is (m/delta-eq (sut/weighted-kappa [:a :b :c :a] [:a :c :c :b]) (sut/weighted-kappa [1 5 9 1] [1 9 9 5])))
+    (t/is (m/delta-eq (sut/weighted-kappa [1 2 3 1] [1 3 3 2]) (sut/weighted-kappa (sut/contingency-table [-3 -2 -1 -3] [-3 -1 -1 -2]))) "negative categories")
+    (t/is (m/delta-eq (sut/weighted-kappa [1 2 3 1] [1 3 3 2]) (sut/weighted-kappa [-3 -2 -1 -3] [-3 -1 -1 -2]))))
+  (t/testing "custom weights"
+    (t/is (m/delta-eq (sut/cohens-kappa [:a :b :c :a] [:a :c :c :b]) (sut/weighted-kappa [:a :b :c :a] [:a :c :c :b] {[0 0] 1.0 [1 1] 1.0 [2 2] 1.0})))
+    (t/is (m/delta-eq (sut/cohens-kappa [:a :b :c :a] [:a :c :c :b]) (sut/weighted-kappa [:a :b :c :a] [:a :c :c :b] (fn [_ i j] (if (== i j) 1.0 0.0)))))))
+
+(t/deftest classification-labels-test
+  (let [{:keys [classes predicted scores auc f1-weighted f1-macro]} (:classification @py-reference)]
+    (doseq [[label ->label] {"strings" identity "keywords" keyword "symbols" symbol "numbers" (zipmap ["a" "b" "c" "d"] (range))
+                             "nil and false" {"a" false "b" nil "c" :c "d" :d} "collections" {"a" [1] "b" #{1} "c" {:x 1} "d" [2]}}
+            :let [cs (map ->label classes) ps (map ->label predicted)]]
+      (t/testing label
+        (t/is (m/delta-eq f1-macro (sut/multiclass-measure cs ps)))
+        (t/is (m/delta-eq f1-weighted (sut/multiclass-measure cs ps {:weighted? true})) "class d only in the predictions")
+        (when (#{"strings" "keywords" "symbols" "numbers"} label)
+          (let [res (sut/multiclass-auc cs scores {:average nil})]
+            (t/is (every? (fn [[cl v]] (m/delta-eq v (res (->label cl)))) auc)))
+          (t/is (= (sut/multiclass-auc cs scores)
+                   (sut/multiclass-auc cs (zipmap (map ->label ["a" "b" "c"]) (apply map vector scores)))) "same as a map from class to scores"))))
+    (t/testing "shared scores and a wrong number of scores"
+      (t/is (m/delta-eq 0.5 (sut/multiclass-auc [:a :b] [1.0 2.0])))
+      (t/is (= {:option :scores :value 3 :expected 2}
+               (try (sut/multiclass-auc [:a :b] [[1 2 3] [1 2 3]]) (catch clojure.lang.ExceptionInfo e (ex-data e))))))))
+
+(t/deftest acf-ci-bartlett-test
+  (doseq [{:keys [x lags acf band]} (:bartlett @py-reference)
+          :let [res (sut/acf-ci x lags)]]
+    (t/is (seq-delta-eq acf (:acf res) 1.0e-12))
+    (t/is (seq-delta-eq band (:cis res) 1.0e-12))
+    (t/is (m/delta-eq (:ci res) (second (:cis res))) "the band at lag 1 is the white noise band"))
+  (let [x [1 3 2 5 4 6 5 8 7 9]
+        res (sut/acf-ci x 5)]
+    (t/testing "lags as a sequence: any order, repeated, none"
+      (doseq [lags [[3 1 0] [2 2] [5] [] '(1 4)]
+              :let [selected (sut/acf-ci x lags)]]
+        (t/is (= (map #(nth (:acf res) %) lags) (:acf selected)))
+        (t/is (= (map #(nth (:cis res) %) lags) (:cis selected)))))
+    (t/is (= [[1.0] [0.0]] (map (sut/acf-ci x 0) [:acf :cis])))
+    (t/is (= [0.0] (sut/pacf x 0) (:pacf (sut/pacf-ci x 0))))
+    (t/is (= (take 2 (sut/pacf x 3)) (sut/pacf x 1)))))
+
+(t/deftest double-array-unchanged-test
+  (let [data [5.0 1.0 40.0 3.0 2.0 4.0 2.5]]
+    (doseq [[label f] {"stats-map" sut/stats-map "hpdi-extent" sut/hpdi-extent "adjacent-values" sut/adjacent-values
+                       "adjacent-values, given quartiles" #(sut/adjacent-values % 1.0 4.0 2.0) "l-variation" sut/l-variation
+                       "l-moment" #(sut/l-moment % 2) "median" sut/median "robust-stddev" #(sut/robust-stddev % :gini)}
+            :let [array (double-array data)]]
+      (t/is (= (f data) (f array)) label)
+      (t/is (= data (seq array)) label)))
+  (t/is (= [40.0 -30.0] (:Outliers (sut/stats-map [40.0 1.0 2.0 3.0 -30.0 2.0 3.0 2.0]))) "outliers in the order of the data"))
+
+(t/deftest box-cox-negative-values-test
+  (t/testing "a negative value without :negative? is NaN"
+    (doseq [lambda [-1.0 0.0 1.0 2.0]
+            :let [[x & xs] (sut/box-cox-transformation [-1 2 3] lambda)]]
+      (t/is (m/nan? x))
+      (t/is (= (sut/box-cox-transformation [2 3] lambda) xs))))
+  (t/testing "inferred lambda and geometric mean"
+    (t/is (m/nan? (sut/box-cox-infer-lambda [-1 2 3])))
+    (t/is (every? m/nan? (sut/box-cox-transformation [-1 2 3])))
+    (t/is (every? m/nan? (sut/box-cox-transformation [-1 2 3] 2.0 {:scaled? true}))))
+  (t/testing "zero is a boundary, a shift and :negative? work"
+    (t/is (= ##-Inf (first (sut/box-cox-transformation [0 2 3] 0.0))))
+    (t/is (= [-1.0 1.0 2.0] (sut/box-cox-transformation [0 2 3] 1.0) (sut/box-cox-transformation [-1 1 2] 1.0 {:alpha 1.0})))
+    (t/is (= [-2.0 1.0 2.0] (sut/box-cox-transformation [-1 2 3] 1.0 {:negative? true})))
+    (t/is (m/valid-double? (sut/box-cox-infer-lambda [-1 2 3] nil {:negative? true})))))
+
+(t/deftest square-root-distances-test
+  (doseq [method [:hellinger :matusita]
+          xs [[2 7 1] [1 1 1] [0 3 0 9] (range 1 50)]]
+    (t/is (zero? (sut/dissimilarity method xs xs)) (str method xs)))
+  (t/is (m/delta-eq 2.0 (sut/dissimilarity :hellinger [1 0] [0 1])))
+  (t/is (m/delta-eq m/SQRT2 (sut/dissimilarity :matusita [1 0] [0 1])))
+  (t/is (= (sut/dissimilarity :hellinger [1 2 0] [2 1 3]) (sut/dissimilarity :hellinger [1 2 0] [2 1 3] {:remove-zeros? true}))))
+
+(t/deftest histogram-against-distribution-test
+  (doseq [{:keys [x bins lower upper city-block hellinger chisq]} (:histogram @py-reference)
+          :let [d (r/distribution :uniform-real {:lower lower :upper upper})]]
+    (t/is (m/delta-eq city-block (sut/dissimilarity :city-block x d {:bins bins})))
+    (t/is (m/delta-eq hellinger (sut/dissimilarity :hellinger x d {:bins bins})))
+    (when (< 2 (count bins))
+      (t/is (m/delta-eq chisq (:stat (sut/chisq-test x {:p d :bins bins})))))))
+
+(t/deftest mape-weights-test
+  (doseq [{:keys [actual predicted weights mape weighted-mape]} (:errors @py-reference)]
+    (t/is (m/delta-eq mape (sut/mape actual predicted)))
+    (t/is (m/delta-eq mape (sut/mape actual predicted (repeat (count actual) 1.0))))
+    (t/is (m/delta-eq weighted-mape (sut/mape actual predicted weights)))))
+
+(t/deftest chisq-effect-sizes-test
+  (let [table (for [i (range 10)] (for [j (range 10)] (inc (mod (* i j) 7))))]
+    (doseq [ct [table [[10 5] [3 12]] [[5 0 7] [0 9 4]]]
+            :let [{:keys [^double chi2 ^double n ^long k ^long r]} (sut/chisq-test ct {:bootstrap-samples 1})
+                  smaller (dec (min k r))]]
+      (t/is (m/delta-eq (m/sqrt (/ chi2 (+ chi2 n))) (sut/cramers-c ct)))
+      (t/is (m/delta-eq (m/sqrt (/ chi2 n smaller)) (sut/cramers-v ct)))
+      (t/is (m/delta-eq (m/sqrt (/ chi2 n)) (sut/cohens-w ct)))
+      (t/is (m/delta-eq (m/sqrt (/ chi2 n (m/sqrt (* (dec k) (dec r))))) (sut/tschuprows-t ct))))
+    (t/testing "no bootstrap: the random generator is not used"
+      (with-redefs [r/->seq (fn [& _] (throw (ex-info "sampled" {})))]
+        (doseq [f [sut/cramers-c sut/cramers-v sut/cramers-v-corrected sut/cohens-w sut/tschuprows-t]]
+          (t/is (m/valid-double? (f table))))))))
+
+(t/deftest binomial-test-all-intervals-test
+  (doseq [sides [:two-sided :one-sided-greater :one-sided-less]
+          :let [interval #(:confidence-interval (sut/binomial-test 3 10 {:ci-method % :sides sides}))]]
+    (t/is (= (zipmap sut/binomial-ci-methods (map interval sut/binomial-ci-methods)) (interval :all)))))
+
+(t/deftest bootstrap-ci-statistic-test
+  (let [xs [1.0 2.0 3.0 4.0 5.0 9.0]
+        [lower upper estimate] (sut/bootstrap-ci xs 0.98 2000 sut/stddev)]
+    (t/is (m/delta-eq (sut/stddev xs) estimate))
+    ;; the replicates of a standard deviation lie between 0 and 4.4, those of a mean would shift the interval below 0
+    (t/is (< 0.0 lower upper (* 2.0 estimate)))))
+
+(t/deftest percentile-bca-constant-test
+  (doseq [f [sut/percentile-bca-extent sut/percentile-bc-extent]]
+    (t/is (= [5.0 5.0 5.0] (f [5 5 5 5])))))
+
+(t/deftest documented-ranges-test
+  (let [same (range 10) separated (range 100 110)]
+    (t/is (= [0.0 0.5 0.0] [(sut/cohens-u1-normal 0.0) (sut/cohens-u2 same same) (sut/cohens-u1 same same)]))
+    (t/is (m/delta-eq 0.9 (sut/cohens-u2 same separated)) "1 - 1/n")
+    (t/is (m/delta-eq (/ 8.0 9.0) (sut/cohens-u1 same separated)) "(n-2)/(n-1)"))
+  (t/is (= ##Inf (sut/psnr [1 2] [1 2])))
+  (t/is (m/nan? (sut/auc-roc [1 1] [1 2])))
+  (t/is (= {:tp 1 :fn 2 :fp 3 :tn 4} (sut/confusion-matrix [[1 2] [3 4]])))
+  (t/is (= {:tp 1 :fn 1 :fp 0 :tn 1} (sut/confusion-matrix [1 1 0] [1 0 0])) "actual values first")
+  (t/is (= (sut/box-cox-transformation [1 2 9]) (sut/box-cox-transformation [1 2 9] nil)))
+  (t/is (not= (sut/box-cox-transformation [1 2 9]) (sut/box-cox-transformation [1 2 9] 0.0)))
+  (t/is (= [##Inf 2 1 1] (:thr (sut/binary-measures-thr [1 0 1] [1 1 2])))))

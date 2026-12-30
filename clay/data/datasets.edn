@@ -64,4 +64,39 @@
           :source "R datasets package `precip` (U.S. Statistical Abstract 1975)"
           :licence "Part of R (GPL-2 | GPL-3)"
           :via "utils/fastmath/dev/export_book_datasets.R: datasets::precip"
-          :notes "70 rows: `city`, `precipitation` (inches per year)."}}
+          :notes "70 rows: `city`, `precipitation` (inches per year)."}
+ :sleep {:file "sleep.csv"
+        :format :csv
+        :title "Extra sleep of ten patients under two drugs"
+        :source "R datasets package `sleep` (Cushny & Peebles 1905; Student 1908)"
+        :licence "Part of R (GPL-2 | GPL-3)"
+        :via "utils/fastmath/dev/export_book_datasets.R: datasets::sleep"
+        :notes "20 rows: `extra` (extra sleep, h), `group` (drug, 1 or 2), `ID` (patient, 1 to 10); the same patients in both groups, so the samples are paired."}
+ :PlantGrowth {:file "PlantGrowth.csv"
+              :format :csv
+              :title "Yield of plants under a control and two treatments"
+              :source "R datasets package `PlantGrowth` (Dobson 1983)"
+              :licence "Part of R (GPL-2 | GPL-3)"
+              :via "utils/fastmath/dev/export_book_datasets.R: datasets::PlantGrowth"
+              :notes "30 rows: `weight` (dried weight), `group` (`ctrl`, `trt1`, `trt2`, ten plants each)."}
+ :HairEyeColor {:file "HairEyeColor.csv"
+               :format :csv
+               :title "Hair and eye colour of 592 statistics students"
+               :source "R datasets package `HairEyeColor` (Snee 1974; split by sex by Friendly 1992)"
+               :licence "Part of R (GPL-2 | GPL-3)"
+               :via "utils/fastmath/dev/export_book_datasets.R: datasets::HairEyeColor in long form"
+               :notes "32 rows, the cells of a 4 x 4 x 2 table: `Hair`, `Eye`, `Sex`, `Freq` (count)."}
+ :LakeHuron {:file "LakeHuron.csv"
+            :format :csv
+            :title "Level of Lake Huron 1875-1972"
+            :source "R datasets package `LakeHuron` (Brockwell & Davis 1991)"
+            :licence "Part of R (GPL-2 | GPL-3)"
+            :via "utils/fastmath/dev/export_book_datasets.R: datasets::LakeHuron"
+            :notes "98 rows: `year`, `level` (annual level, feet)."}
+ :aSAH {:file "aSAH.csv"
+       :format :csv
+       :title "Outcome after an aneurysmal subarachnoid haemorrhage"
+       :source "R pROC package `aSAH` (Turck et al. 2010)"
+       :licence "GPL (>= 3) (pROC)"
+       :via "utils/fastmath/dev/export_book_datasets.R: pROC::aSAH"
+       :notes "113 rows: `gos6` (Glasgow outcome score after 6 months), `outcome` (`Good`, `Poor`), `gender`, `age`, `wfns` (clinical grade, 1 to 5), `s100b` and `ndka` (blood markers, µg/l)."}}

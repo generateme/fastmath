@@ -62,9 +62,10 @@
   * `:t0`: The statistic calculated on the original `:data`.
   * `:ts`: A sequence of the statistic calculated on each bootstrap sample in `:samples`.
   * `:bias`: The estimated bias of the statistic: `mean(:ts) - :t0`.
-  * `:mean`, `:median`, `:variance`, `:stddev`, `:sem`: Descriptive statistics
-    (mean, median, variance, standard deviation, standard error of the mean)
-    calculated from the distribution of `:ts`.
+  * `:mean`, `:median`, `:variance`, `:stddev`: Mean, median, variance and standard deviation of `:ts`.
+    `:stddev` is the bootstrap estimate of the standard error of the statistic.
+  * `:sem`: `:stddev` divided by the square root of the number of observations in `:data`.
+    It is not the standard error of the statistic.
 
   This function prepares the results for calculating various bootstrap
   confidence intervals (e.g., [[ci-normal]], [[ci-percentile]], etc.)."
@@ -297,12 +298,11 @@
      [(m/- tb merr) (m/+ tb merr) t0])))
 
 (defn ci-basic
-  "Calculates the Basic (or Percentile-t) bootstrap confidence interval.
+  "Calculates the Basic (reverse percentile) bootstrap confidence interval.
 
   This method is based on the assumption that the distribution of the bootstrap
-  replicates (`:ts`) centered around the true statistic (`t`) is approximately the
-  same as the distribution of the original statistic (`:t0`) centered around the mean
-  of the bootstrap replicates (`mean(:ts)`).
+  replicates (`:ts`) centered around the original statistic (`:t0`) is approximately the
+  same as the distribution of the original statistic centered around the true value.
 
   The interval is constructed using the quantiles of the bootstrap replicates (`:ts`)
   relative to the original statistic (`:t0`). Specifically, the lower bound is
@@ -398,9 +398,10 @@
 (defn- cdf-accelerated-quantile
   ^double [^double z0 ^double z ^double a]
   (let [num (m/+ z0 z)
+        a (if (m/nan? a) 0.0 a) ;; undefined skewness of constant data
         denom (if (m/zero? a) 1.0 (m/- 1.0 (m/* a num)))]
-    (->> (m/+ z0 (m// num denom))
-         (r/cdf r/default-normal))))
+    ;; `z0` is infinite when no replicate is below (or above) the statistic
+    (r/cdf r/default-normal (if (m/inf? z0) z0 (m/+ z0 (m// num denom))))))
 
 (defn- empirical-cdf
   ^double [vs ^double value]

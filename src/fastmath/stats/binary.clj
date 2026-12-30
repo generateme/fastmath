@@ -411,17 +411,17 @@
   Optional `true-value` when is:
 
   * `nil` - if labels are numbers, all non-zero values are treated as true. Otherwise each label is coerced with `boolean` (`nil`/`false` become `false`, anything else becomes `true`).
-  * a sequence - all values in the sequence are treated as true.
-  * a function - function is used to map true values, function should return true value (any value) and `false`/`nil` for false.
-  * a value - just a single value."
+  * a sequence or a set - all values in the collection are treated as true.
+  * a function or a map - called with a label, should return any value for true and `false`/`nil` for false.
+  * any other value, including a keyword, a symbol and `false` - the labels equal to this value are treated as true."
   ([xs] (binary-process-list xs nil))
   ([xs true-value]
-   (let [f (if-not true-value
-             (if (every? number? xs) m/not-zero? boolean)
-             (cond
-               (sequential? true-value) (comp boolean (set true-value))
-               (ifn? true-value) (comp boolean true-value)
-               :else #(= % true-value)))]
+   (let [f (cond
+             (nil? true-value) (if (every? number? xs) m/not-zero? boolean)
+             (sequential? true-value) (partial contains? (set true-value))
+             (set? true-value) (partial contains? true-value)
+             (and (ifn? true-value) (not (ident? true-value))) (comp boolean true-value)
+             :else #(= % true-value))]
      (map f xs))))
 
 (defn infer-confusion-matrix
@@ -555,8 +555,8 @@
 
   For each distinct value in `scores`, treats it as a decision threshold (predict
   positive when score >= threshold) and computes the resulting confusion matrix and
-  derived measures. Observations that share the same score are treated as tied and
-  distributed evenly within that threshold's step (fractional `:tp`/`:fp`/`:fn`/`:tn`
+  derived measures. Observations that share the same score are treated as tied: each of them
+  has its own entry with the same threshold and an equal part of that threshold's step (fractional `:tp`/`:fp`/`:fn`/`:tn`
   counts can occur as a result).
 
   Parameters:
@@ -569,7 +569,7 @@
     which label values count as `true`.
 
   Returns a map with `:p`, `:n`, `:total`, `:prevalence` (scalars) and per-threshold
-  sequences (one entry per distinct score, from highest to lowest threshold) for
+  sequences (one entry per observation, from highest to lowest threshold, preceded by the threshold `##Inf`) for
   `:thr`, `:tp`, `:fp`, `:fn`, `:tn`, and every rate/score measure (`:accuracy`,
   `:error`, `:tpr`/`:recall`/`:sensitivity`, `:fnr`/`:miss-rate`, `:fpr`/`:fall-out`,
   `:tnr`/`:specificity`, `:ppv`/`:precision`, `:fdr`, `:for`, `:npv`, `:mcc`,
