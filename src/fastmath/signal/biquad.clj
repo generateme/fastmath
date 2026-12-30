@@ -26,6 +26,8 @@
 (deftype ^{:doc "Biquad coefficients: `b0 b1 b2 a1 a2` divided by `a0`, `a0` unnormalized."}
     BiquadConf [^double b0 ^double b1 ^double b2 ^double a0 ^double a1 ^double a2])
 
+(alter-meta! #'->BiquadConf assoc :no-doc true)
+
 (defn- omega
   "Normalized angular frequency `2 pi fc / fs`, checked to be in `(0, pi)`."
   ^double [^double fc ^double fs]
@@ -77,7 +79,14 @@
   (m/* (m/sin w0) (m/sinh (m/* bw m/LN2_2 (m// w0 (m/sin w0))))))
 
 (defn equalizer
-  "Peaking equalizer: `gain` dB at `fc`, bandwidth `bw` octaves, sample rate `fs`."
+  "Peaking equalizer: `gain` dB at `fc`, bandwidth `bw` octaves, sample rate `fs`.
+
+  * `fc` - center frequency, in (0, fs/2)
+  * `gain` - gain in dB
+  * `bw` - bandwidth in octaves, positive
+  * `fs` - sample rate
+
+  Returns a [[BiquadConf]]; throws `ex-info` for an invalid argument."
   [^double fc ^double gain ^double bw ^double fs]
   (let [w0 (omega fc fs)
         cw (m/cos w0)
@@ -97,7 +106,14 @@
     (BiquadConf. b0 b1 b2 a0 a1 a2)))
 
 (defn highshelf
-  "High shelf: `gain` dB above `fc`, quality factor `Q` (see [[shelf-slope->Q]]), sample rate `fs`."
+  "High shelf: `gain` dB above `fc`, quality factor `Q` (see [[shelf-slope->Q]]), sample rate `fs`.
+
+  * `fc` - corner frequency, in (0, fs/2)
+  * `gain` - gain in dB
+  * `Q` - shelf quality factor, positive (see [[shelf-slope->Q]])
+  * `fs` - sample rate
+
+  Returns a [[BiquadConf]]; throws `ex-info` for an invalid argument."
   [^double fc ^double gain ^double Q ^double fs]
   (let [w0 (omega fc fs)
         cw (m/cos w0)
@@ -120,7 +136,14 @@
     (BiquadConf. b0 b1 b2 a0 a1 a2)))
 
 (defn lowshelf
-  "Low shelf: `gain` dB below `fc`, quality factor `Q` (see [[shelf-slope->Q]]), sample rate `fs`."
+  "Low shelf: `gain` dB below `fc`, quality factor `Q` (see [[shelf-slope->Q]]), sample rate `fs`.
+
+  * `fc` - corner frequency, in (0, fs/2)
+  * `gain` - gain in dB
+  * `Q` - shelf quality factor, positive (see [[shelf-slope->Q]])
+  * `fs` - sample rate
+
+  Returns a [[BiquadConf]]; throws `ex-info` for an invalid argument."
   [^double fc ^double gain ^double Q ^double fs]
   (let [w0 (omega fc fs)
         cw (m/cos w0)
@@ -143,7 +166,13 @@
     (BiquadConf. b0 b1 b2 a0 a1 a2)))
 
 (defn lowpass
-  "Low pass filter: corner frequency `fc`, bandwidth `bw` octaves, sample rate `fs`."
+  "Low pass filter: corner frequency `fc`, bandwidth `bw` octaves, sample rate `fs`.
+
+  * `fc` - corner frequency, in (0, fs/2)
+  * `bw` - bandwidth in octaves, positive
+  * `fs` - sample rate
+
+  Returns a [[BiquadConf]]; throws `ex-info` for an invalid argument."
   [^double fc ^double bw ^double fs]
   (let [w0 (omega fc fs)
         cw (m/cos w0)
@@ -162,7 +191,13 @@
     (BiquadConf. b0 b1 b2 a0 a1 a2)))
 
 (defn highpass
-  "High pass filter: corner frequency `fc`, bandwidth `bw` octaves, sample rate `fs`."
+  "High pass filter: corner frequency `fc`, bandwidth `bw` octaves, sample rate `fs`.
+
+  * `fc` - corner frequency, in (0, fs/2)
+  * `bw` - bandwidth in octaves, positive
+  * `fs` - sample rate
+
+  Returns a [[BiquadConf]]; throws `ex-info` for an invalid argument."
   [^double fc ^double bw ^double fs]
   (let [w0 (omega fc fs)
         cw (m/cos w0)
@@ -180,7 +215,13 @@
     (BiquadConf. b0 b1 b2 a0 a1 a2)))
 
 (defn bandpass
-  "Band pass filter with 0 dB peak gain: center frequency `fc`, bandwidth `bw` octaves, sample rate `fs`."
+  "Band pass filter with 0 dB peak gain: center frequency `fc`, bandwidth `bw` octaves, sample rate `fs`.
+
+  * `fc` - center frequency, in (0, fs/2)
+  * `bw` - bandwidth in octaves, positive
+  * `fs` - sample rate
+
+  Returns a [[BiquadConf]]; throws `ex-info` for an invalid argument."
   [^double fc ^double bw ^double fs]
   (let [w0 (omega fc fs)
         cw (m/cos w0)
@@ -197,7 +238,13 @@
     (BiquadConf. b0 b1 b2 a0 a1 a2)))
 
 (defn notch
-  "Notch (band stop) filter: center frequency `fc`, bandwidth `bw` octaves, sample rate `fs`."
+  "Notch (band stop) filter: center frequency `fc`, bandwidth `bw` octaves, sample rate `fs`.
+
+  * `fc` - center frequency, in (0, fs/2)
+  * `bw` - bandwidth in octaves, positive
+  * `fs` - sample rate
+
+  Returns a [[BiquadConf]]; throws `ex-info` for an invalid argument."
   [^double fc ^double bw ^double fs]
   (let [w0 (omega fc fs)
         cw (m/cos w0)
@@ -215,7 +262,13 @@
     (BiquadConf. b0 b1 b2 a0 a1 a2)))
 
 (defn allpass
-  "All pass filter (phase shift, unit magnitude): center frequency `fc`, bandwidth `bw` octaves, sample rate `fs`."
+  "All pass filter (phase shift, unit magnitude): center frequency `fc`, bandwidth `bw` octaves, sample rate `fs`.
+
+  * `fc` - center frequency, in (0, fs/2)
+  * `bw` - bandwidth in octaves, positive
+  * `fs` - sample rate
+
+  Returns a [[BiquadConf]]; throws `ex-info` for an invalid argument."
   [^double fc ^double bw ^double fs]
   (let [w0 (omega fc fs)
         cw (m/cos w0)

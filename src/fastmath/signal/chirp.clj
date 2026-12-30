@@ -20,7 +20,11 @@
   v)
 
 (defn ->constant
-  "Constant frequency `:f0` (default 0.0): phase `phase0 + f0 t`."
+  "Constant frequency `:f0` (default 0.0): phase `phase0 + f0 t`.
+
+  * `options` (map, optional) - `:f0`, `:phase0`, see the namespace
+
+  Returns the phase function of time `t`, in cycles."
   ([] (->constant nil))
   ([{:keys [^double f0 ^double phase0]
      :or {f0 0.0 phase0 0.0}}]
@@ -28,7 +32,11 @@
      (m/+ phase0 (m/* f0 t)))))
 
 (defn ->linear
-  "Linear sweep, frequency `f0 + (f1 - f0) t / t1`. Defaults: `:f0` 0.0, `:f1` 5.0, `:time` 1.0."
+  "Linear sweep, frequency `f0 + (f1 - f0) t / t1`. Defaults: `:f0` 0.0, `:f1` 5.0, `:time` 1.0.
+
+  * `options` (map, optional) - `:f0`, `:f1`, `:time`, `:phase0`, see the namespace
+
+  Returns the phase function of time `t`, in cycles."
   ([] (->linear nil))
   ([{:keys [^double time ^double f0 ^double f1 ^double phase0]
      :or {time 1.0 f0 0.0 f1 5.0 phase0 0.0}}]
@@ -38,7 +46,11 @@
                         (m/* f0 t)))))))
 
 (defn ->quadratic-up
-  "Quadratic sweep with the parabola vertex at `t = 0` (`scipy` `vertex_zero=True`), frequency `f0 + (f1 - f0) t^2 / t1^2`. Defaults: `:f0` 0.0, `:f1` 5.0, `:time` 1.0."
+  "Quadratic sweep with the parabola vertex at `t = 0` (`scipy` `vertex_zero=True`), frequency `f0 + (f1 - f0) t^2 / t1^2`. Defaults: `:f0` 0.0, `:f1` 5.0, `:time` 1.0.
+
+  * `options` (map, optional) - `:f0`, `:f1`, `:time`, `:phase0`, see the namespace
+
+  Returns the phase function of time `t`, in cycles."
   ([] (->quadratic-up nil))
   ([{:keys [^double time ^double f0 ^double f1 ^double phase0]
      :or {time 1.0 f0 0.0 f1 5.0 phase0 0.0}}]
@@ -48,7 +60,11 @@
                         (m/* v (m/cb t))))))))
 
 (defn ->quadratic-down
-  "Quadratic sweep with the parabola vertex at `t = t1` (`scipy` `vertex_zero=False`), frequency `f1 + (f0 - f1) (t1 - t)^2 / t1^2`. Defaults: `:f0` 0.0, `:f1` 5.0, `:time` 1.0."
+  "Quadratic sweep with the parabola vertex at `t = t1` (`scipy` `vertex_zero=False`), frequency `f1 + (f0 - f1) (t1 - t)^2 / t1^2`. Defaults: `:f0` 0.0, `:f1` 5.0, `:time` 1.0.
+
+  * `options` (map, optional) - `:f0`, `:f1`, `:time`, `:phase0`, see the namespace
+
+  Returns the phase function of time `t`, in cycles."
   ([] (->quadratic-down nil))
   ([{:keys [^double time ^double f0 ^double f1 ^double phase0]
      :or {time 1.0 f0 0.0 f1 5.0 phase0 0.0}}]
@@ -59,7 +75,11 @@
                         (m/* v (m/- (m/cb (m/- time t)) time3))))))))
 
 (defn ->logarithmic
-  "Exponential (geometric) sweep, frequency `f0 (f1/f0)^(t/t1)`; constant `f0` when `f0 = f1`. Frequencies must be positive. Defaults: `:f0` 1e-10, `:f1` 5.0, `:time` 1.0."
+  "Exponential (geometric) sweep, frequency `f0 (f1/f0)^(t/t1)`; constant `f0` when `f0 = f1`. Frequencies must be positive. Defaults: `:f0` 1e-10, `:f1` 5.0, `:time` 1.0.
+
+  * `options` (map, optional) - `:f0`, `:f1`, `:time`, `:phase0`, see the namespace
+
+  Returns the phase function of time `t`, in cycles."
   ([] (->logarithmic nil))
   ([{:keys [^double time ^double f0 ^double f1 ^double phase0]
      :or {time 1.0 f0 1.0e-10 f1 5.0 phase0 0.0}}]
@@ -74,7 +94,11 @@
          (m/+ phase0 (m/* v (m/dec (m/pow k (m// t time))))))))))
 
 (defn ->hyperbolic
-  "Hyperbolic sweep, frequency `f0 f1 t1 / ((f0 - f1) t + f1 t1)`; constant `f0` when `f0 = f1`. Beyond the singularity `t = f1 t1 / (f1 - f0)` the phase uses the absolute value of the logarithm argument, as scipy. Frequencies must be positive. Defaults: `:f0` 1e-10, `:f1` 5.0, `:time` 1.0."
+  "Hyperbolic sweep, frequency `f0 f1 t1 / ((f0 - f1) t + f1 t1)`; constant `f0` when `f0 = f1`. Beyond the singularity `t = f1 t1 / (f1 - f0)` the phase uses the absolute value of the logarithm argument, as scipy. Frequencies must be positive. Defaults: `:f0` 1e-10, `:f1` 5.0, `:time` 1.0.
+
+  * `options` (map, optional) - `:f0`, `:f1`, `:time`, `:phase0`, see the namespace
+
+  Returns the phase function of time `t`, in cycles."
   ([] (->hyperbolic nil))
   ([{:keys [^double time ^double f0 ^double f1 ^double phase0]
      :or {time 1.0 f0 1.0e-10 f1 5.0 phase0 0.0}}]

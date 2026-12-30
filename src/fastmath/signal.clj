@@ -7,7 +7,7 @@
 
   An effect is a stateful sample-by-sample filter created by the [[effect]] multimethod. Apply effects with [[apply-effects]] (any sequence) or [[apply-effects-raw]] (`double-array` only), compose them with [[compose-effects]], reset them with [[reset-effects]]. An effect can be called as a function: with a sample it returns the effect with the next state, without arguments it returns the last output.
 
-  Every effect is created with `(effect name)` (default parameters) or `(effect name params)`. All names are listed in [[effects-list]]. Unknown keyword options (`:kind`, `:tan`, `:method`) throw `ex-info`. Effects which keep a mutable buffer (`:echo`, `:mda-thru-zero`, `:iir`) should not be shared between threads.
+  Every effect is created with `(effect name)` (default parameters) or `(effect name params)`. The sample rate is `:rate` or `:fs`, both names are accepted by every effect (`:decimator` excepted, its `:fs` is the reduced rate). All names are listed in [[effects-list]]. Unknown keyword options (`:kind`, `:tan`, `:method`) throw `ex-info`. Effects which keep a mutable buffer (`:echo`, `:mda-thru-zero`, `:iir`) should not be shared between threads.
 
   #### :simple-lowpass, :simple-highpass
 
@@ -216,7 +216,8 @@
            [org.apache.commons.math3.linear Array2DRowRealMatrix SingularValueDecomposition]
            [org.apache.commons.math3.util MathArrays]
            [fastmath.signal.biquad BiquadConf]
-           [uk.me.berndporr.iirj Cascade]))
+           [uk.me.berndporr.iirj Cascade]
+           [fastmath.java Array]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
@@ -406,9 +407,10 @@
 
 (defmethod effect :simple-lowpass
   ([m] (effect m {}))
-  ([m {:keys [rate cutoff]
-       :or {rate 44100.0 cutoff 2000.0}}]
-   (let [alpha (calc-filter-alpha rate cutoff)] 
+  ([m {:keys [rate fs cutoff]
+       :or {cutoff 2000.0}}]
+   (let [rate (double (or rate fs 44100.0))
+         alpha (calc-filter-alpha rate cutoff)] 
      (effect-node m (fn
                       ([^double sample ^double prev]
                        (let [s1 (m/* sample alpha)
@@ -448,31 +450,31 @@
 
 (defmethod effect :biquad-eq
   ([m] (effect m {}))
-  ([m {:keys [fc gain bw fs]
-       :or {fc 1000.0 gain 0.0 bw 1.0 fs 44100.0}}]
-   (make-biquad-filter m (biquad/equalizer fc gain bw fs))))
+  ([m {:keys [fc gain bw fs rate]
+       :or {fc 1000.0 gain 0.0 bw 1.0}}]
+   (make-biquad-filter m (biquad/equalizer fc gain bw (double (or fs rate 44100.0))))))
 
 ;; ### Biquad high/low shelf, `:slope` is the cookbook shelf slope S
 
 (defmethod effect :biquad-hs
   ([m] (effect m {}))
-  ([m {:keys [fc gain slope fs]
-       :or {fc 1000.0 gain 0.0 slope 1.5 fs 44100.0}}]
-   (make-biquad-filter m (biquad/highshelf fc gain (biquad/shelf-slope->Q gain slope) fs))))
+  ([m {:keys [fc gain slope fs rate]
+       :or {fc 1000.0 gain 0.0 slope 1.5}}]
+   (make-biquad-filter m (biquad/highshelf fc gain (biquad/shelf-slope->Q gain slope) (double (or fs rate 44100.0))))))
 
 (defmethod effect :biquad-ls
   ([m] (effect m {}))
-  ([m {:keys [fc gain slope fs]
-       :or {fc 1000.0 gain 0.0 slope 1.5 fs 44100.0}}]
-   (make-biquad-filter m (biquad/lowshelf fc gain (biquad/shelf-slope->Q gain slope) fs))))
+  ([m {:keys [fc gain slope fs rate]
+       :or {fc 1000.0 gain 0.0 slope 1.5}}]
+   (make-biquad-filter m (biquad/lowshelf fc gain (biquad/shelf-slope->Q gain slope) (double (or fs rate 44100.0))))))
 
 ;; ### Biquad lowpass/highpass/bandpass
 
 (defn- lhb-params
   "Create parameters for lp hp and bp biquad filters."
-  [f {:keys [fc bw fs]
-      :or {fc 1000.0 bw 1.0 fs 44100.0}}]
-  (f fc bw fs))
+  [f {:keys [fc bw fs rate]
+      :or {fc 1000.0 bw 1.0}}]
+  (f fc bw (double (or fs rate 44100.0))))
 
 (defmethod effect :biquad-lp ([m] (effect m {})) ([m conf] (make-biquad-filter m (lhb-params biquad/lowpass conf))))
 (defmethod effect :biquad-hp ([m] (effect m {})) ([m conf] (make-biquad-filter m (lhb-params biquad/highpass conf))))
@@ -482,9 +484,10 @@
 
 (defmethod effect :dj-eq
   ([m] (effect m {}))
-  ([m {:keys [hi mid low shelf-slope peak-bw ^double rate]
-       :or {hi 0.0 mid 0.0 low 0.0 shelf-slope 1.5 peak-bw 1.0 rate 44100.0}}]
-   (let [b (compose-effects
+  ([m {:keys [hi mid low shelf-slope peak-bw rate fs]
+       :or {hi 0.0 mid 0.0 low 0.0 shelf-slope 1.5 peak-bw 1.0}}]
+   (let [rate (double (or rate fs 44100.0))
+         b (compose-effects
             (effect :biquad-hs {:fc (m/* rate (m// 10000.0 44100.0)) :gain hi :slope shelf-slope :fs rate})
             (effect :biquad-eq {:fc (m/* rate (m// 1000.0 44100.0)) :gain mid :bw peak-bw :fs rate})
             (effect :biquad-eq {:fc (m/* rate (m// 100.0 44100.0)) :gain low :bw peak-bw :fs rate}))]
@@ -568,9 +571,10 @@
 
 (defmethod effect :bandwidth-limit
   ([m] (effect m {}))
-  ([m {:keys [^double freq ^double rate]
-       :or {freq 1000.0 rate 44100.0}}]
-   (let [dx (m// freq rate)]
+  ([m {:keys [^double freq rate fs]
+       :or {freq 1000.0}}]
+   (let [rate (double (or rate fs 44100.0))
+         dx (m// freq rate)]
      (effect-node m (fn
                       ([^double sample ^double state]
                        (let [res (if (m/>= sample state)
@@ -636,9 +640,10 @@
 
 (defmethod effect :basstreble
   ([m] (effect m {}))
-  ([m {:keys [^double bass ^double treble ^double gain ^double rate ^double slope ^double bass-freq ^double treble-freq]
-       :or {bass 1.0 treble 1.0 gain 0.0 rate 44100.0 slope 0.4 bass-freq 250.0 treble-freq 4000.0}}]
-   (let [data-gain (db->linear gain)
+  ([m {:keys [^double bass ^double treble ^double gain rate fs ^double slope ^double bass-freq ^double treble-freq]
+       :or {bass 1.0 treble 1.0 gain 0.0 slope 0.4 bass-freq 250.0 treble-freq 4000.0}}]
+   (let [rate (double (or rate fs 44100.0))
+         data-gain (db->linear gain)
          wb (m// (m/* m/TWO_PI bass-freq) rate)
          wt (m// (m/* m/TWO_PI treble-freq) rate) 
          cwb (m/cos wb)
@@ -691,9 +696,10 @@
 
 (defmethod effect :echo
   ([m] (effect m {}))
-  ([m {:keys [^double delay ^double decay ^double rate]
-       :or {delay 0.5 decay 0.5 rate 44100.0}}]
-   (let [samples (m/* delay rate)
+  ([m {:keys [^double delay ^double decay rate fs]
+       :or {delay 0.5 decay 0.5}}]
+   (let [rate (double (or rate fs 44100.0))
+         samples (m/* delay rate)
          buffer-len (long samples)]
      (when-not (m/<= 1.0 samples 1.0e7)
        (throw (ex-info "Echo delay should be from one sample to 1e7 samples long." {:delay delay :rate rate})))
@@ -713,9 +719,10 @@
 
 (defmethod effect :vcf303
   ([m] (effect m {}))
-  ([m {:keys [^double rate trigger ^double cutoff ^double resonance ^double env-mod ^double decay ^double gain]
-       :or {rate 44100.0 trigger false cutoff 0.8 resonance 0.8 env-mod 0.5 decay 1.0 gain 1.0}}]
-   (let [scale (m// m/PI rate)
+  ([m {:keys [rate fs trigger ^double cutoff ^double resonance ^double env-mod ^double decay ^double gain]
+       :or {trigger false cutoff 0.8 resonance 0.8 env-mod 0.5 decay 1.0 gain 1.0}}]
+   (let [rate (double (or rate fs 44100.0))
+         scale (m// m/PI rate)
          e0 (m/* scale
                (m/exp (-> (m/- 5.613 (m/* 0.8 env-mod))
                           (m/+ (m/* 2.1553 cutoff))
@@ -761,9 +768,10 @@
 
 (defmethod effect :slew-limit
   ([m] (effect m {}))
-  ([m {:keys [^double rate ^double maxrise ^double maxfall]
-       :or {rate 44100.0 maxrise 500.0 maxfall 500.0}}]
-   (let [maxinc (m// maxrise rate)
+  ([m {:keys [rate fs ^double maxrise ^double maxfall]
+       :or {maxrise 500.0 maxfall 500.0}}]
+   (let [rate (double (or rate fs 44100.0))
+         maxinc (m// maxrise rate)
          maxdec (m/- (m// maxfall rate))]
      (effect-node m (fn
                       ([^double sample ^double prev]
@@ -779,9 +787,10 @@
 
 (defmethod effect :mda-thru-zero
   ([m] (effect m {}))
-  ([m {:keys [^double rate ^double speed ^double depth ^double mix ^double depth-mod ^double feedback]
-       :or {rate 44100.0 speed 0.3 depth 0.43 mix 0.47 feedback 0.3 depth-mod 1.0}}]
-   (let [rat (if (m/< speed 0.01) 0.0 (m// (m/* (m/pow 10.0 (m/- (m/* 3.0 speed) 2.0)) 2.0) rate))
+  ([m {:keys [rate fs ^double speed ^double depth ^double mix ^double depth-mod ^double feedback]
+       :or {speed 0.3 depth 0.43 mix 0.47 feedback 0.3 depth-mod 1.0}}]
+   (let [rate (double (or rate fs 44100.0))
+         rat (if (m/< speed 0.01) 0.0 (m// (m/* (m/pow 10.0 (m/- (m/* 3.0 speed) 2.0)) 2.0) rate))
          dep (m/* 2000.0 (m/sq depth))
          dem (m/- dep (m/* dep depth-mod))
          dep (m/- dep dem)
@@ -859,9 +868,9 @@
 
 (defmethod effect :svf1
   ([m] (effect m {}))
-  ([m {:keys [rate cutoff kind Q oversamples resonance]
-       :or {rate 44100.0 cutoff 1000.0 kind :lowpass Q 0.5 oversamples 1 resonance 0.01}}]
-   (let [rate (double rate)
+  ([m {:keys [rate fs cutoff kind Q oversamples resonance]
+       :or {cutoff 1000.0 kind :lowpass Q 0.5 oversamples 1 resonance 0.01}}]
+   (let [rate (double (or rate fs 44100.0))
          cutoff (double cutoff)
          Q (double Q)
          oversamples (long oversamples)
@@ -963,9 +972,10 @@
 
 (defmethod effect :svf2
   ([m] (effect m {}))
-  ([m {:keys [rate cutoff Q kind tan]
-       :or {rate 44100.0 cutoff 1000.0 kind :lowpass Q 0.5 tan :exact}}]
-   (let [g (svf-g tan (m// (double cutoff) (double rate)))
+  ([m {:keys [rate fs cutoff Q kind tan]
+       :or {cutoff 1000.0 kind :lowpass Q 0.5 tan :exact}}]
+   (let [rate (double (or rate fs 44100.0))
+         g (svf-g tan (m// (double cutoff) rate))
          r (m// (double (positive-Q! Q)))
          h (m// (m/+ 1.0 (m/* g (m/+ r g))))
          ^IFn$DDDD out (case kind
@@ -1013,12 +1023,13 @@
 
 (defmethod effect :svf3
   ([m] (effect m {}))
-  ([m {:keys [rate cutoff Q kind tan gaindb]
-       :or {rate 44100.0 cutoff 1000.0 kind :lowpass Q 0.5 tan :exact gaindb 0.0}}]
-   (let [Q (double (positive-Q! Q))
+  ([m {:keys [rate fs cutoff Q kind tan gaindb]
+       :or {cutoff 1000.0 kind :lowpass Q 0.5 tan :exact gaindb 0.0}}]
+   (let [rate (double (or rate fs 44100.0))
+         Q (double (positive-Q! Q))
          A (m/exp10 (m// (double gaindb) 40.0))
          Asqrt (m/sqrt A)
-         g (svf-g tan (m// (double cutoff) (double rate)))
+         g (svf-g tan (m// (double cutoff) rate))
          k (if (= kind :bell) (m// (m/* A Q)) (m// Q))
          ^Vec3 mv (compute-m kind k A)
          ^Vec3 av (case kind
@@ -1039,6 +1050,10 @@
                                                        (m/- (m/* 2.0 v2) (.ic2 state))))))
                       ([] (SVF3State. 0.0 0.0)))))))
 
+
+;; factories of the effect states are internal
+(doseq [v [#'->SampleAndState #'->EffectsList #'->StateBiquad #'->StateDivider #'->StateFm #'->StateDecimator #'->StateBassTreble #'->StateEcho #'->StateVcf303 #'->StateMdaThruZero #'->SVF1State #'->SVF2State #'->SVF3State]]
+  (alter-meta! v assoc :no-doc true))
 
 (def ^{:doc "Sorted sequence of the names (keywords) of all effects which can be created with [[effect]]."}
   effects-list (sort (keys (methods effect))))
@@ -1247,6 +1262,8 @@
   (when (instance? Cascade FIR-or-IIR)
     (.reset ^Cascade FIR-or-IIR)))
 
+(def ^:private filtfilt-padding {:odd pad/antireflect :even pad/reflect :constant pad/edge})
+
 (defn filter-filter-signal
   "Applies a filter twice, forward and backward, to cancel the phase shift (zero-phase filtering).
 
@@ -1254,16 +1271,71 @@
 
   - `FIR-or-IIR`: FIR coefficients or an IIR filter, see [[filter-signal]].
   - `xs` (sequence of numbers): Signal to filter.
+  - `options` (map, optional):
+    - `:padlen` - number of samples added at each end before filtering and removed after, an integer from 0 (default, no padding) to `N - 1`; `scipy.signal.filtfilt` uses `3 max(len(a), len(b))`
+    - `:padtype` - extension: `:odd` (default, point reflection around the edge sample, as scipy), `:even` (mirror without the edge sample) or `:constant` (edge value)
 
-  An IIR filter is reset between the passes but not before the forward pass. There is no edge padding, unlike `scipy.signal.filtfilt`. The magnitude response is squared.
+  An IIR filter is reset between the passes but not before the forward pass. Both passes start from a zero state, scipy starts from the steady state of the edge value (`lfilter_zi`), so the ends differ within the transient of the filter; padding moves the transient into the extension. The magnitude response is squared.
 
-  Returns the filtered signal as a vector, of the same length as `xs`.
+  Returns the filtered signal as a vector, of the same length as `xs`. Throws `ex-info` for an invalid `:padlen` or an unknown `:padtype`.
 
-  See also [[filter-signal]], [[zero-phase]]."
-  [FIR-or-IIR xs]
-  (let [forward (filter-signal FIR-or-IIR xs)]
-    (maybe-reset-filter! FIR-or-IIR)
-    (vec (rseq (filter-signal FIR-or-IIR (rseq forward))))))
+  See also [[filter-signal]], [[lfilter]], [[zero-phase]]."
+  ([FIR-or-IIR xs] (filter-filter-signal FIR-or-IIR xs nil))
+  ([FIR-or-IIR xs {:keys [padlen padtype] :or {padlen 0 padtype :odd}}]
+   (let [n (count xs)
+         extend (or (filtfilt-padding padtype)
+                    (throw (ex-info "Unknown padding type, use :odd, :even or :constant." {:padtype padtype})))
+         _ (when-not (and (integer? padlen) (m/<= 0 (long padlen)) (or (m/zero? (long padlen)) (m/< (long padlen) n)))
+             (throw (ex-info "Padding length should be an integer from 0 to N - 1." {:padlen padlen :N n})))
+         padlen (long padlen)
+         ext (if (m/zero? padlen)
+               xs
+               (vec (extend (m/seq->double-array xs) (m/long-add n (m/long-mult 2 padlen)) :both)))
+         forward (filter-signal FIR-or-IIR ext)
+         _ (maybe-reset-filter! FIR-or-IIR)
+         res (vec (rseq (filter-signal FIR-or-IIR (rseq forward))))]
+     (if (m/zero? padlen) res (subvec res padlen (m/long-add padlen n))))))
+
+(defn lfilter
+  "Filters a signal with a rational transfer function `B(z) / A(z)`, causal and sample by sample, as `scipy.signal.lfilter` (direct form II transposed, zero initial state).
+
+  `a[0] y[n] = b[0] x[n] + ... + b[M] x[n-M] - a[1] y[n-1] - ... - a[K] y[n-K]`
+
+  Parameters:
+
+  - `b` (sequence of numbers): Numerator (feed-forward) coefficients, not empty.
+  - `a` (sequence of numbers): Denominator (feedback) coefficients, not empty, `a[0]` not zero; `[1.0]` for a FIR filter.
+  - `xs` (sequence of numbers): Signal.
+
+  Unlike [[filter-signal]] with FIR coefficients (a centred convolution), the output is delayed by the group delay of the filter. Coefficients of `fastmath.signal.biquad` are `b = [b0 b1 b2]`, `a = [1 a1 a2]`.
+
+  Returns a vector of doubles of the same length as `xs`. Throws `ex-info` for empty coefficients or `a[0]` equal to 0 or not finite.
+
+  See also [[filter-signal]], [[filter-filter-signal]]."
+  [b a xs]
+  (let [b (m/seq->double-array b)
+        a (m/seq->double-array a)]
+    (when (or (m/zero? (alength b)) (m/zero? (alength a)))
+      (throw (ex-info "Filter coefficients should not be empty." {:b-length (alength b) :a-length (alength a)})))
+    (let [a0 (Array/aget a 0)]
+      (when (or (m/zero? a0) (m/invalid-double? a0))
+        (throw (ex-info "First denominator coefficient should be finite and not zero." {:a0 a0})))
+      (let [order (m/long-max (alength b) (alength a))
+            nb (double-array order)
+            na (double-array order)
+            z (double-array order)
+            xs (m/seq->double-array xs)
+            out (double-array (alength xs))]
+        (dotimes [i (alength b)] (Array/aset nb i (m// (Array/aget b i) a0)))
+        (dotimes [i (alength a)] (Array/aset na i (m// (Array/aget a i) a0)))
+        (dotimes [i (alength xs)]
+          (let [x (Array/aget xs i)
+                y (m/+ (m/* (Array/aget nb 0) x) (Array/aget z 0))]
+            (Array/aset out i y)
+            (dotimes [j (m/long-dec order)]
+              (let [j1 (m/long-inc j)]
+                (Array/aset z j (m/- (m/+ (m/* (Array/aget nb j1) x) (Array/aget z j1)) (m/* (Array/aget na j1) y)))))))
+        (vec out)))))
 
 ;; signal smoothing
 
@@ -1283,7 +1355,7 @@
   * derivative - order of the derivative, `0 <= derivative <= order` (default: 0)
   * delta - spacing of the samples, used for derivatives (default: 1.0)
 
-  Boundary rule is to pad with zeros (as `scipy.signal.savgol_filter` with `mode='constant'`).
+  Boundary rule is to pad with zeros (as `scipy.signal.savgol_filter` with `mode='constant'`), so the first and last `length/2` values are biased towards zero; to avoid it, extend the signal with [[pad]] (e.g. `:reflect`), filter and drop the extension.
 
   Returns filtering function which accepts collection of numbers and returns filtered signal (a vector). Throws `ex-info` for invalid arguments."
   ([] (savgol-filter 5))
@@ -1486,10 +1558,29 @@
 (defn fft-frequencies
   "Returns the frequencies of the `N` DFT bins for sample rate `fs`: `k fs / N` for `k = 0, ..., N-1` (from 0 up to `fs - fs/N`; bins above `N/2` stand for negative frequencies `(k - N) fs / N`).
 
-  For a one-sided spectrum take the first `N/2+1` values. Returns a vector of doubles."
+  Options:
+
+  * `:negative?` - when true, the bins from `ceil(N/2)` on get their negative frequencies `(k - N) fs / N`, as `numpy.fft.fftfreq`; `fastmath.transform/fftshift` sorts them (default `false`)
+
+  For a one-sided spectrum see [[rfft-frequencies]]. Returns a vector of doubles, empty for `N = 0`.
+
+  See also [[rfft-frequencies]]."
+  ([^double fs ^long N] (fft-frequencies fs N nil))
+  ([^double fs ^long N {:keys [negative?]}]
+   (let [step (m// fs N)
+         half (m/long-quot (m/long-inc N) 2)]
+     (mapv (fn [^long k] (m/* (if (and negative? (m/>= k half)) (m/long-sub k N) k) step)) (range N)))))
+
+(defn rfft-frequencies
+  "Returns the frequencies of the one-sided spectrum of `N` samples (the `N/2+1` coefficients of `fastmath.transform/fft`) for sample rate `fs`: `k fs / N` for `k = 0, ..., floor(N/2)`, as `numpy.fft.rfftfreq`.
+
+  Returns a vector of doubles. Throws `ex-info` for `N` less than 1.
+
+  See also [[fft-frequencies]]."
   [^double fs ^long N]
+  (when (m/< N 1) (throw (ex-info "Number of samples should be positive." {:N N})))
   (let [step (m// fs N)]
-    (mapv (fn [^long k] (m/* k step)) (range N))))
+    (mapv (fn [^long k] (m/* k step)) (range (m/long-inc (m/long-quot N 2))))))
 
 (defn- fft-times
   "Times of the segment centres, `(wlen/2 + i shift) / fs` (as `scipy.signal.spectrogram`)."
@@ -1674,6 +1765,23 @@
                                            :allowed [:sine :analog-sine :square :band-limited-square :saw :analog-saw
                                                      :band-limited-saw :triangle :analog-triangle :band-limited-triangle]})))))
 
+(defn unit-impulse
+  "Returns a unit impulse (discrete Dirac delta) of `n` samples: 1.0 at the index `idx`, 0.0 elsewhere, as `scipy.signal.unit_impulse`.
+
+  * `n` - number of samples, at least 1
+  * `idx` - index of the impulse, from 0 to `n - 1` (default 0), or `:mid` for `floor(n/2)`
+
+  Filtering a unit impulse gives the impulse response of a filter. Returns a vector of doubles. Throws `ex-info` for `n` less than 1 or an index out of range.
+
+  See also [[lfilter]], [[filter-signal]]."
+  ([^long n] (unit-impulse n 0))
+  ([^long n idx]
+   (when (m/< n 1) (throw (ex-info "Number of samples should be positive." {:n n})))
+   (let [i (if (= idx :mid) (m/long-quot n 2) idx)]
+     (when-not (and (integer? i) (m/<= 0 (long i)) (m/< (long i) n))
+       (throw (ex-info "Index of the impulse should be from 0 to n - 1, or :mid." {:idx idx :n n})))
+     (assoc (vec (repeat n 0.0)) i 1.0))))
+
 (defn chirp
   "Create a frequency-swept sine wave (chirp) oscillator.
 
@@ -1780,7 +1888,7 @@
   * `pad-method` - A keyword specifying the padding strategy (default is `:periodic`):
       * `:zero` - Appends zeros.
       * `:edge` - Repeats the last/first value.
-      * `:linear` - Linear ramp between the edge and zero.
+      * `:linear` - Linear extrapolation of the two edge samples (PyWavelets `smooth`): `[1 2 3]` padded to 7 is `[-1 0 1 2 3 4 5]`.
       * `:periodic` - Circular padding (repeats the signal).
       * `:symmetric` - Mirroring at the edge (repeats edge values).
       * `:antisymmetric` - Mirroring with sign inversion.
@@ -1841,11 +1949,11 @@
 
   - `xs` (sequence of numbers): Real signal, not empty.
 
-  Returns a lazy sequence of doubles of the same length. Throws `ex-info` for an empty signal.
+  Returns a vector of doubles of the same length. Throws `ex-info` for an empty signal.
 
   See also [[instantaneous-phase]], [[instantaneous-frequency]]."
   [xs]
-  (->> (hilbert xs) (map cplx/abs)))
+  (mapv cplx/abs (hilbert xs)))
 
 (defn instantaneous-phase
   "Calculates the instantaneous phase of a real signal in radians: the argument of its analytic signal ([[hilbert]]).
@@ -1855,13 +1963,13 @@
   - `xs` (sequence of numbers): Real signal, not empty.
   - `unwrap?` (boolean, optional): When `true` (default), jumps larger than `pi` are removed by adding multiples of `2 pi`, so the phase is continuous. With `false` the values are in `[-pi, pi]`.
 
-  Returns a lazy sequence of doubles of the same length. Throws `ex-info` for an empty signal.
+  Returns a vector of doubles of the same length. Throws `ex-info` for an empty signal.
 
   See also [[instantaneous-frequency]], [[amplitude-envelope]]."
   ([xs] (instantaneous-phase xs true))
   ([xs unwrap?]
-   (let [args (->> (hilbert xs) (map cplx/arg))]
-     (if unwrap? (v/unwrap args m/TWO_PI) args))))
+   (let [args (mapv cplx/arg (hilbert xs))]
+     (if unwrap? (vec (v/unwrap args m/TWO_PI)) args))))
 
 (defn instantaneous-frequency
   "Calculates the instantaneous frequency of a real signal: the differences of the unwrapped [[instantaneous-phase]] times `fs / (2 pi)`.

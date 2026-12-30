@@ -49,7 +49,11 @@
        (m/+ 3.0 x x)))
 
 (defn ->sine
-  "Sine wave: `amplitude sin(2 pi (phase + f t))`."
+  "Sine wave: `amplitude sin(2 pi (phase + f t))`.
+
+  * `options` (map, optional) - `:f`, `:phase`, `:amplitude`, see the namespace
+
+  Returns a function of time `t` in seconds."
   ([] (->sine nil))
   ([{:keys [f phase amplitude]
      :or {f 1.0 phase 0.0 amplitude 1.0}}]
@@ -69,7 +73,11 @@
     (if hphase? v (m/- v))))
 
 (defn ->analog-sine
-  "Piecewise quadratic approximation of the sine wave."
+  "Piecewise quadratic approximation of the sine wave.
+
+  * `options` (map, optional) - `:f`, `:phase`, `:amplitude`, see the namespace
+
+  Returns a function of time `t` in seconds."
   ([] (->analog-sine nil))
   ([{:keys [f phase amplitude]
      :or {f 1.0 phase 0.0 amplitude 1.0}}]
@@ -81,7 +89,11 @@
             (quadratic-sine-approx (m/+ (double (pfn t)) (double (ffn t)))))))))
 
 (defn ->square
-  "Square wave: `amplitude` for the first `:duty` part (0 to 1, default 0.5, number or `(fn [t])`) of every cycle, `-amplitude` for the rest."
+  "Square wave: `amplitude` for the first `:duty` part (0 to 1, default 0.5, number or `(fn [t])`) of every cycle, `-amplitude` for the rest.
+
+  * `options` (map, optional) - `:f`, `:phase`, `:amplitude`, `:duty`, see the namespace
+
+  Returns a function of time `t` in seconds."
   ([] (->square nil))
   ([{:keys [f phase amplitude duty]
      :or {f 1.0 phase 0.0 amplitude 1.0 duty 0.5}}]
@@ -96,7 +108,11 @@
               1.0 -1.0))))))
 
 (defn ->saw
-  "Sawtooth wave: 0 at phase 0, rising (`:up?` true, default) or falling to the jump at half a cycle."
+  "Sawtooth wave: 0 at phase 0, rising (`:up?` true, default) or falling to the jump at half a cycle.
+
+  * `options` (map, optional) - `:f`, `:phase`, `:amplitude`, `:up?`, see the namespace
+
+  Returns a function of time `t` in seconds."
   ([] (->saw nil))
   ([{:keys [f  phase amplitude up?]
      :or {f 1.0 phase 0.0 amplitude 1.0 up? true}}]
@@ -112,7 +128,11 @@
               (m/dec (m/* 2.0 (m/- 1.0 (cycle-frac (m/+ 0.5 (double (pfn t)) (double (ffn t)))))))))))))
 
 (defn ->analog-saw
-  "Rounded approximation of the sawtooth wave (`:up?` as in [[->saw]])."
+  "Rounded approximation of the sawtooth wave (`:up?` as in [[->saw]]).
+
+  * `options` (map, optional) - `:f`, `:phase`, `:amplitude`, `:up?`, see the namespace
+
+  Returns a function of time `t` in seconds."
   ([] (->analog-saw nil))
   ([{:keys [f phase amplitude up?]
      :or {f 1.0 phase 0.0 amplitude 1.0 up? true}}]
@@ -128,7 +148,11 @@
            (m/* (double (afn t)) (exp-curve x))))))))
 
 (defn ->triangle
-  "Triangle wave: 0 at phase 0, 1 at a quarter cycle, -1 at three quarters."
+  "Triangle wave: 0 at phase 0, 1 at a quarter cycle, -1 at three quarters.
+
+  * `options` (map, optional) - `:f`, `:phase`, `:amplitude`, see the namespace
+
+  Returns a function of time `t` in seconds."
   ([] (->triangle nil))
   ([{:keys [f phase amplitude]
      :or {f 1.0 phase 0.0 amplitude 1.0}}]
@@ -156,7 +180,11 @@
       (m/- (exp-curve x)))))
 
 (defn ->analog-triangle
-  "Rounded approximation of the triangle wave."
+  "Rounded approximation of the triangle wave.
+
+  * `options` (map, optional) - `:f`, `:phase`, `:amplitude`, see the namespace
+
+  Returns a function of time `t` in seconds."
   ([] (->analog-triangle nil))
   ([{:keys [f phase amplitude]
      :or {f 1.0 phase 0.0 amplitude 1.0}}]
@@ -177,7 +205,11 @@
                           b+)))) 0.0 (range bands)))
 
 (defn ->band-limited-square
-  "Square wave from the first `:bands` (default 5) odd harmonics: `4/pi sum sin(2 pi (2k+1) phase) / (2k+1)`."
+  "Square wave from the first `:bands` (default 5) odd harmonics: `4/pi sum sin(2 pi (2k+1) phase) / (2k+1)`.
+
+  * `options` (map, optional) - `:f`, `:phase`, `:amplitude`, `:bands`, see the namespace
+
+  Returns a function of time `t` in seconds."
   ([] (->band-limited-square nil))
   ([{:keys [f phase amplitude ^long bands]
      :or {bands 5 f 1.0 phase 0.0 amplitude 1.0}}]
@@ -198,7 +230,11 @@
                          (m/* (if (m/even? b) 1.0 -1.0)))))) 0.0 (range bands)))
 
 (defn ->band-limited-saw
-  "Sawtooth wave from the first `:bands` (default 5) harmonics: `2/pi sum (-1)^k sin(2 pi (k+1) phase) / (k+1)` (negated for `:up? false`)."
+  "Sawtooth wave from the first `:bands` (default 5) harmonics: `2/pi sum (-1)^k sin(2 pi (k+1) phase) / (k+1)` (negated for `:up? false`).
+
+  * `options` (map, optional) - `:f`, `:phase`, `:amplitude`, `:up?`, `:bands`, see the namespace
+
+  Returns a function of time `t` in seconds."
   ([] (->band-limited-saw nil))
   ([{:keys [f phase amplitude up? ^long bands]
      :or {f 1.0 phase 0.0 amplitude 1.0 up? true bands 5}}]
@@ -223,7 +259,11 @@
                          (m/* (if (m/even? b) 1.0 -1.0)))))) 0.0 (range bands)))
 
 (defn ->band-limited-triangle
-  "Triangle wave from the first `:bands` (default 5) odd harmonics: `8/pi^2 sum (-1)^k sin(2 pi (2k+1) phase) / (2k+1)^2`."
+  "Triangle wave from the first `:bands` (default 5) odd harmonics: `8/pi^2 sum (-1)^k sin(2 pi (2k+1) phase) / (2k+1)^2`.
+
+  * `options` (map, optional) - `:f`, `:phase`, `:amplitude`, `:bands`, see the namespace
+
+  Returns a function of time `t` in seconds."
   ([] (->band-limited-triangle nil))
   ([{:keys [f phase amplitude ^long bands]
      :or {f 1.0 phase 0.0 amplitude 1.0 bands 5}}]
@@ -800,12 +840,12 @@
 (defn- polyblep-doc
   [wave param doc]
   (str doc ". Port of `poly_" wave "` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).\n\n"
-       "Returns an infinite lazy sequence of samples of the wave band-limited around its jumps, see [[polyblep]] for the options. "
+       "Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [[polyblep]]. "
        (case param
          (nil :state) ""
          :pw "Uses `:pw`, the pulse width in [0, 1] (default 0.5). "
          :n "Uses `:n`, the number of steps (integer, at least 1, default 1). "
-         :f2 "Uses `:f2`, the follower frequency in Hz (required), the leader frequency is `:f`. ")
+         :f2 "Uses `:f2`, the follower frequency in Hz (required, so the 0-arity throws), the leader frequency is `:f`. ")
        "Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2."))
 
 (defn- polyblep-param-fn
@@ -877,7 +917,7 @@
   * `doc` - short description of the wave
   * `fun` - function of the phase in [0, 1) and the phase step `f / fs` (and the extra parameter, when `param` is set) returning the sample of amplitude 1, with primitive `double` arguments; `polyblep-samples` applies the amplitude and the gain
 
-  The generated function takes an options map and returns an infinite lazy sequence of samples.
+  The generated function takes an optional options map and returns an infinite lazy sequence of samples.
   The options (see below) are checked when the function is called, `ex-info` is thrown for an invalid one.
 
   The wave is multiplied by the amplitude and by the gain of Tale's `poly_setdt`: 1 for the phase step `f / fs` up to 0.2, fading to 0 at 0.25 (the wave is silent above).
@@ -891,15 +931,17 @@
   * `:fs` - sample rate in Hz (default 44100.0), positive; the sample `i` is taken at the time `i / fs`
   * `:pw`, `:n`, `:f2` - the extra parameter, when the wave has one"
   [wave param doc fun]
-  `(defn ~(symbol (str "polyblep-" wave))
-     ~(polyblep-doc wave param doc)
-     [opts#]
-     (polyblep-samples ~(case param
-                          nil `(with-ignored-parameter ~fun)
-                          :state `(~fun)
-                          fun)
-                       ~(when (#{:pw :n :f2} param) param)
-                       opts#)))
+  (let [nm (symbol (str "polyblep-" wave))]
+    `(defn ~nm
+       ~(polyblep-doc wave param doc)
+       ([] (~nm nil))
+       ([~'opts]
+        (polyblep-samples ~(case param
+                             nil `(with-ignored-parameter ~fun)
+                             :state `(~fun)
+                             fun)
+                          ~(when (#{:pw :n :f2} param) param)
+                          ~'opts)))))
 
 ;; sine family
 
@@ -939,7 +981,7 @@
   (polyblep bpsqr2 nil "Band-pass filtered square approximation" pb-bpsqr2)
   (polyblep sqrm1 nil "Square wave minus the fundamental" pb-sqrm1)
   (polyblep sqr2 :pw "Modified square with variable pulse width" pb-sqr2)
-  (polyblep rect :pw "Rectangle (pulse) with variable pulse width" pb-rect)
+  (polyblep rect :pw "Rectangle (pulse) with variable pulse width, without DC: the values are `2 (1 - pw)` and `-2 pw`, outside [-1, 1] for a pulse width other than 0.5" pb-rect)
 
   ;; sawtooth family
   (polyblep saw nil "Sawtooth" pb-saw)

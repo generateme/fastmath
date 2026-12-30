@@ -22,7 +22,11 @@
                       [2.0 -2.5 1.5 -2.0 2.5 -2.1 1.05 2.15 -1.55 1.05 -2.1]))
 
 (defn blocks
-  "Piecewise constant signal with 11 jumps: `sum h_j (1 + sign(t - p_j))`, see [[blocks-coeffs]]."
+  "Piecewise constant signal with 11 jumps: `sum h_j (1 + sign(t - p_j))`, see [[blocks-coeffs]].
+
+  * `t` - time, period 1
+
+  Returns a double."
   ^double [^double t]
   (let [t (cycle-frac t)]
     (reduce (fn [^double v ^Vec2 c]
@@ -35,7 +39,11 @@
                      [0.005 0.005 0.006 0.01 0.01 0.03 0.01 0.01 0.005 0.008 0.005]))
 
 (defn bumps
-  "Sum of 11 sharp bumps: `sum h_j / (1 + |t - p_j| / w_j)^4`, see [[bumps-coeffs]]."
+  "Sum of 11 sharp bumps: `sum h_j / (1 + |t - p_j| / w_j)^4`, see [[bumps-coeffs]].
+
+  * `t` - time, period 1
+
+  Returns a double."
   ^double [^double t]
   (let [t (cycle-frac t)]
     (reduce (fn [^double v ^Vec3 c]
@@ -43,7 +51,11 @@
                           (m/fpow (m/inc (m/abs (m// (m/- t (.x c)) (.z c)))) 4)))) 0.0 bumps-coeffs)))
 
 (defn heavisine
-  "Sine with two jumps: `4 sin(4 pi t) - sign(t - 0.3) - sign(0.72 - t)`."
+  "Sine with two jumps: `4 sin(4 pi t) - sign(t - 0.3) - sign(0.72 - t)`.
+
+  * `t` - time, period 1
+
+  Returns a double."
   ^double [^double t]
   (let [t (cycle-frac t)]
     (m/- (m/* 4.0 (m/sinpi (m/* 4.0 t)))
@@ -51,7 +63,11 @@
          (m/signum (m/- 0.72 t)))))
 
 (defn doppler
-  "Chirp-like signal with decreasing frequency: `sqrt(t (1 - t)) sin(2 pi 1.05 / (t + 0.05))`."
+  "Chirp-like signal with decreasing frequency: `sqrt(t (1 - t)) sin(2 pi 1.05 / (t + 0.05))`.
+
+  * `t` - time, period 1
+
+  Returns a double."
   ^double [^double t]
   (let [t (cycle-frac t)]
     (m/* (m/sqrt (m/* t (m/- 1.0 t)))

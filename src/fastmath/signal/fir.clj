@@ -4,6 +4,7 @@
   * [[firwin]] - window method for low pass, high pass, band pass and band stop filters, as `scipy.signal.firwin`, except that an even number of taps for a filter passing the Nyquist frequency is increased by one (scipy throws `ValueError`)
   * [[firgain]] - frequency sampling method for an arbitrary piecewise gain, as `scipy.signal.firwin2`
   * [[gammatone]] - gammatone filter of auditory models, as `scipy.signal.gammatone` with `ftype='fir'`
+  * [[response]] - frequency response, as `scipy.signal.freqz`
 
   Filters are vectors of coefficients (impulse responses); apply them with `fastmath.signal/filter-signal` or `fastmath.signal/convolve`. Windows come from `fastmath.kernel/window` (symmetric by default); the default window is `:hann` (scipy uses `hamming` in `firwin`)."
   (:require [fastmath.core :as m]
@@ -11,7 +12,9 @@
             [fastmath.vector :as v]
             [fastmath.kernel :as kernel]
             [fastmath.transform :as t]
-            [fastmath.interpolation :as interp]))
+            [fastmath.interpolation :as interp])
+  (:import [fastmath.java Array]
+           [fastmath.vector Vec2]))
 
 (set! *warn-on-reflection* true)
 (set! *unchecked-math* :warn-on-boxed)
@@ -253,3 +256,25 @@
                           (m/log-factorial order-)
                           (m/log fs)))]
     (vec (v/mult b scale))))
+
+(defn response
+  "Complex frequency response of FIR coefficients at `N/2` frequencies `k fs / N`, `k = 0 ... N/2 - 1` (from 0 to below the Nyquist frequency), as `scipy.signal.freqz(fir, worN=N/2)` for even `N`; the same grid as `fastmath.signal.iir/response`.
+
+  * `fir` - sequence of coefficients, not empty
+  * `N` - grid size, the response has `floor(N/2)` values (empty for `N < 2`)
+
+  The value at `k` is `sum_n fir[n] exp(-2 pi i k n / N)`, the response of the causal filter (`fastmath.signal/lfilter`); the centred convolution of `fastmath.signal/filter-signal` has the same magnitude. Magnitude in dB: `20 log10 |H|`. Returns a vector of complex numbers (`Vec2`).
+
+  Throws `ex-info` for empty coefficients."
+  [fir ^long N]
+  (let [^doubles b (m/seq->double-array fir)
+        len (alength b)]
+    (when (m/zero? len) (throw (ex-info "FIR coefficients should not be empty." {})))
+    (mapv (fn [^long k]
+            (loop [i 0 re 0.0 im 0.0]
+              (if (m/== i len)
+                (Vec2. re im)
+                (let [w (m/* m/TWO_PI (m// (double (m/long-mod (m/long-mult k i) N)) N))
+                      c (Array/aget b i)]
+                  (recur (m/long-inc i) (m/+ re (m/* c (m/cos w))) (m/- im (m/* c (m/sin w))))))))
+          (range (m/long-quot N 2)))))

@@ -67,14 +67,26 @@
 (defn zero
   "Returns zero-padded signal.
 
-  0 ... 0 | s1 ... sn | 0 ... 0"
+  0 ... 0 | s1 ... sn | 0 ... 0
+
+  * `signal` - `double-array`, not empty
+  * `N` - target length, at least the signal length
+  * `side` - `:left`, `:right` or `:both`
+
+  Returns a new `double-array` of length `N`."
   [^doubles signal ^long N side]
   (first (out-len-pos signal N side)))
 
 (defn edge
   "Returns signal padded with edge values.
 
-  s1 ... s1 | s1 ... sn | sn ... sn"
+  s1 ... s1 | s1 ... sn | sn ... sn
+
+  * `signal` - `double-array`, not empty
+  * `N` - target length, at least the signal length
+  * `side` - `:left`, `:right` or `:both`
+
+  Returns a new `double-array` of length `N`."
   [^doubles signal ^long N side]
   (let [[^doubles out ^long len ^long start ^long end] (out-len-pos signal N side)]
     (when (m/< end N) (Arrays/fill out end N (Array/aget signal (m/dec len))))
@@ -84,7 +96,13 @@
 (defn periodic
   "Returns signal padded with copies of the original signal.
 
-  ... sn s1 ... sn | s1 ... sn | s1 ... sn s1 ..."
+  ... sn s1 ... sn | s1 ... sn | s1 ... sn s1 ...
+
+  * `signal` - `double-array`, not empty
+  * `N` - target length, at least the signal length
+  * `side` - `:left`, `:right` or `:both`
+
+  Returns a new `double-array` of length `N`."
   [^doubles signal ^long N side]
   (let [[^doubles out ^long len ^long start ^long end] (out-len-pos signal N side)]
     (when (m/< end N) (let [diff (m/long-sub N end)
@@ -111,7 +129,13 @@
 (defn symmetric
   "Returns signal padded with mirrored copies of the original signal.
 
-  ... sn sn ... s1 | s1 ... sn | sn ... s1 s1 ..."
+  ... sn sn ... s1 | s1 ... sn | sn ... s1 s1 ...
+
+  * `signal` - `double-array`, not empty
+  * `N` - target length, at least the signal length
+  * `side` - `:left`, `:right` or `:both`
+
+  Returns a new `double-array` of length `N`."
   [^doubles signal ^long N side]
   (let [[^doubles out ^long len ^long start ^long end] (out-len-pos signal N side)
         ^doubles mirror (reverse-signal signal)]
@@ -137,7 +161,13 @@
 
   ... s3 s2 | s1 s2 ... sn-1 sn | sn-1 sn-2 ...
 
-  A one-sample signal is padded with its value."
+  A one-sample signal is padded with its value.
+
+  * `signal` - `double-array`, not empty
+  * `N` - target length, at least the signal length
+  * `side` - `:left`, `:right` or `:both`
+
+  Returns a new `double-array` of length `N`."
   [^doubles signal ^long N side]
   (if (m/one? (alength signal))
     (edge signal N side)
@@ -172,7 +202,13 @@
 (defn antisymmetric
   "Returns signal padded with mirrored and negated copies of the original signal.
 
-  ... sn -sn ... -s1 | s1 ... sn | -sn ... -s1 s1 ...."
+  ... sn -sn ... -s1 | s1 ... sn | -sn ... -s1 s1 ....
+
+  * `signal` - `double-array`, not empty
+  * `N` - target length, at least the signal length
+  * `side` - `:left`, `:right` or `:both`
+
+  Returns a new `double-array` of length `N`."
   [^doubles signal ^long N side]
   (let [[^doubles out ^long len ^long start ^long end] (out-len-pos signal N side)
         ^doubles mirror (negate-signal (reverse-signal signal))]
@@ -199,7 +235,13 @@
 
   ... s1-2d1 s1-d1 | s1 s2 ... sn-1 sn | sn+dn sn+2dn ...
 
-  where `d1 = s2 - s1` and `dn = sn - sn-1`. A one-sample signal is padded with its value."
+  where `d1 = s2 - s1` and `dn = sn - sn-1`. A one-sample signal is padded with its value.
+
+  * `signal` - `double-array`, not empty
+  * `N` - target length, at least the signal length
+  * `side` - `:left`, `:right` or `:both`
+
+  Returns a new `double-array` of length `N`."
   [^doubles signal ^long N side]
   (if (m/one? (alength signal))
     (edge signal N side)
@@ -224,7 +266,13 @@
 
   ... 2s1-s3 2s1-s2 | s1 s2 ... sn-1 sn | 2sn-sn-1 2sn-sn-2 ...
 
-  Longer paddings continue the pattern around the newly created edge sample. A one-sample signal is padded with its value."
+  Longer paddings continue the pattern around the newly created edge sample. A one-sample signal is padded with its value.
+
+  * `signal` - `double-array`, not empty
+  * `N` - target length, at least the signal length
+  * `side` - `:left`, `:right` or `:both`
+
+  Returns a new `double-array` of length `N`."
   [^doubles signal ^long N side]
   (if (m/one? (alength signal))
     (edge signal N side)
