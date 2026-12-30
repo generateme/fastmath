@@ -1,6 +1,7 @@
 (ns ^:no-doc fastmath.stats.hypothesis.goodness-of-fit
   "Anderson-Darling, Cramer-von Mises and Kolmogorov-Smirnov tests."
   (:require [fastmath.core :as m]
+            [fastmath.options :as opts]
             [fastmath.random :as r]
             [fastmath.vector :as v]
             [fastmath.stats.descriptive :refer [mean stddev]]
@@ -96,32 +97,34 @@
 
   See also [[ad-test-one-sample]], [[ks-statistic]], [[cvm-statistic]]."
   (^double [xs distribution] (ad-statistic xs distribution nil))
-  (^double [xs distribution {:keys [variant sorted?] :or {variant :ad}}]
-   (when-not (ad-variants variant)
-     (throw (ex-info "Unknown Anderson-Darling variant." {:option :variant :value variant :expected ad-variants})))
-   (let [sxs (gof-sample xs sorted?)
-         n (double (count sxs))
-         fs (mapv (fn [^double x] (r/cdf distribution x)) sxs)
-         ;; upper tail probabilities, in the reversed order of the observations
-         gs (when-not (#{:adl :ad2l} variant)
-              (mapv (fn [^double x] (r/ccdf distribution x)) sxs))
-         rgs (when gs (rseq gs))
-         ws (iterate (fn [^double w] (m/+ w 2.0)) 1.0)
-         res (case variant
-               :ad (m/- (m/- n)
-                        (m// (v/sum (map (fn [^double w ^double f ^double rg]
-                                           (m/* w (m/+ (m/log f) (m/log rg)))) ws fs rgs)) n))
-               :adr (m/- (m/- (m/* 0.5 n) (m/* 2.0 (v/sum fs)))
-                         (m// (v/sum (map (fn [^double w ^double rg] (m/* w (m/log rg))) ws rgs)) n))
-               :adl (m/- (m/- (m/* 2.0 (v/sum fs)) (m/* 1.5 n))
-                         (m// (v/sum (map (fn [^double w ^double f] (m/* w (m/log f))) ws fs)) n))
-               :ad2r (m/+ (m/* 2.0 (v/sum (map m/log gs)))
-                          (m// (v/sum (map (fn [^double w ^double rg] (m// w rg)) ws rgs)) n))
-               :ad2l (m/+ (m/* 2.0 (v/sum (map m/log fs)))
-                          (m// (v/sum (map (fn [^double w ^double f] (m// w f)) ws fs)) n))
-               :ad2 (m/+ (m/* 2.0 (v/sum (map (fn [^double f ^double g] (m/+ (m/log f) (m/log g))) fs gs)))
-                         (m// (v/sum (map (fn [^double w ^double f ^double rg] (m/* w (m/+ (m// f) (m// rg)))) ws fs rgs)) n)))]
-     (if (m/nan? res) ##Inf res))))
+  (^double [xs distribution params]
+   (let [{:keys [variant sorted?]
+          :or {variant :ad}} (opts/drop-nil-options params)]
+     (when-not (ad-variants variant)
+       (throw (ex-info "Unknown Anderson-Darling variant." {:option :variant :value variant :expected ad-variants})))
+     (let [sxs (gof-sample xs sorted?)
+           n (double (count sxs))
+           fs (mapv (fn [^double x] (r/cdf distribution x)) sxs)
+           ;; upper tail probabilities, in the reversed order of the observations
+           gs (when-not (#{:adl :ad2l} variant)
+                (mapv (fn [^double x] (r/ccdf distribution x)) sxs))
+           rgs (when gs (rseq gs))
+           ws (iterate (fn [^double w] (m/+ w 2.0)) 1.0)
+           res (case variant
+                 :ad (m/- (m/- n)
+                          (m// (v/sum (map (fn [^double w ^double f ^double rg]
+                                             (m/* w (m/+ (m/log f) (m/log rg)))) ws fs rgs)) n))
+                 :adr (m/- (m/- (m/* 0.5 n) (m/* 2.0 (v/sum fs)))
+                           (m// (v/sum (map (fn [^double w ^double rg] (m/* w (m/log rg))) ws rgs)) n))
+                 :adl (m/- (m/- (m/* 2.0 (v/sum fs)) (m/* 1.5 n))
+                           (m// (v/sum (map (fn [^double w ^double f] (m/* w (m/log f))) ws fs)) n))
+                 :ad2r (m/+ (m/* 2.0 (v/sum (map m/log gs)))
+                            (m// (v/sum (map (fn [^double w ^double rg] (m// w rg)) ws rgs)) n))
+                 :ad2l (m/+ (m/* 2.0 (v/sum (map m/log fs)))
+                            (m// (v/sum (map (fn [^double w ^double f] (m// w f)) ws fs)) n))
+                 :ad2 (m/+ (m/* 2.0 (v/sum (map (fn [^double f ^double g] (m/+ (m/log f) (m/log g))) fs gs)))
+                           (m// (v/sum (map (fn [^double w ^double f ^double rg] (m/* w (m/+ (m// f) (m// rg)))) ws fs rgs)) n)))]
+       (if (m/nan? res) ##Inf res)))))
 
 (defn ad-test-one-sample
   "Performs the Anderson-Darling (AD) test for goodness-of-fit.
@@ -165,8 +168,10 @@
   - `:sides`: The alternative hypothesis side used for p-value calculation."
   ([xs] (ad-test-one-sample xs r/default-normal))
   ([xs distribution-or-ys] (ad-test-one-sample xs distribution-or-ys {}))
-  ([xs distribution-or-ys {:keys [sides kernel bandwidth] :or {sides :right kernel :gaussian}}]
-   (let [sides (known-sides sides :right)
+  ([xs distribution-or-ys params]
+   (let [{:keys [sides kernel bandwidth]
+          :or {sides :right kernel :gaussian}} (opts/drop-nil-options params)
+         sides (known-sides sides :right)
          d (cond
              (r/distribution? distribution-or-ys) distribution-or-ys
              (= kernel :enumerated) (r/distribution :enumerated-real {:data distribution-or-ys})
@@ -215,8 +220,10 @@
   See also [[cvm-statistic]], [[ad-test-one-sample]], [[ks-test-one-sample]]."
   ([xs] (cvm-test-one-sample xs r/default-normal))
   ([xs distribution-or-ys] (cvm-test-one-sample xs distribution-or-ys {}))
-  ([xs distribution-or-ys {:keys [sides kernel bandwidth] :or {sides :right kernel :gaussian}}]
-   (let [sides (known-sides sides :right)
+  ([xs distribution-or-ys params]
+   (let [{:keys [sides kernel bandwidth]
+          :or {sides :right kernel :gaussian}} (opts/drop-nil-options params)
+         sides (known-sides sides :right)
          d (cond
              (r/distribution? distribution-or-ys) distribution-or-ys
              (= kernel :enumerated) (r/distribution :enumerated-real {:data distribution-or-ys})
@@ -296,9 +303,10 @@
   - `:sides`: The alternative hypothesis side used."
   ([xs] (ks-test-one-sample xs r/default-normal))
   ([xs distribution-or-ys] (ks-test-one-sample xs distribution-or-ys {}))
-  ([xs distribution-or-ys {:keys [sides kernel bandwidth distinct?]
-                           :or {sides :two-sided kernel :gaussian distinct? true}}]
-   (let [sides (known-sides sides :two-sided)
+  ([xs distribution-or-ys params]
+   (let [{:keys [sides kernel bandwidth distinct?]
+          :or {sides :two-sided kernel :gaussian distinct? true}} (opts/drop-nil-options params)
+         sides (known-sides sides :two-sided)
          d (cond
              (r/distribution? distribution-or-ys) distribution-or-ys
              (= kernel :enumerated) (r/distribution :enumerated-real {:data distribution-or-ys})
@@ -438,9 +446,10 @@
   Note on Ties: The KS test is strictly defined for continuous distributions where ties have zero probability.
   The presence of ties in sample data affects the p-value calculation. The `:distinct?` option provides ways to manage this, with `:jitter` being a common pragmatic choice."
   ([xs ys] (ks-test-two-samples xs ys {}))
-  ([xs ys {:keys [method sides distinct? correct?]
-           :or {sides :two-sided distinct? :ties  correct? true}}]
-   (let [sides (known-sides sides :two-sided)
+  ([xs ys params]
+   (let [{:keys [method sides distinct? correct?]
+          :or {sides :two-sided distinct? :ties  correct? true}} (opts/drop-nil-options params)
+         sides (known-sides sides :two-sided)
          [xs ys] (ks-distinct xs ys distinct?)
          nx (count xs)
          ny (count ys)

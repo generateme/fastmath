@@ -8,7 +8,7 @@
   Options: a `nil` option is a missing option. Numeric options are coerced to `long` (an integer option) or `double` and only their ranges are checked, so a fractional `n`, `:acc` or `:max-evals` is truncated and a non-number gives a `ClassCastException`. The step given to a function returned by [[derivative]], [[gradient]], [[jacobian]], [[hessian]], [[hessian-diagonal]] or [[laplacian]] at call time is not checked: a step which is not positive means the automatic step."
   (:require [fastmath.core :as m]
             [fastmath.vector :as v]
-            [fastmath.calculus.common :as cc])
+            [fastmath.options :as opts])
   (:import [fastmath.vector Vec3]
            [fastmath.java Array]
            [clojure.lang IFn$DDD]))
@@ -18,7 +18,7 @@
 
 ;; validation
 
-(def ^:private invalid-option! cc/invalid-option!)
+(def ^:private invalid-option! opts/invalid-option!)
 
 (def ^:private methods-set #{:central :forward :backward})
 
@@ -77,7 +77,7 @@
    (let [{:keys [^double contract ^double power ^double init-h rel ^double abs ^long max-evals ^double tol]
           :or {contract 0.5 power 1.0 init-h 0.5
                abs m/MACHINE-EPSILON
-               max-evals Integer/MAX_VALUE tol 2.0}} (cc/drop-nil-options options)]
+               max-evals Integer/MAX_VALUE tol 2.0}} (opts/drop-nil-options options)]
      (when-not (m/< 0.0 contract 1.0)
        (invalid-option! :contract contract "a number in the open interval (0, 1)"))
      (when-not (m/>= max-evals 1)
@@ -347,7 +347,7 @@
   ([f ^long n] (derivative f n nil))
   ([f ^long n options]
    (let [{:keys [^long acc ^double h method extrapolate?]
-          :or {acc 2 h 0.0 method :central}} (cc/drop-nil-options options)]
+          :or {acc 2 h 0.0 method :central}} (opts/drop-nil-options options)]
      (check-n! n)
      (check-acc! acc)
      (check-method! method)
@@ -455,7 +455,7 @@
   ([f] (gradient f nil))
   ([f options]
    (let [{:keys [^double h ^long acc]
-          :or {h 0.0 acc 2}} (cc/drop-nil-options options)]
+          :or {h 0.0 acc 2}} (opts/drop-nil-options options)]
      (check-acc! acc)
      (check-h! h)
      (let [[^doubles offs ^doubles cfs] (central-stencil 1 acc)
@@ -486,7 +486,7 @@
   ([f] (jacobian f nil))
   ([f options]
    (let [{:keys [^double h ^long acc]
-          :or {h 0.0 acc 2}} (cc/drop-nil-options options)]
+          :or {h 0.0 acc 2}} (opts/drop-nil-options options)]
      (check-acc! acc)
      (check-h! h)
      (let [[^doubles offs ^doubles cfs] (central-stencil 1 acc)
@@ -520,7 +520,7 @@
   See also [[hessian-diagonal]], [[laplacian]], [[gradient]]."
   ([f] (hessian f nil))
   ([f options]
-   (let [{:keys [^double h] :or {h 0.0}} (cc/drop-nil-options options)]
+   (let [{:keys [^double h] :or {h 0.0}} (opts/drop-nil-options options)]
      (check-h! h)
      (fn local-hessian
        ([v] (local-hessian v h))
@@ -571,7 +571,7 @@
   See also [[hessian]], [[laplacian]]."
   ([f] (hessian-diagonal f nil))
   ([f options]
-   (let [{:keys [^double h] :or {h 0.0}} (cc/drop-nil-options options)]
+   (let [{:keys [^double h] :or {h 0.0}} (opts/drop-nil-options options)]
      (check-h! h)
      (fn local-hessian-diagonal
        ([v] (local-hessian-diagonal v h))

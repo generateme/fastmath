@@ -1,10 +1,11 @@
 (ns ^:no-doc fastmath.stats.hypothesis.power
   "Power analysis."
   (:require [fastmath.core :as m]
+            [fastmath.options :as opts]
             [fastmath.random :as r]
             [fastmath.solver :as solver]
             [fastmath.stats.noncentral :as noncentral]
-            [fastmath.stats.hypothesis.common :refer [known-sides sides-case throw-invalid]]))
+            [fastmath.stats.hypothesis.common :refer [known-sides sides-case]]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
@@ -99,22 +100,22 @@
   See also [[cohens-d]], [[anova-cohens-f]], [[cohens-w]], [[t-test-two-samples]], [[one-way-anova-test]], [[chisq-test]], [[correlation-test]]."
   [test {:keys [n effect-size alpha power sides] :as params}]
   (let [{:keys [^double lowest-n ^double highest-effect-size sides? required] power-of :power}
-        (or (power-functions test) (throw-invalid :test test (str "one of " (sort (keys power-functions)))))
+        (or (power-functions test) (opts/invalid-option! :test test (str "one of " (sort (keys power-functions)))))
         alpha (if (some nil? [n effect-size power]) (or alpha 0.05) alpha)
         missing (filter (fn [[_ v]] (nil? v)) {:n n :effect-size effect-size :alpha alpha :power power})
         sides (known-sides sides :two-sided)
         check (fn [option v valid? expected]
-                (when-not (or (nil? v) (and (number? v) (valid? (double v)))) (throw-invalid option v expected)))
+                (when-not (or (nil? v) (and (number? v) (valid? (double v)))) (opts/invalid-option! option v expected)))
         inside? (fn [^double v] (m/< 0.0 v 1.0))]
     (when (m/not== 1 (count missing))
-      (throw-invalid :params (select-keys params [:n :effect-size :alpha :power]) "exactly one missing option"))
+      (opts/invalid-option! :params (select-keys params [:n :effect-size :alpha :power]) "exactly one missing option"))
     (check :n n (fn [^double v] (and (m/>= v lowest-n) (m/valid-double? v))) (str "a number not lower than " (long lowest-n)))
     (check :alpha alpha inside? "a number between 0 and 1")
     (check :power power inside? "a number between 0 and 1")
     (check :effect-size effect-size (fn [^double v] (and (m/valid-double? v) (or (m/inf? highest-effect-size) (m/< (m/abs v) highest-effect-size))))
            "a finite number, between -1 and 1 for a correlation")
     (when required
-      (when-not (params required) (throw-invalid required nil "a number"))
+      (when-not (params required) (opts/invalid-option! required nil "a number"))
       (check required (params required) (fn [^double v] (and (m/valid-double? v) (m/>= v (if (= required :k) 2.0 1.0))))
              (if (= required :k) "at least 2 groups" "a number not lower than 1")))
     (let [f (fn [n effect-size alpha] (power-of params sides [n effect-size alpha]))

@@ -1,15 +1,12 @@
 (ns ^:no-doc fastmath.stats.hypothesis.common
   "Sides, p-values and helpers shared by the hypothesis tests."
   (:require [fastmath.core :as m]
+            [fastmath.options :as opts]
             [fastmath.random :as r]
             [fastmath.solver :as solver]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
-
-;; tests
-
-;; t-test, reimplementation of R version
 
 (def ^{:doc "Every accepted name of a side, mapped to its canonical name."} canonical-sides
   {:two-sided :two-sided :both :two-sided
@@ -76,11 +73,13 @@
 
 ;; helpers of the tests
 
-(defn throw-invalid
-  "Throws `ex-info` for the `value` of the `option` (keyword), `expected` describes the accepted ones."
-  [option value expected]
-  (throw (ex-info (str "Invalid " option ": " (pr-str value) ", expected " expected ".")
-                  {:option option :value value :expected expected})))
+(defn test-options
+  "Options of a test or a confidence interval, a `nil` option is a missing one. Throws `ex-info` for `:alpha` which is not between 0 and 1."
+  [params]
+  (let [{:keys [alpha] :as options} (opts/drop-nil-options params)]
+    (when-not (or (nil? alpha) (and (number? alpha) (m/< 0.0 (double alpha) 1.0)))
+      (opts/invalid-option! :alpha alpha "a number between 0 and 1"))
+    options))
 
 (defn root-around
   "The argument at which monotone `f` equals `target`, searched from `x0` in both directions."

@@ -1,7 +1,7 @@
 (ns ^:no-doc fastmath.calculus.autodiff.arithmetic
   "Internal: the polynomial and linear functions of `fastmath.core` (powers, fused multiply-add, linear interpolation, range mapping, sum and product of a sequence) for numbers and duals of [[fastmath.calculus.autodiff]], dispatched by `instance?`, and their derivative rules."
   (:require [fastmath.core :as m]
-            [fastmath.calculus.common :as cc]
+            [fastmath.options :as opts]
             [fastmath.calculus.autodiff.dual :as d]
             [fastmath.calculus.autodiff.ops :refer [add sub mul div neg]]
             [fastmath.calculus.autodiff.rules :as r]))
@@ -24,7 +24,7 @@
   an empty or `nil` `xs`; the same as `(apply op' xs)` of the variadic facade operation. Throws `ex-info` when `xs`
   is not seqable."
   [op identity-value xs]
-  (when-not (seqable? xs) (cc/invalid-option! :xs xs "a sequence of numbers and duals"))
+  (when-not (seqable? xs) (opts/invalid-option! :xs xs "a sequence of numbers and duals"))
   (if-let [s (seq xs)]
     (reduce op (d/leaf (first s)) (rest s))
     identity-value))

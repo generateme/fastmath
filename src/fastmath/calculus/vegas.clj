@@ -4,6 +4,7 @@
             [fastmath.vector :as v]
             [fastmath.stats :as stats]
             [fastmath.calculus.common :as cc]
+            [fastmath.options :as opts]
             [fastmath.special :as special]
             [clojure.math.combinatorics :as combo])
   (:import [fastmath.vector Vec2]
@@ -409,7 +410,7 @@
   "VEGAS / VEGAS+ Monte Carlo integration of `f` on the box `[lower, upper]`, see [[fastmath.calculus/vegas]] for options and result."
   ([f lower upper] (vegas f lower upper nil))
   ([f lower upper options]
-   (let [options (cc/drop-nil-options options)
+   (let [options (opts/drop-nil-options options)
          [sign lower upper] (cc/normalize-bounds-multi lower upper)]
      (check-options options)
      (cc/orient sign

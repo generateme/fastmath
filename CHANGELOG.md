@@ -63,6 +63,7 @@ All notable changes to this project will be documented in this file. This change
 
 ### Fixed
 
+* `fastmath.stats/kruskal-test` returns `NaN` for data with `NaN` (threw an exception)
 * `fastmath.fields`: `parametrization` and `field` take `:rng` (fresh generator otherwise), draw only when parameters are missing, and random fields draw their call-time values from it (`combine`, `random-field` pass it on); random choices no longer use `clojure.core/rand-nth`; `curl` sign (positive counterclockwise); `arctruchet` parameters never throw; `combine` accepts `:derivative`, an unknown operation throws `ex-info`
 * `fastmath.efloat` is sound: `sub`, `sin`, `cos`, `difference-of-products`, `sum-of-products` (and `quadratic`) could miss the exact result; `sin`/`cos` work on the whole real line; `min`/`max` return `EFloat`; `efloat` orders the bounds; `sqrt` clamps at 0; `div` keeps `v1/v2`
 * `fastmath.easings`: `exp` and `elastic` end exactly at 0 and 1 (rescaled as d3-ease 3), an elastic amplitude below 1 is clamped in the swing too, `sin-in` and `back` end exactly; `reflect` throws for a center outside (0,1)
@@ -218,7 +219,8 @@ All notable changes to this project will be documented in this file. This change
 * implementation namespaces `fastmath.calculus.*` (except `fastmath.calculus.autodiff`) and `fastmath.solver.*` are `^:no-doc`; use `fastmath.calculus` and `fastmath.solver`
 * implementation namespaces `fastmath.kernel.rbf`, `.vector`, `.density`, `.window` are `^:no-doc`; use `fastmath.kernel`
 * `fastmath.optimization.common` and `fastmath.stats.logmean` are `^:no-doc`
-* `fastmath.stats` is implemented in internal (`^:no-doc`) namespaces `fastmath.stats.descriptive`, `correlation`, `contingency`, `effect-size`, `hypothesis.*`; its functions are the same
+* `fastmath.stats` is implemented in internal (`^:no-doc`) namespaces `fastmath.stats.*` and `fastmath.stats.hypothesis.*`; its functions are the same
+* [breaking] `fastmath.stats`: a `nil` option is a missing one and takes its default (except `:average` of the multiclass measures); tests throw `ex-info` for `:alpha` which is not between 0 and 1
 * [breaking] `fastmath.vector/heading` of any 2d vector (two element sequence, `double` array, `RealVector`) is the signed `atan2(y, x)` as for `Vec2` (was the unsigned angle from `[1 0]`); `relative-angle-between` follows
 * `fastmath.transform/fft`, `ifft` and the `fastmath.signal` coefficient functions (`fft-energy`, `fft-magnitude`, `fft-amplitude`, `fft-power`, `spectrum :domain :frequency`) accept complex numbers in any form `fastmath.complex/ensure-complex` accepts (`[re im]` pairs, Commons Math `Complex`, `double` arrays), converted by the new `fastmath.transform/ensure-complex-vec-with-meta` (keeps the `fft` metadata); [breaking] `ensure-complex` / `ensure-quaternion` validate sequences (exactly 2 / 4 numbers) and arrays and throw for other values (`:reason` in ex-data), `ensure-quaternion` accepts Commons Math `Complex` and `Quaternion`
 * `fastmath.complex` follows the C99 branch cuts and special values: `0^w` is `Infinity+NaN*i` for a negative real part of `w`, `log(0)` has the argument of the signed zeros, `atanh(+-1)` has a zero imaginary part, `asec`, `acsc`, `acot`, `asech`, `acsch`, `acoth` are the inverse functions of the reciprocal (`acot(z) = atan(1/z)`), at zero they take the limit along the real axis (`asec(0) = 0+Inf i`, `acsc(0) = pi/2-Inf i`, `asech(0)`, `acsch(0)` infinite); `fastmath.quaternion/slerp` interpolates on the shortest arc

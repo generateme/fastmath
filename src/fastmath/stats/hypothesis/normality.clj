@@ -1,6 +1,7 @@
 (ns ^:no-doc fastmath.stats.hypothesis.normality
   "Tests of normality and shape."
   (:require [fastmath.core :as m]
+            [fastmath.options :as opts]
             [fastmath.random :as r]
             [fastmath.stats.shapiro-wilk :as shapiro-wilk]
             [fastmath.stats.descriptive :refer [kurtosis skewness sorted-doubles]]
@@ -48,9 +49,10 @@
   See also [[kurtosis-test]], [[normality-test]], [[jarque-bera-test]]."
   ([xs] (skewness-test xs nil))
   ([xs params] (skewness-test xs nil params))
-  ([xs skew {:keys [sides type]
-             :or {sides :two-sided type :g1}}]
-   (let [sides (known-sides sides :two-sided)
+  ([xs skew params]
+   (let [{:keys [sides type]
+          :or {sides :two-sided type :g1}} (opts/drop-nil-options params)
+         sides (known-sides sides :two-sided)
          skew (double (or skew (skewness xs type)))
          n (count xs)
          y (m/* skew (m/sqrt (m// (m/* (m/inc n) (m/+ n 3))
@@ -116,9 +118,10 @@
   See also [[skewness-test]], [[normality-test]], [[jarque-bera-test]], [[bonett-seier-test]]."
   ([xs] (kurtosis-test xs nil))
   ([xs params] (kurtosis-test xs nil params))
-  ([xs kurt {:keys [sides type]
-             :or {sides :two-sided type :kurt}}]
-   (let [sides (known-sides sides :two-sided)
+  ([xs kurt params]
+   (let [{:keys [sides type]
+          :or {sides :two-sided type :kurt}} (opts/drop-nil-options params)
+         sides (known-sides sides :two-sided)
          type (if (#{:kurt :g2 :excess :G2 :b2} type) type :kurt)
          reported-kurt (double (or kurt (kurtosis xs type)))
          n (count xs)
@@ -184,9 +187,10 @@
   See also [[skewness-test]], [[kurtosis-test]], [[jarque-bera-test]]."
   ([xs] (normality-test xs nil))
   ([xs params] (normality-test xs nil nil params))
-  ([xs skew kurt {:keys [sides]
-                  :or {sides :one-sided-greater}}]
-   (let [sides (known-sides sides :one-sided-greater)
+  ([xs skew kurt params]
+   (let [{:keys [sides]
+          :or {sides :one-sided-greater}} (opts/drop-nil-options params)
+         sides (known-sides sides :one-sided-greater)
          {^double skew-Z :Z skew :skewness} (skewness-test xs skew nil)
          {^double kurt-Z :Z kurt :kurtosis} (kurtosis-test xs kurt nil)
          Z (m/+ (m/* skew-Z skew-Z)
@@ -241,9 +245,10 @@
   See also [[skewness-test]], [[kurtosis-test]], [[normality-test]], [[bonett-seier-test]]."
   ([xs] (jarque-bera-test xs nil))
   ([xs params] (jarque-bera-test xs nil nil params))
-  ([xs skew kurt {:keys [sides]
-                  :or {sides :one-sided-greater}}]
-   (let [sides (known-sides sides :one-sided-greater)
+  ([xs skew kurt params]
+   (let [{:keys [sides]
+          :or {sides :one-sided-greater}} (opts/drop-nil-options params)
+         sides (known-sides sides :one-sided-greater)
          skew (double (or skew (skewness xs :g1)))
          kurt (double (or kurt (kurtosis xs :g2)))
          n (count xs)
@@ -289,8 +294,10 @@
   See also [[kurtosis]], [[kurtosis-test]], [[normality-test]], [[jarque-bera-test]]."
   ([xs] (bonett-seier-test xs nil))
   ([xs params] (bonett-seier-test xs nil params))
-  ([xs geary-kurtosis {:keys [sides] :or {sides :two-sided}}]
-   (let [sides (known-sides sides :two-sided)
+  ([xs geary-kurtosis params]
+   (let [{:keys [sides]
+          :or {sides :two-sided}} (opts/drop-nil-options params)
+         sides (known-sides sides :two-sided)
          n (count xs)]
      (when (m/<= n 3) (throw (ex-info "Test requires sample size > 3 for variance calculation." {:n n})))
      (let [g (double (or geary-kurtosis (kurtosis xs :geary)))

@@ -36,7 +36,7 @@
   Limitations: a function returning a function can not be differentiated (it throws). A dual which escapes its derivative call (stored in an atom, a cache or a lazy sequence realized later) is detected only when it flows into the result of an enclosing derivative, which then throws. An escaped dual used only in a comparison (a branch) is not detected and can silently give a wrong derivative, as can a dual left over from a finished, unrelated derivative call, or a dual of an earlier pass of the same [[gradient]], [[jacobian]], [[hessian]] or [[hvp]] call reused in a later pass: such duals have older tags and are treated as constants."
   (:refer-clojure :exclude [+ - * / < > <= >= == abs min max mod rem])
   (:require [fastmath.core :as m]
-            [fastmath.calculus.common :as cc]
+            [fastmath.options :as opts]
             [fastmath.calculus.autodiff.dual :as d]
             [fastmath.calculus.autodiff.ops :as ops]
             [fastmath.calculus.autodiff.elementary :as el]
@@ -84,10 +84,10 @@
   (let [t (long tag)
         v (d/leaf value)
         p (mapv d/leaf partials)]
-    (when (m/neg? t) (cc/invalid-option! :tag tag "an integer >= 0"))
-    (when (empty? p) (cc/invalid-option! :partials partials "a non-empty sequence"))
+    (when (m/neg? t) (opts/invalid-option! :tag tag "an integer >= 0"))
+    (when (empty? p) (opts/invalid-option! :partials partials "a non-empty sequence"))
     (when-not (and (m/< (d/tag-of v) t) (every? (fn [e] (m/< (d/tag-of e) t)) p))
-      (cc/invalid-option! :tag tag "a tag larger than the tags of the nested duals"))
+      (opts/invalid-option! :tag tag "a tag larger than the tags of the nested duals"))
     (d/new-dual t v (object-array p))))
 
 (defn primal
@@ -2756,13 +2756,13 @@
 
   See also [[derivative]], [[gradient]]."
   ([f df]
-   (when-not (fn? f) (cc/invalid-option! :f f "a function"))
-   (when-not (or (nil? df) (fn? df)) (cc/invalid-option! :df df "a function or nil"))
+   (when-not (fn? f) (opts/invalid-option! :f f "a function"))
+   (when-not (or (nil? df) (fn? df)) (opts/invalid-option! :df df "a function or nil"))
    (rules/rule1 f df))
   ([f dfx dfy]
-   (when-not (fn? f) (cc/invalid-option! :f f "a function"))
-   (when-not (or (nil? dfx) (fn? dfx)) (cc/invalid-option! :dfx dfx "a function or nil"))
-   (when-not (or (nil? dfy) (fn? dfy)) (cc/invalid-option! :dfy dfy "a function or nil"))
+   (when-not (fn? f) (opts/invalid-option! :f f "a function"))
+   (when-not (or (nil? dfx) (fn? dfx)) (opts/invalid-option! :dfx dfx "a function or nil"))
+   (when-not (or (nil? dfy) (fn? dfy)) (opts/invalid-option! :dfy dfy "a function or nil"))
    (rules/rule2 f dfx dfy)))
 
 ;; ## Public API: comparisons

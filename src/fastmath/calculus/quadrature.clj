@@ -2,6 +2,7 @@
   (:require [fastmath.core :as m]
             [fastmath.vector :as v]
             [fastmath.calculus.common :as cc]
+            [fastmath.options :as opts]
             [fastmath.matrix :as mat])
   (:import [java.util PriorityQueue]
            [fastmath.java Array]
@@ -282,7 +283,7 @@
    (let [{:keys [^double rel ^double abs ^long max-evals ^long max-iters
                  integration-points initdiv info? points]
           :or {rel 1.0e-8 abs 1.0e-8 max-evals Integer/MAX_VALUE max-iters 64
-               integration-points 7 initdiv 1 info? false}} (cc/drop-nil-options options)
+               integration-points 7 initdiv 1 info? false}} (opts/drop-nil-options options)
          n (check-integration-points integration-points)
          initdiv (check-initdiv initdiv)
          [^double sign ^double lower ^double upper] (cc/normalize-bounds lower upper)

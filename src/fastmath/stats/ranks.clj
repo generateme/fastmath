@@ -1,20 +1,22 @@
 (ns ^:no-doc fastmath.stats.ranks
   "Null distributions of rank statistics and order statistics of pairwise differences.
 
-  A distribution is a `double` array of the probabilities of the statistic values `0, 1, ...`. It is built from the recursion over the sample size written for probabilities instead of counts, so it neither overflows nor loses the accuracy of the tails (all terms are positive)."
+  A distribution is a `double` array of the probabilities of the statistic values `0, 1, ...`. It is built from a recursion over the sample size, either with probabilities instead of counts and positive terms only, or with exact integers, so it neither overflows nor loses the accuracy of the tails."
   (:require [fastmath.core :as m]
             [fastmath.random :as r]
             [fastmath.vector :as v])
-  (:import [fastmath.java Array]))
+  (:import [fastmath.java Array]
+           [java.math BigDecimal BigInteger MathContext]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
 
-;; rank tests
+;; ties
 
-;; rank tests
-
-(defn tie-sizes [xs] (filter (fn [^long t] (m/> t 1)) (vals (frequencies xs))))
+(defn tie-sizes
+  "Sizes of the groups of equal values, without single values."
+  [xs]
+  (filter (fn [^long t] (m/> t 1)) (vals (frequencies xs))))
 
 (defn cubed-ties
   "Sum of `t^3 - t` over the sizes `t` of the groups of ties."
@@ -26,25 +28,40 @@
   [xs]
   (map (fn [^double x] (m/+ x 0.0)) xs))
 
+;; null distributions
+
+(defn- mirrored
+  "Array of `size` elements given by its first half, the second one is symmetric."
+  ^objects [^objects half ^long size]
+  (let [target (object-array size)]
+    (dotimes [u size] (aset target u (aget half (m/long-min u (m/long-sub size 1 u)))))
+    target))
+
+(defn- rank-sum-counts
+  "Numbers of orderings (`BigInteger`) with the Mann-Whitney U statistic equal to `0, 1, ...`, the coefficients of the Gaussian binomial."
+  ^objects [^long nx ^long ny]
+  (reduce (fn [^objects counts ^long i]
+            ;; from i-1 to i observations: multiplication by (1 - q^(ny+i)) / (1 - q^i), exact in integers only
+            (let [size (m/long-inc (m/long-mult i ny))
+                  half (m/long-inc (m/>> (m/long-dec size) 1))
+                  shift (m/long-add ny i)
+                  target (object-array half)]
+              (dotimes [u half]
+                (let [c (if (m/< u (alength counts)) (aget counts u) BigInteger/ZERO)]
+                  (aset target u (if (m/< u i) c (.add ^BigInteger c ^BigInteger (aget target (m/long-sub u i)))))))
+              ;; downwards, the elements subtracted are still unchanged
+              (dotimes [i (m/long-sub half shift)]
+                (let [u (m/long-sub (m/long-dec half) i)]
+                  (aset target u (.subtract ^BigInteger (aget target u) ^BigInteger (aget target (m/long-sub u shift))))))
+              (mirrored target size)))
+          (object-array [BigInteger/ONE]) (range 1 (m/inc nx))))
+
 (defn rank-sum-probabilities
   "Distribution of the Mann-Whitney U statistic for samples of sizes `nx` and `ny` without ties."
   ^doubles [^long nx ^long ny]
-  (let [size (m/long-inc (m/long-mult nx ny))
-        point-mass (fn [] (let [a (double-array size)] (Array/aset ^doubles a 0 1.0) a))
-        ;; element j: the distribution for i and j observations; the largest one belongs to x with the probability i/(i+j) and adds j
-        ^objects by-ny (into-array Object (repeatedly (m/long-inc ny) point-mass))]
-    (doseq [^long i (range 1 (m/inc nx))
-            ^long j (range 1 (m/inc ny))
-            :let [^doubles without-x (aget by-ny j)
-                  ^doubles without-y (aget by-ny (m/dec j))
-                  ^doubles target (double-array size)
-                  px (m// i (double (m/+ i j)))
-                  py (m// j (double (m/+ i j)))]]
-      (dotimes [u (m/inc (m/* i j))]
-        (Array/aset target u (m/+ (if (m/< u j) 0.0 (m/* px (Array/aget without-x (m/- u j))))
-                                  (m/* py (Array/aget without-y u)))))
-      (aset by-ny j target))
-    (aget by-ny ny)))
+  (let [counts (rank-sum-counts (m/long-min nx ny) (m/long-max nx ny))
+        total (BigDecimal. ^BigInteger (reduce (fn [^BigInteger a ^BigInteger b] (.add a b)) counts))]
+    (double-array (map (fn [c] (.doubleValue (.divide (BigDecimal. ^BigInteger c) total MathContext/DECIMAL64))) counts))))
 
 (defn signed-rank-probabilities
   "Distribution of the Wilcoxon signed rank statistic (the sum of positive ranks) for `n` differences without ties and zeros."

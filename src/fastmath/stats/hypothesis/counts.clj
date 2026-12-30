@@ -1,13 +1,14 @@
 (ns ^:no-doc fastmath.stats.hypothesis.counts
   "Tests of proportions, counts and contingency tables."
   (:require [fastmath.core :as m]
+            [fastmath.options :as opts]
             [fastmath.random :as r]
             [fastmath.vector :as v]
             [fastmath.stats.binary :as binary]
             [fastmath.stats.ranks :as ranks]
             [fastmath.stats.descriptive :refer [quantile quantiles quantize-distribution sum]]
             [fastmath.stats.contingency :refer [infer-ct pdt-multi power-divergence]]
-            [fastmath.stats.hypothesis.common :refer [canonical-sides known-sides p-value root-around sides-case throw-invalid two-sided-tails]])
+            [fastmath.stats.hypothesis.common :refer [canonical-sides known-sides p-value root-around sides-case test-options two-sided-tails]])
   (:import [fastmath.java Array]))
 
 (set! *unchecked-math* :warn-on-boxed)
@@ -206,17 +207,17 @@
   - `:confidence-interval`: A confidence interval for the true probability of success, calculated using the specified `:ci-method` and adjusted for the `:sides` parameter."
   ([xs] (binomial-test xs {}))
   ([xs maybe-params]
-   (if (map? maybe-params)
+   (if (or (nil? maybe-params) (map? maybe-params))
      (let [{:keys [true-false-conv] :as params} maybe-params
            xxs (binary/binary-process-list xs true-false-conv)
            nos (count (filter identity xxs))
            not (count xxs)]
        (binomial-test nos not params))
      (binomial-test xs maybe-params {})))
-  ([^long number-of-successes ^long number-of-trials {:keys [^double alpha ^double p ci-method sides]
-                                                      :or {alpha 0.05 p 0.5
-                                                           ci-method :asymptotic sides :two-sided}}]
-   (let [sides (known-sides sides :two-sided)
+  ([^long number-of-successes ^long number-of-trials params]
+   (let [{:keys [^double alpha ^double p ci-method sides]
+          :or {alpha 0.05 p 0.5 ci-method :asymptotic sides :two-sided}} (test-options params)
+         sides (known-sides sides :two-sided)
          distr (r/distribution :binomial {:trials number-of-trials :p p})]
      {:p-value (p-value distr (double number-of-successes) sides)
       :p p
@@ -331,11 +332,10 @@
     correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit
     tests, matching the reference implementations above."
   ([contingency-table-or-xs] (power-divergence-test contingency-table-or-xs {}))
-  ([contingency-table-or-xs {:keys [^double lambda ci-sides sides p ^double alpha ^long bootstrap-samples
-                                    ^long ddof bins rng]
-                             :or {lambda m/TWO_THIRD sides :one-sided-greater ci-sides :two-sided
-                                  alpha 0.05 bootstrap-samples 1000 ddof 0}}]
-   (let [sides (known-sides sides :one-sided-greater)
+  ([contingency-table-or-xs params]
+   (let [{:keys [^double lambda ci-sides sides p ^double alpha ^long bootstrap-samples ^long ddof bins rng]
+          :or {lambda m/TWO_THIRD sides :one-sided-greater ci-sides :two-sided alpha 0.05 bootstrap-samples 1000 ddof 0}} (test-options params)
+         sides (known-sides sides :one-sided-greater)
          ci-sides (known-sides ci-sides :two-sided)
          {:keys [df stat yates] :as res} (-> (cond
                                                 (and p (r/distribution? p))
@@ -399,18 +399,22 @@
   [ct same-categories?]
   (let [table (infer-ct ct)
         _ (when-not (every? (fn [k] (and (sequential? k) (m/== 2 (count k)))) (keys table))
-            (throw-invalid :contingency-table ct "rows or a map with pairs of categories as keys"))
-        rows (sort (distinct (map first (keys table))))
-        cols (sort (distinct (map second (keys table))))
-        categories (sort (distinct (concat rows cols)))
+            (opts/invalid-option! :contingency-table ct "rows or a map with pairs of categories as keys"))
+        ascending (fn [categories]
+                    (try (sort (distinct categories))
+                         (catch ClassCastException _
+                           (opts/invalid-option! :contingency-table ct "categories comparable with each other"))))
+        rows (ascending (map first (keys table)))
+        cols (ascending (map second (keys table)))
+        categories (when same-categories? (ascending (concat rows cols)))
         [rows cols] (if same-categories? [categories categories] [rows cols])]
     (when (or (m/> (count rows) 2) (m/> (count cols) 2))
-      (throw-invalid :contingency-table ct "a 2x2 table"))
+      (opts/invalid-option! :contingency-table ct "a 2x2 table"))
     (let [counts (for [i [0 1] j [0 1]]
                    (if (and (m/< (long i) (count rows)) (m/< (long j) (count cols)))
                      (get table [(nth rows i) (nth cols j)] 0) 0))]
       (when-not (every? (fn [^double v] (and (m/not-neg? v) (m/== v (m/rint v)))) counts)
-        (throw-invalid :contingency-table ct "counts, nonnegative integers"))
+        (opts/invalid-option! :contingency-table ct "counts, nonnegative integers"))
       (mapv long counts))))
 
 ;; exact tests of 2x2 tables
@@ -433,7 +437,7 @@
 
   Parameters:
 
-  - `contingency-table`: Rows `[[a b] [c d]]` or a map with pairs of categories as keys, as returned by [[contingency-table]]; the categories are sorted, a missing one counts as zeros. Throws `ex-info` for a larger table and for values which are not counts.
+  - `contingency-table`: Rows `[[a b] [c d]]` or a map with pairs of categories as keys, as returned by [[contingency-table]]; the categories are sorted, a missing one counts as zeros. Throws `ex-info` for a larger table, for categories which cannot be sorted and for values which are not counts.
   - `params` (map, optional):
     - `:sides` (keyword, default `:two-sided`): The alternative hypothesis: `:two-sided`, `:one-sided-greater` (the odds ratio is greater than 1) or `:one-sided-less`. See [[p-value]] for other names.
     - `:alpha` (double, default `0.05`): Significance level of the confidence interval.
@@ -451,8 +455,10 @@
 
   See also [[chisq-test]] (larger tables), [[mcnemar-test]] (paired data), [[contingency-2x2-measures]]."
   ([contingency-table] (fisher-exact-test contingency-table {}))
-  ([contingency-table {:keys [sides ^double alpha] :or {sides :two-sided alpha 0.05}}]
-   (let [sides (known-sides sides :two-sided)
+  ([contingency-table params]
+   (let [{:keys [sides ^double alpha]
+          :or {sides :two-sided alpha 0.05}} (test-options params)
+         sides (known-sides sides :two-sided)
          [^long a ^long b ^long c ^long d] (table-2x2 contingency-table false)
          row1 (m/long-add a b)
          row2 (m/long-add c d)
@@ -499,7 +505,7 @@
 
   Parameters:
 
-  - `contingency-table`: Rows `[[a b] [c d]]` or a map with pairs of categories as keys, as returned by [[contingency-table]] for two paired sequences; rows and columns have the same categories, a missing one counts as zeros. Throws `ex-info` for a larger table and for values which are not counts.
+  - `contingency-table`: Rows `[[a b] [c d]]` or a map with pairs of categories as keys, as returned by [[contingency-table]] for two paired sequences; rows and columns have the same categories, a missing one counts as zeros. Throws `ex-info` for a larger table, for categories which cannot be sorted and for values which are not counts.
   - `params` (map, optional):
     - `:exact?` (boolean, default `false`): Use the exact binomial distribution, recommended for a few discordant pairs.
     - `:correct?` (boolean, default `true`): Continuity correction of the chi-squared statistic, not used by the exact test.
@@ -516,8 +522,10 @@
 
   See also [[fisher-exact-test]] (independent data), [[cohens-kappa]], [[binomial-test]]."
   ([contingency-table] (mcnemar-test contingency-table {}))
-  ([contingency-table {:keys [exact? correct?] :or {exact? false correct? true}}]
-   (let [[_ ^long b ^long c _] (table-2x2 contingency-table true)
+  ([contingency-table params]
+   (let [{:keys [exact? correct?]
+          :or {exact? false correct? true}} (opts/drop-nil-options params)
+         [_ ^long b ^long c _] (table-2x2 contingency-table true)
          n (m/+ b c)]
      (if exact?
        {:stat b :n n :exact? true :correct? false

@@ -73,6 +73,7 @@
        (sort-by first)))
 
 (defn infer-ct
+  "Contingency table as a map, given as a map or rows."
   [ct]
   (if (map? ct) ct (rows->contingency-table ct)))
 
@@ -153,6 +154,7 @@
                     (vals xhat) lambda))
 
 (defn pdt-multi
+  "Power divergence statistic of independence of a contingency table, with its degrees of freedom, expected counts and the Yates correction of a 2x2 table."
   [ct ^double lambda]
   (let [xs (infer-ct ct)
         {:keys [^long n cols rows]} (contingency-table->marginals xs)

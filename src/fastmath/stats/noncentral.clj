@@ -54,17 +54,19 @@
                           (m// 0.25 (m/inc (m/abs ncp))))))
 
 (defn- poisson-mean
-  "Mean of `f(j)` for `j` from the Poisson distribution, summed from the mode outwards."
+  "Mean of `f(j)` for `j` from the Poisson distribution, summed from the mode outwards. `f` has values in [0, 1]."
   ^double [f ^double lambda]
   (let [mode (long (m/floor lambda))
         p-mode (if (m/zero? lambda) 1.0
                    (m/exp (m/- (m/* mode (m/log lambda)) lambda (special/log-gamma (m/inc (double mode))))))
-        term (fn ^double [^long j ^double p] (m/* p (double (f j))))
-        up (loop [j (m/inc mode) p (m/* p-mode (m// lambda (m/inc mode))) total 0.0]
-             (if (m/< p 1.0e-18) total (recur (m/inc j) (m/* p (m// lambda (m/inc j))) (m/+ total (double (term j p))))))
-        down (loop [j (m/dec mode) p (m/* p-mode (m// mode lambda)) total 0.0]
-               (if (or (m/neg? j) (m/< p 1.0e-18)) total (recur (m/dec j) (m/* p (m// j lambda)) (m/+ total (double (term j p))))))]
-    (m/+ (double (term mode p-mode)) (double up) (double down))))
+        ;; a term is not greater than its probability, which has to be negligible relatively to the sum: `f` may grow faster than the probability falls
+        negligible? (fn [^double p ^double total] (m/<= p (m/* 1.0e-18 total)))
+        upwards (loop [j mode p p-mode total 0.0]
+                  (if (negligible? p total) total
+                      (recur (m/inc j) (m/* p (m// lambda (m/inc j))) (m/+ total (m/* p (double (f j)))))))]
+    (loop [j (m/dec mode) p (m/* p-mode (m// mode lambda)) total (double upwards)]
+      (if (or (m/neg? j) (negligible? p total)) total
+          (recur (m/dec j) (m/* p (m// j lambda)) (m/+ total (m/* p (double (f j)))))))))
 
 (defn f-upper-tail
   "`P(F > x)` for the noncentral F distribution with `df1` and `df2` degrees of freedom and the noncentrality `ncp`."

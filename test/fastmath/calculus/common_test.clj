@@ -82,11 +82,6 @@
     (doseq [[lower upper] [[[##NaN 0] [1 1]] [[0 0] [1 ##NaN]] [[0 ##Inf] [1 ##Inf]] [[0 ##-Inf] [1 ##-Inf]]]]
       (t/is (thrown? clojure.lang.ExceptionInfo (sut/normalize-bounds-multi lower upper))))))
 
-(t/deftest drop-nil-options
-  (t/is (= {} (sut/drop-nil-options nil)))
-  (t/is (= {} (sut/drop-nil-options {})))
-  (t/is (= {:a false :b 0 :c ##Inf} (sut/drop-nil-options {:a false :b 0 :c ##Inf :d nil :e nil})) "false is not nil"))
-
 (t/deftest orient
   (t/is (= 3.0 (sut/orient 1.0 3.0)))
   (t/is (= -3.0 (sut/orient -1.0 3.0)))

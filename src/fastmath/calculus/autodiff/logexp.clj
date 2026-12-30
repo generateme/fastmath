@@ -1,7 +1,7 @@
 (ns ^:no-doc fastmath.calculus.autodiff.logexp
   "Internal: the exponential and logarithmic variants of `fastmath.core` for numbers and duals of [[fastmath.calculus.autodiff]] (base 2 and 10, logarithms with a base, `x log y` forms, the log-sum-exp family, the sigmoid and link functions, the smooth maximum), dispatched by `instance?`, and their derivative rules: the forms of DiffRules.jl and LogExpFunctions.jl where these define the function, otherwise derived from the definition (`logb` in the base, `exprel`, `expexp`, `cexpexp`, `cloglog`, `loglog`, the smooth maximum)."
   (:require [fastmath.core :as m]
-            [fastmath.calculus.common :as cc]
+            [fastmath.options :as opts]
             [fastmath.calculus.autodiff.dual :as d]
             [fastmath.calculus.autodiff.ops :as ops :refer [add sub mul div neg exp log]]
             [fastmath.calculus.autodiff.elementary :as el]
@@ -43,7 +43,7 @@
   "`xs` as a vector; an empty sequence throws."
   [xs]
   (let [v (vec xs)]
-    (when (empty? v) (cc/invalid-option! :xs xs "a non-empty sequence"))
+    (when (empty? v) (opts/invalid-option! :xs xs "a non-empty sequence"))
     v))
 
 (defn logsumexp

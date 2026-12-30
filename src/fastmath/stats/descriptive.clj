@@ -1,6 +1,7 @@
 (ns ^:no-doc fastmath.stats.descriptive
   "Descriptive statistics of one sample: location, spread, shape, extents, outliers, trimming, scaling and histograms."
   (:require [fastmath.core :as m]
+            [fastmath.options :as opts]
             [fastmath.random :as r]
             [fastmath.vector :as v]
             [fastmath.grid :as grid]
@@ -502,9 +503,10 @@
 
   Generalized integral method is made with Opus 4.8"
   (^double [xs] (logmean xs nil))
-  (^double [xs {:keys [^double tol ^long max-iters method]
-                :or {tol 1.0e-15 max-iters 1000 method :integral}}]
-   (let [xs (vec xs)
+  (^double [xs params]
+   (let [{:keys [^double tol ^long max-iters method]
+          :or {tol 1.0e-15 max-iters 1000 method :integral}} (opts/drop-nil-options params)
+         xs (vec xs)
          n (count xs)]
      (case n
        0 ##NaN
@@ -1242,7 +1244,7 @@
   ([vs method opts]
    (let [avs (m/seq->double-array vs)]
      (case method
-       :histogram (let [{:keys [bins ^double step]} (histogram avs (get opts :bins :rice))
+       :histogram (let [{:keys [bins ^double step]} (histogram avs (or (:bins opts) :rice))
                         ibins (vec (map-indexed #(conj %2 %1) bins))]
                     (->> ibins
                          (map (fn [[^double L ^long fm ^long id]]
@@ -1255,7 +1257,7 @@
        :pearson (let [mu (mean avs)
                       m (median avs (:estimation-strategy opts))]
                   [(m/- (m/* 3.0 m) (m/* 2.0 mu))])
-       :kde (let [kde (kd/kernel-density (get opts :kernel :gaussian) avs opts)]
+       :kde (let [kde (kd/kernel-density (or (:kernel opts) :gaussian) avs opts)]
               (->> (map (fn [^double v] [v (m/- (double (kde v)))]) vs)
                    (sort-by second)
                    (map first)))
@@ -1317,9 +1319,10 @@
   See also [[variance]], [[skewness]], [[kurtosis]]."
   (^double [vs] (moment vs 2.0 nil))
   (^double [vs ^double order] (moment vs order nil))
-  (^double [vs ^double order {:keys [absolute? center mean? normalize?]
-                              :or {mean? true}}]
-   (let [in (m/seq->double-array vs)
+  (^double [vs ^double order params]
+   (let [{:keys [absolute? center mean? normalize?]
+          :or {mean? true}} (opts/drop-nil-options params)
+         in (m/seq->double-array vs)
          cin (alength in)
          out (double-array cin)
          nf (if normalize? (m/pow (population-variance in) (m/* 0.5 order)) 1.0)
@@ -1360,33 +1363,34 @@
 
   See also [[moment]], [[variance]], [[skewness]]."
   (^double [vs ^long order] (l-moment vs order nil))
-  (^double [vs ^long order {:keys [^long s ^long t sorted? ratio?]
-                            :or {s 0 t 0}
-                            :as opts}]
-   (if (m/zero? order)
-     1.0
-     (let [^doubles svs (m/seq->double-array (if sorted? vs (sort vs)))]
-       (if ratio?
-         (let [nopts (assoc opts :sorted? true :ratio? false)
-               l2 (l-moment svs 2 nopts)]
-           (m// (l-moment svs order nopts) l2))
-         (let [r- (m/long-dec order)
-               s+ (m/inc s)
-               n (alength svs)
-               n-t+ (m/- n t -1)]
-           (m// (double (reduce (fn [^double b1 ^long k]
-                                  (let [c1 (m/long-sub (m/long-add r- s) k)
-                                        c2 (m/long-add t k)]
-                                    (-> (if (m/even? k) (m/combinations r- k) (m/- (m/combinations r- k)))
-                                        (m/* (double (reduce (fn [^double b2 ^long j]
-                                                               (let [j- (m/long-dec j)]
-                                                                 (-> (m/* (m/combinations j- c1)
-                                                                          (m/combinations (m/long-sub n j) c2)
-                                                                          (Array/aget svs j-))
-                                                                     (m/+ b2)))) 0.0 (range s+ n-t+))))
-                                        (m/+ b1))))
-                                0.0 (range order)))
-                (m/* order (m/combinations n (m/long-add order s t))))))))))
+  (^double [vs ^long order opts]
+   (let [{:keys [^long s ^long t sorted? ratio?]
+          :or {s 0 t 0}
+          :as opts} (opts/drop-nil-options opts)]
+     (if (m/zero? order)
+       1.0
+       (let [^doubles svs (m/seq->double-array (if sorted? vs (sort vs)))]
+         (if ratio?
+           (let [nopts (assoc opts :sorted? true :ratio? false)
+                 l2 (l-moment svs 2 nopts)]
+             (m// (l-moment svs order nopts) l2))
+           (let [r- (m/long-dec order)
+                 s+ (m/inc s)
+                 n (alength svs)
+                 n-t+ (m/- n t -1)]
+             (m// (double (reduce (fn [^double b1 ^long k]
+                                    (let [c1 (m/long-sub (m/long-add r- s) k)
+                                          c2 (m/long-add t k)]
+                                      (-> (if (m/even? k) (m/combinations r- k) (m/- (m/combinations r- k)))
+                                          (m/* (double (reduce (fn [^double b2 ^long j]
+                                                                 (let [j- (m/long-dec j)]
+                                                                   (-> (m/* (m/combinations j- c1)
+                                                                            (m/combinations (m/long-sub n j) c2)
+                                                                            (Array/aget svs j-))
+                                                                       (m/+ b2)))) 0.0 (range s+ n-t+))))
+                                          (m/+ b1))))
+                                  0.0 (range order)))
+                  (m/* order (m/combinations n (m/long-add order s t)))))))))))
 
 (defn l-variation
   "Calculates the coefficient of L-variation (L-CV) of `vs`.
@@ -2303,3 +2307,65 @@
      (map (fn [^double lower ^double upper] (m/- upper lower))
           (cons 0.0 inner-cdfs)
           (concat inner-cdfs [1.0]))]))
+
+;; bias corrected percentile extents
+
+(defn- estimate-acceleration
+  "Estimates acceleration for BCA bootstrap confidence interval computation"
+  ^double [avs]
+  (m// (skewness avs :skew) -6.0))
+
+(defn- cdf-accelerated-quantile
+  ^double [^double z0 ^double z ^double a]
+  (let [num (m/+ z0 z)
+        a (if (m/nan? a) 0.0 a) ;; undefined skewness of constant data
+        denom (m/- 1.0 (m/* a num))]
+    ;; `z0` is infinite when no replicate is below (or above) the statistic
+    (r/cdf r/default-normal (if (m/inf? z0) z0 (m/+ z0 (m// num denom))))))
+
+(defn- empirical-cdf
+  ^double [vs ^double value]
+  (m// (double (count (filter (fn [^double v] (m/< v value)) vs))) (count vs)))
+
+(defn- percentile-bca-common
+  [avs p1 p2 m accel estimation-strategy]
+  (let [z0 (double (r/icdf r/default-normal (empirical-cdf avs m)))
+        z1 (double (r/icdf r/default-normal (m// (double p1) 100.0)))
+        z2 (double (r/icdf r/default-normal (m// (double p2) 100.0)))
+        q1 (cdf-accelerated-quantile z0 z1 accel)
+        q2 (cdf-accelerated-quantile z0 z2 accel)]
+    [(quantile avs q1 estimation-strategy)
+     (quantile avs q2 estimation-strategy)
+     m]))
+
+(defn percentile-bca-extent
+  "Return bias corrected percentile range and mean for bootstrap samples. Also accounts for variance
+   variations throught the accelaration parameter.
+  See https://projecteuclid.org/euclid.ss/1032280214
+
+  `p` - calculates extent of bias corrected `p` and `100-p` (default: `p=2.5`)
+
+  Set `estimation-strategy` to `:r7` to get the same result as in R `coxed::bca`."
+  ([vs] (percentile-bca-extent vs 2.5))
+  ([vs ^double p] (percentile-bca-extent vs p (m/- 100.0 p)))
+  ([vs p1 p2] (percentile-bca-extent vs p1 p2 :legacy))
+  ([vs p1 p2 estimation-strategy]
+   (let [avs (m/seq->double-array vs)
+         accel (estimate-acceleration avs)]
+     (percentile-bca-common avs p1 p2 (mean avs) accel estimation-strategy)))
+  ([vs p1 p2 accel estimation-strategy]
+   (let [avs (m/seq->double-array vs)]
+     (percentile-bca-common avs p1 p2 (mean avs) accel estimation-strategy))))
+
+(defn percentile-bc-extent
+  "Return bias corrected percentile range and mean for bootstrap samples.
+  See https://projecteuclid.org/euclid.ss/1032280214
+
+  `p` - calculates extent of bias corrected `p` and `100-p` (default: `p=2.5`)
+
+  Set `estimation-strategy` to `:r7` to get the same result as in R `coxed::bca`."
+  ([vs] (percentile-bc-extent vs 2.5))
+  ([vs ^double p] (percentile-bc-extent vs p (m/- 100.0 p)))
+  ([vs p1 p2] (percentile-bc-extent vs p1 p2 :legacy))
+  ([vs p1 p2 estimation-strategy]
+   (percentile-bca-extent vs p1 p2 0.0 estimation-strategy)))

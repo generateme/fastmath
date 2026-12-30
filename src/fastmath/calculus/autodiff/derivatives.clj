@@ -1,7 +1,7 @@
 (ns ^:no-doc fastmath.calculus.autodiff.derivatives
   "Internal: seeding of the inputs, extraction of the partials and the passes of [[fastmath.calculus.autodiff/derivative]], [[fastmath.calculus.autodiff/gradient]], [[fastmath.calculus.autodiff/jacobian]], [[fastmath.calculus.autodiff/hessian]], [[fastmath.calculus.autodiff/jvp]] and [[fastmath.calculus.autodiff/hvp]]."
   (:require [fastmath.core :as m]
-            [fastmath.calculus.common :as cc]
+            [fastmath.options :as opts]
             [fastmath.calculus.autodiff.dual :as d])
   (:import [fastmath.calculus.autodiff.dual Dual]))
 
@@ -56,7 +56,7 @@
     (when-not (nil? k)
       (let [x (double k)]
         (when-not (and (m/>= x 1.0) (not (Double/isInfinite x)))
-          (cc/invalid-option! :chunk-size k "an integer >= 1"))
+          (opts/invalid-option! :chunk-size k "an integer >= 1"))
         (if (m/>= x 9.223372036854775807E18) Long/MAX_VALUE (long x))))))
 
 (defn- chunk-length
@@ -192,7 +192,7 @@
   "The `n`-th derivative of `f` as `n` nested first derivatives, see [[fastmath.calculus.autodiff/derivative]]."
   ([f] (derivative f 1))
   ([f ^long n]
-   (when (m/neg? n) (cc/invalid-option! :n n "an integer >= 0"))
+   (when (m/neg? n) (opts/invalid-option! :n n "an integer >= 0"))
    (loop [g f
           k n]
      (if (m/zero? k)

@@ -1,9 +1,10 @@
 (ns ^:no-doc fastmath.stats.hypothesis.location
   "Student and z tests of means."
   (:require [fastmath.core :as m]
+            [fastmath.options :as opts]
             [fastmath.random :as r]
             [fastmath.stats.descriptive :refer [mean variance]]
-            [fastmath.stats.hypothesis.common :refer [known-sides p-value sides-case]]))
+            [fastmath.stats.hypothesis.common :refer [known-sides p-value sides-case test-options]]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
@@ -24,9 +25,10 @@
    :p-value (p-value d stat sides)})
 
 (defn- test-one-sample
-  [xs {:keys [^double alpha sides ^double mu]
-       :or {alpha 0.05 sides :two-sided mu 0.0}}]
-  (let [sides (known-sides sides :two-sided)
+  [xs params]
+  (let [{:keys [^double alpha sides ^double mu]
+         :or {alpha 0.05 sides :two-sided mu 0.0}} (test-options params)
+        sides (known-sides sides :two-sided)
         axs (m/seq->double-array xs)
         n (alength axs)
         m (mean axs)
@@ -156,9 +158,10 @@
     [df stderr]))
 
 (defn- test-two-samples-not-paired
-  [xs ys {:keys [^double alpha sides ^double mu equal-variances?]
-          :or {alpha 0.05 sides :two-sided mu 0.0 equal-variances? false}}]
-  (let [sides (known-sides sides :two-sided)
+  [xs ys params]
+  (let [{:keys [^double alpha sides ^double mu equal-variances?]
+         :or {alpha 0.05 sides :two-sided mu 0.0 equal-variances? false}} (test-options params)
+        sides (known-sides sides :two-sided)
         axs (m/seq->double-array xs)
         ays (m/seq->double-array ys)
         nx (alength axs)
@@ -236,10 +239,11 @@
   - Normality of the underlying populations (or of the differences for paired). The t-test is relatively robust to violations of normality, especially with larger sample sizes.
   - Equal variances (only if `:equal-variances? true`)."
   ([xs ys] (t-test-two-samples xs ys {}))
-  ([xs ys {:keys [paired? equal-variances?]
-           :or {paired? false equal-variances? false}
-           :as params}]
-   (let [nx (count xs)
+  ([xs ys params]
+   (let [{:keys [paired? equal-variances?]
+          :or {paired? false equal-variances? false}
+          :as params} (opts/drop-nil-options params)
+         nx (count xs)
          ny (count ys)]
      (when-not (or (and equal-variances? (m/< 2 (m/+ nx ny)) (m/pos? nx) (m/pos? ny))
                    (and (not equal-variances?)
@@ -299,10 +303,11 @@
 
   See also [[t-test-two-samples]] for smaller samples or when population variances are unknown."
   ([xs ys] (z-test-two-samples xs ys {}))
-  ([xs ys {:keys [paired? equal-variances?]
-           :or {paired? false equal-variances? false}
-           :as params}]
-   (let [nx (count xs)
+  ([xs ys params]
+   (let [{:keys [paired? equal-variances?]
+          :or {paired? false equal-variances? false}
+          :as params} (opts/drop-nil-options params)
+         nx (count xs)
          ny (count ys)]
      (when-not (or (and equal-variances? (m/< 2 (m/+ nx ny)) (m/pos? nx) (m/pos? ny))
                    (and (not equal-variances?)

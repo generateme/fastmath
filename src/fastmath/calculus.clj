@@ -22,6 +22,7 @@
   Divided differences, including repeated nodes (Hermite): [[divided]], [[divided-all]]."
   (:require [fastmath.core :as m]
             [fastmath.calculus.common :as cc]
+            [fastmath.options :as opts]
             [fastmath.calculus.vegas :as vegas]
             [fastmath.calculus.cubature :as cubature]
             [fastmath.calculus.quadrature :as quadrature]
@@ -244,7 +245,7 @@
   ([f] (integrate f 0.0 1.0))
   ([f lower upper] (integrate f lower upper nil))
   ([f lower upper options]
-   (let [{:keys [integrator abs peak-guard] :as options} (cc/drop-nil-options options)
+   (let [{:keys [integrator abs peak-guard] :as options} (opts/drop-nil-options options)
          [sign lower upper] (cc/normalize-bounds lower upper)
          integrator (if (nil? integrator) :gauss-kronrod integrator)]
      (cc/orient sign

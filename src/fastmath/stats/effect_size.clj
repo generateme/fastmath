@@ -1,6 +1,7 @@
 (ns ^:no-doc fastmath.stats.effect-size
   "Effect sizes and their confidence intervals."
   (:require [fastmath.core :as m]
+            [fastmath.options :as opts]
             [fastmath.random :as r]
             [fastmath.vector :as v]
             [fastmath.kernel.density :as kd]
@@ -8,7 +9,7 @@
             [fastmath.stats.noncentral :as noncentral]
             [fastmath.stats.descriptive :refer [mean median median-absolute-deviation stddev sum variance]]
             [fastmath.stats.correlation :refer [pearson-correlation]]
-            [fastmath.stats.hypothesis.common :refer [root-around]]
+            [fastmath.stats.hypothesis.common :refer [root-around test-options]]
             [fastmath.stats.hypothesis.anova :refer [anova]]
             [fastmath.stats.hypothesis.rank :refer [kruskal-test]])
   (:import [org.apache.commons.math3.stat.regression SimpleRegression]
@@ -473,9 +474,10 @@
   This measure quantifies the degree to which two distributions share common values and can be seen as a measure of similarity."
   (^double [[group1 group2]] (p-overlap group1 group2))
   (^double [group1 group2] (p-overlap group1 group2 {}))
-  (^double [group1 group2 {:keys [kde bandwidth ^long min-iterations ^long steps]
-                           :or {kde :gaussian min-iterations 3 steps 500}}]
-   (let [{kde1 :kde ^double h1 :h
+  (^double [group1 group2 params]
+   (let [{:keys [kde bandwidth ^long min-iterations ^long steps]
+          :or {kde :gaussian min-iterations 3 steps 500}} (opts/drop-nil-options params)
+         {kde1 :kde ^double h1 :h
           ^double mn1 :mn ^double mx1 :mx} (kd/kernel-density+ kde group1 {:bandwidth bandwidth})
          {kde2 :kde ^double h2 :h
           ^double mn2 :mn ^double mx2 :mx} (kd/kernel-density+ kde group2 {:bandwidth bandwidth})
@@ -1199,8 +1201,10 @@
   See also [[cohens-d]], [[anova-eta-sq-ci]], [[t-test-two-samples]], [[power-analysis]]."
   ([[group1 group2]] (cohens-d-ci group1 group2 {}))
   ([group1 group2] (cohens-d-ci group1 group2 {}))
-  ([group1 group2 {:keys [^double alpha] :or {alpha 0.05}}]
-   (let [n1 (count group1)
+  ([group1 group2 params]
+   (let [{:keys [^double alpha]
+          :or {alpha 0.05}} (test-options params)
+         n1 (count group1)
          n2 (count group2)
          d (cohens-d group1 group2)
          scale (m/sqrt (m/+ (m// 1.0 n1) (m// 1.0 n2)))
@@ -1226,8 +1230,10 @@
 
   See also [[anova-eta-sq]], [[cohens-d-ci]], [[one-way-anova-test]]."
   ([xss] (anova-eta-sq-ci xss {}))
-  ([xss {:keys [^double alpha] :or {alpha 0.05}}]
-   (let [{:keys [^long DFt ^long DFe ^double MSt ^double MSe]} (anova xss)
+  ([xss params]
+   (let [{:keys [^double alpha]
+          :or {alpha 0.05}} (test-options params)
+         {:keys [^long DFt ^long DFe ^double MSt ^double MSe]} (anova xss)
          F (m// MSt MSe)
          bound (fn [^double tail]
                  (let [upper-tail (fn [^double ncp] (noncentral/f-upper-tail F DFt DFe ncp))]

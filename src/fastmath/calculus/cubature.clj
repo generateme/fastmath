@@ -2,6 +2,7 @@
   (:require [fastmath.core :as m]
             [fastmath.vector :as v]
             [fastmath.calculus.common :as cc]
+            [fastmath.options :as opts]
             [fastmath.calculus.quadrature :as quadrature]
             [clojure.math.combinatorics :as combo])
   (:import [fastmath.vector Vec2]
@@ -193,7 +194,7 @@
   "Adaptive Genz-Malik cubature of `f` on the box `[lower, upper]`, see [[fastmath.calculus/cubature]] for options and result."
   ([f lower upper] (cubature f lower upper nil))
   ([f lower upper options]
-   (let [options (cc/drop-nil-options options)
+   (let [options (opts/drop-nil-options options)
          {:keys [rel abs max-evals max-iters initdiv info?]
           :or {rel 1.0e-7 abs 1.0e-7 max-evals Integer/MAX_VALUE max-iters 64 initdiv 2 info? false}} options
          initdiv (check-initdiv initdiv)

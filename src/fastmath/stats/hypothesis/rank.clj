@@ -1,10 +1,11 @@
 (ns ^:no-doc fastmath.stats.hypothesis.rank
   "Rank tests of location."
   (:require [fastmath.core :as m]
+            [fastmath.options :as opts]
             [fastmath.random :as r]
             [fastmath.stats.descriptive :refer [sorted-doubles sum]]
             [fastmath.stats.ranks :as ranks :refer [cubed-ties unify-zeros]]
-            [fastmath.stats.hypothesis.common :refer [known-sides p-value require-equal-sizes sides-case throw-invalid two-sided-tails]]))
+            [fastmath.stats.hypothesis.common :refer [known-sides p-value require-equal-sizes sides-case test-options two-sided-tails]]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
@@ -28,30 +29,35 @@
   - `:df`: Degrees of freedom (number of groups - 1).
   - `:k`: Number of groups.
   - `:sides`: Test side
-  - `:p-value`: The p-value for the test (null hypothesis: all groups have the same distribution)."
+  - `:p-value`: The p-value for the test (null hypothesis: all groups have the same distribution).
+
+  The statistic and the p-value are `NaN` for data with `NaN`, for equal values and without values.
+
+  See also [[friedman-test]] (dependent samples), [[mann-whitney-test]] (two samples), [[one-way-anova-test]]."
   ([xss] (kruskal-test xss {}))
-  ([xss {:keys [sides] :or {sides :right}}] ;; as in R
-   (let [sides (known-sides sides :right)
+  ([xss params]
+   (let [{:keys [sides] :or {sides :right}} (opts/drop-nil-options params) ;; as in R
+         sides (known-sides sides :right)
          k (count xss)
          df (m/dec k)
-         xs (flatten xss)
+         xs (unify-zeros (mapcat identity xss))
          groups (mapcat (fn [[xs id]] (repeat (count xs) id)) (map vector xss (range)))
          n (count xs)
-         r (m/rank1 xs)
-         ties (vals (frequencies xs))
-         stat (->> (map vector r groups)
-                   (group-by second)
-                   (vals)
-                   (map #(let [ranks (map first %)]
-                           (m// (m/sq (sum ranks)) (count ranks))))
-                   (sum))
-         stat (m// (m/- (m// (m/* 12.0 stat)
-                             (m/* n (m/inc n)))
-                        (m/* 3.0 (m/inc n)))
-                   (m/- 1.0 (m// (sum (map (fn [^long t] (m/- (m/cb t) t)) ties))
-                                 (m/- (m/cb n) n))))]
+         stat (if (some m/nan? xs)
+                ##NaN
+                (let [stat (->> (map vector (m/rank1 xs) groups)
+                                (group-by second)
+                                (vals)
+                                (map #(let [ranks (map first %)]
+                                        (m// (m/sq (sum ranks)) (count ranks))))
+                                (sum))]
+                  (m// (m/- (m// (m/* 12.0 stat)
+                                 (m/* (double n) (m/inc n)))
+                            (m/* 3.0 (m/inc n)))
+                       (m/- 1.0 (m// (cubed-ties xs)
+                                     (m/- (m/cb (double n)) n))))))]
      {:stat stat :n n :df df :k k :sides sides
-      :p-value (p-value (r/distribution :chi-squared {:degrees-of-freedom df}) stat sides)})))
+      :p-value (if (m/nan? stat) ##NaN (p-value (r/distribution :chi-squared {:degrees-of-freedom df}) stat sides))})))
 
 (defn- continuity-correction
   "Shift of a statistic with the unit steps towards its mean, `z` is the distance from the mean."
@@ -106,7 +112,7 @@
   "Exact distributions are used on request or for small samples, only without ties."
   [method small? ties?]
   (when-not (contains? #{nil :exact :approximate} method)
-    (throw-invalid :method method "one of :exact, :approximate"))
+    (opts/invalid-option! :method method "one of :exact, :approximate"))
   (and (not ties?) (if method (= method :exact) small?)))
 
 (defn mann-whitney-test
@@ -120,7 +126,7 @@
   - `params` (map, optional):
     - `:sides` (keyword, default `:two-sided`): The alternative hypothesis: `:two-sided`, `:one-sided-greater` (values of `xs` tend to be larger) or `:one-sided-less`. See [[p-value]] for other names.
     - `:mu` (double, default `0.0`): Shift between the samples under the null hypothesis.
-    - `:method` (keyword): `:exact` or `:approximate` (normal approximation). By default the exact distribution is used when both samples have less than 50 values. Tied values always select `:approximate`.
+    - `:method` (keyword): `:exact` or `:approximate` (normal approximation). By default the exact distribution is used when both samples have less than 50 values. Tied values always select `:approximate`. The time of the exact distribution grows quickly: 0.4 s for two samples of 300 values, over 10 s for 800.
     - `:correct?` (boolean, default `true`): Continuity correction of the normal approximation.
     - `:alpha` (double, default `0.05`): Significance level of the confidence interval.
 
@@ -135,13 +141,14 @@
   - `:method`: The method used.
   - `:mu`, `:correct?`, `:alpha`, `:level`, `:sides`: Options used.
 
-  Empty samples and samples with `NaN` give `NaN`. The p-value is `NaN` also when all the values are equal.
+  Empty samples and samples with `NaN` give `NaN`. When all the values are equal, the two-sided p-value is `NaN` and the one-sided ones are `1.0`, as in R.
 
   See also [[wilcoxon-test]] (paired samples), [[t-test-two-samples]], [[kruskal-test]] (more samples), [[ameasure]] (probability of a larger value)."
   ([xs ys] (mann-whitney-test xs ys {}))
-  ([xs ys {:keys [sides ^double mu method correct? ^double alpha]
-           :or {sides :two-sided mu 0.0 correct? true alpha 0.05}}]
-   (let [sides (known-sides sides :two-sided)
+  ([xs ys params]
+   (let [{:keys [sides ^double mu method correct? ^double alpha]
+          :or {sides :two-sided mu 0.0 correct? true alpha 0.05}} (test-options params)
+         sides (known-sides sides :two-sided)
          sorted-xs (sorted-doubles (unify-zeros xs))
          sorted-ys (sorted-doubles (unify-zeros ys))
          nx (alength sorted-xs)
@@ -197,9 +204,9 @@
   See also [[mann-whitney-test]] (independent samples), [[t-test-one-sample]], [[friedman-test]] (more samples)."
   ([xs] (wilcoxon-test xs {}))
   ([xs ys-or-params]
-   (if (map? ys-or-params)
+   (if (or (nil? ys-or-params) (map? ys-or-params))
      (let [{:keys [sides ^double mu method correct? ^double alpha]
-            :or {sides :two-sided mu 0.0 correct? true alpha 0.05}} ys-or-params
+            :or {sides :two-sided mu 0.0 correct? true alpha 0.05}} (test-options ys-or-params)
            sides (known-sides sides :two-sided)
            used (remove (fn [^double x] (m/zero? (m/- x mu))) xs)
            sorted-xs (sorted-doubles (unify-zeros used))
@@ -249,8 +256,10 @@
 
   See also [[kruskal-test]] (independent samples), [[wilcoxon-test]] (two treatments), [[permutation-test]]."
   ([xss] (friedman-test xss {}))
-  ([xss {:keys [sides] :or {sides :right}}]
-   (let [sides (known-sides sides :right)
+  ([xss params]
+   (let [{:keys [sides]
+          :or {sides :right}} (opts/drop-nil-options params)
+         sides (known-sides sides :right)
          _ (require-equal-sizes xss)
          n (count (first xss))
          k (count xss)

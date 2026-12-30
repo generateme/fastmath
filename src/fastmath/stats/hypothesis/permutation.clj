@@ -2,8 +2,9 @@
   "Permutation tests."
   (:require [clojure.math.combinatorics :as combo]
             [fastmath.core :as m]
+            [fastmath.options :as opts]
             [fastmath.random :as r]
-            [fastmath.stats.hypothesis.common :refer [known-sides require-equal-sizes sides-case throw-invalid]]))
+            [fastmath.stats.hypothesis.common :refer [known-sides require-equal-sizes sides-case]]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
@@ -68,11 +69,13 @@
 
   See also [[mann-whitney-test]], [[wilcoxon-test]], [[t-test-two-samples]]."
   ([groups statistic] (permutation-test groups statistic {}))
-  ([groups statistic {:keys [sides ^long samples paired? rng] :or {sides :two-sided samples 9999 paired? false}}]
-   (let [sides (known-sides sides :two-sided)
+  ([groups statistic params]
+   (let [{:keys [sides ^long samples paired? rng]
+          :or {sides :two-sided samples 9999 paired? false}} (opts/drop-nil-options params)
+         sides (known-sides sides :two-sided)
          groups (mapv vec groups)
          sizes (mapv count groups)
-         _ (when (m/not-pos? samples) (throw-invalid :samples samples "a positive integer"))
+         _ (when (m/not-pos? samples) (opts/invalid-option! :samples samples "a positive integer"))
          _ (when paired? (require-equal-sizes groups))
          rng (r/ensure-rng rng)
          items (into [] cat groups)

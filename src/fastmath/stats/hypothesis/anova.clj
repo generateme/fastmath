@@ -1,6 +1,7 @@
 (ns ^:no-doc fastmath.stats.hypothesis.anova
   "One-way analysis of variance."
   (:require [fastmath.core :as m]
+            [fastmath.options :as opts]
             [fastmath.random :as r]
             [fastmath.vector :as v]
             [fastmath.stats.descriptive :refer [mean sum variance]]
@@ -10,6 +11,7 @@
 (set! *warn-on-reflection* true)
 
 (defn anova
+  "Sums and means of squares of the one-way analysis of variance."
   [xss]
   (let [Ni (map count xss)
         Zi (map mean xss)
@@ -28,6 +30,7 @@
 ;;
 
 (defn update-f-p-value
+  "Adds the F statistic of the analysis of variance `aov` and its p-value."
   [{:keys [DFt DFe ^double MSt ^double MSe] :as aov} sides]
   (let [sides (known-sides sides :one-sided-greater)
         F (m// MSt MSe)
@@ -92,9 +95,10 @@
 
   See also [[tukey-hsd-test]], [[anova-eta-sq-ci]], [[kruskal-test]]."
   ([xss] (one-way-anova-test xss {}))
-  ([xss {:keys [sides equal-variances?]
-         :or {sides :one-sided-greater equal-variances? true}}]
-   (assoc (if equal-variances?
-            (update-f-p-value (anova xss) sides)
-            (-> (welch-anova xss) (update-f-p-value sides) (dissoc :MSt :MSe)))
-          :equal-variances? (boolean equal-variances?))))
+  ([xss params]
+   (let [{:keys [sides equal-variances?]
+          :or {sides :one-sided-greater equal-variances? true}} (opts/drop-nil-options params)]
+     (assoc (if equal-variances?
+              (update-f-p-value (anova xss) sides)
+              (-> (welch-anova xss) (update-f-p-value sides) (dissoc :MSt :MSe)))
+            :equal-variances? (boolean equal-variances?)))))

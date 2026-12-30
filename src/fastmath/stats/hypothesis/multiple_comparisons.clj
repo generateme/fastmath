@@ -1,9 +1,10 @@
 (ns ^:no-doc fastmath.stats.hypothesis.multiple-comparisons
   "Pairwise comparisons after ANOVA and adjustment of p-values."
   (:require [fastmath.core :as m]
+            [fastmath.options :as opts]
             [fastmath.stats.noncentral :as noncentral]
             [fastmath.stats.descriptive :refer [mean sum]]
-            [fastmath.stats.hypothesis.common :refer [root-around throw-invalid]]
+            [fastmath.stats.hypothesis.common :refer [root-around test-options]]
             [fastmath.stats.hypothesis.anova :refer [anova]]))
 
 (set! *unchecked-math* :warn-on-boxed)
@@ -37,8 +38,10 @@
 
   See also [[one-way-anova-test]], [[adjust-p-values]]."
   ([xss] (tukey-hsd-test xss {}))
-  ([xss {:keys [^double alpha] :or {alpha 0.05}}]
-   (let [k (count xss)
+  ([xss params]
+   (let [{:keys [^double alpha]
+          :or {alpha 0.05}} (test-options params)
+         k (count xss)
          {:keys [n ^long DFe ^double MSe]} (anova xss)
          sizes (vec n)
          means (mapv mean xss)
@@ -69,8 +72,8 @@
 
   Parameters:
 
-  - `ps` (sequence of numbers): P-values.
-  - `method` (keyword, default `:holm`): Throws `ex-info` for other values.
+  - `ps` (sequence of numbers): P-values. Throws `ex-info` for a value outside 0-1.
+  - `method` (keyword, default `:holm`, also for `nil`): Throws `ex-info` for other values.
     - Family-wise error rate (the probability of any false rejection):
       - `:bonferroni`: The simplest one, never better than `:holm`.
       - `:holm`: Valid for any dependence between the tests.
@@ -84,7 +87,10 @@
   See also [[tukey-hsd-test]], [[p-value]]."
   ([ps] (adjust-p-values ps :holm))
   ([ps method]
-   (let [ps (vec ps)
+   (let [method (or method :holm)
+         ps (vec ps)
+         _ (when-let [invalid (first (remove (fn [^double p] (or (m/nan? p) (m/<= 0.0 p 1.0))) ps))]
+             (opts/invalid-option! :ps invalid "numbers between 0 and 1"))
          tests (vec (remove (fn [i] (m/nan? (double (ps i)))) (range (count ps))))
          order (mapv tests (m/order (map ps tests)))
          n (count order)
@@ -99,5 +105,5 @@
                         :bh (decreasing (scaled (fn [^long rank] (m// n (double rank)))))
                         :by (let [harmonic (sum (map (fn [^long i] (m// 1.0 i)) (range 1 (m/inc n))))]
                               (decreasing (scaled (fn [^long rank] (m// (m/* n harmonic) rank)))))
-                        (throw-invalid :method method "one of :bonferroni, :holm, :hochberg, :bh, :by")))]
+                        (opts/invalid-option! :method method "one of :bonferroni, :holm, :hochberg, :bh, :by")))]
      (reduce (fn [result [id p]] (assoc result id p)) (mapv double ps) (map vector order adjusted)))))

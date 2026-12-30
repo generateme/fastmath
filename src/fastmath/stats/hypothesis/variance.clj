@@ -1,9 +1,10 @@
 (ns ^:no-doc fastmath.stats.hypothesis.variance
   "Tests of equal variances."
   (:require [fastmath.core :as m]
+            [fastmath.options :as opts]
             [fastmath.random :as r]
             [fastmath.stats.descriptive :refer [mean median variance]]
-            [fastmath.stats.hypothesis.common :refer [known-sides p-value sides-case]]
+            [fastmath.stats.hypothesis.common :refer [known-sides p-value sides-case test-options]]
             [fastmath.stats.hypothesis.anova :refer [anova update-f-p-value]]))
 
 (set! *unchecked-math* :warn-on-boxed)
@@ -46,9 +47,10 @@
   - `:p-value`: The p-value associated with the F-statistic and the specified `:sides`.
   - `:confidence-interval`: A confidence interval for the true ratio of the population variances (Var(xs) / Var(ys))."
   ([xs ys] (f-test xs ys {}))
-  ([xs ys {:keys [sides ^double alpha]
-           :or {sides :two-sided alpha 0.05}}]
-   (let [sides (known-sides sides :two-sided)
+  ([xs ys params]
+   (let [{:keys [sides ^double alpha]
+          :or {sides :two-sided alpha 0.05}} (test-options params)
+         sides (known-sides sides :two-sided)
          nx (count xs)
          ny (count ys)
          dfx (m/dec nx)
@@ -105,9 +107,10 @@
 
   See also [[brown-forsythe-test]]."
   ([xss] (levene-test xss {}))
-  ([xss {:keys [sides statistic scorediff]
-         :or {sides :one-sided-greater statistic mean scorediff m/abs}}]
-   (let [res (update-f-p-value (anova (map (fn [xs]
+  ([xss params]
+   (let [{:keys [sides statistic scorediff]
+          :or {sides :one-sided-greater statistic mean scorediff m/abs}} (opts/drop-nil-options params)
+         res (update-f-p-value (anova (map (fn [xs]
                                              (let [s (double (statistic xs))]
                                                (map (fn [^double v]
                                                       (scorediff (m/- v s))) xs))) xss)) sides)]
@@ -159,9 +162,10 @@
   - `:MSe`: Mean square within groups.
   - `:sides`: Test side used."
   ([xss] (fligner-killeen-test xss {}))
-  ([xss {:keys [sides]
-         :or {sides :one-sided-greater}}]
-   (let [sides (known-sides sides :one-sided-greater)
+  ([xss params]
+   (let [{:keys [sides]
+          :or {sides :one-sided-greater}} (opts/drop-nil-options params)
+         sides (known-sides sides :one-sided-greater)
          Z (mapcat (fn [xs]
                      (let [s (median xs)]
                        (map (fn [^double v] (m/abs (m/- v s))) xs))) xss)

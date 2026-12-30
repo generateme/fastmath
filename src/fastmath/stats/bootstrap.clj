@@ -1,6 +1,7 @@
 (ns fastmath.stats.bootstrap
   "Bootstrap methods and confidence intervals"
   (:require [fastmath.core :as m]
+            [fastmath.options :as opts]
             [fastmath.random :as r]
             [fastmath.stats :as stats]
             [fastmath.protocols :as prot]))
@@ -17,28 +18,28 @@
        (map (fn [xs] (map (partial r/icdf model) xs)))))
 
 (defn- build-model
-  [data {:keys [rng smoothing kernel bandwidth distribution size]
-         :or {distribution :real-discrete-distribution
-              kernel :gaussian}}]
-  (case smoothing
-    :kde (r/distribution :continuous-distribution
-                         {:data data
-                          :kde kernel
-                          :bandwidth bandwidth
-                          :rng rng})
-    :gaussian (let [sd (m/sqrt (m// (stats/variance data) (double (or size (count data)))))
-                    d (r/distribution distribution {:data data :rng rng})]
-                (reify
-                  prot/DistributionIdProto
-                  (distribution? [_] true)
-                  prot/DistributionProto
-                  (icdf [_ p] (m/+ (r/grandom rng sd) (double (prot/icdf d p))))
-                  prot/RNGProto
-                  (->seq [_] (repeatedly #(m/+ (r/grandom rng sd) (double (prot/sample d)))))
-                  (->seq [_  n] (repeatedly n #(m/+ (r/grandom rng sd) (double (prot/sample d)))))))
-    (if (every? number? data)
-      (r/distribution distribution {:data data :rng rng})
-      (r/distribution :categorical-distribution {:data data :rng rng}))))
+  [data params]
+  (let [{:keys [rng smoothing kernel bandwidth distribution size]
+         :or {distribution :real-discrete-distribution kernel :gaussian}} (opts/drop-nil-options params)]
+    (case smoothing
+      :kde (r/distribution :continuous-distribution
+                           {:data data
+                            :kde kernel
+                            :bandwidth bandwidth
+                            :rng rng})
+      :gaussian (let [sd (m/sqrt (m// (stats/variance data) (double (or size (count data)))))
+                      d (r/distribution distribution {:data data :rng rng})]
+                  (reify
+                    prot/DistributionIdProto
+                    (distribution? [_] true)
+                    prot/DistributionProto
+                    (icdf [_ p] (m/+ (r/grandom rng sd) (double (prot/icdf d p))))
+                    prot/RNGProto
+                    (->seq [_] (repeatedly #(m/+ (r/grandom rng sd) (double (prot/sample d)))))
+                    (->seq [_  n] (repeatedly n #(m/+ (r/grandom rng sd) (double (prot/sample d)))))))
+      (if (every? number? data)
+        (r/distribution distribution {:data data :rng rng})
+        (r/distribution :categorical-distribution {:data data :rng rng})))))
 
 (defn bootstrap-stats
   "Calculates summary statistics for bootstrap results.
@@ -223,10 +224,11 @@
    (if (fn? params-or-statistic)
      (bootstrap input params-or-statistic nil)
      (bootstrap input nil params-or-statistic)))
-  ([input statistic {:keys [rng ^long samples size method antithetic? dimensions include? multi?]
-                     :or {samples 500}
-                     :as params}]
-   (let [{:keys [data model] :as input} (if (map? input) input {:data input})
+  ([input statistic params]
+   (let [{:keys [rng ^long samples size method antithetic? dimensions include? multi?]
+          :or {samples 500}
+          :as params} (opts/drop-nil-options params)
+         {:keys [data model] :as input} (if (map? input) input {:data input})
          params (assoc params :rng (or rng (r/rng :jdk)))
          multi? (or multi? (= :multi dimensions))] ;; ensure we have rng before model creation
      (if-not (or model (#{:jackknife :jackknife+} method))
