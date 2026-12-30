@@ -15,13 +15,19 @@
             [fastmath.core :as m]
             [fastmath.complex :as cplx]
             [fastmath.random :as r]
+            [fastmath.signal.iir :as iir]
+            [fastmath.solver :as solver]
+            [fastmath.transform :as t]
+            [fastmath.transform.wavelets :as wv]
+            [fastmath.vector :as v]
             [scicloj.kindly.v4.kind :as kind])
   (:import [fastmath.vector Vec2]
            [java.awt Color]
            [java.awt.image BufferedImage]
            [java.io File]
            [java.util Arrays]
-           [javax.imageio IIOImage ImageIO ImageWriteParam ImageWriter]))
+           [javax.imageio IIOImage ImageIO ImageWriteParam ImageWriter]
+           [uk.me.berndporr.iirj Cascade]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
@@ -721,11 +727,13 @@
 ;; ## Vector field gallery
 
 (defn- jpeg-image
-  "The plot map `plot` rendered at `size` x `size` and written as a JPEG of `quality` (0-1) to a temporary file, as an
-  image value: Clay copies the file to the page's files."
-  [plot ^long size ^double quality]
-  (let [^BufferedImage img (plot/render-image plot {:width size :height size})
-        rgb (BufferedImage. size size BufferedImage/TYPE_INT_RGB)
+  "The plot map `plot` rendered at `width` x `height` and written as a JPEG of `quality` (0-1) to a temporary file, as
+  an image value: Clay copies the file to the page's files."
+  [plot width height quality]
+  (let [width (long width)
+        height (long height)
+        ^BufferedImage img (plot/render-image plot {:width width :height height})
+        rgb (BufferedImage. width height BufferedImage/TYPE_INT_RGB)
         g (.createGraphics rgb)
         ^ImageWriter writer (.next (ImageIO/getImageWritersByFormatName "jpeg"))
         param (doto (.getDefaultWriteParam writer)
@@ -733,7 +741,7 @@
                 (.setCompressionQuality (float quality)))
         file (doto (File/createTempFile "fastmath-book-" ".jpg") (.deleteOnExit))]
     (.setColor g Color/WHITE)
-    (.fillRect g 0 0 size size)
+    (.fillRect g 0 0 width height)
     (.drawImage g img 0 0 nil)
     (.dispose g)
     (with-open [ios (ImageIO/createImageOutputStream file)]
@@ -807,9 +815,313 @@
                                  :legend false
                                  :theme {:text {:title {:size 22} :tick-label {:size 15}}}
                                  :labels {:title title :x "" :y ""}}
-                                size quality)
+                                size size quality)
                     (str title ": no finite values"))))]
     (kind/hiccup
      (into [:table {:style "width:100%;table-layout:fixed"}]
            (for [row (partition-all columns panels)]
              (into [:tr] (for [p row] [:td {:style "padding:2px"} (panel p)])))))))
+
+;; ## Signals and transforms
+
+(defn- magnitude
+  "`|v|` of a number or a complex number (`Vec2`)."
+  ^double [v]
+  (if (instance? Vec2 v) (cplx/abs v) (m/abs (double v))))
+
+(defn- column-bins
+  "`[from to)` index ranges splitting `n` samples into at most `max-columns` consecutive bins of equal size (the last
+  shorter)."
+  [^long n ^long max-columns]
+  (let [step (m/long-max 1 (long (m/ceil (m// (double n) (double max-columns)))))]
+    (map (fn [^long from] [from (m/long-min n (m/long-add from step))]) (range 0 n step))))
+
+(defn- peak-magnitude
+  "The largest `|v|` of `vs` over `[from to)`."
+  ^double [vs [from to]]
+  (loop [i (long from) mx 0.0]
+    (if (m/< i (long to)) (recur (m/long-inc i) (m/max mx (magnitude (nth vs i)))) mx)))
+
+(defn- finite-extent
+  "`[min max]` of the finite values, nil when there is none."
+  [values]
+  (let [fs (filter (fn [v] (m/valid-double? (double v))) values)]
+    (when (seq fs) [(reduce min fs) (reduce max fs)])))
+
+(defn- log-ticks
+  "1-2-5 ticks of a logarithmic axis over `[lo hi]` (cljplot2's default log ticks skip the values below 10)."
+  [^double lo ^double hi]
+  (vec (for [e (range (long (m/floor (m/log10 lo))) (m/long-inc (long (m/ceil (m/log10 hi)))))
+             ^double k [1.0 2.0 5.0]
+             :let [v (m/* k (m/pow 10.0 (double e)))]
+             :when (m/<= lo v hi)]
+         v)))
+
+(defn- geometric-edges
+  "Band edges of the monotone positive frequencies `fs` on a logarithmic axis: geometric midpoints, the ends extended by
+  half the neighbouring ratio; `[lower upper]` pairs in the order of `fs`."
+  [fs]
+  (let [fs (mapv double fs)
+        n (count fs)]
+    (if (m/== 1 n)
+      [[(m// (double (fs 0)) 1.1) (m/* (double (fs 0)) 1.1)]]
+      (let [mids (mapv (fn [^double a ^double b] (m/sqrt (m/* a b))) fs (rest fs))
+            first-edge (m// (m/sq (double (fs 0))) (double (mids 0)))
+            last-edge (m// (m/sq (double (peek fs))) (double (peek mids)))
+            edges (vec (concat [first-edge] mids [last-edge]))]
+        (mapv (fn [^long i] (let [a (double (edges i)) b (double (edges (m/long-inc i)))] [(m/min a b) (m/max a b)]))
+              (range n))))))
+
+(defn spectrogram
+  "The result of `fastmath.signal/stft` as a heat map: time (segment centres) on x, frequency on y, the value of each
+  bin coloured (viridis), crisp cells. Values are drawn as given (`|z|` for complex ones); with `:db?` they are converted
+  to `10 log10` first (for `:power`, `:psd`, `:energy` results) and the colour scale spans `:db-range` dB below the
+  maximum (default 80). Values below the colour domain and non-finite ones (e.g. `-Infinity` dB of zero) are drawn at
+  its low end. Options: `:db?`, `:db-range`, `:colour-domain` `[lo hi]` (fixes the scale), `:value` (the colour bar
+  title, default \"dB\" with `:db?`), `:title`, `:x` (default \"time\"), `:y` (default \"frequency\"), `:width` (700),
+  `:height` (400)."
+  [{:keys [spectrum freqs times]} {:keys [db? db-range colour-domain value width height]
+                                   :or {db-range 80.0 width 700 height 400} :as options}]
+  (let [convert (if db? (fn [v] (m/* 10.0 (m/log10 (magnitude v)))) magnitude)
+        values (mapv (fn [row] (mapv convert row)) spectrum)
+        [lo hi :as extent] (or colour-domain (finite-extent (flatten values)) [0.0 1.0])
+        domain (if (and db? (not colour-domain)) [(m/max (double lo) (m/- (double hi) (double db-range))) hi] extent)
+        floor-value (double (first domain))
+        rows (for [[t row] (map vector times values) [f v] (map vector freqs row)]
+               {:x t :y f :value (clamp-to domain (if (m/valid-double? (double v)) (m/max floor-value (double v)) floor-value))})]
+    (render {:charts [(chart/tile {:data rows :mapping {:x :x :y :y :color :value} :stroke-width 0})]
+             :scales {:color (colour-scale domain false (or value (when db? "dB")))
+                      :x {:expand [0 0]} :y {:expand [0 0]}}
+             :labels (merge {:x "time" :y "frequency"} (labels options))}
+            width height)))
+
+(defn scalogram
+  "The result of `fastmath.transform/cwt` (rows with its metadata) as a heat map: time (`i dt`) on x, the frequency of
+  each scale on a logarithmic y axis, `|W|` coloured (viridis), crisp cells (each row is a band between the geometric
+  midpoints of neighbouring frequencies). Columns are pooled to at most `:max-columns` (default 700) by their largest
+  `|W|`. The cone of influence (`fastmath.transform/cone-of-influence`) is shaded white with a dashed boundary: below
+  it the values are affected by the signal ends; it is omitted for wavelets without an e-folding factor (`shan`,
+  `fbsp`) unless `:coi-factor` is given. Options: `:power?` (`|W|^2`), `:coi?` (default true), `:coi-factor`,
+  `:max-columns`, `:colour-domain`, `:value` (default \"|W|\" or \"|W|²\"), `:title`, `:x` (default \"time\"), `:y`
+  (default \"frequency\"), `:width` (700), `:height` (400)."
+  [coeffs {:keys [power? coi? coi-factor max-columns colour-domain value width height]
+           :or {coi? true max-columns 700 width 700 height 400} :as options}]
+  (let [{:keys [wavelet frequencies dt n]} (::t/cwt (meta coeffs))
+        _ (when-not n (throw (ex-info "scalogram needs the result of fastmath.transform/cwt with its metadata." {})))
+        dt (double dt)
+        bins (column-bins n max-columns)
+        edges (geometric-edges frequencies)
+        f-lo (double (reduce min (map first edges)))
+        f-hi (double (reduce max (map second edges)))
+        value-of (if power? (fn [^double v] (m/sq v)) identity)
+        cells (for [[row [y0 y1]] (map vector coeffs edges)
+                    [from to :as bin] bins]
+                {:x0 (m/* dt (m/- (double from) 0.5)) :x1 (m/* dt (m/- (double to) 0.5)) :y0 y0 :y1 y1
+                 :value (value-of (peak-magnitude row bin))})
+        domain (or colour-domain (finite-extent (map :value cells)))
+        efolding (or coi-factor (:efolding (wv/continuous-wavelet wavelet)))
+        coi (when (and coi? efolding)
+              (let [scales (t/cone-of-influence coeffs {:factor efolding})]
+                (for [[from to] bins
+                      :let [i (m/long-quot (m/long-add from to) 2)
+                            f (wv/scale->frequency wavelet (double (nth scales i)) dt)]]
+                  {:x (m/* dt (double i)) :ymin f-lo :y (m/constrain f f-lo f-hi)})))]
+    (render {:charts (cond-> [(chart/rect {:data (map #(update % :value (partial clamp-to domain)) cells) :stroke-width 0
+                                           :mapping {:x0 :x0 :x1 :x1 :y0 :y0 :y1 :y1 :color :value}})]
+                       coi (into [(chart/ribbon {:data coi :mapping {:x :x :ymin :ymin :ymax :y} :fill [255 255 255 110]})
+                                  (chart/line {:data coi :mapping {:x :x :y :y} :order :data :dash [6 4]
+                                               :color [255 255 255] :line-width 1.5})]))
+             :scales {:color (colour-scale domain false (or value (if power? "|W|²" "|W|")))
+                      :x {:expand [0 0] :nice false}
+                      :y {:kind :log :domain [f-lo f-hi] :expand [0 0] :ticks (log-ticks f-lo f-hi)}}
+             :labels (merge {:x "time" :y "frequency"} (labels options))}
+            width height)))
+
+(defn dwt-scalogram
+  "The bands of `fastmath.transform/dwt` (with its metadata) as a heat map: one row per band, the approximation `a<n>`
+  at the top and the details `d<n>` ... `d1` below, the coefficients of a band spread evenly over the samples `0..N`
+  (a coarser band has wider cells), `|coefficient|` coloured (viridis). Bands are pooled to at most `:max-columns`
+  (default 700) cells by their largest `|coefficient|`. With `:normalize?` (default true) each band is divided by its
+  largest `|coefficient|`, so all bands use the whole colour scale. Options: `:normalize?`, `:max-columns`, `:value`
+  (colour bar title), `:title`, `:x` (default \"sample\"), `:y` (default \"band\"), `:width` (700), `:height` (400)."
+  [bands {:keys [normalize? max-columns value width height]
+          :or {normalize? true max-columns 700 width 700 height 400} :as options}]
+  (let [{:keys [n level]} (::t/dwt (meta bands))
+        _ (when-not n (throw (ex-info "dwt-scalogram needs the bands of fastmath.transform/dwt with its metadata." {})))
+        n (double n)
+        band-labels (vec (cons (str "a" level) (map #(str "d" %) (range level 0 -1))))
+        cells (for [[label band] (map vector band-labels bands)
+                    :let [len (count band)
+                          w (m// n (double len))
+                          pooled (for [[from to :as bin] (column-bins len max-columns)]
+                                   [from to (peak-magnitude band bin)])
+                          mx (double (reduce max 1.0e-300 (map last pooled)))]
+                    [from to v] pooled]
+                {:x0 (m/* w (double from)) :x1 (m/* w (double to)) :band label
+                 :value (if normalize? (m// (double v) mx) v)})]
+    (render {:charts [(chart/rect {:data cells :stroke-width 0
+                                   :mapping {:x0 :x0 :x1 :x1 :y0 :band :y1 :band :color :value}})]
+             :scales {:color (colour-scale nil false (or value (if normalize? "|c| / band max" "|c|")))
+                      :x {:domain [0.0 n] :nice false :expand [0 0]}
+                      :y {:domain (vec (reverse band-labels))}}
+             :labels (merge {:x "sample" :y "band"} (labels options))}
+            width height)))
+
+(defn stems
+  "A stem plot of a discrete sequence (an impulse response, filter taps, coefficients): a vertical line from 0 to each
+  value with a dot at its end. `ys` - numbers drawn at `0, 1, ...` or at `:xs`. Options: `:xs`, `:title`, `:x`
+  (default \"n\"), `:y`, `:width` (700), `:height` (400)."
+  [ys {:keys [xs width height] :or {width 700 height 400} :as options}]
+  (let [rows (map (fn [x y] {:x x :y (double y) :y0 0.0}) (or xs (range)) ys)]
+    (render {:charts [(chart/rule {:y 0.0 :color [150 150 150]})
+                      (chart/segment {:data rows :mapping {:x :x :xend :x :y :y0 :yend :y} :color [40 40 40]})
+                      (chart/scatter {:data rows :mapping {:x :x :y :y} :size 6 :color [40 40 40]})]
+             :labels (merge {:x "n"} (labels options))}
+            width height)))
+
+(defn- unwrapped-degrees
+  [response]
+  (mapv (fn [^double a] (m/degrees a)) (v/unwrap (mapv cplx/arg response) m/TWO_PI)))
+
+(defn frequency-response
+  "Magnitude responses in dB, `20 log10 |H|`, of the results of `fastmath.signal.iir/response` or
+  `fastmath.signal.fir/response` (`N/2` complex values at the frequencies `k fs / N`): `responses` - one response or
+  `[label response]` pairs (a legend names them). A dashed rule marks `:rule-db` (default -3 dB, nil for none), dashed
+  vertical rules the `:cutoff` frequencies (a number or a sequence). With `:phase?` the unwrapped phase in degrees
+  is drawn in a second panel below. Options: `:fs` (default 1.0), `:log-x?` (default true; the 0 Hz value is then
+  left out), `:floor` (dB, default -120: lower values drawn at it), `:rule-db`, `:cutoff`, `:phase?`, `:y-domain`,
+  `:title`, `:x` (default \"frequency\"), `:y` (default \"magnitude (dB)\"), `:width` (700), `:height` (400; 600 with
+  `:phase?`)."
+  [responses {:keys [fs log-x? floor rule-db cutoff phase? y-domain width height]
+              :or {fs 1.0 log-x? true floor -120.0 rule-db -3.0 width 700} :as options}]
+  (let [labelled (if (instance? Vec2 (first responses)) [["H" responses]] responses)
+        legend? (m/> (count labelled) 1)
+        rows (for [[label response] labelled
+                   :let [step (m// (double fs) (m/* 2.0 (count response)))
+                         phase (when phase? (unwrapped-degrees response))]
+                   [k h] (map-indexed vector response)
+                   :when (or (not log-x?) (m/pos? (long k)))]
+               {:x (m/* (long k) step) :db (m/max (double floor) (m/* 20.0 (m/log10 (cplx/abs h))))
+                :phase (when phase (phase k)) :curve label})
+        x-scale (cond-> {} log-x? (assoc :kind :log :formatter :power))
+        cutoffs (when cutoff (if (number? cutoff) [cutoff] (vec cutoff)))
+        line-chart (fn [y] (chart/line {:data rows :order :data :line-width 1.5 :mapping {:x :x :y y :color :curve}}))
+        rules (cond-> []
+                rule-db (conj (chart/rule {:y (double rule-db) :dash [4 4] :color [120 120 120]}))
+                cutoffs (conj (chart/rule {:x cutoffs :dash [4 4] :color [120 120 120]})))
+        magnitude-plot (cond-> {:charts (into [(line-chart :db)] rules)
+                                :scales (cond-> {:x x-scale} y-domain (assoc :y {:domain y-domain}))
+                                :labels (merge {:x "frequency" :y "magnitude (dB)" :color ""} (labels options))}
+                         (not legend?) (assoc :legend false))]
+    (if phase?
+      (render (plot/arrange [magnitude-plot
+                             (cond-> {:charts (cond-> [(line-chart :phase)]
+                                                cutoffs (conj (chart/rule {:x cutoffs :dash [4 4] :color [120 120 120]})))
+                                      :scales {:x x-scale}
+                                      :labels {:title "phase" :x (or (:x options) "frequency") :y "phase (degrees)" :color ""}}
+                               (not legend?) (assoc :legend false))]
+                            {:columns 1})
+              width (long (or height 600)))
+      (render magnitude-plot width (long (or height 400))))))
+
+(defn- quadratic-roots
+  "Complex roots of `a z^2 + b z + c` (fewer for `a = 0`)."
+  [^double a ^double b ^double c]
+  (cond
+    (not (m/zero? a)) (let [d (m/- (m/* b b) (m/* 4.0 a c))
+                            two-a (m/* 2.0 a)]
+                        (if (m/neg? d)
+                          (let [re (m// (m/- b) two-a) im (m// (m/sqrt (m/- d)) two-a)]
+                            [(Vec2. re im) (Vec2. re (m/- im))])
+                          (let [s (m/sqrt d)]
+                            [(Vec2. (m// (m/- (m/- b) s) two-a) 0.0) (Vec2. (m// (m/+ (m/- b) s) two-a) 0.0)])))
+    (not (m/zero? b)) [(Vec2. (m// (m/- c) b) 0.0)]
+    :else []))
+
+(defn- zeros-and-poles
+  [filt]
+  (cond
+    (instance? Cascade filt) (let [sections (iir/sos-coeffs filt)]
+                               {:zeros (mapcat (fn [[b0 b1 b2]] (quadratic-roots b0 b1 b2)) sections)
+                                :poles (mapcat (fn [[_ _ _ a0 a1 a2]] (quadratic-roots a0 a1 a2)) sections)})
+    (map? filt) filt
+    :else (let [taps (vec filt)]
+            {:zeros (#_:clj-kondo/ignore solver/polyroot (rseq taps))
+             :poles (repeat (m/long-dec (count taps)) (Vec2. 0.0 0.0))})))
+
+(defn pole-zero
+  "The zeros (circles) and poles (crosses) of a filter in the complex plane with the dashed unit circle (a causal
+  filter is stable when its poles lie inside). `filt` - an IIR filter of `fastmath.signal.iir` (the roots of its
+  sections), FIR coefficients (the roots of `sum h_n z^-n`, all poles at 0) or a map `{:zeros :poles}` of complex
+  numbers (`Vec2`). Repeated roots are drawn on top of each other. Options: `:title`, `:x` (default \"Re z\"), `:y`
+  (default \"Im z\"), `:width` (500), `:height` (500)."
+  [filt {:keys [width height] :or {width 500 height 500} :as options}]
+  (let [{:keys [zeros poles]} (zeros-and-poles filt)
+        rows (fn [zs kind] (map (fn [^Vec2 z] {:x (.x z) :y (.y z) :kind kind}) zs))
+        circle (map (fn [^long i] (let [a (m/* m/TWO_PI (m// (double i) 360.0))] {:x (m/cos a) :y (m/sin a)})) (range 361))]
+    (render {:charts [(chart/line {:data circle :mapping {:x :x :y :y} :order :data :dash [4 4] :color [120 120 120]})
+                      (chart/scatter {:data (concat (rows zeros "zero") (rows poles "pole")) :size 11
+                                      :mapping {:x :x :y :y :color :kind :shape :kind}})]
+             :scales {:color {:domain ["zero" "pole"] :range [[33 102 172] [178 24 43]]}
+                      :shape {:domain ["zero" "pole"] :range ["o" "x"]}}
+             :aspect :iso
+             :labels (merge {:x "Re z" :y "Im z" :color "" :shape ""} (labels options))}
+            width height)))
+
+(def ^:private overlay-colours
+  "The first series of an overlay (the input) light grey, then the line palette."
+  [[176 176 176] [31 119 180] [214 39 40] [44 160 44] [148 103 189]])
+
+(defn overlay
+  "Signals over one time axis, drawn in order: the first (the input, e.g. a noisy signal) thin light grey, the others
+  (outputs) in colours on top. `series` - `[label samples]` pairs, at most 5. Options: `:fs` (x is `i / fs`, default
+  the sample index), `:samples` `[from to]` (only the samples `from..to-1`, e.g. a zoom), `:y-domain`, `:title`, `:x`
+  (default \"time\" with `:fs`, else \"sample\"), `:y`, `:width` (700), `:height` (400)."
+  [series {:keys [fs samples y-domain width height] :or {width 700 height 400} :as options}]
+  (let [labels-order (mapv first series)
+        [from to] samples
+        rows (for [[label ys] series
+                   :let [ys (vec ys)
+                         from (long (or from 0))
+                         to (long (or to (count ys)))]
+                   i (range from (m/long-min to (count ys)))]
+               {:x (if fs (m// (double i) (double fs)) i) :y (double (ys i)) :series label})]
+    (render {:charts (vec (for [[k label] (map-indexed vector labels-order)]
+                            (chart/line {:data (filter #(= label (:series %)) rows) :order :data
+                                         :line-width (if (m/zero? (long k)) 1.0 1.6) :mapping {:x :x :y :y :color :series}})))
+             :scales (cond-> {:color {:domain labels-order :range (vec (take (count labels-order) overlay-colours))}}
+                       y-domain (assoc :y {:domain y-domain}))
+             :labels (merge {:x (if fs "time" "sample") :color ""} (labels options))}
+            width height)))
+
+(defn audio
+  "An audio player of `samples` (16-bit WAV written by Clay at the sample rate `:fs`, default 22050). Samples with a
+  peak above 1 are scaled down to a peak of 1 (Clay clips at ±1); quieter ones are kept. Throws for no samples."
+  ([samples] (audio samples nil))
+  ([samples {:keys [fs] :or {fs 22050}}]
+   (let [xs (mapv double samples)
+         _ (when (empty? xs) (throw (ex-info "audio needs samples." {})))
+         peak (double (reduce max (map m/abs xs)))]
+     (kind/audio {:samples (if (m/> peak 1.0) (mapv #(m// (double %) peak) xs) xs) :sample-rate (double fs)}))))
+
+(defn waveform-gallery
+  "A gallery of waveforms in a table of `:columns` columns: each panel a line chart of its samples (JPEG), titled by
+  its label, with an audio player below when it has a clip. `panels` - `[title samples]` or `[title samples clip]`
+  (`clip` - samples played by [[audio]] at `:audio-fs`). Options: `:fs` (x is `i / fs`, default the sample index),
+  `:y-domain` (shared, e.g. `[-1.5 1.5]`; default each panel its own), `:audio-fs` (default 22050), `:width` (600),
+  `:height` (360) of an image (about twice its displayed size), `:quality` (JPEG, default 0.85), `:columns` (default
+  3)."
+  [panels {:keys [fs y-domain audio-fs width height quality columns]
+           :or {audio-fs 22050 width 600 height 360 quality 0.85 columns 3}}]
+  (let [panel (fn [[title samples clip]]
+                (let [rows (map-indexed (fn [i y] {:x (if fs (m// (double i) (double fs)) i) :y (double y)}) samples)
+                      image (jpeg-image (cond-> {:charts [(chart/line {:data rows :order :data :line-width 2 :mapping {:x :x :y :y}})]
+                                                 :theme {:text {:title {:size 22} :tick-label {:size 15}}}
+                                                 :labels {:title title :x "" :y ""}}
+                                          y-domain (assoc :scales {:y {:domain y-domain}}))
+                                        width height quality)]
+                  (if clip [:div image (audio clip {:fs audio-fs})] image)))]
+    (kind/hiccup
+     (into [:table {:style "width:100%;table-layout:fixed"}]
+           (for [row (partition-all columns panels)]
+             (into [:tr] (for [p row] [:td {:style "padding:2px;vertical-align:top"} (panel p)])))))))
