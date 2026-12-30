@@ -542,7 +542,7 @@ iir/direct-forms
 ;; ## Biquad coefficients
 
 (book/defined-functions "Biquad coefficients" '[bq/lowpass bq/highpass bq/bandpass bq/notch bq/allpass bq/equalizer bq/lowshelf bq/highshelf
-                                                bq/bandwidth->Q bq/Q->bandwidth bq/shelf-slope->Q])
+                                                bq/coeffs bq/bandwidth->Q bq/Q->bandwidth bq/shelf-slope->Q])
 
 ;; A biquad is one second order section, the building block of audio equalizers: Robert Bristow-Johnson's Audio EQ
 ;; Cookbook gives its coefficients for eight responses from a centre or corner frequency $f_c$, a bandwidth in octaves
@@ -550,8 +550,8 @@ iir/direct-forms
 ;;
 ;; $$y_n = b_0 x_n + b_1 x_{n-1} + b_2 x_{n-2} - a_1 y_{n-1} - a_2 y_{n-2}$$
 ;;
-;; The functions return the coefficients as a `BiquadConf` with the fields `b0 b1 b2 a1 a2` divided by $a_0$, and $a_0$
-;; itself; `lfilter` takes them as $b = [b_0, b_1, b_2]$, $a = [1, a_1, a_2]$. `fastmath.signal.iir/biquad` builds the
+;; The functions return the filter as a `BiquadConf` object; `coeffs` reads its coefficients as the vectors
+;; $b = [b_0, b_1, b_2]$ and $a = [1, a_1, a_2]$, divided by $a_0$, the arguments of `lfilter`. `fastmath.signal.iir/biquad` builds the
 ;; same filter as a cascade, and the `:biquad-*` effects (see [Effects](signal.effects.html)) as an effect.
 ;;
 ;; The bandwidth $B$ in octaves and the quality factor are related through the prewarped frequency $\omega_0 = 2\pi f_c /
@@ -568,6 +568,7 @@ iir/direct-forms
 ;; * `(bq/lowpass fc bw fs)`, `(bq/highpass fc bw fs)`, `(bq/bandpass fc bw fs)`, `(bq/notch fc bw fs)`, `(bq/allpass fc bw fs)` - returns a `BiquadConf`.
 ;; * `(bq/equalizer fc gain bw fs)` - the peaking equalizer; returns a `BiquadConf`.
 ;; * `(bq/lowshelf fc gain Q fs)`, `(bq/highshelf fc gain Q fs)` - the shelves; return a `BiquadConf`.
+;; * `(bq/coeffs conf)` - the coefficients $[b, a]$ with $a_0 = 1$; returns `[[b0 b1 b2] [1.0 a1 a2]]`.
 ;; * `(bq/bandwidth->Q bw)`, `(bq/bandwidth->Q bw fc fs)` - $Q$ of the analog or the digital filter; returns a double.
 ;; * `(bq/Q->bandwidth Q)`, `(bq/Q->bandwidth Q fc fs)` - the inverse; returns a double.
 ;; * `(bq/shelf-slope->Q gain S)` - $Q$ of a shelf; returns a double.
@@ -576,6 +577,7 @@ iir/direct-forms
                   {:name "`bw`" :meaning "the bandwidth $B$ in octaves (between the -3 dB points; for the equalizer between the half-gain points)" :values "positive"}
                   {:name "`gain`" :meaning "the gain $G$ in dB (equalizer, shelves)" :values "a number, negative cuts"}
                   {:name "`Q`" :meaning "the quality factor" :values "positive"}
+                  {:name "`conf`" :meaning "`coeffs`: a filter of this section" :values "a `BiquadConf`"}
                   {:name "`S`" :meaning "the shelf slope" :values "positive, at most the value giving a real root for the gain"}
                   {:name "`fs`" :meaning "the sample rate $f_s$" :values "a positive number"}])
 
@@ -583,14 +585,16 @@ iir/direct-forms
 
 (def lowpass-conf (bq/lowpass 100.0 1.0 1000.0))
 
-[(.b0 lowpass-conf) (.b1 lowpass-conf) (.b2 lowpass-conf) (.a0 lowpass-conf) (.a1 lowpass-conf) (.a2 lowpass-conf)]
+(bq/coeffs lowpass-conf)
 
-;; `conf->sos` turns a `BiquadConf` into a section of `iir/sos`, so its response can be drawn and it can filter a signal:
+;; Joined, the two vectors are a section of `iir/sos`; `biquad-cascade` builds the IIR filter, so its response can be drawn
+;; and it can filter a signal:
 
-(defn conf->sos
-  "The section `[b0 b1 b2 1 a1 a2]` of the biquad coefficients `c` (a `BiquadConf`)."
-  [c]
-  [(.b0 c) (.b1 c) (.b2 c) 1.0 (.a1 c) (.a2 c)])
+(defn biquad-cascade
+  "The IIR filter of the biquad coefficients `conf`."
+  [conf]
+  (let [[b a] (bq/coeffs conf)]
+    (iir/sos [(into b a)])))
 
 ;; The eight filters at 2000 Hz (fs = 20000 Hz, the bandwidth one octave, the gains 12 dB, the shelf slope 1):
 
@@ -606,21 +610,22 @@ iir/direct-forms
    ["lowshelf +12 dB" (bq/lowshelf 2000.0 12.0 shelf-Q 20000.0)]
    ["highshelf +12 dB" (bq/highshelf 2000.0 12.0 shelf-Q 20000.0)]])
 
-(charts/response-gallery (for [[nm c] biquad-confs] (iir-panel [nm (iir/sos [(conf->sos c)])]))
+(charts/response-gallery (for [[nm c] biquad-confs] (iir-panel [nm (biquad-cascade c)]))
                          {:fs 20000.0 :cutoff 2000.0 :y-domain [-40.0 15.0]})
 
 ;; The all pass keeps the magnitude at 0 dB, so it sounds like the input; it turns the phase by 360° around $f_c$:
 
-(charts/frequency-response [["allpass" (iir/response (iir/sos [(conf->sos (bq/allpass 2000.0 1.0 20000.0))]) 4096)]]
+(charts/frequency-response [["allpass" (iir/response (biquad-cascade (bq/allpass 2000.0 1.0 20000.0)) 4096)]]
                            {:fs 20000.0 :cutoff 2000.0 :rule-db nil :phase? true :y-domain [-1.0 1.0]
                             :title "Biquad all pass at 2000 Hz" :x "frequency (Hz, log scale)"})
 
 ;; `lfilter` applies the coefficients directly; it equals the cascade:
 
-(let [xs (vec (take 50 (cycle [1.0 0.0 -1.0 0.5])))]
+(let [xs (vec (take 50 (cycle [1.0 0.0 -1.0 0.5])))
+      [b a] (bq/coeffs lowpass-conf)]
   (reduce max (map (fn [a b] (abs (- a b)))
-                   (s/lfilter [(.b0 lowpass-conf) (.b1 lowpass-conf) (.b2 lowpass-conf)] [1.0 (.a1 lowpass-conf) (.a2 lowpass-conf)] xs)
-                   (s/filter-signal (iir/sos [(conf->sos lowpass-conf)]) xs))))
+                   (s/lfilter b a xs)
+                   (s/filter-signal (biquad-cascade lowpass-conf) xs))))
 
 ;; #### Bandwidth, quality factor, slope
 
@@ -644,7 +649,7 @@ iir/direct-forms
  (bq/Q->bandwidth 1.0)
  (bq/Q->bandwidth 1.0 100.0 1000.0)
  (bq/shelf-slope->Q 0.0 1.0)
- (.a0 (bq/notch 100.0 1.0 1000.0)))
+ (bq/coeffs (bq/notch 100.0 1.0 1000.0)))
 
 ;; ## Smoothing
 

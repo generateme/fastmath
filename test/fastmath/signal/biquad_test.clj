@@ -1,5 +1,7 @@
 (ns fastmath.signal.biquad-test
   (:require [fastmath.signal.biquad :as sut]
+            [fastmath.signal :as s]
+            [fastmath.signal.iir :as iir]
             [clojure.test :as t]
             [clojure.java.io :as io]
             [clojure.edn :as edn])
@@ -33,6 +35,18 @@
                       :lowshelf (sut/lowshelf fc gain Q fs)
                       :highshelf (sut/highshelf fc gain Q fs))]]
     (t/is (close? coeffs (conf->vec res)) (str kind " fc=" fc " fs=" fs " bw=" bw " gain=" gain " Q=" Q))))
+
+(t/deftest coeffs-vs-cookbook
+  (doseq [{:keys [fc fs bw coeffs]} (filter #(= :lowpass (:kind %)) (:filters @reference))
+          :let [[b0 b1 b2 _ a1 a2] coeffs
+                [b a] (sut/coeffs (sut/lowpass fc bw fs))]]
+    (t/is (= [3 3 1.0] [(count b) (count a) (first a)]))
+    (t/is (close? [b0 b1 b2 1.0 a1 a2] (into b a)) (str "fc=" fc " fs=" fs " bw=" bw)))
+  (t/testing "the pair filters as lfilter coefficients and as an sos section"
+    (let [[b a] (sut/coeffs (sut/equalizer 1000.0 6.0 1.0 44100.0))
+          xs (s/unit-impulse 200)]
+      (t/is (every? #(< (abs (double %)) 1e-14)
+                    (map - (s/lfilter b a xs) (s/filter-signal (iir/sos [(into b a)]) xs)))))))
 
 (t/deftest conversions
   (t/testing "digital bandwidth: alpha at fc 1 kHz, fs 44.1 kHz, 1 octave"

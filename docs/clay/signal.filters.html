@@ -358,6 +358,7 @@ window.Quarto = {
   <li><a href="#ref-fastmath-signal-biquad--equalizer" id="toc-ref-fastmath-signal-biquad--equalizer" class="nav-link" data-scroll-target="#ref-fastmath-signal-biquad--equalizer"><code>bq/equalizer</code></a></li>
   <li><a href="#ref-fastmath-signal-biquad--lowshelf" id="toc-ref-fastmath-signal-biquad--lowshelf" class="nav-link" data-scroll-target="#ref-fastmath-signal-biquad--lowshelf"><code>bq/lowshelf</code></a></li>
   <li><a href="#ref-fastmath-signal-biquad--highshelf" id="toc-ref-fastmath-signal-biquad--highshelf" class="nav-link" data-scroll-target="#ref-fastmath-signal-biquad--highshelf"><code>bq/highshelf</code></a></li>
+  <li><a href="#ref-fastmath-signal-biquad--coeffs" id="toc-ref-fastmath-signal-biquad--coeffs" class="nav-link" data-scroll-target="#ref-fastmath-signal-biquad--coeffs"><code>bq/coeffs</code></a></li>
   <li><a href="#ref-fastmath-signal-biquad--bandwidth__GT_Q" id="toc-ref-fastmath-signal-biquad--bandwidth__GT_Q" class="nav-link" data-scroll-target="#ref-fastmath-signal-biquad--bandwidth__GT_Q"><code>bq/bandwidth-&gt;Q</code></a></li>
   <li><a href="#ref-fastmath-signal-biquad--Q__GT_bandwidth" id="toc-ref-fastmath-signal-biquad--Q__GT_bandwidth" class="nav-link" data-scroll-target="#ref-fastmath-signal-biquad--Q__GT_bandwidth"><code>bq/Q-&gt;bandwidth</code></a></li>
   <li><a href="#ref-fastmath-signal-biquad--shelf_slope__GT_Q" id="toc-ref-fastmath-signal-biquad--shelf_slope__GT_Q" class="nav-link" data-scroll-target="#ref-fastmath-signal-biquad--shelf_slope__GT_Q"><code>bq/shelf-slope-&gt;Q</code></a></li>
@@ -1690,6 +1691,7 @@ window.Quarto = {
 <li><a href="#ref-fastmath-signal-biquad--equalizer"><code>bq/equalizer</code></a></li>
 <li><a href="#ref-fastmath-signal-biquad--lowshelf"><code>bq/lowshelf</code></a></li>
 <li><a href="#ref-fastmath-signal-biquad--highshelf"><code>bq/highshelf</code></a></li>
+<li><a href="#ref-fastmath-signal-biquad--coeffs"><code>bq/coeffs</code></a></li>
 <li><a href="#ref-fastmath-signal-biquad--bandwidth__GT_Q"><code>bq/bandwidth-&gt;Q</code></a></li>
 <li><a href="#ref-fastmath-signal-biquad--Q__GT_bandwidth"><code>bq/Q-&gt;bandwidth</code></a></li>
 <li><a href="#ref-fastmath-signal-biquad--shelf_slope__GT_Q"><code>bq/shelf-slope-&gt;Q</code></a></li>
@@ -1698,7 +1700,7 @@ window.Quarto = {
 </div>
 <p>A biquad is one second order section, the building block of audio equalizers: Robert Bristow-Johnson’s Audio EQ Cookbook gives its coefficients for eight responses from a centre or corner frequency <span class="math inline">\(f_c\)</span>, a bandwidth in octaves (or a quality factor <span class="math inline">\(Q\)</span>) and a gain in dB. The difference equation:</p>
 <p><span class="math display">\[y_n = b_0 x_n + b_1 x_{n-1} + b_2 x_{n-2} - a_1 y_{n-1} - a_2 y_{n-2}\]</span></p>
-<p>The functions return the coefficients as a <code>BiquadConf</code> with the fields <code>b0 b1 b2 a1 a2</code> divided by <span class="math inline">\(a_0\)</span>, and <span class="math inline">\(a_0\)</span> itself; <code>lfilter</code> takes them as <span class="math inline">\(b = [b_0, b_1, b_2]\)</span>, <span class="math inline">\(a = [1, a_1, a_2]\)</span>. <code>fastmath.signal.iir/biquad</code> builds the same filter as a cascade, and the <code>:biquad-*</code> effects (see <a href="signal.effects.html">Effects</a>) as an effect.</p>
+<p>The functions return the filter as a <code>BiquadConf</code> object; <code>coeffs</code> reads its coefficients as the vectors <span class="math inline">\(b = [b_0, b_1, b_2]\)</span> and <span class="math inline">\(a = [1, a_1, a_2]\)</span>, divided by <span class="math inline">\(a_0\)</span>, the arguments of <code>lfilter</code>. <code>fastmath.signal.iir/biquad</code> builds the same filter as a cascade, and the <code>:biquad-*</code> effects (see <a href="signal.effects.html">Effects</a>) as an effect.</p>
 <p>The bandwidth <span class="math inline">\(B\)</span> in octaves and the quality factor are related through the prewarped frequency <span class="math inline">\(\omega_0 = 2\pi f_c /
 f_s\)</span> of the digital filter (or without the factor <span class="math inline">\(\omega_0 / \sin \omega_0\)</span> for the analog prototype):</p>
 <p><span class="math display">\[\frac{1}{Q} = 2 \sinh\left(\frac{\ln 2}{2}\, B\, \frac{\omega_0}{\sin \omega_0}\right)\]</span></p>
@@ -1709,6 +1711,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>(bq/lowpass fc bw fs)</code>, <code>(bq/highpass fc bw fs)</code>, <code>(bq/bandpass fc bw fs)</code>, <code>(bq/notch fc bw fs)</code>, <code>(bq/allpass fc bw fs)</code> - returns a <code>BiquadConf</code>.</li>
 <li><code>(bq/equalizer fc gain bw fs)</code> - the peaking equalizer; returns a <code>BiquadConf</code>.</li>
 <li><code>(bq/lowshelf fc gain Q fs)</code>, <code>(bq/highshelf fc gain Q fs)</code> - the shelves; return a <code>BiquadConf</code>.</li>
+<li><code>(bq/coeffs conf)</code> - the coefficients <span class="math inline">\([b, a]\)</span> with <span class="math inline">\(a_0 = 1\)</span>; returns <code>[[b0 b1 b2] [1.0 a1 a2]]</code>.</li>
 <li><code>(bq/bandwidth-&gt;Q bw)</code>, <code>(bq/bandwidth-&gt;Q bw fc fs)</code> - <span class="math inline">\(Q\)</span> of the analog or the digital filter; returns a double.</li>
 <li><code>(bq/Q-&gt;bandwidth Q)</code>, <code>(bq/Q-&gt;bandwidth Q fc fs)</code> - the inverse; returns a double.</li>
 <li><code>(bq/shelf-slope-&gt;Q gain S)</code> - <span class="math inline">\(Q\)</span> of a shelf; returns a double.</li>
@@ -1748,11 +1751,16 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <td style="text-align: left;">positive</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;"><code>conf</code></td>
+<td style="text-align: left;"><code>coeffs</code>: a filter of this section</td>
+<td style="text-align: left;">a <code>BiquadConf</code></td>
+</tr>
+<tr class="even">
 <td style="text-align: left;"><code>S</code></td>
 <td style="text-align: left;">the shelf slope</td>
 <td style="text-align: left;">positive, at most the value giving a real root for the gain</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;"><code>fs</code></td>
 <td style="text-align: left;">the sample rate <span class="math inline">\(f_s\)</span></td>
 <td style="text-align: left;">a positive number</td>
@@ -1764,22 +1772,19 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb58"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> lowpass-conf </span>(bq/lowpass <span class="fl">100.0</span> <span class="fl">1.0</span> <span class="fl">1000.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb59"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a>[(.b0 lowpass-conf) (.b1 lowpass-conf) (.b2 lowpass-conf) (.a0 lowpass-conf) (.a1 lowpass-conf) (.a2 lowpass-conf)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb59"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a>(bq/coeffs lowpass-conf)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb60"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.07809414624760098</span></span>
-<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a> <span class="fl">0.15618829249520197</span></span>
-<span id="cb60-3"><a href="#cb60-3" aria-hidden="true" tabindex="-1"></a> <span class="fl">0.07809414624760098</span></span>
-<span id="cb60-4"><a href="#cb60-4" aria-hidden="true" tabindex="-1"></a> <span class="fl">1.2227741437849413</span></span>
-<span id="cb60-5"><a href="#cb60-5" aria-hidden="true" tabindex="-1"></a> -<span class="fl">1.3232484485985918</span></span>
-<span id="cb60-6"><a href="#cb60-6" aria-hidden="true" tabindex="-1"></a> <span class="fl">0.6356250335889957</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb60"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">0.07809414624760098</span> <span class="fl">0.15618829249520197</span> <span class="fl">0.07809414624760098</span>]</span>
+<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a> [<span class="fl">1.0</span> -<span class="fl">1.3232484485985918</span> <span class="fl">0.6356250335889957</span>]]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>conf-&gt;sos</code> turns a <code>BiquadConf</code> into a section of <code>iir/sos</code>, so its response can be drawn and it can filter a signal:</p>
+<p>Joined, the two vectors are a section of <code>iir/sos</code>; <code>biquad-cascade</code> builds the IIR filter, so its response can be drawn and it can filter a signal:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb61"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> conf-&gt;sos</span></span>
-<span id="cb61-2"><a href="#cb61-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"The section `[b0 b1 b2 1 a1 a2]` of the biquad coefficients `c` (a `BiquadConf`)."</span></span>
-<span id="cb61-3"><a href="#cb61-3" aria-hidden="true" tabindex="-1"></a>  [c]</span>
-<span id="cb61-4"><a href="#cb61-4" aria-hidden="true" tabindex="-1"></a>  [(.b0 c) (.b1 c) (.b2 c) <span class="fl">1.0</span> (.a1 c) (.a2 c)])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb61"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> biquad-cascade</span></span>
+<span id="cb61-2"><a href="#cb61-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"The IIR filter of the biquad coefficients `conf`."</span></span>
+<span id="cb61-3"><a href="#cb61-3" aria-hidden="true" tabindex="-1"></a>  [conf]</span>
+<span id="cb61-4"><a href="#cb61-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [[b a] (bq/coeffs conf)]</span>
+<span id="cb61-5"><a href="#cb61-5" aria-hidden="true" tabindex="-1"></a>    (iir/sos [(<span class="kw">into</span> b a)])))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The eight filters at 2000 Hz (fs = 20000 Hz, the bandwidth one octave, the gains 12 dB, the shelf slope 1):</p>
 <div class="sourceClojure">
@@ -1892,10 +1897,11 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 </div>
 <p><code>lfilter</code> applies the coefficients directly; it equals the cascade:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb64"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">let</span> [xs (<span class="kw">vec</span> (<span class="kw">take</span> <span class="dv">50</span> (<span class="kw">cycle</span> [<span class="fl">1.0</span> <span class="fl">0.0</span> -<span class="fl">1.0</span> <span class="fl">0.5</span>])))]</span>
-<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">reduce</span> <span class="kw">max</span> (<span class="kw">map</span> (<span class="kw">fn</span> [a b] (abs (<span class="kw">-</span> a b)))</span>
-<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a>                   (s/lfilter [(.b0 lowpass-conf) (.b1 lowpass-conf) (.b2 lowpass-conf)] [<span class="fl">1.0</span> (.a1 lowpass-conf) (.a2 lowpass-conf)] xs)</span>
-<span id="cb64-4"><a href="#cb64-4" aria-hidden="true" tabindex="-1"></a>                   (s/filter-signal (iir/sos [(conf-&gt;sos lowpass-conf)]) xs))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb64"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">let</span> [xs (<span class="kw">vec</span> (<span class="kw">take</span> <span class="dv">50</span> (<span class="kw">cycle</span> [<span class="fl">1.0</span> <span class="fl">0.0</span> -<span class="fl">1.0</span> <span class="fl">0.5</span>])))</span>
+<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a>      [b a] (bq/coeffs lowpass-conf)]</span>
+<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">reduce</span> <span class="kw">max</span> (<span class="kw">map</span> (<span class="kw">fn</span> [a b] (abs (<span class="kw">-</span> a b)))</span>
+<span id="cb64-4"><a href="#cb64-4" aria-hidden="true" tabindex="-1"></a>                   (s/lfilter b a xs)</span>
+<span id="cb64-5"><a href="#cb64-5" aria-hidden="true" tabindex="-1"></a>                   (s/filter-signal (biquad-cascade lowpass-conf) xs))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb65"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="fl">9.71445146547012E-17</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1944,7 +1950,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <span id="cb74-2"><a href="#cb74-2" aria-hidden="true" tabindex="-1"></a>(bq/Q-&gt;bandwidth <span class="fl">1.0</span>) <span class="co">;; =&gt; 1.3884838272612348</span></span>
 <span id="cb74-3"><a href="#cb74-3" aria-hidden="true" tabindex="-1"></a>(bq/Q-&gt;bandwidth <span class="fl">1.0</span> <span class="fl">100.0</span> <span class="fl">1000.0</span>) <span class="co">;; =&gt; 1.298911741116721</span></span>
 <span id="cb74-4"><a href="#cb74-4" aria-hidden="true" tabindex="-1"></a>(bq/shelf-slope-&gt;Q <span class="fl">0.0</span> <span class="fl">1.0</span>) <span class="co">;; =&gt; 0.7071067811865475</span></span>
-<span id="cb74-5"><a href="#cb74-5" aria-hidden="true" tabindex="-1"></a>(.a0 (bq/notch <span class="fl">100.0</span> <span class="fl">1.0</span> <span class="fl">1000.0</span>)) <span class="co">;; =&gt; 1.2227741437849413</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb74-5"><a href="#cb74-5" aria-hidden="true" tabindex="-1"></a>(bq/coeffs (bq/notch <span class="fl">100.0</span> <span class="fl">1.0</span> <span class="fl">1000.0</span>)) <span class="co">;; =&gt; [[0.8178125167944978 -1.3232484485985918 0.8178125167944978] [1.0 -1.3232484485985918 0.6356250335889957]]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -2703,7 +2709,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>fs</code> - sample rate</li>
 </ul>
 <p>Returns a <code>BiquadConf</code>; throws <code>ex-info</code> for an invalid argument.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L168" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L179" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--highpass" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--highpass"><code>bq/highpass</code></h5>
@@ -2717,7 +2723,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>fs</code> - sample rate</li>
 </ul>
 <p>Returns a <code>BiquadConf</code>; throws <code>ex-info</code> for an invalid argument.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L193" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L204" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--bandpass" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--bandpass"><code>bq/bandpass</code></h5>
@@ -2731,7 +2737,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>fs</code> - sample rate</li>
 </ul>
 <p>Returns a <code>BiquadConf</code>; throws <code>ex-info</code> for an invalid argument.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L217" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L228" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--notch" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--notch"><code>bq/notch</code></h5>
@@ -2745,7 +2751,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>fs</code> - sample rate</li>
 </ul>
 <p>Returns a <code>BiquadConf</code>; throws <code>ex-info</code> for an invalid argument.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L240" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L251" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--allpass" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--allpass"><code>bq/allpass</code></h5>
@@ -2759,7 +2765,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>fs</code> - sample rate</li>
 </ul>
 <p>Returns a <code>BiquadConf</code>; throws <code>ex-info</code> for an invalid argument.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L264" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L275" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--equalizer" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--equalizer"><code>bq/equalizer</code></h5>
@@ -2774,7 +2780,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>fs</code> - sample rate</li>
 </ul>
 <p>Returns a <code>BiquadConf</code>; throws <code>ex-info</code> for an invalid argument.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L81" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L92" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--lowshelf" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--lowshelf"><code>bq/lowshelf</code></h5>
@@ -2789,7 +2795,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>fs</code> - sample rate</li>
 </ul>
 <p>Returns a <code>BiquadConf</code>; throws <code>ex-info</code> for an invalid argument.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L138" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L149" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--highshelf" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--highshelf"><code>bq/highshelf</code></h5>
@@ -2804,7 +2810,20 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>fs</code> - sample rate</li>
 </ul>
 <p>Returns a <code>BiquadConf</code>; throws <code>ex-info</code> for an invalid argument.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L108" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L119" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-biquad--coeffs" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--coeffs"><code>bq/coeffs</code></h5>
+<div class="reference-arglists">
+<p><code>(bq/coeffs conf)</code></p>
+</div>
+<p>Returns the transfer function coefficients of a biquad filter as vectors: <code>b0 b1 b2] [1.0 a1 a2</code>.</p>
+<p>The pair is <code>b</code>, <code>a</code> of <code>fastmath.signal/lfilter</code> (and of <code>scipy.signal</code>), normalized to <code>a0 = 1</code>; concatenated it is a section of <code>fastmath.signal.iir/sos</code>.</p>
+<ul>
+<li><code>conf</code> - a <code>BiquadConf</code> returned by a filter function of this namespace, e.g.&nbsp;<a href="#ref-fastmath-signal-biquad--lowpass"><code>lowpass</code></a></li>
+</ul>
+<p>Returns a vector of two vectors of three doubles.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L31" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--bandwidth__GT_Q" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--bandwidth__GT_Q"><code>bq/bandwidth-&gt;Q</code></h5>
@@ -2818,7 +2837,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>[bw fc fs]</code> - digital filter (Audio EQ Cookbook, bilinear transform warping): <code>1 / (2 sinh(ln(2)/2 bw w0/sin(w0)))</code>, <code>w0 = 2 pi fc / fs</code></li>
 </ul>
 <p>The biquad functions of this namespace use the digital form.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L44" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L55" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--Q__GT_bandwidth" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--Q__GT_bandwidth"><code>bq/Q-&gt;bandwidth</code></h5>
@@ -2827,7 +2846,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <code>(bq/Q-&gt;bandwidth Q fc fs)</code></p>
 </div>
 <p>Converts the quality factor <code>Q</code> to bandwidth in octaves, the inverse of <a href="#ref-fastmath-signal-biquad--bandwidth__GT_Q"><code>bandwidth-&gt;Q</code></a> (analog <code>[Q]</code> or digital <code>[Q fc fs]</code>).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L56" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L67" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--shelf_slope__GT_Q" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--shelf_slope__GT_Q"><code>bq/shelf-slope-&gt;Q</code></h5>
@@ -2836,7 +2855,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 </div>
 <p>Converts the cookbook shelf slope <code>S</code> (1 is the steepest monotonic slope) for a shelf of <code>gain</code> dB to the quality factor <code>Q</code>.</p>
 <p><code>1/Q = sqrt((A + 1/A)(1/S - 1) + 2)</code>, <code>A = 10^(gain/40)</code>. Throws <code>ex-info</code> when <code>S</code> is not positive or too large for the gain (negative square root).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L63" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L74" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="smoothing-1" class="level3 unnumbered">

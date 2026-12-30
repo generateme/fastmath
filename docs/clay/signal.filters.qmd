@@ -1099,6 +1099,7 @@ iir/direct-forms
 - [`bq/equalizer`](#ref-fastmath-signal-biquad--equalizer)
 - [`bq/lowshelf`](#ref-fastmath-signal-biquad--lowshelf)
 - [`bq/highshelf`](#ref-fastmath-signal-biquad--highshelf)
+- [`bq/coeffs`](#ref-fastmath-signal-biquad--coeffs)
 - [`bq/bandwidth->Q`](#ref-fastmath-signal-biquad--bandwidth__GT_Q)
 - [`bq/Q->bandwidth`](#ref-fastmath-signal-biquad--Q__GT_bandwidth)
 - [`bq/shelf-slope->Q`](#ref-fastmath-signal-biquad--shelf_slope__GT_Q)
@@ -1110,8 +1111,8 @@ Cookbook gives its coefficients for eight responses from a centre or corner freq
 
 $$y_n = b_0 x_n + b_1 x_{n-1} + b_2 x_{n-2} - a_1 y_{n-1} - a_2 y_{n-2}$$
 
-The functions return the coefficients as a `BiquadConf` with the fields `b0 b1 b2 a1 a2` divided by $a_0$, and $a_0$
-itself; `lfilter` takes them as $b = [b_0, b_1, b_2]$, $a = [1, a_1, a_2]$. `fastmath.signal.iir/biquad` builds the
+The functions return the filter as a `BiquadConf` object; `coeffs` reads its coefficients as the vectors
+$b = [b_0, b_1, b_2]$ and $a = [1, a_1, a_2]$, divided by $a_0$, the arguments of `lfilter`. `fastmath.signal.iir/biquad` builds the
 same filter as a cascade, and the `:biquad-*` effects (see [Effects](signal.effects.html)) as an effect.
 
 The bandwidth $B$ in octaves and the quality factor are related through the prewarped frequency $\omega_0 = 2\pi f_c /
@@ -1129,6 +1130,7 @@ The calls:
 * `(bq/lowpass fc bw fs)`, `(bq/highpass fc bw fs)`, `(bq/bandpass fc bw fs)`, `(bq/notch fc bw fs)`, `(bq/allpass fc bw fs)` - returns a `BiquadConf`.
 * `(bq/equalizer fc gain bw fs)` - the peaking equalizer; returns a `BiquadConf`.
 * `(bq/lowshelf fc gain Q fs)`, `(bq/highshelf fc gain Q fs)` - the shelves; return a `BiquadConf`.
+* `(bq/coeffs conf)` - the coefficients $[b, a]$ with $a_0 = 1$; returns `[[b0 b1 b2] [1.0 a1 a2]]`.
 * `(bq/bandwidth->Q bw)`, `(bq/bandwidth->Q bw fc fs)` - $Q$ of the analog or the digital filter; returns a double.
 * `(bq/Q->bandwidth Q)`, `(bq/Q->bandwidth Q fc fs)` - the inverse; returns a double.
 * `(bq/shelf-slope->Q gain S)` - $Q$ of a shelf; returns a double.
@@ -1139,6 +1141,7 @@ The calls:
 | `bw` | the bandwidth $B$ in octaves (between the -3 dB points; for the equalizer between the half-gain points) | positive |
 | `gain` | the gain $G$ in dB (equalizer, shelves) | a number, negative cuts |
 | `Q` | the quality factor | positive |
+| `conf` | `coeffs`: a filter of this section | a `BiquadConf` |
 | `S` | the shelf slope | positive, at most the value giving a real root for the gain |
 | `fs` | the sample rate $f_s$ | a positive number |
 
@@ -1155,7 +1158,7 @@ The coefficients of a low pass at 100 Hz, one octave, fs = 1000 Hz:
 
 ::: {.sourceClojure}
 ```clojure
-[(.b0 lowpass-conf) (.b1 lowpass-conf) (.b2 lowpass-conf) (.a0 lowpass-conf) (.a1 lowpass-conf) (.a2 lowpass-conf)]
+(bq/coeffs lowpass-conf)
 ```
 :::
 
@@ -1163,26 +1166,24 @@ The coefficients of a low pass at 100 Hz, one octave, fs = 1000 Hz:
 
 ::: {.printedClojure}
 ```clojure
-[0.07809414624760098
- 0.15618829249520197
- 0.07809414624760098
- 1.2227741437849413
- -1.3232484485985918
- 0.6356250335889957]
+[[0.07809414624760098 0.15618829249520197 0.07809414624760098]
+ [1.0 -1.3232484485985918 0.6356250335889957]]
 
 ```
 :::
 
 
-`conf->sos` turns a `BiquadConf` into a section of `iir/sos`, so its response can be drawn and it can filter a signal:
+Joined, the two vectors are a section of `iir/sos`; `biquad-cascade` builds the IIR filter, so its response can be drawn
+and it can filter a signal:
 
 
 ::: {.sourceClojure}
 ```clojure
-(defn conf->sos
-  "The section `[b0 b1 b2 1 a1 a2]` of the biquad coefficients `c` (a `BiquadConf`)."
-  [c]
-  [(.b0 c) (.b1 c) (.b2 c) 1.0 (.a1 c) (.a2 c)])
+(defn biquad-cascade
+  "The IIR filter of the biquad coefficients `conf`."
+  [conf]
+  (let [[b a] (bq/coeffs conf)]
+    (iir/sos [(into b a)])))
 ```
 :::
 
@@ -1231,10 +1232,11 @@ The all pass keeps the magnitude at 0 dB, so it sounds like the input; it turns 
 
 ::: {.sourceClojure}
 ```clojure
-(let [xs (vec (take 50 (cycle [1.0 0.0 -1.0 0.5])))]
+(let [xs (vec (take 50 (cycle [1.0 0.0 -1.0 0.5])))
+      [b a] (bq/coeffs lowpass-conf)]
   (reduce max (map (fn [a b] (abs (- a b)))
-                   (s/lfilter [(.b0 lowpass-conf) (.b1 lowpass-conf) (.b2 lowpass-conf)] [1.0 (.a1 lowpass-conf) (.a2 lowpass-conf)] xs)
-                   (s/filter-signal (iir/sos [(conf->sos lowpass-conf)]) xs))))
+                   (s/lfilter b a xs)
+                   (s/filter-signal (biquad-cascade lowpass-conf) xs))))
 ```
 :::
 
@@ -1335,7 +1337,7 @@ A slope above 1 overshoots; too steep for the gain, the formula has no real valu
 (bq/Q->bandwidth 1.0) ;; => 1.3884838272612348
 (bq/Q->bandwidth 1.0 100.0 1000.0) ;; => 1.298911741116721
 (bq/shelf-slope->Q 0.0 1.0) ;; => 0.7071067811865475
-(.a0 (bq/notch 100.0 1.0 1000.0)) ;; => 1.2227741437849413
+(bq/coeffs (bq/notch 100.0 1.0 1000.0)) ;; => [[0.8178125167944978 -1.3232484485985918 0.8178125167944978] [1.0 -1.3232484485985918 0.6356250335889957]]
 ```
 :::
 
@@ -2218,7 +2220,7 @@ Low pass filter: corner frequency `fc`, bandwidth `bw` octaves, sample rate `fs`
 
 Returns a `BiquadConf`; throws `ex-info` for an invalid argument.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L168){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L179){.reference-source}
 
 
 ##### `bq/highpass` {#ref-fastmath-signal-biquad--highpass .reference-entry}
@@ -2236,7 +2238,7 @@ High pass filter: corner frequency `fc`, bandwidth `bw` octaves, sample rate `fs
 
 Returns a `BiquadConf`; throws `ex-info` for an invalid argument.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L193){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L204){.reference-source}
 
 
 ##### `bq/bandpass` {#ref-fastmath-signal-biquad--bandpass .reference-entry}
@@ -2254,7 +2256,7 @@ Band pass filter with 0 dB peak gain: center frequency `fc`, bandwidth `bw` octa
 
 Returns a `BiquadConf`; throws `ex-info` for an invalid argument.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L217){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L228){.reference-source}
 
 
 ##### `bq/notch` {#ref-fastmath-signal-biquad--notch .reference-entry}
@@ -2272,7 +2274,7 @@ Notch (band stop) filter: center frequency `fc`, bandwidth `bw` octaves, sample 
 
 Returns a `BiquadConf`; throws `ex-info` for an invalid argument.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L240){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L251){.reference-source}
 
 
 ##### `bq/allpass` {#ref-fastmath-signal-biquad--allpass .reference-entry}
@@ -2290,7 +2292,7 @@ All pass filter (phase shift, unit magnitude): center frequency `fc`, bandwidth 
 
 Returns a `BiquadConf`; throws `ex-info` for an invalid argument.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L264){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L275){.reference-source}
 
 
 ##### `bq/equalizer` {#ref-fastmath-signal-biquad--equalizer .reference-entry}
@@ -2309,7 +2311,7 @@ Peaking equalizer: `gain` dB at `fc`, bandwidth `bw` octaves, sample rate `fs`.
 
 Returns a `BiquadConf`; throws `ex-info` for an invalid argument.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L81){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L92){.reference-source}
 
 
 ##### `bq/lowshelf` {#ref-fastmath-signal-biquad--lowshelf .reference-entry}
@@ -2328,7 +2330,7 @@ Low shelf: `gain` dB below `fc`, quality factor `Q` (see [`shelf-slope->Q`](#ref
 
 Returns a `BiquadConf`; throws `ex-info` for an invalid argument.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L138){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L149){.reference-source}
 
 
 ##### `bq/highshelf` {#ref-fastmath-signal-biquad--highshelf .reference-entry}
@@ -2347,7 +2349,25 @@ High shelf: `gain` dB above `fc`, quality factor `Q` (see [`shelf-slope->Q`](#re
 
 Returns a `BiquadConf`; throws `ex-info` for an invalid argument.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L108){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L119){.reference-source}
+
+
+##### `bq/coeffs` {#ref-fastmath-signal-biquad--coeffs .reference-entry}
+
+::: {.reference-arglists}
+`(bq/coeffs conf)`  
+:::
+
+Returns the transfer function coefficients of a biquad filter as vectors: ``b0 b1 b2] [1.0 a1 a2``.
+
+The pair is `b`, `a` of `fastmath.signal/lfilter` (and of `scipy.signal`), normalized to `a0 = 1`; concatenated it is a section of `fastmath.signal.iir/sos`.
+
+
+* `conf` - a `BiquadConf` returned by a filter function of this namespace, e.g. [`lowpass`](#ref-fastmath-signal-biquad--lowpass)
+
+Returns a vector of two vectors of three doubles.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L31){.reference-source}
 
 
 ##### `bq/bandwidth->Q` {#ref-fastmath-signal-biquad--bandwidth__GT_Q .reference-entry}
@@ -2365,7 +2385,7 @@ Converts bandwidth `bw` in octaves to the quality factor `Q`.
 
 The biquad functions of this namespace use the digital form.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L44){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L55){.reference-source}
 
 
 ##### `bq/Q->bandwidth` {#ref-fastmath-signal-biquad--Q__GT_bandwidth .reference-entry}
@@ -2377,7 +2397,7 @@ The biquad functions of this namespace use the digital form.
 
 Converts the quality factor `Q` to bandwidth in octaves, the inverse of [`bandwidth->Q`](#ref-fastmath-signal-biquad--bandwidth__GT_Q) (analog `[Q]` or digital `[Q fc fs]`).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L56){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L67){.reference-source}
 
 
 ##### `bq/shelf-slope->Q` {#ref-fastmath-signal-biquad--shelf_slope__GT_Q .reference-entry}
@@ -2390,7 +2410,7 @@ Converts the cookbook shelf slope `S` (1 is the steepest monotonic slope) for a 
 
 `1/Q = sqrt((A + 1/A)(1/S - 1) + 2)`, `A = 10^(gain/40)`. Throws `ex-info` when `S` is not positive or too large for the gain (negative square root).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L63){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L74){.reference-source}
 
 
 ### Smoothing {.unnumbered}

@@ -1184,9 +1184,9 @@ window.Quarto = {
 <section id="fastmath.signal.biquad" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="fastmath.signal.biquad"><code>fastmath.signal.biquad</code></h3>
 <p>Biquad (second order IIR) filter coefficients from the Audio EQ Cookbook by Robert Bristow-Johnson.</p>
-<p>Every function returns a <code>BiquadConf</code> for the difference equation</p>
+<p>Every filter function returns a <code>BiquadConf</code> for the difference equation</p>
 <p><code>y[n] = b0 x[n] + b1 x[n-1] + b2 x[n-2] - a1 y[n-1] - a2 y[n-2]</code></p>
-<p>with <code>b0 b1 b2 a1 a2</code> already divided by <code>a0</code> (the cookbook sign convention, as <code>scipy.signal.lfilter</code> with <code>a = [1 a1 a2]</code>); <code>a0</code> is kept unnormalized.</p>
+<p>with <code>b0 b1 b2 a1 a2</code> already divided by <code>a0</code> (the cookbook sign convention, as <code>scipy.signal.lfilter</code> with <code>a = [1 a1 a2]</code>); <code>a0</code> is kept unnormalized. <a href="signal.filters.html#ref-fastmath-signal-biquad--coeffs"><code>coeffs</code></a> returns them as vectors.</p>
 <p>Common arguments:</p>
 <ul>
 <li><code>fc</code> - center or corner frequency, <code>0 &lt; fc &lt; fs/2</code></li>

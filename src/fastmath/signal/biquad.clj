@@ -1,11 +1,11 @@
 (ns fastmath.signal.biquad
   "Biquad (second order IIR) filter coefficients from the Audio EQ Cookbook by Robert Bristow-Johnson.
 
-  Every function returns a [[BiquadConf]] for the difference equation
+  Every filter function returns a [[BiquadConf]] for the difference equation
 
   `y[n] = b0 x[n] + b1 x[n-1] + b2 x[n-2] - a1 y[n-1] - a2 y[n-2]`
 
-  with `b0 b1 b2 a1 a2` already divided by `a0` (the cookbook sign convention, as `scipy.signal.lfilter` with `a = [1 a1 a2]`); `a0` is kept unnormalized.
+  with `b0 b1 b2 a1 a2` already divided by `a0` (the cookbook sign convention, as `scipy.signal.lfilter` with `a = [1 a1 a2]`); `a0` is kept unnormalized. [[coeffs]] returns them as vectors.
 
   Common arguments:
 
@@ -27,6 +27,17 @@
     BiquadConf [^double b0 ^double b1 ^double b2 ^double a0 ^double a1 ^double a2])
 
 (alter-meta! #'->BiquadConf assoc :no-doc true)
+
+(defn coeffs
+  "Returns the transfer function coefficients of a biquad filter as vectors: `[[b0 b1 b2] [1.0 a1 a2]]`.
+
+  The pair is `b`, `a` of `fastmath.signal/lfilter` (and of `scipy.signal`), normalized to `a0 = 1`; concatenated it is a section of `fastmath.signal.iir/sos`.
+
+  * `conf` - a [[BiquadConf]] returned by a filter function of this namespace, e.g. [[lowpass]]
+
+  Returns a vector of two vectors of three doubles."
+  [^BiquadConf conf]
+  [[(.b0 conf) (.b1 conf) (.b2 conf)] [1.0 (.a1 conf) (.a2 conf)]])
 
 (defn- omega
   "Normalized angular frequency `2 pi fc / fs`, checked to be in `(0, pi)`."
