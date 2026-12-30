@@ -80,16 +80,18 @@
                         300000 300))))
 
 (deftest all-not-finite-bayesian-optimization
-  (testing "a NaN objective gives NaN Gaussian process and utility function, the scan throws"
-    (let [res (call-with-timeout #(doall (take 2 (o/bayesian-optimization (fn [_] ##NaN)
-                                                                          {:bounds [[-1 1] [-1 1]] :warm-up 50
-                                                                           :rng (r/rng :isaac 1)}))))]
-      (is (invalid-input? res 50000 50)))
-    (let [res (call-with-timeout #(doall (take 2 (o/bayesian-optimization (fn [^double _] ##NaN)
-                                                                          {:bounds [[-1 1]] :warm-up 20
-                                                                           :vector-arg? false
-                                                                           :rng (r/rng :isaac 1)}))))]
-      (is (invalid-input? res 20000 20)))))
+  (testing "a NaN objective throws at the first initial point, before any scan"
+    (doseq [[bounds vector-arg?] [[[[-1 1] [-1 1]] true] [[[-1 1]] false]]
+            :let [calls (atom 0)
+                  res (call-with-timeout #(doall (take 2 (o/bayesian-optimization (fn [_] (swap! calls inc) ##NaN)
+                                                                                  {:bounds bounds :warm-up 50 :vector-arg? vector-arg?
+                                                                                   :rng (r/rng :isaac 1)}))))
+                  {:keys [point value]} (ex-data res)]]
+      (is (instance? clojure.lang.ExceptionInfo res))
+      (is (= 1 @calls))
+      (is (and (number? value) (m/nan? value)))
+      (is (= (count bounds) (count point)))
+      (is (every? #(<= -1.0 % 1.0) point)))))
 
 (deftest part-of-the-domain-not-finite
   (testing "NaN on half of the domain: N finite points, none is NaN"

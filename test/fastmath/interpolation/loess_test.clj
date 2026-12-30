@@ -284,12 +284,12 @@
       (t/is (every? true? (map #(< (m/abs (- (double (second (f %1 true))) (double %2))) 1.0e-9) xs se)))
       (t/is (< (m/abs (- (double (:sigma f)) (double sigma))) 1.0e-9))))
   (t/testing "exact quadratic data is reproduced, with zero standard errors"
-    (let [xs (range 10.0) ys (map #(+ 1.0 (* 2.0 %) (* -0.5 % %)) xs)
+    (let [xs (range 10.0) ys (map (fn [^double x] (+ 1.0 (* 2.0 x) (* -0.5 x x))) xs)
           f (sut/loess xs ys {:bandwidth 0.5 :degree 2 :iters 0})]
       (t/is (every? true? (map #(< (m/abs (- (double (f %1)) (double %2))) 1.0e-9) xs ys)))
       (t/is (every? #(< (m/abs (double (second (f % true)))) 1.0e-9) xs))))
   (t/testing "degree 1 stays the default; windows with fewer than 3 weighted points fall back to linear"
-    (let [xs (range 20.0) ys (map #(m/sin (* 0.4 %)) xs)]
+    (let [xs (range 20.0) ys (map (fn [^double x] (m/sin (* 0.4 x))) xs)]
       (t/is (= (map (sut/loess xs ys) xs) (map (sut/loess xs ys {:degree 1}) xs)))
       (t/is (= (map (sut/loess xs ys {:bandwidth 0.1 :degree 1}) xs) (map (sut/loess xs ys {:bandwidth 0.1 :degree 2}) xs))
             "k = 2: the data itself in both")))

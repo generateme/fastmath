@@ -148,19 +148,20 @@
     (t/is (= (:n c) (get-in res [:stats :n])))))
 
 (t/deftest fit-tiers-test
-  ;; observed difference between the numeric and the closed form parameters: 1.5e-8 (exponential)
+  ;; difference between the numeric and the closed form parameters over 400 seeds: at most 2.3e-8 absolute for `:mu`
+  ;; (near 0, so not relative), 1.6e-8 relative for the others
   (doseq [k [:normal :exponential :log-normal]
           :let [data (case k
                        :normal (map #(- % 4.0) gamma-sample)
                        gamma-sample)
                 cf (sut/fit k data)
-                nm (sut/fit k data {:closed-form? false})]]
+                nm (sut/fit k data {:closed-form? false :rng (r/rng :jdk 1)})]]
     (t/is (= :closed-form (:tier cf)))
     (t/is (= 0 (:iterations cf)))
     (t/is (= :numeric (:tier nm)))
     (t/is (pos? (:iterations nm)))
     (doseq [[p v] (:params cf)]
-      (t/is (close? (get (:params nm) p) v 1.0e-7) (str k " " p)))))
+      (t/is (m/delta-eq (get (:params nm) p) v 1.0e-7 1.0e-7) (str k " " p)))))
 
 (t/deftest fit-fixed-test
   (let [data (map #(- % 4.0) gamma-sample)
