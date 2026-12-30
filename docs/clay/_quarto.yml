@@ -13,6 +13,8 @@ book:
   - index.qmd
   - part: Transforms
     chapters: [transform.overview.qmd, transform.fourier.qmd, transform.wavelets.qmd, transform.cwt.qmd]
+  - part: Signal
+    chapters: [signal.overview.qmd, signal.generation.qmd, signal.polyblep.qmd, signal.spectral.qmd, signal.filters.qmd, signal.effects.qmd, signal.padding.qmd]
   favicon: clay/resources/favicon.png
   title: Fastmath documentation
   sidebar: {collapse-level: 1}

@@ -1,0 +1,1575 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Generation {.unnumbered}
+
+The functions of this page create signals: periodic waveforms, frequency sweeps and the standard test signals of
+wavelet denoising. Use them to synthesize sounds, to build inputs with known frequencies for testing filters and
+spectra, and to benchmark denoising. Every generator is a function of time in seconds; `sample-waveform` turns it into
+samples. The sounds play at 22050 Hz for 2 seconds. This page covers:
+
+
+* **Waveforms**: `waveform`, `sample-waveform` and the oscillators of `fastmath.signal.waveform`: sine, square,
+  sawtooth, triangle, their rounded and band-limited variants, and the modulation of every parameter.
+
+* **Combining waveforms**: `add-waveforms` and `gain-waveform`, sums and scaled copies.
+* **Chirps**: `chirp` and the phase functions of `fastmath.signal.chirp`, six frequency sweeps.
+* **Test signals**: `blocks`, `bumps`, `doppler` and `heavisine` of `fastmath.signal.test-signals`.
+* **Comparison**: the aliasing of four sawtooth oscillators.
+* **Use cases**: a siren by frequency modulation and a pulse-width modulated square.
+
+The 46 PolyBLEP waves, sample generators without aliasing, have [their own page](signal.polyblep.html).
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.signal :as s]
+         '[fastmath.signal.waveform :as wave]
+         '[fastmath.signal.chirp :as chirp]
+         '[fastmath.signal.test-signals :as ts])
+```
+:::
+
+
+
+## Waveforms
+
+::: {.callout-tip title="Defined functions"}
+::: {layout-ncol=4}
+::: {}
+**fastmath.signal**
+
+
+- [`waveform`](#ref-fastmath-signal--waveform)
+- [`sample-waveform`](#ref-fastmath-signal--sample_waveform)
+:::
+
+::: {}
+**basic**
+
+
+- [`wave/->sine`](#ref-fastmath-signal-waveform--__GT_sine)
+- [`wave/->square`](#ref-fastmath-signal-waveform--__GT_square)
+- [`wave/->saw`](#ref-fastmath-signal-waveform--__GT_saw)
+- [`wave/->triangle`](#ref-fastmath-signal-waveform--__GT_triangle)
+:::
+
+::: {}
+**rounded**
+
+
+- [`wave/->analog-sine`](#ref-fastmath-signal-waveform--__GT_analog_sine)
+- [`wave/->analog-saw`](#ref-fastmath-signal-waveform--__GT_analog_saw)
+- [`wave/->analog-triangle`](#ref-fastmath-signal-waveform--__GT_analog_triangle)
+:::
+
+::: {}
+**band-limited**
+
+
+- [`wave/->band-limited-square`](#ref-fastmath-signal-waveform--__GT_band_limited_square)
+- [`wave/->band-limited-saw`](#ref-fastmath-signal-waveform--__GT_band_limited_saw)
+- [`wave/->band-limited-triangle`](#ref-fastmath-signal-waveform--__GT_band_limited_triangle)
+:::
+:::
+:::
+
+An oscillator repeats one shape with a frequency $f$: a pitch of a sound, a carrier, a periodic test input. Every
+waveform $x(t)$ is a shape $w$ of one cycle, read at the phase $p(t)$ in cycles and scaled by the amplitude $A$:
+
+$$x(t) = A\, w(p(t)), \qquad p(t) = \varphi + f t$$
+
+The shape is periodic, $w(p + 1) = w(p)$, also for negative time. The phase offset $\varphi$ shifts the wave by a part
+of the cycle. The basic shapes, with $\{p\} = p - \lfloor p \rfloor$ the position in the cycle:
+
+
+* sine:
+
+$$w(p) = \sin(2\pi p)$$
+
+
+* square with the duty cycle $d$:
+
+$$w(p) = \begin{cases} 1 & \{p\} < d \\ -1 & \{p\} \ge d \end{cases}$$
+
+
+* sawtooth (rising, `:up? true`; `:up? false` negates it):
+
+$$w(p) = \begin{cases} 2\{p\} & \{p\} < \tfrac{1}{2} \\ 2\{p\} - 2 & \{p\} \ge \tfrac{1}{2} \end{cases}$$
+
+
+* triangle, 0 at the start of the cycle, 1 at a quarter, -1 at three quarters:
+
+$$w(p) = \begin{cases} 4\{p\} & \{p\} < \tfrac{1}{4} \\ 2 - 4\{p\} & \tfrac{1}{4} \le \{p\} < \tfrac{3}{4} \\ 4\{p\} - 4 & \{p\} \ge \tfrac{3}{4} \end{cases}$$
+
+The jumps and corners of the square, sawtooth and triangle have harmonics up to infinite frequency; sampled, the
+harmonics above $f_s/2$ fold back (alias) to lower frequencies. The band-limited waves keep only the first $B$ terms
+of the Fourier series, so they have no harmonics above $(2B-1)f$ (square, triangle) or $Bf$ (sawtooth):
+
+$$w_{\text{square}}(p) = \frac{4}{\pi} \sum_{k=0}^{B-1} \frac{\sin(2\pi (2k+1) p)}{2k+1}$$
+
+$$w_{\text{saw}}(p) = \frac{2}{\pi} \sum_{k=0}^{B-1} (-1)^k \frac{\sin(2\pi (k+1) p)}{k+1}$$
+
+$$w_{\text{triangle}}(p) = \frac{8}{\pi^2} \sum_{k=0}^{B-1} (-1)^k \frac{\sin(2\pi (2k+1) p)}{(2k+1)^2}$$
+
+The rounded (`analog`) waves are cheap piecewise polynomial and rational approximations of the sine, sawtooth and
+triangle with rounded corners.
+
+`sample-waveform` evaluates a waveform at the times $t_i = i / f_s$ for $0 \le t_i < T$: $\lceil f_s T \rceil$
+samples, as `numpy.arange(0, T, 1/fs)` (a product $f_s T$ within $10^{-9}$ of an integer counts as that integer).
+
+The calls:
+
+
+* `(waveform wave-type)` - the waveform with the default options; returns a function of time `(fn [t])`.
+* `(waveform wave-type options)` - the waveform with `:f`, `:phase`, `:amplitude` and the options of its shape;
+  returns a function of time.
+
+* `(wave/->sine)`, `(wave/->sine options)` and the same for `->square`, `->saw`, `->triangle`, `->analog-sine`,
+  `->analog-saw`, `->analog-triangle`, `->band-limited-square`, `->band-limited-saw`, `->band-limited-triangle` - the
+  oscillator of one shape, what `waveform` returns for the keyword of the same name; returns a function of time.
+
+* `(sample-waveform waveform-fn fs)` - one second of samples; returns a vector of doubles.
+* `(sample-waveform waveform-fn fs time)` - `time` seconds of samples; returns a vector of doubles.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `wave-type` | the shape | `:sine`, `:square`, `:saw`, `:triangle` - the basic shapes above; `:analog-sine`, `:analog-saw`, `:analog-triangle` - rounded approximations; `:band-limited-square`, `:band-limited-saw`, `:band-limited-triangle` - Fourier sums of `:bands` terms |
+| `:f` | the frequency $f$ in Hz | a number (default 1.0), or a function `(fn [t])` returning the phase $p(t)$ in cycles, used instead of $f t$ (frequency modulation, e.g. a phase function of `fastmath.signal.chirp`) |
+| `:phase` | the phase offset $\varphi$ in cycles | a number (default 0.0) or a function of time |
+| `:amplitude` | the peak amplitude $A$ | a number (default 1.0) or a function of time (amplitude modulation) |
+| `:duty` | `:square`: the part $d$ of the cycle at 1 | from 0 to 1 (default 0.5), or a function of time (pulse-width modulation) |
+| `:up?` | `:saw`, `:analog-saw`, `:band-limited-saw`: the direction of the ramp | `true` (default) - rising; `false` - falling |
+| `:bands` | `:band-limited-*`: the number $B$ of Fourier terms | a positive integer (default 5) |
+| `waveform-fn` | the function to sample | any function of a double, usually a waveform, a chirp or a test signal |
+| `fs` | the sample rate $f_s$ in Hz | a positive number |
+| `time` | the duration $T$ in seconds | a non-negative number (default 1.0) |
+
+Every shape at 2 Hz over one second (sampled at 1000 Hz), each with 2 seconds of sound at 220 Hz and amplitude 0.5.
+The sine and the band-limited waves sound soft, the square, sawtooth and triangle bright:
+
+
+::: {.sourceClojure}
+```clojure
+(def wave-types [:sine :square :saw :triangle :analog-sine :analog-saw :analog-triangle
+                 :band-limited-square :band-limited-saw :band-limited-triangle])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def wave-panels
+  (for [wt wave-types]
+    [(name wt)
+     (s/sample-waveform (s/waveform wt {:f 2.0}) 1000.0)
+     (s/sample-waveform (s/waveform wt {:f 220.0 :amplitude 0.5}) 22050.0 2.0)]))
+```
+:::
+
+
+
+```{=html}
+<div><table style="width:100%;table-layout:fixed"><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image0.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio1.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image2.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio3.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image4.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio5.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image6.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio7.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image8.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio9.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image10.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio11.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image12.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio13.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image14.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio15.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image16.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio17.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image18.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio19.wav" /></audio></div></td></tr></table></div>
+```
+
+
+Each oscillator of `fastmath.signal.waveform` is the waveform of the same name:
+
+
+::: {.sourceClojure}
+```clojure
+(= ((s/waveform :triangle {:f 3.0}) 0.1) ((wave/->triangle {:f 3.0}) 0.1))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+#### Duty cycle, direction, bands
+
+`:duty` sets the part of the cycle the square spends at 1:
+
+
+::: {.sourceClojure}
+```clojure
+(def duty-curves
+  (for [d [0.1 0.5 0.8]]
+    [(str "duty " d) (map (fn [t] [t ((s/waveform :square {:duty d}) t)]) (range 0.0 2.0 0.002))]))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.generation_files/image20.png)
+:::
+
+
+`:up? false` turns the rising sawtooth into a falling one:
+
+
+::: {.sourceClojure}
+```clojure
+(def saw-curves
+  (for [up? [true false]]
+    [(str ":up? " up?) (map (fn [t] [t ((s/waveform :saw {:up? up?}) t)]) (range 0.0 2.0 0.002))]))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.generation_files/image21.png)
+:::
+
+
+`:bands` adds Fourier terms; the overshoot at the jumps (the Gibbs phenomenon, about 9% of the jump) stays as the
+number of terms grows:
+
+
+::: {.sourceClojure}
+```clojure
+(def band-curves
+  (for [b [1 3 10]]
+    [(str b " bands") (map (fn [t] [t ((s/waveform :band-limited-square {:bands b}) t)]) (range 0.0 1.0 0.001))]))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.generation_files/image22.png)
+:::
+
+
+
+#### Phase and amplitude
+
+A phase offset of a quarter cycle turns the sine into a cosine; a function as `:amplitude` modulates the wave, here a
+10 Hz sine under a rising envelope:
+
+
+::: {.sourceClojure}
+```clojure
+(def phase-curves
+  [["sine" (map (fn [t] [t ((s/waveform :sine) t)]) (range 0.0 1.0 0.002))]
+   [":phase 0.25" (map (fn [t] [t ((s/waveform :sine {:phase 0.25}) t)]) (range 0.0 1.0 0.002))]])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def envelope-wave (s/waveform :sine {:f 10.0 :amplitude (fn [t] t)}))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.generation_files/image23.png)
+:::
+
+
+A function as `:f` is the phase itself, so the frequency is its derivative. The use case [A
+siren](#a-siren) builds one; the phase functions of [chirps](#chirps) are ready-made ones.
+
+
+#### Sampling
+
+`sample-waveform` takes the samples at $i / f_s$ up to, but without, the end time:
+
+
+::: {.sourceClojure}
+```clojure
+(s/sample-waveform (s/waveform :sine {:f 2.0}) 8.0 0.5)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.0 1.0 1.2246467991473532E-16 -1.0]
+
+```
+:::
+
+
+The third value is $\sin(2\pi)$, 0 up to the rounding of $\pi$.
+
+At 10 Hz, 0.3 seconds are 3 samples, not 4 (the product $10 \cdot 0.3$ is $3.0000000000000004$ in floating point):
+
+
+::: {.sourceClojure}
+```clojure
+(count (s/sample-waveform (s/waveform :sine) 10.0 0.3))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+3
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((s/waveform :sine {:f 2.0}) 0.125) ;; => 1.0
+((s/waveform :square {:duty 0.25}) 0.3) ;; => -1.0
+((s/waveform :saw) 0.25) ;; => 0.5
+((s/waveform :saw {:up? false}) 0.25) ;; => -0.5
+((s/waveform :triangle {:amplitude 2.0}) 0.25) ;; => 2.0
+((wave/->sine {:phase 0.25}) 0.0) ;; => 1.0
+((wave/->band-limited-saw {:bands 1}) 0.25) ;; => 0.6366197723675814
+(count (s/sample-waveform (s/waveform :sine) 100.0 0.5)) ;; => 50
+```
+:::
+
+
+:::
+
+
+## Combining waveforms
+
+::: {.callout-tip title="Defined functions"}
+
+- [`add-waveforms`](#ref-fastmath-signal--add_waveforms)
+- [`gain-waveform`](#ref-fastmath-signal--gain_waveform)
+:::
+
+Sums of waveforms build chords, signals with several known frequencies and noisy test inputs; a gain scales one
+component. Both return waveforms, so the result is sampled once:
+
+$$x(t) = \sum_j w_j(t), \qquad x(t) = g\, w(t)$$
+
+The calls:
+
+
+* `(add-waveforms w)` - `w` itself; returns the waveform.
+* `(add-waveforms w1 w2 & ws)` - the sum of the waveforms; returns a function of time.
+* `(gain-waveform w gain)` - the waveform multiplied by `gain`; returns a function of time.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `w`, `w1`, `w2`, ... | the waveforms $w_j$ | functions of time: waveforms, chirps, test signals or any `(fn [t])` |
+| `gain` | the factor $g$ | a number; negative inverts the waveform |
+
+An A major chord, A3 (220 Hz), C♯4 (277.18 Hz) and E4 (329.63 Hz), each at amplitude 0.25; the shape repeats only
+after the beats of the three periods:
+
+
+::: {.sourceClojure}
+```clojure
+(def chord (s/add-waveforms (s/waveform :sine {:f 220.0 :amplitude 0.25})
+                            (s/waveform :sine {:f 277.18 :amplitude 0.25})
+                            (s/waveform :sine {:f 329.63 :amplitude 0.25})))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def chord-samples (s/sample-waveform chord 22050.0 2.0))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.generation_files/image24.png)
+:::
+
+
+
+```{=html}
+<audio controls=""><source src="signal.generation_files/audio25.wav" /></audio>
+```
+
+
+A negative gain inverts a waveform; adding the inverted copy cancels it:
+
+
+::: {.sourceClojure}
+```clojure
+((s/add-waveforms chord (s/gain-waveform chord -1.0)) 0.123)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.0
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((s/add-waveforms (s/waveform :sine) (s/waveform :square)) 0.25) ;; => 2.0
+((s/gain-waveform (s/waveform :sine) 3.0) 0.25) ;; => 3.0
+((s/gain-waveform (s/waveform :sine) -1.0) 0.25) ;; => -1.0
+```
+:::
+
+
+:::
+
+
+## Chirps
+
+::: {.callout-tip title="Defined functions"}
+::: {layout-ncol=2}
+::: {}
+**fastmath.signal**
+
+
+- [`chirp`](#ref-fastmath-signal--chirp)
+:::
+
+::: {}
+**fastmath.signal.chirp**
+
+
+- [`chirp/->linear`](#ref-fastmath-signal-chirp--__GT_linear)
+- [`chirp/->quadratic-up`](#ref-fastmath-signal-chirp--__GT_quadratic_up)
+- [`chirp/->quadratic-down`](#ref-fastmath-signal-chirp--__GT_quadratic_down)
+- [`chirp/->logarithmic`](#ref-fastmath-signal-chirp--__GT_logarithmic)
+- [`chirp/->hyperbolic`](#ref-fastmath-signal-chirp--__GT_hyperbolic)
+- [`chirp/->constant`](#ref-fastmath-signal-chirp--__GT_constant)
+:::
+:::
+:::
+
+A chirp is a sine whose frequency sweeps from $f_0$ at $t = 0$ to $f_1$ at $t = t_1$: the input of radar and sonar,
+of acoustic measurements and of filter tests, where one signal passes all frequencies of a band. The frequency
+$f(t)$ of each sweep:
+
+
+* linear:
+
+$$f(t) = f_0 + (f_1 - f_0) \frac{t}{t_1}$$
+
+
+* quadratic, vertex at $t = 0$ (`:quadratic-up`):
+
+$$f(t) = f_0 + (f_1 - f_0) \frac{t^2}{t_1^2}$$
+
+
+* quadratic, vertex at $t = t_1$ (`:quadratic-down`):
+
+$$f(t) = f_1 + (f_0 - f_1) \frac{(t_1 - t)^2}{t_1^2}$$
+
+
+* logarithmic (geometric), $f_0, f_1 > 0$, the same time per octave:
+
+$$f(t) = f_0 \left(\frac{f_1}{f_0}\right)^{t / t_1}$$
+
+
+* hyperbolic, $f_0, f_1 > 0$, the period grows linearly:
+
+$$f(t) = \frac{f_0 f_1 t_1}{(f_0 - f_1) t + f_1 t_1}$$
+
+
+* constant:
+
+$$f(t) = f_0$$
+
+The phase in cycles is the integral of the frequency, and the chirp is a sine of it:
+
+$$p(t) = \varphi_0 + \int_0^t f(\tau)\, d\tau, \qquad x(t) = A \sin\big(2\pi (p(t) + \varphi)\big)$$
+
+The sweeps continue past $t_1$ with the same formula. They equal `scipy.signal.chirp(t, f0, t1, f1, method, phi)`
+with $\text{phi} = 360 \varphi_0 - 90$ degrees (scipy uses the cosine).
+
+The calls:
+
+
+* `(chirp chirp-type)` - the chirp with the default options; returns a function of time.
+* `(chirp chirp-type options)` - the chirp with `:f0`, `:f1`, `:time`, `:phase0`, `:amplitude`, `:phase`; returns a
+  function of time.
+
+* `(chirp/->linear)`, `(chirp/->linear options)` and the same for `->quadratic-up`, `->quadratic-down`,
+  `->logarithmic`, `->hyperbolic`, `->constant` - the phase function $p(t)$ of the sweep; returns a function of time
+  giving the phase in cycles.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `chirp-type` | the sweep | `:linear`, `:quadratic-up`, `:quadratic-down`, `:logarithmic`, `:hyperbolic`, `:constant` - the formulas above |
+| `:f0` | the frequency $f_0$ at $t = 0$ | a number (default 0.0; $10^{-10}$ for `:logarithmic` and `:hyperbolic`, which need positive frequencies) |
+| `:f1` | the frequency $f_1$ at $t = t_1$ | a number (default 5.0); positive for `:logarithmic`, `:hyperbolic`; not used by `:constant` |
+| `:time` | the time $t_1$ in seconds | a positive number (default 1.0); not used by `:constant` |
+| `:phase0` | the phase offset $\varphi_0$ of the sweep in cycles | a number (default 0.0) |
+| `:amplitude` | `chirp`: the peak amplitude $A$ | a number (default 1.0) or a function of time |
+| `:phase` | `chirp`: an additional phase offset $\varphi$ in cycles | a number (default 0.0) or a function of time |
+
+The frequency of each sweep from 1 Hz to 10 Hz over one second (the constant one at 1 Hz), differentiated
+numerically from its phase function by `fastmath.calculus/derivative`: the quadratic sweeps stay low or high longer,
+the logarithmic and hyperbolic ones spend more time at low frequencies:
+
+
+::: {.sourceClojure}
+```clojure
+(def chirp-types [:linear :quadratic-up :quadratic-down :logarithmic :hyperbolic :constant])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def chirp-phases
+  {:linear (chirp/->linear {:f0 1.0 :f1 10.0})
+   :quadratic-up (chirp/->quadratic-up {:f0 1.0 :f1 10.0})
+   :quadratic-down (chirp/->quadratic-down {:f0 1.0 :f1 10.0})
+   :logarithmic (chirp/->logarithmic {:f0 1.0 :f1 10.0})
+   :hyperbolic (chirp/->hyperbolic {:f0 1.0 :f1 10.0})
+   :constant (chirp/->constant {:f0 1.0})})
+```
+:::
+
+
+::: {.clay-image}
+![](signal.generation_files/image26.png)
+:::
+
+
+The chirps of the same sweeps, each with 2 seconds of sound sweeping from 110 Hz to 1760 Hz (four octaves):
+
+
+::: {.sourceClojure}
+```clojure
+(def chirp-panels
+  (for [ct chirp-types]
+    [(name ct)
+     (s/sample-waveform (s/chirp ct {:f0 1.0 :f1 10.0}) 1000.0)
+     (s/sample-waveform (s/chirp ct {:f0 110.0 :f1 1760.0 :time 2.0 :amplitude 0.5}) 22050.0 2.0)]))
+```
+:::
+
+
+
+```{=html}
+<div><table style="width:100%;table-layout:fixed"><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image27.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio28.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image29.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio30.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image31.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio32.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image33.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio34.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image35.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio36.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image37.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio38.wav" /></audio></div></td></tr></table></div>
+```
+
+
+The spectrogram (the [short-time Fourier transform](signal.spectral.html#short-time-fourier-transform)) of the
+logarithmic sweep, sampled at 4000 Hz and analysed with a Hann window of 512 samples (`fastmath.kernel/window`): a
+straight line would be a linear sweep, the logarithmic one bends up, each octave takes half a second:
+
+
+::: {.sourceClojure}
+```clojure
+(def log-chirp-4000 (s/sample-waveform (s/chirp :logarithmic {:f0 110.0 :f1 1760.0 :time 2.0}) 4000.0 2.0))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.generation_files/image39.png)
+:::
+
+
+
+#### The phase functions
+
+The constructors of `fastmath.signal.chirp` return the phase $p(t)$ in cycles; one cycle has passed when the phase
+reaches 1. The linear sweep from 1 Hz to 10 Hz has done $5.5$ cycles at $t = 1$ (the mean frequency times the time):
+
+
+::: {.sourceClojure}
+```clojure
+((chirp/->linear {:f0 1.0 :f1 10.0}) 1.0)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+5.5
+
+```
+:::
+
+
+As `:f` of `waveform` a phase function sweeps any shape, here a square from 1 Hz to 10 Hz:
+
+
+::: {.sourceClojure}
+```clojure
+(def square-chirp (s/waveform :square {:f (chirp/->linear {:f0 1.0 :f1 10.0})}))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.generation_files/image40.png)
+:::
+
+
+
+#### Defaults and phases
+
+The logarithmic and hyperbolic sweeps start at $f_0 = 10^{-10}$ Hz by default, almost a constant: pass `:f0`. The
+default logarithmic chirp has not reached a tenth of a cycle at half its time:
+
+
+::: {.sourceClojure}
+```clojure
+((chirp/->logarithmic) 0.5)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+9.076646073877571E-7
+
+```
+:::
+
+
+`:phase0` and `:phase` both shift the chirp by a part of the cycle; a quarter cycle starts it at its maximum:
+
+
+::: {.sourceClojure}
+```clojure
+((s/chirp :linear {:phase0 0.25}) 0.0)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+1.0
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+((s/chirp :linear {:phase 0.25}) 0.0)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+1.0
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+((s/chirp :linear {:f0 0.0, :f1 10.0}) 0.1) ;; => 0.3090169943749474
+((s/chirp :constant {:f0 2.0}) 0.125) ;; => 1.0
+((s/chirp :linear {:amplitude 3.0, :phase0 0.25}) 0.0) ;; => 3.0
+((chirp/->quadratic-up {:f1 3.0}) 1.0) ;; => 1.0
+((chirp/->quadratic-down {:f1 3.0}) 1.0) ;; => 2.0
+((chirp/->hyperbolic {:f0 1.0, :f1 2.0}) 1.0) ;; => 1.3862943611198906
+((chirp/->logarithmic {:f0 1.0, :f1 2.0, :time 2.0}) 2.0) ;; => 2.8853900817779268
+((chirp/->constant {:f0 4.0, :phase0 0.5}) 1.0) ;; => 4.5
+```
+:::
+
+
+:::
+
+
+## Test signals
+
+::: {.callout-tip title="Defined functions"}
+
+- [`ts/blocks`](#ref-fastmath-signal-test-signals--blocks)
+- [`ts/bumps`](#ref-fastmath-signal-test-signals--bumps)
+- [`ts/doppler`](#ref-fastmath-signal-test-signals--doppler)
+- [`ts/heavisine`](#ref-fastmath-signal-test-signals--heavisine)
+- [`ts/blocks-coeffs`](#ref-fastmath-signal-test-signals--blocks_coeffs)
+- [`ts/bumps-coeffs`](#ref-fastmath-signal-test-signals--bumps_coeffs)
+:::
+
+The Donoho-Johnstone signals are the standard benchmark of wavelet denoising and compression: each has a feature that
+smooth methods blur, jumps (`blocks`), narrow peaks (`bumps`), a frequency changing from high to low (`doppler`), a
+smooth wave with two jumps (`heavisine`). They are functions of time with period 1, sampled at $t = i/n$ (WaveLab
+samples $t = 1/n, \dots, 1$). With the jump positions $p_j$, half heights $h_j$ and widths $w_j$ of
+`blocks-coeffs` and `bumps-coeffs`:
+
+
+* blocks:
+
+$$x(t) = \sum_{j=1}^{11} h_j \big(1 + \operatorname{sign}(t - p_j)\big)$$
+
+
+* bumps:
+
+$$x(t) = \sum_{j=1}^{11} \frac{h_j}{\left(1 + |t - p_j| / w_j\right)^4}$$
+
+
+* doppler:
+
+$$x(t) = \sqrt{t (1 - t)}\, \sin\left(\frac{2\pi \cdot 1.05}{t + 0.05}\right)$$
+
+
+* heavisine:
+
+$$x(t) = 4 \sin(4\pi t) - \operatorname{sign}(t - 0.3) - \operatorname{sign}(0.72 - t)$$
+
+The calls:
+
+
+* `(ts/blocks t)`, `(ts/bumps t)`, `(ts/doppler t)`, `(ts/heavisine t)` - the value at `t`; return a double.
+* `ts/blocks-coeffs` - a value: the pairs $(p_j, h_j)$ as `Vec2`.
+* `ts/bumps-coeffs` - a value: the triples $(p_j, h_j, w_j)$ as `Vec3`.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `t` | the time | any number; the value at $t$ is the value at $t - \lfloor t \rfloor$ |
+
+The four signals at 2048 points:
+
+
+::: {.sourceClojure}
+```clojure
+(def test-signal-panels
+  (for [[nm f] [["blocks" ts/blocks] ["bumps" ts/bumps] ["doppler" ts/doppler] ["heavisine" ts/heavisine]]]
+    [nm (s/sample-waveform f 2048.0)]))
+```
+:::
+
+
+
+```{=html}
+<div><table style="width:100%;table-layout:fixed"><tr><td style="padding:2px;vertical-align:top"><div class="clay-image"><p><img alt="" src="signal.generation_files/image41.jpg" /></p></div></td><td style="padding:2px;vertical-align:top"><div class="clay-image"><p><img alt="" src="signal.generation_files/image42.jpg" /></p></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div class="clay-image"><p><img alt="" src="signal.generation_files/image43.jpg" /></p></div></td><td style="padding:2px;vertical-align:top"><div class="clay-image"><p><img alt="" src="signal.generation_files/image44.jpg" /></p></div></td></tr></table></div>
+```
+
+
+The jumps of `blocks`, position and half height:
+
+| position $p_j$ | half height $h_j$ |
+|:--|:--|
+| 0.1 | 2.0 |
+| 0.13 | -2.5 |
+| 0.15 | 1.5 |
+| 0.23 | -2.0 |
+| 0.25 | 2.5 |
+| 0.4 | -2.1 |
+| 0.44 | 1.05 |
+| 0.65 | 2.15 |
+| 0.76 | -1.55 |
+| 0.78 | 1.05 |
+| 0.81 | -2.1 |
+
+The bumps, position, height and width:
+
+| position $p_j$ | height $h_j$ | width $w_j$ |
+|:--|:--|:--|
+| 0.1 | 4.0 | 0.005 |
+| 0.13 | 5.0 | 0.005 |
+| 0.15 | 3.0 | 0.006 |
+| 0.23 | 4.0 | 0.01 |
+| 0.25 | 5.0 | 0.01 |
+| 0.4 | 4.2 | 0.03 |
+| 0.44 | 2.1 | 0.01 |
+| 0.65 | 4.3 | 0.01 |
+| 0.76 | 3.1 | 0.005 |
+| 0.78 | 5.1 | 0.008 |
+| 0.81 | 4.2 | 0.005 |
+
+The period is 1, so $t = 1.25$ gives the value at $0.25$:
+
+
+::: {.sourceClojure}
+```clojure
+[(ts/doppler 1.25) (ts/doppler 0.25)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[-1.2082330897339795E-15 -1.2082330897339795E-15]
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(ts/blocks 0.12) ;; => 4.0
+(ts/bumps 0.1) ;; => 4.002947041443109
+(ts/doppler 0.5) ;; => -0.27032040872779917
+(ts/heavisine 0.2) ;; => 2.351141009169892
+```
+:::
+
+
+:::
+
+
+## Comparison
+
+A sampled sawtooth at a high pitch aliases: its harmonics above the Nyquist frequency fold back as tones which are not
+multiples of the pitch. Four oscillators for the same sound, a 1760 Hz sawtooth at 22050 Hz (Nyquist 11025 Hz, so
+six harmonics fit):
+
+
+* `:saw` - the naive shape;
+* `:analog-saw` - the rounded approximation;
+* `:band-limited-saw` with 6 bands - the harmonics below the Nyquist frequency;
+* `wave/polyblep-saw` - the PolyBLEP sawtooth ([PolyBLEP waves](signal.polyblep.html)), a sequence of samples.
+
+Their first 3 ms and 2 seconds of sound; the aliases of the naive and the rounded sawtooth are heard as a rough,
+inharmonic buzz:
+
+
+::: {.sourceClojure}
+```clojure
+(def saw-fs 22050.0)
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def saw-pitch 1760.0)
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def saw-variants
+  [["naive :saw" (s/sample-waveform (s/waveform :saw {:f saw-pitch :amplitude 0.5}) saw-fs 2.0)]
+   [":analog-saw" (s/sample-waveform (s/waveform :analog-saw {:f saw-pitch :amplitude 0.5}) saw-fs 2.0)]
+   [":band-limited-saw, 6 bands" (s/sample-waveform (s/waveform :band-limited-saw {:f saw-pitch :bands 6 :amplitude 0.5}) saw-fs 2.0)]
+   ["polyblep-saw" (vec (take 44100 (wave/polyblep-saw {:f saw-pitch :fs saw-fs :amplitude 0.5})))]])
+```
+:::
+
+
+
+```{=html}
+<div><table style="width:100%;table-layout:fixed"><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image45.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio46.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image47.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio48.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image49.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio50.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.generation_files/image51.jpg" /></p></div><audio controls=""><source src="signal.generation_files/audio52.wav" /></audio></div></td></tr></table></div>
+```
+
+
+The power spectra of one second in dB: the harmonics at multiples of 1760 Hz stand out in each, the aliases fill the
+gaps of the naive and the rounded sawtooth:
+
+
+::: {.sourceClojure}
+```clojure
+(def saw-spectra
+  (for [[nm xs] saw-variants]
+    [nm (s/spectrum (take 22050 xs) {:fs saw-fs :method :power :db? true})]))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.generation_files/image53.png)
+:::
+
+
+The aliased power is the fraction of the power outside the harmonics; `aliased-fraction` sums the bins which are not
+multiples of the pitch:
+
+
+::: {.sourceClojure}
+```clojure
+(defn aliased-fraction
+  "The fraction of the power of the samples `xs` (one second at `fs`) on bins which are not multiples of `pitch`."
+  [xs pitch fs]
+  (let [{:keys [freqs spectrum]} (s/spectrum (take (long fs) xs) {:fs fs :method :power})
+        harmonic? (fn [f] (and (pos? f) (< (abs (- (/ f pitch) (Math/rint (/ f pitch)))) 1.0e-9)))
+        total (reduce + (rest spectrum))
+        aliased (reduce + (map (fn [f p] (if (or (zero? f) (harmonic? f)) 0.0 p)) freqs spectrum))]
+    (/ aliased total)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def saw-aliasing (for [[nm xs] saw-variants] [nm {"aliased power" (aliased-fraction xs saw-pitch saw-fs)}]))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.generation_files/image54.png)
+:::
+
+
+The values:
+
+| oscillator | aliased power fraction |
+|:--|:--|
+| naive :saw | 0.0933 |
+| :analog-saw | 0.0960 |
+| :band-limited-saw, 6 bands | 1.28e-24 |
+| polyblep-saw | 0.00223 |
+
+The band-limited sawtooth has no aliases: its value is rounding noise, drawn at the floor of the chart. It is exact
+only while the bands stay below the Nyquist frequency, so its `:bands` must follow the pitch. The PolyBLEP sawtooth
+leaves about 40 times less aliased power than the naive one, for a few operations per sample at any pitch.
+
+
+## Use cases
+
+
+#### A siren
+
+A tone whose frequency swings around 600 Hz:
+
+1. Write the frequency $f(t) = 600 + 200 \sin(2\pi t)$ Hz.
+2. Integrate it to the phase in cycles, $p(t) = 600\, t - \frac{100}{\pi} \cos(2\pi t)$.
+3. Pass the phase as `:f` of a waveform and sample it.
+4. Check the frequency with `instantaneous-frequency`.
+
+Steps 1 and 2:
+
+
+::: {.sourceClojure}
+```clojure
+(defn siren-phase [t] (- (* 600.0 t) (* (/ 100.0 m/PI) (m/cos (* m/TWO_PI t)))))
+```
+:::
+
+
+Step 3, two seconds at 22050 Hz:
+
+
+::: {.sourceClojure}
+```clojure
+(def siren (s/sample-waveform (s/waveform :sine {:f siren-phase :amplitude 0.5}) 22050.0 2.0))
+```
+:::
+
+
+
+```{=html}
+<audio controls=""><source src="signal.generation_files/audio55.wav" /></audio>
+```
+
+
+Step 4, the frequency measured from the samples ([Spectral analysis](signal.spectral.html#analytic-signal)) follows
+$f(t)$ from 400 Hz to 800 Hz (every 50th value drawn):
+
+
+::: {.sourceClojure}
+```clojure
+(def siren-frequency (s/instantaneous-frequency siren 22050.0))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.generation_files/image56.png)
+:::
+
+
+
+#### Pulse-width modulation
+
+A square whose duty cycle changes in time, the classic synthesizer sound:
+
+1. Write the duty cycle as a function of time.
+2. Pass it as `:duty` and sample the wave.
+
+Step 1, from 0.1 to 0.9 over one second:
+
+
+::: {.sourceClojure}
+```clojure
+(defn duty-ramp [t] (+ 0.1 (* 0.8 t)))
+```
+:::
+
+
+Step 2, at 10 Hz to see the pulses widen, and at 110 Hz over 2 seconds (the duty cycle from 0.1 to 0.5) to hear the
+timbre change:
+
+
+::: {.sourceClojure}
+```clojure
+(def pwm-slow (s/waveform :square {:f 10.0 :duty duty-ramp}))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.generation_files/image57.png)
+:::
+
+
+
+```{=html}
+<audio controls=""><source src="signal.generation_files/audio58.wav" /></audio>
+```
+
+
+
+## Reference
+
+### Waveforms {.unnumbered}
+
+##### `waveform` {#ref-fastmath-signal--waveform .reference-entry}
+
+::: {.reference-arglists}
+`(waveform wave-type)`  
+`(waveform wave-type options)`  
+:::
+
+Create a waveform function (oscillator) for signal generation.
+
+This function returns a stateless oscillator that maps time (as a double) to a signal value. It supports a variety of wave shapes, including standard geometric oscillators, 'analog-style' approximations, and additive band-limited synthesis to reduce aliasing. Parameters such as frequency, amplitude, and phase can be provided as constant numbers or as functions of time, enabling complex modulations (FM/AM).
+
+Input parameters:
+
+* `wave-type` - A keyword selecting the waveform shape:
+    * Basic: `:sine`, `:square`, `:saw`, `:triangle`.
+    * Analog-style: `:analog-sine`, `:analog-saw`, `:analog-triangle`.
+    * Band-limited: `:band-limited-square`, `:band-limited-saw`, `:band-limited-triangle`.
+* `options` - A map of configuration keys:
+    * `:f` - Frequency in Hz (number, default `1.0`), or a phase function `(fn [t])` returning the phase in cycles (used instead of `f t`), for frequency modulation as in [`chirp`](#ref-fastmath-signal--chirp).
+    * `:phase` - Phase offset in cycles [0.0 to 1.0]. Can be a number or a function `(fn [t])`. Default: `0.0`.
+    * `:amplitude` - Peak amplitude. Can be a number or a function `(fn [t])` for amplitude modulation. Default: `1.0`.
+    * `:duty` - Duty cycle for `:square` waves, ranging from 0.0 to 1.0 or `(fn [t])` for modulation. Default: `0.5`.
+    * `:up?` - Boolean for `:saw` and `:analog-saw` waves. Set to `true` (default) for a rising ramp, `false` for a falling ramp.
+    * `:bands` - Number of harmonics for `:band-limited-*` types. Increasing this value improves shape accuracy but increases computation. Default: `5`.
+
+The waves are periodic also for negative time; shapes and their relation to `scipy.signal.square` / `sawtooth` are described in `fastmath.signal.waveform`.
+
+Returns a function `(fn [t])` that accepts time `t` as a double and returns the signal value as a double. Throws `ex-info` for an unknown `wave-type`.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1731){.reference-source}
+
+
+##### `sample-waveform` {#ref-fastmath-signal--sample_waveform .reference-entry}
+
+::: {.reference-arglists}
+`(sample-waveform waveform-fn fs)`  
+`(sample-waveform waveform-fn fs time)`  
+:::
+
+Discretize a continuous waveform function into a sequence of samples.
+
+Evaluates a time-dependent function at `t = i / fs` for every `i >= 0` with `t < time` (`ceil(fs time)` samples, as `numpy.arange(0, time, 1/fs)`; a product `fs time` within `1e-9` relative of an integer counts as that integer, so `fs 10, time 0.3` gives 3 samples).
+
+Input parameters:
+
+* `waveform-fn` - A function `(fn [t])` that accepts time as a double and returns the signal amplitude. Usually created via [`waveform`](#ref-fastmath-signal--waveform) or [`chirp`](#ref-fastmath-signal--chirp).
+* `fs` - Sampling frequency in Hz (samples per second), positive.
+* `time` - The total duration of the signal to generate in seconds. Defaults to `1.0`.
+
+Returns a vector of doubles. Throws `ex-info` when `fs` is not positive.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1857){.reference-source}
+
+
+##### `wave/->sine` {#ref-fastmath-signal-waveform--__GT_sine .reference-entry}
+
+::: {.reference-arglists}
+`(wave/->sine)`  
+`(wave/->sine {:keys [f phase amplitude], :or {f 1.0, phase 0.0, amplitude 1.0}})`  
+:::
+
+Sine wave: `amplitude sin(2 pi (phase + f t))`.
+
+
+* `options` (map, optional) - `:f`, `:phase`, `:amplitude`, see the namespace
+
+Returns a function of time `t` in seconds.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L51){.reference-source}
+
+
+##### `wave/->square` {#ref-fastmath-signal-waveform--__GT_square .reference-entry}
+
+::: {.reference-arglists}
+`(wave/->square)`  
+`(wave/->square {:keys [f phase amplitude duty], :or {f 1.0, phase 0.0, amplitude 1.0, duty 0.5}})`  
+:::
+
+Square wave: `amplitude` for the first `:duty` part (0 to 1, default 0.5, number or `(fn [t])`) of every cycle, `-amplitude` for the rest.
+
+
+* `options` (map, optional) - `:f`, `:phase`, `:amplitude`, `:duty`, see the namespace
+
+Returns a function of time `t` in seconds.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L91){.reference-source}
+
+
+##### `wave/->saw` {#ref-fastmath-signal-waveform--__GT_saw .reference-entry}
+
+::: {.reference-arglists}
+`(wave/->saw)`  
+`(wave/->saw {:keys [f phase amplitude up?], :or {f 1.0, phase 0.0, amplitude 1.0, up? true}})`  
+:::
+
+Sawtooth wave: 0 at phase 0, rising (`:up?` true, default) or falling to the jump at half a cycle.
+
+
+* `options` (map, optional) - `:f`, `:phase`, `:amplitude`, `:up?`, see the namespace
+
+Returns a function of time `t` in seconds.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L110){.reference-source}
+
+
+##### `wave/->triangle` {#ref-fastmath-signal-waveform--__GT_triangle .reference-entry}
+
+::: {.reference-arglists}
+`(wave/->triangle)`  
+`(wave/->triangle {:keys [f phase amplitude], :or {f 1.0, phase 0.0, amplitude 1.0}})`  
+:::
+
+Triangle wave: 0 at phase 0, 1 at a quarter cycle, -1 at three quarters.
+
+
+* `options` (map, optional) - `:f`, `:phase`, `:amplitude`, see the namespace
+
+Returns a function of time `t` in seconds.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L150){.reference-source}
+
+
+##### `wave/->analog-sine` {#ref-fastmath-signal-waveform--__GT_analog_sine .reference-entry}
+
+::: {.reference-arglists}
+`(wave/->analog-sine)`  
+`(wave/->analog-sine {:keys [f phase amplitude], :or {f 1.0, phase 0.0, amplitude 1.0}})`  
+:::
+
+Piecewise quadratic approximation of the sine wave.
+
+
+* `options` (map, optional) - `:f`, `:phase`, `:amplitude`, see the namespace
+
+Returns a function of time `t` in seconds.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L75){.reference-source}
+
+
+##### `wave/->analog-saw` {#ref-fastmath-signal-waveform--__GT_analog_saw .reference-entry}
+
+::: {.reference-arglists}
+`(wave/->analog-saw)`  
+`(wave/->analog-saw {:keys [f phase amplitude up?], :or {f 1.0, phase 0.0, amplitude 1.0, up? true}})`  
+:::
+
+Rounded approximation of the sawtooth wave (`:up?` as in [`->saw`](#ref-fastmath-signal-waveform--__GT_saw)).
+
+
+* `options` (map, optional) - `:f`, `:phase`, `:amplitude`, `:up?`, see the namespace
+
+Returns a function of time `t` in seconds.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L130){.reference-source}
+
+
+##### `wave/->analog-triangle` {#ref-fastmath-signal-waveform--__GT_analog_triangle .reference-entry}
+
+::: {.reference-arglists}
+`(wave/->analog-triangle)`  
+`(wave/->analog-triangle {:keys [f phase amplitude], :or {f 1.0, phase 0.0, amplitude 1.0}})`  
+:::
+
+Rounded approximation of the triangle wave.
+
+
+* `options` (map, optional) - `:f`, `:phase`, `:amplitude`, see the namespace
+
+Returns a function of time `t` in seconds.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L182){.reference-source}
+
+
+##### `wave/->band-limited-square` {#ref-fastmath-signal-waveform--__GT_band_limited_square .reference-entry}
+
+::: {.reference-arglists}
+`(wave/->band-limited-square)`  
+`(wave/->band-limited-square {:keys [f phase amplitude bands], :or {bands 5, f 1.0, phase 0.0, amplitude 1.0}})`  
+:::
+
+Square wave from the first `:bands` (default 5) odd harmonics: `4/pi sum sin(2 pi (2k+1) phase) / (2k+1)`.
+
+
+* `options` (map, optional) - `:f`, `:phase`, `:amplitude`, `:bands`, see the namespace
+
+Returns a function of time `t` in seconds.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L207){.reference-source}
+
+
+##### `wave/->band-limited-saw` {#ref-fastmath-signal-waveform--__GT_band_limited_saw .reference-entry}
+
+::: {.reference-arglists}
+`(wave/->band-limited-saw)`  
+`(wave/->band-limited-saw {:keys [f phase amplitude up? bands], :or {f 1.0, phase 0.0, amplitude 1.0, up? true, bands 5}})`  
+:::
+
+Sawtooth wave from the first `:bands` (default 5) harmonics: `2/pi sum (-1)^k sin(2 pi (k+1) phase) / (k+1)` (negated for `:up? false`).
+
+
+* `options` (map, optional) - `:f`, `:phase`, `:amplitude`, `:up?`, `:bands`, see the namespace
+
+Returns a function of time `t` in seconds.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L232){.reference-source}
+
+
+##### `wave/->band-limited-triangle` {#ref-fastmath-signal-waveform--__GT_band_limited_triangle .reference-entry}
+
+::: {.reference-arglists}
+`(wave/->band-limited-triangle)`  
+`(wave/->band-limited-triangle {:keys [f phase amplitude bands], :or {f 1.0, phase 0.0, amplitude 1.0, bands 5}})`  
+:::
+
+Triangle wave from the first `:bands` (default 5) odd harmonics: `8/pi^2 sum (-1)^k sin(2 pi (2k+1) phase) / (2k+1)^2`.
+
+
+* `options` (map, optional) - `:f`, `:phase`, `:amplitude`, `:bands`, see the namespace
+
+Returns a function of time `t` in seconds.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L261){.reference-source}
+
+
+### Combining waveforms {.unnumbered}
+
+##### `add-waveforms` {#ref-fastmath-signal--add_waveforms .reference-entry}
+
+::: {.reference-arglists}
+`(add-waveforms w)`  
+`(add-waveforms w1 w2)`  
+`(add-waveforms w1 w2 w3)`  
+`(add-waveforms w1 w2 w3 w4)`  
+`(add-waveforms w1 w2 w3 w4 w5)`  
+`(add-waveforms w1 w2 w3 w4 w5 & r)`  
+:::
+
+Adds waveforms.
+
+Parameters:
+
+
+- `w`, `w1`, `w2`, ... (functions): Waveforms, functions `(fn [t])` of the time in seconds returning the amplitude, as created by [`waveform`](#ref-fastmath-signal--waveform) or [`chirp`](#ref-fastmath-signal--chirp).
+
+Returns the waveform which is the sum of the given ones at `t`. A single waveform is returned unchanged.
+
+See also [`gain-waveform`](#ref-fastmath-signal--gain_waveform), [`sample-waveform`](#ref-fastmath-signal--sample_waveform).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1824){.reference-source}
+
+
+##### `gain-waveform` {#ref-fastmath-signal--gain_waveform .reference-entry}
+
+::: {.reference-arglists}
+`(gain-waveform w gain)`  
+:::
+
+Scales the amplitude of a waveform.
+
+Parameters:
+
+
+- `w` (function): Waveform, a function `(fn [t])` of the time in seconds returning the amplitude, see [`waveform`](#ref-fastmath-signal--waveform).
+- `gain` (double): Factor, a negative value inverts the waveform.
+
+Returns the waveform `(fn [t])` equal to `gain * (w t)`.
+
+See also [`add-waveforms`](#ref-fastmath-signal--add_waveforms), [`sample-waveform`](#ref-fastmath-signal--sample_waveform).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1843){.reference-source}
+
+
+### Chirps {.unnumbered}
+
+##### `chirp` {#ref-fastmath-signal--chirp .reference-entry}
+
+::: {.reference-arglists}
+`(chirp chirp-type)`  
+`(chirp chirp-type options)`  
+:::
+
+Create a frequency-swept sine wave (chirp) oscillator.
+
+Generates a signal where the instantaneous frequency changes over a specified time interval according to a defined modulation profile. Chirps are essential in radar, sonar, and system identification to analyze frequency-dependent responses and impulse behavior.
+
+Input parameters:
+
+* `chirp-type` - A keyword specifying the sweep profile (see `fastmath.signal.chirp`):
+    * `:linear` - Frequency changes linearly with time.
+    * `:quadratic-up` - Frequency changes quadratically, parabola vertex at $t=0$.
+    * `:quadratic-down` - Frequency changes quadratically, parabola vertex at $t=time$.
+    * `:logarithmic` - Frequency changes exponentially (geometric sweep), frequencies must be positive.
+    * `:hyperbolic` - Frequency follows a hyperbolic curve, frequencies must be positive.
+    * `:constant` - Constant frequency `:f0`.
+* `options` - A map of configuration keys:
+    * `:f0` - Starting frequency in Hz at $t=0$ (default 0.0; 1e-10 for `:logarithmic` and `:hyperbolic`).
+    * `:f1` - Ending frequency in Hz at $t=time$ (default 5.0).
+    * `:time` - The time (in seconds) at which the frequency reaches `:f1` (default 1.0, must be positive).
+    * `:phase0` - Phase offset of the sweep in cycles (default 0.0).
+    * `:amplitude` - Peak amplitude. Can be a number or a modulation function `(fn [t])`.
+    * `:phase` - Additional phase offset in cycles, as for [`waveform`](#ref-fastmath-signal--waveform).
+
+The value is `amplitude * sin(2 pi phase(t))`; it equals `scipy.signal.chirp(t, f0, time, f1, method, phi=-90 + 360 phase0)` (`:quadratic-up`/`-down` are `method='quadratic'` with `vertex_zero` true/false).
+
+Returns a stateless function `(fn [t])` that accepts time `t` as a double and returns the signal value as a double. Throws `ex-info` for an unknown `chirp-type` or invalid options.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1786){.reference-source}
+
+
+##### `chirp/->linear` {#ref-fastmath-signal-chirp--__GT_linear .reference-entry}
+
+::: {.reference-arglists}
+`(chirp/->linear)`  
+`(chirp/->linear {:keys [time f0 f1 phase0], :or {time 1.0, f0 0.0, f1 5.0, phase0 0.0}})`  
+:::
+
+Linear sweep, frequency `f0 + (f1 - f0) t / t1`. Defaults: `:f0` 0.0, `:f1` 5.0, `:time` 1.0.
+
+
+* `options` (map, optional) - `:f0`, `:f1`, `:time`, `:phase0`, see the namespace
+
+Returns the phase function of time `t`, in cycles.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/chirp.clj#L34){.reference-source}
+
+
+##### `chirp/->quadratic-up` {#ref-fastmath-signal-chirp--__GT_quadratic_up .reference-entry}
+
+::: {.reference-arglists}
+`(chirp/->quadratic-up)`  
+`(chirp/->quadratic-up {:keys [time f0 f1 phase0], :or {time 1.0, f0 0.0, f1 5.0, phase0 0.0}})`  
+:::
+
+Quadratic sweep with the parabola vertex at `t = 0` (`scipy` `vertex_zero=True`), frequency `f0 + (f1 - f0) t^2 / t1^2`. Defaults: `:f0` 0.0, `:f1` 5.0, `:time` 1.0.
+
+
+* `options` (map, optional) - `:f0`, `:f1`, `:time`, `:phase0`, see the namespace
+
+Returns the phase function of time `t`, in cycles.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/chirp.clj#L48){.reference-source}
+
+
+##### `chirp/->quadratic-down` {#ref-fastmath-signal-chirp--__GT_quadratic_down .reference-entry}
+
+::: {.reference-arglists}
+`(chirp/->quadratic-down)`  
+`(chirp/->quadratic-down {:keys [time f0 f1 phase0], :or {time 1.0, f0 0.0, f1 5.0, phase0 0.0}})`  
+:::
+
+Quadratic sweep with the parabola vertex at `t = t1` (`scipy` `vertex_zero=False`), frequency `f1 + (f0 - f1) (t1 - t)^2 / t1^2`. Defaults: `:f0` 0.0, `:f1` 5.0, `:time` 1.0.
+
+
+* `options` (map, optional) - `:f0`, `:f1`, `:time`, `:phase0`, see the namespace
+
+Returns the phase function of time `t`, in cycles.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/chirp.clj#L62){.reference-source}
+
+
+##### `chirp/->logarithmic` {#ref-fastmath-signal-chirp--__GT_logarithmic .reference-entry}
+
+::: {.reference-arglists}
+`(chirp/->logarithmic)`  
+`(chirp/->logarithmic {:keys [time f0 f1 phase0], :or {time 1.0, f0 1.0E-10, f1 5.0, phase0 0.0}})`  
+:::
+
+Exponential (geometric) sweep, frequency `f0 (f1/f0)^(t/t1)`; constant `f0` when `f0 = f1`. Frequencies must be positive. Defaults: `:f0` 1e-10, `:f1` 5.0, `:time` 1.0.
+
+
+* `options` (map, optional) - `:f0`, `:f1`, `:time`, `:phase0`, see the namespace
+
+Returns the phase function of time `t`, in cycles.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/chirp.clj#L77){.reference-source}
+
+
+##### `chirp/->hyperbolic` {#ref-fastmath-signal-chirp--__GT_hyperbolic .reference-entry}
+
+::: {.reference-arglists}
+`(chirp/->hyperbolic)`  
+`(chirp/->hyperbolic {:keys [time f0 f1 phase0], :or {time 1.0, f0 1.0E-10, f1 5.0, phase0 0.0}})`  
+:::
+
+Hyperbolic sweep, frequency `f0 f1 t1 / ((f0 - f1) t + f1 t1)`; constant `f0` when `f0 = f1`. Beyond the singularity `t = f1 t1 / (f1 - f0)` the phase uses the absolute value of the logarithm argument, as scipy. Frequencies must be positive. Defaults: `:f0` 1e-10, `:f1` 5.0, `:time` 1.0.
+
+
+* `options` (map, optional) - `:f0`, `:f1`, `:time`, `:phase0`, see the namespace
+
+Returns the phase function of time `t`, in cycles.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/chirp.clj#L96){.reference-source}
+
+
+##### `chirp/->constant` {#ref-fastmath-signal-chirp--__GT_constant .reference-entry}
+
+::: {.reference-arglists}
+`(chirp/->constant)`  
+`(chirp/->constant {:keys [f0 phase0], :or {f0 0.0, phase0 0.0}})`  
+:::
+
+Constant frequency `:f0` (default 0.0): phase `phase0 + f0 t`.
+
+
+* `options` (map, optional) - `:f0`, `:phase0`, see the namespace
+
+Returns the phase function of time `t`, in cycles.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/chirp.clj#L22){.reference-source}
+
+
+### Test signals {.unnumbered}
+
+##### `ts/blocks` {#ref-fastmath-signal-test-signals--blocks .reference-entry}
+
+::: {.reference-arglists}
+`(ts/blocks t)`  
+:::
+
+Piecewise constant signal with 11 jumps: `sum h_j (1 + sign(t - p_j))`, see [`blocks-coeffs`](#ref-fastmath-signal-test-signals--blocks_coeffs).
+
+
+* `t` - time, period 1
+
+Returns a double.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/test_signals.clj#L24){.reference-source}
+
+
+##### `ts/bumps` {#ref-fastmath-signal-test-signals--bumps .reference-entry}
+
+::: {.reference-arglists}
+`(ts/bumps t)`  
+:::
+
+Sum of 11 sharp bumps: `sum h_j / (1 + |t - p_j| / w_j)^4`, see [`bumps-coeffs`](#ref-fastmath-signal-test-signals--bumps_coeffs).
+
+
+* `t` - time, period 1
+
+Returns a double.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/test_signals.clj#L41){.reference-source}
+
+
+##### `ts/doppler` {#ref-fastmath-signal-test-signals--doppler .reference-entry}
+
+::: {.reference-arglists}
+`(ts/doppler t)`  
+:::
+
+Chirp-like signal with decreasing frequency: `sqrt(t (1 - t)) sin(2 pi 1.05 / (t + 0.05))`.
+
+
+* `t` - time, period 1
+
+Returns a double.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/test_signals.clj#L65){.reference-source}
+
+
+##### `ts/heavisine` {#ref-fastmath-signal-test-signals--heavisine .reference-entry}
+
+::: {.reference-arglists}
+`(ts/heavisine t)`  
+:::
+
+Sine with two jumps: `4 sin(4 pi t) - sign(t - 0.3) - sign(0.72 - t)`.
+
+
+* `t` - time, period 1
+
+Returns a double.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/test_signals.clj#L53){.reference-source}
+
+
+##### `ts/blocks-coeffs` {#ref-fastmath-signal-test-signals--blocks_coeffs .reference-entry}
+
+Jump positions (`x`) and half heights (`y`) of [`blocks`](#ref-fastmath-signal-test-signals--blocks).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/test_signals.clj#L19){.reference-source}
+
+
+##### `ts/bumps-coeffs` {#ref-fastmath-signal-test-signals--bumps_coeffs .reference-entry}
+
+Positions (`x`), heights (`y`) and widths (`z`) of [`bumps`](#ref-fastmath-signal-test-signals--bumps).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/test_signals.clj#L35){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/signal/generation.clj">clay/signal/generation.clj</a></small></small></pre></div>
+```

@@ -13,6 +13,7 @@
  {:part "Interpolation" :chapters ["interpolation/overview.clj" "interpolation/one_d.clj" "interpolation/smoothing.clj" "interpolation/grid_2d.clj" "interpolation/scattered.clj" "interpolation/variograms.clj" "interpolation/gp.clj" "interpolation/extrapolation.clj"]}
  {:part "Optimization" :chapters ["optimization/overview.clj" "optimization/local.clj" "optimization/global.clj" "optimization/bayesian.clj" "optimization/linear.clj" "optimization/problems.clj"]}
  {:part "Transforms" :chapters ["transform/overview.clj" "transform/fourier.clj" "transform/wavelets.clj" "transform/cwt.clj"]}
+ {:part "Signal" :chapters ["signal/overview.clj" "signal/generation.clj" "signal/polyblep.clj" "signal/spectral.clj" "signal/filters.clj" "signal/effects.clj" "signal/padding.clj"]}
  "ml.clj"
  {:part "Utilities" :chapters ["utilities/overview.clj" "utilities/distance.clj" "utilities/grid.clj" "utilities/easings.clj" "utilities/curves.clj" "utilities/efloat.clj"]}
  {:part "Vector fields" :chapters ["fields/overview.clj" "fields/gallery_01.clj" "fields/gallery_02.clj" "fields/gallery_03.clj" "fields/gallery_04.clj" "fields/gallery_05.clj" "fields/gallery_06.clj" "fields/gallery_07.clj" "fields/gallery_08.clj" "fields/gallery_09.clj" "fields/gallery_10.clj" "fields/gallery_11.clj" "fields/gallery_12.clj" "fields/gallery_13.clj" "fields/patterns.clj"]}]

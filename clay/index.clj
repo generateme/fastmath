@@ -42,7 +42,7 @@
                 ["fastmath.interpolation" "✓" "new" ""]
                 ["fastmath.kernel.variogram" "✓" "new" ""]
                 ["fastmath.optimization" "✓" "new" ""]
-                ["fastmath.signal" "✓" "missing" ""]
+                ["fastmath.signal" "✓" "new" ""]
                 ["fastmath.transform" "✓" "new" ""]
                 ["fastmath.ml.regression" "✓" "old" ""]
                 ["fastmath.ml.regression.contrast" "✓" "missing" ""]

@@ -1,0 +1,1049 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Effects {.unnumbered}
+
+An effect processes a signal sample by sample and remembers what it has seen: filters, distortions, echoes, flangers
+and bit crushers of audio software. Use effects to process sound, to build an effects chain, or to run a filter on a
+stream one sample at a time. Effects are immutable values: processing a sample returns a new effect with the next
+state. The sounds play at 22050 Hz for 2 seconds. This page covers:
+
+
+* **Effects**: `effect`, `effects-list`, `apply-effects`, `apply-effects-raw`, `single-pass` and `reset-effects`,
+  creating effects and running them on a signal.
+
+* **Composing effects**: `compose-effects`, chains of effects.
+* **Custom effects**: `effect-node`, an effect from a step function.
+* **Catalogue**: all 27 effects with their parameters, the shape and the sound of each.
+* **Comparison**: the frequency responses of five low pass effects.
+* **Use cases**: a distorted, echoing pluck, a lo-fi voice of a chord and a retriggered resonant filter.
+
+The filters designed by their response (FIR, IIR) are on the [Filters](signal.filters.html) page; the `:iir` effect
+runs them sample by sample.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.signal :as s])
+```
+:::
+
+
+
+## Effects
+
+::: {.callout-tip title="Defined functions"}
+
+- [`effect`](#ref-fastmath-signal--effect)
+- [`effects-list`](#ref-fastmath-signal--effects_list)
+- [`apply-effects`](#ref-fastmath-signal--apply_effects)
+- [`apply-effects-raw`](#ref-fastmath-signal--apply_effects_raw)
+- [`single-pass`](#ref-fastmath-signal--single_pass)
+- [`reset-effects`](#ref-fastmath-signal--reset_effects)
+:::
+
+An effect is a function of one sample with a state: given the sample $x_n$ and the state $s_n$, it computes the output
+$y_n$ and the next state,
+
+$$(y_n, s_{n+1}) = F(x_n, s_n)$$
+
+so the output depends on the past samples (a filter, an echo) or only on the present one (a gain, a distortion).
+`effect` creates one by name with parameters (missing ones take their defaults, see [Catalogue](#catalogue)); the
+sample rate of every effect is `:rate` (also `:fs`, except `:decimator`), 44100 Hz by default. An effect is called
+as a function: with a sample it returns the effect with the next state (as `single-pass`), without arguments the
+last output sample. `apply-effects` runs an effect over a whole signal; with `reset` it starts from the initial
+state every `reset` samples. `reset-effects` returns the effect with its initial state.
+
+Effects with a mutable buffer (`:echo`, `:mda-thru-zero`, `:iir`) share it between the values made from them: create
+a new one for every signal and thread.
+
+The calls:
+
+
+* `(effect name)`, `(effect name params)` - the effect with default or given parameters; returns an effect.
+* `effects-list` - a value: the names of all effects, sorted.
+* `(apply-effects in effects)`, `(apply-effects in effects reset)` - the processed signal; returns a sequence of doubles.
+* `(apply-effects-raw in effects)`, `(apply-effects-raw in effects reset)` - the same for a `double` array; returns a new `double` array.
+* `(single-pass e sample)` - one sample processed; returns the effect with the next state.
+* `(reset-effects e)` - the effect in its initial state; returns an effect.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `name` | the effect | a keyword of `effects-list`; an unknown name throws `IllegalArgumentException` |
+| `params` | the parameters of the effect | a map, see [Catalogue](#catalogue); `:gain` also takes a number, `:iir` an IIR filter; an invalid value (e.g. an unknown `:kind`) throws |
+| `in` | the input signal | numbers (`apply-effects`) or a `double` array (`apply-effects-raw`) |
+| `effects`, `e` | the effect | an effect of `effect` or `compose-effects` |
+| `reset` | reset the state every `reset` samples | a non-negative integer; 0 (default) never |
+| `sample` | one input sample | a number |
+
+All effects:
+
+
+::: {.sourceClojure}
+```clojure
+s/effects-list
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(:bandwidth-limit
+ :basstreble
+ :biquad-bp
+ :biquad-eq
+ :biquad-hp
+ :biquad-hs
+ :biquad-lp
+ :biquad-ls
+ :clipping
+ :decimator
+ :distort
+ :divider
+ :dj-eq
+ :echo
+ :fm
+ :foverdrive
+ :gain
+ :iir
+ :mda-thru-zero
+ :phaser-allpass
+ :simple-highpass
+ :simple-lowpass
+ :slew-limit
+ :svf1
+ :svf2
+ :svf3
+ :vcf303)
+
+```
+:::
+
+
+A one pole low pass at 500 Hz and its output for an impulse. The effect prints its name and its last output:
+
+
+::: {.sourceClojure}
+```clojure
+(def lowpass-effect (s/effect :simple-lowpass {:rate 22050.0 :cutoff 500.0}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+lowpass-effect
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#object[fastmath.signal.EffectsList 0x76fe729e "simple-lowpass (0.0)"]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(take 5 (s/apply-effects (s/unit-impulse 50) lowpass-effect))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(0.12470798082478986
+ 0.1091559003433937
+ 0.0955432884164571
+ 0.0836282778366802
+ 0.07319916416781329)
+
+```
+:::
+
+
+One sample at a time: the effect called with a sample returns the next effect, which called without arguments gives the
+output. The original effect does not change:
+
+
+::: {.sourceClojure}
+```clojure
+(def after-one (lowpass-effect 1.0))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(after-one) (lowpass-effect) ((s/single-pass lowpass-effect 1.0))]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.12470798082478986 0.0 0.12470798082478986]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(s/reset-effects after-one)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#object[fastmath.signal.EffectsList 0x45570f75 "simple-lowpass (0.0)"]
+
+```
+:::
+
+
+With `reset`, `apply-effects` restarts the effect every 20 samples, so the impulse response repeats on a constant
+input:
+
+
+::: {.sourceClojure}
+```clojure
+(def restarted (s/apply-effects (repeat 60 1.0) lowpass-effect 20))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.effects_files/image0.png)
+:::
+
+
+`apply-effects-raw` takes and returns `double` arrays, the same values:
+
+
+::: {.sourceClojure}
+```clojure
+(= (seq (s/apply-effects-raw (double-array (repeat 60 1.0)) lowpass-effect 20)) restarted)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(count s/effects-list) ;; => 27
+((s/effect :gain 2.0) 1.5) ;; => #object[fastmath.signal.EffectsList 0x3eed0e2d "gain (3.0)"]
+(((s/effect :gain 2.0) 1.5)) ;; => 3.0
+(((s/effect :clipping {:method :hard}) 3.0)) ;; => 1.0
+(s/apply-effects [1.0 2.0 3.0] (s/effect :gain {:gain -1.0})) ;; => (-1.0 -2.0 -3.0)
+(seq (s/apply-effects-raw (double-array [1.0 2.0]) (s/effect :gain 0.5))) ;; => (0.5 1.0)
+((s/reset-effects ((s/effect :gain 2.0) 1.0))) ;; => 0.0
+```
+:::
+
+
+:::
+
+
+## Composing effects
+
+::: {.callout-tip title="Defined functions"}
+
+- [`compose-effects`](#ref-fastmath-signal--compose_effects)
+:::
+
+An effects chain passes each sample through several effects in turn, as the pedals of a guitar or the inserts of a
+mixer. `compose-effects` builds the chain as one effect, ordered as `comp` orders functions: the last argument
+processes the sample first. Each part keeps its own state; the chain is applied, called and reset as a single effect.
+
+The call:
+
+
+* `(compose-effects e & es)` - the chain, `e` last; returns an effect (`e` itself without `es`).
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `e`, `es` | the effects of the chain | effects of `effect` or `compose-effects` |
+
+A gain of 4 into a hard clipping: the chain prints its parts in processing order:
+
+
+::: {.sourceClojure}
+```clojure
+(def drive-chain (s/compose-effects (s/effect :clipping {:method :hard}) (s/effect :gain 4.0)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+drive-chain
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#object[fastmath.signal.EffectsList 0x1f688028 "gain (0.0) -> clipping (0.0)"]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(s/apply-effects [0.1 0.2 0.3 0.4] drive-chain)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(0.4 0.8 1.0 1.0)
+
+```
+:::
+
+
+The order matters: clipping first, then the gain:
+
+
+::: {.sourceClojure}
+```clojure
+(s/apply-effects [0.1 0.2 0.3 0.4] (s/compose-effects (s/effect :gain 4.0) (s/effect :clipping {:method :hard})))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(0.4 0.8 1.2 1.6)
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/apply-effects [1.0] (s/compose-effects (s/effect :gain 2.0))) ;; => (2.0)
+(s/apply-effects [1.0] (s/compose-effects (s/effect :gain 2.0) (s/effect :gain 3.0))) ;; => (6.0)
+(str (s/compose-effects (s/effect :gain 2.0) (s/effect :distort))) ;; => "distort (0.0) -> gain (0.0)"
+```
+:::
+
+
+:::
+
+
+## Custom effects
+
+::: {.callout-tip title="Defined functions"}
+
+- [`effect-node`](#ref-fastmath-signal--effect_node)
+:::
+
+`effect-node` turns a step function into an effect, for a processing step the catalogue lacks. The step function,
+called without arguments, returns the initial state; called with a sample and a state, it returns the output and the
+next state as a `fastmath.signal.SampleAndState`.
+
+The call:
+
+
+* `(effect-node effect-name f)` - the effect of the step function `f`; returns an effect.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `effect-name` | the name shown when the effect prints | a keyword |
+| `f` | the step function | `([])` - the initial state; `([sample state])` - a `SampleAndState` of the output and the next state |
+
+The running mean of all samples seen so far, the state a pair of the sum and the count:
+
+
+::: {.sourceClojure}
+```clojure
+(def running-mean
+  (s/effect-node :running-mean
+                 (fn
+                   ([] [0.0 0])
+                   ([x [sum n]] (let [sum (+ sum x) n (inc n)]
+                                  (SampleAndState. (/ sum n) [sum n]))))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+running-mean
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#object[fastmath.signal.EffectsList 0x79bb8c33 "running-mean (0.0)"]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(s/apply-effects [1.0 2.0 3.0 4.0] running-mean)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(1.0 1.5 2.0 2.5)
+
+```
+:::
+
+
+It composes and resets as any effect:
+
+
+::: {.sourceClojure}
+```clojure
+(s/apply-effects [1.0 2.0 3.0 4.0] (s/compose-effects (s/effect :gain 10.0) running-mean) 2)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(10.0 15.0 30.0 35.0)
+
+```
+:::
+
+
+
+## Catalogue
+
+The 27 effects by kind, with their parameters (the defaults in brackets; frequencies in Hz, gains in dB unless
+stated). Every rate parameter is `:rate` or `:fs`, default 44100.
+
+**Filters:**
+
+
+* `:simple-lowpass`, `:simple-highpass` - one pole RC filters (the high pass is the input minus the low pass):
+  `:cutoff` (2000).
+
+* `:biquad-lp`, `:biquad-hp`, `:biquad-bp` - cookbook low pass, high pass, band pass (see [Biquad
+  coefficients](signal.filters.html#biquad-coefficients)): `:fc` (1000), `:bw` in octaves (1.0).
+
+* `:biquad-eq` - peaking equalizer: `:fc`, `:gain` (0), `:bw`.
+* `:biquad-ls`, `:biquad-hs` - low and high shelf: `:fc`, `:gain`, `:slope` (1.5, $S = 1$ the steepest monotonic).
+* `:dj-eq` - a three band equalizer, a high shelf at 10 kHz and peaks at 1 kHz and 100 Hz (scaled by
+  `rate/44100`): `:hi`, `:mid`, `:low` (0), `:shelf-slope` (1.5), `:peak-bw` (1.0).
+
+* `:basstreble` - Audacity Bass and Treble shelves: `:bass`, `:treble` (1.0), `:gain` (0), `:slope` (0.4),
+  `:bass-freq` (250), `:treble-freq` (4000).
+
+* `:svf1` - state variable filter (swh `svf_1214`): `:cutoff` (1000), `:kind` (`:lowpass`, `:highpass`, `:bandpass`,
+  `:notch`, `:allpass` - here low minus high), `:Q` from 0 to 1.0655 (0.5), `:oversamples` (1), `:resonance` (0.01).
+
+* `:svf2` - state variable filter (Mutable Instruments): `:cutoff` (1000), `:Q` (0.5), `:kind` (`:lowpass`,
+  `:highpass`, `:bandpass`, `:bandpass-normalized` - unit gain at the cutoff, `:notch`), `:tan` (`:exact`, `:dirty`,
+  `:fast`, `:accurate` - approximations of the tangent of the prewarping).
+
+* `:svf3` - linear trapezoidal state variable filter (Cytomic): `:cutoff`, `:Q`, `:kind` (`:lowpass`, `:bandpass`,
+  `:highpass`, `:notch`, `:peak` - high minus low, `:allpass`, `:bell`, `:lowshelf`, `:highshelf`), `:gaindb` (0, for
+  the bell and the shelves), `:tan`.
+
+* `:vcf303` - a TB-303 style resonant filter with an envelope: `:cutoff`, `:resonance`, `:env-mod`, `:decay` (0 to 1;
+  0.8, 0.8, 0.5, 1.0), `:gain` (1.0), `:trigger` (`false`; `true` fires the envelope when the effect is created or
+  reset).
+
+* `:iir` - an IIR filter of `fastmath.signal.iir`, `(effect :iir filter)`, reset with the effect.
+* `:phaser-allpass` - a first order all pass with the coefficient $(1 - d)/(1 + d)$: `:delay` $d$ (0.5).
+
+**Distortion and level:**
+
+
+* `:gain` - multiplies by `:gain` (1.0), `(effect :gain g)`.
+* `:distort` - $(1 + k) x / (k + |x|)$: `:factor` $k$ (1.0), smaller is harder.
+* `:foverdrive` - fast overdrive (swh): `:drive` (2.0).
+* `:clipping` - `:method` (`:hard` - clamps to $[-1, 1]$, `:hyperbolic` - $\tanh$, `:soft` - the cubic $x - x^3/3$,
+  $\pm 2/3$ outside $[-1, 1]$), `:pregain` (1.0).
+
+* `:decimator` - sample rate and bit depth reduction: `:bits` (2), `:fs` - the reduced rate (4410), `:rate` - the input rate.
+* `:bandwidth-limit` - limits the change per sample to `freq/rate` (CMT lofi): `:freq` (1000).
+* `:slew-limit` - limits the rise and fall per second: `:maxrise`, `:maxfall` (500).
+* `:fm` - modulates the signal on a cosine carrier, quantizes and demodulates: `:quant` levels (10, 0 none), `:omega`
+  (0.014), `:phase` (0.00822).
+
+* `:divider` - an octave divider (swh): `:denom` (2).
+
+**Time:**
+
+
+* `:echo` - Audacity echo: `:delay` in seconds (0.5), `:decay` (0.5).
+* `:mda-thru-zero` - mda ThruZero flanger: `:speed`, `:depth`, `:mix`, `:depth-mod`, `:feedback` from 0 to 1 (0.3,
+  0.43, 0.47, 1.0, 0.3).
+
+The input of the gallery: a 110 Hz sawtooth plucked twice a second, an amplitude decaying from 0.5:
+
+
+::: {.sourceClojure}
+```clojure
+(def pluck-input
+  (s/sample-waveform (s/waveform :saw {:f 110.0 :amplitude (fn [t] (* 0.5 (m/exp (* -6.0 (m/frac (* 2.0 t))))))})
+                     22050.0 2.0))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.effects_files/image1.png)
+:::
+
+
+
+```{=html}
+<audio controls=""><source src="signal.effects_files/audio2.wav" /></audio>
+```
+
+
+Every effect with the parameters of its panel title (all at `:rate 22050`): the first 30 ms of the input (blue) and
+the output (orange), and the output sound:
+
+
+::: {.sourceClojure}
+```clojure
+(def gallery-effects
+  [["simple-lowpass" {:cutoff 500.0}]
+   ["simple-highpass" {:cutoff 2000.0}]
+   ["biquad-lp" {:fc 500.0}]
+   ["biquad-hp" {:fc 2000.0}]
+   ["biquad-bp" {:fc 1000.0 :bw 1.0}]
+   ["biquad-eq" {:fc 1000.0 :gain 12.0}]
+   ["biquad-ls" {:fc 300.0 :gain 12.0}]
+   ["biquad-hs" {:fc 2000.0 :gain -12.0}]
+   ["dj-eq" {:hi -12.0 :low 6.0}]
+   ["basstreble" {:bass 9.0 :treble -9.0}]
+   ["svf1" {:cutoff 800.0 :Q 1.0}]
+   ["svf2" {:cutoff 1000.0 :Q 4.0 :kind :bandpass}]
+   ["svf3" {:cutoff 1000.0 :Q 2.0 :kind :bell :gaindb 12.0}]
+   ["vcf303" {:trigger true}]
+   ["iir" nil]
+   ["phaser-allpass" {:delay 0.3}]
+   ["gain" {:gain 0.5}]
+   ["distort" {:factor 0.1}]
+   ["foverdrive" {:drive 5.0}]
+   ["clipping" {:method :hyperbolic :pregain 4.0}]
+   ["decimator" {:bits 4.0 :fs 4000.0}]
+   ["bandwidth-limit" {:freq 500.0}]
+   ["slew-limit" {:maxrise 50.0 :maxfall 50.0}]
+   ["fm" {}]
+   ["divider" {:denom 2}]
+   ["echo" {:delay 0.25 :decay 0.5}]
+   ["mda-thru-zero" {}]])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn make-effect
+  "A new effect of the gallery entry `[nm params]` at 22050 Hz; `:iir` wraps a 4th order Butterworth low pass at 800 Hz."
+  [[nm params]]
+  (if (= nm "iir")
+    (s/effect :iir (iir/butterworth :lowpass 4 {:cutoff 800.0 :fs 22050.0}))
+    (s/effect (keyword nm) (assoc params :rate 22050.0))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn effect-panel
+  "The gallery panel of the entry `[nm params]`: its title, the first 30 ms of the input and the output, the output sound."
+  [[nm params :as entry]]
+  (let [out (vec (s/apply-effects pluck-input (make-effect entry)))
+        points (fn [xs] (map-indexed (fn [i x] [(* 1000.0 (/ i 22050.0)) x]) (take 662 xs)))]
+    [(str nm " " (if (= nm "iir") "butterworth 800 Hz" (pr-str params)))
+     [["input" (points pluck-input)] ["output" (points out)]]
+     out]))
+```
+:::
+
+
+
+```{=html}
+<div><p>input blue, output orange; time in ms</p><table style="width:100%;table-layout:fixed"><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image3.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio4.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image5.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio6.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image7.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio8.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image9.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio10.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image11.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio12.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image13.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio14.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image15.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio16.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image17.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio18.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image19.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio20.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image21.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio22.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image23.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio24.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image25.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio26.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image27.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio28.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image29.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio30.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image31.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio32.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image33.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio34.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image35.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio36.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image37.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio38.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image39.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio40.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image41.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio42.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image43.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio44.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image45.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio46.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image47.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio48.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image49.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio50.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image51.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio52.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image53.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio54.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image55.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio56.wav" /></audio></div></td></tr></table></div>
+```
+
+
+`make-effect` creates a fresh effect for each panel (the echo and the flanger have mutable buffers), `effect-panel`
+runs it and cuts the first 30 ms. The echo and the flanger act later than 30 ms: listen to them.
+
+
+## Comparison
+
+Five low pass effects with the cutoff 1000 Hz at 22050 Hz: the one pole filter, the cookbook biquad with $Q =
+1/\sqrt{2}$ (as a bandwidth in octaves), the state variable filters `:svf2` and `:svf3` with $Q = 1/\sqrt{2}$ and a
+2nd order Butterworth filter. The response of an effect is the Fourier transform of its impulse response, here
+computed by `fir/response` of 4096 samples of it. Below each response is the plucked sawtooth of the
+[Catalogue](#catalogue) after the effect:
+
+
+::: {.sourceClojure}
+```clojure
+(def q-bandwidth (bq/Q->bandwidth (/ (m/sqrt 2.0)) 1000.0 22050.0))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def lowpass-effects
+  [["simple-lowpass" (s/effect :simple-lowpass {:rate 22050.0 :cutoff 1000.0})]
+   ["biquad-lp" (s/effect :biquad-lp {:rate 22050.0 :fc 1000.0 :bw q-bandwidth})]
+   ["svf2" (s/effect :svf2 {:rate 22050.0 :cutoff 1000.0 :Q (/ (m/sqrt 2.0))})]
+   ["svf3" (s/effect :svf3 {:rate 22050.0 :cutoff 1000.0 :Q (/ (m/sqrt 2.0))})]
+   ["iir butterworth 2" (s/effect :iir (iir/butterworth :lowpass 2 {:cutoff 1000.0 :fs 22050.0}))]])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def effect-responses
+  (for [[nm e] lowpass-effects]
+    [nm (fir/response (vec (s/apply-effects (s/unit-impulse 4096) e)) 4096)]))
+```
+:::
+
+
+
+```{=html}
+<div><table style="width:100%;table-layout:fixed"><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image57.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio58.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image59.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio60.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image61.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio62.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image63.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio64.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.effects_files/image65.jpg" /></p></div><audio controls=""><source src="signal.effects_files/audio66.wav" /></audio></div></td></tr></table></div>
+```
+
+
+The error of each is the distance of its -3 dB frequency from 1000 Hz, relative to 1000 Hz, and its gain at 4000 Hz
+(two octaves above):
+
+
+::: {.sourceClojure}
+```clojure
+(defn effect-errors
+  "The relative error of the -3 dB frequency and the gain at 4000 Hz of the response `h` (fs = 22050 Hz)."
+  [h]
+  (let [step (/ 22050.0 (* 2.0 (count h)))
+        db (mapv (fn [z] (s/linear->db (cplx/abs z))) h)
+        k3 (count (take-while (fn [d] (> d -3.0)) db))]
+    {"-3 dB frequency error" (abs (- (* k3 step) 1000.0))
+     "gain at 4000 Hz" (cplx/abs (h (long (/ 4000.0 step))))}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def lowpass-effect-errors (for [[nm h] effect-responses] [nm (update (effect-errors h) "-3 dB frequency error" #(/ % 1000.0))]))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.effects_files/image67.png)
+:::
+
+
+The four second order effects have the same response and sound the same: with $Q = 1/\sqrt{2}$ each is the 2nd order Butterworth
+filter. Their -3 dB frequency is 1000 Hz within the frequency step of the response, $22050/4096 \approx 5.4$ Hz, and
+they attenuate about four and a half times as much at 4000 Hz as the one pole filter, which reaches -3 dB at about
+880 Hz.
+
+
+## Use cases
+
+
+#### A distorted, echoing pluck
+
+A guitar-like chain:
+
+1. Overdrive the plucked sawtooth.
+2. Soften it with a low pass.
+3. Add an echo.
+4. Compose the three in processing order and apply the chain.
+
+Steps 1 to 4, the chain lists the overdrive first:
+
+
+::: {.sourceClojure}
+```clojure
+(def guitar-chain (s/compose-effects (s/effect :echo {:rate 22050.0 :delay 0.18 :decay 0.4})
+                                     (s/effect :biquad-lp {:rate 22050.0 :fc 2500.0})
+                                     (s/effect :foverdrive {:drive 8.0})))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+guitar-chain
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#object[fastmath.signal.EffectsList 0x36bc97bd "foverdrive (0.0) -> biquad-lp (0.0) -> echo (0.0)"]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def guitar (vec (s/apply-effects pluck-input guitar-chain)))
+```
+:::
+
+
+
+```{=html}
+<audio controls=""><source src="signal.effects_files/audio68.wav" /></audio>
+```
+
+
+::: {.clay-image}
+![](signal.effects_files/image69.png)
+:::
+
+
+
+#### A lo-fi chord
+
+A chord through a cheap converter:
+
+1. Sum three sines into a chord.
+2. Reduce it to 6 bits at 3000 Hz with `:decimator`.
+3. Limit the slope with `:bandwidth-limit`.
+
+Step 1:
+
+
+::: {.sourceClojure}
+```clojure
+(def chord (s/sample-waveform (s/add-waveforms (s/waveform :sine {:f 220.0 :amplitude 0.25})
+                                               (s/waveform :sine {:f 277.18 :amplitude 0.25})
+                                               (s/waveform :sine {:f 329.63 :amplitude 0.25}))
+                              22050.0 2.0))
+```
+:::
+
+
+Steps 2 and 3:
+
+
+::: {.sourceClojure}
+```clojure
+(def lofi (vec (s/apply-effects chord (s/compose-effects (s/effect :bandwidth-limit {:rate 22050.0 :freq 2000.0})
+                                                         (s/effect :decimator {:rate 22050.0 :fs 3000.0 :bits 6.0})))))
+```
+:::
+
+
+
+```{=html}
+<audio controls=""><source src="signal.effects_files/audio70.wav" /></audio>
+```
+
+
+::: {.clay-image}
+![](signal.effects_files/image71.png)
+:::
+
+
+
+#### A retriggered resonant filter
+
+The TB-303 filter fires its envelope when it is created or reset, so a reset every half second makes a rhythm:
+
+1. Take a steady sawtooth.
+2. Create `:vcf303` with `:trigger true`.
+3. Apply it with a reset every 11025 samples (0.5 s).
+
+Step 1:
+
+
+::: {.sourceClojure}
+```clojure
+(def steady-saw (s/sample-waveform (s/waveform :saw {:f 55.0 :amplitude 0.5}) 22050.0 2.0))
+```
+:::
+
+
+Steps 2 and 3:
+
+
+::: {.sourceClojure}
+```clojure
+(def acid (vec (s/apply-effects steady-saw (s/effect :vcf303 {:rate 22050.0 :trigger true :cutoff 0.5 :resonance 0.9 :env-mod 0.8 :decay 0.4}) 11025)))
+```
+:::
+
+
+
+```{=html}
+<audio controls=""><source src="signal.effects_files/audio72.wav" /></audio>
+```
+
+
+From 0.4 s to 0.65 s: the resonance rings at every edge of the sawtooth; the reset at 0.5 s restarts the envelope,
+heard as a new note in the sound above:
+
+::: {.clay-image}
+![](signal.effects_files/image73.png)
+:::
+
+
+
+## Reference
+
+### Effects {.unnumbered}
+
+##### `effect` {#ref-fastmath-signal--effect .reference-entry}
+
+Creates an effect: a stateful sample-by-sample filter, given its name.
+
+Parameters:
+
+
+- `name` (keyword): Name of the effect, one of [`effects-list`](#ref-fastmath-signal--effects_list).
+- `params` (map, optional): Parameters of the effect, missing keys take the defaults. All parameters are listed for each effect in the docstring of the namespace. `:gain` also accepts the gain number and `:iir` requires an IIR filter from `fastmath.signal.iir`.
+
+Returns the effect. An effect is a function: called with a sample it returns the effect with the next state, called without arguments it returns the last output sample (`0.0` for a new effect). It prints as the names of its parts and the last sample.
+
+Throws `IllegalArgumentException` for an unknown name and `ex-info` for an invalid parameter (for example an unknown `:kind`).
+
+See also [`apply-effects`](#ref-fastmath-signal--apply_effects), [`compose-effects`](#ref-fastmath-signal--compose_effects), [`reset-effects`](#ref-fastmath-signal--reset_effects), [`single-pass`](#ref-fastmath-signal--single_pass).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L386){.reference-source}
+
+
+##### `effects-list` {#ref-fastmath-signal--effects_list .reference-entry}
+
+Sorted sequence of the names (keywords) of all effects which can be created with [`effect`](#ref-fastmath-signal--effect).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1059){.reference-source}
+
+
+##### `apply-effects` {#ref-fastmath-signal--apply_effects .reference-entry}
+
+::: {.reference-arglists}
+`(apply-effects in effects reset)`  
+`(apply-effects in effects)`  
+:::
+
+Applies an effect to a signal given as any sequence of numbers.
+
+Parameters:
+
+
+- `in` (sequence of numbers): Input signal.
+- `effects` (effect): Effect or composition of effects, see [`effect`](#ref-fastmath-signal--effect) and [`compose-effects`](#ref-fastmath-signal--compose_effects).
+- `reset` (integer, optional): When positive, the state of the effect is reset (see [`reset-effects`](#ref-fastmath-signal--reset_effects)) after every `reset` samples. Default `0`, no reset.
+
+Returns the filtered signal, a sequence of doubles of the same length (`nil` for an empty signal).
+
+See [`apply-effects-raw`](#ref-fastmath-signal--apply_effects_raw) for the notes on the reuse of effects with a mutable buffer.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L349){.reference-source}
+
+
+##### `apply-effects-raw` {#ref-fastmath-signal--apply_effects_raw .reference-entry}
+
+::: {.reference-arglists}
+`(apply-effects-raw in effects reset)`  
+`(apply-effects-raw in effects)`  
+:::
+
+Applies an effect to a signal given as `double-array`.
+
+Parameters:
+
+
+- `in` (`double-array`): Input signal.
+- `effects` (effect): Effect or composition of effects, see [`effect`](#ref-fastmath-signal--effect) and [`compose-effects`](#ref-fastmath-signal--compose_effects).
+- `reset` (integer, optional): When positive, the state of the effect is reset (see [`reset-effects`](#ref-fastmath-signal--reset_effects)) after every `reset` samples. Default `0`, no reset.
+
+Returns a new `double-array` of the same length; the input array is not changed.
+
+The `effects` value is not advanced, so the same effect can be applied to several signals. The exceptions are the effects with a mutable buffer (`:echo`, `:mda-thru-zero`, `:iir`): do not reuse them for another signal.
+
+See also [`apply-effects`](#ref-fastmath-signal--apply_effects), [`single-pass`](#ref-fastmath-signal--single_pass).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L318){.reference-source}
+
+
+##### `single-pass` {#ref-fastmath-signal--single_pass .reference-entry}
+
+::: {.reference-arglists}
+`(single-pass e sample)`  
+:::
+
+Processes one sample with an effect.
+
+Parameters:
+
+
+- `e` (effect): Effect created with [`effect`](#ref-fastmath-signal--effect) or [`compose-effects`](#ref-fastmath-signal--compose_effects).
+- `sample` (double): Input sample.
+
+Returns a new effect with the advanced state. The output sample is the value of the returned effect called without arguments: `((single-pass e x))`. The argument is not changed. Calling an effect with a sample, `(e x)`, is the same as `(single-pass e x)`.
+
+See also [`apply-effects`](#ref-fastmath-signal--apply_effects), [`reset-effects`](#ref-fastmath-signal--reset_effects).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L299){.reference-source}
+
+
+##### `reset-effects` {#ref-fastmath-signal--reset_effects .reference-entry}
+
+::: {.reference-arglists}
+`(reset-effects e)`  
+:::
+
+Resets the state of an effect (single or composed) to the initial one.
+
+Parameters:
+
+
+- `e` (effect): Effect created with [`effect`](#ref-fastmath-signal--effect) or [`compose-effects`](#ref-fastmath-signal--compose_effects).
+
+Returns a new effect with the initial state of every part and the last output sample `0.0`. The argument is not changed.
+
+See also [`apply-effects`](#ref-fastmath-signal--apply_effects) (its `reset` argument), [`compose-effects`](#ref-fastmath-signal--compose_effects).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L285){.reference-source}
+
+
+### Composing effects {.unnumbered}
+
+##### `compose-effects` {#ref-fastmath-signal--compose_effects .reference-entry}
+
+::: {.reference-arglists}
+`(compose-effects e & es)`  
+:::
+
+Composes effects into a single effect, as `comp` does for functions.
+
+`(compose-effects e1 e2 ... en)` passes a sample through `en` first and through `e1` last; the output of `e1` is the output of the composition.
+
+Parameters:
+
+
+- `e`, `es` (effects): One or more effects created with [`effect`](#ref-fastmath-signal--effect).
+
+Returns the composed effect, which is applied, called and reset as a single effect while each part keeps its own state. With one effect the effect itself is returned. The arguments are not changed.
+
+See also [`effect`](#ref-fastmath-signal--effect), [`apply-effects`](#ref-fastmath-signal--apply_effects), [`reset-effects`](#ref-fastmath-signal--reset_effects).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L270){.reference-source}
+
+
+### Custom effects {.unnumbered}
+
+##### `effect-node` {#ref-fastmath-signal--effect_node .reference-entry}
+
+::: {.reference-arglists}
+`(effect-node effect-name f)`  
+:::
+
+Creates a single effect from the step function `f` of a stateful sample-by-sample filter.
+
+This is the constructor used by the methods of [`effect`](#ref-fastmath-signal--effect); to create an effect use [`effect`](#ref-fastmath-signal--effect).
+
+Parameters:
+
+
+- `effect-name` (keyword): Name of the effect, shown when the effect is printed.
+- `f` (function): The step function. Called without arguments it returns the initial state, called with a sample and a state it returns the output sample together with the next state (`SampleAndState`).
+
+Returns the effect with the initial state `(f)` and the last output sample `0.0`.
+
+See also [`effect`](#ref-fastmath-signal--effect), [`compose-effects`](#ref-fastmath-signal--compose_effects).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L247){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/signal/effects.clj">clay/signal/effects.clj</a></small></small></pre></div>
+```

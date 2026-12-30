@@ -113,5 +113,22 @@
   (t/is (= '([] [opts]) (:arglists (meta #'wf/polyblep-rect))) "real arglists")
   (t/is (thrown? clojure.lang.ExceptionInfo (first (wf/polyblep-hssaw))) ":f2 is required"))
 
+;; the macro expands to private helpers of `fastmath.signal.waveform`; it must work in another namespace
+#_{:clj-kondo/ignore [:unresolved-symbol]}
+(wf/polyblep test-saw nil "Sawtooth defined outside the waveform namespace"
+             (fn ^double [^double t ^double dt]
+               (let [t (+ t 0.5) t (- t (Math/floor t))]
+                 (- (- (* 2.0 t) 1.0) (wf/blep t dt)))))
+
+#_{:clj-kondo/ignore [:unresolved-symbol]}
+(t/deftest polyblep-macro-outside-namespace
+  (t/is (= (take 100 (wf/polyblep-saw {:f 440.0})) (take 100 (polyblep-test-saw {:f 440.0}))) "the saw of poly_saw"))
+
 (t/deftest pad-linear-extrapolates
   (t/is (= [-1.0 0.0 1.0 2.0 3.0 4.0 5.0] (vec (sut/pad [1 2 3] 7 :linear)))))
+
+(t/deftest effects-apply
+  (let [e (sut/effect :gain 2.0)]
+    (t/is (= 0.0 (apply e [])) "apply without a sample: the last output")
+    (t/is (= 3.0 ((apply e [1.5]))) "apply with a sample: the next effect")
+    (t/is (= [0.0] (eval '[((fastmath.signal/effect :gain 2.0))])) "top-level evaluation of a call inside a literal uses applyTo")))

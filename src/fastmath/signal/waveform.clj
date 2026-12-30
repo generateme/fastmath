@@ -936,12 +936,13 @@
        ~(polyblep-doc wave param doc)
        ([] (~nm nil))
        ([~'opts]
-        (polyblep-samples ~(case param
-                             nil `(with-ignored-parameter ~fun)
-                             :state `(~fun)
-                             fun)
-                          ~(when (#{:pw :n :f2} param) param)
-                          ~'opts)))))
+        ;; private helpers through their vars, so the macro expands in any namespace
+        (#'polyblep-samples ~(case param
+                               nil `(#'with-ignored-parameter ~fun)
+                               :state `(~fun)
+                               fun)
+                            ~(when (#{:pw :n :f2} param) param)
+                            ~'opts)))))
 
 ;; sine family
 

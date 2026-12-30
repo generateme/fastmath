@@ -1,0 +1,2376 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Generation – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./signal.polyblep.html" rel="next">
+<link href="./signal.overview.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-390a396b3f73b84e2e3dca8825b9b0df.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./signal.overview.html">Signal</a></li><li class="breadcrumb-item"><a href="./signal.generation.html">Generation</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Fastmath documentation</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">Transforms</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Transforms</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Fourier and related transforms</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.wavelets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Discrete wavelets</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.cwt.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Continuous wavelets</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Signal</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Signal</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.generation.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Generation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.polyblep.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">PolyBLEP waves</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.spectral.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Spectral analysis</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.filters.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Filters</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.effects.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Effects</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.padding.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Padding and denoising</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#waveforms" id="toc-waveforms" class="nav-link active" data-scroll-target="#waveforms">Waveforms</a>
+  <ul>
+  <li><a href="#duty-cycle-direction-bands" id="toc-duty-cycle-direction-bands" class="nav-link" data-scroll-target="#duty-cycle-direction-bands">Duty cycle, direction, bands</a></li>
+  <li><a href="#phase-and-amplitude" id="toc-phase-and-amplitude" class="nav-link" data-scroll-target="#phase-and-amplitude">Phase and amplitude</a></li>
+  <li><a href="#sampling" id="toc-sampling" class="nav-link" data-scroll-target="#sampling">Sampling</a></li>
+  </ul></li>
+  <li><a href="#combining-waveforms" id="toc-combining-waveforms" class="nav-link" data-scroll-target="#combining-waveforms">Combining waveforms</a></li>
+  <li><a href="#chirps" id="toc-chirps" class="nav-link" data-scroll-target="#chirps">Chirps</a>
+  <ul>
+  <li><a href="#the-phase-functions" id="toc-the-phase-functions" class="nav-link" data-scroll-target="#the-phase-functions">The phase functions</a></li>
+  <li><a href="#defaults-and-phases" id="toc-defaults-and-phases" class="nav-link" data-scroll-target="#defaults-and-phases">Defaults and phases</a></li>
+  </ul></li>
+  <li><a href="#test-signals" id="toc-test-signals" class="nav-link" data-scroll-target="#test-signals">Test signals</a></li>
+  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a></li>
+  <li><a href="#use-cases" id="toc-use-cases" class="nav-link" data-scroll-target="#use-cases">Use cases</a>
+  <ul>
+  <li><a href="#a-siren" id="toc-a-siren" class="nav-link" data-scroll-target="#a-siren">A siren</a></li>
+  <li><a href="#pulse-width-modulation" id="toc-pulse-width-modulation" class="nav-link" data-scroll-target="#pulse-width-modulation">Pulse-width modulation</a></li>
+  </ul></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#waveforms-1" id="toc-waveforms-1" class="nav-link" data-scroll-target="#waveforms-1">Waveforms</a>
+  <ul>
+  <li><a href="#ref-fastmath-signal--waveform" id="toc-ref-fastmath-signal--waveform" class="nav-link" data-scroll-target="#ref-fastmath-signal--waveform"><code>waveform</code></a></li>
+  <li><a href="#ref-fastmath-signal--sample_waveform" id="toc-ref-fastmath-signal--sample_waveform" class="nav-link" data-scroll-target="#ref-fastmath-signal--sample_waveform"><code>sample-waveform</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--__GT_sine" id="toc-ref-fastmath-signal-waveform--__GT_sine" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--__GT_sine"><code>wave/-&gt;sine</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--__GT_square" id="toc-ref-fastmath-signal-waveform--__GT_square" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--__GT_square"><code>wave/-&gt;square</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--__GT_saw" id="toc-ref-fastmath-signal-waveform--__GT_saw" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--__GT_saw"><code>wave/-&gt;saw</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--__GT_triangle" id="toc-ref-fastmath-signal-waveform--__GT_triangle" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--__GT_triangle"><code>wave/-&gt;triangle</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--__GT_analog_sine" id="toc-ref-fastmath-signal-waveform--__GT_analog_sine" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--__GT_analog_sine"><code>wave/-&gt;analog-sine</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--__GT_analog_saw" id="toc-ref-fastmath-signal-waveform--__GT_analog_saw" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--__GT_analog_saw"><code>wave/-&gt;analog-saw</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--__GT_analog_triangle" id="toc-ref-fastmath-signal-waveform--__GT_analog_triangle" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--__GT_analog_triangle"><code>wave/-&gt;analog-triangle</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--__GT_band_limited_square" id="toc-ref-fastmath-signal-waveform--__GT_band_limited_square" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--__GT_band_limited_square"><code>wave/-&gt;band-limited-square</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--__GT_band_limited_saw" id="toc-ref-fastmath-signal-waveform--__GT_band_limited_saw" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--__GT_band_limited_saw"><code>wave/-&gt;band-limited-saw</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--__GT_band_limited_triangle" id="toc-ref-fastmath-signal-waveform--__GT_band_limited_triangle" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--__GT_band_limited_triangle"><code>wave/-&gt;band-limited-triangle</code></a></li>
+  </ul></li>
+  <li><a href="#combining-waveforms-1" id="toc-combining-waveforms-1" class="nav-link" data-scroll-target="#combining-waveforms-1">Combining waveforms</a>
+  <ul>
+  <li><a href="#ref-fastmath-signal--add_waveforms" id="toc-ref-fastmath-signal--add_waveforms" class="nav-link" data-scroll-target="#ref-fastmath-signal--add_waveforms"><code>add-waveforms</code></a></li>
+  <li><a href="#ref-fastmath-signal--gain_waveform" id="toc-ref-fastmath-signal--gain_waveform" class="nav-link" data-scroll-target="#ref-fastmath-signal--gain_waveform"><code>gain-waveform</code></a></li>
+  </ul></li>
+  <li><a href="#chirps-1" id="toc-chirps-1" class="nav-link" data-scroll-target="#chirps-1">Chirps</a>
+  <ul>
+  <li><a href="#ref-fastmath-signal--chirp" id="toc-ref-fastmath-signal--chirp" class="nav-link" data-scroll-target="#ref-fastmath-signal--chirp"><code>chirp</code></a></li>
+  <li><a href="#ref-fastmath-signal-chirp--__GT_linear" id="toc-ref-fastmath-signal-chirp--__GT_linear" class="nav-link" data-scroll-target="#ref-fastmath-signal-chirp--__GT_linear"><code>chirp/-&gt;linear</code></a></li>
+  <li><a href="#ref-fastmath-signal-chirp--__GT_quadratic_up" id="toc-ref-fastmath-signal-chirp--__GT_quadratic_up" class="nav-link" data-scroll-target="#ref-fastmath-signal-chirp--__GT_quadratic_up"><code>chirp/-&gt;quadratic-up</code></a></li>
+  <li><a href="#ref-fastmath-signal-chirp--__GT_quadratic_down" id="toc-ref-fastmath-signal-chirp--__GT_quadratic_down" class="nav-link" data-scroll-target="#ref-fastmath-signal-chirp--__GT_quadratic_down"><code>chirp/-&gt;quadratic-down</code></a></li>
+  <li><a href="#ref-fastmath-signal-chirp--__GT_logarithmic" id="toc-ref-fastmath-signal-chirp--__GT_logarithmic" class="nav-link" data-scroll-target="#ref-fastmath-signal-chirp--__GT_logarithmic"><code>chirp/-&gt;logarithmic</code></a></li>
+  <li><a href="#ref-fastmath-signal-chirp--__GT_hyperbolic" id="toc-ref-fastmath-signal-chirp--__GT_hyperbolic" class="nav-link" data-scroll-target="#ref-fastmath-signal-chirp--__GT_hyperbolic"><code>chirp/-&gt;hyperbolic</code></a></li>
+  <li><a href="#ref-fastmath-signal-chirp--__GT_constant" id="toc-ref-fastmath-signal-chirp--__GT_constant" class="nav-link" data-scroll-target="#ref-fastmath-signal-chirp--__GT_constant"><code>chirp/-&gt;constant</code></a></li>
+  </ul></li>
+  <li><a href="#test-signals-1" id="toc-test-signals-1" class="nav-link" data-scroll-target="#test-signals-1">Test signals</a>
+  <ul>
+  <li><a href="#ref-fastmath-signal-test-signals--blocks" id="toc-ref-fastmath-signal-test-signals--blocks" class="nav-link" data-scroll-target="#ref-fastmath-signal-test-signals--blocks"><code>ts/blocks</code></a></li>
+  <li><a href="#ref-fastmath-signal-test-signals--bumps" id="toc-ref-fastmath-signal-test-signals--bumps" class="nav-link" data-scroll-target="#ref-fastmath-signal-test-signals--bumps"><code>ts/bumps</code></a></li>
+  <li><a href="#ref-fastmath-signal-test-signals--doppler" id="toc-ref-fastmath-signal-test-signals--doppler" class="nav-link" data-scroll-target="#ref-fastmath-signal-test-signals--doppler"><code>ts/doppler</code></a></li>
+  <li><a href="#ref-fastmath-signal-test-signals--heavisine" id="toc-ref-fastmath-signal-test-signals--heavisine" class="nav-link" data-scroll-target="#ref-fastmath-signal-test-signals--heavisine"><code>ts/heavisine</code></a></li>
+  <li><a href="#ref-fastmath-signal-test-signals--blocks_coeffs" id="toc-ref-fastmath-signal-test-signals--blocks_coeffs" class="nav-link" data-scroll-target="#ref-fastmath-signal-test-signals--blocks_coeffs"><code>ts/blocks-coeffs</code></a></li>
+  <li><a href="#ref-fastmath-signal-test-signals--bumps_coeffs" id="toc-ref-fastmath-signal-test-signals--bumps_coeffs" class="nav-link" data-scroll-target="#ref-fastmath-signal-test-signals--bumps_coeffs"><code>ts/bumps-coeffs</code></a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./signal.overview.html">Signal</a></li><li class="breadcrumb-item"><a href="./signal.generation.html">Generation</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Generation</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<p>The functions of this page create signals: periodic waveforms, frequency sweeps and the standard test signals of wavelet denoising. Use them to synthesize sounds, to build inputs with known frequencies for testing filters and spectra, and to benchmark denoising. Every generator is a function of time in seconds; <code>sample-waveform</code> turns it into samples. The sounds play at 22050 Hz for 2 seconds. This page covers:</p>
+<ul>
+<li><p><strong>Waveforms</strong>: <code>waveform</code>, <code>sample-waveform</code> and the oscillators of <code>fastmath.signal.waveform</code>: sine, square, sawtooth, triangle, their rounded and band-limited variants, and the modulation of every parameter.</p></li>
+<li><p><strong>Combining waveforms</strong>: <code>add-waveforms</code> and <code>gain-waveform</code>, sums and scaled copies.</p></li>
+<li><p><strong>Chirps</strong>: <code>chirp</code> and the phase functions of <code>fastmath.signal.chirp</code>, six frequency sweeps.</p></li>
+<li><p><strong>Test signals</strong>: <code>blocks</code>, <code>bumps</code>, <code>doppler</code> and <code>heavisine</code> of <code>fastmath.signal.test-signals</code>.</p></li>
+<li><p><strong>Comparison</strong>: the aliasing of four sawtooth oscillators.</p></li>
+<li><p><strong>Use cases</strong>: a siren by frequency modulation and a pulse-width modulated square.</p></li>
+</ul>
+<p>The 46 PolyBLEP waves, sample generators without aliasing, have <a href="signal.polyblep.html">their own page</a>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.signal <span class="at">:as</span> s]</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>         '[fastmath.signal.waveform <span class="at">:as</span> wave]</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>         '[fastmath.signal.chirp <span class="at">:as</span> chirp]</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>         '[fastmath.signal.test-signals <span class="at">:as</span> ts])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="waveforms" class="level2">
+<h2 class="anchored" data-anchor-id="waveforms">Waveforms</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="quarto-layout-panel" data-layout-ncol="4">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 25.0%;justify-content: flex-start;">
+<p><strong>fastmath.signal</strong></p>
+<ul>
+<li><a href="#ref-fastmath-signal--waveform"><code>waveform</code></a></li>
+<li><a href="#ref-fastmath-signal--sample_waveform"><code>sample-waveform</code></a></li>
+</ul>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 25.0%;justify-content: flex-start;">
+<p><strong>basic</strong></p>
+<ul>
+<li><a href="#ref-fastmath-signal-waveform--__GT_sine"><code>wave/-&gt;sine</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--__GT_square"><code>wave/-&gt;square</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--__GT_saw"><code>wave/-&gt;saw</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--__GT_triangle"><code>wave/-&gt;triangle</code></a></li>
+</ul>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 25.0%;justify-content: flex-start;">
+<p><strong>rounded</strong></p>
+<ul>
+<li><a href="#ref-fastmath-signal-waveform--__GT_analog_sine"><code>wave/-&gt;analog-sine</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--__GT_analog_saw"><code>wave/-&gt;analog-saw</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--__GT_analog_triangle"><code>wave/-&gt;analog-triangle</code></a></li>
+</ul>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 25.0%;justify-content: flex-start;">
+<p><strong>band-limited</strong></p>
+<ul>
+<li><a href="#ref-fastmath-signal-waveform--__GT_band_limited_square"><code>wave/-&gt;band-limited-square</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--__GT_band_limited_saw"><code>wave/-&gt;band-limited-saw</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--__GT_band_limited_triangle"><code>wave/-&gt;band-limited-triangle</code></a></li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+<p>An oscillator repeats one shape with a frequency <span class="math inline">\(f\)</span>: a pitch of a sound, a carrier, a periodic test input. Every waveform <span class="math inline">\(x(t)\)</span> is a shape <span class="math inline">\(w\)</span> of one cycle, read at the phase <span class="math inline">\(p(t)\)</span> in cycles and scaled by the amplitude <span class="math inline">\(A\)</span>:</p>
+<p><span class="math display">\[x(t) = A\, w(p(t)), \qquad p(t) = \varphi + f t\]</span></p>
+<p>The shape is periodic, <span class="math inline">\(w(p + 1) = w(p)\)</span>, also for negative time. The phase offset <span class="math inline">\(\varphi\)</span> shifts the wave by a part of the cycle. The basic shapes, with <span class="math inline">\(\{p\} = p - \lfloor p \rfloor\)</span> the position in the cycle:</p>
+<ul>
+<li>sine:</li>
+</ul>
+<p><span class="math display">\[w(p) = \sin(2\pi p)\]</span></p>
+<ul>
+<li>square with the duty cycle <span class="math inline">\(d\)</span>:</li>
+</ul>
+<p><span class="math display">\[w(p) = \begin{cases} 1 &amp; \{p\} &lt; d \\ -1 &amp; \{p\} \ge d \end{cases}\]</span></p>
+<ul>
+<li>sawtooth (rising, <code>:up? true</code>; <code>:up? false</code> negates it):</li>
+</ul>
+<p><span class="math display">\[w(p) = \begin{cases} 2\{p\} &amp; \{p\} &lt; \tfrac{1}{2} \\ 2\{p\} - 2 &amp; \{p\} \ge \tfrac{1}{2} \end{cases}\]</span></p>
+<ul>
+<li>triangle, 0 at the start of the cycle, 1 at a quarter, -1 at three quarters:</li>
+</ul>
+<p><span class="math display">\[w(p) = \begin{cases} 4\{p\} &amp; \{p\} &lt; \tfrac{1}{4} \\ 2 - 4\{p\} &amp; \tfrac{1}{4} \le \{p\} &lt; \tfrac{3}{4} \\ 4\{p\} - 4 &amp; \{p\} \ge \tfrac{3}{4} \end{cases}\]</span></p>
+<p>The jumps and corners of the square, sawtooth and triangle have harmonics up to infinite frequency; sampled, the harmonics above <span class="math inline">\(f_s/2\)</span> fold back (alias) to lower frequencies. The band-limited waves keep only the first <span class="math inline">\(B\)</span> terms of the Fourier series, so they have no harmonics above <span class="math inline">\((2B-1)f\)</span> (square, triangle) or <span class="math inline">\(Bf\)</span> (sawtooth):</p>
+<p><span class="math display">\[w_{\text{square}}(p) = \frac{4}{\pi} \sum_{k=0}^{B-1} \frac{\sin(2\pi (2k+1) p)}{2k+1}\]</span></p>
+<p><span class="math display">\[w_{\text{saw}}(p) = \frac{2}{\pi} \sum_{k=0}^{B-1} (-1)^k \frac{\sin(2\pi (k+1) p)}{k+1}\]</span></p>
+<p><span class="math display">\[w_{\text{triangle}}(p) = \frac{8}{\pi^2} \sum_{k=0}^{B-1} (-1)^k \frac{\sin(2\pi (2k+1) p)}{(2k+1)^2}\]</span></p>
+<p>The rounded (<code>analog</code>) waves are cheap piecewise polynomial and rational approximations of the sine, sawtooth and triangle with rounded corners.</p>
+<p><code>sample-waveform</code> evaluates a waveform at the times <span class="math inline">\(t_i = i / f_s\)</span> for <span class="math inline">\(0 \le t_i &lt; T\)</span>: <span class="math inline">\(\lceil f_s T \rceil\)</span> samples, as <code>numpy.arange(0, T, 1/fs)</code> (a product <span class="math inline">\(f_s T\)</span> within <span class="math inline">\(10^{-9}\)</span> of an integer counts as that integer).</p>
+<p>The calls:</p>
+<ul>
+<li><p><code>(waveform wave-type)</code> - the waveform with the default options; returns a function of time <code>(fn [t])</code>.</p></li>
+<li><p><code>(waveform wave-type options)</code> - the waveform with <code>:f</code>, <code>:phase</code>, <code>:amplitude</code> and the options of its shape; returns a function of time.</p></li>
+<li><p><code>(wave/-&gt;sine)</code>, <code>(wave/-&gt;sine options)</code> and the same for <code>-&gt;square</code>, <code>-&gt;saw</code>, <code>-&gt;triangle</code>, <code>-&gt;analog-sine</code>, <code>-&gt;analog-saw</code>, <code>-&gt;analog-triangle</code>, <code>-&gt;band-limited-square</code>, <code>-&gt;band-limited-saw</code>, <code>-&gt;band-limited-triangle</code> - the oscillator of one shape, what <code>waveform</code> returns for the keyword of the same name; returns a function of time.</p></li>
+<li><p><code>(sample-waveform waveform-fn fs)</code> - one second of samples; returns a vector of doubles.</p></li>
+<li><p><code>(sample-waveform waveform-fn fs time)</code> - <code>time</code> seconds of samples; returns a vector of doubles.</p></li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>wave-type</code></td>
+<td style="text-align: left;">the shape</td>
+<td style="text-align: left;"><code>:sine</code>, <code>:square</code>, <code>:saw</code>, <code>:triangle</code> - the basic shapes above; <code>:analog-sine</code>, <code>:analog-saw</code>, <code>:analog-triangle</code> - rounded approximations; <code>:band-limited-square</code>, <code>:band-limited-saw</code>, <code>:band-limited-triangle</code> - Fourier sums of <code>:bands</code> terms</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:f</code></td>
+<td style="text-align: left;">the frequency <span class="math inline">\(f\)</span> in Hz</td>
+<td style="text-align: left;">a number (default 1.0), or a function <code>(fn [t])</code> returning the phase <span class="math inline">\(p(t)\)</span> in cycles, used instead of <span class="math inline">\(f t\)</span> (frequency modulation, e.g.&nbsp;a phase function of <code>fastmath.signal.chirp</code>)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:phase</code></td>
+<td style="text-align: left;">the phase offset <span class="math inline">\(\varphi\)</span> in cycles</td>
+<td style="text-align: left;">a number (default 0.0) or a function of time</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:amplitude</code></td>
+<td style="text-align: left;">the peak amplitude <span class="math inline">\(A\)</span></td>
+<td style="text-align: left;">a number (default 1.0) or a function of time (amplitude modulation)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:duty</code></td>
+<td style="text-align: left;"><code>:square</code>: the part <span class="math inline">\(d\)</span> of the cycle at 1</td>
+<td style="text-align: left;">from 0 to 1 (default 0.5), or a function of time (pulse-width modulation)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:up?</code></td>
+<td style="text-align: left;"><code>:saw</code>, <code>:analog-saw</code>, <code>:band-limited-saw</code>: the direction of the ramp</td>
+<td style="text-align: left;"><code>true</code> (default) - rising; <code>false</code> - falling</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:bands</code></td>
+<td style="text-align: left;"><code>:band-limited-*</code>: the number <span class="math inline">\(B\)</span> of Fourier terms</td>
+<td style="text-align: left;">a positive integer (default 5)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>waveform-fn</code></td>
+<td style="text-align: left;">the function to sample</td>
+<td style="text-align: left;">any function of a double, usually a waveform, a chirp or a test signal</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>fs</code></td>
+<td style="text-align: left;">the sample rate <span class="math inline">\(f_s\)</span> in Hz</td>
+<td style="text-align: left;">a positive number</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>time</code></td>
+<td style="text-align: left;">the duration <span class="math inline">\(T\)</span> in seconds</td>
+<td style="text-align: left;">a non-negative number (default 1.0)</td>
+</tr>
+</tbody>
+</table>
+<p>Every shape at 2 Hz over one second (sampled at 1000 Hz), each with 2 seconds of sound at 220 Hz and amplitude 0.5. The sine and the band-limited waves sound soft, the square, sawtooth and triangle bright:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> wave-types </span>[<span class="at">:sine</span> <span class="at">:square</span> <span class="at">:saw</span> <span class="at">:triangle</span> <span class="at">:analog-sine</span> <span class="at">:analog-saw</span> <span class="at">:analog-triangle</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>                 <span class="at">:band-limited-square</span> <span class="at">:band-limited-saw</span> <span class="at">:band-limited-triangle</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> wave-panels</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [wt wave-types]</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    [(<span class="kw">name</span> wt)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>     (s/sample-waveform (s/waveform wt {<span class="at">:f</span> <span class="fl">2.0</span>}) <span class="fl">1000.0</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>     (s/sample-waveform (s/waveform wt {<span class="at">:f</span> <span class="fl">220.0</span> <span class="at">:amplitude</span> <span class="fl">0.5</span>}) <span class="fl">22050.0</span> <span class="fl">2.0</span>)]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image0.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio1.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image2.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio3.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image4.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio5.wav">
+
+</audio>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image6.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio7.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image8.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio9.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image10.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio11.wav">
+
+</audio>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image12.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio13.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image14.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio15.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image16.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio17.wav">
+
+</audio>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image18.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio19.wav">
+
+</audio>
+</div></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Each oscillator of <code>fastmath.signal.waveform</code> is the waveform of the same name:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">=</span> ((s/waveform <span class="at">:triangle</span> {<span class="at">:f</span> <span class="fl">3.0</span>}) <span class="fl">0.1</span>) ((wave/-&gt;triangle {<span class="at">:f</span> <span class="fl">3.0</span>}) <span class="fl">0.1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="va">true</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="duty-cycle-direction-bands" class="level4">
+<h4 class="anchored" data-anchor-id="duty-cycle-direction-bands">Duty cycle, direction, bands</h4>
+<p><code>:duty</code> sets the part of the cycle the square spends at 1:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> duty-curves</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [d [<span class="fl">0.1</span> <span class="fl">0.5</span> <span class="fl">0.8</span>]]</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    [(<span class="kw">str</span> <span class="st">"duty "</span> d) (<span class="kw">map</span> (<span class="kw">fn</span> [t] [t ((s/waveform <span class="at">:square</span> {<span class="at">:duty</span> d}) t)]) (<span class="kw">range</span> <span class="fl">0.0</span> <span class="fl">2.0</span> <span class="fl">0.002</span>))]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image20.png" class="img-fluid"></p>
+</div>
+<p><code>:up? false</code> turns the rising sawtooth into a falling one:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> saw-curves</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [up? [<span class="va">true</span> <span class="va">false</span>]]</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    [(<span class="kw">str</span> <span class="st">":up? "</span> up?) (<span class="kw">map</span> (<span class="kw">fn</span> [t] [t ((s/waveform <span class="at">:saw</span> {<span class="at">:up</span>? up?}) t)]) (<span class="kw">range</span> <span class="fl">0.0</span> <span class="fl">2.0</span> <span class="fl">0.002</span>))]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image21.png" class="img-fluid"></p>
+</div>
+<p><code>:bands</code> adds Fourier terms; the overshoot at the jumps (the Gibbs phenomenon, about 9% of the jump) stays as the number of terms grows:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> band-curves</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [b [<span class="dv">1</span> <span class="dv">3</span> <span class="dv">10</span>]]</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    [(<span class="kw">str</span> b <span class="st">" bands"</span>) (<span class="kw">map</span> (<span class="kw">fn</span> [t] [t ((s/waveform <span class="at">:band-limited-square</span> {<span class="at">:bands</span> b}) t)]) (<span class="kw">range</span> <span class="fl">0.0</span> <span class="fl">1.0</span> <span class="fl">0.001</span>))]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image22.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="phase-and-amplitude" class="level4">
+<h4 class="anchored" data-anchor-id="phase-and-amplitude">Phase and amplitude</h4>
+<p>A phase offset of a quarter cycle turns the sine into a cosine; a function as <code>:amplitude</code> modulates the wave, here a 10 Hz sine under a rising envelope:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> phase-curves</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"sine"</span> (<span class="kw">map</span> (<span class="kw">fn</span> [t] [t ((s/waveform <span class="at">:sine</span>) t)]) (<span class="kw">range</span> <span class="fl">0.0</span> <span class="fl">1.0</span> <span class="fl">0.002</span>))]</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">":phase 0.25"</span> (<span class="kw">map</span> (<span class="kw">fn</span> [t] [t ((s/waveform <span class="at">:sine</span> {<span class="at">:phase</span> <span class="fl">0.25</span>}) t)]) (<span class="kw">range</span> <span class="fl">0.0</span> <span class="fl">1.0</span> <span class="fl">0.002</span>))]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> envelope-wave </span>(s/waveform <span class="at">:sine</span> {<span class="at">:f</span> <span class="fl">10.0</span> <span class="at">:amplitude</span> (<span class="kw">fn</span> [t] t)}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image23.png" class="img-fluid"></p>
+</div>
+<p>A function as <code>:f</code> is the phase itself, so the frequency is its derivative. The use case <a href="#a-siren">A siren</a> builds one; the phase functions of <a href="#chirps">chirps</a> are ready-made ones.</p>
+</section>
+<section id="sampling" class="level4">
+<h4 class="anchored" data-anchor-id="sampling">Sampling</h4>
+<p><code>sample-waveform</code> takes the samples at <span class="math inline">\(i / f_s\)</span> up to, but without, the end time:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(s/sample-waveform (s/waveform <span class="at">:sine</span> {<span class="at">:f</span> <span class="fl">2.0</span>}) <span class="fl">8.0</span> <span class="fl">0.5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.0</span> <span class="fl">1.0</span> <span class="fl">1.2246467991473532E-16</span> -<span class="fl">1.0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The third value is <span class="math inline">\(\sin(2\pi)\)</span>, 0 up to the rounding of <span class="math inline">\(\pi\)</span>.</p>
+<p>At 10 Hz, 0.3 seconds are 3 samples, not 4 (the product <span class="math inline">\(10 \cdot 0.3\)</span> is <span class="math inline">\(3.0000000000000004\)</span> in floating point):</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">count</span> (s/sample-waveform (s/waveform <span class="at">:sine</span>) <span class="fl">10.0</span> <span class="fl">0.3</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="dv">3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>((s/waveform <span class="at">:sine</span> {<span class="at">:f</span> <span class="fl">2.0</span>}) <span class="fl">0.125</span>) <span class="co">;; =&gt; 1.0</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>((s/waveform <span class="at">:square</span> {<span class="at">:duty</span> <span class="fl">0.25</span>}) <span class="fl">0.3</span>) <span class="co">;; =&gt; -1.0</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>((s/waveform <span class="at">:saw</span>) <span class="fl">0.25</span>) <span class="co">;; =&gt; 0.5</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>((s/waveform <span class="at">:saw</span> {<span class="at">:up</span>? <span class="va">false</span>}) <span class="fl">0.25</span>) <span class="co">;; =&gt; -0.5</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>((s/waveform <span class="at">:triangle</span> {<span class="at">:amplitude</span> <span class="fl">2.0</span>}) <span class="fl">0.25</span>) <span class="co">;; =&gt; 2.0</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>((wave/-&gt;sine {<span class="at">:phase</span> <span class="fl">0.25</span>}) <span class="fl">0.0</span>) <span class="co">;; =&gt; 1.0</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>((wave/-&gt;band-limited-saw {<span class="at">:bands</span> <span class="dv">1</span>}) <span class="fl">0.25</span>) <span class="co">;; =&gt; 0.6366197723675814</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>(<span class="kw">count</span> (s/sample-waveform (s/waveform <span class="at">:sine</span>) <span class="fl">100.0</span> <span class="fl">0.5</span>)) <span class="co">;; =&gt; 50</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="combining-waveforms" class="level2">
+<h2 class="anchored" data-anchor-id="combining-waveforms">Combining waveforms</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-signal--add_waveforms"><code>add-waveforms</code></a></li>
+<li><a href="#ref-fastmath-signal--gain_waveform"><code>gain-waveform</code></a></li>
+</ul>
+</div>
+</div>
+<p>Sums of waveforms build chords, signals with several known frequencies and noisy test inputs; a gain scales one component. Both return waveforms, so the result is sampled once:</p>
+<p><span class="math display">\[x(t) = \sum_j w_j(t), \qquad x(t) = g\, w(t)\]</span></p>
+<p>The calls:</p>
+<ul>
+<li><code>(add-waveforms w)</code> - <code>w</code> itself; returns the waveform.</li>
+<li><code>(add-waveforms w1 w2 &amp; ws)</code> - the sum of the waveforms; returns a function of time.</li>
+<li><code>(gain-waveform w gain)</code> - the waveform multiplied by <code>gain</code>; returns a function of time.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>w</code>, <code>w1</code>, <code>w2</code>, …</td>
+<td style="text-align: left;">the waveforms <span class="math inline">\(w_j\)</span></td>
+<td style="text-align: left;">functions of time: waveforms, chirps, test signals or any <code>(fn [t])</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>gain</code></td>
+<td style="text-align: left;">the factor <span class="math inline">\(g\)</span></td>
+<td style="text-align: left;">a number; negative inverts the waveform</td>
+</tr>
+</tbody>
+</table>
+<p>An A major chord, A3 (220 Hz), C♯4 (277.18 Hz) and E4 (329.63 Hz), each at amplitude 0.25; the shape repeats only after the beats of the three periods:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> chord </span>(s/add-waveforms (s/waveform <span class="at">:sine</span> {<span class="at">:f</span> <span class="fl">220.0</span> <span class="at">:amplitude</span> <span class="fl">0.25</span>})</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>                            (s/waveform <span class="at">:sine</span> {<span class="at">:f</span> <span class="fl">277.18</span> <span class="at">:amplitude</span> <span class="fl">0.25</span>})</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>                            (s/waveform <span class="at">:sine</span> {<span class="at">:f</span> <span class="fl">329.63</span> <span class="at">:amplitude</span> <span class="fl">0.25</span>})))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> chord-samples </span>(s/sample-waveform chord <span class="fl">22050.0</span> <span class="fl">2.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image24.png" class="img-fluid"></p>
+</div>
+<audio controls=""><source src="signal.generation_files/audio25.wav"></audio>
+<p>A negative gain inverts a waveform; adding the inverted copy cancels it:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>((s/add-waveforms chord (s/gain-waveform chord -<span class="fl">1.0</span>)) <span class="fl">0.123</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>((s/add-waveforms (s/waveform <span class="at">:sine</span>) (s/waveform <span class="at">:square</span>)) <span class="fl">0.25</span>) <span class="co">;; =&gt; 2.0</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>((s/gain-waveform (s/waveform <span class="at">:sine</span>) <span class="fl">3.0</span>) <span class="fl">0.25</span>) <span class="co">;; =&gt; 3.0</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>((s/gain-waveform (s/waveform <span class="at">:sine</span>) -<span class="fl">1.0</span>) <span class="fl">0.25</span>) <span class="co">;; =&gt; -1.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="chirps" class="level2">
+<h2 class="anchored" data-anchor-id="chirps">Chirps</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="quarto-layout-panel" data-layout-ncol="2">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<p><strong>fastmath.signal</strong></p>
+<ul>
+<li><a href="#ref-fastmath-signal--chirp"><code>chirp</code></a></li>
+</ul>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<p><strong>fastmath.signal.chirp</strong></p>
+<ul>
+<li><a href="#ref-fastmath-signal-chirp--__GT_linear"><code>chirp/-&gt;linear</code></a></li>
+<li><a href="#ref-fastmath-signal-chirp--__GT_quadratic_up"><code>chirp/-&gt;quadratic-up</code></a></li>
+<li><a href="#ref-fastmath-signal-chirp--__GT_quadratic_down"><code>chirp/-&gt;quadratic-down</code></a></li>
+<li><a href="#ref-fastmath-signal-chirp--__GT_logarithmic"><code>chirp/-&gt;logarithmic</code></a></li>
+<li><a href="#ref-fastmath-signal-chirp--__GT_hyperbolic"><code>chirp/-&gt;hyperbolic</code></a></li>
+<li><a href="#ref-fastmath-signal-chirp--__GT_constant"><code>chirp/-&gt;constant</code></a></li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+<p>A chirp is a sine whose frequency sweeps from <span class="math inline">\(f_0\)</span> at <span class="math inline">\(t = 0\)</span> to <span class="math inline">\(f_1\)</span> at <span class="math inline">\(t = t_1\)</span>: the input of radar and sonar, of acoustic measurements and of filter tests, where one signal passes all frequencies of a band. The frequency <span class="math inline">\(f(t)\)</span> of each sweep:</p>
+<ul>
+<li>linear:</li>
+</ul>
+<p><span class="math display">\[f(t) = f_0 + (f_1 - f_0) \frac{t}{t_1}\]</span></p>
+<ul>
+<li>quadratic, vertex at <span class="math inline">\(t = 0\)</span> (<code>:quadratic-up</code>):</li>
+</ul>
+<p><span class="math display">\[f(t) = f_0 + (f_1 - f_0) \frac{t^2}{t_1^2}\]</span></p>
+<ul>
+<li>quadratic, vertex at <span class="math inline">\(t = t_1\)</span> (<code>:quadratic-down</code>):</li>
+</ul>
+<p><span class="math display">\[f(t) = f_1 + (f_0 - f_1) \frac{(t_1 - t)^2}{t_1^2}\]</span></p>
+<ul>
+<li>logarithmic (geometric), <span class="math inline">\(f_0, f_1 &gt; 0\)</span>, the same time per octave:</li>
+</ul>
+<p><span class="math display">\[f(t) = f_0 \left(\frac{f_1}{f_0}\right)^{t / t_1}\]</span></p>
+<ul>
+<li>hyperbolic, <span class="math inline">\(f_0, f_1 &gt; 0\)</span>, the period grows linearly:</li>
+</ul>
+<p><span class="math display">\[f(t) = \frac{f_0 f_1 t_1}{(f_0 - f_1) t + f_1 t_1}\]</span></p>
+<ul>
+<li>constant:</li>
+</ul>
+<p><span class="math display">\[f(t) = f_0\]</span></p>
+<p>The phase in cycles is the integral of the frequency, and the chirp is a sine of it:</p>
+<p><span class="math display">\[p(t) = \varphi_0 + \int_0^t f(\tau)\, d\tau, \qquad x(t) = A \sin\big(2\pi (p(t) + \varphi)\big)\]</span></p>
+<p>The sweeps continue past <span class="math inline">\(t_1\)</span> with the same formula. They equal <code>scipy.signal.chirp(t, f0, t1, f1, method, phi)</code> with <span class="math inline">\(\text{phi} = 360 \varphi_0 - 90\)</span> degrees (scipy uses the cosine).</p>
+<p>The calls:</p>
+<ul>
+<li><p><code>(chirp chirp-type)</code> - the chirp with the default options; returns a function of time.</p></li>
+<li><p><code>(chirp chirp-type options)</code> - the chirp with <code>:f0</code>, <code>:f1</code>, <code>:time</code>, <code>:phase0</code>, <code>:amplitude</code>, <code>:phase</code>; returns a function of time.</p></li>
+<li><p><code>(chirp/-&gt;linear)</code>, <code>(chirp/-&gt;linear options)</code> and the same for <code>-&gt;quadratic-up</code>, <code>-&gt;quadratic-down</code>, <code>-&gt;logarithmic</code>, <code>-&gt;hyperbolic</code>, <code>-&gt;constant</code> - the phase function <span class="math inline">\(p(t)\)</span> of the sweep; returns a function of time giving the phase in cycles.</p></li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>chirp-type</code></td>
+<td style="text-align: left;">the sweep</td>
+<td style="text-align: left;"><code>:linear</code>, <code>:quadratic-up</code>, <code>:quadratic-down</code>, <code>:logarithmic</code>, <code>:hyperbolic</code>, <code>:constant</code> - the formulas above</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:f0</code></td>
+<td style="text-align: left;">the frequency <span class="math inline">\(f_0\)</span> at <span class="math inline">\(t = 0\)</span></td>
+<td style="text-align: left;">a number (default 0.0; <span class="math inline">\(10^{-10}\)</span> for <code>:logarithmic</code> and <code>:hyperbolic</code>, which need positive frequencies)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:f1</code></td>
+<td style="text-align: left;">the frequency <span class="math inline">\(f_1\)</span> at <span class="math inline">\(t = t_1\)</span></td>
+<td style="text-align: left;">a number (default 5.0); positive for <code>:logarithmic</code>, <code>:hyperbolic</code>; not used by <code>:constant</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:time</code></td>
+<td style="text-align: left;">the time <span class="math inline">\(t_1\)</span> in seconds</td>
+<td style="text-align: left;">a positive number (default 1.0); not used by <code>:constant</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:phase0</code></td>
+<td style="text-align: left;">the phase offset <span class="math inline">\(\varphi_0\)</span> of the sweep in cycles</td>
+<td style="text-align: left;">a number (default 0.0)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:amplitude</code></td>
+<td style="text-align: left;"><code>chirp</code>: the peak amplitude <span class="math inline">\(A\)</span></td>
+<td style="text-align: left;">a number (default 1.0) or a function of time</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:phase</code></td>
+<td style="text-align: left;"><code>chirp</code>: an additional phase offset <span class="math inline">\(\varphi\)</span> in cycles</td>
+<td style="text-align: left;">a number (default 0.0) or a function of time</td>
+</tr>
+</tbody>
+</table>
+<p>The frequency of each sweep from 1 Hz to 10 Hz over one second (the constant one at 1 Hz), differentiated numerically from its phase function by <code>fastmath.calculus/derivative</code>: the quadratic sweeps stay low or high longer, the logarithmic and hyperbolic ones spend more time at low frequencies:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> chirp-types </span>[<span class="at">:linear</span> <span class="at">:quadratic-up</span> <span class="at">:quadratic-down</span> <span class="at">:logarithmic</span> <span class="at">:hyperbolic</span> <span class="at">:constant</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> chirp-phases</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  {<span class="at">:linear</span> (chirp/-&gt;linear {<span class="at">:f0</span> <span class="fl">1.0</span> <span class="at">:f1</span> <span class="fl">10.0</span>})</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>   <span class="at">:quadratic-up</span> (chirp/-&gt;quadratic-up {<span class="at">:f0</span> <span class="fl">1.0</span> <span class="at">:f1</span> <span class="fl">10.0</span>})</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>   <span class="at">:quadratic-down</span> (chirp/-&gt;quadratic-down {<span class="at">:f0</span> <span class="fl">1.0</span> <span class="at">:f1</span> <span class="fl">10.0</span>})</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>   <span class="at">:logarithmic</span> (chirp/-&gt;logarithmic {<span class="at">:f0</span> <span class="fl">1.0</span> <span class="at">:f1</span> <span class="fl">10.0</span>})</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>   <span class="at">:hyperbolic</span> (chirp/-&gt;hyperbolic {<span class="at">:f0</span> <span class="fl">1.0</span> <span class="at">:f1</span> <span class="fl">10.0</span>})</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>   <span class="at">:constant</span> (chirp/-&gt;constant {<span class="at">:f0</span> <span class="fl">1.0</span>})})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image26.png" class="img-fluid"></p>
+</div>
+<p>The chirps of the same sweeps, each with 2 seconds of sound sweeping from 110 Hz to 1760 Hz (four octaves):</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> chirp-panels</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [ct chirp-types]</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>    [(<span class="kw">name</span> ct)</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>     (s/sample-waveform (s/chirp ct {<span class="at">:f0</span> <span class="fl">1.0</span> <span class="at">:f1</span> <span class="fl">10.0</span>}) <span class="fl">1000.0</span>)</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>     (s/sample-waveform (s/chirp ct {<span class="at">:f0</span> <span class="fl">110.0</span> <span class="at">:f1</span> <span class="fl">1760.0</span> <span class="at">:time</span> <span class="fl">2.0</span> <span class="at">:amplitude</span> <span class="fl">0.5</span>}) <span class="fl">22050.0</span> <span class="fl">2.0</span>)]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image27.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio28.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image29.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio30.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image31.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio32.wav">
+
+</audio>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image33.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio34.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image35.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio36.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image37.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio38.wav">
+
+</audio>
+</div></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The spectrogram (the <a href="signal.spectral.html#short-time-fourier-transform">short-time Fourier transform</a>) of the logarithmic sweep, sampled at 4000 Hz and analysed with a Hann window of 512 samples (<code>fastmath.kernel/window</code>): a straight line would be a linear sweep, the logarithmic one bends up, each octave takes half a second:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> log-chirp-4000 </span>(s/sample-waveform (s/chirp <span class="at">:logarithmic</span> {<span class="at">:f0</span> <span class="fl">110.0</span> <span class="at">:f1</span> <span class="fl">1760.0</span> <span class="at">:time</span> <span class="fl">2.0</span>}) <span class="fl">4000.0</span> <span class="fl">2.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image39.png" class="img-fluid"></p>
+</div>
+<section id="the-phase-functions" class="level4">
+<h4 class="anchored" data-anchor-id="the-phase-functions">The phase functions</h4>
+<p>The constructors of <code>fastmath.signal.chirp</code> return the phase <span class="math inline">\(p(t)\)</span> in cycles; one cycle has passed when the phase reaches 1. The linear sweep from 1 Hz to 10 Hz has done <span class="math inline">\(5.5\)</span> cycles at <span class="math inline">\(t = 1\)</span> (the mean frequency times the time):</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>((chirp/-&gt;linear {<span class="at">:f0</span> <span class="fl">1.0</span> <span class="at">:f1</span> <span class="fl">10.0</span>}) <span class="fl">1.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="fl">5.5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>As <code>:f</code> of <code>waveform</code> a phase function sweeps any shape, here a square from 1 Hz to 10 Hz:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> square-chirp </span>(s/waveform <span class="at">:square</span> {<span class="at">:f</span> (chirp/-&gt;linear {<span class="at">:f0</span> <span class="fl">1.0</span> <span class="at">:f1</span> <span class="fl">10.0</span>})}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image40.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="defaults-and-phases" class="level4">
+<h4 class="anchored" data-anchor-id="defaults-and-phases">Defaults and phases</h4>
+<p>The logarithmic and hyperbolic sweeps start at <span class="math inline">\(f_0 = 10^{-10}\)</span> Hz by default, almost a constant: pass <code>:f0</code>. The default logarithmic chirp has not reached a tenth of a cycle at half its time:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>((chirp/-&gt;logarithmic) <span class="fl">0.5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fl">9.076646073877571E-7</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>:phase0</code> and <code>:phase</code> both shift the chirp by a part of the cycle; a quarter cycle starts it at its maximum:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>((s/chirp <span class="at">:linear</span> {<span class="at">:phase0</span> <span class="fl">0.25</span>}) <span class="fl">0.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fl">1.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>((s/chirp <span class="at">:linear</span> {<span class="at">:phase</span> <span class="fl">0.25</span>}) <span class="fl">0.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fl">1.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>((s/chirp <span class="at">:linear</span> {<span class="at">:f0</span> <span class="fl">0.0</span>, <span class="at">:f1</span> <span class="fl">10.0</span>}) <span class="fl">0.1</span>) <span class="co">;; =&gt; 0.3090169943749474</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>((s/chirp <span class="at">:constant</span> {<span class="at">:f0</span> <span class="fl">2.0</span>}) <span class="fl">0.125</span>) <span class="co">;; =&gt; 1.0</span></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>((s/chirp <span class="at">:linear</span> {<span class="at">:amplitude</span> <span class="fl">3.0</span>, <span class="at">:phase0</span> <span class="fl">0.25</span>}) <span class="fl">0.0</span>) <span class="co">;; =&gt; 3.0</span></span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>((chirp/-&gt;quadratic-up {<span class="at">:f1</span> <span class="fl">3.0</span>}) <span class="fl">1.0</span>) <span class="co">;; =&gt; 1.0</span></span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>((chirp/-&gt;quadratic-down {<span class="at">:f1</span> <span class="fl">3.0</span>}) <span class="fl">1.0</span>) <span class="co">;; =&gt; 2.0</span></span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>((chirp/-&gt;hyperbolic {<span class="at">:f0</span> <span class="fl">1.0</span>, <span class="at">:f1</span> <span class="fl">2.0</span>}) <span class="fl">1.0</span>) <span class="co">;; =&gt; 1.3862943611198906</span></span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>((chirp/-&gt;logarithmic {<span class="at">:f0</span> <span class="fl">1.0</span>, <span class="at">:f1</span> <span class="fl">2.0</span>, <span class="at">:time</span> <span class="fl">2.0</span>}) <span class="fl">2.0</span>) <span class="co">;; =&gt; 2.8853900817779268</span></span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>((chirp/-&gt;constant {<span class="at">:f0</span> <span class="fl">4.0</span>, <span class="at">:phase0</span> <span class="fl">0.5</span>}) <span class="fl">1.0</span>) <span class="co">;; =&gt; 4.5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="test-signals" class="level2">
+<h2 class="anchored" data-anchor-id="test-signals">Test signals</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-signal-test-signals--blocks"><code>ts/blocks</code></a></li>
+<li><a href="#ref-fastmath-signal-test-signals--bumps"><code>ts/bumps</code></a></li>
+<li><a href="#ref-fastmath-signal-test-signals--doppler"><code>ts/doppler</code></a></li>
+<li><a href="#ref-fastmath-signal-test-signals--heavisine"><code>ts/heavisine</code></a></li>
+<li><a href="#ref-fastmath-signal-test-signals--blocks_coeffs"><code>ts/blocks-coeffs</code></a></li>
+<li><a href="#ref-fastmath-signal-test-signals--bumps_coeffs"><code>ts/bumps-coeffs</code></a></li>
+</ul>
+</div>
+</div>
+<p>The Donoho-Johnstone signals are the standard benchmark of wavelet denoising and compression: each has a feature that smooth methods blur, jumps (<code>blocks</code>), narrow peaks (<code>bumps</code>), a frequency changing from high to low (<code>doppler</code>), a smooth wave with two jumps (<code>heavisine</code>). They are functions of time with period 1, sampled at <span class="math inline">\(t = i/n\)</span> (WaveLab samples <span class="math inline">\(t = 1/n, \dots, 1\)</span>). With the jump positions <span class="math inline">\(p_j\)</span>, half heights <span class="math inline">\(h_j\)</span> and widths <span class="math inline">\(w_j\)</span> of <code>blocks-coeffs</code> and <code>bumps-coeffs</code>:</p>
+<ul>
+<li>blocks:</li>
+</ul>
+<p><span class="math display">\[x(t) = \sum_{j=1}^{11} h_j \big(1 + \operatorname{sign}(t - p_j)\big)\]</span></p>
+<ul>
+<li>bumps:</li>
+</ul>
+<p><span class="math display">\[x(t) = \sum_{j=1}^{11} \frac{h_j}{\left(1 + |t - p_j| / w_j\right)^4}\]</span></p>
+<ul>
+<li>doppler:</li>
+</ul>
+<p><span class="math display">\[x(t) = \sqrt{t (1 - t)}\, \sin\left(\frac{2\pi \cdot 1.05}{t + 0.05}\right)\]</span></p>
+<ul>
+<li>heavisine:</li>
+</ul>
+<p><span class="math display">\[x(t) = 4 \sin(4\pi t) - \operatorname{sign}(t - 0.3) - \operatorname{sign}(0.72 - t)\]</span></p>
+<p>The calls:</p>
+<ul>
+<li><code>(ts/blocks t)</code>, <code>(ts/bumps t)</code>, <code>(ts/doppler t)</code>, <code>(ts/heavisine t)</code> - the value at <code>t</code>; return a double.</li>
+<li><code>ts/blocks-coeffs</code> - a value: the pairs <span class="math inline">\((p_j, h_j)\)</span> as <code>Vec2</code>.</li>
+<li><code>ts/bumps-coeffs</code> - a value: the triples <span class="math inline">\((p_j, h_j, w_j)\)</span> as <code>Vec3</code>.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>t</code></td>
+<td style="text-align: left;">the time</td>
+<td style="text-align: left;">any number; the value at <span class="math inline">\(t\)</span> is the value at <span class="math inline">\(t - \lfloor t \rfloor\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>The four signals at 2048 points:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> test-signal-panels</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [[nm f] [[<span class="st">"blocks"</span> ts/blocks] [<span class="st">"bumps"</span> ts/bumps] [<span class="st">"doppler"</span> ts/doppler] [<span class="st">"heavisine"</span> ts/heavisine]]]</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>    [nm (s/sample-waveform f <span class="fl">2048.0</span>)]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="signal.generation_files/image41.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="signal.generation_files/image42.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="signal.generation_files/image43.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="signal.generation_files/image44.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The jumps of <code>blocks</code>, position and half height:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">position <span class="math inline">\(p_j\)</span></th>
+<th style="text-align: left;">half height <span class="math inline">\(h_j\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">0.1</td>
+<td style="text-align: left;">2.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">0.13</td>
+<td style="text-align: left;">-2.5</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">0.15</td>
+<td style="text-align: left;">1.5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">0.23</td>
+<td style="text-align: left;">-2.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">0.25</td>
+<td style="text-align: left;">2.5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">0.4</td>
+<td style="text-align: left;">-2.1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">0.44</td>
+<td style="text-align: left;">1.05</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">0.65</td>
+<td style="text-align: left;">2.15</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">0.76</td>
+<td style="text-align: left;">-1.55</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">0.78</td>
+<td style="text-align: left;">1.05</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">0.81</td>
+<td style="text-align: left;">-2.1</td>
+</tr>
+</tbody>
+</table>
+<p>The bumps, position, height and width:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">position <span class="math inline">\(p_j\)</span></th>
+<th style="text-align: left;">height <span class="math inline">\(h_j\)</span></th>
+<th style="text-align: left;">width <span class="math inline">\(w_j\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">0.1</td>
+<td style="text-align: left;">4.0</td>
+<td style="text-align: left;">0.005</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">0.13</td>
+<td style="text-align: left;">5.0</td>
+<td style="text-align: left;">0.005</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">0.15</td>
+<td style="text-align: left;">3.0</td>
+<td style="text-align: left;">0.006</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">0.23</td>
+<td style="text-align: left;">4.0</td>
+<td style="text-align: left;">0.01</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">0.25</td>
+<td style="text-align: left;">5.0</td>
+<td style="text-align: left;">0.01</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">0.4</td>
+<td style="text-align: left;">4.2</td>
+<td style="text-align: left;">0.03</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">0.44</td>
+<td style="text-align: left;">2.1</td>
+<td style="text-align: left;">0.01</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">0.65</td>
+<td style="text-align: left;">4.3</td>
+<td style="text-align: left;">0.01</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">0.76</td>
+<td style="text-align: left;">3.1</td>
+<td style="text-align: left;">0.005</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">0.78</td>
+<td style="text-align: left;">5.1</td>
+<td style="text-align: left;">0.008</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">0.81</td>
+<td style="text-align: left;">4.2</td>
+<td style="text-align: left;">0.005</td>
+</tr>
+</tbody>
+</table>
+<p>The period is 1, so <span class="math inline">\(t = 1.25\)</span> gives the value at <span class="math inline">\(0.25\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>[(ts/doppler <span class="fl">1.25</span>) (ts/doppler <span class="fl">0.25</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>[-<span class="fl">1.2082330897339795E-15</span> -<span class="fl">1.2082330897339795E-15</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>(ts/blocks <span class="fl">0.12</span>) <span class="co">;; =&gt; 4.0</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>(ts/bumps <span class="fl">0.1</span>) <span class="co">;; =&gt; 4.002947041443109</span></span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>(ts/doppler <span class="fl">0.5</span>) <span class="co">;; =&gt; -0.27032040872779917</span></span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>(ts/heavisine <span class="fl">0.2</span>) <span class="co">;; =&gt; 2.351141009169892</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="comparison" class="level2">
+<h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
+<p>A sampled sawtooth at a high pitch aliases: its harmonics above the Nyquist frequency fold back as tones which are not multiples of the pitch. Four oscillators for the same sound, a 1760 Hz sawtooth at 22050 Hz (Nyquist 11025 Hz, so six harmonics fit):</p>
+<ul>
+<li><code>:saw</code> - the naive shape;</li>
+<li><code>:analog-saw</code> - the rounded approximation;</li>
+<li><code>:band-limited-saw</code> with 6 bands - the harmonics below the Nyquist frequency;</li>
+<li><code>wave/polyblep-saw</code> - the PolyBLEP sawtooth (<a href="signal.polyblep.html">PolyBLEP waves</a>), a sequence of samples.</li>
+</ul>
+<p>Their first 3 ms and 2 seconds of sound; the aliases of the naive and the rounded sawtooth are heard as a rough, inharmonic buzz:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> saw-fs </span><span class="fl">22050.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> saw-pitch </span><span class="fl">1760.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> saw-variants</span></span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"naive :saw"</span> (s/sample-waveform (s/waveform <span class="at">:saw</span> {<span class="at">:f</span> saw-pitch <span class="at">:amplitude</span> <span class="fl">0.5</span>}) saw-fs <span class="fl">2.0</span>)]</span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">":analog-saw"</span> (s/sample-waveform (s/waveform <span class="at">:analog-saw</span> {<span class="at">:f</span> saw-pitch <span class="at">:amplitude</span> <span class="fl">0.5</span>}) saw-fs <span class="fl">2.0</span>)]</span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">":band-limited-saw, 6 bands"</span> (s/sample-waveform (s/waveform <span class="at">:band-limited-saw</span> {<span class="at">:f</span> saw-pitch <span class="at">:bands</span> <span class="dv">6</span> <span class="at">:amplitude</span> <span class="fl">0.5</span>}) saw-fs <span class="fl">2.0</span>)]</span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"polyblep-saw"</span> (<span class="kw">vec</span> (<span class="kw">take</span> <span class="dv">44100</span> (wave/polyblep-saw {<span class="at">:f</span> saw-pitch <span class="at">:fs</span> saw-fs <span class="at">:amplitude</span> <span class="fl">0.5</span>})))]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image45.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio46.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image47.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio48.wav">
+
+</audio>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image49.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio50.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image51.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.generation_files/audio52.wav">
+
+</audio>
+</div></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The power spectra of one second in dB: the harmonics at multiples of 1760 Hz stand out in each, the aliases fill the gaps of the naive and the rounded sawtooth:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> saw-spectra</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [[nm xs] saw-variants]</span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>    [nm (s/spectrum (<span class="kw">take</span> <span class="dv">22050</span> xs) {<span class="at">:fs</span> saw-fs <span class="at">:method</span> <span class="at">:power</span> <span class="at">:db</span>? <span class="va">true</span>})]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image53.png" class="img-fluid"></p>
+</div>
+<p>The aliased power is the fraction of the power outside the harmonics; <code>aliased-fraction</code> sums the bins which are not multiples of the pitch:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> aliased-fraction</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"The fraction of the power of the samples `xs` (one second at `fs`) on bins which are not multiples of `pitch`."</span></span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>  [xs pitch fs]</span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [{<span class="at">:keys</span> [freqs spectrum]} (s/spectrum (<span class="kw">take</span> (<span class="kw">long</span> fs) xs) {<span class="at">:fs</span> fs <span class="at">:method</span> <span class="at">:power</span>})</span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>        harmonic? (<span class="kw">fn</span> [f] (<span class="kw">and</span> (<span class="kw">pos?</span> f) (<span class="kw">&lt;</span> (abs (<span class="kw">-</span> (<span class="kw">/</span> f pitch) (Math/rint (<span class="kw">/</span> f pitch)))) <span class="fl">1.0e-9</span>)))</span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>        total (<span class="kw">reduce</span> <span class="kw">+</span> (<span class="kw">rest</span> spectrum))</span>
+<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a>        aliased (<span class="kw">reduce</span> <span class="kw">+</span> (<span class="kw">map</span> (<span class="kw">fn</span> [f p] (<span class="kw">if</span> (<span class="kw">or</span> (<span class="kw">zero?</span> f) (harmonic? f)) <span class="fl">0.0</span> p)) freqs spectrum))]</span>
+<span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">/</span> aliased total)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> saw-aliasing </span>(<span class="kw">for</span> [[nm xs] saw-variants] [nm {<span class="st">"aliased power"</span> (aliased-fraction xs saw-pitch saw-fs)}]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image54.png" class="img-fluid"></p>
+</div>
+<p>The values:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">oscillator</th>
+<th style="text-align: left;">aliased power fraction</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">naive :saw</td>
+<td style="text-align: left;">0.0933</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">:analog-saw</td>
+<td style="text-align: left;">0.0960</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">:band-limited-saw, 6 bands</td>
+<td style="text-align: left;">1.28e-24</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">polyblep-saw</td>
+<td style="text-align: left;">0.00223</td>
+</tr>
+</tbody>
+</table>
+<p>The band-limited sawtooth has no aliases: its value is rounding noise, drawn at the floor of the chart. It is exact only while the bands stay below the Nyquist frequency, so its <code>:bands</code> must follow the pitch. The PolyBLEP sawtooth leaves about 40 times less aliased power than the naive one, for a few operations per sample at any pitch.</p>
+</section>
+<section id="use-cases" class="level2">
+<h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
+<section id="a-siren" class="level4">
+<h4 class="anchored" data-anchor-id="a-siren">A siren</h4>
+<p>A tone whose frequency swings around 600 Hz:</p>
+<ol type="1">
+<li>Write the frequency <span class="math inline">\(f(t) = 600 + 200 \sin(2\pi t)\)</span> Hz.</li>
+<li>Integrate it to the phase in cycles, <span class="math inline">\(p(t) = 600\, t - \frac{100}{\pi} \cos(2\pi t)\)</span>.</li>
+<li>Pass the phase as <code>:f</code> of a waveform and sample it.</li>
+<li>Check the frequency with <code>instantaneous-frequency</code>.</li>
+</ol>
+<p>Steps 1 and 2:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> siren-phase </span>[t] (<span class="kw">-</span> (<span class="kw">*</span> <span class="fl">600.0</span> t) (<span class="kw">*</span> (<span class="kw">/</span> <span class="fl">100.0</span> m/PI) (m/cos (<span class="kw">*</span> m/TWO_PI t)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 3, two seconds at 22050 Hz:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> siren </span>(s/sample-waveform (s/waveform <span class="at">:sine</span> {<span class="at">:f</span> siren-phase <span class="at">:amplitude</span> <span class="fl">0.5</span>}) <span class="fl">22050.0</span> <span class="fl">2.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<audio controls=""><source src="signal.generation_files/audio55.wav"></audio>
+<p>Step 4, the frequency measured from the samples (<a href="signal.spectral.html#analytic-signal">Spectral analysis</a>) follows <span class="math inline">\(f(t)\)</span> from 400 Hz to 800 Hz (every 50th value drawn):</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> siren-frequency </span>(s/instantaneous-frequency siren <span class="fl">22050.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image56.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="pulse-width-modulation" class="level4">
+<h4 class="anchored" data-anchor-id="pulse-width-modulation">Pulse-width modulation</h4>
+<p>A square whose duty cycle changes in time, the classic synthesizer sound:</p>
+<ol type="1">
+<li>Write the duty cycle as a function of time.</li>
+<li>Pass it as <code>:duty</code> and sample the wave.</li>
+</ol>
+<p>Step 1, from 0.1 to 0.9 over one second:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> duty-ramp </span>[t] (<span class="kw">+</span> <span class="fl">0.1</span> (<span class="kw">*</span> <span class="fl">0.8</span> t)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 2, at 10 Hz to see the pulses widen, and at 110 Hz over 2 seconds (the duty cycle from 0.1 to 0.5) to hear the timbre change:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> pwm-slow </span>(s/waveform <span class="at">:square</span> {<span class="at">:f</span> <span class="fl">10.0</span> <span class="at">:duty</span> duty-ramp}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.generation_files/image57.png" class="img-fluid"></p>
+</div>
+<audio controls=""><source src="signal.generation_files/audio58.wav"></audio>
+</section>
+</section>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="waveforms-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="waveforms-1">Waveforms</h3>
+<section id="ref-fastmath-signal--waveform" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--waveform"><code>waveform</code></h5>
+<div class="reference-arglists">
+<p><code>(waveform wave-type)</code><br>
+<code>(waveform wave-type options)</code></p>
+</div>
+<p>Create a waveform function (oscillator) for signal generation.</p>
+<p>This function returns a stateless oscillator that maps time (as a double) to a signal value. It supports a variety of wave shapes, including standard geometric oscillators, ‘analog-style’ approximations, and additive band-limited synthesis to reduce aliasing. Parameters such as frequency, amplitude, and phase can be provided as constant numbers or as functions of time, enabling complex modulations (FM/AM).</p>
+<p>Input parameters:</p>
+<ul>
+<li><code>wave-type</code> - A keyword selecting the waveform shape:
+<ul>
+<li>Basic: <code>:sine</code>, <code>:square</code>, <code>:saw</code>, <code>:triangle</code>.</li>
+<li>Analog-style: <code>:analog-sine</code>, <code>:analog-saw</code>, <code>:analog-triangle</code>.</li>
+<li>Band-limited: <code>:band-limited-square</code>, <code>:band-limited-saw</code>, <code>:band-limited-triangle</code>.</li>
+</ul></li>
+<li><code>options</code> - A map of configuration keys:
+<ul>
+<li><code>:f</code> - Frequency in Hz (number, default <code>1.0</code>), or a phase function <code>(fn [t])</code> returning the phase in cycles (used instead of <code>f t</code>), for frequency modulation as in <a href="#ref-fastmath-signal--chirp"><code>chirp</code></a>.</li>
+<li><code>:phase</code> - Phase offset in cycles [0.0 to 1.0]. Can be a number or a function <code>(fn [t])</code>. Default: <code>0.0</code>.</li>
+<li><code>:amplitude</code> - Peak amplitude. Can be a number or a function <code>(fn [t])</code> for amplitude modulation. Default: <code>1.0</code>.</li>
+<li><code>:duty</code> - Duty cycle for <code>:square</code> waves, ranging from 0.0 to 1.0 or <code>(fn [t])</code> for modulation. Default: <code>0.5</code>.</li>
+<li><code>:up?</code> - Boolean for <code>:saw</code> and <code>:analog-saw</code> waves. Set to <code>true</code> (default) for a rising ramp, <code>false</code> for a falling ramp.</li>
+<li><code>:bands</code> - Number of harmonics for <code>:band-limited-*</code> types. Increasing this value improves shape accuracy but increases computation. Default: <code>5</code>.</li>
+</ul></li>
+</ul>
+<p>The waves are periodic also for negative time; shapes and their relation to <code>scipy.signal.square</code> / <code>sawtooth</code> are described in <code>fastmath.signal.waveform</code>.</p>
+<p>Returns a function <code>(fn [t])</code> that accepts time <code>t</code> as a double and returns the signal value as a double. Throws <code>ex-info</code> for an unknown <code>wave-type</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1731" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal--sample_waveform" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--sample_waveform"><code>sample-waveform</code></h5>
+<div class="reference-arglists">
+<p><code>(sample-waveform waveform-fn fs)</code><br>
+<code>(sample-waveform waveform-fn fs time)</code></p>
+</div>
+<p>Discretize a continuous waveform function into a sequence of samples.</p>
+<p>Evaluates a time-dependent function at <code>t = i / fs</code> for every <code>i &gt;= 0</code> with <code>t &lt; time</code> (<code>ceil(fs time)</code> samples, as <code>numpy.arange(0, time, 1/fs)</code>; a product <code>fs time</code> within <code>1e-9</code> relative of an integer counts as that integer, so <code>fs 10, time 0.3</code> gives 3 samples).</p>
+<p>Input parameters:</p>
+<ul>
+<li><code>waveform-fn</code> - A function <code>(fn [t])</code> that accepts time as a double and returns the signal amplitude. Usually created via <a href="#ref-fastmath-signal--waveform"><code>waveform</code></a> or <a href="#ref-fastmath-signal--chirp"><code>chirp</code></a>.</li>
+<li><code>fs</code> - Sampling frequency in Hz (samples per second), positive.</li>
+<li><code>time</code> - The total duration of the signal to generate in seconds. Defaults to <code>1.0</code>.</li>
+</ul>
+<p>Returns a vector of doubles. Throws <code>ex-info</code> when <code>fs</code> is not positive.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1857" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--__GT_sine" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--__GT_sine"><code>wave/-&gt;sine</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/-&gt;sine)</code><br>
+<code>(wave/-&gt;sine {:keys [f phase amplitude], :or {f 1.0, phase 0.0, amplitude 1.0}})</code></p>
+</div>
+<p>Sine wave: <code>amplitude sin(2 pi (phase + f t))</code>.</p>
+<ul>
+<li><code>options</code> (map, optional) - <code>:f</code>, <code>:phase</code>, <code>:amplitude</code>, see the namespace</li>
+</ul>
+<p>Returns a function of time <code>t</code> in seconds.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L51" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--__GT_square" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--__GT_square"><code>wave/-&gt;square</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/-&gt;square)</code><br>
+<code>(wave/-&gt;square {:keys [f phase amplitude duty], :or {f 1.0, phase 0.0, amplitude 1.0, duty 0.5}})</code></p>
+</div>
+<p>Square wave: <code>amplitude</code> for the first <code>:duty</code> part (0 to 1, default 0.5, number or <code>(fn [t])</code>) of every cycle, <code>-amplitude</code> for the rest.</p>
+<ul>
+<li><code>options</code> (map, optional) - <code>:f</code>, <code>:phase</code>, <code>:amplitude</code>, <code>:duty</code>, see the namespace</li>
+</ul>
+<p>Returns a function of time <code>t</code> in seconds.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L91" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--__GT_saw" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--__GT_saw"><code>wave/-&gt;saw</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/-&gt;saw)</code><br>
+<code>(wave/-&gt;saw {:keys [f phase amplitude up?], :or {f 1.0, phase 0.0, amplitude 1.0, up? true}})</code></p>
+</div>
+<p>Sawtooth wave: 0 at phase 0, rising (<code>:up?</code> true, default) or falling to the jump at half a cycle.</p>
+<ul>
+<li><code>options</code> (map, optional) - <code>:f</code>, <code>:phase</code>, <code>:amplitude</code>, <code>:up?</code>, see the namespace</li>
+</ul>
+<p>Returns a function of time <code>t</code> in seconds.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L110" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--__GT_triangle" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--__GT_triangle"><code>wave/-&gt;triangle</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/-&gt;triangle)</code><br>
+<code>(wave/-&gt;triangle {:keys [f phase amplitude], :or {f 1.0, phase 0.0, amplitude 1.0}})</code></p>
+</div>
+<p>Triangle wave: 0 at phase 0, 1 at a quarter cycle, -1 at three quarters.</p>
+<ul>
+<li><code>options</code> (map, optional) - <code>:f</code>, <code>:phase</code>, <code>:amplitude</code>, see the namespace</li>
+</ul>
+<p>Returns a function of time <code>t</code> in seconds.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L150" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--__GT_analog_sine" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--__GT_analog_sine"><code>wave/-&gt;analog-sine</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/-&gt;analog-sine)</code><br>
+<code>(wave/-&gt;analog-sine {:keys [f phase amplitude], :or {f 1.0, phase 0.0, amplitude 1.0}})</code></p>
+</div>
+<p>Piecewise quadratic approximation of the sine wave.</p>
+<ul>
+<li><code>options</code> (map, optional) - <code>:f</code>, <code>:phase</code>, <code>:amplitude</code>, see the namespace</li>
+</ul>
+<p>Returns a function of time <code>t</code> in seconds.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L75" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--__GT_analog_saw" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--__GT_analog_saw"><code>wave/-&gt;analog-saw</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/-&gt;analog-saw)</code><br>
+<code>(wave/-&gt;analog-saw {:keys [f phase amplitude up?], :or {f 1.0, phase 0.0, amplitude 1.0, up? true}})</code></p>
+</div>
+<p>Rounded approximation of the sawtooth wave (<code>:up?</code> as in <a href="#ref-fastmath-signal-waveform--__GT_saw"><code>-&gt;saw</code></a>).</p>
+<ul>
+<li><code>options</code> (map, optional) - <code>:f</code>, <code>:phase</code>, <code>:amplitude</code>, <code>:up?</code>, see the namespace</li>
+</ul>
+<p>Returns a function of time <code>t</code> in seconds.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L130" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--__GT_analog_triangle" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--__GT_analog_triangle"><code>wave/-&gt;analog-triangle</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/-&gt;analog-triangle)</code><br>
+<code>(wave/-&gt;analog-triangle {:keys [f phase amplitude], :or {f 1.0, phase 0.0, amplitude 1.0}})</code></p>
+</div>
+<p>Rounded approximation of the triangle wave.</p>
+<ul>
+<li><code>options</code> (map, optional) - <code>:f</code>, <code>:phase</code>, <code>:amplitude</code>, see the namespace</li>
+</ul>
+<p>Returns a function of time <code>t</code> in seconds.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L182" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--__GT_band_limited_square" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--__GT_band_limited_square"><code>wave/-&gt;band-limited-square</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/-&gt;band-limited-square)</code><br>
+<code>(wave/-&gt;band-limited-square {:keys [f phase amplitude bands], :or {bands 5, f 1.0, phase 0.0, amplitude 1.0}})</code></p>
+</div>
+<p>Square wave from the first <code>:bands</code> (default 5) odd harmonics: <code>4/pi sum sin(2 pi (2k+1) phase) / (2k+1)</code>.</p>
+<ul>
+<li><code>options</code> (map, optional) - <code>:f</code>, <code>:phase</code>, <code>:amplitude</code>, <code>:bands</code>, see the namespace</li>
+</ul>
+<p>Returns a function of time <code>t</code> in seconds.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L207" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--__GT_band_limited_saw" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--__GT_band_limited_saw"><code>wave/-&gt;band-limited-saw</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/-&gt;band-limited-saw)</code><br>
+<code>(wave/-&gt;band-limited-saw {:keys [f phase amplitude up? bands], :or {f 1.0, phase 0.0, amplitude 1.0, up? true, bands 5}})</code></p>
+</div>
+<p>Sawtooth wave from the first <code>:bands</code> (default 5) harmonics: <code>2/pi sum (-1)^k sin(2 pi (k+1) phase) / (k+1)</code> (negated for <code>:up? false</code>).</p>
+<ul>
+<li><code>options</code> (map, optional) - <code>:f</code>, <code>:phase</code>, <code>:amplitude</code>, <code>:up?</code>, <code>:bands</code>, see the namespace</li>
+</ul>
+<p>Returns a function of time <code>t</code> in seconds.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L232" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--__GT_band_limited_triangle" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--__GT_band_limited_triangle"><code>wave/-&gt;band-limited-triangle</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/-&gt;band-limited-triangle)</code><br>
+<code>(wave/-&gt;band-limited-triangle {:keys [f phase amplitude bands], :or {f 1.0, phase 0.0, amplitude 1.0, bands 5}})</code></p>
+</div>
+<p>Triangle wave from the first <code>:bands</code> (default 5) odd harmonics: <code>8/pi^2 sum (-1)^k sin(2 pi (2k+1) phase) / (2k+1)^2</code>.</p>
+<ul>
+<li><code>options</code> (map, optional) - <code>:f</code>, <code>:phase</code>, <code>:amplitude</code>, <code>:bands</code>, see the namespace</li>
+</ul>
+<p>Returns a function of time <code>t</code> in seconds.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L261" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="combining-waveforms-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="combining-waveforms-1">Combining waveforms</h3>
+<section id="ref-fastmath-signal--add_waveforms" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--add_waveforms"><code>add-waveforms</code></h5>
+<div class="reference-arglists">
+<p><code>(add-waveforms w)</code><br>
+<code>(add-waveforms w1 w2)</code><br>
+<code>(add-waveforms w1 w2 w3)</code><br>
+<code>(add-waveforms w1 w2 w3 w4)</code><br>
+<code>(add-waveforms w1 w2 w3 w4 w5)</code><br>
+<code>(add-waveforms w1 w2 w3 w4 w5 &amp; r)</code></p>
+</div>
+<p>Adds waveforms.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>w</code>, <code>w1</code>, <code>w2</code>, … (functions): Waveforms, functions <code>(fn [t])</code> of the time in seconds returning the amplitude, as created by <a href="#ref-fastmath-signal--waveform"><code>waveform</code></a> or <a href="#ref-fastmath-signal--chirp"><code>chirp</code></a>.</li>
+</ul>
+<p>Returns the waveform which is the sum of the given ones at <code>t</code>. A single waveform is returned unchanged.</p>
+<p>See also <a href="#ref-fastmath-signal--gain_waveform"><code>gain-waveform</code></a>, <a href="#ref-fastmath-signal--sample_waveform"><code>sample-waveform</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1824" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal--gain_waveform" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--gain_waveform"><code>gain-waveform</code></h5>
+<div class="reference-arglists">
+<p><code>(gain-waveform w gain)</code></p>
+</div>
+<p>Scales the amplitude of a waveform.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>w</code> (function): Waveform, a function <code>(fn [t])</code> of the time in seconds returning the amplitude, see <a href="#ref-fastmath-signal--waveform"><code>waveform</code></a>.</li>
+<li><code>gain</code> (double): Factor, a negative value inverts the waveform.</li>
+</ul>
+<p>Returns the waveform <code>(fn [t])</code> equal to <code>gain * (w t)</code>.</p>
+<p>See also <a href="#ref-fastmath-signal--add_waveforms"><code>add-waveforms</code></a>, <a href="#ref-fastmath-signal--sample_waveform"><code>sample-waveform</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1843" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="chirps-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="chirps-1">Chirps</h3>
+<section id="ref-fastmath-signal--chirp" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--chirp"><code>chirp</code></h5>
+<div class="reference-arglists">
+<p><code>(chirp chirp-type)</code><br>
+<code>(chirp chirp-type options)</code></p>
+</div>
+<p>Create a frequency-swept sine wave (chirp) oscillator.</p>
+<p>Generates a signal where the instantaneous frequency changes over a specified time interval according to a defined modulation profile. Chirps are essential in radar, sonar, and system identification to analyze frequency-dependent responses and impulse behavior.</p>
+<p>Input parameters:</p>
+<ul>
+<li><code>chirp-type</code> - A keyword specifying the sweep profile (see <code>fastmath.signal.chirp</code>):
+<ul>
+<li><code>:linear</code> - Frequency changes linearly with time.</li>
+<li><code>:quadratic-up</code> - Frequency changes quadratically, parabola vertex at <span class="math inline">\(t=0\)</span>.</li>
+<li><code>:quadratic-down</code> - Frequency changes quadratically, parabola vertex at <span class="math inline">\(t=time\)</span>.</li>
+<li><code>:logarithmic</code> - Frequency changes exponentially (geometric sweep), frequencies must be positive.</li>
+<li><code>:hyperbolic</code> - Frequency follows a hyperbolic curve, frequencies must be positive.</li>
+<li><code>:constant</code> - Constant frequency <code>:f0</code>.</li>
+</ul></li>
+<li><code>options</code> - A map of configuration keys:
+<ul>
+<li><code>:f0</code> - Starting frequency in Hz at <span class="math inline">\(t=0\)</span> (default 0.0; 1e-10 for <code>:logarithmic</code> and <code>:hyperbolic</code>).</li>
+<li><code>:f1</code> - Ending frequency in Hz at <span class="math inline">\(t=time\)</span> (default 5.0).</li>
+<li><code>:time</code> - The time (in seconds) at which the frequency reaches <code>:f1</code> (default 1.0, must be positive).</li>
+<li><code>:phase0</code> - Phase offset of the sweep in cycles (default 0.0).</li>
+<li><code>:amplitude</code> - Peak amplitude. Can be a number or a modulation function <code>(fn [t])</code>.</li>
+<li><code>:phase</code> - Additional phase offset in cycles, as for <a href="#ref-fastmath-signal--waveform"><code>waveform</code></a>.</li>
+</ul></li>
+</ul>
+<p>The value is <code>amplitude * sin(2 pi phase(t))</code>; it equals <code>scipy.signal.chirp(t, f0, time, f1, method, phi=-90 + 360 phase0)</code> (<code>:quadratic-up</code>/<code>-down</code> are <code>method='quadratic'</code> with <code>vertex_zero</code> true/false).</p>
+<p>Returns a stateless function <code>(fn [t])</code> that accepts time <code>t</code> as a double and returns the signal value as a double. Throws <code>ex-info</code> for an unknown <code>chirp-type</code> or invalid options.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1786" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-chirp--__GT_linear" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-chirp--__GT_linear"><code>chirp/-&gt;linear</code></h5>
+<div class="reference-arglists">
+<p><code>(chirp/-&gt;linear)</code><br>
+<code>(chirp/-&gt;linear {:keys [time f0 f1 phase0], :or {time 1.0, f0 0.0, f1 5.0, phase0 0.0}})</code></p>
+</div>
+<p>Linear sweep, frequency <code>f0 + (f1 - f0) t / t1</code>. Defaults: <code>:f0</code> 0.0, <code>:f1</code> 5.0, <code>:time</code> 1.0.</p>
+<ul>
+<li><code>options</code> (map, optional) - <code>:f0</code>, <code>:f1</code>, <code>:time</code>, <code>:phase0</code>, see the namespace</li>
+</ul>
+<p>Returns the phase function of time <code>t</code>, in cycles.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/chirp.clj#L34" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-chirp--__GT_quadratic_up" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-chirp--__GT_quadratic_up"><code>chirp/-&gt;quadratic-up</code></h5>
+<div class="reference-arglists">
+<p><code>(chirp/-&gt;quadratic-up)</code><br>
+<code>(chirp/-&gt;quadratic-up {:keys [time f0 f1 phase0], :or {time 1.0, f0 0.0, f1 5.0, phase0 0.0}})</code></p>
+</div>
+<p>Quadratic sweep with the parabola vertex at <code>t = 0</code> (<code>scipy</code> <code>vertex_zero=True</code>), frequency <code>f0 + (f1 - f0) t^2 / t1^2</code>. Defaults: <code>:f0</code> 0.0, <code>:f1</code> 5.0, <code>:time</code> 1.0.</p>
+<ul>
+<li><code>options</code> (map, optional) - <code>:f0</code>, <code>:f1</code>, <code>:time</code>, <code>:phase0</code>, see the namespace</li>
+</ul>
+<p>Returns the phase function of time <code>t</code>, in cycles.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/chirp.clj#L48" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-chirp--__GT_quadratic_down" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-chirp--__GT_quadratic_down"><code>chirp/-&gt;quadratic-down</code></h5>
+<div class="reference-arglists">
+<p><code>(chirp/-&gt;quadratic-down)</code><br>
+<code>(chirp/-&gt;quadratic-down {:keys [time f0 f1 phase0], :or {time 1.0, f0 0.0, f1 5.0, phase0 0.0}})</code></p>
+</div>
+<p>Quadratic sweep with the parabola vertex at <code>t = t1</code> (<code>scipy</code> <code>vertex_zero=False</code>), frequency <code>f1 + (f0 - f1) (t1 - t)^2 / t1^2</code>. Defaults: <code>:f0</code> 0.0, <code>:f1</code> 5.0, <code>:time</code> 1.0.</p>
+<ul>
+<li><code>options</code> (map, optional) - <code>:f0</code>, <code>:f1</code>, <code>:time</code>, <code>:phase0</code>, see the namespace</li>
+</ul>
+<p>Returns the phase function of time <code>t</code>, in cycles.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/chirp.clj#L62" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-chirp--__GT_logarithmic" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-chirp--__GT_logarithmic"><code>chirp/-&gt;logarithmic</code></h5>
+<div class="reference-arglists">
+<p><code>(chirp/-&gt;logarithmic)</code><br>
+<code>(chirp/-&gt;logarithmic {:keys [time f0 f1 phase0], :or {time 1.0, f0 1.0E-10, f1 5.0, phase0 0.0}})</code></p>
+</div>
+<p>Exponential (geometric) sweep, frequency <code>f0 (f1/f0)^(t/t1)</code>; constant <code>f0</code> when <code>f0 = f1</code>. Frequencies must be positive. Defaults: <code>:f0</code> 1e-10, <code>:f1</code> 5.0, <code>:time</code> 1.0.</p>
+<ul>
+<li><code>options</code> (map, optional) - <code>:f0</code>, <code>:f1</code>, <code>:time</code>, <code>:phase0</code>, see the namespace</li>
+</ul>
+<p>Returns the phase function of time <code>t</code>, in cycles.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/chirp.clj#L77" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-chirp--__GT_hyperbolic" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-chirp--__GT_hyperbolic"><code>chirp/-&gt;hyperbolic</code></h5>
+<div class="reference-arglists">
+<p><code>(chirp/-&gt;hyperbolic)</code><br>
+<code>(chirp/-&gt;hyperbolic {:keys [time f0 f1 phase0], :or {time 1.0, f0 1.0E-10, f1 5.0, phase0 0.0}})</code></p>
+</div>
+<p>Hyperbolic sweep, frequency <code>f0 f1 t1 / ((f0 - f1) t + f1 t1)</code>; constant <code>f0</code> when <code>f0 = f1</code>. Beyond the singularity <code>t = f1 t1 / (f1 - f0)</code> the phase uses the absolute value of the logarithm argument, as scipy. Frequencies must be positive. Defaults: <code>:f0</code> 1e-10, <code>:f1</code> 5.0, <code>:time</code> 1.0.</p>
+<ul>
+<li><code>options</code> (map, optional) - <code>:f0</code>, <code>:f1</code>, <code>:time</code>, <code>:phase0</code>, see the namespace</li>
+</ul>
+<p>Returns the phase function of time <code>t</code>, in cycles.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/chirp.clj#L96" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-chirp--__GT_constant" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-chirp--__GT_constant"><code>chirp/-&gt;constant</code></h5>
+<div class="reference-arglists">
+<p><code>(chirp/-&gt;constant)</code><br>
+<code>(chirp/-&gt;constant {:keys [f0 phase0], :or {f0 0.0, phase0 0.0}})</code></p>
+</div>
+<p>Constant frequency <code>:f0</code> (default 0.0): phase <code>phase0 + f0 t</code>.</p>
+<ul>
+<li><code>options</code> (map, optional) - <code>:f0</code>, <code>:phase0</code>, see the namespace</li>
+</ul>
+<p>Returns the phase function of time <code>t</code>, in cycles.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/chirp.clj#L22" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="test-signals-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="test-signals-1">Test signals</h3>
+<section id="ref-fastmath-signal-test-signals--blocks" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-test-signals--blocks"><code>ts/blocks</code></h5>
+<div class="reference-arglists">
+<p><code>(ts/blocks t)</code></p>
+</div>
+<p>Piecewise constant signal with 11 jumps: <code>sum h_j (1 + sign(t - p_j))</code>, see <a href="#ref-fastmath-signal-test-signals--blocks_coeffs"><code>blocks-coeffs</code></a>.</p>
+<ul>
+<li><code>t</code> - time, period 1</li>
+</ul>
+<p>Returns a double.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/test_signals.clj#L24" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-test-signals--bumps" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-test-signals--bumps"><code>ts/bumps</code></h5>
+<div class="reference-arglists">
+<p><code>(ts/bumps t)</code></p>
+</div>
+<p>Sum of 11 sharp bumps: <code>sum h_j / (1 + |t - p_j| / w_j)^4</code>, see <a href="#ref-fastmath-signal-test-signals--bumps_coeffs"><code>bumps-coeffs</code></a>.</p>
+<ul>
+<li><code>t</code> - time, period 1</li>
+</ul>
+<p>Returns a double.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/test_signals.clj#L41" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-test-signals--doppler" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-test-signals--doppler"><code>ts/doppler</code></h5>
+<div class="reference-arglists">
+<p><code>(ts/doppler t)</code></p>
+</div>
+<p>Chirp-like signal with decreasing frequency: <code>sqrt(t (1 - t)) sin(2 pi 1.05 / (t + 0.05))</code>.</p>
+<ul>
+<li><code>t</code> - time, period 1</li>
+</ul>
+<p>Returns a double.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/test_signals.clj#L65" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-test-signals--heavisine" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-test-signals--heavisine"><code>ts/heavisine</code></h5>
+<div class="reference-arglists">
+<p><code>(ts/heavisine t)</code></p>
+</div>
+<p>Sine with two jumps: <code>4 sin(4 pi t) - sign(t - 0.3) - sign(0.72 - t)</code>.</p>
+<ul>
+<li><code>t</code> - time, period 1</li>
+</ul>
+<p>Returns a double.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/test_signals.clj#L53" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-test-signals--blocks_coeffs" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-test-signals--blocks_coeffs"><code>ts/blocks-coeffs</code></h5>
+<p>Jump positions (<code>x</code>) and half heights (<code>y</code>) of <a href="#ref-fastmath-signal-test-signals--blocks"><code>blocks</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/test_signals.clj#L19" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-test-signals--bumps_coeffs" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-test-signals--bumps_coeffs"><code>ts/bumps-coeffs</code></h5>
+<p>Positions (<code>x</code>), heights (<code>y</code>) and widths (<code>z</code>) of <a href="#ref-fastmath-signal-test-signals--bumps"><code>bumps</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/test_signals.clj#L35" class="reference-source">source</a></p>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/signal/generation.clj">clay/signal/generation.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./signal.overview.html" class="pagination-link" aria-label="Signal">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Signal</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./signal.polyblep.html" class="pagination-link" aria-label="PolyBLEP waves">
+        <span class="nav-page-text">PolyBLEP waves</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

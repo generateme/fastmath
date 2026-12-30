@@ -1,0 +1,2478 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>PolyBLEP waves – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./signal.spectral.html" rel="next">
+<link href="./signal.generation.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-390a396b3f73b84e2e3dca8825b9b0df.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./signal.overview.html">Signal</a></li><li class="breadcrumb-item"><a href="./signal.polyblep.html">PolyBLEP waves</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Fastmath documentation</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">Transforms</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Transforms</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Fourier and related transforms</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.wavelets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Discrete wavelets</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.cwt.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Continuous wavelets</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Signal</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Signal</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.generation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Generation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.polyblep.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">PolyBLEP waves</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.spectral.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Spectral analysis</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.filters.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Filters</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.effects.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Effects</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.padding.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Padding and denoising</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#polyblep-waves" id="toc-polyblep-waves" class="nav-link active" data-scroll-target="#polyblep-waves">PolyBLEP waves</a>
+  <ul>
+  <li><a href="#pulse-width-steps-hard-sync" id="toc-pulse-width-steps-hard-sync" class="nav-link" data-scroll-target="#pulse-width-steps-hard-sync">Pulse width, steps, hard sync</a></li>
+  <li><a href="#the-fade" id="toc-the-fade" class="nav-link" data-scroll-target="#the-fade">The fade</a></li>
+  <li><a href="#the-state-of-circ" id="toc-the-state-of-circ" class="nav-link" data-scroll-target="#the-state-of-circ">The state of <code>circ</code></a></li>
+  </ul></li>
+  <li><a href="#gallery" id="toc-gallery" class="nav-link" data-scroll-target="#gallery">Gallery</a></li>
+  <li><a href="#residuals" id="toc-residuals" class="nav-link" data-scroll-target="#residuals">Residuals</a></li>
+  <li><a href="#defining-a-wave" id="toc-defining-a-wave" class="nav-link" data-scroll-target="#defining-a-wave">Defining a wave</a></li>
+  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a></li>
+  <li><a href="#use-cases" id="toc-use-cases" class="nav-link" data-scroll-target="#use-cases">Use cases</a>
+  <ul>
+  <li><a href="#pulse-width-modulation" id="toc-pulse-width-modulation" class="nav-link" data-scroll-target="#pulse-width-modulation">Pulse-width modulation</a></li>
+  <li><a href="#a-hard-sync-sweep" id="toc-a-hard-sync-sweep" class="nav-link" data-scroll-target="#a-hard-sync-sweep">A hard sync sweep</a></li>
+  </ul></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#polyblep-waves-1" id="toc-polyblep-waves-1" class="nav-link" data-scroll-target="#polyblep-waves-1">PolyBLEP waves</a>
+  <ul>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_sinn" id="toc-ref-fastmath-signal-waveform--polyblep_sinn" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_sinn"><code>wave/polyblep-sinn</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_half" id="toc-ref-fastmath-signal-waveform--polyblep_half" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_half"><code>wave/polyblep-half</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_half2" id="toc-ref-fastmath-signal-waveform--polyblep_half2" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_half2"><code>wave/polyblep-half2</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_full" id="toc-ref-fastmath-signal-waveform--polyblep_full" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_full"><code>wave/polyblep-full</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_sinp" id="toc-ref-fastmath-signal-waveform--polyblep_sinp" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_sinp"><code>wave/polyblep-sinp</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_alt" id="toc-ref-fastmath-signal-waveform--polyblep_alt" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_alt"><code>wave/polyblep-alt</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_camel" id="toc-ref-fastmath-signal-waveform--polyblep_camel" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_camel"><code>wave/polyblep-camel</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_camela" id="toc-ref-fastmath-signal-waveform--polyblep_camela" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_camela"><code>wave/polyblep-camela</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_camel2" id="toc-ref-fastmath-signal-waveform--polyblep_camel2" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_camel2"><code>wave/polyblep-camel2</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_sin2" id="toc-ref-fastmath-signal-waveform--polyblep_sin2" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_sin2"><code>wave/polyblep-sin2</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_para" id="toc-ref-fastmath-signal-waveform--polyblep_para" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_para"><code>wave/polyblep-para</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_arc" id="toc-ref-fastmath-signal-waveform--polyblep_arc" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_arc"><code>wave/polyblep-arc</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_circ" id="toc-ref-fastmath-signal-waveform--polyblep_circ" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_circ"><code>wave/polyblep-circ</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_tri" id="toc-ref-fastmath-signal-waveform--polyblep_tri" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_tri"><code>wave/polyblep-tri</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_hyptri" id="toc-ref-fastmath-signal-waveform--polyblep_hyptri" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_hyptri"><code>wave/polyblep-hyptri</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_trin" id="toc-ref-fastmath-signal-waveform--polyblep_trin" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_trin"><code>wave/polyblep-trin</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_tri2" id="toc-ref-fastmath-signal-waveform--polyblep_tri2" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_tri2"><code>wave/polyblep-tri2</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_trip" id="toc-ref-fastmath-signal-waveform--polyblep_trip" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_trip"><code>wave/polyblep-trip</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_trap" id="toc-ref-fastmath-signal-waveform--polyblep_trap" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_trap"><code>wave/polyblep-trap</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_trap2" id="toc-ref-fastmath-signal-waveform--polyblep_trap2" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_trap2"><code>wave/polyblep-trap2</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_sqr" id="toc-ref-fastmath-signal-waveform--polyblep_sqr" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_sqr"><code>wave/polyblep-sqr</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_lpsqr2" id="toc-ref-fastmath-signal-waveform--polyblep_lpsqr2" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_lpsqr2"><code>wave/polyblep-lpsqr2</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_lpsqr3" id="toc-ref-fastmath-signal-waveform--polyblep_lpsqr3" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_lpsqr3"><code>wave/polyblep-lpsqr3</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_intlpsqr2" id="toc-ref-fastmath-signal-waveform--polyblep_intlpsqr2" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_intlpsqr2"><code>wave/polyblep-intlpsqr2</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_intlpsqr3" id="toc-ref-fastmath-signal-waveform--polyblep_intlpsqr3" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_intlpsqr3"><code>wave/polyblep-intlpsqr3</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_bpsqr2" id="toc-ref-fastmath-signal-waveform--polyblep_bpsqr2" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_bpsqr2"><code>wave/polyblep-bpsqr2</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_sqrm1" id="toc-ref-fastmath-signal-waveform--polyblep_sqrm1" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_sqrm1"><code>wave/polyblep-sqrm1</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_sqr2" id="toc-ref-fastmath-signal-waveform--polyblep_sqr2" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_sqr2"><code>wave/polyblep-sqr2</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_rect" id="toc-ref-fastmath-signal-waveform--polyblep_rect" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_rect"><code>wave/polyblep-rect</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_saw" id="toc-ref-fastmath-signal-waveform--polyblep_saw" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_saw"><code>wave/polyblep-saw</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_ramp" id="toc-ref-fastmath-signal-waveform--polyblep_ramp" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_ramp"><code>wave/polyblep-ramp</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_sawp" id="toc-ref-fastmath-signal-waveform--polyblep_sawp" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_sawp"><code>wave/polyblep-sawp</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_intsaw" id="toc-ref-fastmath-signal-waveform--polyblep_intsaw" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_intsaw"><code>wave/polyblep-intsaw</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_cubsaw" id="toc-ref-fastmath-signal-waveform--polyblep_cubsaw" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_cubsaw"><code>wave/polyblep-cubsaw</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_sinsaw" id="toc-ref-fastmath-signal-waveform--polyblep_sinsaw" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_sinsaw"><code>wave/polyblep-sinsaw</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_hpsaw6" id="toc-ref-fastmath-signal-waveform--polyblep_hpsaw6" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_hpsaw6"><code>wave/polyblep-hpsaw6</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_sawm1" id="toc-ref-fastmath-signal-waveform--polyblep_sawm1" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_sawm1"><code>wave/polyblep-sawm1</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_sawn" id="toc-ref-fastmath-signal-waveform--polyblep_sawn" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_sawn"><code>wave/polyblep-sawn</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_hwsaw" id="toc-ref-fastmath-signal-waveform--polyblep_hwsaw" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_hwsaw"><code>wave/polyblep-hwsaw</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_logit3" id="toc-ref-fastmath-signal-waveform--polyblep_logit3" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_logit3"><code>wave/polyblep-logit3</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_stairs" id="toc-ref-fastmath-signal-waveform--polyblep_stairs" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_stairs"><code>wave/polyblep-stairs</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_stairs3" id="toc-ref-fastmath-signal-waveform--polyblep_stairs3" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_stairs3"><code>wave/polyblep-stairs3</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_stairs2" id="toc-ref-fastmath-signal-waveform--polyblep_stairs2" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_stairs2"><code>wave/polyblep-stairs2</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_hstri" id="toc-ref-fastmath-signal-waveform--polyblep_hstri" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_hstri"><code>wave/polyblep-hstri</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_hssqr" id="toc-ref-fastmath-signal-waveform--polyblep_hssqr" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_hssqr"><code>wave/polyblep-hssqr</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep_hssaw" id="toc-ref-fastmath-signal-waveform--polyblep_hssaw" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep_hssaw"><code>wave/polyblep-hssaw</code></a></li>
+  </ul></li>
+  <li><a href="#residuals-1" id="toc-residuals-1" class="nav-link" data-scroll-target="#residuals-1">Residuals</a>
+  <ul>
+  <li><a href="#ref-fastmath-signal-waveform--blep" id="toc-ref-fastmath-signal-waveform--blep" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--blep"><code>wave/blep</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--blamp" id="toc-ref-fastmath-signal-waveform--blamp" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--blamp"><code>wave/blamp</code></a></li>
+  <li><a href="#ref-fastmath-signal-waveform--bluh" id="toc-ref-fastmath-signal-waveform--bluh" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--bluh"><code>wave/bluh</code></a></li>
+  </ul></li>
+  <li><a href="#defining-a-wave-1" id="toc-defining-a-wave-1" class="nav-link" data-scroll-target="#defining-a-wave-1">Defining a wave</a>
+  <ul>
+  <li><a href="#ref-fastmath-signal-waveform--polyblep" id="toc-ref-fastmath-signal-waveform--polyblep" class="nav-link" data-scroll-target="#ref-fastmath-signal-waveform--polyblep"><code>wave/polyblep</code> <sup>macro</sup></a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./signal.overview.html">Signal</a></li><li class="breadcrumb-item"><a href="./signal.polyblep.html">PolyBLEP waves</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">PolyBLEP waves</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<p>A PolyBLEP wave is an oscillator for digital audio: a naive shape with jumps and corners whose samples next to each jump or corner are corrected by a short polynomial, so the wave keeps its bright sound without most of the aliasing of the naive one. Use these waves for synthesizer sounds at any pitch. <code>fastmath.signal.waveform</code> holds 46 of them, a port of Tale’s <code>poly_blep.jsfx-inc</code> (after Kleimola, Lazzarini, Timoney and Välimäki, “Phaseshaping oscillator algorithms for musical sound synthesis”). The sounds play at 22050 Hz for 2 seconds. This page covers:</p>
+<ul>
+<li><p><strong>PolyBLEP waves</strong>: the <code>polyblep-*</code> generators, their options and the pulse width, step and hard sync parameters.</p></li>
+<li><p><strong>Gallery</strong>: the shape and the sound of each of the 46 waves.</p></li>
+<li><p><strong>Residuals</strong>: <code>blep</code>, <code>blamp</code> and <code>bluh</code>, the correction polynomials of jumps, corners and curvature changes.</p></li>
+<li><p><strong>Defining a wave</strong>: the macro <code>polyblep</code>.</p></li>
+<li><p><strong>Comparison</strong>: the aliasing of PolyBLEP waves against the naive shapes.</p></li>
+<li><p><strong>Use cases</strong>: pulse-width modulation and a hard sync sweep.</p></li>
+</ul>
+<p>The basic oscillators (sine, square, sawtooth, triangle, band-limited sums) are on the <a href="signal.generation.html">Generation</a> page.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.signal.waveform <span class="at">:as</span> wave])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="polyblep-waves" class="level2">
+<h2 class="anchored" data-anchor-id="polyblep-waves">PolyBLEP waves</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="quarto-layout-panel" data-layout-ncol="4">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 25.0%;justify-content: flex-start;">
+<p><strong>sine</strong></p>
+<ul>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_sinn"><code>wave/polyblep-sinn</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_half"><code>wave/polyblep-half</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_half2"><code>wave/polyblep-half2</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_full"><code>wave/polyblep-full</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_sinp"><code>wave/polyblep-sinp</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_alt"><code>wave/polyblep-alt</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_camel"><code>wave/polyblep-camel</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_camela"><code>wave/polyblep-camela</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_camel2"><code>wave/polyblep-camel2</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_sin2"><code>wave/polyblep-sin2</code></a></li>
+</ul>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 25.0%;justify-content: flex-start;">
+<p><strong>curves, triangle</strong></p>
+<ul>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_para"><code>wave/polyblep-para</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_arc"><code>wave/polyblep-arc</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_circ"><code>wave/polyblep-circ</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_tri"><code>wave/polyblep-tri</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_hyptri"><code>wave/polyblep-hyptri</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_trin"><code>wave/polyblep-trin</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_tri2"><code>wave/polyblep-tri2</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_trip"><code>wave/polyblep-trip</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_trap"><code>wave/polyblep-trap</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_trap2"><code>wave/polyblep-trap2</code></a></li>
+</ul>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 25.0%;justify-content: flex-start;">
+<p><strong>square, sawtooth</strong></p>
+<ul>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_sqr"><code>wave/polyblep-sqr</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_lpsqr2"><code>wave/polyblep-lpsqr2</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_lpsqr3"><code>wave/polyblep-lpsqr3</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_intlpsqr2"><code>wave/polyblep-intlpsqr2</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_intlpsqr3"><code>wave/polyblep-intlpsqr3</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_bpsqr2"><code>wave/polyblep-bpsqr2</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_sqrm1"><code>wave/polyblep-sqrm1</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_sqr2"><code>wave/polyblep-sqr2</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_rect"><code>wave/polyblep-rect</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_saw"><code>wave/polyblep-saw</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_ramp"><code>wave/polyblep-ramp</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_sawp"><code>wave/polyblep-sawp</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_intsaw"><code>wave/polyblep-intsaw</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_cubsaw"><code>wave/polyblep-cubsaw</code></a></li>
+</ul>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 25.0%;justify-content: flex-start;">
+<p><strong>sawtooth, staircase, sync</strong></p>
+<ul>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_sinsaw"><code>wave/polyblep-sinsaw</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_hpsaw6"><code>wave/polyblep-hpsaw6</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_sawm1"><code>wave/polyblep-sawm1</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_sawn"><code>wave/polyblep-sawn</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_hwsaw"><code>wave/polyblep-hwsaw</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_logit3"><code>wave/polyblep-logit3</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_stairs"><code>wave/polyblep-stairs</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_stairs3"><code>wave/polyblep-stairs3</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_stairs2"><code>wave/polyblep-stairs2</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_hstri"><code>wave/polyblep-hstri</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_hssqr"><code>wave/polyblep-hssqr</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--polyblep_hssaw"><code>wave/polyblep-hssaw</code></a></li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+<p>A wave is generated sample by sample: the phase <span class="math inline">\(p_i\)</span> in cycles advances by the phase step <span class="math inline">\(\Delta = f / f_s\)</span> per sample and wraps at 1. The sample is the shape <span class="math inline">\(w\)</span> at the phase, scaled by the amplitude <span class="math inline">\(A\)</span> and a fade gain <span class="math inline">\(g\)</span>:</p>
+<p><span class="math display">\[x_i = A\, g(\Delta)\, w(p_i, \Delta), \qquad p_{i+1} = \{p_i + \Delta\}\]</span></p>
+<p>where <span class="math inline">\(\{\cdot\}\)</span> is the fractional part and the phase offset <span class="math inline">\(\varphi\)</span> is added to <span class="math inline">\(p_i\)</span>. The shape depends on <span class="math inline">\(\Delta\)</span> only near its jumps and corners, where the residuals (see <a href="#residuals">Residuals</a>) correct it. Above a quarter of the sample rate a wave has too few samples per cycle, so the gain fades it out:</p>
+<p><span class="math display">\[g(\Delta) = \begin{cases} 1 &amp; \Delta \le 0.2 \\ 1 - \left(20 (\Delta - 0.2)\right)^2 &amp; 0.2 &lt; \Delta &lt; 0.25 \\ 0 &amp; \Delta \ge 0.25 \end{cases}\]</span></p>
+<p>The waves are infinite lazy sequences of samples, not functions of time: take as many samples as needed. Every option can change in time (a function of the time <span class="math inline">\(t_i = i / f_s\)</span>), so a wave follows an envelope or a modulation.</p>
+<p>The calls:</p>
+<ul>
+<li><p><code>(wave/polyblep-saw)</code> and the same for every wave without a required parameter - the wave at 1 Hz and 44100 Hz; returns an infinite lazy sequence of doubles.</p></li>
+<li><p><code>(wave/polyblep-saw opts)</code> and the same for every wave - the wave with <code>:f</code>, <code>:phase</code>, <code>:amplitude</code>, <code>:fs</code> and its parameter <code>:pw</code>, <code>:n</code> or <code>:f2</code>; returns an infinite lazy sequence of doubles.</p></li>
+</ul>
+<p>The hard sync waves <code>polyblep-hstri</code>, <code>polyblep-hssqr</code>, <code>polyblep-hssaw</code> need <code>:f2</code>, so they have no useful 0-arity (it throws).</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>:f</code></td>
+<td style="text-align: left;">the frequency <span class="math inline">\(f\)</span> in Hz</td>
+<td style="text-align: left;">a number (default 1.0) or a function of time; negative frequencies run the wave backwards without correction</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:phase</code></td>
+<td style="text-align: left;">the phase offset <span class="math inline">\(\varphi\)</span> in cycles</td>
+<td style="text-align: left;">a number (default 0.0) or a function of time</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:amplitude</code></td>
+<td style="text-align: left;">the amplitude <span class="math inline">\(A\)</span></td>
+<td style="text-align: left;">a number (default 1.0) or a function of time</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:fs</code></td>
+<td style="text-align: left;">the sample rate <span class="math inline">\(f_s\)</span> in Hz</td>
+<td style="text-align: left;">a positive number (default 44100.0)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:pw</code></td>
+<td style="text-align: left;"><code>half2</code>, <code>tri2</code>, <code>trip</code>, <code>trap2</code>, <code>sqr2</code>, <code>rect</code>, <code>hwsaw</code>, <code>stairs3</code>, <code>stairs2</code>: the pulse width</td>
+<td style="text-align: left;">from 0 to 1 (default 0.5), a number or a function of time</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:n</code></td>
+<td style="text-align: left;"><code>sinn</code>, <code>trin</code>, <code>sawn</code>: the number of steps per half cycle</td>
+<td style="text-align: left;">an integer, at least 1 (default 1)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:f2</code></td>
+<td style="text-align: left;"><code>hstri</code>, <code>hssqr</code>, <code>hssaw</code>: the frequency of the follower wave in Hz, restarted every cycle of the leader <code>:f</code></td>
+<td style="text-align: left;">required, a number or a function of time</td>
+</tr>
+</tbody>
+</table>
+<p>A sawtooth at 440 Hz:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">take</span> <span class="dv">5</span> (wave/polyblep-saw {<span class="at">:f</span> <span class="fl">440.0</span> <span class="at">:fs</span> <span class="fl">22050.0</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">0.0</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a> <span class="fl">0.03990929705215418</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a> <span class="fl">0.07981859410430836</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a> <span class="fl">0.11972789115646254</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a> <span class="fl">0.15963718820861672</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="pulse-width-steps-hard-sync" class="level4">
+<h4 class="anchored" data-anchor-id="pulse-width-steps-hard-sync">Pulse width, steps, hard sync</h4>
+<p><code>:pw</code> sets the width of the pulse part of a cycle. The rectangle <code>rect</code> has no DC: its levels are <span class="math inline">\(2(1 - pw)\)</span> and <span class="math inline">\(-2\,pw\)</span>, outside <span class="math inline">\([-1, 1]\)</span> for a pulse width other than 0.5:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> rect-curves</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [pw [<span class="fl">0.1</span> <span class="fl">0.25</span> <span class="fl">0.5</span>]]</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    [(<span class="kw">str</span> <span class="st">":pw "</span> pw) (map-indexed (<span class="kw">fn</span> [i x] [(<span class="kw">/</span> i <span class="fl">1000.0</span>) x]) (<span class="kw">take</span> <span class="dv">1000</span> (wave/polyblep-rect {<span class="at">:f</span> <span class="fl">2.0</span> <span class="at">:fs</span> <span class="fl">1000.0</span> <span class="at">:pw</span> pw})))]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image0.png" class="img-fluid"></p>
+</div>
+<p><code>:n</code> divides each half cycle into steps:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> stepped-curves</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [n [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">4</span>]]</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    [(<span class="kw">str</span> <span class="st">":n "</span> n) (map-indexed (<span class="kw">fn</span> [i x] [(<span class="kw">/</span> i <span class="fl">1000.0</span>) x]) (<span class="kw">take</span> <span class="dv">1000</span> (wave/polyblep-sawn {<span class="at">:f</span> <span class="fl">1.0</span> <span class="at">:fs</span> <span class="fl">1000.0</span> <span class="at">:n</span> n})))]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image1.png" class="img-fluid"></p>
+</div>
+<p><code>:f2</code> is the frequency of a follower wave which restarts at every cycle of the leader <code>:f</code>; a ratio <span class="math inline">\(f_2 / f\)</span> that is not an integer cuts the last follower cycle short:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sync-curves</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [f2 [<span class="fl">2.0</span> <span class="fl">3.5</span>]]</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    [(<span class="kw">str</span> <span class="st">":f2 "</span> f2) (map-indexed (<span class="kw">fn</span> [i x] [(<span class="kw">/</span> i <span class="fl">1000.0</span>) x]) (<span class="kw">take</span> <span class="dv">1000</span> (wave/polyblep-hssaw {<span class="at">:f</span> <span class="fl">1.0</span> <span class="at">:fs</span> <span class="fl">1000.0</span> <span class="at">:f2</span> f2})))]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image2.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="the-fade" class="level4">
+<h4 class="anchored" data-anchor-id="the-fade">The fade</h4>
+<p>The peak of <code>polyblep-sqr</code> against the phase step <span class="math inline">\(f / f_s\)</span>: full up to 0.2, silent from 0.25:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> fade-points</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [r (<span class="kw">range</span> <span class="fl">0.15</span> <span class="fl">0.2801</span> <span class="fl">0.005</span>)]</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    [r (<span class="kw">reduce</span> <span class="kw">max</span> (<span class="kw">map</span> abs (<span class="kw">take</span> <span class="dv">2000</span> (wave/polyblep-sqr {<span class="at">:f</span> (<span class="kw">*</span> r <span class="fl">1000.0</span>) <span class="at">:fs</span> <span class="fl">1000.0</span>}))))]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image3.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="the-state-of-circ" class="level4">
+<h4 class="anchored" data-anchor-id="the-state-of-circ">The state of <code>circ</code></h4>
+<p><code>polyblep-circ</code> filters a square, so it remembers its past samples; every call starts a new sequence from a fresh state, and two sequences are equal:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">=</span> (<span class="kw">take</span> <span class="dv">100</span> (wave/polyblep-circ {<span class="at">:f</span> <span class="fl">220.0</span> <span class="at">:fs</span> <span class="fl">22050.0</span>})) (<span class="kw">take</span> <span class="dv">100</span> (wave/polyblep-circ {<span class="at">:f</span> <span class="fl">220.0</span> <span class="at">:fs</span> <span class="fl">22050.0</span>})))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="va">true</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">first</span> (wave/polyblep-sqr)) <span class="co">;; =&gt; 0.0</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>(<span class="kw">nth</span> (wave/polyblep-sqr {<span class="at">:f</span> <span class="fl">1.0</span>, <span class="at">:fs</span> <span class="fl">16.0</span>}) <span class="dv">2</span>) <span class="co">;; =&gt; 1.0</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>(<span class="kw">nth</span> (wave/polyblep-tri {<span class="at">:f</span> <span class="fl">1.0</span>, <span class="at">:fs</span> <span class="fl">16.0</span>, <span class="at">:amplitude</span> <span class="fl">2.0</span>}) <span class="dv">4</span>) <span class="co">;; =&gt; 1.8333333333333333</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>(<span class="kw">nth</span> (wave/polyblep-rect {<span class="at">:f</span> <span class="fl">1.0</span>, <span class="at">:fs</span> <span class="fl">16.0</span>, <span class="at">:pw</span> <span class="fl">0.25</span>}) <span class="dv">2</span>) <span class="co">;; =&gt; 1.5</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>(<span class="kw">nth</span> (wave/polyblep-rect {<span class="at">:f</span> <span class="fl">1.0</span>, <span class="at">:fs</span> <span class="fl">16.0</span>, <span class="at">:pw</span> <span class="fl">0.25</span>}) <span class="dv">6</span>) <span class="co">;; =&gt; -0.5</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>(<span class="kw">nth</span> (wave/polyblep-sawn {<span class="at">:f</span> <span class="fl">1.0</span>, <span class="at">:fs</span> <span class="fl">16.0</span>, <span class="at">:n</span> <span class="dv">2</span>}) <span class="dv">5</span>) <span class="co">;; =&gt; 1.0</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>(<span class="kw">first</span> (wave/polyblep-sin2 {<span class="at">:f</span> <span class="fl">1.0</span>, <span class="at">:fs</span> <span class="fl">8.0</span>, <span class="at">:phase</span> <span class="fl">0.25</span>})) <span class="co">;; =&gt; 1.0</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>(<span class="kw">count</span> (<span class="kw">take</span> <span class="dv">10</span> (wave/polyblep-hssaw {<span class="at">:f</span> <span class="fl">1.0</span>, <span class="at">:f2</span> <span class="fl">1.5</span>}))) <span class="co">;; =&gt; 10</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="gallery" class="level2">
+<h2 class="anchored" data-anchor-id="gallery">Gallery</h2>
+<p>Every wave at 2 Hz over one second (sampled at 1000 Hz, so the corrections are too small to see), with 2 seconds of sound at 220 Hz and amplitude 0.5. The waves with a pulse width use <code>:pw 0.3</code>, the stepped ones <code>:n 3</code>, the hard sync ones a follower at 2.5 times the leader frequency:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> wave-groups</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"sine"</span> [<span class="st">"sinn"</span> <span class="st">"half"</span> <span class="st">"half2"</span> <span class="st">"full"</span> <span class="st">"sinp"</span> <span class="st">"alt"</span> <span class="st">"camel"</span> <span class="st">"camela"</span> <span class="st">"camel2"</span> <span class="st">"sin2"</span>]]</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"curves"</span> [<span class="st">"para"</span> <span class="st">"arc"</span> <span class="st">"circ"</span>]]</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"triangle"</span> [<span class="st">"tri"</span> <span class="st">"hyptri"</span> <span class="st">"trin"</span> <span class="st">"tri2"</span> <span class="st">"trip"</span> <span class="st">"trap"</span> <span class="st">"trap2"</span>]]</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"square"</span> [<span class="st">"sqr"</span> <span class="st">"lpsqr2"</span> <span class="st">"lpsqr3"</span> <span class="st">"intlpsqr2"</span> <span class="st">"intlpsqr3"</span> <span class="st">"bpsqr2"</span> <span class="st">"sqrm1"</span> <span class="st">"sqr2"</span> <span class="st">"rect"</span>]]</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"sawtooth"</span> [<span class="st">"saw"</span> <span class="st">"ramp"</span> <span class="st">"sawp"</span> <span class="st">"intsaw"</span> <span class="st">"cubsaw"</span> <span class="st">"sinsaw"</span> <span class="st">"hpsaw6"</span> <span class="st">"sawm1"</span> <span class="st">"sawn"</span> <span class="st">"hwsaw"</span> <span class="st">"logit3"</span>]]</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"staircase"</span> [<span class="st">"stairs"</span> <span class="st">"stairs3"</span> <span class="st">"stairs2"</span>]]</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"hard sync"</span> [<span class="st">"hstri"</span> <span class="st">"hssqr"</span> <span class="st">"hssaw"</span>]]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> wave-options</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"The options of the gallery panel of the wave `nm` at the frequency `f` and the sample rate `fs`."</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  [nm f fs]</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">merge</span> {<span class="at">:f</span> f <span class="at">:fs</span> fs <span class="at">:pw</span> <span class="fl">0.3</span> <span class="at">:n</span> <span class="dv">3</span>}</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">when</span> (#{<span class="st">"hstri"</span> <span class="st">"hssqr"</span> <span class="st">"hssaw"</span>} nm) {<span class="at">:f2</span> (<span class="kw">*</span> <span class="fl">2.5</span> f)})))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> wave-panel</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"The gallery panel of the wave `nm`: its title, one second at 2 Hz and 2 seconds of sound at 220 Hz."</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  [nm]</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [generator (<span class="kw">ns-resolve</span> <span class="at">'fastmath.signal.waveform</span> (<span class="kw">symbol</span> (<span class="kw">str</span> <span class="st">"polyblep-"</span> nm)))]</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    [nm</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">take</span> <span class="dv">1000</span> (generator (wave-options nm <span class="fl">2.0</span> <span class="fl">1000.0</span>)))</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">vec</span> (<span class="kw">take</span> <span class="dv">44100</span> (generator (<span class="kw">assoc</span> (wave-options nm <span class="fl">220.0</span> <span class="fl">22050.0</span>) <span class="at">:amplitude</span> <span class="fl">0.5</span>))))]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="tabset-margin-container"></div><div class="panel-tabset">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">sine</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">curves</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-3-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-3" role="tab" aria-controls="tabset-1-3" aria-selected="false" href="">triangle</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-4-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-4" role="tab" aria-controls="tabset-1-4" aria-selected="false" href="">square</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-5-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-5" role="tab" aria-controls="tabset-1-5" aria-selected="false" href="">sawtooth</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-6-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-6" role="tab" aria-controls="tabset-1-6" aria-selected="false" href="">staircase</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-7-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-7" role="tab" aria-controls="tabset-1-7" aria-selected="false" href="">hard sync</a></li></ul>
+<div class="tab-content">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
+<div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image4.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio5.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image6.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio7.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image8.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio9.wav">
+
+</audio>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image10.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio11.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image12.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio13.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image14.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio15.wav">
+
+</audio>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image16.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio17.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image18.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio19.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image20.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio21.wav">
+
+</audio>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image22.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio23.wav">
+
+</audio>
+</div></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image24.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio25.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image26.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio27.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image28.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio29.wav">
+
+</audio>
+</div></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="tabset-1-3" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-3-tab">
+<div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image30.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio31.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image32.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio33.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image34.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio35.wav">
+
+</audio>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image36.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio37.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image38.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio39.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image40.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio41.wav">
+
+</audio>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image42.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio43.wav">
+
+</audio>
+</div></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="tabset-1-4" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-4-tab">
+<div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image44.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio45.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image46.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio47.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image48.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio49.wav">
+
+</audio>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image50.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio51.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image52.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio53.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image54.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio55.wav">
+
+</audio>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image56.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio57.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image58.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio59.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image60.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio61.wav">
+
+</audio>
+</div></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="tabset-1-5" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-5-tab">
+<div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image62.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio63.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image64.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio65.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image66.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio67.wav">
+
+</audio>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image68.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio69.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image70.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio71.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image72.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio73.wav">
+
+</audio>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image74.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio75.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image76.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio77.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image78.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio79.wav">
+
+</audio>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image80.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio81.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image82.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio83.wav">
+
+</audio>
+</div></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="tabset-1-6" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-6-tab">
+<div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image84.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio85.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image86.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio87.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image88.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio89.wav">
+
+</audio>
+</div></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="tabset-1-7" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-7-tab">
+<div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image90.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio91.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image92.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio93.wav">
+
+</audio>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image94.jpg" class="img-fluid"></p>
+</div>
+<audio controls="">
+<source src="signal.polyblep_files/audio95.wav">
+
+</audio>
+</div></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+<p><code>wave-options</code> sets the parameters of a panel, <code>wave-panel</code> generates its shape and its sound.</p>
+</section>
+<section id="residuals" class="level2">
+<h2 class="anchored" data-anchor-id="residuals">Residuals</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-signal-waveform--blep"><code>wave/blep</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--blamp"><code>wave/blamp</code></a></li>
+<li><a href="#ref-fastmath-signal-waveform--bluh"><code>wave/bluh</code></a></li>
+</ul>
+</div>
+</div>
+<p>A sampled jump is a step between two samples, and its spectrum decays slowly: most of the aliasing of a naive wave comes from its jumps, then from its corners (jumps of the slope). A residual is the difference between a band-limited step (or corner) and the naive one: a polynomial in the two samples around the event, zero elsewhere. Adding it to the naive shape replaces the hard step with a smooth one. With the phase <span class="math inline">\(t \in [0, 1)\)</span>, the event at the wrap from 1 to 0, and the phase step <span class="math inline">\(\Delta\)</span>:</p>
+<ul>
+<li>the step residual (PolyBLEP), for a jump of height 1:</li>
+</ul>
+<p><span class="math display">\[\operatorname{blep}(t, \Delta) = \begin{cases} -\left(\frac{t}{\Delta} - 1\right)^2 &amp; t &lt; \Delta \\ \left(\frac{t - 1}{\Delta} + 1\right)^2 &amp; t &gt; 1 - \Delta \\ 0 &amp; \text{otherwise} \end{cases}\]</span></p>
+<ul>
+<li>the ramp residual (PolyBLAMP), the integral of the step one, for a change of the slope by 1 per cycle:</li>
+</ul>
+<p><span class="math display">\[\operatorname{blamp}(t, \Delta) = \begin{cases} -\frac{1}{3}\left(\frac{t}{\Delta} - 1\right)^3 &amp; t &lt; \Delta \\ \frac{1}{3}\left(\frac{t - 1}{\Delta} + 1\right)^3 &amp; t &gt; 1 - \Delta \\ 0 &amp; \text{otherwise} \end{cases}\]</span></p>
+<ul>
+<li>the curvature residual, a polynomial of the 4th order, for a change of the curvature, with <span class="math inline">\(u = \left(\frac{t}{\Delta} - 1\right)^2\)</span> for <span class="math inline">\(t &lt; \Delta\)</span> and <span class="math inline">\(u = \left(\frac{t - 1}{\Delta} + 1\right)^2\)</span> for <span class="math inline">\(t &gt; 1 - \Delta\)</span>:</li>
+</ul>
+<p><span class="math display">\[\operatorname{bluh}(t, \Delta) = \begin{cases} -4 (u^2 - u) &amp; t &lt; \Delta \\ 4 (u^2 - u) &amp; t &gt; 1 - \Delta \\ 0 &amp; \text{otherwise} \end{cases}\]</span></p>
+<p>A wave places them at its events by shifting the phase; the residual of a jump is scaled by the height of the jump (subtracted for a jump down), the one of a corner by the change of the slope times <span class="math inline">\(\Delta\)</span>.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(wave/blep t dt)</code> - the step residual; returns a double.</li>
+<li><code>(wave/blamp t dt)</code> - the ramp residual; returns a double.</li>
+<li><code>(wave/bluh t dt)</code> - the curvature residual; returns a double.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>t</code></td>
+<td style="text-align: left;">the phase <span class="math inline">\(t\)</span> in cycles, the event at 0 (and 1)</td>
+<td style="text-align: left;">from 0 to 1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>dt</code></td>
+<td style="text-align: left;">the phase step <span class="math inline">\(\Delta = f / f_s\)</span></td>
+<td style="text-align: left;">from 0 to 0.5; the residual is non-zero within <span class="math inline">\(\Delta\)</span> of the event</td>
+</tr>
+</tbody>
+</table>
+<p>The three residuals for <span class="math inline">\(\Delta = 0.1\)</span>: non-zero only within one phase step of the event at the wrap:</p>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image96.png" class="img-fluid"></p>
+</div>
+<p>The samples of a naive sawtooth and of <code>polyblep-saw</code> at 2000 Hz and 22050 Hz: the sawtooth jumps at half a cycle, and the two samples next to each jump are moved towards each other:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> naive-saw </span>(s/sample-waveform (s/waveform <span class="at">:saw</span> {<span class="at">:f</span> <span class="fl">2000.0</span>}) <span class="fl">22050.0</span> <span class="fl">0.0015</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> corrected-saw </span>(<span class="kw">take</span> (<span class="kw">count</span> naive-saw) (wave/polyblep-saw {<span class="at">:f</span> <span class="fl">2000.0</span> <span class="at">:fs</span> <span class="fl">22050.0</span>})))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image97.png" class="img-fluid"></p>
+</div>
+<p>Away from the jumps the samples agree, so <code>polyblep-saw</code> is the naive sawtooth plus a <code>blep</code> at each jump; the differences of the first 8 samples, non-zero at the samples 5 and 6 around the first jump:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [a b] (<span class="kw">-</span> b a)) (<span class="kw">take</span> <span class="dv">8</span> naive-saw) (<span class="kw">take</span> <span class="dv">8</span> corrected-saw))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">0.0</span> <span class="fl">0.0</span> <span class="fl">0.0</span> <span class="fl">0.0</span> <span class="fl">0.0</span> -<span class="fl">0.23765625000000024</span> <span class="fl">0.2626562499999986</span> <span class="fl">0.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(wave/blep <span class="fl">0.0625</span> <span class="fl">0.125</span>) <span class="co">;; =&gt; -0.25</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>(wave/blep <span class="fl">0.9375</span> <span class="fl">0.125</span>) <span class="co">;; =&gt; 0.25</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>(wave/blep <span class="fl">0.5</span> <span class="fl">0.125</span>) <span class="co">;; =&gt; 0.0</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>(wave/blamp <span class="fl">0.0</span> <span class="fl">0.125</span>) <span class="co">;; =&gt; 0.3333333333333333</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>(wave/bluh <span class="fl">0.0625</span> <span class="fl">0.125</span>) <span class="co">;; =&gt; 0.75</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="defining-a-wave" class="level2">
+<h2 class="anchored" data-anchor-id="defining-a-wave">Defining a wave</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-signal-waveform--polyblep"><code>wave/polyblep</code></a></li>
+</ul>
+</div>
+</div>
+<p><code>polyblep</code> defines a new wave generator from a shape: a function of the phase and the phase step (and the extra parameter) which adds the residuals at its events. It defines the var <code>polyblep-&lt;wave&gt;</code> in the current namespace, with the options of the built-in waves.</p>
+<p>The call:</p>
+<ul>
+<li><code>(wave/polyblep wave param doc fun)</code> - defines <code>polyblep-&lt;wave&gt;</code>, a function of an optional options map returning an infinite lazy sequence; returns the var.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>wave</code></td>
+<td style="text-align: left;">the name</td>
+<td style="text-align: left;">a symbol, the var is <code>polyblep-&lt;wave&gt;</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>param</code></td>
+<td style="text-align: left;">the extra parameter passed to <code>fun</code> as its third argument</td>
+<td style="text-align: left;"><code>nil</code> - none; <code>:pw</code> - the pulse width from 0 to 1 (default 0.5); <code>:n</code> - the number of steps (default 1); <code>:f2</code> - the ratio of the follower frequency <code>:f2</code> to <code>:f</code> (<code>:f2</code> required); <code>:state</code> - none, <code>fun</code> is a function without arguments returning a new shape function <code>(t, dt, p)</code> for every sequence (a stateful wave)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>doc</code></td>
+<td style="text-align: left;">the docstring of the defined var</td>
+<td style="text-align: left;">a string</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>fun</code></td>
+<td style="text-align: left;">the shape <span class="math inline">\(w(t, \Delta)\)</span> of amplitude 1</td>
+<td style="text-align: left;">a function of the phase <code>t</code> in <span class="math inline">\([0, 1)\)</span>, the phase step <code>dt</code> (and the parameter), with primitive <code>double</code> arguments and result</td>
+</tr>
+</tbody>
+</table>
+<p>A falling sawtooth: the rising shape negated, the jump up corrected by adding <code>blep</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>^<span class="at">:kind/hidden</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>(wave/polyblep downsaw <span class="va">nil</span> <span class="st">"Falling sawtooth."</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>               (<span class="kw">fn</span> ^<span class="kw">double</span> [^<span class="kw">double</span> t ^<span class="kw">double</span> dt]</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>                 (<span class="kw">let</span> [t (m/frac (<span class="kw">+</span> t <span class="fl">0.5</span>))]</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>                   (<span class="kw">+</span> (<span class="kw">-</span> <span class="fl">1.0</span> (<span class="kw">*</span> <span class="fl">2.0</span> t)) (wave/blep t dt)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>It is the negated <code>polyblep-saw</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> downsaw-samples </span>(<span class="kw">take</span> <span class="dv">30</span> (polyblep-downsaw {<span class="at">:f</span> <span class="fl">2205.0</span> <span class="at">:fs</span> <span class="fl">22050.0</span>})))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image98.png" class="img-fluid"></p>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">reduce</span> <span class="kw">max</span> (<span class="kw">map</span> (<span class="kw">fn</span> [a b] (abs (<span class="kw">+</span> a b))) downsaw-samples (wave/polyblep-saw {<span class="at">:f</span> <span class="fl">2205.0</span> <span class="at">:fs</span> <span class="fl">22050.0</span>})))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="comparison" class="level2">
+<h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
+<p>Four shapes, each naive (<code>fastmath.signal/waveform</code>) and PolyBLEP, at 1760 Hz and 22050 Hz: the aliased power is the fraction of the power of one second outside the multiples of 1760 Hz (<code>aliased-fraction</code> sums those bins of the power spectrum). The rectangle and the square with the duty cycle 0.25 differ only by an offset and a scale:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> naive-and-polyblep</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"sawtooth"</span> (s/waveform <span class="at">:saw</span> {<span class="at">:f</span> <span class="fl">1760.0</span>}) wave/polyblep-saw {}]</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"square"</span> (s/waveform <span class="at">:square</span> {<span class="at">:f</span> <span class="fl">1760.0</span>}) wave/polyblep-sqr {}]</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"triangle"</span> (s/waveform <span class="at">:triangle</span> {<span class="at">:f</span> <span class="fl">1760.0</span>}) wave/polyblep-tri {}]</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"rectangle, pw 0.25"</span> (s/waveform <span class="at">:square</span> {<span class="at">:f</span> <span class="fl">1760.0</span> <span class="at">:duty</span> <span class="fl">0.25</span>}) wave/polyblep-rect {<span class="at">:pw</span> <span class="fl">0.25</span>}]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> aliased-fraction</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"The fraction of the power of one second of samples `xs` at `fs` on bins which are not multiples of `pitch`."</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>  [xs pitch fs]</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [{<span class="at">:keys</span> [freqs spectrum]} (s/spectrum (<span class="kw">take</span> (<span class="kw">long</span> fs) xs) {<span class="at">:fs</span> fs <span class="at">:method</span> <span class="at">:power</span>})</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>        harmonic? (<span class="kw">fn</span> [f] (<span class="kw">and</span> (<span class="kw">pos?</span> f) (<span class="kw">&lt;</span> (abs (<span class="kw">-</span> (<span class="kw">/</span> f pitch) (Math/rint (<span class="kw">/</span> f pitch)))) <span class="fl">1.0e-9</span>)))</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>        total (<span class="kw">reduce</span> <span class="kw">+</span> (<span class="kw">rest</span> spectrum))</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>        aliased (<span class="kw">reduce</span> <span class="kw">+</span> (<span class="kw">map</span> (<span class="kw">fn</span> [f p] (<span class="kw">if</span> (<span class="kw">or</span> (<span class="kw">zero?</span> f) (harmonic? f)) <span class="fl">0.0</span> p)) freqs spectrum))]</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">/</span> aliased total)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> shape-aliasing</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [[nm naive generator opts] naive-and-polyblep]</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>    [nm {<span class="st">"naive"</span> (aliased-fraction (s/sample-waveform naive <span class="fl">22050.0</span>) <span class="fl">1760.0</span> <span class="fl">22050.0</span>)</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>         <span class="st">"PolyBLEP"</span> (aliased-fraction (generator (<span class="kw">merge</span> {<span class="at">:f</span> <span class="fl">1760.0</span> <span class="at">:fs</span> <span class="fl">22050.0</span>} opts)) <span class="fl">1760.0</span> <span class="fl">22050.0</span>)}]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image99.png" class="img-fluid"></p>
+</div>
+<p>The values and the ratio naive / PolyBLEP:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">wave</th>
+<th style="text-align: left;">naive</th>
+<th style="text-align: left;">PolyBLEP</th>
+<th style="text-align: left;">ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">sawtooth</td>
+<td style="text-align: left;">0.0933</td>
+<td style="text-align: left;">0.00223</td>
+<td style="text-align: left;">42</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">square</td>
+<td style="text-align: left;">0.0669</td>
+<td style="text-align: left;">0.00209</td>
+<td style="text-align: left;">32</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">triangle</td>
+<td style="text-align: left;">0.000722</td>
+<td style="text-align: left;">4.46e-05</td>
+<td style="text-align: left;">16</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">rectangle, pw 0.25</td>
+<td style="text-align: left;">0.0776</td>
+<td style="text-align: left;">0.00154</td>
+<td style="text-align: left;">51</td>
+</tr>
+</tbody>
+</table>
+<p>The power spectra of the naive and the PolyBLEP square: the aliases between the odd harmonics drop, most near the harmonics:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> square-spectra</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"naive square"</span> (s/spectrum (s/sample-waveform (s/waveform <span class="at">:square</span> {<span class="at">:f</span> <span class="fl">1760.0</span>}) <span class="fl">22050.0</span>) {<span class="at">:fs</span> <span class="fl">22050.0</span> <span class="at">:method</span> <span class="at">:power</span> <span class="at">:db</span>? <span class="va">true</span>})]</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"polyblep-sqr"</span> (s/spectrum (<span class="kw">take</span> <span class="dv">22050</span> (wave/polyblep-sqr {<span class="at">:f</span> <span class="fl">1760.0</span> <span class="at">:fs</span> <span class="fl">22050.0</span>})) {<span class="at">:fs</span> <span class="fl">22050.0</span> <span class="at">:method</span> <span class="at">:power</span> <span class="at">:db</span>? <span class="va">true</span>})]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image100.png" class="img-fluid"></p>
+</div>
+<p>The triangle has corners but no jumps, so even its naive version aliases about a hundred times less than the waves with jumps. The correction keeps a part of the aliasing of every wave, because a two-sample polynomial band-limits a step or a corner only approximately.</p>
+</section>
+<section id="use-cases" class="level2">
+<h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
+<section id="pulse-width-modulation" class="level4">
+<h4 class="anchored" data-anchor-id="pulse-width-modulation">Pulse-width modulation</h4>
+<p>A pulse whose width sweeps, the classic analog synthesizer sound:</p>
+<ol type="1">
+<li>Write the pulse width as a function of time.</li>
+<li>Generate <code>polyblep-rect</code> with it and take 2 seconds.</li>
+<li>Compare the start and the end.</li>
+</ol>
+<p>Step 1, from 0.1 to 0.5 over 2 seconds:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> pulse-width </span>[t] (<span class="kw">+</span> <span class="fl">0.1</span> (<span class="kw">*</span> <span class="fl">0.2</span> t)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 2, 110 Hz at amplitude 0.4:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> pwm </span>(<span class="kw">vec</span> (<span class="kw">take</span> <span class="dv">44100</span> (wave/polyblep-rect {<span class="at">:f</span> <span class="fl">110.0</span> <span class="at">:fs</span> <span class="fl">22050.0</span> <span class="at">:amplitude</span> <span class="fl">0.4</span> <span class="at">:pw</span> pulse-width}))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<audio controls=""><source src="signal.polyblep_files/audio101.wav"></audio>
+<p>Step 3, the first and the last 20 ms: the pulse widens and its levels approach <span class="math inline">\(\pm 0.4\)</span>:</p>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image102.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="a-hard-sync-sweep" class="level4">
+<h4 class="anchored" data-anchor-id="a-hard-sync-sweep">A hard sync sweep</h4>
+<p>The sound of a follower oscillator restarted by a leader, with the follower frequency sweeping:</p>
+<ol type="1">
+<li>Write the follower frequency as a function of time, from 1 to 8 times the leader.</li>
+<li>Generate <code>polyblep-hssaw</code> with it.</li>
+<li>Read the spectrogram: the pitch stays at the leader frequency while a peak of the spectrum (a formant) moves up.</li>
+</ol>
+<p>Step 1, the leader at 110 Hz:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> follower-frequency </span>[t] (<span class="kw">*</span> <span class="fl">110.0</span> (<span class="kw">+</span> <span class="fl">1.0</span> (<span class="kw">*</span> <span class="fl">3.5</span> t))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 2, 2 seconds at 8000 Hz:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sync-sweep </span>(<span class="kw">vec</span> (<span class="kw">take</span> <span class="dv">16000</span> (wave/polyblep-hssaw {<span class="at">:f</span> <span class="fl">110.0</span> <span class="at">:f2</span> follower-frequency <span class="at">:fs</span> <span class="fl">8000.0</span> <span class="at">:amplitude</span> <span class="fl">0.5</span>}))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<audio controls=""><source src="signal.polyblep_files/audio103.wav"></audio>
+<p>Step 3, the spectrogram with a Hann window of 1024 samples: the harmonics of 110 Hz stay in place while the strongest of them move up with the follower:</p>
+<div class="clay-image">
+<p><img src="signal.polyblep_files/image104.png" class="img-fluid"></p>
+</div>
+</section>
+</section>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="polyblep-waves-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="polyblep-waves-1">PolyBLEP waves</h3>
+<section id="ref-fastmath-signal-waveform--polyblep_sinn" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_sinn"><code>wave/polyblep-sinn</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-sinn)</code><br>
+<code>(wave/polyblep-sinn opts)</code></p>
+</div>
+<p>Stepped sine. Port of <code>poly_sinn</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Uses <code>:n</code>, the number of steps (integer, at least 1, default 1). Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L951" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_half" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_half"><code>wave/polyblep-half</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-half)</code><br>
+<code>(wave/polyblep-half opts)</code></p>
+</div>
+<p>Half-wave rectified sine (fixed 0.5 pulse width), anti-aliasing depends on the frequency. Port of <code>poly_half</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L952" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_half2" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_half2"><code>wave/polyblep-half2</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-half2)</code><br>
+<code>(wave/polyblep-half2 opts)</code></p>
+</div>
+<p>Half-wave rectified sine with variable pulse width, anti-aliasing is worse for a pulse width below 1. Port of <code>poly_half2</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Uses <code>:pw</code>, the pulse width in [0, 1] (default 0.5). Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L953" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_full" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_full"><code>wave/polyblep-full</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-full)</code><br>
+<code>(wave/polyblep-full opts)</code></p>
+</div>
+<p>Full-wave rectified sine. Port of <code>poly_full</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L954" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_sinp" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_sinp"><code>wave/polyblep-sinp</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-sinp)</code><br>
+<code>(wave/polyblep-sinp opts)</code></p>
+</div>
+<p>Pulse sine (fixed 0.5 pulse width). Port of <code>poly_sinp</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L955" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_alt" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_alt"><code>wave/polyblep-alt</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-alt)</code><br>
+<code>(wave/polyblep-alt opts)</code></p>
+</div>
+<p>Alternating sine. Port of <code>poly_alt</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L956" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_camel" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_camel"><code>wave/polyblep-camel</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-camel)</code><br>
+<code>(wave/polyblep-camel opts)</code></p>
+</div>
+<p>Camel sine, anti-aliasing doesn’t work well at higher frequencies. Port of <code>poly_camel</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L957" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_camela" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_camela"><code>wave/polyblep-camela</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-camela)</code><br>
+<code>(wave/polyblep-camela opts)</code></p>
+</div>
+<p>Alternating camel sine. Port of <code>poly_camela</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L958" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_camel2" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_camel2"><code>wave/polyblep-camel2</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-camel2)</code><br>
+<code>(wave/polyblep-camel2 opts)</code></p>
+</div>
+<p>Bipolar camel sine. Port of <code>poly_camel2</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L959" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_sin2" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_sin2"><code>wave/polyblep-sin2</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-sin2)</code><br>
+<code>(wave/polyblep-sin2 opts)</code></p>
+</div>
+<p>Bipolar squared sine. Port of <code>poly_sin2</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L960" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_para" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_para"><code>wave/polyblep-para</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-para)</code><br>
+<code>(wave/polyblep-para opts)</code></p>
+</div>
+<p>Parabola. Port of <code>poly_para</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L963" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_arc" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_arc"><code>wave/polyblep-arc</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-arc)</code><br>
+<code>(wave/polyblep-arc opts)</code></p>
+</div>
+<p>Cycloid, anti-aliasing is probably not correct. Port of <code>poly_arc</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L964" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_circ" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_circ"><code>wave/polyblep-circ</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-circ)</code><br>
+<code>(wave/polyblep-circ opts)</code></p>
+</div>
+<p>Circle (approximation): the mix of a sine and a low-pass filtered square, the only wave with a state. Port of <code>poly_circ</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L965" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_tri" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_tri"><code>wave/polyblep-tri</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-tri)</code><br>
+<code>(wave/polyblep-tri opts)</code></p>
+</div>
+<p>Triangle. Port of <code>poly_tri</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L968" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_hyptri" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_hyptri"><code>wave/polyblep-hyptri</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-hyptri)</code><br>
+<code>(wave/polyblep-hyptri opts)</code></p>
+</div>
+<p>Hyper triangular wave. Port of <code>poly_hyptri</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L969" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_trin" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_trin"><code>wave/polyblep-trin</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-trin)</code><br>
+<code>(wave/polyblep-trin opts)</code></p>
+</div>
+<p>Stepped triangle. Port of <code>poly_trin</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Uses <code>:n</code>, the number of steps (integer, at least 1, default 1). Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L970" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_tri2" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_tri2"><code>wave/polyblep-tri2</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-tri2)</code><br>
+<code>(wave/polyblep-tri2 opts)</code></p>
+</div>
+<p>Modified triangle with variable pulse width. Port of <code>poly_tri2</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Uses <code>:pw</code>, the pulse width in [0, 1] (default 0.5). Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L971" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_trip" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_trip"><code>wave/polyblep-trip</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-trip)</code><br>
+<code>(wave/polyblep-trip opts)</code></p>
+</div>
+<p>Triangular pulse with variable pulse width. Port of <code>poly_trip</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Uses <code>:pw</code>, the pulse width in [0, 1] (default 0.5). Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L972" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_trap" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_trap"><code>wave/polyblep-trap</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-trap)</code><br>
+<code>(wave/polyblep-trap opts)</code></p>
+</div>
+<p>Trapezoid (fixed 0.5 pulse width). Port of <code>poly_trap</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L973" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_trap2" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_trap2"><code>wave/polyblep-trap2</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-trap2)</code><br>
+<code>(wave/polyblep-trap2 opts)</code></p>
+</div>
+<p>Trapezoid with variable pulse width. Port of <code>poly_trap2</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Uses <code>:pw</code>, the pulse width in [0, 1] (default 0.5). Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L974" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_sqr" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_sqr"><code>wave/polyblep-sqr</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-sqr)</code><br>
+<code>(wave/polyblep-sqr opts)</code></p>
+</div>
+<p>Square. Port of <code>poly_sqr</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L977" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_lpsqr2" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_lpsqr2"><code>wave/polyblep-lpsqr2</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-lpsqr2)</code><br>
+<code>(wave/polyblep-lpsqr2 opts)</code></p>
+</div>
+<p>Low-pass filtered square approximation of order 2. Port of <code>poly_lpsqr2</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L978" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_lpsqr3" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_lpsqr3"><code>wave/polyblep-lpsqr3</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-lpsqr3)</code><br>
+<code>(wave/polyblep-lpsqr3 opts)</code></p>
+</div>
+<p>Low-pass filtered square approximation of order 3. Port of <code>poly_lpsqr3</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L979" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_intlpsqr2" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_intlpsqr2"><code>wave/polyblep-intlpsqr2</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-intlpsqr2)</code><br>
+<code>(wave/polyblep-intlpsqr2 opts)</code></p>
+</div>
+<p>Integrated low-pass filtered square of order 2. Port of <code>poly_intlpsqr2</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L980" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_intlpsqr3" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_intlpsqr3"><code>wave/polyblep-intlpsqr3</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-intlpsqr3)</code><br>
+<code>(wave/polyblep-intlpsqr3 opts)</code></p>
+</div>
+<p>Integrated low-pass filtered square of order 3. Port of <code>poly_intlpsqr3</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L981" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_bpsqr2" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_bpsqr2"><code>wave/polyblep-bpsqr2</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-bpsqr2)</code><br>
+<code>(wave/polyblep-bpsqr2 opts)</code></p>
+</div>
+<p>Band-pass filtered square approximation. Port of <code>poly_bpsqr2</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L982" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_sqrm1" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_sqrm1"><code>wave/polyblep-sqrm1</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-sqrm1)</code><br>
+<code>(wave/polyblep-sqrm1 opts)</code></p>
+</div>
+<p>Square wave minus the fundamental. Port of <code>poly_sqrm1</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L983" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_sqr2" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_sqr2"><code>wave/polyblep-sqr2</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-sqr2)</code><br>
+<code>(wave/polyblep-sqr2 opts)</code></p>
+</div>
+<p>Modified square with variable pulse width. Port of <code>poly_sqr2</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Uses <code>:pw</code>, the pulse width in [0, 1] (default 0.5). Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L984" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_rect" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_rect"><code>wave/polyblep-rect</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-rect)</code><br>
+<code>(wave/polyblep-rect opts)</code></p>
+</div>
+<p>Rectangle (pulse) with variable pulse width, without DC: the values are <code>2 (1 - pw)</code> and <code>-2 pw</code>, outside [-1, 1] for a pulse width other than 0.5. Port of <code>poly_rect</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Uses <code>:pw</code>, the pulse width in [0, 1] (default 0.5). Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L985" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_saw" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_saw"><code>wave/polyblep-saw</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-saw)</code><br>
+<code>(wave/polyblep-saw opts)</code></p>
+</div>
+<p>Sawtooth. Port of <code>poly_saw</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L988" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_ramp" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_ramp"><code>wave/polyblep-ramp</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-ramp)</code><br>
+<code>(wave/polyblep-ramp opts)</code></p>
+</div>
+<p>Ramp. Port of <code>poly_ramp</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L989" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_sawp" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_sawp"><code>wave/polyblep-sawp</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-sawp)</code><br>
+<code>(wave/polyblep-sawp opts)</code></p>
+</div>
+<p>Saw pulse. Port of <code>poly_sawp</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L990" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_intsaw" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_intsaw"><code>wave/polyblep-intsaw</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-intsaw)</code><br>
+<code>(wave/polyblep-intsaw opts)</code></p>
+</div>
+<p>Integrated sawtooth. Port of <code>poly_intsaw</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L991" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_cubsaw" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_cubsaw"><code>wave/polyblep-cubsaw</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-cubsaw)</code><br>
+<code>(wave/polyblep-cubsaw opts)</code></p>
+</div>
+<p>Cubic sawtooth. Port of <code>poly_cubsaw</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L992" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_sinsaw" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_sinsaw"><code>wave/polyblep-sinsaw</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-sinsaw)</code><br>
+<code>(wave/polyblep-sinsaw opts)</code></p>
+</div>
+<p>Sine sawtooth. Port of <code>poly_sinsaw</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L993" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_hpsaw6" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_hpsaw6"><code>wave/polyblep-hpsaw6</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-hpsaw6)</code><br>
+<code>(wave/polyblep-hpsaw6 opts)</code></p>
+</div>
+<p>High-pass filtered sawtooth approximation. Port of <code>poly_hpsaw6</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L994" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_sawm1" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_sawm1"><code>wave/polyblep-sawm1</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-sawm1)</code><br>
+<code>(wave/polyblep-sawm1 opts)</code></p>
+</div>
+<p>Sawtooth minus the fundamental. Port of <code>poly_sawm1</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L995" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_sawn" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_sawn"><code>wave/polyblep-sawn</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-sawn)</code><br>
+<code>(wave/polyblep-sawn opts)</code></p>
+</div>
+<p>Stepped sawtooth. Port of <code>poly_sawn</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Uses <code>:n</code>, the number of steps (integer, at least 1, default 1). Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L996" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_hwsaw" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_hwsaw"><code>wave/polyblep-hwsaw</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-hwsaw)</code><br>
+<code>(wave/polyblep-hwsaw opts)</code></p>
+</div>
+<p>Half-wave rectified sawtooth with variable pulse width. Port of <code>poly_hwsaw</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Uses <code>:pw</code>, the pulse width in [0, 1] (default 0.5). Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L997" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_logit3" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_logit3"><code>wave/polyblep-logit3</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-logit3)</code><br>
+<code>(wave/polyblep-logit3 opts)</code></p>
+</div>
+<p>Logit approximation. Port of <code>poly_logit3</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L998" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_stairs" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_stairs"><code>wave/polyblep-stairs</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-stairs)</code><br>
+<code>(wave/polyblep-stairs opts)</code></p>
+</div>
+<p>Staircase (fixed 0.5 pulse width). Port of <code>poly_stairs</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L1001" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_stairs3" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_stairs3"><code>wave/polyblep-stairs3</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-stairs3)</code><br>
+<code>(wave/polyblep-stairs3 opts)</code></p>
+</div>
+<p>Staircase with variable pulse width. Port of <code>poly_stairs3</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Uses <code>:pw</code>, the pulse width in [0, 1] (default 0.5). Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L1002" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_stairs2" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_stairs2"><code>wave/polyblep-stairs2</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-stairs2)</code><br>
+<code>(wave/polyblep-stairs2 opts)</code></p>
+</div>
+<p>Uneven staircase with variable pulse width. Port of <code>poly_stairs2</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Uses <code>:pw</code>, the pulse width in [0, 1] (default 0.5). Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L1003" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_hstri" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_hstri"><code>wave/polyblep-hstri</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-hstri)</code><br>
+<code>(wave/polyblep-hstri opts)</code></p>
+</div>
+<p>Hard sync triangle: the triangle of the follower frequency <code>:f2</code>, reset by the leader <code>:f</code>. Port of <code>poly_hstri</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Uses <code>:f2</code>, the follower frequency in Hz (required, so the 0-arity throws), the leader frequency is <code>:f</code>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L1006" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_hssqr" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_hssqr"><code>wave/polyblep-hssqr</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-hssqr)</code><br>
+<code>(wave/polyblep-hssqr opts)</code></p>
+</div>
+<p>Hard sync square: the square of the follower frequency <code>:f2</code>, reset by the leader <code>:f</code>. Port of <code>poly_hssqr</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Uses <code>:f2</code>, the follower frequency in Hz (required, so the 0-arity throws), the leader frequency is <code>:f</code>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L1007" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--polyblep_hssaw" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep_hssaw"><code>wave/polyblep-hssaw</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep-hssaw)</code><br>
+<code>(wave/polyblep-hssaw opts)</code></p>
+</div>
+<p>Hard sync sawtooth: the sawtooth of the follower frequency <code>:f2</code>, reset by the leader <code>:f</code>. Port of <code>poly_hssaw</code> from Tale’s <code>poly_blep.jsfx-inc</code> (PolyBLEP: polynomial band-limited step).</p>
+<p>Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; <code>opts</code> (optional) are described in <a href="#ref-fastmath-signal-waveform--polyblep"><code>polyblep</code></a>. Uses <code>:f2</code>, the follower frequency in Hz (required, so the 0-arity throws), the leader frequency is <code>:f</code>. Silent for a phase step <code>f / fs</code> of 0.25 and above, faded out above 0.2.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L1008" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="residuals-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="residuals-1">Residuals</h3>
+<section id="ref-fastmath-signal-waveform--blep" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--blep"><code>wave/blep</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/blep t dt)</code></p>
+</div>
+<p>Band-limited step residual (PolyBLEP).</p>
+<p><code>t</code> is the phase in [0, 1), <code>dt</code> the phase step per sample (frequency / sample rate). Returns a 2nd order polynomial in the two samples around the discontinuity (<code>t</code> just after, or just before, the wrap from 1 to 0), 0 otherwise. Add it to a naive waveform with a jump of height 1 (subtract for a jump down) to remove most of the aliasing.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L284" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--blamp" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--blamp"><code>wave/blamp</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/blamp t dt)</code></p>
+</div>
+<p>Band-limited ramp residual (PolyBLAMP), the integral of <a href="#ref-fastmath-signal-waveform--blep"><code>blep</code></a>.</p>
+<p><code>t</code> is the phase in [0, 1), <code>dt</code> the phase step per sample. Returns a 3rd order polynomial around a change of slope (of size 1 per unit phase) at the wrap from 1 to 0, 0 otherwise.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L296" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-waveform--bluh" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--bluh"><code>wave/bluh</code></h5>
+<div class="reference-arglists">
+<p><code>(wave/bluh t dt)</code></p>
+</div>
+<p>Band-limited curve residual, a 4th order polynomial (the integral of <a href="#ref-fastmath-signal-waveform--blamp"><code>blamp</code></a>, scaled).</p>
+<p><code>t</code> is the phase in [0, 1), <code>dt</code> the phase step per sample. Returns a polynomial around a change of curvature at the wrap from 1 to 0, 0 otherwise.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L307" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="defining-a-wave-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="defining-a-wave-1">Defining a wave</h3>
+<section id="ref-fastmath-signal-waveform--polyblep" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--polyblep"><code>wave/polyblep</code> <sup>macro</sup></h5>
+<div class="reference-arglists">
+<p><code>(wave/polyblep wave param doc fun)</code></p>
+</div>
+<p>Defines <code>polyblep-&lt;wave&gt;</code>, a generator of samples of a PolyBLEP wave.</p>
+<p>Arguments:</p>
+<ul>
+<li><code>wave</code> - symbol, the name; the wave is <code>poly_&lt;wave&gt;</code> in Tale’s <code>poly_blep.jsfx-inc</code></li>
+<li><code>param</code> - the extra parameter of the wave: <code>nil</code> (none), <code>:state</code> (none, a stateful wave: <code>fun</code> is then a function without arguments returning a new function <code>(t, dt, p)</code> for every generated sequence), <code>:pw</code> (pulse width in [0, 1], default 0.5, number or <code>(fn [t])</code>), <code>:n</code> (number of steps, integer at least 1, default 1) or <code>:f2</code> (follower frequency in Hz for hard sync, required, number or <code>(fn [t])</code>; the follower / leader ratio is <code>:f2 / :f</code>)</li>
+<li><code>doc</code> - short description of the wave</li>
+<li><code>fun</code> - function of the phase in [0, 1) and the phase step <code>f / fs</code> (and the extra parameter, when <code>param</code> is set) returning the sample of amplitude 1, with primitive <code>double</code> arguments; <code>polyblep-samples</code> applies the amplitude and the gain</li>
+</ul>
+<p>The generated function takes an optional options map and returns an infinite lazy sequence of samples. The options (see below) are checked when the function is called, <code>ex-info</code> is thrown for an invalid one.</p>
+<p>The wave is multiplied by the amplitude and by the gain of Tale’s <code>poly_setdt</code>: 1 for the phase step <code>f / fs</code> up to 0.2, fading to 0 at 0.25 (the wave is silent above). A negative frequency gives a negative phase step: the wave is then not corrected.</p>
+<p>Options:</p>
+<ul>
+<li><code>:f</code> - frequency in Hz (default 1.0), number or <code>(fn [t])</code> of time in seconds</li>
+<li><code>:phase</code> - phase offset in cycles (default 0.0), number or <code>(fn [t])</code></li>
+<li><code>:amplitude</code> - amplitude (default 1.0), number or <code>(fn [t])</code></li>
+<li><code>:fs</code> - sample rate in Hz (default 44100.0), positive; the sample <code>i</code> is taken at the time <code>i / fs</code></li>
+<li><code>:pw</code>, <code>:n</code>, <code>:f2</code> - the extra parameter, when the wave has one</li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L910" class="reference-source">source</a></p>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/signal/polyblep.clj">clay/signal/polyblep.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./signal.generation.html" class="pagination-link" aria-label="Generation">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Generation</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./signal.spectral.html" class="pagination-link" aria-label="Spectral analysis">
+        <span class="nav-page-text">Spectral analysis</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

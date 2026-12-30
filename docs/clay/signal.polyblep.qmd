@@ -1,0 +1,1509 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# PolyBLEP waves {.unnumbered}
+
+A PolyBLEP wave is an oscillator for digital audio: a naive shape with jumps and corners whose samples next to each
+jump or corner are corrected by a short polynomial, so the wave keeps its bright sound without most of the aliasing
+of the naive one. Use these waves for synthesizer sounds at any pitch. `fastmath.signal.waveform` holds 46 of them, a
+port of Tale's `poly_blep.jsfx-inc` (after Kleimola, Lazzarini, Timoney and Välimäki, "Phaseshaping oscillator
+algorithms for musical sound synthesis"). The sounds play at 22050 Hz for 2 seconds. This page covers:
+
+
+* **PolyBLEP waves**: the `polyblep-*` generators, their options and the pulse width, step and hard sync
+  parameters.
+
+* **Gallery**: the shape and the sound of each of the 46 waves.
+* **Residuals**: `blep`, `blamp` and `bluh`, the correction polynomials of jumps, corners and curvature changes.
+* **Defining a wave**: the macro `polyblep`.
+* **Comparison**: the aliasing of PolyBLEP waves against the naive shapes.
+* **Use cases**: pulse-width modulation and a hard sync sweep.
+
+The basic oscillators (sine, square, sawtooth, triangle, band-limited sums) are on the [Generation](signal.generation.html)
+page.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.signal.waveform :as wave])
+```
+:::
+
+
+
+## PolyBLEP waves
+
+::: {.callout-tip title="Defined functions"}
+::: {layout-ncol=4}
+::: {}
+**sine**
+
+
+- [`wave/polyblep-sinn`](#ref-fastmath-signal-waveform--polyblep_sinn)
+- [`wave/polyblep-half`](#ref-fastmath-signal-waveform--polyblep_half)
+- [`wave/polyblep-half2`](#ref-fastmath-signal-waveform--polyblep_half2)
+- [`wave/polyblep-full`](#ref-fastmath-signal-waveform--polyblep_full)
+- [`wave/polyblep-sinp`](#ref-fastmath-signal-waveform--polyblep_sinp)
+- [`wave/polyblep-alt`](#ref-fastmath-signal-waveform--polyblep_alt)
+- [`wave/polyblep-camel`](#ref-fastmath-signal-waveform--polyblep_camel)
+- [`wave/polyblep-camela`](#ref-fastmath-signal-waveform--polyblep_camela)
+- [`wave/polyblep-camel2`](#ref-fastmath-signal-waveform--polyblep_camel2)
+- [`wave/polyblep-sin2`](#ref-fastmath-signal-waveform--polyblep_sin2)
+:::
+
+::: {}
+**curves, triangle**
+
+
+- [`wave/polyblep-para`](#ref-fastmath-signal-waveform--polyblep_para)
+- [`wave/polyblep-arc`](#ref-fastmath-signal-waveform--polyblep_arc)
+- [`wave/polyblep-circ`](#ref-fastmath-signal-waveform--polyblep_circ)
+- [`wave/polyblep-tri`](#ref-fastmath-signal-waveform--polyblep_tri)
+- [`wave/polyblep-hyptri`](#ref-fastmath-signal-waveform--polyblep_hyptri)
+- [`wave/polyblep-trin`](#ref-fastmath-signal-waveform--polyblep_trin)
+- [`wave/polyblep-tri2`](#ref-fastmath-signal-waveform--polyblep_tri2)
+- [`wave/polyblep-trip`](#ref-fastmath-signal-waveform--polyblep_trip)
+- [`wave/polyblep-trap`](#ref-fastmath-signal-waveform--polyblep_trap)
+- [`wave/polyblep-trap2`](#ref-fastmath-signal-waveform--polyblep_trap2)
+:::
+
+::: {}
+**square, sawtooth**
+
+
+- [`wave/polyblep-sqr`](#ref-fastmath-signal-waveform--polyblep_sqr)
+- [`wave/polyblep-lpsqr2`](#ref-fastmath-signal-waveform--polyblep_lpsqr2)
+- [`wave/polyblep-lpsqr3`](#ref-fastmath-signal-waveform--polyblep_lpsqr3)
+- [`wave/polyblep-intlpsqr2`](#ref-fastmath-signal-waveform--polyblep_intlpsqr2)
+- [`wave/polyblep-intlpsqr3`](#ref-fastmath-signal-waveform--polyblep_intlpsqr3)
+- [`wave/polyblep-bpsqr2`](#ref-fastmath-signal-waveform--polyblep_bpsqr2)
+- [`wave/polyblep-sqrm1`](#ref-fastmath-signal-waveform--polyblep_sqrm1)
+- [`wave/polyblep-sqr2`](#ref-fastmath-signal-waveform--polyblep_sqr2)
+- [`wave/polyblep-rect`](#ref-fastmath-signal-waveform--polyblep_rect)
+- [`wave/polyblep-saw`](#ref-fastmath-signal-waveform--polyblep_saw)
+- [`wave/polyblep-ramp`](#ref-fastmath-signal-waveform--polyblep_ramp)
+- [`wave/polyblep-sawp`](#ref-fastmath-signal-waveform--polyblep_sawp)
+- [`wave/polyblep-intsaw`](#ref-fastmath-signal-waveform--polyblep_intsaw)
+- [`wave/polyblep-cubsaw`](#ref-fastmath-signal-waveform--polyblep_cubsaw)
+:::
+
+::: {}
+**sawtooth, staircase, sync**
+
+
+- [`wave/polyblep-sinsaw`](#ref-fastmath-signal-waveform--polyblep_sinsaw)
+- [`wave/polyblep-hpsaw6`](#ref-fastmath-signal-waveform--polyblep_hpsaw6)
+- [`wave/polyblep-sawm1`](#ref-fastmath-signal-waveform--polyblep_sawm1)
+- [`wave/polyblep-sawn`](#ref-fastmath-signal-waveform--polyblep_sawn)
+- [`wave/polyblep-hwsaw`](#ref-fastmath-signal-waveform--polyblep_hwsaw)
+- [`wave/polyblep-logit3`](#ref-fastmath-signal-waveform--polyblep_logit3)
+- [`wave/polyblep-stairs`](#ref-fastmath-signal-waveform--polyblep_stairs)
+- [`wave/polyblep-stairs3`](#ref-fastmath-signal-waveform--polyblep_stairs3)
+- [`wave/polyblep-stairs2`](#ref-fastmath-signal-waveform--polyblep_stairs2)
+- [`wave/polyblep-hstri`](#ref-fastmath-signal-waveform--polyblep_hstri)
+- [`wave/polyblep-hssqr`](#ref-fastmath-signal-waveform--polyblep_hssqr)
+- [`wave/polyblep-hssaw`](#ref-fastmath-signal-waveform--polyblep_hssaw)
+:::
+:::
+:::
+
+A wave is generated sample by sample: the phase $p_i$ in cycles advances by the phase step $\Delta = f / f_s$ per
+sample and wraps at 1. The sample is the shape $w$ at the phase, scaled by the amplitude $A$ and a fade gain $g$:
+
+$$x_i = A\, g(\Delta)\, w(p_i, \Delta), \qquad p_{i+1} = \{p_i + \Delta\}$$
+
+where $\{\cdot\}$ is the fractional part and the phase offset $\varphi$ is added to $p_i$. The shape depends on
+$\Delta$ only near its jumps and corners, where the residuals (see [Residuals](#residuals)) correct it. Above a
+quarter of the sample rate a wave has too few samples per cycle, so the gain fades it out:
+
+$$g(\Delta) = \begin{cases} 1 & \Delta \le 0.2 \\ 1 - \left(20 (\Delta - 0.2)\right)^2 & 0.2 < \Delta < 0.25 \\ 0 & \Delta \ge 0.25 \end{cases}$$
+
+The waves are infinite lazy sequences of samples, not functions of time: take as many samples as needed. Every
+option can change in time (a function of the time $t_i = i / f_s$), so a wave follows an envelope or a modulation.
+
+The calls:
+
+
+* `(wave/polyblep-saw)` and the same for every wave without a required parameter - the wave at 1 Hz and 44100 Hz;
+  returns an infinite lazy sequence of doubles.
+
+* `(wave/polyblep-saw opts)` and the same for every wave - the wave with `:f`, `:phase`, `:amplitude`, `:fs` and its
+  parameter `:pw`, `:n` or `:f2`; returns an infinite lazy sequence of doubles.
+
+The hard sync waves `polyblep-hstri`, `polyblep-hssqr`, `polyblep-hssaw` need `:f2`, so they have no useful 0-arity
+(it throws).
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `:f` | the frequency $f$ in Hz | a number (default 1.0) or a function of time; negative frequencies run the wave backwards without correction |
+| `:phase` | the phase offset $\varphi$ in cycles | a number (default 0.0) or a function of time |
+| `:amplitude` | the amplitude $A$ | a number (default 1.0) or a function of time |
+| `:fs` | the sample rate $f_s$ in Hz | a positive number (default 44100.0) |
+| `:pw` | `half2`, `tri2`, `trip`, `trap2`, `sqr2`, `rect`, `hwsaw`, `stairs3`, `stairs2`: the pulse width | from 0 to 1 (default 0.5), a number or a function of time |
+| `:n` | `sinn`, `trin`, `sawn`: the number of steps per half cycle | an integer, at least 1 (default 1) |
+| `:f2` | `hstri`, `hssqr`, `hssaw`: the frequency of the follower wave in Hz, restarted every cycle of the leader `:f` | required, a number or a function of time |
+
+A sawtooth at 440 Hz:
+
+
+::: {.sourceClojure}
+```clojure
+(take 5 (wave/polyblep-saw {:f 440.0 :fs 22050.0}))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(0.0
+ 0.03990929705215418
+ 0.07981859410430836
+ 0.11972789115646254
+ 0.15963718820861672)
+
+```
+:::
+
+
+
+#### Pulse width, steps, hard sync
+
+`:pw` sets the width of the pulse part of a cycle. The rectangle `rect` has no DC: its levels are $2(1 - pw)$ and
+$-2\,pw$, outside $[-1, 1]$ for a pulse width other than 0.5:
+
+
+::: {.sourceClojure}
+```clojure
+(def rect-curves
+  (for [pw [0.1 0.25 0.5]]
+    [(str ":pw " pw) (map-indexed (fn [i x] [(/ i 1000.0) x]) (take 1000 (wave/polyblep-rect {:f 2.0 :fs 1000.0 :pw pw})))]))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.polyblep_files/image0.png)
+:::
+
+
+`:n` divides each half cycle into steps:
+
+
+::: {.sourceClojure}
+```clojure
+(def stepped-curves
+  (for [n [1 2 4]]
+    [(str ":n " n) (map-indexed (fn [i x] [(/ i 1000.0) x]) (take 1000 (wave/polyblep-sawn {:f 1.0 :fs 1000.0 :n n})))]))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.polyblep_files/image1.png)
+:::
+
+
+`:f2` is the frequency of a follower wave which restarts at every cycle of the leader `:f`; a ratio $f_2 / f$ that is
+not an integer cuts the last follower cycle short:
+
+
+::: {.sourceClojure}
+```clojure
+(def sync-curves
+  (for [f2 [2.0 3.5]]
+    [(str ":f2 " f2) (map-indexed (fn [i x] [(/ i 1000.0) x]) (take 1000 (wave/polyblep-hssaw {:f 1.0 :fs 1000.0 :f2 f2})))]))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.polyblep_files/image2.png)
+:::
+
+
+
+#### The fade
+
+The peak of `polyblep-sqr` against the phase step $f / f_s$: full up to 0.2, silent from 0.25:
+
+
+::: {.sourceClojure}
+```clojure
+(def fade-points
+  (for [r (range 0.15 0.2801 0.005)]
+    [r (reduce max (map abs (take 2000 (wave/polyblep-sqr {:f (* r 1000.0) :fs 1000.0}))))]))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.polyblep_files/image3.png)
+:::
+
+
+
+#### The state of `circ`
+
+`polyblep-circ` filters a square, so it remembers its past samples; every call starts a new sequence from a fresh
+state, and two sequences are equal:
+
+
+::: {.sourceClojure}
+```clojure
+(= (take 100 (wave/polyblep-circ {:f 220.0 :fs 22050.0})) (take 100 (wave/polyblep-circ {:f 220.0 :fs 22050.0})))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(first (wave/polyblep-sqr)) ;; => 0.0
+(nth (wave/polyblep-sqr {:f 1.0, :fs 16.0}) 2) ;; => 1.0
+(nth (wave/polyblep-tri {:f 1.0, :fs 16.0, :amplitude 2.0}) 4) ;; => 1.8333333333333333
+(nth (wave/polyblep-rect {:f 1.0, :fs 16.0, :pw 0.25}) 2) ;; => 1.5
+(nth (wave/polyblep-rect {:f 1.0, :fs 16.0, :pw 0.25}) 6) ;; => -0.5
+(nth (wave/polyblep-sawn {:f 1.0, :fs 16.0, :n 2}) 5) ;; => 1.0
+(first (wave/polyblep-sin2 {:f 1.0, :fs 8.0, :phase 0.25})) ;; => 1.0
+(count (take 10 (wave/polyblep-hssaw {:f 1.0, :f2 1.5}))) ;; => 10
+```
+:::
+
+
+:::
+
+
+## Gallery
+
+Every wave at 2 Hz over one second (sampled at 1000 Hz, so the corrections are too small to see), with 2 seconds of
+sound at 220 Hz and amplitude 0.5. The waves with a pulse width use `:pw 0.3`, the stepped ones `:n 3`, the hard
+sync ones a follower at 2.5 times the leader frequency:
+
+
+::: {.sourceClojure}
+```clojure
+(def wave-groups
+  [["sine" ["sinn" "half" "half2" "full" "sinp" "alt" "camel" "camela" "camel2" "sin2"]]
+   ["curves" ["para" "arc" "circ"]]
+   ["triangle" ["tri" "hyptri" "trin" "tri2" "trip" "trap" "trap2"]]
+   ["square" ["sqr" "lpsqr2" "lpsqr3" "intlpsqr2" "intlpsqr3" "bpsqr2" "sqrm1" "sqr2" "rect"]]
+   ["sawtooth" ["saw" "ramp" "sawp" "intsaw" "cubsaw" "sinsaw" "hpsaw6" "sawm1" "sawn" "hwsaw" "logit3"]]
+   ["staircase" ["stairs" "stairs3" "stairs2"]]
+   ["hard sync" ["hstri" "hssqr" "hssaw"]]])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn wave-options
+  "The options of the gallery panel of the wave `nm` at the frequency `f` and the sample rate `fs`."
+  [nm f fs]
+  (merge {:f f :fs fs :pw 0.3 :n 3}
+         (when (#{"hstri" "hssqr" "hssaw"} nm) {:f2 (* 2.5 f)})))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn wave-panel
+  "The gallery panel of the wave `nm`: its title, one second at 2 Hz and 2 seconds of sound at 220 Hz."
+  [nm]
+  (let [generator (ns-resolve 'fastmath.signal.waveform (symbol (str "polyblep-" nm)))]
+    [nm
+     (take 1000 (generator (wave-options nm 2.0 1000.0)))
+     (vec (take 44100 (generator (assoc (wave-options nm 220.0 22050.0) :amplitude 0.5))))]))
+```
+:::
+
+
+::: {.panel-tabset}
+
+### sine
+
+
+```{=html}
+<div><table style="width:100%;table-layout:fixed"><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image4.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio5.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image6.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio7.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image8.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio9.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image10.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio11.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image12.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio13.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image14.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio15.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image16.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio17.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image18.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio19.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image20.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio21.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image22.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio23.wav" /></audio></div></td></tr></table></div>
+```
+
+
+### curves
+
+
+```{=html}
+<div><table style="width:100%;table-layout:fixed"><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image24.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio25.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image26.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio27.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image28.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio29.wav" /></audio></div></td></tr></table></div>
+```
+
+
+### triangle
+
+
+```{=html}
+<div><table style="width:100%;table-layout:fixed"><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image30.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio31.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image32.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio33.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image34.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio35.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image36.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio37.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image38.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio39.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image40.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio41.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image42.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio43.wav" /></audio></div></td></tr></table></div>
+```
+
+
+### square
+
+
+```{=html}
+<div><table style="width:100%;table-layout:fixed"><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image44.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio45.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image46.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio47.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image48.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio49.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image50.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio51.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image52.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio53.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image54.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio55.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image56.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio57.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image58.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio59.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image60.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio61.wav" /></audio></div></td></tr></table></div>
+```
+
+
+### sawtooth
+
+
+```{=html}
+<div><table style="width:100%;table-layout:fixed"><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image62.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio63.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image64.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio65.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image66.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio67.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image68.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio69.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image70.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio71.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image72.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio73.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image74.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio75.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image76.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio77.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image78.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio79.wav" /></audio></div></td></tr><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image80.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio81.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image82.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio83.wav" /></audio></div></td></tr></table></div>
+```
+
+
+### staircase
+
+
+```{=html}
+<div><table style="width:100%;table-layout:fixed"><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image84.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio85.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image86.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio87.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image88.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio89.wav" /></audio></div></td></tr></table></div>
+```
+
+
+### hard sync
+
+
+```{=html}
+<div><table style="width:100%;table-layout:fixed"><tr><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image90.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio91.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image92.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio93.wav" /></audio></div></td><td style="padding:2px;vertical-align:top"><div><div class="clay-image"><p><img alt="" src="signal.polyblep_files/image94.jpg" /></p></div><audio controls=""><source src="signal.polyblep_files/audio95.wav" /></audio></div></td></tr></table></div>
+```
+
+
+:::
+
+`wave-options` sets the parameters of a panel, `wave-panel` generates its shape and its sound.
+
+
+## Residuals
+
+::: {.callout-tip title="Defined functions"}
+
+- [`wave/blep`](#ref-fastmath-signal-waveform--blep)
+- [`wave/blamp`](#ref-fastmath-signal-waveform--blamp)
+- [`wave/bluh`](#ref-fastmath-signal-waveform--bluh)
+:::
+
+A sampled jump is a step between two samples, and its spectrum decays slowly: most of the aliasing of a naive wave
+comes from its jumps, then from its corners (jumps of the slope). A residual is the difference between a band-limited
+step (or corner) and the naive one: a polynomial in the two samples around the event, zero elsewhere. Adding it
+to the naive shape replaces the hard step with a smooth one. With the phase $t \in [0, 1)$, the event at the wrap
+from 1 to 0, and the phase step $\Delta$:
+
+
+* the step residual (PolyBLEP), for a jump of height 1:
+
+$$\operatorname{blep}(t, \Delta) = \begin{cases} -\left(\frac{t}{\Delta} - 1\right)^2 & t < \Delta \\ \left(\frac{t - 1}{\Delta} + 1\right)^2 & t > 1 - \Delta \\ 0 & \text{otherwise} \end{cases}$$
+
+
+* the ramp residual (PolyBLAMP), the integral of the step one, for a change of the slope by 1 per cycle:
+
+$$\operatorname{blamp}(t, \Delta) = \begin{cases} -\frac{1}{3}\left(\frac{t}{\Delta} - 1\right)^3 & t < \Delta \\ \frac{1}{3}\left(\frac{t - 1}{\Delta} + 1\right)^3 & t > 1 - \Delta \\ 0 & \text{otherwise} \end{cases}$$
+
+
+* the curvature residual, a polynomial of the 4th order, for a change of the curvature, with $u = \left(\frac{t}{\Delta} - 1\right)^2$ for $t < \Delta$ and $u = \left(\frac{t - 1}{\Delta} + 1\right)^2$ for $t > 1 - \Delta$:
+
+$$\operatorname{bluh}(t, \Delta) = \begin{cases} -4 (u^2 - u) & t < \Delta \\ 4 (u^2 - u) & t > 1 - \Delta \\ 0 & \text{otherwise} \end{cases}$$
+
+A wave places them at its events by shifting the phase; the residual of a jump is scaled by the height of the jump
+(subtracted for a jump down), the one of a corner by the change of the slope times $\Delta$.
+
+The calls:
+
+
+* `(wave/blep t dt)` - the step residual; returns a double.
+* `(wave/blamp t dt)` - the ramp residual; returns a double.
+* `(wave/bluh t dt)` - the curvature residual; returns a double.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `t` | the phase $t$ in cycles, the event at 0 (and 1) | from 0 to 1 |
+| `dt` | the phase step $\Delta = f / f_s$ | from 0 to 0.5; the residual is non-zero within $\Delta$ of the event |
+
+The three residuals for $\Delta = 0.1$: non-zero only within one phase step of the event at the wrap:
+
+::: {.clay-image}
+![](signal.polyblep_files/image96.png)
+:::
+
+
+The samples of a naive sawtooth and of `polyblep-saw` at 2000 Hz and 22050 Hz: the sawtooth jumps at half a
+cycle, and the two samples next to each jump are moved towards each other:
+
+
+::: {.sourceClojure}
+```clojure
+(def naive-saw (s/sample-waveform (s/waveform :saw {:f 2000.0}) 22050.0 0.0015))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def corrected-saw (take (count naive-saw) (wave/polyblep-saw {:f 2000.0 :fs 22050.0})))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.polyblep_files/image97.png)
+:::
+
+
+Away from the jumps the samples agree, so `polyblep-saw` is the naive sawtooth plus a `blep` at each jump; the
+differences of the first 8 samples, non-zero at the samples 5 and 6 around the first jump:
+
+
+::: {.sourceClojure}
+```clojure
+(map (fn [a b] (- b a)) (take 8 naive-saw) (take 8 corrected-saw))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(0.0 0.0 0.0 0.0 0.0 -0.23765625000000024 0.2626562499999986 0.0)
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(wave/blep 0.0625 0.125) ;; => -0.25
+(wave/blep 0.9375 0.125) ;; => 0.25
+(wave/blep 0.5 0.125) ;; => 0.0
+(wave/blamp 0.0 0.125) ;; => 0.3333333333333333
+(wave/bluh 0.0625 0.125) ;; => 0.75
+```
+:::
+
+
+:::
+
+
+## Defining a wave
+
+::: {.callout-tip title="Defined functions"}
+
+- [`wave/polyblep`](#ref-fastmath-signal-waveform--polyblep)
+:::
+
+`polyblep` defines a new wave generator from a shape: a function of the phase and the phase step (and the extra
+parameter) which adds the residuals at its events. It defines the var `polyblep-<wave>` in the current namespace,
+with the options of the built-in waves.
+
+The call:
+
+
+* `(wave/polyblep wave param doc fun)` - defines `polyblep-<wave>`, a function of an optional options map returning an
+  infinite lazy sequence; returns the var.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `wave` | the name | a symbol, the var is `polyblep-<wave>` |
+| `param` | the extra parameter passed to `fun` as its third argument | `nil` - none; `:pw` - the pulse width from 0 to 1 (default 0.5); `:n` - the number of steps (default 1); `:f2` - the ratio of the follower frequency `:f2` to `:f` (`:f2` required); `:state` - none, `fun` is a function without arguments returning a new shape function `(t, dt, p)` for every sequence (a stateful wave) |
+| `doc` | the docstring of the defined var | a string |
+| `fun` | the shape $w(t, \Delta)$ of amplitude 1 | a function of the phase `t` in $[0, 1)$, the phase step `dt` (and the parameter), with primitive `double` arguments and result |
+
+A falling sawtooth: the rising shape negated, the jump up corrected by adding `blep`:
+
+
+::: {.sourceClojure}
+```clojure
+^:kind/hidden
+(wave/polyblep downsaw nil "Falling sawtooth."
+               (fn ^double [^double t ^double dt]
+                 (let [t (m/frac (+ t 0.5))]
+                   (+ (- 1.0 (* 2.0 t)) (wave/blep t dt)))))
+```
+:::
+
+
+It is the negated `polyblep-saw`:
+
+
+::: {.sourceClojure}
+```clojure
+(def downsaw-samples (take 30 (polyblep-downsaw {:f 2205.0 :fs 22050.0})))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.polyblep_files/image98.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(reduce max (map (fn [a b] (abs (+ a b))) downsaw-samples (wave/polyblep-saw {:f 2205.0 :fs 22050.0})))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.0
+
+```
+:::
+
+
+
+## Comparison
+
+Four shapes, each naive (`fastmath.signal/waveform`) and PolyBLEP, at 1760 Hz and 22050 Hz: the aliased power is
+the fraction of the power of one second outside the multiples of 1760 Hz (`aliased-fraction` sums those bins of the
+power spectrum). The rectangle and the square with the duty cycle 0.25 differ only by an offset and a scale:
+
+
+::: {.sourceClojure}
+```clojure
+(def naive-and-polyblep
+  [["sawtooth" (s/waveform :saw {:f 1760.0}) wave/polyblep-saw {}]
+   ["square" (s/waveform :square {:f 1760.0}) wave/polyblep-sqr {}]
+   ["triangle" (s/waveform :triangle {:f 1760.0}) wave/polyblep-tri {}]
+   ["rectangle, pw 0.25" (s/waveform :square {:f 1760.0 :duty 0.25}) wave/polyblep-rect {:pw 0.25}]])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn aliased-fraction
+  "The fraction of the power of one second of samples `xs` at `fs` on bins which are not multiples of `pitch`."
+  [xs pitch fs]
+  (let [{:keys [freqs spectrum]} (s/spectrum (take (long fs) xs) {:fs fs :method :power})
+        harmonic? (fn [f] (and (pos? f) (< (abs (- (/ f pitch) (Math/rint (/ f pitch)))) 1.0e-9)))
+        total (reduce + (rest spectrum))
+        aliased (reduce + (map (fn [f p] (if (or (zero? f) (harmonic? f)) 0.0 p)) freqs spectrum))]
+    (/ aliased total)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def shape-aliasing
+  (for [[nm naive generator opts] naive-and-polyblep]
+    [nm {"naive" (aliased-fraction (s/sample-waveform naive 22050.0) 1760.0 22050.0)
+         "PolyBLEP" (aliased-fraction (generator (merge {:f 1760.0 :fs 22050.0} opts)) 1760.0 22050.0)}]))
+```
+:::
+
+
+::: {.clay-image}
+![](signal.polyblep_files/image99.png)
+:::
+
+
+The values and the ratio naive / PolyBLEP:
+
+| wave | naive | PolyBLEP | ratio |
+|:--|:--|:--|:--|
+| sawtooth | 0.0933 | 0.00223 | 42 |
+| square | 0.0669 | 0.00209 | 32 |
+| triangle | 0.000722 | 4.46e-05 | 16 |
+| rectangle, pw 0.25 | 0.0776 | 0.00154 | 51 |
+
+The power spectra of the naive and the PolyBLEP square: the aliases between the odd harmonics drop, most near the
+harmonics:
+
+
+::: {.sourceClojure}
+```clojure
+(def square-spectra
+  [["naive square" (s/spectrum (s/sample-waveform (s/waveform :square {:f 1760.0}) 22050.0) {:fs 22050.0 :method :power :db? true})]
+   ["polyblep-sqr" (s/spectrum (take 22050 (wave/polyblep-sqr {:f 1760.0 :fs 22050.0})) {:fs 22050.0 :method :power :db? true})]])
+```
+:::
+
+
+::: {.clay-image}
+![](signal.polyblep_files/image100.png)
+:::
+
+
+The triangle has corners but no jumps, so even its naive version aliases about a hundred times less than the waves
+with jumps. The correction keeps a part of the aliasing of every wave, because a two-sample polynomial band-limits
+a step or a corner only approximately.
+
+
+## Use cases
+
+
+#### Pulse-width modulation
+
+A pulse whose width sweeps, the classic analog synthesizer sound:
+
+1. Write the pulse width as a function of time.
+2. Generate `polyblep-rect` with it and take 2 seconds.
+3. Compare the start and the end.
+
+Step 1, from 0.1 to 0.5 over 2 seconds:
+
+
+::: {.sourceClojure}
+```clojure
+(defn pulse-width [t] (+ 0.1 (* 0.2 t)))
+```
+:::
+
+
+Step 2, 110 Hz at amplitude 0.4:
+
+
+::: {.sourceClojure}
+```clojure
+(def pwm (vec (take 44100 (wave/polyblep-rect {:f 110.0 :fs 22050.0 :amplitude 0.4 :pw pulse-width}))))
+```
+:::
+
+
+
+```{=html}
+<audio controls=""><source src="signal.polyblep_files/audio101.wav" /></audio>
+```
+
+
+Step 3, the first and the last 20 ms: the pulse widens and its levels approach $\pm 0.4$:
+
+::: {.clay-image}
+![](signal.polyblep_files/image102.png)
+:::
+
+
+
+#### A hard sync sweep
+
+The sound of a follower oscillator restarted by a leader, with the follower frequency sweeping:
+
+1. Write the follower frequency as a function of time, from 1 to 8 times the leader.
+2. Generate `polyblep-hssaw` with it.
+3. Read the spectrogram: the pitch stays at the leader frequency while a peak of the spectrum (a formant) moves up.
+
+Step 1, the leader at 110 Hz:
+
+
+::: {.sourceClojure}
+```clojure
+(defn follower-frequency [t] (* 110.0 (+ 1.0 (* 3.5 t))))
+```
+:::
+
+
+Step 2, 2 seconds at 8000 Hz:
+
+
+::: {.sourceClojure}
+```clojure
+(def sync-sweep (vec (take 16000 (wave/polyblep-hssaw {:f 110.0 :f2 follower-frequency :fs 8000.0 :amplitude 0.5}))))
+```
+:::
+
+
+
+```{=html}
+<audio controls=""><source src="signal.polyblep_files/audio103.wav" /></audio>
+```
+
+
+Step 3, the spectrogram with a Hann window of 1024 samples: the harmonics of 110 Hz stay in place while the
+strongest of them move up with the follower:
+
+::: {.clay-image}
+![](signal.polyblep_files/image104.png)
+:::
+
+
+
+## Reference
+
+### PolyBLEP waves {.unnumbered}
+
+##### `wave/polyblep-sinn` {#ref-fastmath-signal-waveform--polyblep_sinn .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-sinn)`  
+`(wave/polyblep-sinn opts)`  
+:::
+
+Stepped sine. Port of `poly_sinn` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Uses `:n`, the number of steps (integer, at least 1, default 1). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L951){.reference-source}
+
+
+##### `wave/polyblep-half` {#ref-fastmath-signal-waveform--polyblep_half .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-half)`  
+`(wave/polyblep-half opts)`  
+:::
+
+Half-wave rectified sine (fixed 0.5 pulse width), anti-aliasing depends on the frequency. Port of `poly_half` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L952){.reference-source}
+
+
+##### `wave/polyblep-half2` {#ref-fastmath-signal-waveform--polyblep_half2 .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-half2)`  
+`(wave/polyblep-half2 opts)`  
+:::
+
+Half-wave rectified sine with variable pulse width, anti-aliasing is worse for a pulse width below 1. Port of `poly_half2` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Uses `:pw`, the pulse width in [0, 1] (default 0.5). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L953){.reference-source}
+
+
+##### `wave/polyblep-full` {#ref-fastmath-signal-waveform--polyblep_full .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-full)`  
+`(wave/polyblep-full opts)`  
+:::
+
+Full-wave rectified sine. Port of `poly_full` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L954){.reference-source}
+
+
+##### `wave/polyblep-sinp` {#ref-fastmath-signal-waveform--polyblep_sinp .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-sinp)`  
+`(wave/polyblep-sinp opts)`  
+:::
+
+Pulse sine (fixed 0.5 pulse width). Port of `poly_sinp` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L955){.reference-source}
+
+
+##### `wave/polyblep-alt` {#ref-fastmath-signal-waveform--polyblep_alt .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-alt)`  
+`(wave/polyblep-alt opts)`  
+:::
+
+Alternating sine. Port of `poly_alt` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L956){.reference-source}
+
+
+##### `wave/polyblep-camel` {#ref-fastmath-signal-waveform--polyblep_camel .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-camel)`  
+`(wave/polyblep-camel opts)`  
+:::
+
+Camel sine, anti-aliasing doesn't work well at higher frequencies. Port of `poly_camel` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L957){.reference-source}
+
+
+##### `wave/polyblep-camela` {#ref-fastmath-signal-waveform--polyblep_camela .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-camela)`  
+`(wave/polyblep-camela opts)`  
+:::
+
+Alternating camel sine. Port of `poly_camela` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L958){.reference-source}
+
+
+##### `wave/polyblep-camel2` {#ref-fastmath-signal-waveform--polyblep_camel2 .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-camel2)`  
+`(wave/polyblep-camel2 opts)`  
+:::
+
+Bipolar camel sine. Port of `poly_camel2` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L959){.reference-source}
+
+
+##### `wave/polyblep-sin2` {#ref-fastmath-signal-waveform--polyblep_sin2 .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-sin2)`  
+`(wave/polyblep-sin2 opts)`  
+:::
+
+Bipolar squared sine. Port of `poly_sin2` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L960){.reference-source}
+
+
+##### `wave/polyblep-para` {#ref-fastmath-signal-waveform--polyblep_para .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-para)`  
+`(wave/polyblep-para opts)`  
+:::
+
+Parabola. Port of `poly_para` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L963){.reference-source}
+
+
+##### `wave/polyblep-arc` {#ref-fastmath-signal-waveform--polyblep_arc .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-arc)`  
+`(wave/polyblep-arc opts)`  
+:::
+
+Cycloid, anti-aliasing is probably not correct. Port of `poly_arc` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L964){.reference-source}
+
+
+##### `wave/polyblep-circ` {#ref-fastmath-signal-waveform--polyblep_circ .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-circ)`  
+`(wave/polyblep-circ opts)`  
+:::
+
+Circle (approximation): the mix of a sine and a low-pass filtered square, the only wave with a state. Port of `poly_circ` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L965){.reference-source}
+
+
+##### `wave/polyblep-tri` {#ref-fastmath-signal-waveform--polyblep_tri .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-tri)`  
+`(wave/polyblep-tri opts)`  
+:::
+
+Triangle. Port of `poly_tri` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L968){.reference-source}
+
+
+##### `wave/polyblep-hyptri` {#ref-fastmath-signal-waveform--polyblep_hyptri .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-hyptri)`  
+`(wave/polyblep-hyptri opts)`  
+:::
+
+Hyper triangular wave. Port of `poly_hyptri` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L969){.reference-source}
+
+
+##### `wave/polyblep-trin` {#ref-fastmath-signal-waveform--polyblep_trin .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-trin)`  
+`(wave/polyblep-trin opts)`  
+:::
+
+Stepped triangle. Port of `poly_trin` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Uses `:n`, the number of steps (integer, at least 1, default 1). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L970){.reference-source}
+
+
+##### `wave/polyblep-tri2` {#ref-fastmath-signal-waveform--polyblep_tri2 .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-tri2)`  
+`(wave/polyblep-tri2 opts)`  
+:::
+
+Modified triangle with variable pulse width. Port of `poly_tri2` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Uses `:pw`, the pulse width in [0, 1] (default 0.5). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L971){.reference-source}
+
+
+##### `wave/polyblep-trip` {#ref-fastmath-signal-waveform--polyblep_trip .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-trip)`  
+`(wave/polyblep-trip opts)`  
+:::
+
+Triangular pulse with variable pulse width. Port of `poly_trip` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Uses `:pw`, the pulse width in [0, 1] (default 0.5). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L972){.reference-source}
+
+
+##### `wave/polyblep-trap` {#ref-fastmath-signal-waveform--polyblep_trap .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-trap)`  
+`(wave/polyblep-trap opts)`  
+:::
+
+Trapezoid (fixed 0.5 pulse width). Port of `poly_trap` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L973){.reference-source}
+
+
+##### `wave/polyblep-trap2` {#ref-fastmath-signal-waveform--polyblep_trap2 .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-trap2)`  
+`(wave/polyblep-trap2 opts)`  
+:::
+
+Trapezoid with variable pulse width. Port of `poly_trap2` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Uses `:pw`, the pulse width in [0, 1] (default 0.5). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L974){.reference-source}
+
+
+##### `wave/polyblep-sqr` {#ref-fastmath-signal-waveform--polyblep_sqr .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-sqr)`  
+`(wave/polyblep-sqr opts)`  
+:::
+
+Square. Port of `poly_sqr` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L977){.reference-source}
+
+
+##### `wave/polyblep-lpsqr2` {#ref-fastmath-signal-waveform--polyblep_lpsqr2 .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-lpsqr2)`  
+`(wave/polyblep-lpsqr2 opts)`  
+:::
+
+Low-pass filtered square approximation of order 2. Port of `poly_lpsqr2` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L978){.reference-source}
+
+
+##### `wave/polyblep-lpsqr3` {#ref-fastmath-signal-waveform--polyblep_lpsqr3 .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-lpsqr3)`  
+`(wave/polyblep-lpsqr3 opts)`  
+:::
+
+Low-pass filtered square approximation of order 3. Port of `poly_lpsqr3` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L979){.reference-source}
+
+
+##### `wave/polyblep-intlpsqr2` {#ref-fastmath-signal-waveform--polyblep_intlpsqr2 .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-intlpsqr2)`  
+`(wave/polyblep-intlpsqr2 opts)`  
+:::
+
+Integrated low-pass filtered square of order 2. Port of `poly_intlpsqr2` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L980){.reference-source}
+
+
+##### `wave/polyblep-intlpsqr3` {#ref-fastmath-signal-waveform--polyblep_intlpsqr3 .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-intlpsqr3)`  
+`(wave/polyblep-intlpsqr3 opts)`  
+:::
+
+Integrated low-pass filtered square of order 3. Port of `poly_intlpsqr3` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L981){.reference-source}
+
+
+##### `wave/polyblep-bpsqr2` {#ref-fastmath-signal-waveform--polyblep_bpsqr2 .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-bpsqr2)`  
+`(wave/polyblep-bpsqr2 opts)`  
+:::
+
+Band-pass filtered square approximation. Port of `poly_bpsqr2` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L982){.reference-source}
+
+
+##### `wave/polyblep-sqrm1` {#ref-fastmath-signal-waveform--polyblep_sqrm1 .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-sqrm1)`  
+`(wave/polyblep-sqrm1 opts)`  
+:::
+
+Square wave minus the fundamental. Port of `poly_sqrm1` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L983){.reference-source}
+
+
+##### `wave/polyblep-sqr2` {#ref-fastmath-signal-waveform--polyblep_sqr2 .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-sqr2)`  
+`(wave/polyblep-sqr2 opts)`  
+:::
+
+Modified square with variable pulse width. Port of `poly_sqr2` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Uses `:pw`, the pulse width in [0, 1] (default 0.5). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L984){.reference-source}
+
+
+##### `wave/polyblep-rect` {#ref-fastmath-signal-waveform--polyblep_rect .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-rect)`  
+`(wave/polyblep-rect opts)`  
+:::
+
+Rectangle (pulse) with variable pulse width, without DC: the values are `2 (1 - pw)` and `-2 pw`, outside [-1, 1] for a pulse width other than 0.5. Port of `poly_rect` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Uses `:pw`, the pulse width in [0, 1] (default 0.5). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L985){.reference-source}
+
+
+##### `wave/polyblep-saw` {#ref-fastmath-signal-waveform--polyblep_saw .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-saw)`  
+`(wave/polyblep-saw opts)`  
+:::
+
+Sawtooth. Port of `poly_saw` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L988){.reference-source}
+
+
+##### `wave/polyblep-ramp` {#ref-fastmath-signal-waveform--polyblep_ramp .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-ramp)`  
+`(wave/polyblep-ramp opts)`  
+:::
+
+Ramp. Port of `poly_ramp` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L989){.reference-source}
+
+
+##### `wave/polyblep-sawp` {#ref-fastmath-signal-waveform--polyblep_sawp .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-sawp)`  
+`(wave/polyblep-sawp opts)`  
+:::
+
+Saw pulse. Port of `poly_sawp` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L990){.reference-source}
+
+
+##### `wave/polyblep-intsaw` {#ref-fastmath-signal-waveform--polyblep_intsaw .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-intsaw)`  
+`(wave/polyblep-intsaw opts)`  
+:::
+
+Integrated sawtooth. Port of `poly_intsaw` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L991){.reference-source}
+
+
+##### `wave/polyblep-cubsaw` {#ref-fastmath-signal-waveform--polyblep_cubsaw .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-cubsaw)`  
+`(wave/polyblep-cubsaw opts)`  
+:::
+
+Cubic sawtooth. Port of `poly_cubsaw` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L992){.reference-source}
+
+
+##### `wave/polyblep-sinsaw` {#ref-fastmath-signal-waveform--polyblep_sinsaw .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-sinsaw)`  
+`(wave/polyblep-sinsaw opts)`  
+:::
+
+Sine sawtooth. Port of `poly_sinsaw` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L993){.reference-source}
+
+
+##### `wave/polyblep-hpsaw6` {#ref-fastmath-signal-waveform--polyblep_hpsaw6 .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-hpsaw6)`  
+`(wave/polyblep-hpsaw6 opts)`  
+:::
+
+High-pass filtered sawtooth approximation. Port of `poly_hpsaw6` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L994){.reference-source}
+
+
+##### `wave/polyblep-sawm1` {#ref-fastmath-signal-waveform--polyblep_sawm1 .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-sawm1)`  
+`(wave/polyblep-sawm1 opts)`  
+:::
+
+Sawtooth minus the fundamental. Port of `poly_sawm1` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L995){.reference-source}
+
+
+##### `wave/polyblep-sawn` {#ref-fastmath-signal-waveform--polyblep_sawn .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-sawn)`  
+`(wave/polyblep-sawn opts)`  
+:::
+
+Stepped sawtooth. Port of `poly_sawn` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Uses `:n`, the number of steps (integer, at least 1, default 1). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L996){.reference-source}
+
+
+##### `wave/polyblep-hwsaw` {#ref-fastmath-signal-waveform--polyblep_hwsaw .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-hwsaw)`  
+`(wave/polyblep-hwsaw opts)`  
+:::
+
+Half-wave rectified sawtooth with variable pulse width. Port of `poly_hwsaw` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Uses `:pw`, the pulse width in [0, 1] (default 0.5). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L997){.reference-source}
+
+
+##### `wave/polyblep-logit3` {#ref-fastmath-signal-waveform--polyblep_logit3 .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-logit3)`  
+`(wave/polyblep-logit3 opts)`  
+:::
+
+Logit approximation. Port of `poly_logit3` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L998){.reference-source}
+
+
+##### `wave/polyblep-stairs` {#ref-fastmath-signal-waveform--polyblep_stairs .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-stairs)`  
+`(wave/polyblep-stairs opts)`  
+:::
+
+Staircase (fixed 0.5 pulse width). Port of `poly_stairs` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L1001){.reference-source}
+
+
+##### `wave/polyblep-stairs3` {#ref-fastmath-signal-waveform--polyblep_stairs3 .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-stairs3)`  
+`(wave/polyblep-stairs3 opts)`  
+:::
+
+Staircase with variable pulse width. Port of `poly_stairs3` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Uses `:pw`, the pulse width in [0, 1] (default 0.5). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L1002){.reference-source}
+
+
+##### `wave/polyblep-stairs2` {#ref-fastmath-signal-waveform--polyblep_stairs2 .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-stairs2)`  
+`(wave/polyblep-stairs2 opts)`  
+:::
+
+Uneven staircase with variable pulse width. Port of `poly_stairs2` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Uses `:pw`, the pulse width in [0, 1] (default 0.5). Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L1003){.reference-source}
+
+
+##### `wave/polyblep-hstri` {#ref-fastmath-signal-waveform--polyblep_hstri .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-hstri)`  
+`(wave/polyblep-hstri opts)`  
+:::
+
+Hard sync triangle: the triangle of the follower frequency `:f2`, reset by the leader `:f`. Port of `poly_hstri` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Uses `:f2`, the follower frequency in Hz (required, so the 0-arity throws), the leader frequency is `:f`. Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L1006){.reference-source}
+
+
+##### `wave/polyblep-hssqr` {#ref-fastmath-signal-waveform--polyblep_hssqr .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-hssqr)`  
+`(wave/polyblep-hssqr opts)`  
+:::
+
+Hard sync square: the square of the follower frequency `:f2`, reset by the leader `:f`. Port of `poly_hssqr` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Uses `:f2`, the follower frequency in Hz (required, so the 0-arity throws), the leader frequency is `:f`. Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L1007){.reference-source}
+
+
+##### `wave/polyblep-hssaw` {#ref-fastmath-signal-waveform--polyblep_hssaw .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep-hssaw)`  
+`(wave/polyblep-hssaw opts)`  
+:::
+
+Hard sync sawtooth: the sawtooth of the follower frequency `:f2`, reset by the leader `:f`. Port of `poly_hssaw` from Tale's `poly_blep.jsfx-inc` (PolyBLEP: polynomial band-limited step).
+
+Returns an infinite lazy sequence of samples of the wave band-limited around its jumps; `opts` (optional) are described in [`polyblep`](#ref-fastmath-signal-waveform--polyblep). Uses `:f2`, the follower frequency in Hz (required, so the 0-arity throws), the leader frequency is `:f`. Silent for a phase step `f / fs` of 0.25 and above, faded out above 0.2.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L1008){.reference-source}
+
+
+### Residuals {.unnumbered}
+
+##### `wave/blep` {#ref-fastmath-signal-waveform--blep .reference-entry}
+
+::: {.reference-arglists}
+`(wave/blep t dt)`  
+:::
+
+Band-limited step residual (PolyBLEP).
+
+`t` is the phase in [0, 1), `dt` the phase step per sample (frequency / sample rate).
+Returns a 2nd order polynomial in the two samples around the discontinuity (`t` just after, or just before, the wrap from 1 to 0), 0 otherwise.
+Add it to a naive waveform with a jump of height 1 (subtract for a jump down) to remove most of the aliasing.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L284){.reference-source}
+
+
+##### `wave/blamp` {#ref-fastmath-signal-waveform--blamp .reference-entry}
+
+::: {.reference-arglists}
+`(wave/blamp t dt)`  
+:::
+
+Band-limited ramp residual (PolyBLAMP), the integral of [`blep`](#ref-fastmath-signal-waveform--blep).
+
+`t` is the phase in [0, 1), `dt` the phase step per sample.
+Returns a 3rd order polynomial around a change of slope (of size 1 per unit phase) at the wrap from 1 to 0, 0 otherwise.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L296){.reference-source}
+
+
+##### `wave/bluh` {#ref-fastmath-signal-waveform--bluh .reference-entry}
+
+::: {.reference-arglists}
+`(wave/bluh t dt)`  
+:::
+
+Band-limited curve residual, a 4th order polynomial (the integral of [`blamp`](#ref-fastmath-signal-waveform--blamp), scaled).
+
+`t` is the phase in [0, 1), `dt` the phase step per sample.
+Returns a polynomial around a change of curvature at the wrap from 1 to 0, 0 otherwise.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L307){.reference-source}
+
+
+### Defining a wave {.unnumbered}
+
+##### `wave/polyblep` ^macro^ {#ref-fastmath-signal-waveform--polyblep .reference-entry}
+
+::: {.reference-arglists}
+`(wave/polyblep wave param doc fun)`  
+:::
+
+Defines `polyblep-<wave>`, a generator of samples of a PolyBLEP wave.
+
+Arguments:
+
+
+* `wave` - symbol, the name; the wave is `poly_<wave>` in Tale's `poly_blep.jsfx-inc`
+* `param` - the extra parameter of the wave: `nil` (none), `:state` (none, a stateful wave: `fun` is then a function without arguments returning a new function `(t, dt, p)` for every generated sequence), `:pw` (pulse width in [0, 1], default 0.5, number or `(fn [t])`), `:n` (number of steps, integer at least 1, default 1) or `:f2` (follower frequency in Hz for hard sync, required, number or `(fn [t])`; the follower / leader ratio is `:f2 / :f`)
+* `doc` - short description of the wave
+* `fun` - function of the phase in [0, 1) and the phase step `f / fs` (and the extra parameter, when `param` is set) returning the sample of amplitude 1, with primitive `double` arguments; `polyblep-samples` applies the amplitude and the gain
+
+The generated function takes an optional options map and returns an infinite lazy sequence of samples.
+The options (see below) are checked when the function is called, `ex-info` is thrown for an invalid one.
+
+The wave is multiplied by the amplitude and by the gain of Tale's `poly_setdt`: 1 for the phase step `f / fs` up to 0.2, fading to 0 at 0.25 (the wave is silent above).
+A negative frequency gives a negative phase step: the wave is then not corrected.
+
+Options:
+
+
+* `:f` - frequency in Hz (default 1.0), number or `(fn [t])` of time in seconds
+* `:phase` - phase offset in cycles (default 0.0), number or `(fn [t])`
+* `:amplitude` - amplitude (default 1.0), number or `(fn [t])`
+* `:fs` - sample rate in Hz (default 44100.0), positive; the sample `i` is taken at the time `i / fs`
+* `:pw`, `:n`, `:f2` - the extra parameter, when the wave has one
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/waveform.clj#L910){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/signal/polyblep.clj">clay/signal/polyblep.clj</a></small></small></pre></div>
+```

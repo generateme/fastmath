@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Padding and denoising – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./signal.effects.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-390a396b3f73b84e2e3dca8825b9b0df.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./signal.overview.html">Signal</a></li><li class="breadcrumb-item"><a href="./signal.padding.html">Padding and denoising</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Fastmath documentation</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">Transforms</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Transforms</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Fourier and related transforms</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.wavelets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Discrete wavelets</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.cwt.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Continuous wavelets</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Signal</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Signal</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.generation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Generation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.polyblep.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">PolyBLEP waves</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.spectral.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Spectral analysis</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.filters.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Filters</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.effects.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Effects</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./signal.padding.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Padding and denoising</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#padding" id="toc-padding" class="nav-link active" data-scroll-target="#padding">Padding</a></li>
+  <li><a href="#padding-before-a-transform" id="toc-padding-before-a-transform" class="nav-link" data-scroll-target="#padding-before-a-transform">Padding before a transform</a></li>
+  <li><a href="#thresholds" id="toc-thresholds" class="nav-link" data-scroll-target="#thresholds">Thresholds</a></li>
+  <li><a href="#denoising" id="toc-denoising" class="nav-link" data-scroll-target="#denoising">Denoising</a></li>
+  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a></li>
+  <li><a href="#use-cases" id="toc-use-cases" class="nav-link" data-scroll-target="#use-cases">Use cases</a>
+  <ul>
+  <li><a href="#a-finer-spectrum-by-zero-padding" id="toc-a-finer-spectrum-by-zero-padding" class="nav-link" data-scroll-target="#a-finer-spectrum-by-zero-padding">A finer spectrum by zero padding</a></li>
+  <li><a href="#denoising-a-measurement" id="toc-denoising-a-measurement" class="nav-link" data-scroll-target="#denoising-a-measurement">Denoising a measurement</a></li>
+  </ul></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#padding-1" id="toc-padding-1" class="nav-link" data-scroll-target="#padding-1">Padding</a>
+  <ul>
+  <li><a href="#ref-fastmath-signal--pad" id="toc-ref-fastmath-signal--pad" class="nav-link" data-scroll-target="#ref-fastmath-signal--pad"><code>pad</code></a></li>
+  <li><a href="#ref-fastmath-signal-pad--zero" id="toc-ref-fastmath-signal-pad--zero" class="nav-link" data-scroll-target="#ref-fastmath-signal-pad--zero"><code>pad/zero</code></a></li>
+  <li><a href="#ref-fastmath-signal-pad--edge" id="toc-ref-fastmath-signal-pad--edge" class="nav-link" data-scroll-target="#ref-fastmath-signal-pad--edge"><code>pad/edge</code></a></li>
+  <li><a href="#ref-fastmath-signal-pad--periodic" id="toc-ref-fastmath-signal-pad--periodic" class="nav-link" data-scroll-target="#ref-fastmath-signal-pad--periodic"><code>pad/periodic</code></a></li>
+  <li><a href="#ref-fastmath-signal-pad--symmetric" id="toc-ref-fastmath-signal-pad--symmetric" class="nav-link" data-scroll-target="#ref-fastmath-signal-pad--symmetric"><code>pad/symmetric</code></a></li>
+  <li><a href="#ref-fastmath-signal-pad--reflect" id="toc-ref-fastmath-signal-pad--reflect" class="nav-link" data-scroll-target="#ref-fastmath-signal-pad--reflect"><code>pad/reflect</code></a></li>
+  <li><a href="#ref-fastmath-signal-pad--antisymmetric" id="toc-ref-fastmath-signal-pad--antisymmetric" class="nav-link" data-scroll-target="#ref-fastmath-signal-pad--antisymmetric"><code>pad/antisymmetric</code></a></li>
+  <li><a href="#ref-fastmath-signal-pad--antireflect" id="toc-ref-fastmath-signal-pad--antireflect" class="nav-link" data-scroll-target="#ref-fastmath-signal-pad--antireflect"><code>pad/antireflect</code></a></li>
+  <li><a href="#ref-fastmath-signal-pad--linear" id="toc-ref-fastmath-signal-pad--linear" class="nav-link" data-scroll-target="#ref-fastmath-signal-pad--linear"><code>pad/linear</code></a></li>
+  <li><a href="#ref-fastmath-signal-pad--pad_position" id="toc-ref-fastmath-signal-pad--pad_position" class="nav-link" data-scroll-target="#ref-fastmath-signal-pad--pad_position"><code>pad/pad-position</code></a></li>
+  <li><a href="#ref-fastmath-signal-pad--out_len_pos" id="toc-ref-fastmath-signal-pad--out_len_pos" class="nav-link" data-scroll-target="#ref-fastmath-signal-pad--out_len_pos"><code>pad/out-len-pos</code></a></li>
+  </ul></li>
+  <li><a href="#thresholds-1" id="toc-thresholds-1" class="nav-link" data-scroll-target="#thresholds-1">Thresholds</a>
+  <ul>
+  <li><a href="#ref-fastmath-signal-denoise--threshold" id="toc-ref-fastmath-signal-denoise--threshold" class="nav-link" data-scroll-target="#ref-fastmath-signal-denoise--threshold"><code>dn/threshold</code></a></li>
+  <li><a href="#ref-fastmath-signal-denoise--sure" id="toc-ref-fastmath-signal-denoise--sure" class="nav-link" data-scroll-target="#ref-fastmath-signal-denoise--sure"><code>dn/sure</code></a></li>
+  <li><a href="#ref-fastmath-signal-denoise--top_N_threshold" id="toc-ref-fastmath-signal-denoise--top_N_threshold" class="nav-link" data-scroll-target="#ref-fastmath-signal-denoise--top_N_threshold"><code>dn/top-N-threshold</code></a></li>
+  <li><a href="#ref-fastmath-signal-denoise--minfdr_threshold" id="toc-ref-fastmath-signal-denoise--minfdr_threshold" class="nav-link" data-scroll-target="#ref-fastmath-signal-denoise--minfdr_threshold"><code>dn/minfdr-threshold</code></a></li>
+  </ul></li>
+  <li><a href="#denoising-1" id="toc-denoising-1" class="nav-link" data-scroll-target="#denoising-1">Denoising</a>
+  <ul>
+  <li><a href="#ref-fastmath-signal-denoise--denoise" id="toc-ref-fastmath-signal-denoise--denoise" class="nav-link" data-scroll-target="#ref-fastmath-signal-denoise--denoise"><code>dn/denoise</code></a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./signal.overview.html">Signal</a></li><li class="breadcrumb-item"><a href="./signal.padding.html">Padding and denoising</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Padding and denoising</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<p>A finite signal has ends, and every transform or filter must assume something beyond them; padding makes that assumption explicit by extending the signal. Wavelet denoising removes noise while keeping jumps and peaks, by shrinking the small wavelet coefficients. This page covers:</p>
+<ul>
+<li><p><strong>Padding</strong>: <code>pad</code> and the eight boundary extensions of <code>fastmath.signal.pad</code>, with their placement helpers.</p></li>
+<li><p><strong>Padding before a transform</strong>: the edge artefacts of a scalogram with and without padding.</p></li>
+<li><p><strong>Thresholds</strong>: <code>threshold</code> and its rules <code>sure</code>, <code>top-N-threshold</code>, <code>minfdr-threshold</code>, the level below which coefficients count as noise.</p></li>
+<li><p><strong>Denoising</strong>: <code>denoise</code>, wavelet shrinkage of bands, coefficients or signals, and its four shrinkage rules.</p></li>
+<li><p><strong>Comparison</strong>: shrinkage rules and thresholds on the noisy Doppler and Blocks signals.</p></li>
+<li><p><strong>Use cases</strong>: a finer spectrum by zero padding and the denoising of a measurement.</p></li>
+</ul>
+<p>The boundary modes of the discrete wavelet transform (the same extensions) are on the <a href="transform.wavelets.html">Discrete wavelets</a> page; the test signals on <a href="signal.generation.html#test-signals">Generation</a>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.signal <span class="at">:as</span> s]</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>         '[fastmath.signal.pad <span class="at">:as</span> pad]</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>         '[fastmath.signal.denoise <span class="at">:as</span> dn])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="padding" class="level2">
+<h2 class="anchored" data-anchor-id="padding">Padding</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="quarto-layout-panel" data-layout-ncol="4">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 25.0%;justify-content: flex-start;">
+<p><strong>fastmath.signal</strong></p>
+<ul>
+<li><a href="#ref-fastmath-signal--pad"><code>pad</code></a></li>
+</ul>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 25.0%;justify-content: flex-start;">
+<p><strong>extensions</strong></p>
+<ul>
+<li><a href="#ref-fastmath-signal-pad--zero"><code>pad/zero</code></a></li>
+<li><a href="#ref-fastmath-signal-pad--edge"><code>pad/edge</code></a></li>
+<li><a href="#ref-fastmath-signal-pad--periodic"><code>pad/periodic</code></a></li>
+<li><a href="#ref-fastmath-signal-pad--symmetric"><code>pad/symmetric</code></a></li>
+</ul>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 25.0%;justify-content: flex-start;">
+<hr>
+<ul>
+<li><a href="#ref-fastmath-signal-pad--reflect"><code>pad/reflect</code></a></li>
+<li><a href="#ref-fastmath-signal-pad--antisymmetric"><code>pad/antisymmetric</code></a></li>
+<li><a href="#ref-fastmath-signal-pad--antireflect"><code>pad/antireflect</code></a></li>
+<li><a href="#ref-fastmath-signal-pad--linear"><code>pad/linear</code></a></li>
+</ul>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 25.0%;justify-content: flex-start;">
+<p><strong>placement</strong></p>
+<ul>
+<li><a href="#ref-fastmath-signal-pad--pad_position"><code>pad/pad-position</code></a></li>
+<li><a href="#ref-fastmath-signal-pad--out_len_pos"><code>pad/out-len-pos</code></a></li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+<p>Padding extends a signal <span class="math inline">\(s_1, \dots, s_n\)</span> to the length <span class="math inline">\(N\)</span>: to reach the length a transform needs, to keep a filter or a transform away from the ends, or to interpolate a spectrum. The extension chooses what the signal is assumed to do beyond its ends (shown here on the right side; the left side mirrors it), in the names of PyWavelets and NumPy:</p>
+<ul>
+<li><p><code>:zero</code> - zeros, nothing beyond: <span class="math inline">\(\dots 0, 0 \mid s_1 \dots s_n \mid 0, 0 \dots\)</span></p></li>
+<li><p><code>:edge</code> - the edge value repeated (PyWavelets <code>constant</code>): <span class="math inline">\(\mid s_1 \dots s_n \mid s_n, s_n \dots\)</span></p></li>
+<li><p><code>:periodic</code> - the signal repeated (<code>periodic</code>, NumPy <code>wrap</code>): <span class="math inline">\(\mid s_1 \dots s_n \mid s_1, s_2 \dots\)</span></p></li>
+<li><p><code>:symmetric</code> - the mirror image with the edge sample (<code>symmetric</code>): <span class="math inline">\(\mid s_1 \dots s_n \mid s_n, s_{n-1} \dots\)</span></p></li>
+<li><p><code>:reflect</code> - the mirror image without the edge sample (<code>reflect</code>): <span class="math inline">\(\mid s_1 \dots s_n \mid s_{n-1}, s_{n-2} \dots\)</span></p></li>
+<li><p><code>:antisymmetric</code> - the negated mirror image (<code>antisymmetric</code>): <span class="math inline">\(\mid s_1 \dots s_n \mid -s_n, -s_{n-1} \dots\)</span></p></li>
+<li><p><code>:antireflect</code> - the point reflection around the edge sample (<code>antireflect</code>, NumPy <code>reflect</code> with <code>reflect_type='odd'</code>), the slope continues: <span class="math inline">\(\mid s_1 \dots s_n \mid 2s_n - s_{n-1}, 2s_n - s_{n-2} \dots\)</span></p></li>
+<li><p><code>:linear</code> - the line through the two edge samples (<code>smooth</code>): <span class="math inline">\(\mid s_1 \dots s_n \mid s_n + d, s_n + 2d \dots\)</span> with <span class="math inline">\(d = s_n - s_{n-1}\)</span>.</p></li>
+</ul>
+<p>A padding longer than the signal repeats the pattern. <code>side</code> places the signal: <code>:right</code> pads after it, <code>:left</code> before it, <code>:both</code> on both sides with the extra sample of an odd padding on the left. <code>pad-position</code> gives the index of the first signal sample, <code>out-len-pos</code> a zero-padded copy with the placement, the first step of every extension.</p>
+<p>The calls:</p>
+<ul>
+<li><p><code>(pad signal)</code> - periodic padding on both sides to the next power of two; returns a <code>double</code> array.</p></li>
+<li><p><code>(pad signal N)</code>, <code>(pad signal N pad-method)</code>, <code>(pad signal N pad-method side)</code> - padding to <code>N</code> with the method and the side; returns a <code>double</code> array.</p></li>
+<li><p><code>(pad/zero signal N side)</code> and the same for <code>edge</code>, <code>periodic</code>, <code>symmetric</code>, <code>reflect</code>, <code>antisymmetric</code>, <code>antireflect</code>, <code>linear</code> - one extension of a <code>double</code> array; returns a new <code>double</code> array of length <code>N</code>.</p></li>
+<li><p><code>(pad/pad-position side N len)</code> - the index of the first signal sample; returns a long.</p></li>
+<li><p><code>(pad/out-len-pos signal N side)</code> - <code>[out len start end]</code>: the zero-padded array, the signal length and the indices of its first sample and just after its last; returns a vector.</p></li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>signal</code></td>
+<td style="text-align: left;">the signal <span class="math inline">\(s\)</span></td>
+<td style="text-align: left;"><code>pad</code>: numbers or a <code>double</code> array; the extensions: a <code>double</code> array; not empty</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>N</code></td>
+<td style="text-align: left;">the padded length</td>
+<td style="text-align: left;">at least the signal length; <code>pad</code> default: the next power of two</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>pad-method</code></td>
+<td style="text-align: left;">the extension</td>
+<td style="text-align: left;"><code>:periodic</code> (default), <code>:zero</code>, <code>:edge</code>, <code>:symmetric</code>, <code>:reflect</code>, <code>:antisymmetric</code>, <code>:antireflect</code>, <code>:linear</code> - as above</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>side</code></td>
+<td style="text-align: left;">where the padding goes</td>
+<td style="text-align: left;"><code>:both</code> (default) - both sides, the extra sample on the left; <code>:left</code> - before the signal; <code>:right</code> - after it</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>len</code></td>
+<td style="text-align: left;"><code>pad-position</code>: the signal length</td>
+<td style="text-align: left;">at most <code>N</code></td>
+</tr>
+</tbody>
+</table>
+<p>Five samples padded to 21 on both sides by each method; the signal is drawn in black on each facet:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> short-signal </span>[<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">4.0</span> <span class="fl">3.5</span> <span class="fl">2.5</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> pad-methods </span>[<span class="at">:zero</span> <span class="at">:edge</span> <span class="at">:periodic</span> <span class="at">:symmetric</span> <span class="at">:reflect</span> <span class="at">:antisymmetric</span> <span class="at">:antireflect</span> <span class="at">:linear</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.padding_files/image0.png" class="img-fluid"></p>
+</div>
+<p>The default pads periodically to the next power of two, the extra sample on the left:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (s/pad [<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">3.0</span> <span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The sides:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>[(<span class="kw">seq</span> (s/pad [<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span>] <span class="dv">6</span> <span class="at">:symmetric</span> <span class="at">:left</span>)) (<span class="kw">seq</span> (s/pad [<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span>] <span class="dv">6</span> <span class="at">:symmetric</span> <span class="at">:right</span>))</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a> (<span class="kw">seq</span> (s/pad [<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span>] <span class="dv">6</span> <span class="at">:symmetric</span> <span class="at">:both</span>))]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>[(<span class="fl">3.0</span> <span class="fl">2.0</span> <span class="fl">1.0</span> <span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a> (<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span> <span class="fl">3.0</span> <span class="fl">2.0</span> <span class="fl">1.0</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a> (<span class="fl">2.0</span> <span class="fl">1.0</span> <span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span> <span class="fl">3.0</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A padding longer than the signal repeats the extension; a one-sample signal is padded with its value except by <code>:zero</code> and <code>:antisymmetric</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (s/pad [<span class="fl">1.0</span> <span class="fl">2.0</span>] <span class="dv">8</span> <span class="at">:symmetric</span> <span class="at">:right</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">2.0</span> <span class="fl">1.0</span> <span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">2.0</span> <span class="fl">1.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>[(<span class="kw">seq</span> (s/pad [<span class="fl">5.0</span>] <span class="dv">4</span> <span class="at">:linear</span> <span class="at">:right</span>)) (<span class="kw">seq</span> (s/pad [<span class="fl">5.0</span>] <span class="dv">4</span> <span class="at">:antisymmetric</span> <span class="at">:right</span>))]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>[(<span class="fl">5.0</span> <span class="fl">5.0</span> <span class="fl">5.0</span> <span class="fl">5.0</span>) (<span class="fl">5.0</span> -<span class="fl">5.0</span> <span class="fl">5.0</span> -<span class="fl">5.0</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The extensions of <code>fastmath.signal.pad</code> take a <code>double</code> array and all three arguments:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (pad/antireflect (<span class="kw">double-array</span> [<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">4.0</span>]) <span class="dv">7</span> <span class="at">:both</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(-<span class="fl">2.0</span> <span class="fl">0.0</span> <span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">4.0</span> <span class="fl">6.0</span> <span class="fl">7.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The placement: four samples of padding on both sides of three put the signal at index 2; padding three puts the extra one on the left:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>[(pad/pad-position <span class="at">:both</span> <span class="dv">7</span> <span class="dv">3</span>) (pad/pad-position <span class="at">:left</span> <span class="dv">7</span> <span class="dv">3</span>) (pad/pad-position <span class="at">:right</span> <span class="dv">7</span> <span class="dv">3</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>[<span class="dv">2</span> <span class="dv">4</span> <span class="dv">0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">let</span> [[out len start end] (pad/out-len-pos (<span class="kw">double-array</span> [<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span>]) <span class="dv">6</span> <span class="at">:both</span>)]</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  [(<span class="kw">seq</span> out) len start end])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>[(<span class="fl">0.0</span> <span class="fl">0.0</span> <span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span> <span class="fl">0.0</span>) <span class="dv">3</span> <span class="dv">2</span> <span class="dv">5</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (s/pad [<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span>] <span class="dv">5</span> <span class="at">:zero</span>)) <span class="co">;; =&gt; (0.0 1.0 2.0 3.0 0.0)</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (s/pad [<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span>] <span class="dv">5</span> <span class="at">:edge</span>)) <span class="co">;; =&gt; (1.0 1.0 2.0 3.0 3.0)</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (s/pad [<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span>] <span class="dv">7</span> <span class="at">:linear</span>)) <span class="co">;; =&gt; (-1.0 0.0 1.0 2.0 3.0 4.0 5.0)</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (pad/periodic (<span class="kw">double-array</span> [<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span>]) <span class="dv">5</span> <span class="at">:right</span>)) <span class="co">;; =&gt; (1.0 2.0 3.0 1.0 2.0)</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (pad/reflect (<span class="kw">double-array</span> [<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span>]) <span class="dv">5</span> <span class="at">:right</span>)) <span class="co">;; =&gt; (1.0 2.0 3.0 2.0 1.0)</span></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (pad/antisymmetric (<span class="kw">double-array</span> [<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span>]) <span class="dv">5</span> <span class="at">:right</span>)) <span class="co">;; =&gt; (1.0 2.0 3.0 -3.0 -2.0)</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (pad/zero (<span class="kw">double-array</span> [<span class="fl">1.0</span>]) <span class="dv">3</span> <span class="at">:left</span>)) <span class="co">;; =&gt; (0.0 0.0 1.0)</span></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>(pad/pad-position <span class="at">:both</span> <span class="dv">8</span> <span class="dv">3</span>) <span class="co">;; =&gt; 3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="padding-before-a-transform" class="level2">
+<h2 class="anchored" data-anchor-id="padding-before-a-transform">Padding before a transform</h2>
+<p>A transform that runs past the ends of a signal meets whatever is assumed there. The continuous wavelet transform pads with zeros, so a signal that does not end at zero has jumps at its ends, and the large coefficients of the jumps fill the low frequencies near both ends. Padding the signal first with a smooth extension and cutting the coefficients back to the original samples removes the jumps.</p>
+<p>A 40 Hz tone on a rising trend, one second at 512 Hz, and its scalograms (Morlet wavelet, frequencies from 4 Hz to 120 Hz) without padding and padded by 256 samples on each side with <code>:symmetric</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> trend-tone </span>(s/sample-waveform (<span class="kw">fn</span> [t] (<span class="kw">+</span> (<span class="kw">*</span> <span class="fl">2.0</span> t) <span class="fl">1.0</span> (<span class="kw">*</span> <span class="fl">0.5</span> (m/sin (<span class="kw">*</span> m/TWO_PI <span class="fl">40.0</span> t))))) <span class="fl">512.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cwt-scales </span>(<span class="kw">mapv</span> (<span class="kw">fn</span> [i] (wv/frequency-&gt;scale <span class="st">"morl"</span> (<span class="kw">*</span> <span class="fl">4.0</span> (m/pow <span class="fl">30.0</span> (<span class="kw">/</span> i <span class="fl">63.0</span>))) (<span class="kw">/</span> <span class="fl">512.0</span>))) (<span class="kw">range</span> <span class="dv">64</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> unpadded-cwt </span>(t/cwt trend-tone <span class="st">"morl"</span> cwt-scales {<span class="at">:dt</span> (<span class="kw">/</span> <span class="fl">512.0</span>)}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>crop-cwt</code> cuts the rows of a transform of the padded signal back to the original samples and fixes the length in its metadata:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> crop-cwt</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"The rows of the cwt result `coeffs` from `start` to `start + n`, with the length `n` in the metadata."</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>  [coeffs start n]</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">with-meta</span> (<span class="kw">mapv</span> (<span class="kw">fn</span> [row] (<span class="kw">subvec</span> row start (<span class="kw">+</span> start n))) coeffs)</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">assoc-in</span> (<span class="kw">meta</span> coeffs) [<span class="at">:fastmath.transform/cwt</span> <span class="at">:n</span>] n)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> padded-cwt </span>(crop-cwt (t/cwt (s/pad trend-tone <span class="dv">1024</span> <span class="at">:symmetric</span>) <span class="st">"morl"</span> cwt-scales {<span class="at">:dt</span> (<span class="kw">/</span> <span class="fl">512.0</span>)}) <span class="dv">256</span> <span class="dv">512</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.padding_files/image1.png" class="img-fluid"></p>
+</div>
+<p>Both panels share the colour scale (values above 2 drawn at its top). The tone at 40 Hz is the same in both; without padding the jumps at the ends add large coefficients below 20 Hz near both ends, strongest at the right end, where the trend is highest. The shaded cone of influence marks where the ends affect the coefficients either way.</p>
+</section>
+<section id="thresholds" class="level2">
+<h2 class="anchored" data-anchor-id="thresholds">Thresholds</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-signal-denoise--threshold"><code>dn/threshold</code></a></li>
+<li><a href="#ref-fastmath-signal-denoise--sure"><code>dn/sure</code></a></li>
+<li><a href="#ref-fastmath-signal-denoise--top_N_threshold"><code>dn/top-N-threshold</code></a></li>
+<li><a href="#ref-fastmath-signal-denoise--minfdr_threshold"><code>dn/minfdr-threshold</code></a></li>
+</ul>
+</div>
+</div>
+<p>Wavelet coefficients of a noisy signal are of two kinds: a few large ones carry the signal, many small ones the noise. A threshold <span class="math inline">\(\lambda\)</span> separates them. Most rules estimate the noise level <span class="math inline">\(\sigma\)</span> first, robustly, from the median absolute deviation of the finest detail coefficients, <span class="math inline">\(\sigma = \operatorname{MAD}/0.6745\)</span>. With <span class="math inline">\(n\)</span> coefficients:</p>
+<ul>
+<li><code>:visu</code> - the universal threshold of Donoho and Johnstone, above the largest of <span class="math inline">\(n\)</span> Gaussian noise values with high probability:</li>
+</ul>
+<p><span class="math display">\[\lambda = \sigma \sqrt{2 \ln n}\]</span></p>
+<ul>
+<li><code>:universal</code> - the same with the standard deviation instead of the robust <span class="math inline">\(\sigma\)</span>;</li>
+<li><code>:sure</code> (<code>:rigrsure</code>) - minimizes Stein’s unbiased risk estimate of the soft shrinkage error; for the sorted squared coefficients <span class="math inline">\(c_{(1)}^2 \le \dots \le c_{(n)}^2\)</span> of unit noise, the risk of the threshold <span class="math inline">\(|c_{(k)}|\)</span> is</li>
+</ul>
+<p><span class="math display">\[R_k = \frac{1}{n}\left(n - 2k + \sum_{j=1}^{k} c_{(j)}^2 + (n - k)\, c_{(k)}^2\right)\]</span></p>
+<ul>
+<li><p><code>:hybrid</code> (<code>:heursure</code>) - the universal threshold when the signal is weak, otherwise the smaller of SURE and the universal one (MATLAB <code>heursure</code>);</p></li>
+<li><p><code>:avg</code> - the mean absolute value; <code>:peaksavg</code> (<code>:peaks-avg</code>) - the mid point between the smallest and the largest absolute value;</p></li>
+<li><p><code>:topn</code> (<code>:top-n</code>) - keeps the given fraction <span class="math inline">\(q\)</span> of the largest coefficients: the <span class="math inline">\(1 - q\)</span> quantile of <span class="math inline">\(|c|\)</span> (<code>top-N-threshold</code>);</p></li>
+<li><p><code>:minfdr</code>, <code>:minfdr-robust</code> - the value whose two-sided normal p-value is the <span class="math inline">\(q\)</span> quantile of the p-values of the coefficients, with the standard deviation or the robust <span class="math inline">\(\sigma\)</span> (<code>minfdr-threshold</code>).</p></li>
+</ul>
+<p>The calls:</p>
+<ul>
+<li><p><code>(dn/threshold coeffs)</code>, <code>(dn/threshold coeffs thr)</code>, <code>(dn/threshold coeffs thr top-n-ratio)</code> - <span class="math inline">\(\lambda\)</span> of a rule (default <code>:visu</code>; a number is returned as is); returns a double.</p></li>
+<li><p><code>(dn/sure xs)</code> - the SURE threshold of coefficients of unit noise; returns a double.</p></li>
+<li><p><code>(dn/top-N-threshold xs top-n)</code> - the threshold keeping the fraction <code>top-n</code>; returns a double.</p></li>
+<li><p><code>(dn/minfdr-threshold xs top-n robust?)</code> - the minimum FDR threshold; returns a double.</p></li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>coeffs</code>, <code>xs</code></td>
+<td style="text-align: left;">the coefficients</td>
+<td style="text-align: left;">numbers, not empty; pass only detail coefficients to estimate from them</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>thr</code></td>
+<td style="text-align: left;">the rule</td>
+<td style="text-align: left;"><code>:visu</code> (default), <code>:universal</code>, <code>:sure</code>/<code>:rigrsure</code>, <code>:hybrid</code>/<code>:heursure</code>, <code>:avg</code>, <code>:peaksavg</code>/<code>:peaks-avg</code>, <code>:topn</code>/<code>:top-n</code>, <code>:minfdr</code>, <code>:minfdr-robust</code> - as above; a number</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>top-n-ratio</code>, <code>top-n</code></td>
+<td style="text-align: left;">the fraction <span class="math inline">\(q\)</span></td>
+<td style="text-align: left;">from 0 to 1 (default 0.25); used by <code>:topn</code>, <code>:minfdr</code>, <code>:minfdr-robust</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>robust?</code></td>
+<td style="text-align: left;"><code>minfdr-threshold</code>: the noise level</td>
+<td style="text-align: left;"><code>true</code> - the robust <span class="math inline">\(\sigma\)</span>; <code>false</code> - the standard deviation</td>
+</tr>
+</tbody>
+</table>
+<p>The finest detail band of the Doppler signal (scaled by 10, 1024 samples) with white noise of <span class="math inline">\(\sigma = 1\)</span>, and the threshold of each rule. This band is almost all noise, mostly within <span class="math inline">\(\pm 3\)</span>, so a good threshold removes nearly everything:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> doppler </span>(<span class="kw">mapv</span> (<span class="kw">fn</span> [i] (<span class="kw">*</span> <span class="fl">10.0</span> (ts/doppler (<span class="kw">/</span> i <span class="fl">1024.0</span>)))) (<span class="kw">range</span> <span class="dv">1024</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> noisy-doppler </span>(<span class="kw">let</span> [rng (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)] (<span class="kw">mapv</span> (<span class="kw">fn</span> [x] (<span class="kw">+</span> x (r/grandom rng))) doppler)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> noisy-bands </span>(t/dwt noisy-doppler <span class="st">"sym8"</span> {<span class="at">:level</span> <span class="dv">5</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> finest-band </span>(<span class="kw">last</span> noisy-bands))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> threshold-values</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [thr [<span class="at">:visu</span> <span class="at">:universal</span> <span class="at">:sure</span> <span class="at">:hybrid</span> <span class="at">:avg</span> <span class="at">:peaksavg</span> <span class="at">:topn</span> <span class="at">:minfdr</span> <span class="at">:minfdr-robust</span>]]</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>    [thr (dn/threshold finest-band thr)]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">rule</th>
+<th style="text-align: left;">threshold</th>
+<th style="text-align: left;">coefficients kept</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>:visu</code></td>
+<td style="text-align: left;">3.597</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:universal</code></td>
+<td style="text-align: left;">3.581</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:sure</code></td>
+<td style="text-align: left;">2.828</td>
+<td style="text-align: left;">2</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:hybrid</code></td>
+<td style="text-align: left;">3.597</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:avg</code></td>
+<td style="text-align: left;">0.818</td>
+<td style="text-align: left;">211</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:peaksavg</code></td>
+<td style="text-align: left;">1.712</td>
+<td style="text-align: left;">44</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:topn</code></td>
+<td style="text-align: left;">1.176</td>
+<td style="text-align: left;">130</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:minfdr</code></td>
+<td style="text-align: left;">1.176</td>
+<td style="text-align: left;">129</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:minfdr-robust</code></td>
+<td style="text-align: left;">1.176</td>
+<td style="text-align: left;">129</td>
+</tr>
+</tbody>
+</table>
+<p>The same band with the lines <span class="math inline">\(\pm\lambda\)</span> of each rule; the coefficients between the lines are removed:</p>
+<div class="clay-image">
+<p><img src="signal.padding_files/image2.png" class="img-fluid"></p>
+</div>
+<p>What a threshold does to the signal: the noisy Doppler signal after soft shrinkage (see <a href="#denoising">Denoising</a>) with each threshold, on the clean signal in grey. A low threshold leaves noise, a high one flattens the fast oscillations at the start:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> denoised-by-threshold</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [[thr t] threshold-values]</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>    [(<span class="kw">str</span> thr) [[<span class="st">"clean"</span> doppler] [<span class="st">"denoised"</span> (dn/denoise <span class="st">"sym8"</span> noisy-doppler {<span class="at">:level</span> <span class="dv">5</span> <span class="at">:method</span> <span class="at">:soft</span> <span class="at">:thr</span> t})]]]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.padding_files/image3.png" class="img-fluid"></p>
+</div>
+<p>The functions behind three rules: <code>sure</code> expects coefficients of unit noise, which these nearly are (<span class="math inline">\(\sigma = 1\)</span>); <code>top-N-threshold</code> and <code>minfdr-threshold</code> keep a quarter of the coefficients:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>[(dn/sure finest-band) (dn/top-N-threshold finest-band <span class="fl">0.25</span>) (dn/minfdr-threshold finest-band <span class="fl">0.25</span> <span class="va">true</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">2.8278762358902996</span> <span class="fl">1.1759207311669098</span> <span class="fl">1.1759207311669109</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(dn/threshold [<span class="fl">1.0</span> -<span class="fl">2.0</span> <span class="fl">3.0</span> -<span class="fl">4.0</span>] <span class="at">:avg</span>) <span class="co">;; =&gt; 2.5</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>(dn/threshold [<span class="fl">1.0</span> -<span class="fl">2.0</span> <span class="fl">3.0</span> -<span class="fl">4.0</span>] <span class="at">:peaksavg</span>) <span class="co">;; =&gt; 2.5</span></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>(dn/threshold [<span class="fl">1.0</span> -<span class="fl">2.0</span> <span class="fl">3.0</span> -<span class="fl">4.0</span>] <span class="fl">1.5</span>) <span class="co">;; =&gt; 1.5</span></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>(dn/top-N-threshold [<span class="fl">1.0</span> -<span class="fl">2.0</span> <span class="fl">3.0</span> -<span class="fl">4.0</span>] <span class="fl">0.5</span>) <span class="co">;; =&gt; 2.5</span></span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>(dn/sure [<span class="fl">0.1</span> -<span class="fl">0.2</span> <span class="fl">5.0</span> <span class="fl">0.3</span>]) <span class="co">;; =&gt; 0.3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="denoising" class="level2">
+<h2 class="anchored" data-anchor-id="denoising">Denoising</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-signal-denoise--denoise"><code>dn/denoise</code></a></li>
+</ul>
+</div>
+</div>
+<p>Wavelet shrinkage removes noise from a signal with jumps and peaks, which a low pass filter would blur: transform the signal, shrink the detail coefficients towards zero by a threshold <span class="math inline">\(\lambda\)</span>, transform back. The approximation band is kept. The shrinkage rules for a coefficient <span class="math inline">\(x\)</span>:</p>
+<ul>
+<li><code>:hard</code> - keep or kill:</li>
+</ul>
+<p><span class="math display">\[\eta(x) = \begin{cases} x &amp; |x| \ge \lambda \\ 0 &amp; |x| &lt; \lambda \end{cases}\]</span></p>
+<ul>
+<li><code>:soft</code> - kill and shrink the rest by <span class="math inline">\(\lambda\)</span>:</li>
+</ul>
+<p><span class="math display">\[\eta(x) = \operatorname{sign}(x) \max(|x| - \lambda, 0)\]</span></p>
+<ul>
+<li><code>:garrote</code> - the non-negative garrote, between the two:</li>
+</ul>
+<p><span class="math display">\[\eta(x) = \begin{cases} x - \lambda^2/x &amp; |x| &gt; \lambda \\ 0 &amp; |x| \le \lambda \end{cases}\]</span></p>
+<ul>
+<li><code>:hyperbole</code>:</li>
+</ul>
+<p><span class="math display">\[\eta(x) = \begin{cases} \operatorname{sign}(x) \sqrt{x^2 - \lambda^2} &amp; |x| &gt; \lambda \\ 0 &amp; |x| \le \lambda \end{cases}\]</span></p>
+<p>One threshold, estimated from the finest detail band (<code>:high? true</code>) or from all detail bands, applies to every detail band.</p>
+<p>The calls:</p>
+<ul>
+<li><p><code>(dn/denoise coeffs)</code>, <code>(dn/denoise coeffs options)</code> - the shrunk bands of <code>fastmath.transform/dwt</code> (or flat coefficients), the metadata kept for <code>idwt</code>; returns bands or a vector.</p></li>
+<li><p><code>(dn/denoise wavelet xs options)</code> - the denoised signal: <code>dwt</code> with the wavelet, <code>:level</code> and <code>:mode</code> of the options, shrinkage, <code>idwt</code>; returns a vector of doubles of the length of <code>xs</code>.</p></li>
+<li><p><code>(dn/denoise transformer xs options)</code> - the same with a transform object of <code>fastmath.transform/transformer</code> and its flat coefficients; returns a vector of doubles.</p></li>
+</ul>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>coeffs</code></td>
+<td style="text-align: left;">the coefficients to shrink</td>
+<td style="text-align: left;">bands of <code>dwt</code> (<code>[cA cD_n ... cD_1]</code>), flat coefficients with band lengths (<code>dwt</code> with <code>:flat? true</code>), or other flat coefficients</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>wavelet</code>, <code>transformer</code>, <code>xs</code></td>
+<td style="text-align: left;">the transform and the signal</td>
+<td style="text-align: left;">a wavelet name or object; a transform object; numbers</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:method</code></td>
+<td style="text-align: left;">the rule <span class="math inline">\(\eta\)</span></td>
+<td style="text-align: left;"><code>:hard</code> (default), <code>:soft</code>, <code>:garrote</code>, <code>:hyperbole</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:thr</code></td>
+<td style="text-align: left;">the threshold <span class="math inline">\(\lambda\)</span></td>
+<td style="text-align: left;">a rule of <code>threshold</code> (default <code>:sure</code>) or a number</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:top-n-ratio</code></td>
+<td style="text-align: left;">the fraction of <code>:topn</code>, <code>:minfdr</code></td>
+<td style="text-align: left;">default 0.25</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:high?</code></td>
+<td style="text-align: left;">estimate from the finest detail band only (for flat coefficients: the second half)</td>
+<td style="text-align: left;">default <code>true</code> for <code>:visu</code> and <code>:universal</code>, <code>false</code> otherwise</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:skip</code></td>
+<td style="text-align: left;">flat coefficients without band lengths: leading coefficients left unchanged</td>
+<td style="text-align: left;">a non-negative integer (default 0)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:level</code>, <code>:mode</code></td>
+<td style="text-align: left;">the signal arity: the options of <code>dwt</code></td>
+<td style="text-align: left;">see <a href="transform.wavelets.html#discrete-wavelet-transform">the discrete wavelet transform</a></td>
+</tr>
+</tbody>
+</table>
+<p>The four rules for <span class="math inline">\(\lambda = 1\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> threshold-rules</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>  {<span class="at">:hard</span> (<span class="kw">fn</span> [x] (<span class="kw">if</span> (<span class="kw">&gt;=</span> (abs x) <span class="fl">1.0</span>) x <span class="fl">0.0</span>))</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>   <span class="at">:soft</span> (<span class="kw">fn</span> [x] (<span class="kw">*</span> (m/sgn x) (<span class="kw">max</span> (<span class="kw">-</span> (abs x) <span class="fl">1.0</span>) <span class="fl">0.0</span>)))</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>   <span class="at">:garrote</span> (<span class="kw">fn</span> [x] (<span class="kw">if</span> (<span class="kw">&gt;</span> (abs x) <span class="fl">1.0</span>) (<span class="kw">-</span> x (<span class="kw">/</span> x)) <span class="fl">0.0</span>))</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>   <span class="at">:hyperbole</span> (<span class="kw">fn</span> [x] (<span class="kw">if</span> (<span class="kw">&gt;</span> (abs x) <span class="fl">1.0</span>) (<span class="kw">*</span> (m/sgn x) (m/sqrt (<span class="kw">-</span> (<span class="kw">*</span> x x) <span class="fl">1.0</span>))) <span class="fl">0.0</span>))})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>These are the formulas above, written to draw them; <code>denoise</code> applies the same to the coefficients:</p>
+<div class="clay-image">
+<p><img src="signal.padding_files/image4.png" class="img-fluid"></p>
+</div>
+<p>Soft shrinkage of two bands with <span class="math inline">\(\lambda = 1\)</span>: the approximation <code>[0.5 1.5]</code> stays, the details shrink by 1 or vanish (<code>-0.0</code> is a zero with the sign of its coefficient):</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(dn/denoise [[<span class="fl">0.5</span> <span class="fl">1.5</span>] [-<span class="fl">2.0</span> <span class="fl">0.5</span> <span class="fl">3.0</span> -<span class="fl">0.8</span>]] {<span class="at">:thr</span> <span class="fl">1.0</span> <span class="at">:method</span> <span class="at">:soft</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">0.5</span> <span class="fl">1.5</span>] [-<span class="fl">1.0</span> <span class="fl">0.0</span> <span class="fl">2.0</span> -<span class="fl">0.0</span>]]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The noisy Doppler signal denoised with <code>sym8</code>, five levels, soft shrinkage and the SURE threshold:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> denoised-doppler </span>(dn/denoise <span class="st">"sym8"</span> noisy-doppler {<span class="at">:level</span> <span class="dv">5</span> <span class="at">:method</span> <span class="at">:soft</span> <span class="at">:thr</span> <span class="at">:sure</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.padding_files/image5.png" class="img-fluid"></p>
+</div>
+<p>The bands arity keeps the approximation and the metadata, so <code>idwt</code> reconstructs the same signal:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> shrunk-bands </span>(dn/denoise noisy-bands {<span class="at">:method</span> <span class="at">:soft</span> <span class="at">:thr</span> <span class="at">:sure</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>[(<span class="kw">=</span> (<span class="kw">first</span> shrunk-bands) (<span class="kw">first</span> noisy-bands))</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a> (<span class="kw">reduce</span> <span class="kw">max</span> (<span class="kw">map</span> (<span class="kw">fn</span> [a b] (abs (<span class="kw">-</span> a b))) (t/idwt shrunk-bands) denoised-doppler))]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>[<span class="va">true</span> <span class="fl">0.0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A transform object works with flat coefficients; <code>:skip</code> protects the leading (approximation) coefficients:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> haar-transformer </span>(t/transformer <span class="at">:dwt</span> <span class="st">"haar"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">count</span> (dn/denoise haar-transformer noisy-doppler {<span class="at">:method</span> <span class="at">:hard</span> <span class="at">:thr</span> <span class="at">:visu</span> <span class="at">:skip</span> <span class="dv">32</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="dv">1024</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>(dn/denoise [[<span class="fl">1.0</span> <span class="fl">2.0</span>] [<span class="fl">0.5</span> -<span class="fl">3.0</span>]] {<span class="at">:thr</span> <span class="fl">1.0</span>}) <span class="co">;; =&gt; [[1.0 2.0] [0.0 -3.0]]</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>(dn/denoise [[<span class="fl">1.0</span> <span class="fl">2.0</span>] [<span class="fl">0.5</span> -<span class="fl">3.0</span>]] {<span class="at">:thr</span> <span class="fl">1.0</span>, <span class="at">:method</span> <span class="at">:soft</span>}) <span class="co">;; =&gt; [[1.0 2.0] [0.0 -2.0]]</span></span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>(dn/denoise [[<span class="fl">1.0</span> <span class="fl">2.0</span>] [<span class="fl">0.5</span> -<span class="fl">3.0</span>]] {<span class="at">:thr</span> <span class="fl">1.0</span>, <span class="at">:method</span> <span class="at">:garrote</span>}) <span class="co">;; =&gt; [[1.0 2.0] [0.0 -2.6666666666666665]]</span></span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>(dn/denoise [[<span class="fl">1.0</span> <span class="fl">2.0</span>] [<span class="fl">0.5</span> -<span class="fl">3.0</span>]] {<span class="at">:thr</span> <span class="fl">1.0</span>, <span class="at">:method</span> <span class="at">:hyperbole</span>}) <span class="co">;; =&gt; [[1.0 2.0] [0.0 -2.8284271247461903]]</span></span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>(dn/denoise [<span class="fl">4.0</span> <span class="fl">0.5</span> -<span class="fl">3.0</span> <span class="fl">0.2</span>] {<span class="at">:thr</span> <span class="fl">1.0</span>, <span class="at">:skip</span> <span class="dv">1</span>}) <span class="co">;; =&gt; [4.0 0.0 -3.0 0.0]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="comparison" class="level2">
+<h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
+<p>Eight combinations of a rule and a threshold on two signals of 1024 samples with white noise of <span class="math inline">\(\sigma = 1\)</span>: the Doppler signal above and the Blocks signal (scaled to the same range), <code>sym8</code> with five levels for Doppler and <code>haar</code> for Blocks, the wavelet that fits jumps. The error is the RMS distance of the result from the clean signal; the noise alone has an RMS error of about 1.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> blocks </span>(<span class="kw">mapv</span> (<span class="kw">fn</span> [i] (<span class="kw">*</span> <span class="fl">2.0</span> (ts/blocks (<span class="kw">/</span> i <span class="fl">1024.0</span>)))) (<span class="kw">range</span> <span class="dv">1024</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> noisy-blocks </span>(<span class="kw">let</span> [rng (r/rng <span class="at">:mersenne</span> <span class="dv">2</span>)] (<span class="kw">mapv</span> (<span class="kw">fn</span> [x] (<span class="kw">+</span> x (r/grandom rng))) blocks)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.padding_files/image6.png" class="img-fluid"></p>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> rms-error</span></span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"The RMS distance between `xs` and `ys`."</span></span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>  [xs ys]</span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>  (m/sqrt (<span class="kw">/</span> (<span class="kw">reduce</span> <span class="kw">+</span> (<span class="kw">map</span> (<span class="kw">fn</span> [a b] (m/sq (<span class="kw">-</span> a b))) xs ys)) (<span class="kw">count</span> xs))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> combinations </span>(<span class="kw">for</span> [method [<span class="at">:hard</span> <span class="at">:soft</span> <span class="at">:garrote</span> <span class="at">:hyperbole</span>] thr [<span class="at">:visu</span> <span class="at">:sure</span>]] [method thr]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> denoised-signals</span></span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [[method thr] combinations]</span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a>    [(<span class="kw">str</span> (<span class="kw">name</span> method) <span class="st">", "</span> (<span class="kw">name</span> thr))</span>
+<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>     {<span class="at">:doppler</span> (dn/denoise <span class="st">"sym8"</span> noisy-doppler {<span class="at">:level</span> <span class="dv">5</span> <span class="at">:method</span> method <span class="at">:thr</span> thr})</span>
+<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a>      <span class="at">:blocks</span> (dn/denoise <span class="st">"haar"</span> noisy-blocks {<span class="at">:level</span> <span class="dv">5</span> <span class="at">:method</span> method <span class="at">:thr</span> thr})}]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The eight results for each signal, on the clean signal in grey:</p>
+<div class="clay-image">
+<p><img src="signal.padding_files/image7.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="signal.padding_files/image8.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="signal.padding_files/image9.png" class="img-fluid"></p>
+</div>
+<p>The universal threshold with hard shrinkage keeps the jumps of Blocks sharp and does well on both; soft shrinkage needs the smaller SURE threshold, because it also shrinks the large coefficients. No combination wins everywhere: compare on signals like yours.</p>
+</section>
+<section id="use-cases" class="level2">
+<h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
+<section id="a-finer-spectrum-by-zero-padding" class="level4">
+<h4 class="anchored" data-anchor-id="a-finer-spectrum-by-zero-padding">A finer spectrum by zero padding</h4>
+<p>Zero padding before the FFT does not add information, but it samples the spectrum more densely, so the shape of a peak between bins becomes visible:</p>
+<ol type="1">
+<li>Take 64 samples of a tone of 10.3 Hz at 64 Hz.</li>
+<li>Pad with zeros to 1024 samples on the right.</li>
+<li>Compare the amplitude spectra, the padded one scaled by <span class="math inline">\(1024/64\)</span> (it divides by the padded length).</li>
+</ol>
+<p>Step 1:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> short-tone </span>(s/sample-waveform (s/waveform <span class="at">:sine</span> {<span class="at">:f</span> <span class="fl">10.3</span>}) <span class="fl">64.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Steps 2 and 3:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> coarse-spectrum </span>(s/spectrum short-tone {<span class="at">:fs</span> <span class="fl">64.0</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> fine-spectrum </span>(s/spectrum (s/pad short-tone <span class="dv">1024</span> <span class="at">:zero</span> <span class="at">:right</span>) {<span class="at">:fs</span> <span class="fl">64.0</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.padding_files/image10.png" class="img-fluid"></p>
+</div>
+<p>The padded spectrum peaks at 10.3 Hz with the amplitude 1 (up to the resolution); the 64 bins only show its neighbours at 10 and 11 Hz:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">let</span> [[f a] (<span class="kw">apply</span> <span class="kw">max-key</span> <span class="kw">second</span> (<span class="kw">map</span> <span class="kw">vector</span> (<span class="at">:freqs</span> fine-spectrum) (<span class="at">:spectrum</span> fine-spectrum)))] [f (<span class="kw">*</span> <span class="fl">16.0</span> a)])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">10.3125</span> <span class="fl">0.9887319556974662</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="denoising-a-measurement" class="level4">
+<h4 class="anchored" data-anchor-id="denoising-a-measurement">Denoising a measurement</h4>
+<p>Denoise a noisy measurement with an unknown noise level:</p>
+<ol type="1">
+<li>Take the HeaviSine signal (a wave with two jumps) with noise of <span class="math inline">\(\sigma = 0.5\)</span>.</li>
+<li>Transform with <code>sym4</code>, six levels.</li>
+<li>Estimate the threshold and shrink the bands.</li>
+<li>Transform back.</li>
+</ol>
+<p>Step 1:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb54"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> heavisine </span>(<span class="kw">mapv</span> (<span class="kw">fn</span> [i] (ts/heavisine (<span class="kw">/</span> i <span class="fl">1024.0</span>))) (<span class="kw">range</span> <span class="dv">1024</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb55"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> noisy-heavisine </span>(<span class="kw">let</span> [rng (r/rng <span class="at">:mersenne</span> <span class="dv">9</span>)] (<span class="kw">mapv</span> (<span class="kw">fn</span> [x] (<span class="kw">+</span> x (<span class="kw">*</span> <span class="fl">0.5</span> (r/grandom rng)))) heavisine)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 2:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb56"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> heavisine-bands </span>(t/dwt noisy-heavisine <span class="st">"sym4"</span> {<span class="at">:level</span> <span class="dv">6</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 3, the threshold estimated by <code>:visu</code> from the finest band:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb57"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>(dn/threshold (<span class="kw">last</span> heavisine-bands) <span class="at">:visu</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb58"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="fl">1.8621233833666282</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb59"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> shrunk-heavisine </span>(dn/denoise heavisine-bands {<span class="at">:method</span> <span class="at">:hard</span> <span class="at">:thr</span> <span class="at">:visu</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 4:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb60"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> denoised-heavisine </span>(t/idwt shrunk-heavisine))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="signal.padding_files/image11.png" class="img-fluid"></p>
+</div>
+<p>The RMS error drops from the noise level 0.5 to:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb61"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a>(rms-error denoised-heavisine heavisine)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb62"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.1545851348328281</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="padding-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="padding-1">Padding</h3>
+<section id="ref-fastmath-signal--pad" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--pad"><code>pad</code></h5>
+<div class="reference-arglists">
+<p><code>(pad signal)</code><br>
+<code>(pad signal N)</code><br>
+<code>(pad signal N pad-method)</code><br>
+<code>(pad signal N pad-method side)</code></p>
+</div>
+<p>Pad a 1D signal to a specified length using various boundary conditions.</p>
+<p>Extends a signal to a target length <code>N</code>, which is a common preprocessing step for transforms that require power-of-two input sizes (like FFT or DWT) or to mitigate edge artifacts during filtering and convolution. The function supports multiple padding strategies to maintain signal continuity or satisfy specific boundary assumptions.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>signal</code> - A sequence or array of real numbers representing the input signal.</li>
+<li><code>N</code> - The desired target length (must be greater than or equal to the current signal length). If not provided, defaults to the smallest power of two greater than or equal to the signal length.</li>
+<li><code>pad-method</code> - A keyword specifying the padding strategy (default is <code>:periodic</code>):
+<ul>
+<li><code>:zero</code> - Appends zeros.</li>
+<li><code>:edge</code> - Repeats the last/first value.</li>
+<li><code>:linear</code> - Linear extrapolation of the two edge samples (PyWavelets <code>smooth</code>): <code>[1 2 3]</code> padded to 7 is <code>[-1 0 1 2 3 4 5]</code>.</li>
+<li><code>:periodic</code> - Circular padding (repeats the signal).</li>
+<li><code>:symmetric</code> - Mirroring at the edge (repeats edge values).</li>
+<li><code>:antisymmetric</code> - Mirroring with sign inversion.</li>
+<li><code>:reflect</code> - Mirroring at the edge (does not repeat edge values).</li>
+<li><code>:antireflect</code> - Anti-mirroring at the edge.</li>
+</ul></li>
+<li><code>side</code> - A keyword specifying where to apply the padding: <code>:left</code>, <code>:right</code>, or <code>:both</code> (default).</li>
+</ul>
+<p>Returns a double array of length <code>N</code> containing the padded signal.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1880" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-pad--zero" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-pad--zero"><code>pad/zero</code></h5>
+<div class="reference-arglists">
+<p><code>(pad/zero signal N side)</code></p>
+</div>
+<p>Returns zero-padded signal.</p>
+<p>0 … 0 | s1 … sn | 0 … 0</p>
+<ul>
+<li><code>signal</code> - <code>double-array</code>, not empty</li>
+<li><code>N</code> - target length, at least the signal length</li>
+<li><code>side</code> - <code>:left</code>, <code>:right</code> or <code>:both</code></li>
+</ul>
+<p>Returns a new <code>double-array</code> of length <code>N</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/pad.clj#L67" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-pad--edge" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-pad--edge"><code>pad/edge</code></h5>
+<div class="reference-arglists">
+<p><code>(pad/edge signal N side)</code></p>
+</div>
+<p>Returns signal padded with edge values.</p>
+<p>s1 … s1 | s1 … sn | sn … sn</p>
+<ul>
+<li><code>signal</code> - <code>double-array</code>, not empty</li>
+<li><code>N</code> - target length, at least the signal length</li>
+<li><code>side</code> - <code>:left</code>, <code>:right</code> or <code>:both</code></li>
+</ul>
+<p>Returns a new <code>double-array</code> of length <code>N</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/pad.clj#L80" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-pad--periodic" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-pad--periodic"><code>pad/periodic</code></h5>
+<div class="reference-arglists">
+<p><code>(pad/periodic signal N side)</code></p>
+</div>
+<p>Returns signal padded with copies of the original signal.</p>
+<p>… sn s1 … sn | s1 … sn | s1 … sn s1 …</p>
+<ul>
+<li><code>signal</code> - <code>double-array</code>, not empty</li>
+<li><code>N</code> - target length, at least the signal length</li>
+<li><code>side</code> - <code>:left</code>, <code>:right</code> or <code>:both</code></li>
+</ul>
+<p>Returns a new <code>double-array</code> of length <code>N</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/pad.clj#L96" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-pad--symmetric" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-pad--symmetric"><code>pad/symmetric</code></h5>
+<div class="reference-arglists">
+<p><code>(pad/symmetric signal N side)</code></p>
+</div>
+<p>Returns signal padded with mirrored copies of the original signal.</p>
+<p>… sn sn … s1 | s1 … sn | sn … s1 s1 …</p>
+<ul>
+<li><code>signal</code> - <code>double-array</code>, not empty</li>
+<li><code>N</code> - target length, at least the signal length</li>
+<li><code>side</code> - <code>:left</code>, <code>:right</code> or <code>:both</code></li>
+</ul>
+<p>Returns a new <code>double-array</code> of length <code>N</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/pad.clj#L129" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-pad--reflect" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-pad--reflect"><code>pad/reflect</code></h5>
+<div class="reference-arglists">
+<p><code>(pad/reflect signal N side)</code></p>
+</div>
+<p>Returns signal padded with reflected copies of the original signal, the edge sample is not repeated.</p>
+<p>… s3 s2 | s1 s2 … sn-1 sn | sn-1 sn-2 …</p>
+<p>A one-sample signal is padded with its value.</p>
+<ul>
+<li><code>signal</code> - <code>double-array</code>, not empty</li>
+<li><code>N</code> - target length, at least the signal length</li>
+<li><code>side</code> - <code>:left</code>, <code>:right</code> or <code>:both</code></li>
+</ul>
+<p>Returns a new <code>double-array</code> of length <code>N</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/pad.clj#L159" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-pad--antisymmetric" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-pad--antisymmetric"><code>pad/antisymmetric</code></h5>
+<div class="reference-arglists">
+<p><code>(pad/antisymmetric signal N side)</code></p>
+</div>
+<p>Returns signal padded with mirrored and negated copies of the original signal.</p>
+<p>… sn -sn … -s1 | s1 … sn | -sn … -s1 s1 ….</p>
+<ul>
+<li><code>signal</code> - <code>double-array</code>, not empty</li>
+<li><code>N</code> - target length, at least the signal length</li>
+<li><code>side</code> - <code>:left</code>, <code>:right</code> or <code>:both</code></li>
+</ul>
+<p>Returns a new <code>double-array</code> of length <code>N</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/pad.clj#L202" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-pad--antireflect" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-pad--antireflect"><code>pad/antireflect</code></h5>
+<div class="reference-arglists">
+<p><code>(pad/antireflect signal N side)</code></p>
+</div>
+<p>Returns signal reflected anti-symmetrically (point reflection) around the edge samples.</p>
+<p>… 2s1-s3 2s1-s2 | s1 s2 … sn-1 sn | 2sn-sn-1 2sn-sn-2 …</p>
+<p>Longer paddings continue the pattern around the newly created edge sample. A one-sample signal is padded with its value.</p>
+<ul>
+<li><code>signal</code> - <code>double-array</code>, not empty</li>
+<li><code>N</code> - target length, at least the signal length</li>
+<li><code>side</code> - <code>:left</code>, <code>:right</code> or <code>:both</code></li>
+</ul>
+<p>Returns a new <code>double-array</code> of length <code>N</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/pad.clj#L264" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-pad--linear" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-pad--linear"><code>pad/linear</code></h5>
+<div class="reference-arglists">
+<p><code>(pad/linear signal N side)</code></p>
+</div>
+<p>Returns signal padded with a linear extrapolation of the two edge samples on each side.</p>
+<p>… s1-2d1 s1-d1 | s1 s2 … sn-1 sn | sn+dn sn+2dn …</p>
+<p>where <code>d1 = s2 - s1</code> and <code>dn = sn - sn-1</code>. A one-sample signal is padded with its value.</p>
+<ul>
+<li><code>signal</code> - <code>double-array</code>, not empty</li>
+<li><code>N</code> - target length, at least the signal length</li>
+<li><code>side</code> - <code>:left</code>, <code>:right</code> or <code>:both</code></li>
+</ul>
+<p>Returns a new <code>double-array</code> of length <code>N</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/pad.clj#L233" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-pad--pad_position" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-pad--pad_position"><code>pad/pad-position</code></h5>
+<div class="reference-arglists">
+<p><code>(pad/pad-position side N len)</code></p>
+</div>
+<p>Returns the index at which the original signal starts in the padded one.</p>
+<ul>
+<li><code>side</code> - <code>:left</code>, <code>:right</code> or <code>:both</code> (for <code>:both</code> an odd padding length puts the extra sample on the left)</li>
+<li><code>N</code> - target (padded) length</li>
+<li><code>len</code> - signal length</li>
+</ul>
+<p>Throws <code>ex-info</code> for an unknown <code>side</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/pad.clj#L31" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-pad--out_len_pos" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-pad--out_len_pos"><code>pad/out-len-pos</code></h5>
+<div class="reference-arglists">
+<p><code>(pad/out-len-pos signal N side)</code></p>
+</div>
+<p>Returns a zero-padded copy of <code>signal</code> together with its placement: <code>[out len start end]</code>.</p>
+<ul>
+<li><code>out</code> - new <code>double-array</code> of length <code>N</code> with <code>signal</code> copied into it, zeros elsewhere</li>
+<li><code>len</code> - signal length</li>
+<li><code>start</code> - index of the first signal sample in <code>out</code> (see <a href="#ref-fastmath-signal-pad--pad_position"><code>pad-position</code></a>)</li>
+<li><code>end</code> - index just after the last signal sample</li>
+</ul>
+<p>This is the building block of all padding methods. Throws <code>ex-info</code> when <code>signal</code> is empty, <code>N</code> is smaller than the signal length or <code>side</code> is unknown.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/pad.clj#L46" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="thresholds-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="thresholds-1">Thresholds</h3>
+<section id="ref-fastmath-signal-denoise--threshold" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-denoise--threshold"><code>dn/threshold</code></h5>
+<div class="reference-arglists">
+<p><code>(dn/threshold coeffs)</code><br>
+<code>(dn/threshold coeffs thr)</code><br>
+<code>(dn/threshold coeffs thr top-n-ratio)</code></p>
+</div>
+<p>Estimates a denoising threshold from wavelet coefficients <code>coeffs</code>.</p>
+<p><code>thr</code> is a number (returned as is) or one of:</p>
+<ul>
+<li><code>:visu</code> (default) - <code>sigma * sqrt(2 ln n)</code>, <code>sigma</code> estimated by <code>robust-stddev</code>, <code>n</code> the number of coefficients</li>
+<li><code>:universal</code> - as <code>:visu</code>, with the standard deviation</li>
+<li><code>:sure</code> or <code>:rigrsure</code> - <a href="#ref-fastmath-signal-denoise--sure"><code>sure</code></a> of the coefficients divided by <code>sigma</code> (<code>robust-stddev</code>), multiplied by <code>sigma</code></li>
+<li><code>:hybrid</code> or <code>:heursure</code> - MATLAB <code>heursure</code> on the coefficients divided by <code>sigma</code>, multiplied by <code>sigma</code>: <code>sqrt(2 ln n)</code> when the signal energy is small, otherwise the smaller of SURE and <code>sqrt(2 ln n)</code></li>
+<li><code>:avg</code> - mean of absolute values</li>
+<li><code>:peaksavg</code> or <code>:peaks-avg</code> - mid point between the minimum and maximum absolute value</li>
+<li><code>:topn</code> or <code>:top-n</code> - keep the <code>top-n-ratio</code> fraction of largest coefficients (<a href="#ref-fastmath-signal-denoise--top_N_threshold"><code>top-N-threshold</code></a>)</li>
+<li><code>:minfdr</code>, <code>:minfdr-robust</code> - <a href="#ref-fastmath-signal-denoise--minfdr_threshold"><code>minfdr-threshold</code></a> with the standard deviation or <code>robust-stddev</code></li>
+</ul>
+<p><code>top-n-ratio</code> (default 0.25) is used by <code>:topn</code>, <code>:minfdr</code> and <code>:minfdr-robust</code>. All given coefficients are used; pass only detail coefficients to estimate from them.</p>
+<p>Throws <code>ex-info</code> for empty coefficients or an unknown <code>thr</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/denoise.clj#L82" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-denoise--sure" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-denoise--sure"><code>dn/sure</code></h5>
+<div class="reference-arglists">
+<p><code>(dn/sure xs)</code></p>
+</div>
+<p>Stein’s Unbiased Risk Estimate threshold for coefficients with unit noise level, as MATLAB <code>thselect(x, 'rigrsure')</code>.</p>
+<p>With <code>s</code> the sorted squared absolute values, the risk of the <code>k</code>-th candidate is <code>(n - 2k + sum(s_1..s_k) + (n - k) s_k) / n</code> and the threshold is <code>sqrt(s_k)</code> of the smallest risk.</p>
+<p>Throws <code>ex-info</code> for empty input.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/denoise.clj#L30" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-denoise--top_N_threshold" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-denoise--top_N_threshold"><code>dn/top-N-threshold</code></h5>
+<div class="reference-arglists">
+<p><code>(dn/top-N-threshold xs top-n)</code></p>
+</div>
+<p>Threshold keeping the <code>top-n</code> fraction of the largest absolute coefficients: the <code>1 - top-n</code> quantile of absolute values.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/denoise.clj#L66" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-signal-denoise--minfdr_threshold" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-denoise--minfdr_threshold"><code>dn/minfdr-threshold</code></h5>
+<div class="reference-arglists">
+<p><code>(dn/minfdr-threshold xs top-n robust?)</code></p>
+</div>
+<p>Threshold from the <code>top-n</code> quantile of two-sided normal p-values of the coefficients: the value whose p-value equals that quantile.</p>
+<p>The noise level is <code>robust-stddev</code> when <code>robust?</code> is <code>true</code>, the standard deviation otherwise; a zero noise level gives threshold 0.</p>
+<p>Throws <code>ex-info</code> for empty input.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/denoise.clj#L51" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="denoising-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="denoising-1">Denoising</h3>
+<section id="ref-fastmath-signal-denoise--denoise" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-denoise--denoise"><code>dn/denoise</code></h5>
+<div class="reference-arglists">
+<p><code>(dn/denoise coeffs)</code><br>
+<code>(dn/denoise coeffs {:keys [method thr skip high? top-n-ratio], :or {method :hard, thr :sure, skip 0, top-n-ratio 0.25}})</code><br>
+<code>(dn/denoise wavelet-or-transformer xs options)</code></p>
+</div>
+<p>Applies wavelet shrinkage to the detail coefficients.</p>
+<p>Arities:</p>
+<ul>
+<li><code>[coeffs]</code>, <code>[coeffs options]</code> - <code>coeffs</code> are bands from <code>fastmath.transform/dwt</code> (<code>[cA cD_n ... cD_1]</code>) or flat coefficients</li>
+<li><code>[wavelet xs options]</code> - denoises signal <code>xs</code>: <code>fastmath.transform/dwt</code> with <code>wavelet</code> (a name or wavelet object) and <code>:level</code> / <code>:mode</code> from options, shrinkage of the bands, <code>fastmath.transform/idwt</code>; returns the signal of the original length</li>
+<li><code>[transformer xs options]</code> - as above with a transform object from <code>fastmath.transform/transformer</code> and flat coefficients without band lengths (the flat rule below, <code>:skip</code> protects the approximation); options are passed to the transform, the reverse transform also gets <code>:n</code></li>
+</ul>
+<p>Options:</p>
+<ul>
+<li><code>:method</code> - shrinkage rule <code>:hard</code> (default), <code>:soft</code>, <code>:garrote</code> or <code>:hyperbole</code>, see the namespace docstring</li>
+<li><code>:thr</code> - a number or a method of <a href="#ref-fastmath-signal-denoise--threshold"><code>threshold</code></a> (default <code>:sure</code>)</li>
+<li><code>:top-n-ratio</code> - for <a href="#ref-fastmath-signal-denoise--threshold"><code>threshold</code></a> (default 0.25)</li>
+<li><code>:high?</code> - estimate the threshold from the finest details only (default <code>true</code> for <code>:visu</code> and <code>:universal</code>, <code>false</code> otherwise); for bands the finest detail band <code>cD_1</code>, for flat coefficients the second half</li>
+<li><code>:skip</code> - flat coefficients only: number of leading coefficients left unchanged (default 0)</li>
+</ul>
+<p>Bands: the approximation band is never changed; one threshold, estimated from the finest band or from all detail bands, is applied to every detail band. Flat coefficients from <code>fastmath.transform/dwt</code> with <code>:flat? true</code> (metadata with band <code>:lengths</code>) are treated as bands. Other flat coefficients: the threshold is estimated from the second half (<code>:high?</code>) or from all coefficients and applied to all coefficients after <code>:skip</code>.</p>
+<p>Returns bands, or a vector of flat coefficients, with the metadata of <code>coeffs</code> (so <code>fastmath.transform/idwt</code> still works); the signal arities return a vector of doubles. Throws <code>ex-info</code> for empty coefficients or an unknown method or threshold.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/denoise.clj#L154" class="reference-source">source</a></p>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/signal/padding.clj">clay/signal/padding.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./signal.effects.html" class="pagination-link" aria-label="Effects">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Effects</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

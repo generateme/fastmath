@@ -241,7 +241,8 @@
   IFn
   (invoke [_] sample)
   (invoke [e n]
-    (single-pass e n)))
+    (single-pass e n))
+  (applyTo [e args] (clojure.lang.AFn/applyToHelper e args)))
 
 (defn effect-node
   "Creates a single effect from the step function `f` of a stateful sample-by-sample filter.

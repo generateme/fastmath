@@ -994,14 +994,19 @@
                      width (long (or height (if signal 600 400))))))
 
 (defn stems
-  "A stem plot of a discrete sequence (an impulse response, filter taps, coefficients): a vertical line from 0 to each
-  value with a dot at its end. `ys` - numbers drawn at `0, 1, ...` or at `:xs`. Options: `:xs`, `:title`, `:x`
-  (default \"n\"), `:y`, `:width` (700), `:height` (400)."
-  [ys {:keys [xs width height] :or {width 700 height 400} :as options}]
-  (let [rows (map (fn [x y] {:x x :y (double y) :y0 0.0}) (or xs (range)) ys)]
-    (render {:charts [(chart/rule {:y 0.0 :color [150 150 150]})
-                      (chart/segment {:data rows :mapping {:x :x :xend :x :y :y0 :yend :y} :color [40 40 40]})
-                      (chart/scatter {:data rows :mapping {:x :x :y :y} :size 6 :color [40 40 40]})]
+  "A stem plot of a discrete sequence (an impulse response, filter taps, coefficients, a line spectrum): a vertical line
+  from the baseline to each value with a dot at its end. `ys` - numbers drawn at `0, 1, ...` or at `:xs`. Options: `:xs`,
+  `:baseline` (default 0.0; the floor of a spectrum in dB, lower values are drawn at it), `:markers?` (the dots, default
+  true; false for hundreds of stems), `:rules` (numbers, dashed red horizontal lines, e.g. a threshold), `:y-domain`,
+  `:title`, `:x` (default \"n\"), `:y`, `:width` (700), `:height` (400)."
+  [ys {:keys [xs baseline markers? rules y-domain width height] :or {markers? true width 700 height 400} :as options}]
+  (let [floor (double (or baseline 0.0))
+        rows (map (fn [x y] {:x x :y (if baseline (m/max floor (double y)) (double y)) :y0 floor}) (or xs (range)) ys)]
+    (render {:charts (cond-> [(chart/rule {:y floor :color [150 150 150]})
+                              (chart/segment {:data rows :mapping {:x :x :xend :x :y :y0 :yend :y} :color [40 40 40]})]
+                       markers? (conj (chart/scatter {:data rows :mapping {:x :x :y :y} :size 6 :color [40 40 40]}))
+                       (seq rules) (conj (chart/rule {:y (mapv double rules) :dash [6 4] :line-width 1.5 :color [214 39 40]})))
+             :scales (if y-domain {:y {:domain y-domain}} {})
              :labels (merge {:x "n"} (labels options))}
             width height)))
 
@@ -1120,6 +1125,30 @@
              :labels (merge {:x (if fs "time" "sample") :color ""} (labels options))}
             width height)))
 
+(defn overlay-panels
+  "Facets of signals over one shared time axis, one per `[facet-label series]` pair, `series` as in [[overlay]]: the first
+  signal of a facet (the reference, e.g. the input) thin light grey, the others in colours on top. Use it where the outputs
+  of several methods would cover each other in one [[overlay]]; the same labels in every facet. Options as [[overlay]]
+  (without `:samples`) plus `:columns` (default 2), `:width` (1000), `:height` (default 200 per row, at most 800)."
+  [facets {:keys [fs y-domain columns width height] :or {columns 2 width 1000} :as options}]
+  (let [columns (m/long-min (long columns) (count facets))
+        labels-order (vec (distinct (mapcat (fn [[_ series]] (map first series)) facets)))
+        rows (for [[facet series] facets
+                   [label ys] series
+                   [i y] (map-indexed vector ys)]
+               {:x (if fs (m// (double i) (double fs)) i) :y (double y) :series label :facet facet})]
+    (render {:charts (vec (for [[k label] (map-indexed vector labels-order)]
+                            (chart/line {:data (filter #(= label (:series %)) rows) :order :data
+                                         :line-width (if (m/zero? (long k)) 1.0 1.6)
+                                         :mapping {:x :x :y :y :color :series :facet :facet}})))
+             :facets {:columns columns}
+             :scales (cond-> {:facet {:domain (mapv first facets)}
+                              :color {:domain labels-order :range (vec (take (count labels-order) overlay-colours))}}
+                       y-domain (assoc :y {:domain y-domain}))
+             :labels (merge {:x (if fs "time" "sample") :color ""} (labels options))}
+            (long width)
+            (long (or height (m/long-min 800 (m/long-add 60 (m/long-mult 200 (facet-rows (count facets) columns)))))))))
+
 (defn audio
   "An audio player of `samples` (16-bit WAV written by Clay at the sample rate `:fs`, default 22050). Samples with a
   peak above 1 are scaled down to a peak of 1 (Clay clips at ±1); quieter ones are kept. Throws for no samples."
@@ -1129,6 +1158,16 @@
          _ (when (empty? xs) (throw (ex-info "audio needs samples." {})))
          peak (double (reduce max (map m/abs xs)))]
      (kind/audio {:samples (if (m/> peak 1.0) (mapv #(m// (double %) peak) xs) xs) :sample-rate (double fs)}))))
+
+(defn- gallery-table
+  "The `cells` (images with their players) in a table of `columns` equal columns, below the line `legend` when given."
+  [cells legend columns]
+  (kind/hiccup
+   [:div
+    (when legend [:p legend])
+    (into [:table {:style "width:100%;table-layout:fixed"}]
+          (for [row (partition-all columns cells)]
+            (into [:tr] (for [cell row] [:td {:style "padding:2px;vertical-align:top"} cell]))))]))
 
 (defn waveform-gallery
   "A gallery of waveforms or functions in a table of `:columns` columns: each panel a line chart (JPEG), titled by its
@@ -1156,12 +1195,39 @@
                                           y-domain (assoc-in [:scales :y] {:domain y-domain}))
                                         width height quality)]
                   (if clip [:div image (audio clip {:fs audio-fs})] image)))]
-    (kind/hiccup
-     [:div
-      (when legend [:p legend])
-      (into [:table {:style "width:100%;table-layout:fixed"}]
-            (for [row (partition-all columns panels)]
-              (into [:tr] (for [p row] [:td {:style "padding:2px;vertical-align:top"} (panel p)]))))])))
+    (gallery-table (map panel panels) legend columns)))
+
+(defn response-gallery
+  "A gallery of frequency responses in a table of `:columns` columns: each panel the magnitude in dB of a result of
+  `fastmath.signal.iir/response` or `fastmath.signal.fir/response` on a logarithmic frequency axis (JPEG), titled by its
+  label, with an audio player below when it has a clip (e.g. a test sound after the filter). `panels` - `[title response]`
+  or `[title response clip]`. A dashed rule marks -3 dB, dashed vertical rules the `:cutoff` frequencies. Options: `:fs`
+  (required, the sample rate of the filters and of the clips), `:cutoff` (a number or a sequence), `:x-domain` (default
+  from `fs/400` to `fs/2`), `:y-domain` (default `[-80 5]`, lower values drawn at its low end), `:columns` (default 2),
+  `:width` (640), `:height` (380), `:quality` (0.85)."
+  [panels {:keys [fs cutoff x-domain y-domain columns width height quality]
+           :or {y-domain [-80.0 5.0] columns 2 width 640 height 380 quality 0.85}}]
+  (let [fs (double fs)
+        [f-lo f-hi :as x-domain] (or x-domain [(m// fs 400.0) (m// fs 2.0)])
+        floor (double (first y-domain))
+        cutoffs (when cutoff (if (number? cutoff) [cutoff] (vec cutoff)))
+        panel (fn [[title response clip]]
+                (let [step (m// fs (m/* 2.0 (count response)))
+                      rows (keep-indexed (fn [k h] (let [f (m/* (double k) step)]
+                                                     (when (m/<= (double f-lo) f (double f-hi))
+                                                       {:x f :y (m/max floor (m/* 20.0 (m/log10 (cplx/abs h))))})))
+                                         response)
+                      image (jpeg-image {:charts (cond-> [(chart/line {:data rows :order :data :line-width 2 :mapping {:x :x :y :y}})
+                                                          (chart/rule {:y -3.0 :dash [4 4] :color [120 120 120]})]
+                                                   cutoffs (conj (chart/rule {:x cutoffs :dash [4 4] :color [120 120 120]})))
+                                         :scales {:x {:kind :log :domain x-domain :ticks (log-ticks f-lo f-hi)}
+                                                  :y {:domain y-domain}}
+                                         :legend false
+                                         :theme {:text {:title {:size 20} :tick-label {:size 14}}}
+                                         :labels {:title title :x "frequency (Hz, log scale)" :y "magnitude (dB)"}}
+                                        width height quality)]
+                  (if clip [:div image (audio clip {:fs fs})] image)))]
+    (gallery-table (map panel panels) nil columns)))
 
 (defn- gray-code ^long [^long i] (bit-xor i (bit-shift-right i 1)))
 
