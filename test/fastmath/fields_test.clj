@@ -46,12 +46,19 @@
   (testing "arctruchet draws valid tile counts"
     (is (every? (fn [s] (f/field :arctruchet 1.0 {:rng (r/rng :mersenne s)})) (range 1000)))))
 
+(defn- run-all-random [run] (doseq [k f/fields-list-random] (run k)))
+
 (deftest seeded-random-fields-test
-  (testing "kleingroup, symband, symnet follow the shared generator"
-    (doseq [k [:kleingroup :symband :symnet]
-            :let [params (f/parametrization k {:rng (r/rng :mersenne 3)})
-                  run (fn [] (r/set-seed! 11) (let [fld (f/field k 1.0 params)] (mapv #(fld (v/vec2 (* 0.1 %) 0.2)) (range 20))))]]
-      (is (= (run) (run)) (str k)))))
+  (let [run (fn [k] (let [fld (f/field k 1.0 {:rng (r/rng :mersenne 9)})]
+                      (mapv #(fld (v/vec2 (* 0.07 %) (- 0.3 (* 0.05 %)))) (range 30))))]
+    (testing "the same seeded :rng gives the same results for every field (str: NaN results compare equal)"
+      (is (every? (fn [k] (= (str (run k)) (str (run k)))) f/fields-list)))
+    (testing "random fields draw from the field generator, the shared one is untouched"
+      (let [next-draw (fn [g] (r/set-seed! 3) (g) (r/drand))]
+        (is (= (next-draw (fn [])) (next-draw (fn [] (run-all-random run)))))))
+    (testing "combinations with a seeded rng are reproducible"
+      (is (= ((f/random-field 2 (r/rng :mersenne 5)) (v/vec2 0.3 0.2))
+             ((f/random-field 2 (r/rng :mersenne 5)) (v/vec2 0.3 0.2)))))))
 
 (defn- rotation [v] (v/vec2 (m/- (v 1)) (v 0)))
 

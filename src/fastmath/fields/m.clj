@@ -145,7 +145,7 @@
                       :im-d (r/drandom rng -1.5 1.5)
                       :power (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 1.0 10.0))
                       :dist (u/sdrand rng 0.5 2.0)})})
-  ([^double amount {:keys [^double re-a ^double re-b ^double re-c ^double re-d
+  ([^double amount {:keys [rng ^double re-a ^double re-b ^double re-c ^double re-d
                            ^double im-a ^double im-b ^double im-c ^double im-d
                            ^double power ^double dist]}]
    (let [z (m// (m/* 4.0 dist) power)
@@ -166,7 +166,7 @@
              x (m/* radv (m/+ (m/* realu realv) (m/* imagu imagv)))
              y (m/* radv (m/- (m/* imagu realv) (m/* realu imagv)))
              r (m/* amount (m/pow (m/+ (m/* x x) (m/* y y)) zr))
-             n (m/floor (r/drand power))
+             n (m/floor (r/drandom rng power))
              alpha (m// (m/+ (m/atan2 y x) (m/* n m/TWO_PI)) fpower)]
          (Vec2. (m/* r (m/cos alpha))
                 (m/* r (m/sin alpha))))))))

@@ -743,11 +743,15 @@
     (kind/image (str file))))
 
 (defn- quantile-box
-  "`[lo hi]` of the sorted array `vs` between the 0.5% and 99.5% quantiles, widened to 1 when empty."
+  "`[lo hi]` of the sorted array `vs`: the 2%-98% range widened by a quarter of its width on each side, within the
+  0.5%-99.5% range (bounded shapes keep their extent, heavy tails are cut); widened to 1 when empty."
   [^doubles vs]
   (let [n (alength vs)
-        lo (aget vs (m/long-quot (m/long-mult n 5) 1000))
-        hi (aget vs (m/long-min (m/long-dec n) (m/long-quot (m/long-mult n 995) 1000)))]
+        q (fn [^long permille] (aget vs (m/long-min (m/long-dec n) (m/long-quot (m/long-mult n permille) 1000))))
+        q02 (double (q 20)) q98 (double (q 980))
+        margin (m/* 0.25 (m/- q98 q02))
+        lo (m/max (double (q 5)) (m/- q02 margin))
+        hi (m/min (double (q 995)) (m/+ q98 margin))]
     (if (m/< lo hi) [lo hi] [(m/- lo 0.5) (m/+ hi 0.5)])))
 
 (defn- log-density
@@ -779,10 +783,10 @@
   "A gallery of vector fields drawn as log-density images in a table of `:columns` columns, one image per field,
   titled by its label, saved as JPEG. `panels` - `[title f]` pairs, `f` a function from `Vec2` to `Vec2`: `:samples` points drawn
   uniformly over the square `:domain` are pushed through `f`, and the log of 1 + the number of results per cell of a
-  `:bins` x `:bins` grid is drawn (viridis, antialiased) over the 0.5%-99.5% quantile box of the results, so far
-  outliers don't squeeze the image. Before each panel the shared generator of `fastmath.random` is reseeded with
-  `:seed` and the sample points are drawn from a generator seeded with it, so random fields give the same image every
-  build. A field without finite results gets its title only. Images are `:size` pixels square, about twice their
+  `:bins` x `:bins` grid is drawn (viridis, antialiased) over a quantile box of the results per axis (the 2%-98% range
+  widened by a quarter of its width, within the 0.5%-99.5% range), so far outliers don't squeeze the image. The
+  sample points come from a generator seeded with `:seed`; fields created with a seeded `:rng` give the same image
+  every build. A field without finite results gets its title only. Images are `:size` pixels square, about twice their
   displayed size, with about one cell per pixel, so they stay sharp. Options: `:domain` `[lo hi]` (default `[-3 3]`),
   `:samples` (default 1000000), `:bins` (default 400), `:seed` (default 1), `:size` (default 600), `:quality` (JPEG,
   default 0.8), `:columns` (default 3)."
@@ -793,7 +797,6 @@
         size (long size)
         quality (double quality)
         panel (fn [[title f]]
-                (r/set-seed! seed)
                 (let [rng (r/rng :mersenne seed)
                       points (vec (repeatedly samples #(f (Vec2. (r/drandom rng lo hi) (r/drandom rng lo hi)))))
                       density (log-density points bins)]

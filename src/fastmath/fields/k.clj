@@ -121,7 +121,7 @@
                       :b-re (r/drandom rng -0.7 0.7)
                       :b-im (r/randval-rng rng 0.0 (r/drandom rng -0.7 0.7))
                       :recipe (r/irandom rng 7)})})
-  ([^double amount {:keys [^double a-re ^double a-im ^double b-re ^double b-im
+  ([^double amount {:keys [rng ^double a-re ^double a-im ^double b-re ^double b-im
                            ^long recipe]}]
    (let [a (c/complex a-re a-im)
          b (c/complex b-re b-im)
@@ -137,7 +137,7 @@
          mat-inv-b (complex-inverse mat-b)
          all-matrices [mat-a mat-inv-a mat-b mat-inv-b]]
      (fn [^Vec2 v]
-       (let [^Tetrad mat (all-matrices (r/irand 4))
+       (let [^Tetrad mat (all-matrices (r/irandom rng 4))
              win (v/div v amount)]
          (v/mult (-> (c/mult win (.a mat))
                      (c/add (.b mat))

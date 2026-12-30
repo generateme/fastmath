@@ -95,7 +95,7 @@
                       :power (r/randval-rng rng (r/drandom rng 10.0) (r/irandom rng 10.0))
                       :move (r/drandom rng -2.0 2.0)
                       :split (r/drandom rng -2.0 2.0)})})
-  ([^double amount {:keys [^double rotate ^double power ^double move ^double split]}]
+  ([^double amount {:keys [rng ^double rotate ^double power ^double move ^double split]}]
    (let [mp (m// m/TWO_PI power)]
      (fn [^Vec2 v]
        (let [v+ (v/add v u/unitx)
@@ -107,7 +107,7 @@
                    (m/- pre-tau split)
                    (m/+ pre-tau split))
              sigma (m/+ (m// pre-sigma power)
-                      (m/* mp (m/floor (m/* power (r/drand)))))]
+                      (m/* mp (m/floor (m/* power (r/drandom rng)))))]
          (bseries-calc amount tau sigma))))))
 
 (defn- bwrands-bytemix ^long [^long a ^long b] (m/bit-xor (m/bit-and a 0x5a5a) (m/bit-and b 0xa5a5)))
@@ -132,7 +132,7 @@
                         :petal-chance (r/drandom rng 0.5 0.9)
                         :min-petals min-petals
                         :max-petals (m/+ min-petals (r/lrandom rng 15))}))})
-  ([^double amount {:keys [^double cellsize ^double space ^double gain ^double inner-twist ^double outer-twist
+  ([^double amount {:keys [rng ^double cellsize ^double space ^double gain ^double inner-twist ^double outer-twist
                            ^long seed ^double rrot ^double rmin ^double loonie-chance ^double petal-chance
                            ^long min-petals ^long max-petals]}]
    (let [radius (m/* 0.5 (m// cellsize (m/inc (m/sq space))))
@@ -188,7 +188,7 @@
                                        (m/- a (int a))
                                        (m/* 2.0 (m/abs (m/- a 0.5))))
                                 r (m/sqrt mL)]
-                            (r/randval (m/* 0.5 (m/+ flrw 0.5))
+                            (r/randval-rng rng (m/* 0.5 (m/+ flrw 0.5))
                                        (v/mult L (m/* (m/- 1.0 r) (m/* 1.1 flrw)))
                                        (v/mult L (m// (m/- (m/sqrt vv2)
                                                        (m/* r (m/- 1.0 flrw))) (m/+ r m/EPSILON)))))
@@ -355,9 +355,9 @@
 (defn blade
   "Blade"
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [^Vec2 v]
-     (let [r (m/* (r/drand amount) (v/mag v))
+     (let [r (m/* (r/drandom rng amount) (v/mag v))
            sinr (m/sin r)
            cosr (m/cos r)]
        (Vec2. (m/* amount (.x v) (m/+ cosr sinr))
@@ -366,9 +366,9 @@
 (defn blade2
   "Blade2"
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [^Vec2 v]
-     (let [r (m/* (r/drand amount) (v/mag v))
+     (let [r (m/* (r/drandom rng amount) (v/mag v))
            sinr (m/sin r)
            cosr (m/cos r)]
        (Vec2. (m/* amount (.x v) (m/+ cosr sinr))
@@ -421,10 +421,10 @@
 (defn blurcircle
   "Blur circle"
   ([] {:type :pattern})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [_]
-     (let [x (r/drand -1.0 1.0)
-           y (r/drand -1.0 1.0)
+     (let [x (r/drandom rng -1.0 1.0)
+           y (r/drandom rng -1.0 1.0)
            absx (m/abs x)
            absy (m/abs y)
            ^Vec2 ps (if (m/>= absx absy)
@@ -446,12 +446,12 @@
 (defn blur
   "Blur"
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [_]
-     (let [r (r/drand m/TWO_PI)
+     (let [r (r/drandom rng m/TWO_PI)
            sr (m/sin r)
            cr (m/cos r)
-           r2 (r/drand amount)]
+           r2 (r/drandom rng amount)]
        (Vec2. (m/* r2 cr) (m/* r2 sr))))))
 
 (defn blurlinear
@@ -459,11 +459,11 @@
   ([] {:type :random
        :config (fn [rng] {:length (u/sdrand rng 0.1 2.0)
                       :angle (r/drandom rng m/-PI m/PI)})})
-  ([^double amount {:keys [^double length ^double angle]}]
+  ([^double amount {:keys [rng ^double length ^double angle]}]
    (let [s (m/sin angle)
          c (m/cos angle)]
      (fn [^Vec2 v]
-       (let [r (m/* length (r/drand))]
+       (let [r (m/* length (r/drandom rng))]
          (Vec2. (m/* amount (m/+ (.x v) (m/* c r)))
                 (m/* amount (m/+ (.y v) (m/* s r)))))))))
 
@@ -472,7 +472,7 @@
   ([] {:type :random
        :config (fn [rng] {:size (u/sdrand rng 0.01 1.2)
                       :scale (r/drandom rng -1.2 1.2)})})
-  ([^double amount {:keys [^double size ^double scale]}]
+  ([^double amount {:keys [rng ^double size ^double scale]}]
    (let [inv-size (m// 1.0 size)
          av (m/* amount size)
          half (Vec2. 0.5 0.5)]
@@ -480,7 +480,7 @@
        (-> v
            (v/mult inv-size)
            (v/fmap m/floor)
-           (v/add (-> (v/generate-vec2 r/drand)
+           (v/add (-> (v/generate-vec2 #(r/drandom rng))
                       (v/sub half)
                       (v/mult scale)))
            (v/add half)
@@ -492,20 +492,20 @@
        :config (fn [rng] {:length (r/drandom rng -1.2 1.2)
                       :x (r/drandom rng -1.2 1.2)
                       :y (r/drandom rng -1.2 1.2)})})
-  ([^double amount {:keys [^double length ^double x ^double y]}]
+  ([^double amount {:keys [rng ^double length ^double x ^double y]}]
    (let [xy (Vec2. x y)
          xy- (Vec2. x (m/- y))]
      (fn [v]
        (-> v
            (v/sub xy)
-           (v/mult (m/inc (r/drand length)))
+           (v/mult (m/inc (r/drandom rng length)))
            (v/add xy-)
            (v/mult amount))))))
 
 (defn boarders
   "Boarders"
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [^Vec2 v]
      (let [roundx (m/rint (.x v))
            roundy (m/rint (.y v))
@@ -513,7 +513,7 @@
            offsety (m/- (.y v) roundy)
            hoffsetx (m/* 0.5 offsetx)
            hoffsety (m/* 0.5 offsety)]
-       (r/randval 0.75
+       (r/randval-rng rng 0.75
                   (Vec2. (m/* amount (m/+ roundx hoffsetx))
                          (m/* amount (m/+ roundy hoffsety)))
                   (if (m/>= (m/abs offsetx) (m/abs offsety))
@@ -536,7 +536,7 @@
        :config (fn [rng] {:c (r/drandom rng -1.2 1.2)
                       :left (r/drandom rng -1.2 1.2)
                       :right (r/drandom rng -1.2 1.2)})})
-  ([^double amount {:keys [^double c ^double left ^double right]}]
+  ([^double amount {:keys [rng ^double c ^double left ^double right]}]
    (let [cc (m/abs c)
          cl (m/abs left)
          cr (m/abs right)
@@ -552,7 +552,7 @@
              offsety (m/- (.y v) roundy)
              coffsetx (m/* c offsetx)
              coffsety (m/* c offsety)]
-         (r/randval cr
+         (r/randval-rng rng cr
                     (Vec2. (m/* amount (m/+ roundx coffsetx))
                            (m/* amount (m/+ roundy coffsety)))
                     (if (m/>= (m/abs offsetx) (m/abs offsety))
@@ -591,7 +591,7 @@
                       :point-thickness (r/drandom rng 1.0 100.0)
                       :show-lines (r/drandom rng)
                       :show-points (r/drandom rng)})})
-  ([^double amount {:keys [^long level ^double variation ^long seed
+  ([^double amount {field-rng :rng :keys [^long level ^double variation ^long seed
                            ^double line-thickness ^double show-lines
                            ^double point-thickness ^double show-points]}]
    (let [line-thickness (m// line-thickness 100.0)
@@ -604,19 +604,19 @@
          xys (atom (partition 2 1 (cycle (xypoints rng variation level))))]
      (fn [_]
        (let [[^Vec2 p1 ^Vec2 p2] (first @xys)
-             out (if (m/< (r/drand) line-threshold)
+             out (if (m/< (r/drandom field-rng) line-threshold)
                    (let [^Vec2 diff (v/sub p2 p1)                         
                          m (if (m/zero? (.x diff)) 10000.0 (m// (.y diff) (.x diff)))
                          line-length (v/mag diff)
-                         d (r/drand line-length)
+                         d (r/drandom field-rng line-length)
                          xoffset (m// d (m/sqrt (m/inc (m/* m m))))
                          xoffset (if (m/< (.x p2) (.x p1)) (m/- xoffset) xoffset)
                          yoffset (m/abs (m/* m xoffset))
                          yoffset (if (m/< (.y p2) (.y p1)) (m/- yoffset) yoffset)]
                      (-> (v/add p1 (Vec2. xoffset yoffset))
-                         (v/add (v/generate-vec2 #(m/* line-thickness (r/drand -0.5 0.5))))))
-                   (let [roffset (r/drand point-thickness)
-                         rangle (r/drand m/TWO_PI)]
+                         (v/add (v/generate-vec2 #(m/* line-thickness (r/drandom field-rng -0.5 0.5))))))
+                   (let [roffset (r/drandom field-rng point-thickness)
+                         rangle (r/drandom field-rng m/TWO_PI)]
                      (v/add p1 (Vec2. (m/* roffset (m/cos rangle))
                                       (m/* roffset (m/sin rangle))))))]
          (swap! xys rest)
@@ -652,7 +652,7 @@
                       :inner-spread-ratio (u/sdrand rng 0.01 1.1)
                       :spread-split (u/sdrand rng 0.5 1.5)
                       :fill (r/randval-rng rng 0.0 (r/drandom rng -2.0 2.0))})})
-  ([^double amount {:keys [^double spread-split ^double offset ^double fill
+  ([^double amount {:keys [rng ^double spread-split ^double offset ^double fill
                            unified-inner-outer
                            ^long outer-mode ^double outer-spread ^double outer-spread-ratio
                            ^long inner-mode ^double inner-spread ^double inner-spread-ratio]}]
@@ -668,7 +668,7 @@
                          (m/- (m/exp (m/cos t))
                             (m/* 2.0 (m/cos (m/* 4.0 t)))
                             (m/pow (m/abs (m/sin (m// t 12.0))) 5.0))))
-             r (if (m/zero? fill) r (m/+ r (m/* fill (r/drand -0.5) 0.5)))
+             r (if (m/zero? fill) r (m/+ r (m/* fill (r/drandom rng -0.5) 0.5)))
              x (m/* r (m/sin t))
              y (m/- (m/* r (m/cos t)))
              res (if (or unified-inner-outer

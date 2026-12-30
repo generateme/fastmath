@@ -52,7 +52,7 @@ All notable changes to this project will be documented in this file. This change
 
 ### Fixed
 
-* `fastmath.fields`: `parametrization` and `field` take `:rng` (fresh generator otherwise) and draw only when parameters are missing; random choices no longer use `clojure.core/rand-nth`; `curl` sign (positive counterclockwise); `arctruchet` parameters never throw; `combine` accepts `:derivative`; unknown field or operation throws `ex-info`
+* `fastmath.fields`: `parametrization` and `field` take `:rng` (fresh generator otherwise), draw only when parameters are missing, and random fields draw their call-time values from it (`combine`, `random-field` pass it on); random choices no longer use `clojure.core/rand-nth`; `curl` sign (positive counterclockwise); `arctruchet` parameters never throw; `combine` accepts `:derivative`; unknown field or operation throws `ex-info`
 * `fastmath.efloat` is sound: `sub`, `sin`, `cos`, `difference-of-products`, `sum-of-products` (and `quadratic`) could miss the exact result; `sin`/`cos` work on the whole real line; `min`/`max` return `EFloat`; `efloat` orders the bounds; `sqrt` clamps at 0; `div` keeps `v1/v2`
 * `fastmath.easings`: `exp` and `elastic` end exactly at 0 and 1 (rescaled as d3-ease 3), an elastic amplitude below 1 is clamped in the swing too, `sin-in` and `back` end exactly; `reflect` throws for a center outside (0,1)
 * `fastmath.grid`: a point on a negative row boundary of `:rhombus` got the wrong cell; `corners` accepts `x y`; `grid` throws `ex-info` for a size that is not positive and finite

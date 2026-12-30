@@ -97,7 +97,7 @@
                       :dist (u/sdrand rng 0.1 1.5)
                       :a (r/drandom rng m/-TWO_PI m/TWO_PI)
                       :b (r/drandom rng m/-TWO_PI m/TWO_PI)})})
-  ([^double amount {:keys [^double power ^double radius ^double dist ^double width ^double a ^double b]}]
+  ([^double amount {:keys [rng ^double power ^double radius ^double dist ^double width ^double a ^double b]}]
    (let [angle-br (m/+ 0.047 a)
          angle-cr (m/+ 0.047 b)
          angle-ar (m/- m/PI angle-br angle-cr)
@@ -142,12 +142,12 @@
                                    inx (m// (m/+ (m/- be radius)
                                              (m/* iny cosc)) sinc)
                                    angle (m/+ (m/atan2 iny inx)
-                                            (m/* twopi_power (r/lrand absn)))
+                                            (m/* twopi_power (r/lrandom rng absn)))
                                    r (m/* amount (m/pow (m/+ (m/* inx inx) (m/* iny iny)) cn))]
                                (Vec2. (m/* r (m/cos angle))
                                       (m/* r (m/sin angle)))))
          hex (fn [^double al ^double be ^double ga]
-               (let [R (r/drand)]
+               (let [R (r/drandom rng)]
                  (if (m/< be al)
                    (cond
                      (m/< ga be) (let [de1 (if (m/>= R width3)

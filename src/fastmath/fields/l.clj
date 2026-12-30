@@ -10,10 +10,10 @@
 
 (defn lace
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [^Vec2 v]
      (let [r0 (m/- (m/* 0.5 amount (v/mag v)))
-           weight (r/drand)]
+           weight (r/drandom rng)]
        (cond
          (m/> weight 0.75) (let [w (m/atan2 (.y v) (m/dec (.x v)))]
                            (Vec2. (m/* r0 (m/sin w))
@@ -182,12 +182,12 @@
                       :c (r/drandom rng -0.5 0.5)
                       :d (r/drandom rng m/TWO_PI)
                       :e (m/sq (r/drandom rng 0.0 1.0))})})
-  ([^double amount {:keys [^double tmin ^double tmax
+  ([^double amount {:keys [rng ^double tmin ^double tmax
                            ^double a ^double b ^double c ^double d ^double e]}]
    (let [diff (m/- tmax tmin)]
      (fn [_]
-       (let [t (m/+ tmin (r/drand diff))
-             y (r/drand -0.5 0.5)
+       (let [t (m/+ tmin (r/drandom rng diff))
+             y (r/drandom rng -0.5 0.5)
              x1 (m/sin (m/+ d (m/* a t)))
              y1 (m/sin (m/* b t))
              z (m/+ (m/* c t) (m/* e y))]
@@ -208,14 +208,14 @@
   ([] {:type :random
        :config (fn [rng] {:base (r/drandom rng 0.01 10)
                       :fix-period (m/sq (r/drandom rng 0.001 0.5))})})
-  ([^double amount {:keys [^double base ^double fix-period]}]
+  ([^double amount {:keys [rng ^double base ^double fix-period]}]
    (let [denom (m/* amount (if (m/> base 1.0e-20) (m// 0.5 (m/log (m/* m/E base))) 0.5))
          fixpe (if (m/> base 1.0e-20) (m/* m/PI fix-period) m/PI)]
      (fn [^Vec2 v]
        (let [^double fix-atan-period (loop [fap 0.0
                                             i (long 0)]
                                        (if (m/< i 7)
-                                         (let [adp (m/rint (r/drand -5.0 5.0))
+                                         (let [adp (m/rint (r/drandom rng -5.0 5.0))
                                                adp (if (m/> (m/abs adp) 3.0) 0.0 adp)]
                                            (recur (m/+ fap adp) (m/inc i)))
                                          (m/* fixpe fap)))]

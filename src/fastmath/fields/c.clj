@@ -20,7 +20,7 @@
                                         (let [v (double (r/irandom rng 1 10))
                                               v (r/randval-rng rng v (m// v))]
                                           (r/randval-rng rng (m/* -1.0 v) v)))})})
-  ([^double amount {:keys [^double r ^double a ^double divisor ^double range]}]
+  ([^double amount {:keys [rng ^double r ^double a ^double divisor ^double range]}]
    (let [ang (m// m/TWO_PI divisor)
          c (m// (m/* r (m/cos (m/* m/HALF_PI a))) divisor)
          d (m// (m/* r (m/sin (m/* m/HALF_PI a))) divisor)
@@ -30,13 +30,13 @@
          full-range (m/* m/TWO_PI range)]
      (fn [^Vec2 v]
        (let [ai (v/heading v)
-             n (long (r/drand range))
+             n (long (r/drandom rng range))
              n (if (m/neg? ai) (m/inc n) n)
              ai (m/+ ai (m/* m/TWO_PI n))
-             ai (if (m/< (m/cos (m/* ai inv-range)) (r/drand -1.0 1.0)) (m/- ai full-range) ai)
+             ai (if (m/< (m/cos (m/* ai inv-range)) (r/drandom rng -1.0 1.0)) (m/- ai full-range) ai)
              lnr2 (m/log (v/magsq v))
              r (m/* amount (m/exp (m/- (m/* half-c lnr2) (m/* d ai))))
-             th (m/+ (m/* c ai) (m/* half-d lnr2) (m/* ang (m/floor (r/drand divisor))))]
+             th (m/+ (m/* c ai) (m/* half-d lnr2) (m/* ang (m/floor (r/drandom rng divisor))))]
          (Vec2. (m/* r (m/cos th))
                 (m/* r (m/sin th))))))))
 
@@ -48,7 +48,7 @@
                       :d (u/sdrand rng 0.1 24.0)
                       :divisor (u/sdrand rng 0.5 1.5)
                       :spread (r/drandom rng -3.0 3.0)})})
-  ([^double amount {:keys [^double r ^double d ^double divisor ^double spread]}]
+  ([^double amount {:keys [rng ^double r ^double d ^double divisor ^double spread]}]
    (let [ang (m// m/TWO_PI divisor)
          pa (m/atan2 (if (m/neg? d) (m/- (m/log (m/- d))) (m/log d)) m/TWO_PI)
          cpa (m/cos pa)
@@ -62,11 +62,11 @@
      (fn [^Vec2 v]
        (let [a (v/heading v)
              a (if (m/neg? a) (m/+ a m/TWO_PI) a)
-             a (if (m/< (m/cos (m// a 2.0)) (r/drand -1.0 1.0)) (m/- a m/TWO_PI) a)
-             a (m/+ a (m/* (r/randval m/TWO_PI m/-TWO_PI) coeff (m/round (m/log (r/drand)))))
+             a (if (m/< (m/cos (m// a 2.0)) (r/drandom rng -1.0 1.0)) (m/- a m/TWO_PI) a)
+             a (m/+ a (m/* (r/randval-rng rng m/TWO_PI m/-TWO_PI) coeff (m/round (m/log (r/drandom rng)))))
              lnr2 (m/log (v/magsq v))
              r (m/* amount (m/exp (m/- (m/* half-c lnr2) (m/* td a))))
-             th (m/+ (m/* tc a) (m/* fac lnr2) (m/* ang (m/floor (r/drand divisor))))]
+             th (m/+ (m/* tc a) (m/* fac lnr2) (m/* ang (m/floor (r/drandom rng divisor))))]
          (Vec2. (m/* r (m/cos th))
                 (m/* r (m/sin th))))))))
 
@@ -80,7 +80,7 @@
                       :discrete-spread (r/brandom rng 0.7)
                       :spread2 (r/drandom rng -0.5 0.5)
                       :offset2 (u/sdrand rng 0.15 3.5)})})
-  ([^double amount {:keys [^double r ^double a ^double divisor ^double spread
+  ([^double amount {:keys [rng ^double r ^double a ^double divisor ^double spread
                            discrete-spread ^double spread2 ^double offset2]}]
    (let [ang (m// m/TWO_PI divisor)
          c (m// (m/* r (m/cos (m/* m/HALF_PI a))) divisor)
@@ -92,14 +92,14 @@
          fac (m/* c half-d ang)]
      (fn [^Vec2 v]
        (let [ai (v/heading v)
-             n (r/drand spread)
+             n (r/drandom rng spread)
              n (double (if discrete-spread (int n) n))
              n (if (m/neg? ai) (m/inc n) n)
              ai (m/+ ai (m/* m/TWO_PI n))
-             ai (if (m/< (m/cos (m/* ai inv-spread)) (r/drand -1.0 1.0)) (m/- ai full-spread) ai)
+             ai (if (m/< (m/cos (m/* ai inv-spread)) (r/drandom rng -1.0 1.0)) (m/- ai full-spread) ai)
              lnr2 (m/log (v/magsq v))
              ri (m/* amount (m/exp (m/- (m/* half-c lnr2) (m/* d ai))))
-             ang2 (m/* fac ai lnr2 (m/+ (r/drand spread2) offset2))]
+             ang2 (m/* fac ai lnr2 (m/+ (r/drandom rng spread2) offset2))]
          (Vec2. (m/* ri (m/cos ang2))
                 (m/* ri (m/sin ang2))))))))
 
@@ -109,7 +109,7 @@
        :config (fn [rng] {:r (r/drandom rng -2.0 2.0)
                       :i (r/drandom rng -2.0 2.0)
                       :power (u/sdrand rng 0.1 12)})})
-  ([^double amount {:keys [^double r ^double i ^double power]}]
+  ([^double amount {:keys [rng ^double r ^double i ^double power]}]
    (let [va (m// m/TWO_PI power)
          vc (m// r power)
          vd (m// i power)]
@@ -118,7 +118,7 @@
              lnr (m/* 0.5 (m/log (v/magsq v)))
              ang (m/+ (m/* a vc)
                     (m/* vd lnr)
-                    (m/* va (m/floor (r/drand power))))
+                    (m/* va (m/floor (r/drandom rng power))))
              m (m/* amount (m/exp (m/- (m/* vc lnr)
                                    (m/* vd a))))]
          (Vec2. (m/* m (m/cos ang)) (m/* m (m/sin ang))))))))
@@ -139,14 +139,14 @@
   "CannabisWF"
   ([] {:type :pattern
        :config (fn [rng] {:filled (r/randval-rng rng 0.3 0.0 (r/randval-rng rng 0.3 1.0 (r/drandom rng)))})})
-  ([^double amount {:keys [^double filled]}]
+  ([^double amount {:keys [rng ^double filled]}]
    (fn [v]
      (let [a (v/heading v)
            r (m/* (m/inc (m/* 0.9 (m/cos (m/* 8.0 a))))
                 (m/inc (m/* 0.1 (m/cos (m/* 24.0 a))))
                 (m/+ 0.9 (m/* 0.1 (m/cos (m/* 200.0 a))))
                 (m/inc (m/sin a)))
-           r (m/* amount (if (m/> filled (r/drand)) (m/* r (r/drand)) r))
+           r (m/* amount (if (m/> filled (r/drandom rng)) (m/* r (r/drandom rng)) r))
            a (m/+ a m/HALF_PI)]
        (Vec2. (m/* r (m/sin a))
               (m/* r (m/cos a)))))))
@@ -195,7 +195,7 @@
                       :y (r/drandom rng -3.0 3.0)
                       :size (r/drandom rng -2.0 2.0)
                       :rnd (r/randval-rng rng 0.0 (u/sdrand rng 0.1 1.0))})})
-  ([^double amount {:keys [^double x ^double y ^double size ^double rnd]}]
+  ([^double amount {:keys [rng ^double x ^double y ^double size ^double rnd]}]
    (let [cs (m// 1.0 (m/+ size m/EPSILON))
          ncx (m/* -1.0 x)
          ncy (m/* -1.0 y)]
@@ -203,17 +203,17 @@
        (let [isxy (m/long-add (m/round (m/* cs (.x v)))
                           (m/round (m/* cs (.y v))))
              dxy (if (m/even? isxy)
-                   (Vec2. (m/+ ncx (r/drand rnd)) ncy)
-                   (Vec2. x (m/+ y (r/drand rnd))))]
+                   (Vec2. (m/+ ncx (r/drandom rng rnd)) ncy)
+                   (Vec2. x (m/+ y (r/drandom rng rnd))))]
          (-> v
              (v/add dxy)
              (v/mult amount)))))))
 
 (defn chrysantemum
   ([] {:type :pattern})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [_]
-     (let [u (r/drand (m/* 21.0 m/PI))
+     (let [u (r/drandom rng (m/* 21.0 m/PI))
            p4 (m/sin (m/* u 5.666666666666667))
            p4 (m/* p4 p4)
            p4 (m/* p4 p4)
@@ -251,10 +251,10 @@
 (defn circleblur
   "Circle blur"
   ([] {:type :pattern})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [_]
-     (let [rad (m/sqrt (r/drand))
-           a (r/drand m/TWO_PI)]
+     (let [rad (m/sqrt (r/drandom rng))
+           a (r/drandom rng m/TWO_PI)]
        (Vec2. (m/* amount (m/cos a) rad)
               (m/* amount (m/sin a) rad))))))
 
@@ -266,14 +266,14 @@
                       :y (r/drandom rng -1.5 1.5)
                       :scatter-area (r/drandom rng -1.0 1.0)
                       :zero (r/brandom rng)})})
-  ([^double amount {:keys [^double radius ^double x ^double y ^double scatter-area zero]}]
+  ([^double amount {:keys [rng ^double radius ^double x ^double y ^double scatter-area zero]}]
    (let [ca (m/constrain scatter-area -1.0 1.0)
          v0 (Vec2. x y)]
      (fn [^Vec2 v]
        (let [^Vec2 v (v/sub v v0)
              rad (v/mag v)
              ang (v/heading v)
-             rdc (m/+ radius (r/drand (m/* 0.5 ca)))
+             rdc (m/+ radius (r/drandom rng (m/* 0.5 ca)))
              s (m/sin ang)
              c (m/cos ang)]
          (cond
@@ -358,11 +358,11 @@
                       :X (u/sdrand rng 0.5 12.0)
                       :Y (u/sdrand rng 0.5 12.0)
                       :Seed (r/irandom rng)})})
-  ([^double amount {:keys [^double Sc ^double Dens ^double X ^double Y ^double Seed]}]
+  ([^double amount {:keys [rng ^double Sc ^double Dens ^double X ^double Y ^double Seed]}]
    (let [xy (Vec2. X Y)] 
      (fn [_]
        (loop [iter (int 0)]
-         (let [XY (-> (v/generate-vec2 #(r/drand -1.0 1.0))
+         (let [XY (-> (v/generate-vec2 #(r/drandom rng -1.0 1.0))
                       (v/emult xy))
                ^Vec2 MN (-> XY
                             (v/mult 0.5)
@@ -393,7 +393,7 @@
                       :Y (r/drandom rng -5.0 5.0)
                       :Dens (r/drandom rng)
                       :Seed (r/irandom rng)})})
-  ([^double amount {:keys [^double Sc ^double X ^double Y ^double Dens ^long Seed]}]
+  ([^double amount {:keys [rng ^double Sc ^double X ^double Y ^double Dens ^long Seed]}]
    (let [AB (Vec2. X Y)
          aAB (v/abs AB)]
      (fn [^Vec2 v]
@@ -406,13 +406,13 @@
          (v/mult (if-not (or (m/> (r/discrete-noise (m/long-add M Seed) N) Dens)
                              (m/> U (m/* Sc (m/+ 0.3 (m/* 0.7 (r/discrete-noise (m/long-add M 10) (m/long-add N 3)))))))
                    (loop [i (long 0)]
-                     (let [XY (v/emult aAB (Vec2. (r/drand -1.0 1.0) (r/drand -1.0 1.0)))
+                     (let [XY (v/emult aAB (Vec2. (r/drandom rng -1.0 1.0) (r/drandom rng -1.0 1.0)))
                            ^Vec2 MN (v/floor (v/div (v/mult XY 0.5) Sc))
                            M (long (.x MN))
                            N (long (.y MN))]
                        (if (and (m/< i 100) (m/> (r/discrete-noise (m/long-add M Seed) N) Dens))
                          (recur (m/inc i))
-                         (let [alpha (r/drand m/TWO_PI)
+                         (let [alpha (r/drandom rng m/TWO_PI)
                                s (m/sin alpha)
                                c (m/cos alpha)
                                U (m/+ 0.3 (m/* 0.7 (r/discrete-noise (m/long-add M 10) (m/long-add N 3))))]
@@ -485,13 +485,13 @@
                       :seed (r/drandom rng m/TWO_PI)
                       :xx (r/drandom rng -100.0 100.0)
                       :yy (r/drandom rng -100.0 100.0)})})
-  ([^double amount {:keys [^double angle ^double seed ^double xx ^double yy]}]
+  ([^double amount {:keys [rng ^double angle ^double seed ^double xx ^double yy]}]
    (let [ca (m/radians angle)]
      (fn [^Vec2 v]
        (let [aux (m/frac (m/* 43758.5453 (m/sin (m/+ (m/* xx (.x v))
                                                  (m/* yy (.y v))
                                                  seed))))
-             rnd (m/* (m/- (m/* 2.0 (m/+ (r/drand) aux)) 2.0) ca)
+             rnd (m/* (m/- (m/* 2.0 (m/+ (r/drandom rng) aux)) 2.0) ca)
              rad (m/* amount (v/mag v))
              ang (m/+ rnd (v/heading v))
              by (m/sin ang)
@@ -503,13 +503,13 @@
   ([] {:type :random
        :config (fn [rng] {:angle (r/drandom rng -45.0 45.0)
                       :seed (r/drandom rng m/TWO_PI)})})
-  ([^double amount {:keys [^double angle ^double seed]}]
+  ([^double amount {:keys [rng ^double angle ^double seed]}]
    (let [ca (m/radians angle)]
      (fn [^Vec2 v]
        (let [aux (m/frac (m/* 43758.5453 (m/sin (m/+ (m/* 12.9898 (.x v))
                                                  (m/* 78.233 (.y v))
                                                  seed))))
-             rnd (m/* (m/- (m/* 2.0 (m/+ (r/drand) aux)) 2.0) ca)
+             rnd (m/* (m/- (m/* 2.0 (m/+ (r/drandom rng) aux)) 2.0) ca)
              rad (m/* amount (v/mag v))
              ang (m/+ rnd (v/heading v))
              by (m/sin ang)
@@ -544,12 +544,12 @@
   "CloverLeafWF"
   ([] {:type :pattern
        :config (fn [rng] {:filled (r/randval-rng rng 0.3 0.0 (r/randval-rng rng 0.3 1.0 (r/drandom rng)))})})
-  ([^double amount {:keys [^double filled]}]
+  ([^double amount {:keys [rng ^double filled]}]
    (fn [v]
      (let [a (v/heading v)
            r (m/+ (m/sin (m/* 2.0 a))
                 (m/* 0.25 (m/sin (m/* 6.0 a))))
-           r (m/* amount (if (m/> filled (r/drand)) (m/* r (r/drand)) r))]
+           r (m/* amount (if (m/> filled (r/drandom rng)) (m/* r (r/drandom rng)) r))]
        (Vec2. (m/* r (m/sin a))
               (m/* r (m/cos a)))))))
 
@@ -581,11 +581,11 @@
   ([] {:type :random
        :config (fn [rng] {:eccentricity (r/drandom rng -3.0 3.0)
                       :holes (r/drandom rng -3.0 3.0)})})
-  ([^double amount {:keys [^double eccentricity ^double holes]}]
+  ([^double amount {:keys [rng ^double eccentricity ^double holes]}]
    (fn [^Vec2 v]
      (let [magr (m// 1.0 (m/+ (v/mag v) m/EPSILON))
            ct (m/* (.x v) magr)
-           r (m/* (m// (m/* (m/* amount (m/- (r/drand) holes)) eccentricity) (m/inc (m/* eccentricity ct))) magr)]
+           r (m/* (m// (m/* (m/* amount (m/- (r/drandom rng) holes)) eccentricity) (m/inc (m/* eccentricity ct))) magr)]
        (v/mult v r)))))
 
 (defn corners
@@ -756,16 +756,16 @@
                       :distort (r/drandom rng -3.0 3.0)
                       :scale (u/sdrand rng 0.1 1.5)
                       :z (r/drandom rng -4.0 4.0)})})
-  ([^double amount {:keys [^double cellsize ^double power ^double distort ^double scale ^double z]}]
+  ([^double amount {:keys [rng ^double cellsize ^double power ^double distort ^double scale ^double z]}]
    (let [s (m// cellsize 2.0)
          cache (memoize (fn ^Vec2 [xy] (crackle-position xy z s distort)))]
      (doseq [x (range -10 11)
              y (range -10 11)]
        (cache (Vec2. x y)))
      (fn [_]
-       (let [blurr (m/* 2.0 (m/+ (m// (m/+ (r/drand) (r/drand)) 2.0)
-                             (r/drand -0.125 0.125)))
-             theta (r/drand m/TWO_PI)
+       (let [blurr (m/* 2.0 (m/+ (m// (m/+ (r/drandom rng) (r/drandom rng)) 2.0)
+                             (r/drandom rng -0.125 0.125)))
+             theta (r/drandom rng m/TWO_PI)
              U (Vec2. (m/* blurr (m/sin theta))
                       (m/* blurr (m/cos theta)))
              Cv (v/floor (v/div U s))
@@ -790,7 +790,7 @@
                       :blur (r/brandom rng 0.75)
                       :ratioblur (u/sdrand rng 0.01 0.3)
                       :directblur (r/drandom rng 0.1 3.0)})})
-  ([^double amount {:keys [^double left ^double right ^double top ^double bottom
+  ([^double amount {:keys [rng ^double left ^double right ^double top ^double bottom
                            blur ^double ratioblur ^double directblur]}]
    (let [[^double top ^double bottom] (if (m/> top bottom) [bottom top] [top bottom])
          [^double left ^double right] (if (m/> left right) [right left] [left right])
@@ -829,11 +829,11 @@
                (m/> (.y v) bottom-border))
          (if-not blur
            u/zerov
-           (let [sectmp (r/drand)
+           (let [sectmp (r/drandom rng)
                  [^double xtmp ^double ytmp] (if (m/< sectmp setprob)
                                                (loop []
-                                                 (let [ytmp (m/+ top (r/drand yint2))
-                                                       xtmp (m/- right (m/* (m/pow (r/drand) directblur)
+                                                 (let [ytmp (m/+ top (r/drandom rng yint2))
+                                                       xtmp (m/- right (m/* (m/pow (r/drandom rng) directblur)
                                                                         ratioblur minint2))]
                                                    (if (m/< (m// (m/- ytmp y0c)
                                                              (m/- xtmp x0c)) -1.0)
@@ -846,8 +846,8 @@
                                                         (m/- (m/+ bottom top) ytmp)
                                                         ytmp)])))
                                                (loop []
-                                                 (let [xtmp (m/- right (r/drand xint2))
-                                                       ytmp (m/+ top (m/* (m/pow (r/drand) directblur)
+                                                 (let [xtmp (m/- right (r/drandom rng xint2))
+                                                       ytmp (m/+ top (m/* (m/pow (r/drandom rng) directblur)
                                                                       ratioblur minint2))
                                                        gradtmp (m// (m/- ytmp y0c)
                                                                   (m/- xtmp x0c))]

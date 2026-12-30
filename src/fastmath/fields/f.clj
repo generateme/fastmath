@@ -120,11 +120,11 @@
   ([] {:type :random
        :config (fn [rng] {:petals (r/randval-rng rng (u/sirand rng 1 11)(u/sdrand rng 0.1 10.0))
                       :holes (r/drandom rng -2.0 2.0)})})
-  ([^double amount {:keys [^double petals ^double holes]}]
+  ([^double amount {:keys [rng ^double petals ^double holes]}]
    (fn [v]
      (let [theta (v/heading v)
            d (m// 1.0 (m/+ m/EPSILON (v/mag v)))
-           r (m/* amount (m/- (r/drand) holes) (m/cos (m/* petals theta)) d)]
+           r (m/* amount (m/- (r/drandom rng) holes) (m/cos (m/* petals theta)) d)]
        (v/mult v r)))))
 
 (defn flux

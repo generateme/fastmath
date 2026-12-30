@@ -120,9 +120,9 @@
        :config (fn [rng] {:a (r/drandom rng -2.0 2.0)
                       :b (r/drandom rng -2.0 2.0)
                       :c (r/drandom rng -3.0 3.0)})})
-  ([^double amount {:keys [^double a ^double b ^double c]}]
+  ([^double amount {:keys [rng ^double a ^double b ^double c]}]
    (fn [^Vec2 v]
-     (-> (r/randval v
+     (-> (r/randval-rng rng v
                     (Vec2. (m/- (.y v) (m/* (m/signum (.x v)) (m/sqrt (m/abs (m/- (m/* b (.x v)) c)))))
                            (m/- a (.x v))))
          (v/mult amount)))))
@@ -423,13 +423,13 @@
                       :dist (r/drandom rng -2.0 2.0)
                       :count (r/drandom rng -5.0 5.0)
                       :power (r/randval-rng rng (u/sirand rng 1 11) (u/sdrand rng 0.1 10.0))})})
-  ([^double amount {:keys [^double angle ^double dist ^double count ^double power]}]
+  ([^double amount {:keys [rng ^double angle ^double dist ^double count ^double power]}]
    (let [cf (m/- 1.0 (m/* angle count m/M_1_PI 0.5))
          rn (m/abs power)
          cn (m/* 0.5 (m// dist power))]
      (fn [^Vec2 v]
        (let [r (m/* amount (m/pow (v/magsq v) cn))
-             t-rnd (int (r/drand rn))
+             t-rnd (int (r/drandom rng rn))
              a (m// (m/+ (v/heading v) (m/* m/TWO_PI t-rnd)) power)
              c (m/floor (m// (m/+ (m/* count a) m/PI) m/TWO_PI))
              a (m/+ (m/* a cf) (m/* c angle))]
@@ -470,7 +470,7 @@
 (defn woggle
   ([] {:type :random
        :config (fn [rng] {:m (r/irandom rng 2 15)})})
-  ([^double amount {:keys [^long m]}]
+  ([^double amount {:keys [rng ^long m]}]
    (let [m (m/max 2 m)
          a (mapv (fn [^long i] (m/cos (m// (m/* m/TWO_PI i) m)))(range m))
          b (mapv (fn [^long i] (m/sin (m// (m/* m/TWO_PI i) m)))(range m))
@@ -478,7 +478,7 @@
          rr (m// r)
          -rr (m/- rr)]
      (fn [^Vec2 v]
-       (let [c (int (r/drand m))
+       (let [c (int (r/drandom rng m))
              ra (m// (m/* m/SQRT3 (v/mag v)))
              x (if (m/even? c)
                  (m/+ (m/* (.x v) -rr) (m/* ra (.y v) rr) ^double (a c))

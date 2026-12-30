@@ -10,21 +10,21 @@
 
 (defn hadamard
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [^Vec2 v]
      (-> (cond
-           (m/< (r/drand) m/THIRD) (v/mult v 0.5)
-           (m/< (r/drand) m/TWO_THIRD) (Vec2. (m/* 0.5 (.y v)) (m/- (m/* -0.5 (.x v)) 0.5))
+           (m/< (r/drandom rng) m/THIRD) (v/mult v 0.5)
+           (m/< (r/drandom rng) m/TWO_THIRD) (Vec2. (m/* 0.5 (.y v)) (m/- (m/* -0.5 (.x v)) 0.5))
            :else (Vec2. (m/- (m/* -0.5 (.y v)) 0.5) (m/* 0.5 (.x v))))
          (v/mult amount)))))
 
 (defn- hamid-pline
-  ^Vec2 [^Vec4 xy] ;; x1:x y1:y x2:z y2:w
+  ^Vec2 [rng ^Vec4 xy] ;; x1:x y1:y x2:z y2:w
   (let [ydiff (m/- (.w xy) (.y xy))
         xdiff (m/- (.z xy) (.x xy))
         m (if (m/zero? xdiff) 10000.0 (m// ydiff xdiff))
         line-length (m/hypot-sqrt xdiff ydiff)
-        d (r/drand line-length)
+        d (r/drandom rng line-length)
         xoffset (m// d (m/sqrt (m/inc (m/* m m))))
         xoffset (if (m/< (.z xy) (.x xy)) (m/- xoffset) xoffset)
         yoffset (m/abs (m/* m xoffset))
@@ -33,9 +33,9 @@
            (m/+ (.y xy) yoffset))))
 
 (defn- hamid-pcircle
-  ^Vec2 [^Vec3 xy filled]
-  (let [radius (if (and filled (m/> (r/drand) 0.05)) (r/drand (.z xy)) (.z xy))
-        a (r/drand m/TWO_PI)]
+  ^Vec2 [rng ^Vec3 xy filled]
+  (let [radius (if (and filled (m/> (r/drandom rng) 0.05)) (r/drandom rng (.z xy)) (.z xy))
+        a (r/drandom rng m/TWO_PI)]
     (Vec2. (m/+ (.x xy) (m/* radius (m/cos a)))
            (m/+ (.y xy) (m/* radius (m/sin a))))))
 
@@ -69,7 +69,7 @@
                       :n (r/randval-rng rng (u/sirand rng 1 3) (u/sdrand rng 0.125 2.0))
                       :o (r/randval-rng rng (u/sirand rng 1 3) (u/sdrand rng 0.125 2.0))
                       :p (r/randval-rng rng (u/sirand rng 1 3) (u/sdrand rng 0.125 2.0))})})
-  ([^double amount {:keys [^long presetid ^long npoints filled
+  ([^double amount {:keys [rng ^long presetid ^long npoints filled
                            ^double a ^double b ^double c ^double d ^double e
                            ^double f ^double g ^double h ^double i ^double j
                            ^double k ^double l ^double m ^double n ^double o ^double p]}]
@@ -261,30 +261,30 @@
                                     (m/* (m/sin (m/* fd in)) (m/- f (m/* fk (u/spow (m/cos (m/* fe in)) fj))))
                                     (m/+ 0.005 (m/* fm (u/spow (m/sin (m/* fg in)) fl))))))]
      (fn [_]
-       (-> (let [iin (m/inc (r/lrand npoints))
+       (-> (let [iin (m/inc (r/lrandom rng npoints))
                  in (m/* iin npointsd)]
              (case presetid
-               0 (hamid-pline (hamid-line-1 in))
-               1 (hamid-pline (hamid-line-2 in))
-               2 (hamid-pline (hamid-line-3 in))
-               3 (hamid-pline (hamid-line-4 in))
-               4 (hamid-pline (hamid-line-5 in))
-               5 (hamid-pline (hamid-line-6 in))
-               6 (hamid-pline (hamid-line-7 in))
-               7 (hamid-pline (hamid-line-8 in))
-               8 (hamid-pline (hamid-line-9 in))
-               9 (hamid-pline (hamid-line-10 iin))
-               10 (hamid-pcircle (hamid-circle-10 in) filled)
-               11 (hamid-pcircle (hamid-circle-11 in) filled)
-               12 (hamid-pcircle (hamid-circle-12 in) filled)
-               13 (hamid-pcircle (hamid-circle-13 in) filled)
-               14 (hamid-pcircle (hamid-circle-14 in) filled)
-               15 (hamid-pcircle (hamid-circle-15 in) filled)
-               16 (hamid-pcircle (hamid-circle-16 in) filled)
-               17 (hamid-pcircle (hamid-circle-17 in) filled)
-               18 (hamid-pcircle (hamid-circle-18 in) filled)
-               19 (hamid-pcircle (hamid-circle-19 in) filled)
-               (hamid-pline (hamid-line-3 in))))
+               0 (hamid-pline rng (hamid-line-1 in))
+               1 (hamid-pline rng (hamid-line-2 in))
+               2 (hamid-pline rng (hamid-line-3 in))
+               3 (hamid-pline rng (hamid-line-4 in))
+               4 (hamid-pline rng (hamid-line-5 in))
+               5 (hamid-pline rng (hamid-line-6 in))
+               6 (hamid-pline rng (hamid-line-7 in))
+               7 (hamid-pline rng (hamid-line-8 in))
+               8 (hamid-pline rng (hamid-line-9 in))
+               9 (hamid-pline rng (hamid-line-10 iin))
+               10 (hamid-pcircle rng (hamid-circle-10 in) filled)
+               11 (hamid-pcircle rng (hamid-circle-11 in) filled)
+               12 (hamid-pcircle rng (hamid-circle-12 in) filled)
+               13 (hamid-pcircle rng (hamid-circle-13 in) filled)
+               14 (hamid-pcircle rng (hamid-circle-14 in) filled)
+               15 (hamid-pcircle rng (hamid-circle-15 in) filled)
+               16 (hamid-pcircle rng (hamid-circle-16 in) filled)
+               17 (hamid-pcircle rng (hamid-circle-17 in) filled)
+               18 (hamid-pcircle rng (hamid-circle-18 in) filled)
+               19 (hamid-pcircle rng (hamid-circle-19 in) filled)
+               (hamid-pline rng (hamid-line-3 in))))
            (v/mult amount))))))
 
 (defn handkerchief
@@ -506,7 +506,7 @@
   ([] {:type :random
        :config (fn [rng] {:p (r/randval-rng rng (u/sirand rng 4 15) (u/sdrand rng 4.0 15.0))
                       :q (r/randval-rng rng (u/sirand rng 4 15) (u/sdrand rng 4.0 15.0))})})
-  ([^double amount {:keys [^double p ^double q]}]
+  ([^double amount {:keys [rng ^double p ^double q]}]
    (let [pq (m// m/PI q)
          pp (m// m/PI p)
          spq (m/sin pq)
@@ -522,7 +522,7 @@
              x (m/+ (m/* rad (.x v)) shift)
              y (m/* rad (.y v))
              rad (m/* amount (m// scale (m/+ (m/* x x) (m/* y y))))
-             angle (m/* pp (m/inc (m/* 2.0 (m/mod (r/lrand) p))))
+             angle (m/* pp (m/inc (m/* 2.0 (m/mod (r/lrandom rng) p))))
              X (m/+ (m/* rad x) shift)
              Y (m/* rad y)
              cosa (m/cos angle)
@@ -549,14 +549,14 @@
   ([] {:type :random
        :config (fn [rng] {:p (r/randval-rng rng 0.9 (u/sirand rng 4 15) (u/sdrand rng 4.0 15.0))
                       :q (r/randval-rng rng (u/sirand rng 4 15) (u/sdrand rng 4.0 15.0))})})
-  ([^double amount {:keys [^double p ^double q]}]
+  ([^double amount {:keys [rng ^double p ^double q]}]
    (let [pa (m// m/TWO_PI p)
          pq (m// m/TWO_PI q)
          r2 (m/- 1.0 (m// (m/dec (m/cos pa))
                       (m/+ (m/cos pa) (m/cos pq))))
          r (if (m/pos? r2) (m// (m/sqrt r2)) 1.0)]
      (fn [^Vec2 v]
-       (let [rpa (m/* pa (r/lrand))
+       (let [rpa (m/* pa (r/lrandom rng))
              sina (m/sin rpa)
              cosa (m/cos rpa)
              re (m/* r cosa)
@@ -573,7 +573,7 @@
   ([] {:type :random
        :config (fn [rng] {:p (r/randval-rng rng 0.9 (u/sirand rng 4 15) (u/sdrand rng 4.0 15.0))
                       :q (r/randval-rng rng (u/sirand rng 4 15) (u/sdrand rng 4.0 15.0))})})
-  ([^double amount {:keys [^double p ^double q]}]
+  ([^double amount {:keys [rng ^double p ^double q]}]
    (let [pa (m// m/TWO_PI p)
          pq (m// m/TWO_PI q)
          r2 (m/- 1.0 (m// (m/dec (m/cos pa))
@@ -587,7 +587,7 @@
              x (m/+ (m/* a c) (m/* b d))
              y (m/- (m/* b c) (m/* a d))
              vr (m// amount (m/+ (m/* c c) (m/* d d)))
-             rpa (m/* pa (r/lrand))
+             rpa (m/* pa (r/lrandom rng))
              sina (m/sin rpa)
              cosa (m/cos rpa)]
          (Vec2. (m/* vr (m/+ (m/* x cosa) (m/* y sina)))

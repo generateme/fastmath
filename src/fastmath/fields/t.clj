@@ -200,14 +200,14 @@
 
 (defn threepointifs
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [^Vec2 v]
      (v/mult (cond
-               (m/< (r/drand) m/THIRD) (Vec2. (m/+ 0.5 (m/- (m/* 0.5 (.x v))
+               (m/< (r/drandom rng) m/THIRD) (Vec2. (m/+ 0.5 (m/- (m/* 0.5 (.x v))
                                                       (m/* 0.5 (.y v))))
                                             (m/+ 0.5 (m/- (m/* -0.5 (.x v))
                                                       (m/* 0.5 (.y v)))))
-               (m/< (r/drand) m/TWO_THIRD) (Vec2. (.y v) (.x v))
+               (m/< (r/drandom rng) m/TWO_THIRD) (Vec2. (.y v) (.x v))
                :else (Vec2. (m/+ 0.5 (m/* -0.5 (.y v)))
                             (m/+ 0.5 (m/* -0.5 (.x v)))))
              amount))))
@@ -215,7 +215,7 @@
 (defn tilehlp
   ([] {:type :random
        :config (fn [rng] {:width (u/sdrand rng 0.1 1.5)})})
-  ([^double amount {:keys [^double width]}]
+  ([^double amount {:keys [rng ^double width]}]
    (let [width2 (m/* amount width)
          -width2 (m/- width2)]
      (fn [^Vec2 v]
@@ -225,18 +225,18 @@
                        (m/+ x (int x)))
                      (m/* m/PI)
                      (m/cos))
-             aux2 (if (m/< aux (r/drand -1.0 1.0)) -width2 width2)]
+             aux2 (if (m/< aux (r/drandom rng -1.0 1.0)) -width2 width2)]
          (Vec2. (m/+ aux2 (m/* amount (.x v)))
                 (m/* amount (.y v))))))))
 
 (defn tile-log
   ([] {:type :random
        :config (fn [rng] {:spread (u/sdrand rng 0.5 4.0)})})
-  ([^double amount {:keys [^double spread]}]
+  ([^double amount {:keys [rng ^double spread]}]
    (let [-spread (m/- spread)]
      (fn [^Vec2 v]
-       (let [x (r/randval spread -spread)]
-         (Vec2. (m/* amount (m/+ (.x v) (m/round (m/* x (m/log (r/drand))))))
+       (let [x (r/randval-rng rng spread -spread)]
+         (Vec2. (m/* amount (m/+ (.x v) (m/round (m/* x (m/log (r/drandom rng))))))
                 (m/* amount (.y v))))))))
 
 (defn tile-reverse
@@ -244,10 +244,10 @@
        :config (fn [rng] {:space (u/sdrand rng 0.2 1.5)
                       :reversal (r/brandom rng)
                       :vertical (r/brandom rng)})})
-  ([^double amount {:keys [^double space reversal vertical]}]
+  ([^double amount {:keys [rng ^double space reversal vertical]}]
    (let [rev (if reversal -1.0 1.0)]
      (fn [^Vec2 v]
-       (r/randval
+       (r/randval-rng rng
         (if vertical
           (Vec2. (m/* amount (.x v)) (m/+ space (m/* amount rev (.y v))))
           (Vec2. (m/+ space (m/* amount rev (.x v))) (m/* amount (.y v))))
@@ -293,7 +293,7 @@
                       :size (u/sdrand rng 1.0 4.0)
                       :numbertilesperrow (r/irandom rng 3 20)
                       :numbertilespercolumn (r/irandom rng 3 20)})})
-  ([^double amount {:keys [^long seed ^double size ^long numbertilesperrow ^long numbertilespercolumn]}]
+  ([^double amount {field-rng :rng :keys [^long seed ^double size ^long numbertilesperrow ^long numbertilespercolumn]}]
    (let [tilesize (m// size numbertilesperrow)
          ts2 (m/* 0.5 tilesize)
          -ts2 (m/- ts2)
@@ -323,8 +323,8 @@
                        (m/+ (m/- (m/* y2 ctilt) (m/* x2 stilt)) y))
              p3 (Vec2. (m/+ (m/* x3 ctilt) (m/* y3 stilt) x)
                        (m/+ (m/- (m/* y3 ctilt) (m/* x3 stilt)) y))
-             sqrt-r1 (m/sqrt (r/drand))
-             r2 (r/drand)
+             sqrt-r1 (m/sqrt (r/drandom field-rng))
+             r2 (r/drandom field-rng)
              a (m/- 1.0 sqrt-r1)
              b (m/* sqrt-r1 (m/- 1.0 r2))
              c (m/* r2 sqrt-r1)]
@@ -442,11 +442,11 @@
        :config (fn [rng] {:seed (r/irandom rng)
                       :zoom (u/sdrand rng 0.1 20.0)
                       :invert (r/brandom rng)})})
-  ([^double amount {:keys [^double zoom ^long seed invert]}]
+  ([^double amount {:keys [rng ^double zoom ^long seed invert]}]
    (let [seed (m/* seed (m/sin (m/radians seed)))
          amount2 (m/* 2.0 amount)]
      (fn [_]
-       (let [^Vec2 UV (v/generate-vec2 r/drand)
+       (let [^Vec2 UV (v/generate-vec2 #(r/drandom rng))
              uv (v/shift UV -0.5)
              UV2 (v/abs uv)
              uv (v/mult (v/shift uv seed) zoom)
@@ -481,7 +481,7 @@
                       :inv (r/brandom rng)
                       :mode (r/irandom rng 3)
                       :wd (r/drandom rng 0.05 0.45)})})
-  ([^double amount {:keys [^long seed inv ^long mode ^double wd]}]
+  ([^double amount {:keys [rng ^long seed inv ^long mode ^double wd]}]
    (let [d1 (m/+ 0.5 wd)
          d2 (m/- 0.5 wd)
          mode (int mode)]
@@ -519,7 +519,7 @@
                    0 u/zerov
                    1 xy0
                    2 (let [rangle (v/heading diff)
-                           D (r/randval d1 d2)]
+                           D (r/randval-rng rng d1 d2)]
                        (Vec2. (m/+ (.x xy0) (m/* D (m/cos rangle)))
                               (m/+ (.y xy0) (m/* D (m/sin rangle))))))
                  F)]
@@ -533,7 +533,7 @@
                       :n (u/sirand rng 1 20)
                       :spreadx (u/sdrand rng 0.1 3.0)
                       :spready (u/sdrand rng 0.1 3.0)})})
-  ([^double amount {:keys [^double spreadx ^double spready ^long n ^long seed flipx flipy]}]
+  ([^double amount {:keys [rng ^double spreadx ^double spready ^long n ^long seed flipx flipy]}]
    (let [-spreadx (m/- spreadx)
          -spready (m/- spready)
          nnn (m/* 3.0 n)
@@ -543,9 +543,9 @@
          k-factor (m// 2.0 (m/+ s1 (m// s1)))
          a-factor 0.477464829275686]
      (fn [^Vec2 v]
-       (let [rx (m/floor (m/* (r/randval spreadx -spreadx) (m/log (r/drand))))
-             rz (m/floor (m/* (r/randval spready -spready) (m/log (r/drand))))
-             FX-h (m/+ (m/* m/SQRT3 rx) (m/* m/SQRT3_2 (r/randval rz (m/- rz))))
+       (let [rx (m/floor (m/* (r/randval-rng rng spreadx -spreadx) (m/log (r/drandom rng))))
+             rz (m/floor (m/* (r/randval-rng rng spready -spready) (m/log (r/drandom rng))))
+             FX-h (m/+ (m/* m/SQRT3 rx) (m/* m/SQRT3_2 (r/randval-rng rng rz (m/- rz))))
              FY-h (m/* 1.5 rz)
              add (not (or (and (not (m/one? seed))
                                (let [hashf (m/* (m/sin (m/+ (m/* FX-h 12.9898)
@@ -556,7 +556,7 @@
                           (and (m/one? seed)
                                (m/zero? (m/mod rx 2.0))
                                (m/zero? (m/mod rz 2.0)))))
-             rangle (m/* (m/floor (r/drand nnn)) nnnn2pi)
+             rangle (m/* (m/floor (r/drandom rng nnn)) nnnn2pi)
              y-aux (if-not flipy (if add (.y v) (m/- (.y v))) (.y v))
              x-aux (if-not flipx (if add (.x v) (m/- (.x v))) (.x v))
              FX (m/* y-aux nnnn)
@@ -587,9 +587,9 @@
 (defn twintrian
   "Twintrian"
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [^Vec2 v]
-     (let [r (m/* amount (r/drand) (v/mag v))
+     (let [r (m/* amount (r/drandom rng) (v/mag v))
            sinr (m/sin r)
            diff (m/+ (m/cos r) (m/log10 (m/sq sinr)))]
        (Vec2. (m/* amount diff (.x v))

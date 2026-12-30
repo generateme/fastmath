@@ -56,10 +56,10 @@
 (defn gaussianblur
   "Gaussian"
   ([] {:type :pattern})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [_]
-     (let [a (r/drand m/TWO_PI)
-           r (m/* amount (m/+ (r/drand) (r/drand) (r/drand) (r/drand) -2.0))]
+     (let [a (r/drandom rng m/TWO_PI)
+           r (m/* amount (m/+ (r/drandom rng) (r/drandom rng) (r/drandom rng) (r/drandom rng) -2.0))]
        (Vec2. (m/* r (m/cos a)) (m/* r (m/sin a)))))))
 
 (def ^:private zerov3 (Vec3. 0.0 0.0 0.0))
@@ -211,7 +211,7 @@
                       :scale (u/sdrand rng 0.5 1.5)
                       :pow (r/drandom rng -6.0 6.0)
                       :contrast (r/drandom rng)})})
-  ([^double amount {:keys [^double radius ^double radius1 ^double thickness ^double phi
+  ([^double amount {:keys [rng ^double radius ^double radius1 ^double thickness ^double phi
                            ^double a ^double b ^double width ^double phase
                            ^double scale ^double pow ^double contrast]}]
    (let [aa (m/radians phi)
@@ -222,8 +222,8 @@
          absradius (m/abs radius)
          thickness- (m/- 1.0 thickness)
          radius1sq (m/* radius1 radius1)
-         l (fn [] (let [t (r/drand m/TWO_PI)
-                       y (r/drand -0.5 0.5)]
+         l (fn [] (let [t (r/drandom rng m/TWO_PI)
+                       y (r/drandom rng -0.5 0.5)]
                    (-> (Vec2. (m/sin (m/+ phase (m/* a t))) (m/sin (m/* b t)))
                        (v/mult scale)
                        (v/shift (m/* width y))
@@ -235,11 +235,11 @@
          (if (m/< r absradius)
            (if-not (m/neg? radius1)
              (l)
-             (let [r (m/* radius1 (m/+ thickness (r/drand thickness-)))
-                   phi (r/drand m/TWO_PI)]
+             (let [r (m/* radius1 (m/+ thickness (r/drandom rng thickness-)))
+                   phi (r/drandom rng m/TWO_PI)]
                (v/mult (v/add (Vec2. (m/* r (m/cos phi)) (m/* r (m/sin phi))) xy1) amount)))
            (let [alpha (m// absradius r)
-                 xyi (if (m/> (r/drand) (m/* contrast (m/pow alpha abspow)))
+                 xyi (if (m/> (r/drandom rng) (m/* contrast (m/pow alpha abspow)))
                        v
                        (v/mult v (m/* alpha alpha)))
                  Z (v/dist-sq xy1 xyi)]
@@ -255,7 +255,7 @@
                       :thickness (r/drandom rng)
                       :pow (r/drandom rng -6.0 6.0)
                       :contrast (r/drandom rng)})})
-  ([^double amount {:keys [^double radius ^double radius1 ^double phi
+  ([^double amount {:keys [rng ^double radius ^double radius1 ^double phi
                            ^double thickness ^double pow ^double contrast]}]
    (let [a (m/radians phi)
          sinphi1 (m/sin a)
@@ -263,8 +263,8 @@
          x1 (m/* radius sinphi1)
          y1 (m/* radius cosphi1)
          abspow (m/abs pow)
-         circle-fn #(let [r (m/* radius1 (m/+ thickness (m/* (m/- 1.0 thickness) (r/drand))))
-                          phi (r/drand m/TWO_PI)]
+         circle-fn #(let [r (m/* radius1 (m/+ thickness (m/* (m/- 1.0 thickness) (r/drandom rng))))
+                          phi (r/drandom rng m/TWO_PI)]
                       (Vec2. (m/+ x1 (m/* r (m/sin phi)))
                              (m/+ y1 (m/* r (m/cos phi)))))]
      (fn [^Vec2 v]
@@ -272,7 +272,7 @@
              alpha (m// radius (m/+ m/EPSILON r))]
          (if (m/< r radius)
            (v/mult (circle-fn) amount)
-           (let [^Vec2 toolpoint (if (m/> (r/drand) (m/* contrast (m/pow alpha abspow)))
+           (let [^Vec2 toolpoint (if (m/> (r/drandom rng) (m/* contrast (m/pow alpha abspow)))
                                    v
                                    (v/mult v (m/* alpha alpha)))
                  z (m/+ (m/sq (m/- (.x toolpoint) x1))
@@ -289,7 +289,7 @@
                       :thickness (r/drandom rng)
                       :pow (r/drandom rng -6.0 6.0)
                       :contrast (r/drandom rng)})})
-  ([^double amount {:keys [^double radius ^double phi1 ^double phi2 ^double thickness
+  ([^double amount {:keys [rng ^double radius ^double phi1 ^double phi2 ^double thickness
                            ^double pow ^double contrast]}]
    (let [phi10 (m/radians phi1)
          phi20 (m/radians phi2)
@@ -298,8 +298,8 @@
                   (m/+ radius thickness))
          abspow (m/abs pow)
          circle-fn #(let [r (m/- (m/+ radius thickness)
-                               (m/* gamma (r/drand)))
-                          phi (m/+ phi10 (m/* delta (r/drand)))]
+                               (m/* gamma (r/drandom rng)))
+                          phi (m/+ phi10 (m/* delta (r/drandom rng)))]
                       (Vec2. (m/* r (m/sin phi))
                              (m/* r (m/cos phi))))]
      (fn [^Vec2 v]
@@ -307,7 +307,7 @@
              alpha (m// radius (m/+ m/EPSILON r))]
          (if (m/< r radius)
            (v/mult (circle-fn) amount)
-           (if (m/> (r/drand) (m/* contrast (m/pow alpha abspow)))
+           (if (m/> (r/drandom rng) (m/* contrast (m/pow alpha abspow)))
              v
              (v/mult v (m/* alpha alpha)))))))))
 
@@ -317,14 +317,14 @@
                       :thickness (r/drandom rng)
                       :pow (r/drandom rng -6.0 6.0)
                       :contrast (r/drandom rng)})})
-  ([^double amount {:keys [^double radius ^double thickness ^double pow ^double contrast]}]
+  ([^double amount {:keys [rng ^double radius ^double thickness ^double pow ^double contrast]}]
    (let [radius1 (m/+ radius thickness)
          radius2 (m// (m/sq radius) radius1)
          gamma (m// radius1
                   (m/+ radius1 radius2))
          abspow (m/abs pow)
-         circle-fn #(let [phi (r/drand m/TWO_PI)
-                          r (if (m/< (r/drand) gamma) radius1 radius2)]
+         circle-fn #(let [phi (r/drandom rng m/TWO_PI)
+                          r (if (m/< (r/drandom rng) gamma) radius1 radius2)]
                       (Vec2. (m/* r (m/sin phi))
                              (m/* r (m/cos phi))))]
      (fn [^Vec2 v]
@@ -332,7 +332,7 @@
              alpha (m// radius (m/+ m/EPSILON r))]
          (if (m/< r radius1)
            (v/mult (circle-fn) amount)
-           (if (m/> (r/drand) (m/* contrast (m/pow alpha abspow)))
+           (if (m/> (r/drandom rng) (m/* contrast (m/pow alpha abspow)))
              v
              (v/mult v (m/* alpha alpha)))))))))
 
@@ -349,7 +349,7 @@
                       :scale (u/sdrand rng 0.5 1.5)
                       :pow (r/drandom rng -6.0 6.0)
                       :contrast (r/drandom rng)})})
-  ([^double amount {:keys [^double radius ^double radius1 ^double thickness ^double phi1
+  ([^double amount {:keys [rng ^double radius ^double radius1 ^double thickness ^double phi1
                            ^double m ^double n1 ^double n2 ^double n3
                            ^double scale ^double pow ^double contrast]}]
    (let [aa (m/radians phi1)
@@ -362,7 +362,7 @@
          radius1sq (m/* radius1 radius1)
          m4 (m/* m 0.25)
          n1r (m// n1)
-         l (fn [] (let [phi (r/drand m/TWO_PI)
+         l (fn [] (let [phi (r/drandom rng m/TWO_PI)
                        phim4 (m/* phi m4)
                        t1 (-> (m/cos phim4)
                               (m/abs)
@@ -381,11 +381,11 @@
          (if (m/< r absradius)
            (if-not (m/neg? radius1)
              (l)
-             (let [r (m/* radius1 (m/+ thickness (r/drand thickness-)))
-                   phi (r/drand m/TWO_PI)]
+             (let [r (m/* radius1 (m/+ thickness (r/drandom rng thickness-)))
+                   phi (r/drandom rng m/TWO_PI)]
                (v/mult (v/add (Vec2. (m/* r (m/cos phi)) (m/* r (m/sin phi))) xy1) amount)))
            (let [alpha (m// absradius r)
-                 xyi (if (m/> (r/drand) (m/* contrast (m/pow alpha abspow)))
+                 xyi (if (m/> (r/drandom rng) (m/* contrast (m/pow alpha abspow)))
                        v
                        (v/mult v (m/* alpha alpha)))
                  Z (v/dist-sq xy1 xyi)]
@@ -399,12 +399,12 @@
                       :dscale (u/sdrand rng 0.1 2.0)
                       :rthresh (r/drandom rng)
                       :ythresh (r/randval-rng rng 0.0 (r/drandom rng -0.5 0.5))})})
-  ([^double amount {:keys [^double rscale ^double dscale ^double rthresh ^double ythresh]}]
+  ([^double amount {:keys [rng ^double rscale ^double dscale ^double rthresh ^double ythresh]}]
    (let [vvar2 (m/* amount m/SQRT2_2)]
      (fn [^Vec2 v]
        (let [r (m/* rscale (v/mag v))]
          (if (and (m/> r rthresh) (m/> (.y v) ythresh))
-           (if (r/brand)
+           (if (r/brandom rng)
              (let [d (m/* dscale (m/sqrt (m/+ r (.x v))))]
                (Vec2. (m/* vvar2 d)
                       (m/- (m/* (.y v) (m// vvar2 d)))))
@@ -413,7 +413,7 @@
                                       (m/* d d))))
                    r (m// amount dx)]
                (Vec2. (m/* r d) (m/* r (.y v)))))
-           (if (r/brand)
+           (if (r/brandom rng)
              (let [d (m/* dscale (m/sqrt (m/+ r (.x v))))]
                (Vec2. (m/- (m/* vvar2 d))
                       (m/- (m/* (.y v) (m// vvar2 d)))))
@@ -425,12 +425,12 @@
 
 (defn glynnia
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (let [vvar2 (m/* amount m/SQRT2_2)]
      (fn [^Vec2 v]
        (let [r (v/mag v)]
          (if (m/>= r 1.0)
-           (if (r/brand)
+           (if (r/brandom rng)
              (let [d (m/sqrt (m/+ r (.x v)))]
                (Vec2. (m/* vvar2 d)
                       (m/- (m/* (.y v) (m// vvar2 d)))))
@@ -439,7 +439,7 @@
                                       (m/* d d))))
                    r (m// amount dx)]
                (Vec2. (m/* r d) (m/* r (.y v)))))
-           (if (r/brand)
+           (if (r/brandom rng)
              (let [d (m/sqrt (m/+ r (.x v)))]
                (Vec2. (m/- (m/* vvar2 d))
                       (m/- (m/* (.y v) (m// vvar2 d)))))

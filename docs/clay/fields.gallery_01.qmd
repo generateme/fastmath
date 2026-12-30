@@ -1,0 +1,47 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Gallery: acosech - blurlinear {.unnumbered}
+
+The regular and random vector fields from `acosech` to `blurlinear`, in alphabetical order; random fields are marked in the
+title. Each image pushes points drawn uniformly over the square $[-3, 3]^2$ through the field and shows the density
+of the results on a logarithmic scale (see [Vector fields](fields.overview.html)). A panel shows
+`(f/field k 1.0 {:rng (r/rng :mersenne 42)})`: the seeded generator fixes its parameters and its random values.
+The names and formulas follow JWildfire and flam3; the output may differ from JWildfire for some variations.
+
+
+```{=html}
+<table style="width:100%;table-layout:fixed"><tr><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image0.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image1.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image2.jpg" /></p></div></td></tr><tr><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image3.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image4.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image5.jpg" /></p></div></td></tr><tr><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image6.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image7.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image8.jpg" /></p></div></td></tr><tr><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image9.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image10.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image11.jpg" /></p></div></td></tr><tr><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image12.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image13.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image14.jpg" /></p></div></td></tr><tr><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image15.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image16.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image17.jpg" /></p></div></td></tr><tr><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image18.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image19.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image20.jpg" /></p></div></td></tr><tr><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image21.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image22.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image23.jpg" /></p></div></td></tr><tr><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image24.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image25.jpg" /></p></div></td><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image26.jpg" /></p></div></td></tr><tr><td style="padding:2px"><div class="clay-image"><p><img alt="" src="fields.gallery_01_files/image27.jpg" /></p></div></td></tr></table>
+```
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/fields/gallery_01.clj">clay/fields/gallery_01.clj</a></small></small></pre></div>
+```

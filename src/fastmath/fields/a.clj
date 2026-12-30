@@ -12,18 +12,18 @@
 (defn acosech
   "Acosech"
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [^Vec2 v]
      (let [z (-> v c/acsch c/flip (c/scale (m/* amount m/M_2_PI)))]
-       (r/randval z (c/neg z))))))
+       (r/randval-rng rng z (c/neg z))))))
 
 (defn acosh
   "Acosh"
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [^Vec2 v]
      (let [z (-> v c/acosh (c/scale (m/* amount m/M_2_PI)))]
-       (r/randval z (c/neg z))))))
+       (r/randval-rng rng z (c/neg z))))))
 
 (defn acoth
   "Acoth"
@@ -52,10 +52,10 @@
 (defn apocarpet
   "Apolonian carpet"
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [^Vec2 v]
      (let [denom (v/magsq v)]
-       (-> (case (unchecked-int (r/irand 6))
+       (-> (case (unchecked-int (r/irandom rng 6))
              0 (v/div (Vec2. (m/* 2.0 (.x v) (.y v))
                              (m/- (m/sq (.x v)) (m/sq (.y v)))) denom)
              1 (v/shift (v/mult v apocarpet_r) (m/- apocarpet_r))
@@ -72,7 +72,7 @@
 (defn apollony
   "Apollony"
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [^Vec2 v]
      (let [sqy (m/sq (.y v))
            sx (m/- apollony-inc-sqrt3 (.x v))
@@ -80,7 +80,7 @@
            a (m/- (m// (m/* 3.0 sx) p)
                 apollony-inc-sqrt3-div)
            b (m// (m/* 3.0 (.y v)) p)
-           r (m/mod (long (r/drand 4.0)) 3)]
+           r (m/mod (long (r/drandom rng 4.0)) 3)]
        (-> (if (m/zero? r)
              (Vec2. a b)
              (let [denom (m/+ (m/* a a) (m/* b b))
@@ -104,7 +104,7 @@
                         :legacy? (r/brandom rng)
                         :tiles-per-row (r/irandom rng 4 (long (m// 3.0 radius)))
                         :tiles-per-col (r/irandom rng 4 (long (m// 3.0 radius)))}))})
-  ([^double amount {:keys [seed ^double thickness ^double radius
+  ([^double amount {field-rng :rng :keys [seed ^double thickness ^double radius
                            ^long tiles-per-row ^long tiles-per-col legacy?]}]
    (let [rng (r/rng :well19937c seed)
          tilesize (m/* 2.0 radius)
@@ -115,15 +115,15 @@
          gamma (m// (m/* thickness (m/+ tilesize thickness)) r+t)
          shift (Vec2. (m/* 0.5 tilesize tiles-per-row)
                       (m/* 0.5 tilesize tiles-per-col))
-         rfun (if legacy? #(m/- r+t (r/drand gamma)) #(m/- radius (r/drand (m/- hthickness) hthickness)))]
+         rfun (if legacy? #(m/- r+t (r/drandom field-rng gamma)) #(m/- radius (r/drandom field-rng (m/- hthickness) hthickness)))]
      (fn [_]
-       (let [side (r/lrand 2)
+       (let [side (r/lrandom field-rng 2)
              phi1 (if (m/zero? side) 0.0 m/PI)
              i (r/lrandom rng tiles-per-row)
              j (r/lrandom rng tiles-per-col)
              ^double tilt (tilt-array (m/+ i (m/* j tiles-per-row)))
              ^double r (rfun)
-             phi (m/+ phi1 (r/drand m/HALF_PI))
+             phi (m/+ phi1 (r/drandom field-rng m/HALF_PI))
              p (v/rotate (Vec2. (m/* r (m/cos phi)) (m/* r (m/sin phi))) tilt)
              radio (if (m/zero? side) radius (m/- radius))
              vradio (v/rotate (Vec2. radio radio) tilt)]
@@ -136,9 +136,9 @@
 (defn arch
   "Arch"
   ([] {:type :pattern})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [_]
-     (let [ang (m/* amount (r/drand m/PI))
+     (let [ang (m/* amount (r/drandom rng m/PI))
            sinr (m/sin ang)
            cosr (m/cos ang)]
        (if (m/zero? cosr)
@@ -182,7 +182,7 @@
   "asteria by dark-beam, http://jwildfire.org/forum/viewtopic.php?f=23&t=1464"
   ([] {:type :random
        :config (fn [rng] {:alpha (r/drandom rng -5 5)})})
-  ([^double amount {:keys [^double alpha]}]
+  ([^double amount {:keys [rng ^double alpha]}]
    (let [sina (m/sin (m/* m/PI alpha))
          cosa (m/cos (m/* m/PI alpha))]
      (fn [^Vec2 v]
@@ -193,7 +193,7 @@
              r2 (m/sqrt (m/+ xx yy))
              in (m/< r 1.0)
              in1 (if (and (m/< r 1.0) (m/< r2 1.0))
-                   (r/brand 0.65)
+                   (r/brandom rng 0.65)
                    (not in))]
          (if in1
            v0

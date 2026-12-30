@@ -17,7 +17,7 @@
                       :seed (r/irandom rng)
                       :scale (r/drandom rng 5.0 15.0)
                       :jitter (m/sq (r/drandom rng 0.15))})})
-  ([^double amount {:keys [^long buffer-size ^long max-iter ^long seed
+  ([^double amount {field-rng :rng :keys [^long buffer-size ^long max-iter ^long seed
                            ^double scale ^double jitter]}]
    (let [jitter-radius (m/constrain jitter 0.0 1.0)
          rng (r/rng :mersenne seed)
@@ -71,14 +71,14 @@
                                                      (m/* jitter-radius (m/sin alpha)))))) amount)))
            cnt (count points)]
        (fn [_]
-         (points (r/irand cnt)))))))
+         (points (r/irandom field-rng cnt)))))))
 
 (defn dspherical
   ([] {:type :random
        :config (fn [rng] {:d-spher-weight (r/drandom rng)})})
-  ([^double amount {:keys [^double d-spher-weight]}]
+  ([^double amount {:keys [rng ^double d-spher-weight]}]
    (fn [^Vec2 v]
-     (if (m/< (r/drand) d-spher-weight)
+     (if (m/< (r/drandom rng) d-spher-weight)
        (let [r (m// amount (v/magsq v))]
          (v/mult v r))
        (v/mult v amount)))))
@@ -189,11 +189,11 @@
 
 (defn dustpoint
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [^Vec2 v]
-     (let [p (r/randval 1.0 -1.0)
+     (let [p (r/randval-rng rng 1.0 -1.0)
            r (v/mag v)
-           w (r/drand)]
+           w (r/drandom rng)]
        (v/mult (cond
                  (m/< w 0.5) (Vec2. (m/dec (m// (.x v) r))
                                   (m/* p (m// (.y v) r)))

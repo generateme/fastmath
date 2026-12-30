@@ -62,17 +62,17 @@
 (defn sattractor
   ([] {:type :random
        :config (fn [rng] {:m (r/randval-rng rng (r/irandom rng 2 15) (r/drandom rng 2.0 15.0))})})
-  ([^double amount {:keys [^double m]}]
+  ([^double amount {:keys [rng ^double m]}]
    (let [m (m/max 2.0 m)
          im (int m)
          a (mapv #(m/cos (m/* m/TWO_PI (m// ^long % m))) (range im))
          b (mapv #(m/sin (m/* m/TWO_PI (m// ^long % m))) (range im))
          hamount (m/* 0.5 amount)]
      (fn [^Vec2 v]
-       (let [l (r/irand im)
+       (let [l (r/irandom rng im)
              ^double al (a l)
              ^double bl (b l)]
-         (-> (r/randval
+         (-> (r/randval-rng rng
               (Vec2. (m/+ (m/* 0.5 (.x v)) al)
                      (m/+ (m/* 0.5 (.y v)) bl))
               (let [xx (m/* (.x v) (.x v))]
@@ -395,14 +395,14 @@
 (defn sineblur
   ([] {:type :pattern
        :config (fn [rng] {:power (r/randval-rng rng 0.2 1.0 (r/drandom rng 0.1 2.2))})})
-  ([^double amount {:keys [^double power]}]
+  ([^double amount {:keys [rng ^double power]}]
    (let [power (m/max 0.0 power)
          am (m// amount m/PI)]
      (fn [_]
-       (let [ang (r/drand m/TWO_PI)
+       (let [ang (r/drandom rng m/TWO_PI)
              r (m/* am (if (m/one? power)
-                       (m/acos (r/drand -1.0 1.0))
-                       (m/acos (m/dec (m/* 2.0 (m/exp (m/* (m/log (r/drand)) power)))))))]
+                       (m/acos (r/drandom rng -1.0 1.0))
+                       (m/acos (m/dec (m/* 2.0 (m/exp (m/* (m/log (r/drandom rng)) power)))))))]
          (Vec2. (m/* r (m/cos ang))
                 (m/* r (m/sin ang))))))))
 
@@ -477,11 +477,11 @@
   ([] {:type :random
        :config (fn [rng] {:power (u/sdrand rng 1.0 8.0)
                       :dist (u/sdrand rng 0.1 3.0)})})
-  ([^double amount {:keys [^double power ^double dist]}]
+  ([^double amount {:keys [rng ^double power ^double dist]}]
    (let [fpower (m// m/TWO_PI (m/floor power))]
      (fn [^Vec2 v]
        (let [R (m// amount (m/pow (v/mag v) dist))
-             N (int (m/floor (r/drand power)))
+             N (int (m/floor (r/drandom rng power)))
              alpha (m/+ (v/heading v) (m/* N fpower))]
          (Vec2. (m/* R (m/cos alpha))
                 (m/* R (m/sin alpha))))))))
@@ -531,7 +531,7 @@
   ([] {:type :random
        :config (fn [rng] {:x (r/drandom rng -1.0 1.0)
                       :y (r/drandom rng -1.0 1.0)})})
-  ([^double amount {:keys [^double x ^double y]}]
+  ([^double amount {:keys [rng ^double x ^double y]}]
    (let [v- (m// amount m/HALF_PI)]
      (fn [^Vec2 v]
        (let [tmp (m/inc (v/magsq v))
@@ -542,7 +542,7 @@
              b (m/safe-sqrt (m/- 1.0 (m/* a a)))
              xx (m/+ (m/* v- (m/atan2 a b)) (if-not (m/neg? (.x v)) x (m/- x)))
              yy (m/+ (m/* v- (m/log (m/+ xmax (m/safe-sqrt (m/dec xmax))))) y)]
-         (Vec2. xx (r/randval yy (m/- yy))))))))
+         (Vec2. xx (r/randval-rng rng yy (m/- yy))))))))
 
 (defn splitbrdr
   ([] {:type :random
@@ -550,7 +550,7 @@
                       :y (r/drandom rng -1.0 1.0)
                       :px (r/drandom rng -0.5 0.5)
                       :py (r/drandom rng -0.5 0.5)})})
-  ([^double amount {:keys [^double x ^double y ^double px ^double py]}]
+  ([^double amount {:keys [rng ^double x ^double y ^double px ^double py]}]
    (let [p (Vec2. px py)]
      (fn [^Vec2 v]
        (let [B (m/inc (m/* 0.25 (v/magsq v)))
@@ -560,7 +560,7 @@
              ^Vec2 offset (v/mult (Vec2. (m/- (.x v) (.x round))
                                          (m/- (.y v) (.y round))) 0.5)
              roffset (v/add offset round)]
-         (r/randval 0.25
+         (r/randval-rng rng 0.25
                     (-> roffset
                         (v/mult amount)
                         (v/add V))
@@ -615,71 +615,71 @@
 
 (defn sqrt-acosech
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (let [atwopi (m/* amount m/M_2_PI)]
      (fn [z]
        (let [z (-> (c/sqrt z)
                    (c/acsch)
                    (c/scale atwopi))]
-         (r/randval z (c/neg z)))))))
+         (r/randval-rng rng z (c/neg z)))))))
 
 (defn sqrt-acosh
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (let [atwopi (m/* amount m/M_2_PI)]
      (fn [z]
        (let [z (-> (c/sqrt z)
                    (c/acosh)
                    (c/scale atwopi))]
-         (r/randval z (c/neg z)))))))
+         (r/randval-rng rng z (c/neg z)))))))
 
 (defn sqrt-acoth
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (let [atwopi (m/* amount m/M_2_PI)]
      (fn [z]
        (let [z (-> (c/sqrt z)
                    (c/acoth)
                    (c/scale atwopi))]
-         (r/randval z (c/neg z)))))))
+         (r/randval-rng rng z (c/neg z)))))))
 
 (defn sqrt-asech
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (let [atwopi (m/* amount m/M_2_PI)]
      (fn [z]
        (let [z (-> (c/sqrt z)
                    (c/asech)
                    (c/scale atwopi))]
-         (r/randval z (c/neg z)))))))
+         (r/randval-rng rng z (c/neg z)))))))
 
 (defn sqrt-asinh
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (let [atwopi (m/* amount m/M_2_PI)]
      (fn [z]
        (let [z (-> (c/sqrt z)
                    (c/asinh)
                    (c/scale atwopi))]
-         (r/randval z (c/neg z)))))))
+         (r/randval-rng rng z (c/neg z)))))))
 
 (defn sqrt-atanh
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (let [atwopi (m/* amount m/M_2_PI)]
      (fn [z]
        (let [z (-> (c/sqrt z)
                    (c/atanh)
                    (c/scale atwopi))]
-         (r/randval z (c/neg z)))))))
+         (r/randval-rng rng z (c/neg z)))))))
 
 (defn square
   "Square"
   ([] {:type :pattern})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [_]
-     (Vec2. (m/* amount (r/drand -0.5 0.5))
-            (m/* amount (r/drand -0.5 0.5))))))
+     (Vec2. (m/* amount (r/drandom rng -0.5 0.5))
+            (m/* amount (r/drandom rng -0.5 0.5))))))
 
 (defn squarize
   ([] {:type :regular})
@@ -730,7 +730,7 @@
 (defn squish
   ([] {:type :random
        :config (fn [rng] {:power (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.1 10.0))})})
-  ([^double amount {:keys [^double power]}]
+  ([^double amount {:keys [rng ^double power]}]
    (let [inv-power (m// power)]
      (fn [^Vec2 v]
        (let [x (m/abs (.x v))
@@ -743,7 +743,7 @@
                                    (m/- (m/* 2.0 y) (.x v))
                                    (m/+ (m/* 6.0 y) (.x v)))))
              s (.x sp)
-             p (m/* inv-power (m/+ (.y sp) (m/* 8.0 s (m/floor (r/drand power)))))]
+             p (m/* inv-power (m/+ (.y sp) (m/* 8.0 s (m/floor (r/drandom rng power)))))]
          (-> (cond
                (m/<= p s) (Vec2. s p)
                (m/<= p (m/* 3.0 s)) (Vec2. (m/- (m/* 2.0 s) p) s)
@@ -756,7 +756,7 @@
   ([] {:type :pattern
        :config (fn [rng] {:power (r/randval-rng rng (u/sirand rng 2 10) (u/sdrand rng 0.1 10.0))
                       :range (u/sdrand rng 0.1 1.5)})})
-  ([^double amount {:keys [^double power ^double range]}]
+  ([^double amount {:keys [rng ^double power ^double range]}]
    (let [alpha (m// m/PI power)
          length (m/sqrt (m/inc (m/- (m/* range range) (m/* 2.0 range (m/cos alpha)))))
          alpha (m/asin (m// (m/* (m/sin alpha) range) length))
@@ -765,7 +765,7 @@
          power2 (m/* 2.0 power)
          ppower (m// m/TWO_PI power)]
      (fn [_]
-       (let [f (r/drand power2)
+       (let [f (r/drandom rng power2)
              angle (m/trunc f)
              iangle (int angle)
              f (m/- f angle)
@@ -775,7 +775,7 @@
                         (m/+ (m/* ppower (m/quot iangle 2)) (m/asin (m// (m/* x salpha) z)))
                         (m/- (m/* ppower (m/quot iangle 2)) (m/asin (m// (m/* x salpha) z))))
                       m/M_PI_2)
-             z (m/* z (m/sqrt (r/drand)))]
+             z (m/* z (m/sqrt (r/drandom rng)))]
          (Vec2. (m/* amount z (m/cos angle))
                 (m/* amount z (m/sin angle))))))))
 
@@ -816,7 +816,7 @@
                       :n2 (r/drandom rng -5.0 5.0)
                       :n3 (r/drandom rng -5.0 5.0)
                       :holes (r/drandom rng -1.0 1.0)})})
-  ([^double amount {:keys [^double rnd ^double m ^double n1 ^double n2 ^double n3 ^double holes]}]
+  ([^double amount {:keys [rng ^double rnd ^double m ^double n1 ^double n2 ^double n3 ^double holes]}]
    (let [pm-4 (m// m 4.0)
          pneg1-n1 (m// -1.0 n1)]
      (fn [^Vec2 v]
@@ -826,7 +826,7 @@
              t1 (m/pow (m/abs ct) n2)
              t2 (m/pow (m/abs st) n3)
              mag (v/mag v)
-             r (m// (m/* (m/* amount (m/- (m/+ (r/drand rnd) (m/* (m/- 1.0 rnd) mag)) holes))
+             r (m// (m/* (m/* amount (m/- (m/+ (r/drandom rng rnd) (m/* (m/- 1.0 rnd) mag)) holes))
                      (m/pow (m/+ t1 t2) pneg1-n1)) mag)]
          (v/mult v r))))))
 
@@ -904,10 +904,10 @@
        :config (fn [rng] {:stepx (r/drandom rng -2.0 2.0)
                       :stepy (r/drandom rng -2.0 2.0)
                       :id (r/irandom rng 7)})})
-  ([^double amount opts]
+  ([^double amount {:keys [rng] :as opts}]
    (let [transform (get-symband opts)]
      (fn [v]
-       (let [f (transform (r/irand (count transform)))]
+       (let [f (transform (r/irandom rng (count transform)))]
          (v/mult (f v) amount))))))
 
 (defn- get-symnet
@@ -943,11 +943,11 @@
                       :stepx (r/drandom rng -2.0 2.0)
                       :stepy (r/drandom rng -2.0 2.0)
                       :id (r/irandom rng 2)})})
-  ([^double amount {:keys [^double space] :as opts}]
+  ([^double amount {:keys [rng ^double space] :as opts}]
    (let [transform (get-symnet opts)
          vspace (Vec2. space space)]
      (fn [v]
-       (let [f (transform (r/irand (count transform)))]
+       (let [f (transform (r/irandom rng (count transform)))]
          (v/mult (f (v/add vspace v)) amount))))))
 
 ;;

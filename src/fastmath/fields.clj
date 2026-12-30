@@ -3,7 +3,7 @@
 
   Most fields are variations of fractal flames: the names and the formulas follow JWildfire and flam3. The implementations are ports, kept as they are; their outputs may differ from JWildfire for some variations.
 
-  - Creation: [[field]] creates a field by name with an optional scale `amount` and parameters; [[parametrization]] draws the missing parameters (with `:rng`, reproducible). [[fields-list]], [[fields-list-random]], [[fields-list-not-random]] and [[fields-map]] name the fields.
+  - Creation: [[field]] creates a field by name with an optional scale `amount` and parameters; [[parametrization]] draws the missing parameters. A seeded `:rng` makes the parameters and the random values of a field reproducible. [[fields-list]], [[fields-list-random]], [[fields-list-not-random]] and [[fields-map]] name the fields.
   - Derived vector fields: [[derivative]], [[grad-x]], [[grad-y]], [[sum]], [[multiplication]], [[composition]], [[scalar->vector-field]].
   - Scalar fields: [[jacobian]], [[divergence]], [[curl]], [[magnitude]], [[heading]], [[cross]], [[dot]], [[angle-between]].
   - Combinations: [[combine]] builds a field from a tree of variations and operations, [[random-configuration]] and [[randomize-configuration]] draw such trees, [[random-field]] combines a random one; [[*skip-random-fields*]] limits them to deterministic fields."
@@ -88,9 +88,9 @@
 
   - `k` (keyword): the name of the vector field, one of [[fields-list]].
   - `amount` (double, optional): the scale of the field, default `1.0`; most fields multiply their output by it.
-  - `params` (map, optional): the parameters, completed by [[parametrization]] (`:rng` included); missing parameters are drawn at random.
+  - `params` (map, optional): the parameters, completed by [[parametrization]]; missing parameters are drawn at random. `:rng` is the random number generator of the field: it draws the missing parameters and every random value of a random or pattern field at call time. A fresh generator is created when it is missing.
 
-  Random fields (see [[fields-list-random]]) also draw from the shared generator of `fastmath.random` at every call.
+  With a seeded `:rng` the field is reproducible: the same seed gives the same parameters and the same sequence of results. Fields with a `:seed` parameter (e.g. `:brownian`, `:arctruchet`, `:triantruchet`) also keep state between calls, so their results depend on the call order.
 
   Throws `ex-info` with `{:field k}` for an unknown name.
 
@@ -98,7 +98,9 @@
   ([k] (field k 1.0 nil))
   ([k amount] (field k amount nil))
   ([k amount params]
-   ((:make (entry k)) amount (parametrization k params))))
+   (let [make (:make (entry k))
+         rng (r/ensure-rng (:rng params))]
+     (make amount (assoc (parametrization k (assoc params :rng rng)) :rng rng)))))
 
 ;; ## Lists
 
@@ -107,13 +109,13 @@
   (vec (for [[k e] registry :when (= type (:type e))] k)))
 
 (def fields-map
-  "Names of the vector fields grouped by kind: `:regular` (deterministic), `:random` (drawing at every call) and `:pattern` (generators, most ignore the input). Each a sorted vector of keywords."
+  "Names of the vector fields grouped by kind: `:regular` (deterministic), `:random` (drawing random values at every call) and `:pattern` (generators, most ignore the input). Each a sorted vector of keywords."
   {:regular (keys-of-type :regular)
    :random (keys-of-type :random)
    :pattern (keys-of-type :pattern)})
 
 (def fields-list-random
-  "Names of the random and pattern vector fields: they draw from the shared generator at every call."
+  "Names of the random and pattern vector fields: they draw random values from the generator of the field (`:rng` of [[field]]) at every call."
   (vec (concat (:random fields-map) (:pattern fields-map))))
 
 (def fields-list-not-random
@@ -347,8 +349,8 @@ See also [[cross]], [[dot]], [[heading]]."}
 
   Parameters:
 
-  - `depth` (long): the number of operations added on top of the starting variation (0 returns the variation alone); drawn from 0 to 4 when missing or `nil`.
-  - `f` (map): the starting configuration; a random variation when missing or `nil`.
+  - `depth` (long): the largest number of operations added on top of the starting configuration (0 returns it alone); each step adds an operation with probability 0.9, so fewer may be added; drawn from 0 to 4 when missing or `nil`.
+  - `f` (map): the starting configuration, a tree of [[combine]]; returned as it is for `depth` 0, otherwise its shape is kept and its amounts and parameters are drawn again with each added operation; a random variation when missing or `nil`.
   - `rng`: the random number generator for every draw; a fresh generator is created when it is missing.
 
   Bind [[*skip-random-fields*]] to true to use only deterministic vector fields.
@@ -381,26 +383,31 @@ See also [[cross]], [[dot]], [[heading]]."}
   - `:comp` - [[composition]] (`VAR1` applied to the result of `VAR2`),
   - `:angles` - [[scalar->vector-field]] of the headings of `VAR1` and `VAR2` (AMOUNT unused).
 
+  `rng`: the random number generator of every variation of the tree without its own `:rng` in CONFIG (see [[field]]); a fresh generator for each variation when missing.
+
   Throws `ex-info` with `{:operation OPERATION}` for an unknown operation.
 
   See also [[random-configuration]], [[random-field]]."
-  ([{:keys [type name amount config var step var1 var2]}]
+  ([config] (combine config nil))
+  ([{:keys [type name amount config var step var1 var2]} rng]
    (if (= type :variation)
-     (field name amount config)
+     (field name amount (if (and rng (not (:rng config))) (assoc config :rng rng) config))
      (if (#{:deriv :derivative} name)
-       (derivative (combine var) amount step)
-       (let [v1 (combine var1)
-             v2 (combine var2)]
+       (derivative (combine var rng) amount step)
+       (let [v1 (combine var1 rng)
+             v2 (combine var2 rng)]
          (case name
            :comp (composition v1 v2 amount)
            :add (sum v1 v2 amount)
            :mult (multiplication v1 v2 amount)
            :angles (scalar->vector-field v/heading v1 v2)
            (throw (ex-info (str "Unknown operation: " name) {:operation name})))))))
-  ([] (combine (random-configuration))))
+  ([] (combine (random-configuration) nil)))
 
 (defn random-field
-  "Creates a random vector field: [[combine]] of a [[random-configuration]] of the given `depth` (0-4 when missing or `nil`), drawn with `rng` (a fresh generator when missing)."
+  "Creates a random vector field: [[combine]] of a [[random-configuration]] of at most `depth` operations (0-4 when missing or `nil`). `rng` draws the configuration and every random value of its fields at call time (a fresh generator when missing), so a seeded `rng` gives a reproducible field."
   ([] (combine))
-  ([depth] (combine (random-configuration depth)))
-  ([depth rng] (combine (random-configuration depth nil rng))))
+  ([depth] (random-field depth nil))
+  ([depth rng]
+   (let [rng (r/ensure-rng rng)]
+     (combine (random-configuration depth nil rng) rng))))

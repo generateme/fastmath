@@ -58,7 +58,7 @@
   "EJulia"
   ([] {:type :random
        :config (fn [rng] {:power (r/randval-rng rng (u/sirand rng 1 4) (u/sdrand rng 0.2 4.1))})})
-  ([^double amount {:keys [^double power]}]
+  ([^double amount {:keys [rng ^double power]}]
    (let [pp (m// m/TWO_PI power)
          sign (m/sgn power)]
      (fn [^Vec2 v]
@@ -72,7 +72,7 @@
              t (m/constrain (m// x xmax) -1.0 1.0)
              nu (m/acos t)
              nu (if-not (m/pos? (.y v)) (m/- nu) nu)
-             nu (m/+ (m// nu power) (m/* pp (m/floor (r/drand power))))
+             nu (m/+ (m// nu power) (m/* pp (m/floor (r/drandom rng power))))
              mu (m// mu power)]
          (Vec2. (m/* amount (m/cosh mu) (m/cos nu))
                 (m/* amount (m/sinh mu) (m/sin nu))))))))
@@ -247,7 +247,7 @@
                       :f (r/drandom rng -2.0 2.0)
                       :g (r/drandom rng -2.0 2.0)
                       :h (u/sdrand rng 0.5 2.0)})})
-  ([^double amount {:keys [^double a1 ^double a2 ^double a3
+  ([^double amount {:keys [rng ^double a1 ^double a2 ^double a3
                            ^double b1 ^double b2
                            ^double c ^double d ^double e ^double f ^double g ^double h]}]
    (let [v- (m// amount (m// m/HALF_PI h))
@@ -259,7 +259,7 @@
              a (m/* a2 (m// (.x v) xmax))
              b (m/* b2 (m/safe-sqrt (m/- d (m/* a a))))
              x (m/+ ps (m/* v- (m/atan2 a b))) 
-             y (r/randval e (m/* v- (m/log (m/+ xmax (m/safe-sqrt (m/- xmax f)))))
+             y (r/randval-rng rng e (m/* v- (m/log (m/+ xmax (m/safe-sqrt (m/- xmax f)))))
                           (m/- (m/* v- (m/log (m/+ xmax (m/safe-sqrt (m/- xmax g)))))))]
          (Vec2. x y))))))
 
@@ -320,7 +320,7 @@
 (defn elliptic
   "Elliptic"
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (let [-a (m// amount m/HALF_PI)]
      (fn [^Vec2 v]
        (let [tmp (m/inc (v/magsq v))
@@ -330,7 +330,7 @@
              b (m/safe-sqrt (m/- 1.0 (m/* a a)))
              l (m/log (m/+ xmax (m/safe-sqrt (m/dec xmax))))
              x (m/* -a (m/atan2 a b)) 
-             y (r/randval (m/* -a l) (m/- (m/* -a l)))]
+             y (r/randval-rng rng (m/* -a l) (m/- (m/* -a l)))]
          (Vec2. x y))))))
 
 (defn ennepers
@@ -350,13 +350,13 @@
        :config (fn [rng] {:n (r/randval-rng rng (r/irandom rng -20 21) (r/drandom rng -20.0 21.0))
                       :thickness (r/drandom rng -1.5 1.5)
                       :holes (r/drandom rng -5.0 5.0)})})
-  ([^double amount {:keys [^double n ^double thickness ^double holes]}]
+  ([^double amount {:keys [rng ^double n ^double thickness ^double holes]}]
    (let [t (m/- holes)]
      (fn [^Vec2 v]
        (let [theta (v/heading v)
              d (m// (m/cos (m/* n theta)))
              t (m/* amount (if (m/> (m/abs thickness) m/EPSILON)
-                           (m/+ t (m/* d (r/drand thickness)))
+                           (m/+ t (m/* d (r/drandom rng thickness)))
                            (m/+ t d)))]
          (Vec2. (m/* t (m/cos theta))
                 (m/* t (m/sin theta))))))))
@@ -453,7 +453,7 @@
                       :asech (r/randval-rng rng 0.0 (u/sdrand rng 0.8 3.0))
                       :acosech (r/randval-rng rng 0.0 (u/sdrand rng 0.8 3.0))
                       :acoth (r/randval-rng rng 0.0 (u/sdrand rng 0.8 3.0))})})
-  ([^double amount {:keys [^double re ^double im ^double re-add ^double im-add
+  ([^double amount {:keys [rng ^double re ^double im ^double re-add ^double im-add
                            ^double sqr ^double asech ^double acosech ^double acoth]}]
    (let [scale (m/* amount m/M_2_PI)
          z2 (c/complex re im)
@@ -472,7 +472,7 @@
                    (as-> t (if-not (m/zero? acosech) (-> (c/acsch t) (c/mult cacosech)) t))
                    (as-> t (if-not (m/zero? acoth) (-> (c/acoth t) (c/mult cacoth)) t))
                    (c/scale scale))]
-         (r/randval z (v/sub z)))))))
+         (r/randval-rng rng z (v/sub z)))))))
 
 (defn exponential
   "Exponential"

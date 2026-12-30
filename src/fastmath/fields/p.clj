@@ -68,13 +68,13 @@
   ([] {:type :random
        :config (fn [rng] {:width (u/sdrand rng 0.5 2.0)
                       :height (u/sdrand rng 0.5 2.0)})})
-  ([^double amount {:keys [^double width ^double height]}]
+  ([^double amount {:keys [rng ^double width ^double height]}]
    (fn [v]
      (let [r (v/mag v)
            sr (m/sin r)
            cr (m/cos r)]
-       (Vec2. (m/* amount height sr sr (r/drand))
-              (m/* amount width cr (r/drand)))))))
+       (Vec2. (m/* amount height sr sr (r/drandom rng))
+              (m/* amount width cr (r/drandom rng)))))))
 
 (defn parallel
   ([] {:type :random
@@ -90,24 +90,24 @@
                       :x2mod2 (u/sdrand rng 0.1 2.0)
                       :x2height (u/sdrand rng 0.2 4.0)
                       :x2move (r/drandom rng -1.0 1.0)})})
-  ([^double amount {:keys [^double x1width ^double x1tilesize ^double x1mod1
+  ([^double amount {:keys [rng ^double x1width ^double x1tilesize ^double x1mod1
                            ^double x1mod2 ^double x1height ^double x1move
                            ^double x2width ^double x2tilesize ^double x2mod1
                            ^double x2mod2 ^double x2height ^double x2move]}]
    (let [xr1 (m/* x1mod2 x1mod1)
          xr2 (m/* x2mod2 x2mod1)]
      (fn [^Vec2 v]
-       (r/randval
-        (let [x1 (r/randval x1width (m/- x1width))
+       (r/randval-rng rng
+        (let [x1 (r/randval-rng rng x1width (m/- x1width))
               amove (m/* amount x1move)]
-          (Vec2. (m/* x1tilesize (m/+ (.x v) (m/round (m/* x1 (m/log (r/drand))))))
+          (Vec2. (m/* x1tilesize (m/+ (.x v) (m/round (m/* x1 (m/log (r/drandom rng))))))
                  (cond
                    (m/> (.y v) x1mod1) (m/+ (m/* x1height (m/- (m/mod (m/+ (.y v) x1mod1) xr1) x1mod1)) amove)
                    (m/< (.y v) (m/- x1mod1)) (m/+ (m/* x1height (m/- x1mod1 (m/mod (m/- x1mod1 (.y v)) xr1)) amove))
                    :else (m/+ (m/* x1height (.y v)) amove))))
-        (let [x2 (r/randval x2width (m/- x2width))
+        (let [x2 (r/randval-rng rng x2width (m/- x2width))
               amove (m/* amount x2move)]
-          (Vec2. (m/* x2tilesize (m/+ (.x v) (m/round (m/* x2 (m/log (r/drand))))))
+          (Vec2. (m/* x2tilesize (m/+ (.x v) (m/round (m/* x2 (m/log (r/drandom rng))))))
                  (cond
                    (m/> (.y v) x2mod1) (m/+ (m/* x2height (m/- (m/mod (m/+ (.y v) x2mod1) xr2) x2mod1)) amove)
                    (m/< (.y v) (m/- x2mod1)) (m/+ (m/* x2height (m/- x2mod1 (m/mod (m/- x2mod1 (.y v)) xr2)) amove))
@@ -145,7 +145,7 @@
                       :dist (r/drandom rng -2.0 2.0)
                       :x-distort (r/drandom rng -2.0 2.0)
                       :y-distort (r/drandom rng -2.0 2.0)})})
-  ([^double amount {:keys [^double power ^double dist ^double x-distort ^double y-distort]}]
+  ([^double amount {:keys [rng ^double power ^double dist ^double x-distort ^double y-distort]}]
    (let [inv-n (m// dist power)
          inv2pi-n (m// m/TWO_PI power)
          c-n (m/* 0.5 inv-n)]
@@ -153,7 +153,7 @@
        (let [pre-x (m/* (.x v) x-distort)
              pre-y (m/* (.y v) y-distort)
              a (m/+ (m/* (m/atan2 pre-y pre-x) inv-n)
-                  (m/* (r/lrand) inv2pi-n))
+                  (m/* (r/lrandom rng) inv2pi-n))
              sina (m/sin a)
              cosa (m/cos a)
              r (m/* amount (m/pow (v/magsq v) c-n))]
@@ -166,15 +166,15 @@
        :config (fn [rng] {:slices (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.01 10.0))
                       :rotation (r/drandom rng m/TWO_PI)
                       :thickness (r/drandom rng -1.0 1.0)})})
-  ([^double amount {:keys [^double slices ^double rotation ^double thickness]}]
+  ([^double amount {:keys [rng ^double slices ^double rotation ^double thickness]}]
    (fn [_]
-     (let [sl (m/round (m/+ 0.5 (r/drand slices)))
-           a (-> (r/drand thickness)
+     (let [sl (m/round (m/+ 0.5 (r/drandom rng slices)))
+           a (-> (r/drandom rng thickness)
                  (m/+ sl)
                  (m/* m/TWO_PI)
                  (m// slices)
                  (m/+ rotation))
-           r (m/* amount (r/drand))]
+           r (m/* amount (r/drandom rng))]
        (Vec2. (m/* r (m/cos a))
               (m/* r (m/sin a)))))))
 
@@ -196,7 +196,7 @@
                       :len (u/sdrand rng 0.01 3.0)
                       :width (u/sdrand rng 0.1 10.0)
                       :seed (r/lrandom rng)})})
-  ([^double amount {:keys [^double angle ^double len ^double width ^long seed]}]
+  ([^double amount {:keys [rng ^double angle ^double len ^double width ^long seed]}]
    (let [vin (Vec2. (m/cos angle) (m/sin angle))
          seed2 (m// seed 2)
          -seed (m/- seed)]
@@ -207,7 +207,7 @@
              blocky (m/+ blocky (m/- 2.0 (m/* 4.0 (pixelflow-hash (m/long-inc (m/long-mult seed blocky))))))
              flen (m/* 0.5 (m/+ (pixelflow-hash (unchecked-long (m/+ blocky (m/* blockx -seed))))
                             (pixelflow-hash (unchecked-long (m/+ blockx (m/* blocky seed2))))))]
-         (v/add v (v/mult vin (m/* amount flen (m/sq (m/sq (r/drand))) len))))))))
+         (v/add v (v/mult vin (m/* amount flen (m/sq (m/sq (r/drandom rng))) len))))))))
 
 (defn plusrecip
   ([] {:type :regular
@@ -477,7 +477,7 @@
                       :root (r/drandom rng -6.0 6.0)
                       :correctn (r/drandom rng -2.0 2.0)
                       :correctd (r/drandom rng -2.0 2.0)})})
-  ([^double amount {:keys [^double numerator ^double denominator ^double root
+  ([^double amount {:keys [rng ^double numerator ^double denominator ^double root
                            ^double correctn ^double correctd]}]
    (let [power (m// (m/* denominator correctn) (m/+ m/EPSILON (m/abs correctd)))
          power (if (m/< (m/abs power) m/EPSILON) m/EPSILON power)
@@ -486,7 +486,7 @@
      (fn [^Vec2 v]
        (let [theta (v/heading v)
              r2 (m/* amount (m/pow (v/magsq v) power))
-             ran (m/+ (m/* numerator (m/+ (m/* theta deneps) (m/* root m/TWO_PI (m/floor (r/drand denominator)) deneps))))]
+             ran (m/+ (m/* numerator (m/+ (m/* theta deneps) (m/* root m/TWO_PI (m/floor (r/drandom rng denominator)) deneps))))]
          (Vec2. (m/* r2 (m/cos ran))
                 (m/* r2 (m/sin ran))))))))
 (defn power

@@ -76,7 +76,7 @@
                       :outside (r/brandom rng)
                       :ang1 (r/drandom rng -2.0 2.0)
                       :ang2 (r/drandom rng -2.0 2.0)})})
-  ([^double amount {:keys [^double radius ^double ang1 ^double ang2 dual-t outside]}]
+  ([^double amount {:keys [rng ^double radius ^double ang1 ^double ang2 dual-t outside]}]
    (let [sina (m/sin (m/* m/PI ang1))
          cosa (m/cos (m/* m/PI ang1))
          sinb (m/sin (m/* m/PI ang2))
@@ -84,7 +84,7 @@
      (fn [^Vec2 v]
        (let [R2 (v/magsq v)]
          (cond
-           (m/< R2 1.0) (let [d? (and dual-t (r/brand))
+           (m/< R2 1.0) (let [d? (and dual-t (r/brandom rng))
                             xx (if d?
                                  (m/- (m/* (.x v) cosb) (m/* (.y v) sinb))
                                  (m/- (m/* (.x v) cosa) (m/* (.y v) sina)))

@@ -16,7 +16,7 @@
                       :dist (r/drandom rng -1.0 1.0)
                       :mn (r/drandom rng -3.0 3.0)
                       :mx (r/drandom rng -3.0 3.0)})})
-  ([^double amount {:keys [^double n ^double seed ^double dist ^double mn ^double mx]}]
+  ([^double amount {:keys [rng ^double n ^double seed ^double dist ^double mn ^double mx]}]
    (let [dm (m/- mx mn)]
      (fn [v]
        (let [angle (v/heading v)
@@ -26,8 +26,8 @@
              bx (m/cos (m/+ angle rad))
              by (m/round (m/* by rad))
              bx (m/round (m/* bx rad))
-             rad2 (m/* 0.5 (m/sqrt (r/drand)))
-             angle2 (r/drand m/TWO_PI)
+             rad2 (m/* 0.5 (m/sqrt (r/drandom rng)))
+             angle2 (r/drandom rng m/TWO_PI)
              a1 (m/sfrac (m/* 43758.5453 (m/sin (m/+ (m/* bx 127.1) (m/* by 311.7) seed))))
              a2 (m/sfrac (m/* 43758.5453 (m/sin (m/+ (m/* bx 269.5) (m/* by 183.3) seed))))
              a3 (m/sfrac (m/* 43758.5453 (m/sin (m/+ (m/* bx 78.233) (m/* by 12.9898) seed))))
@@ -40,11 +40,11 @@
   "Radial blur"
   ([] {:type :random
        :config (fn [rng] {:angle (r/drandom rng (m/- m/TWO_PI) m/TWO_PI)})})
-  ([^double amount {:keys [^double angle]}]
+  ([^double amount {:keys [rng ^double angle]}]
    (let [spin (m/* amount (m/sin (m/* angle m/HALF_PI)))
          zoom (m/* amount (m/cos (m/* angle m/HALF_PI)))]
      (fn [^Vec2 v]
-       (let [rnd-g (m/+ (r/drand) (r/drand) (r/drand) (r/drand) -2.0)
+       (let [rnd-g (m/+ (r/drandom rng) (r/drandom rng) (r/drandom rng) (r/drandom rng) -2.0)
              ra (v/mag v)
              alpha (m/+ (m/* spin rnd-g) (v/heading v))
              rz (m/dec (m/* zoom rnd-g))]
@@ -119,9 +119,9 @@
 (defn rays
   "Rays"
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [^Vec2 v]
-     (let [ang (m/* amount (r/drand m/PI))
+     (let [ang (m/* amount (r/drandom rng m/PI))
            r (m// amount (m/+ m/EPSILON (v/magsq v)))
            tanr (m/* amount r (m/tan ang))]
        (Vec2. (m/* tanr (m/cos (.x v)))
@@ -171,7 +171,7 @@
                       :metacycle-expansion (r/drandom rng -1.0 1.0)
                       :metacycles (r/drandom rng 10.0)
                       :fill (r/randval-rng rng 0.0 (r/drandom rng))})})
-  ([^double amount {:keys [^double knumer ^double kdenom ^double radial-offset
+  ([^double amount {:keys [rng ^double knumer ^double kdenom ^double radial-offset
                            ^long inner-mode ^long outer-mode
                            ^double inner-spread ^double outer-spread
                            ^double inner-spread-ratio ^double outer-spread-ratio
@@ -214,7 +214,7 @@
              t (m/* cycles (m/+ tin (m/* cycle-offset m/TWO_PI)))
              r (m/+ radial-offset (m/cos (m/* t k)))
              r (if-not (m/zero? fill)
-                 (m/+ r (m/* fill (m/- (r/drand) 0.5)))
+                 (m/+ r (m/* fill (m/- (r/drandom rng) 0.5)))
                  r)
              x (m/* r (m/cos t))
              y (m/* r (m/sin t))
@@ -348,13 +348,13 @@
        :config (fn [rng] {:amp (u/sdrand rng 0.8 3.0)
                       :waves (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.1 10))
                       :filled (r/randval-rng rng 0.2 0.0 (r/drandom rng))})})
-  ([^double amount {:keys [^double amp ^double waves ^double filled]}]
+  ([^double amount {:keys [rng ^double amp ^double waves ^double filled]}]
    (fn [v]
      (let [a (v/heading v)
            r (m/* amount amp (m/cos (m/* waves a)))
            r (if (and (m/pos? filled)
-                      (m/> filled (r/drand)))
-               (m/* r (r/drand)) r)]
+                      (m/> filled (r/drandom rng)))
+               (m/* r (r/drandom rng)) r)]
        (Vec2. (m/* r (m/cos a))
               (m/* r (m/sin a)))))))
 

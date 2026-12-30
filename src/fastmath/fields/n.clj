@@ -14,7 +14,7 @@
   ([] {:type :random
        :config (fn [rng] {:parity (r/irandom rng)
                       :n (u/sirand rng 1 10)})})
-  ([^double amount {:keys [^long parity ^long n]}]
+  ([^double amount {:keys [rng ^long parity ^long n]}]
    (let [nnz (double (if (m/zero? n) 1.0 n))
          vvar (m// amount m/PI)
          vvar2 (m/* 0.5 vvar)
@@ -27,7 +27,7 @@
        (let [x (if isodd? (.x v) (m/* vvar (m/atan2 (.x v) (.y v))))
              y (if isodd? (.y v) (m/* vvar2 (m/log (v/magsq v))))
              angle (m// (m/+ (m/atan2 y x)
-                         (m/* m/TWO_PI (r/lrand iabsn))) nnz)
+                         (m/* m/TWO_PI (r/lrandom rng iabsn))) nnz)
              r (m/* amount (m/pow (m/+ (m/* x x) (m/* y y)) cn) p)
              cosa (m/* r (m/cos angle))
              sina (m/* r (m/sin angle))]
@@ -56,10 +56,10 @@
 (defn noise
   "Noise"
   ([] {:type :pattern})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [_]
-     (let [a (r/drand m/TWO_PI)
-           r (r/drand amount)]
+     (let [a (r/drandom rng m/TWO_PI)
+           r (r/drandom rng amount)]
        (Vec2. (m/* r (m/cos a))
               (m/* r (m/sin a)))))))
 

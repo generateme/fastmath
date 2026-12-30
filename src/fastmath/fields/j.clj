@@ -202,12 +202,12 @@
        :config (fn [rng] {:re (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.1 10.0))
                       :im (r/drandom rng -2.0 2.0)
                       :dist (r/drandom rng -2.0 2.0)})})
-  ([^double amount {:keys [^double re ^double im ^double dist]}]
+  ([^double amount {:keys [rng ^double re ^double im ^double dist]}]
    (let [im (m/* 0.01 im)
          rre (m// (m/+ m/EPSILON re))]
      (fn [^Vec2 v]
        (let [arg (m/+ (v/heading v)
-                    (m/* m/TWO_PI (m/mod (r/lrand) re)))
+                    (m/* m/TWO_PI (m/mod (r/lrandom rng) re)))
              lnmod (m/* dist (m/log (v/magsq v)))
              a (m/+ (m/* arg rre)
                   (m/* lnmod im))
@@ -219,9 +219,9 @@
 (defn julia
   "Julia"
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [^Vec2 v]
-     (let [a (m/+ (m/* 0.5 (v/heading v)) (m/* m/PI (r/lrand 2)))
+     (let [a (m/+ (m/* 0.5 (v/heading v)) (m/* m/PI (r/lrandom rng 2)))
            r (m/* amount (m/sqrt (v/mag v)))]
        (Vec2. (m/* r (m/cos a)) (m/* r (m/sin a)))))))
 
@@ -235,14 +235,14 @@
                       :f (r/randval-rng rng 0.0 (r/drandom rng -1.5 1.5))
                       :power (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.1 10.0))
                       :dist (u/sdrand rng 0.1 2.5)})})
-  ([^double amount {:keys [^double a ^double b ^double c ^double d ^double e ^double f
+  ([^double amount {:keys [rng ^double a ^double b ^double c ^double d ^double e ^double f
                            ^double power ^double dist]}]
    (let [absn (m/long-max 1 (long (m/abs power)))
          cn (m/* 0.5 (m// dist power))]
      (fn [^Vec2 v]
        (let [x (m/+ (m/* a (.x v)) (m/* b (.y v)) e)
              y (m/+ (m/* c (.x v)) (m/* d (.y v)) f)
-             angle (m/+ (v/heading v) (m/* m/TWO_PI (r/lrand absn)))
+             angle (m/+ (v/heading v) (m/* m/TWO_PI (r/lrandom rng absn)))
              r (m/* amount (m/pow (m/+ (m/* x x) (m/* y y)) cn))]
          (Vec2. (m/* r (m/cos angle))
                 (m/* r (m/sin angle))))))))
@@ -252,11 +252,11 @@
   ([] {:type :random
        :config (fn [rng] {:power (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.1 10.0))
                       :dist (u/sdrand rng 0.1 2.5)})})
-  ([^double amount {:keys [^double power ^double dist]}]
+  ([^double amount {:keys [rng ^double power ^double dist]}]
    (let [abspower (m/max 1 (int (m/abs power)))
          cpower (m/* 0.5 (m// dist power))]
      (fn [v]
-       (let [a (m// (m/+ (v/heading v) (m/* m/TWO_PI (double (r/irand abspower)))) power)
+       (let [a (m// (m/+ (v/heading v) (m/* m/TWO_PI (double (r/irandom rng abspower)))) power)
              r (m/* amount (m/pow (v/magsq v) cpower))]
          (Vec2. (m/* r (m/cos a)) (m/* r (m/sin a))))))))
 
@@ -265,7 +265,7 @@
        :config (fn [rng] {:mode (r/irandom rng 3)
                       :re-div (u/sdrand rng 0.1 2.0)
                       :im-div (r/drandom rng -2.0 2.0)})})
-  ([^double amount {:keys [^long mode ^double re-div ^double im-div]}]
+  ([^double amount {:keys [rng ^long mode ^double re-div ^double im-div]}]
    (let [mode (m/long-mod mode 3)
          z3 (c/complex re-div im-div)
          me? (m/even? mode)
@@ -282,20 +282,20 @@
                  (if ml2? (c/sqrt z) z)
                  (c/div z z3)
                  (c/scale z amount))]
-         (if ml2? (r/randval z (c/neg z)) z))))))
+         (if ml2? (r/randval-rng rng z (c/neg z)) z))))))
 
 (defn juliaq
   "juliaq by Zueuk, http://zueuk.deviantart.com/art/juliaq-Apophysis-plugins-340813357"
   ([] {:type :random
        :config (fn [rng] {:power (u/sirand rng 1 10)
                       :divisor (r/drandom rng -2.0 2.0)})})
-  ([^double amount {:keys [^double divisor ^double power]}]
+  ([^double amount {:keys [rng ^double divisor ^double power]}]
    (let [inv-power (m// divisor power)
          half-inv-power (m/* 0.5 inv-power)
          inv-power-2pi (m// m/TWO_PI power)]
      (fn [^Vec2 v]
        (let [a (m/+ (m/* inv-power (v/heading v))
-                  (m/* inv-power-2pi (double (r/irand))))
+                  (m/* inv-power-2pi (double (r/irandom rng))))
              r (m/* amount (m/pow (v/magsq v) half-inv-power))]
          (Vec2. (m/* r (m/cos a)) (m/* r (m/sin a))))))))
 
@@ -304,11 +304,11 @@
   ([] {:type :random
        :config (fn [rng] {:power (r/randval-rng rng (u/sirand rng 1 10) (u/sdrand rng 0.1 10.0))
                       :dist (u/sdrand rng 0.1 2.5)})})
-  ([^double amount {:keys [^double power ^double dist]}]
+  ([^double amount {:keys [rng ^double power ^double dist]}]
    (let [abspower (m/max 1 (int (m/abs power)))
          cpower (m/* 0.5 (m// dist power))]
      (fn [v]
-       (let [rnd (double (r/irand abspower))
+       (let [rnd (double (r/irandom rng abspower))
              a (if (m/zero? (m/bit-and (long rnd) 1))
                  (m// (m/+ (m/* m/TWO_PI rnd) (v/heading v)) power)
                  (m// (m/- (m/* m/TWO_PI rnd) (v/heading v)) power))
@@ -320,9 +320,9 @@
 (defn julia2
   "Julia with different angle calc"
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [^Vec2 v]
-     (let [a (m/+ (m/* 0.5 (m/atan2 (.x v) (.y v))) (m/* m/PI (r/lrand 2)))
+     (let [a (m/+ (m/* 0.5 (m/atan2 (.x v) (.y v))) (m/* m/PI (r/lrandom rng 2)))
            r (m/* amount (m/sqrt (v/mag v)))]
        (Vec2. (m/* r (m/cos a)) (m/* r (m/sin a)))))))
 

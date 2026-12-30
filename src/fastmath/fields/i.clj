@@ -29,24 +29,24 @@
                       :ymod1 (u/sdrand rng 0.1 2.0)
                       :ymod2 (u/sdrand rng 0.1 2.0)
                       :yheight (u/sdrand rng 0.2 4.0)})})
-  ([^double amount {:keys [^double xwidth ^double xtilesize ^double xmod1 ^double xmod2 ^double xheight
+  ([^double amount {:keys [rng ^double xwidth ^double xtilesize ^double xmod1 ^double xmod2 ^double xheight
                            ^double ywidth ^double ytilesize ^double ymod1 ^double ymod2 ^double yheight]}]
    (let [xr1 (m/* xmod2 xmod1)
          yr1 (m/* ymod2 ymod1)]
      (fn [^Vec2 v]
-       (-> (r/randval
-            (let [x (r/randval xwidth (m/- xwidth))]
-              (Vec2. (m/* xtilesize (m/+ (.x v) (m/round (m/* x (m/log (r/drand))))))
+       (-> (r/randval-rng rng
+            (let [x (r/randval-rng rng xwidth (m/- xwidth))]
+              (Vec2. (m/* xtilesize (m/+ (.x v) (m/round (m/* x (m/log (r/drandom rng))))))
                      (cond
                        (m/> (.y v) xmod1) (m/* xheight (m/- (m/mod (m/+ (.y v) xmod1) xr1) xmod1))
                        (m/< (.y v) (m/- xmod1)) (m/* xheight (m/- xmod1 (m/mod (m/- xmod1 (.y v)) xr1)))
                        :else (m/* xheight (.y v)))))
-            (let [y (r/randval yheight (m/- yheight))]
+            (let [y (r/randval-rng rng yheight (m/- yheight))]
               (Vec2. (cond
                        (m/> (.x v) ymod1) (m/* ywidth (m/- (m/mod (m/+ (.x v) ymod1) yr1) ymod1))
                        (m/< (.x v) (m/- ymod1)) (m/* ywidth (m/- ymod1 (m/mod (m/- ymod1 (.x v)) yr1)))
                        :else (m/* ywidth (.x v)))
-                     (m/* ytilesize (m/+ (.y v) (m/round (m/* y (m/log (r/drand)))))))))
+                     (m/* ytilesize (m/+ (.y v) (m/round (m/* y (m/log (r/drandom rng)))))))))
            (v/mult amount))))))
 
 (defn invsquircular
@@ -62,11 +62,11 @@
 (defn invtree
   "InvTree"
   ([] {:type :random})
-  ([^double amount _]
+  ([^double amount {:keys [rng]}]
    (fn [^Vec2 v]
      (cond
-       (r/brand 0.333) (v/mult v (m/* 0.5 amount))
-       (r/brand 0.666) (v/mult (Vec2. (m// (m/inc (.x v)))
+       (r/brandom rng 0.333) (v/mult v (m/* 0.5 amount))
+       (r/brandom rng 0.666) (v/mult (Vec2. (m// (m/inc (.x v)))
                                       (m// (.y v) (m/inc (.y v)))) amount)
        :else (v/mult (Vec2. (m// (.x v) (m/inc (.x v)))
                             (m// (m/inc (.y v)))) amount)))))
@@ -82,14 +82,14 @@
                       :y-mult (u/sdrand rng 0.5 2.0)
                       :center (u/sdrand rng 0.5 4.0)
                       :x2y2-add (r/drandom rng -1.0 1.0)})})
-  ([^double amount {:keys [^double power ^double y2-mult ^double a2x-mult ^double a2y-mult ^double a2y-add
+  ([^double amount {:keys [rng ^double power ^double y2-mult ^double a2x-mult ^double a2y-mult ^double a2y-add
                            ^double cos-mult ^double y-mult ^double center ^double x2y2-add]}]
    (fn [^Vec2 v]
      (let [xs (m/* (.x v) (.x v))
            ys (m/* (.y v) (.y v))
            z (m/+ x2y2-add (m/pow (m/+ xs (m/* ys y2-mult)) power))
            q (m/+ (m/* 0.5 (m/atan2 (m/* (.x v) a2x-mult) (m/+ (m/* (.y v) a2y-mult) a2y-add)))
-                (m/* m/PI (r/lrand 2)))
+                (m/* m/PI (r/lrandom rng 2)))
            r (m/* amount (m/cos (m/* z cos-mult)) (m// (m/* z center)))]
        (Vec2. (m/* r (m/sin q)) (m/* r (m/cos q) y-mult))))))
 

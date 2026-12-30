@@ -102,9 +102,9 @@
   ([] {:type :random
        :config (fn [rng] {:scale (u/sdrand rng 0.01 0.5)
                       :n (u/sdrand rng 0.01 5.0)})})
-  ([^double amount {:keys [^double scale ^double n]}]
+  ([^double amount {:keys [rng ^double scale ^double n]}]
    (fn [^Vec2 v]
-     (let [i (int (m/inc (r/drand n)))
+     (let [i (int (m/inc (r/drandom rng n)))
            a (m/* i 2.399963229728653)
            sina (m/sin a)
            cosa (m/cos a)
