@@ -1,0 +1,2726 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Discrete wavelets – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./transform.cwt.html" rel="next">
+<link href="./transform.fourier.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-390a396b3f73b84e2e3dca8825b9b0df.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./transform.overview.html">Transforms</a></li><li class="breadcrumb-item"><a href="./transform.wavelets.html">Discrete wavelets</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Fastmath documentation</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Transforms</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Transforms</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Fourier and related transforms</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.wavelets.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Discrete wavelets</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.cwt.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Continuous wavelets</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#wavelets" id="toc-wavelets" class="nav-link active" data-scroll-target="#wavelets">Wavelets</a></li>
+  <li><a href="#boundary-modes" id="toc-boundary-modes" class="nav-link" data-scroll-target="#boundary-modes">Boundary modes</a></li>
+  <li><a href="#discrete-wavelet-transform" id="toc-discrete-wavelet-transform" class="nav-link" data-scroll-target="#discrete-wavelet-transform">Discrete wavelet transform</a></li>
+  <li><a href="#one-level" id="toc-one-level" class="nav-link" data-scroll-target="#one-level">One level</a></li>
+  <li><a href="#wavelet-packets" id="toc-wavelet-packets" class="nav-link" data-scroll-target="#wavelet-packets">Wavelet packets</a></li>
+  <li><a href="#multiresolution-analysis" id="toc-multiresolution-analysis" class="nav-link" data-scroll-target="#multiresolution-analysis">Multiresolution analysis</a></li>
+  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a></li>
+  <li><a href="#use-cases" id="toc-use-cases" class="nav-link" data-scroll-target="#use-cases">Use cases</a>
+  <ul>
+  <li><a href="#finding-a-jump" id="toc-finding-a-jump" class="nav-link" data-scroll-target="#finding-a-jump">Finding a jump</a></li>
+  <li><a href="#denoising" id="toc-denoising" class="nav-link" data-scroll-target="#denoising">Denoising</a></li>
+  </ul></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#wavelets-1" id="toc-wavelets-1" class="nav-link" data-scroll-target="#wavelets-1">Wavelets</a>
+  <ul>
+  <li><a href="#ref-fastmath-transform-wavelets--wavelet_names" id="toc-ref-fastmath-transform-wavelets--wavelet_names" class="nav-link" data-scroll-target="#ref-fastmath-transform-wavelets--wavelet_names"><code>wv/wavelet-names</code></a></li>
+  <li><a href="#ref-fastmath-transform-wavelets--wavelet" id="toc-ref-fastmath-transform-wavelets--wavelet" class="nav-link" data-scroll-target="#ref-fastmath-transform-wavelets--wavelet"><code>wv/wavelet</code></a></li>
+  <li><a href="#ref-fastmath-transform-wavelets--__GT_wavelet" id="toc-ref-fastmath-transform-wavelets--__GT_wavelet" class="nav-link" data-scroll-target="#ref-fastmath-transform-wavelets--__GT_wavelet"><code>wv/-&gt;wavelet</code></a></li>
+  <li><a href="#ref-fastmath-transform-wavelets--qmf" id="toc-ref-fastmath-transform-wavelets--qmf" class="nav-link" data-scroll-target="#ref-fastmath-transform-wavelets--qmf"><code>wv/qmf</code></a></li>
+  <li><a href="#ref-fastmath-transform-wavelets--phi" id="toc-ref-fastmath-transform-wavelets--phi" class="nav-link" data-scroll-target="#ref-fastmath-transform-wavelets--phi"><code>wv/phi</code></a></li>
+  <li><a href="#ref-fastmath-transform-wavelets--psi" id="toc-ref-fastmath-transform-wavelets--psi" class="nav-link" data-scroll-target="#ref-fastmath-transform-wavelets--psi"><code>wv/psi</code></a></li>
+  <li><a href="#ref-fastmath-transform-wavelets--coeffs_size" id="toc-ref-fastmath-transform-wavelets--coeffs_size" class="nav-link" data-scroll-target="#ref-fastmath-transform-wavelets--coeffs_size"><code>wv/coeffs-size</code></a></li>
+  <li><a href="#ref-fastmath-transform-wavelets--wavelet_name" id="toc-ref-fastmath-transform-wavelets--wavelet_name" class="nav-link" data-scroll-target="#ref-fastmath-transform-wavelets--wavelet_name"><code>wv/wavelet-name</code></a></li>
+  <li><a href="#ref-fastmath-transform-wavelets--scaling_function" id="toc-ref-fastmath-transform-wavelets--scaling_function" class="nav-link" data-scroll-target="#ref-fastmath-transform-wavelets--scaling_function"><code>wv/scaling-function</code></a></li>
+  <li><a href="#ref-fastmath-transform-wavelets--wavelet_function" id="toc-ref-fastmath-transform-wavelets--wavelet_function" class="nav-link" data-scroll-target="#ref-fastmath-transform-wavelets--wavelet_function"><code>wv/wavelet-function</code></a></li>
+  </ul></li>
+  <li><a href="#boundary-modes-1" id="toc-boundary-modes-1" class="nav-link" data-scroll-target="#boundary-modes-1">Boundary modes</a>
+  <ul>
+  <li><a href="#ref-fastmath-transform-wavelets--modes" id="toc-ref-fastmath-transform-wavelets--modes" class="nav-link" data-scroll-target="#ref-fastmath-transform-wavelets--modes"><code>wv/modes</code></a></li>
+  <li><a href="#ref-fastmath-transform-wavelets--coeffs_length" id="toc-ref-fastmath-transform-wavelets--coeffs_length" class="nav-link" data-scroll-target="#ref-fastmath-transform-wavelets--coeffs_length"><code>wv/coeffs-length</code></a></li>
+  <li><a href="#ref-fastmath-transform-wavelets--max_level" id="toc-ref-fastmath-transform-wavelets--max_level" class="nav-link" data-scroll-target="#ref-fastmath-transform-wavelets--max_level"><code>wv/max-level</code></a></li>
+  </ul></li>
+  <li><a href="#discrete-wavelet-transform-1" id="toc-discrete-wavelet-transform-1" class="nav-link" data-scroll-target="#discrete-wavelet-transform-1">Discrete wavelet transform</a>
+  <ul>
+  <li><a href="#ref-fastmath-transform--dwt" id="toc-ref-fastmath-transform--dwt" class="nav-link" data-scroll-target="#ref-fastmath-transform--dwt"><code>dwt</code></a></li>
+  <li><a href="#ref-fastmath-transform--idwt" id="toc-ref-fastmath-transform--idwt" class="nav-link" data-scroll-target="#ref-fastmath-transform--idwt"><code>idwt</code></a></li>
+  </ul></li>
+  <li><a href="#one-level-1" id="toc-one-level-1" class="nav-link" data-scroll-target="#one-level-1">One level</a>
+  <ul>
+  <li><a href="#ref-fastmath-transform-wavelets--dwt_level" id="toc-ref-fastmath-transform-wavelets--dwt_level" class="nav-link" data-scroll-target="#ref-fastmath-transform-wavelets--dwt_level"><code>wv/dwt-level</code></a></li>
+  <li><a href="#ref-fastmath-transform-wavelets--idwt_level" id="toc-ref-fastmath-transform-wavelets--idwt_level" class="nav-link" data-scroll-target="#ref-fastmath-transform-wavelets--idwt_level"><code>wv/idwt-level</code></a></li>
+  </ul></li>
+  <li><a href="#wavelet-packets-1" id="toc-wavelet-packets-1" class="nav-link" data-scroll-target="#wavelet-packets-1">Wavelet packets</a>
+  <ul>
+  <li><a href="#ref-fastmath-transform--wpt" id="toc-ref-fastmath-transform--wpt" class="nav-link" data-scroll-target="#ref-fastmath-transform--wpt"><code>wpt</code></a></li>
+  <li><a href="#ref-fastmath-transform--iwpt" id="toc-ref-fastmath-transform--iwpt" class="nav-link" data-scroll-target="#ref-fastmath-transform--iwpt"><code>iwpt</code></a></li>
+  <li><a href="#ref-fastmath-transform--wpd" id="toc-ref-fastmath-transform--wpd" class="nav-link" data-scroll-target="#ref-fastmath-transform--wpd"><code>wpd</code></a></li>
+  </ul></li>
+  <li><a href="#multiresolution-analysis-1" id="toc-multiresolution-analysis-1" class="nav-link" data-scroll-target="#multiresolution-analysis-1">Multiresolution analysis</a>
+  <ul>
+  <li><a href="#ref-fastmath-transform--mra" id="toc-ref-fastmath-transform--mra" class="nav-link" data-scroll-target="#ref-fastmath-transform--mra"><code>mra</code></a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./transform.overview.html">Transforms</a></li><li class="breadcrumb-item"><a href="./transform.wavelets.html">Discrete wavelets</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Discrete wavelets</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<p>A discrete wavelet transform splits a signal into a coarse approximation and details at a sequence of scales (octaves). Each coefficient belongs to a scale and a position, so the transform shows where in the signal each scale is active, and it keeps the total number of coefficients of the signal with an exact inverse. Use it to denoise and compress signals, to find jumps and to separate slow trends from fast changes. The implementation follows PyWavelets: the same filters, boundary modes and band lengths. This page covers:</p>
+<ul>
+<li><p><strong>Wavelets</strong>: <code>wavelet-names</code>, <code>wavelet</code>, <code>-&gt;wavelet</code>, <code>qmf</code>, <code>phi</code>, <code>psi</code>, <code>coeffs-size</code>, <code>wavelet-name</code>, <code>scaling-function</code>, <code>wavelet-function</code>; the filter banks and the functions <span class="math inline">\(\phi\)</span> and <span class="math inline">\(\psi\)</span>.</p></li>
+<li><p><strong>Boundary modes</strong>: <code>modes</code>, <code>coeffs-length</code>, <code>max-level</code>; how the signal is extended at its ends.</p></li>
+<li><p><strong>Discrete wavelet transform</strong>: <code>dwt</code>, <code>idwt</code>; bands, levels, flat coefficients.</p></li>
+<li><p><strong>One level</strong>: <code>dwt-level</code>, <code>idwt-level</code>, the engine of the transforms.</p></li>
+<li><p><strong>Wavelet packets</strong>: <code>wpt</code>, <code>iwpt</code>, <code>wpd</code>; every band split again.</p></li>
+<li><p><strong>Multiresolution analysis</strong>: <code>mra</code>, components which sum to the signal.</p></li>
+<li><p><strong>Comparison</strong>: which wavelet compresses a test signal best.</p></li>
+<li><p><strong>Use cases</strong>: finding a jump and denoising.</p></li>
+</ul>
+<p>The continuous wavelets (<code>morl</code>, <code>mexh</code>, …) are on the page <a href="transform.cwt.html">Continuous wavelets</a>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.transform <span class="at">:as</span> t]</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>         '[fastmath.transform.wavelets <span class="at">:as</span> wv])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="wavelets" class="level2">
+<h2 class="anchored" data-anchor-id="wavelets">Wavelets</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-transform-wavelets--wavelet_names"><code>wv/wavelet-names</code></a></li>
+<li><a href="#ref-fastmath-transform-wavelets--wavelet"><code>wv/wavelet</code></a></li>
+<li><a href="#ref-fastmath-transform-wavelets--__GT_wavelet"><code>wv/-&gt;wavelet</code></a></li>
+<li><a href="#ref-fastmath-transform-wavelets--qmf"><code>wv/qmf</code></a></li>
+<li><a href="#ref-fastmath-transform-wavelets--phi"><code>wv/phi</code></a></li>
+<li><a href="#ref-fastmath-transform-wavelets--psi"><code>wv/psi</code></a></li>
+<li><a href="#ref-fastmath-transform-wavelets--coeffs_size"><code>wv/coeffs-size</code></a></li>
+<li><a href="#ref-fastmath-transform-wavelets--wavelet_name"><code>wv/wavelet-name</code></a></li>
+<li><a href="#ref-fastmath-transform-wavelets--scaling_function"><code>wv/scaling-function</code></a></li>
+<li><a href="#ref-fastmath-transform-wavelets--wavelet_function"><code>wv/wavelet-function</code></a></li>
+</ul>
+</div>
+</div>
+<p>A discrete wavelet is a filter bank of four filters of the same length <span class="math inline">\(L\)</span>, in the orientation of PyWavelets:</p>
+<ul>
+<li><p>the decomposition low-pass filter <code>dec-lo</code> (the scaling filter, <span class="math inline">\(\phi\)</span>) and high-pass filter <code>dec-hi</code> (the wavelet filter, <span class="math inline">\(\psi\)</span>), used by the forward transform;</p></li>
+<li><p>the reconstruction filters <code>rec-lo</code> and <code>rec-hi</code>, used by the inverse.</p></li>
+</ul>
+<p>For an orthogonal wavelet the reconstruction filters are the reversed decomposition filters and the high-pass filter is the quadrature mirror of the low-pass one:</p>
+<p><span class="math display">\[h^{\text{rec}}_n = (-1)^n\, g^{\text{rec}}_{L-1-n}\]</span></p>
+<p>A biorthogonal wavelet (<code>biorX.Y</code>, <code>rbioX.Y</code>) has four different filters: symmetric (linear phase), not orthogonal, still with exact reconstruction.</p>
+<p>A wavelet is given by its name (a string, or a keyword alias) or as a wavelet object. The families:</p>
+<ul>
+<li><p><code>haar</code> (= <code>db1</code>), Daubechies <code>db1</code>-<code>db45</code> (the shortest filter with a given number of vanishing moments), symlets <code>sym2</code>-<code>sym45</code> (nearly symmetric Daubechies), coiflets <code>coif1</code>-<code>coif17</code> (vanishing moments also of <span class="math inline">\(\phi\)</span>);</p></li>
+<li><p>biorthogonal <code>bior1.1</code>-<code>bior6.8</code> and their reverses <code>rbio1.1</code>-<code>rbio6.8</code>;</p></li>
+<li><p><code>dmey</code> (a finite approximation of the Meyer wavelet), <code>battle3</code> (cubic Battle-Lemarié, truncated);</p></li>
+<li><p>filters from MATLAB with limited precision: <code>beyl</code>, <code>bl7</code>-<code>bl10</code>, <code>fk4</code>-<code>fk22</code>, <code>han2.3</code>-<code>han5.5</code>, <code>mb4.2</code>-<code>mb32.3</code>, <code>vaid</code>;</p></li>
+<li><p><code>la8</code>-<code>la20</code> (least asymmetric) equal to <code>sym4</code>-<code>sym10</code>, and keywords, the names of the former JWave library (<code>:daubechies-4</code> is <code>db4</code>).</p></li>
+</ul>
+<p>The calls:</p>
+<ul>
+<li><code>wavelet-names</code> - a value: the sorted names (keywords first, then strings).</li>
+<li><code>(wavelet name)</code> - the wavelet object of a name, an object returned as is; returns the object.</li>
+<li><code>(-&gt;wavelet name dec-lo)</code> - an orthogonal wavelet from its decomposition low-pass filter; returns a wavelet object.</li>
+<li><code>(-&gt;wavelet name dec-lo dec-hi)</code> - an orthogonal wavelet, the reconstruction filters reversed; returns a wavelet object.</li>
+<li><code>(-&gt;wavelet name dec-lo dec-hi rec-lo rec-hi)</code> - a general filter bank; returns a wavelet object.</li>
+<li><code>(qmf coeffs)</code> - the quadrature mirror filter: reversed, every odd element negated; returns a vector.</li>
+<li><code>(phi w)</code>, <code>(phi w kind)</code> - the low-pass filter, decomposition by default; returns a <code>double</code> array.</li>
+<li><code>(psi w)</code>, <code>(psi w kind)</code> - the high-pass filter, decomposition by default; returns a <code>double</code> array.</li>
+<li><code>(coeffs-size w)</code> - the filter length <span class="math inline">\(L\)</span>; returns a long.</li>
+<li><code>(wavelet-name w)</code> - the name of the filter table; returns a string.</li>
+<li><code>(scaling-function w)</code>, <code>(scaling-function w level)</code>, <code>(scaling-function w level reconstruction?)</code> - the function <span class="math inline">\(\phi\)</span>; returns a function of <code>x</code>.</li>
+<li><code>(wavelet-function w)</code>, <code>(wavelet-function w level)</code>, <code>(wavelet-function w level reconstruction?)</code> - the function <span class="math inline">\(\psi\)</span>; returns a function of <code>x</code>.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>name</code></td>
+<td style="text-align: left;">the name of a wavelet</td>
+<td style="text-align: left;">a string or keyword of <code>wavelet-names</code> (<code>wavelet</code>); any value (<code>-&gt;wavelet</code>, kept as the name)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>dec-lo</code>, <code>dec-hi</code>, <code>rec-lo</code>, <code>rec-hi</code></td>
+<td style="text-align: left;">the filters</td>
+<td style="text-align: left;">sequences of numbers of one length, at least 2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>coeffs</code></td>
+<td style="text-align: left;">a filter</td>
+<td style="text-align: left;">a sequence of numbers</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>w</code></td>
+<td style="text-align: left;">a wavelet</td>
+<td style="text-align: left;">a name or a wavelet object</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>kind</code></td>
+<td style="text-align: left;">which filter</td>
+<td style="text-align: left;"><code>:dec</code> (<code>:d</code>, <code>:de</code>, <code>:deconstruction</code>; default) or <code>:rec</code> (<code>:r</code>, <code>:re</code>, <code>:reconstruction</code>)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>level</code></td>
+<td style="text-align: left;">refinement of the cascade algorithm</td>
+<td style="text-align: left;">a positive integer, default 8: <span class="math inline">\(\phi\)</span>, <span class="math inline">\(\psi\)</span> sampled at <span class="math inline">\(2^{level}\)</span> points per unit and linearly interpolated</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>reconstruction?</code></td>
+<td style="text-align: left;">for a biorthogonal wavelet, the function of the reconstruction filters</td>
+<td style="text-align: left;"><code>false</code> (default) or <code>true</code>; ignored for an orthogonal one</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">take</span> <span class="dv">6</span> (<span class="kw">filter</span> <span class="kw">string?</span> wv/wavelet-names)) <span class="co">;; =&gt; ("battle3" "beyl" "bior1.1" "bior1.3" "bior1.5" "bior2.2")</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (wv/phi <span class="st">"db2"</span>)) <span class="co">;; =&gt; (-0.12940952255126037 0.2241438680420134 0.8365163037378079 0.48296291314453416)</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (wv/psi <span class="st">"db2"</span>)) <span class="co">;; =&gt; (-0.48296291314453416 0.8365163037378079 -0.2241438680420134 -0.12940952255126037)</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (wv/phi <span class="st">"db2"</span> <span class="at">:rec</span>)) <span class="co">;; =&gt; (0.48296291314453416 0.8365163037378079 0.2241438680420134 -0.12940952255126037)</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>(wv/coeffs-size <span class="st">"db4"</span>) <span class="co">;; =&gt; 8</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>(wv/wavelet-name <span class="at">:daubechies-4</span>) <span class="co">;; =&gt; "db4"</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>(wv/qmf [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; [4.0 -3.0 2.0 -1.0]</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>((wv/scaling-function <span class="st">"db2"</span>) <span class="fl">1.0</span>) <span class="co">;; =&gt; 1.3645956170509073</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>The number of names, strings and keywords:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">count</span> wv/wavelet-names)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="dv">237</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A wavelet object from the Haar low-pass filter <span class="math inline">\((1/\sqrt{2}, 1/\sqrt{2})\)</span>. <code>-&gt;wavelet</code> builds the other three filters, and the object transforms as the named <code>haar</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> my-haar </span>(wv/-&gt;wavelet <span class="st">"my-haar"</span> [m/SQRT2_2 m/SQRT2_2]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>[(<span class="kw">seq</span> (wv/psi my-haar)) (<span class="kw">seq</span> (wv/psi my-haar <span class="at">:rec</span>))]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>[(-<span class="fl">0.7071067811865476</span> <span class="fl">0.7071067811865476</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a> (<span class="fl">0.7071067811865476</span> -<span class="fl">0.7071067811865476</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">=</span> (t/dwt [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] my-haar) (t/dwt [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] <span class="st">"haar"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="va">true</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>An unknown name throws:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (wv/wavelet <span class="st">"db99"</span>) (<span class="kw">catch</span> clojure.lang.ExceptionInfo <span class="kw">e</span> [(ex-message <span class="kw">e</span>) (ex-data <span class="kw">e</span>)]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>[<span class="st">"Unknown wavelet."</span> {<span class="at">:wavelet</span> <span class="st">"db99"</span>}]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The filters themselves are the input of the transform; <code>scaling-function</code> and <code>wavelet-function</code> give the functions <span class="math inline">\(\phi\)</span> and <span class="math inline">\(\psi\)</span> behind them, computed by the cascade algorithm as <code>pywt.Wavelet.wavefun</code>. A longer filter gives smoother functions on a wider support <span class="math inline">\([0, L-1]\)</span>.</p>
+<p>Every wavelet of the filter table by family, with its filter length <span class="math inline">\(L\)</span> (the aliases <code>la8</code>-<code>la20</code> and the keywords are left out):</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> natural-key</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"A sort key of a wavelet name: its letters, then its numbers as numbers (`db2` before `db10`)."</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  [nm]</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  [(<span class="kw">re-find</span> <span class="ss">#"^[a-z]+"</span> nm) (<span class="kw">mapv</span> parse-double (<span class="kw">re-seq</span> <span class="ss">#"[0-9]+(?:\.[0-9]+)?"</span> nm))])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> families</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [names (<span class="kw">sort-by</span> natural-key (<span class="kw">remove</span> #(<span class="kw">re-find</span> <span class="ss">#"^la[0-9]"</span> <span class="va">%</span>) (<span class="kw">filter</span> <span class="kw">string?</span> wv/wavelet-names)))</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>        family-of (<span class="kw">fn</span> [nm] (<span class="kw">condp</span> <span class="kw">re-find</span> nm</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>                             <span class="ss">#"^(haar|db)"</span> <span class="st">"Haar and Daubechies"</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>                             <span class="ss">#"^sym"</span> <span class="st">"Symlets"</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>                             <span class="ss">#"^coif"</span> <span class="st">"Coiflets"</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>                             <span class="ss">#"^bior"</span> <span class="st">"Biorthogonal"</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>                             <span class="ss">#"^rbio"</span> <span class="st">"Reverse biorthogonal"</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>                             <span class="st">"Other"</span>))]</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">group-by</span> family-of names)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> family-order </span>[<span class="st">"Haar and Daubechies"</span> <span class="st">"Symlets"</span> <span class="st">"Coiflets"</span> <span class="st">"Biorthogonal"</span> <span class="st">"Reverse biorthogonal"</span> <span class="st">"Other"</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 17%">
+<col style="width: 9%">
+<col style="width: 73%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">family</th>
+<th style="text-align: left;">count</th>
+<th style="text-align: left;">names (filter length L)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Haar and Daubechies</td>
+<td style="text-align: left;">46</td>
+<td style="text-align: left;"><code>db1</code> (2), <code>db2</code> (4), <code>db3</code> (6), <code>db4</code> (8), <code>db5</code> (10), <code>db6</code> (12), <code>db7</code> (14), <code>db8</code> (16), <code>db9</code> (18), <code>db10</code> (20), <code>db11</code> (22), <code>db12</code> (24), <code>db13</code> (26), <code>db14</code> (28), <code>db15</code> (30), <code>db16</code> (32), <code>db17</code> (34), <code>db18</code> (36), <code>db19</code> (38), <code>db20</code> (40), <code>db21</code> (42), <code>db22</code> (44), <code>db23</code> (46), <code>db24</code> (48), <code>db25</code> (50), <code>db26</code> (52), <code>db27</code> (54), <code>db28</code> (56), <code>db29</code> (58), <code>db30</code> (60), <code>db31</code> (62), <code>db32</code> (64), <code>db33</code> (66), <code>db34</code> (68), <code>db35</code> (70), <code>db36</code> (72), <code>db37</code> (74), <code>db38</code> (76), <code>db39</code> (78), <code>db40</code> (80), <code>db41</code> (82), <code>db42</code> (84), <code>db43</code> (86), <code>db44</code> (88), <code>db45</code> (90), <code>haar</code> (2)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Symlets</td>
+<td style="text-align: left;">44</td>
+<td style="text-align: left;"><code>sym2</code> (4), <code>sym3</code> (6), <code>sym4</code> (8), <code>sym5</code> (10), <code>sym6</code> (12), <code>sym7</code> (14), <code>sym8</code> (16), <code>sym9</code> (18), <code>sym10</code> (20), <code>sym11</code> (22), <code>sym12</code> (24), <code>sym13</code> (26), <code>sym14</code> (28), <code>sym15</code> (30), <code>sym16</code> (32), <code>sym17</code> (34), <code>sym18</code> (36), <code>sym19</code> (38), <code>sym20</code> (40), <code>sym21</code> (42), <code>sym22</code> (44), <code>sym23</code> (46), <code>sym24</code> (48), <code>sym25</code> (50), <code>sym26</code> (52), <code>sym27</code> (54), <code>sym28</code> (56), <code>sym29</code> (58), <code>sym30</code> (60), <code>sym31</code> (62), <code>sym32</code> (64), <code>sym33</code> (66), <code>sym34</code> (68), <code>sym35</code> (70), <code>sym36</code> (72), <code>sym37</code> (74), <code>sym38</code> (76), <code>sym39</code> (78), <code>sym40</code> (80), <code>sym41</code> (82), <code>sym42</code> (84), <code>sym43</code> (86), <code>sym44</code> (88), <code>sym45</code> (90)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Coiflets</td>
+<td style="text-align: left;">17</td>
+<td style="text-align: left;"><code>coif1</code> (6), <code>coif2</code> (12), <code>coif3</code> (18), <code>coif4</code> (24), <code>coif5</code> (30), <code>coif6</code> (36), <code>coif7</code> (42), <code>coif8</code> (48), <code>coif9</code> (54), <code>coif10</code> (60), <code>coif11</code> (66), <code>coif12</code> (72), <code>coif13</code> (78), <code>coif14</code> (84), <code>coif15</code> (90), <code>coif16</code> (96), <code>coif17</code> (102)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Biorthogonal</td>
+<td style="text-align: left;">15</td>
+<td style="text-align: left;"><code>bior1.1</code> (2), <code>bior1.3</code> (6), <code>bior1.5</code> (10), <code>bior2.2</code> (6), <code>bior2.4</code> (10), <code>bior2.6</code> (14), <code>bior2.8</code> (18), <code>bior3.1</code> (4), <code>bior3.3</code> (8), <code>bior3.5</code> (12), <code>bior3.7</code> (16), <code>bior3.9</code> (20), <code>bior4.4</code> (10), <code>bior5.5</code> (12), <code>bior6.8</code> (18)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Reverse biorthogonal</td>
+<td style="text-align: left;">15</td>
+<td style="text-align: left;"><code>rbio1.1</code> (2), <code>rbio1.3</code> (6), <code>rbio1.5</code> (10), <code>rbio2.2</code> (6), <code>rbio2.4</code> (10), <code>rbio2.6</code> (14), <code>rbio2.8</code> (18), <code>rbio3.1</code> (4), <code>rbio3.3</code> (8), <code>rbio3.5</code> (12), <code>rbio3.7</code> (16), <code>rbio3.9</code> (20), <code>rbio4.4</code> (10), <code>rbio5.5</code> (12), <code>rbio6.8</code> (18)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Other</td>
+<td style="text-align: left;">28</td>
+<td style="text-align: left;"><code>battle3</code> (162), <code>beyl</code> (18), <code>bl7</code> (14), <code>bl9</code> (18), <code>bl10</code> (20), <code>dmey</code> (62), <code>fk4</code> (4), <code>fk6</code> (6), <code>fk8</code> (8), <code>fk14</code> (14), <code>fk18</code> (18), <code>fk22</code> (22), <code>han2.3</code> (6), <code>han3.3</code> (8), <code>han4.5</code> (10), <code>han5.5</code> (14), <code>mb4.2</code> (4), <code>mb8.2</code> (8), <code>mb8.3</code> (8), <code>mb8.4</code> (8), <code>mb10.3</code> (10), <code>mb12.3</code> (12), <code>mb14.3</code> (14), <code>mb16.3</code> (16), <code>mb18.3</code> (18), <code>mb24.3</code> (24), <code>mb32.3</code> (32), <code>vaid</code> (24)</td>
+</tr>
+</tbody>
+</table>
+<p><span class="math inline">\(\phi\)</span> (blue) and <span class="math inline">\(\psi\)</span> (orange) of each wavelet over its support <span class="math inline">\([0, L-1]\)</span>, computed at the cascade level 6; for the biorthogonal families the decomposition functions:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> wavelet-curves</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"The panel of the gallery of the wavelet `nm`: φ and ψ sampled at 300 points of the support."</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  [nm]</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [xs (<span class="kw">map</span> (<span class="kw">fn</span> [i] (<span class="kw">*</span> (<span class="kw">dec</span> (wv/coeffs-size nm)) (<span class="kw">/</span> i <span class="fl">299.0</span>))) (<span class="kw">range</span> <span class="dv">300</span>))</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>        phi (wv/scaling-function nm <span class="dv">6</span>)</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>        psi (wv/wavelet-function nm <span class="dv">6</span>)]</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    [nm [[<span class="st">"φ"</span> (<span class="kw">map</span> (<span class="kw">fn</span> [x] [x (phi x)]) xs)] [<span class="st">"ψ"</span> (<span class="kw">map</span> (<span class="kw">fn</span> [x] [x (psi x)]) xs)]]]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="tabset-margin-container"></div><div class="panel-tabset">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">Haar and Daubechies</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">Symlets</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-3-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-3" role="tab" aria-controls="tabset-1-3" aria-selected="false" href="">Coiflets</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-4-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-4" role="tab" aria-controls="tabset-1-4" aria-selected="false" href="">Biorthogonal</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-5-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-5" role="tab" aria-controls="tabset-1-5" aria-selected="false" href="">Reverse biorthogonal</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-6-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-6" role="tab" aria-controls="tabset-1-6" aria-selected="false" href="">Other</a></li></ul>
+<div class="tab-content">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
+<div><p>φ blue, ψ orange</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image0.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image1.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image2.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image3.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image4.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image5.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image6.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image7.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image8.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image9.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image10.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image11.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image12.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image13.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image14.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image15.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image16.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image17.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image18.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image19.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image20.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image21.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image22.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image23.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image24.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image25.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image26.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image27.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image28.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image29.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image30.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image31.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image32.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image33.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image34.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image35.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image36.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image37.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image38.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image39.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image40.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image41.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image42.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image43.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image44.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image45.jpg" class="img-fluid"></p>
+</div></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div><p>φ blue, ψ orange</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image46.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image47.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image48.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image49.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image50.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image51.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image52.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image53.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image54.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image55.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image56.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image57.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image58.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image59.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image60.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image61.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image62.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image63.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image64.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image65.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image66.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image67.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image68.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image69.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image70.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image71.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image72.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image73.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image74.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image75.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image76.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image77.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image78.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image79.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image80.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image81.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image82.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image83.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image84.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image85.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image86.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image87.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image88.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image89.jpg" class="img-fluid"></p>
+</div></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="tabset-1-3" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-3-tab">
+<div><p>φ blue, ψ orange</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image90.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image91.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image92.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image93.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image94.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image95.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image96.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image97.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image98.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image99.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image100.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image101.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image102.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image103.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image104.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image105.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image106.jpg" class="img-fluid"></p>
+</div></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="tabset-1-4" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-4-tab">
+<div><p>φ blue, ψ orange</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image107.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image108.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image109.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image110.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image111.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image112.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image113.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image114.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image115.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image116.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image117.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image118.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image119.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image120.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image121.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="tabset-1-5" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-5-tab">
+<div><p>φ blue, ψ orange</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image122.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image123.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image124.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image125.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image126.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image127.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image128.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image129.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image130.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image131.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image132.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image133.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image134.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image135.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image136.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="tabset-1-6" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-6-tab">
+<div><p>φ blue, ψ orange</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image137.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image138.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image139.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image140.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image141.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image142.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image143.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image144.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image145.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image146.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image147.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image148.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image149.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image150.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image151.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image152.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image153.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image154.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image155.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image156.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image157.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image158.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image159.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image160.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="odd">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image161.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image162.jpg" class="img-fluid"></p>
+</div></td>
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image163.jpg" class="img-fluid"></p>
+</div></td>
+</tr>
+<tr class="even">
+<td style="padding: 2px; vertical-align: top"><div class="clay-image">
+<p><img src="transform.wavelets_files/image164.jpg" class="img-fluid"></p>
+</div></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+<p><code>natural-key</code> sorts the names by their numbers, <code>families</code> groups them, <code>wavelet-curves</code> samples the two functions of a panel.</p>
+<p>The four filters of <code>db4</code>:</p>
+<div class="clay-image">
+<p><img src="transform.wavelets_files/image165.png" class="img-fluid"></p>
+</div>
+<p>Filters with limited precision reconstruct only to their precision (<code>dmey</code> about <span class="math inline">\(10^{-2}\)</span>, the MATLAB filters between <span class="math inline">\(4 \cdot 10^{-4}\)</span> and <span class="math inline">\(5 \cdot 10^{-10}\)</span>), see the docstring of <code>wavelet-names</code>; all others to about <span class="math inline">\(10^{-14}\)</span>.</p>
+</section>
+<section id="boundary-modes" class="level2">
+<h2 class="anchored" data-anchor-id="boundary-modes">Boundary modes</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-transform-wavelets--modes"><code>wv/modes</code></a></li>
+<li><a href="#ref-fastmath-transform-wavelets--coeffs_length"><code>wv/coeffs-length</code></a></li>
+<li><a href="#ref-fastmath-transform-wavelets--max_level"><code>wv/max-level</code></a></li>
+</ul>
+</div>
+</div>
+<p>Convolving a finite signal with a filter needs values beyond its ends. The boundary mode chooses them, as in PyWavelets:</p>
+<ul>
+<li><code>:symmetric</code> (default) - mirrored copies with the edge sample repeated;</li>
+<li><code>:reflect</code> - mirrored copies without the edge sample;</li>
+<li><code>:periodic</code> - periodic copies;</li>
+<li><code>:zero</code> - zeros;</li>
+<li><code>:constant</code> - the edge value repeated;</li>
+<li><code>:smooth</code> - linear extrapolation of the two edge samples;</li>
+<li><code>:antisymmetric</code> - mirrored and negated copies;</li>
+<li><code>:antireflect</code> - point reflection around the edge sample;</li>
+<li><code>:periodization</code> - periodic, with the bands kept at half the length: the total length stays <span class="math inline">\(N\)</span> (an odd <span class="math inline">\(N\)</span> is extended by its last value).</li>
+</ul>
+<p>Every mode but <code>:periodization</code> gives bands of <span class="math inline">\(\lfloor (N + L - 1)/2 \rfloor\)</span> coefficients, slightly more than half, so the total number of coefficients grows with the level. The useful number of levels is the largest <span class="math inline">\(k\)</span> with <span class="math inline">\((L - 1) 2^k \le N\)</span> (<code>pywt.dwt_max_level</code>): beyond it the filters are longer than the bands.</p>
+<p>The calls:</p>
+<ul>
+<li><code>modes</code> - a value: the set of the mode keywords.</li>
+<li><code>(coeffs-length n filter-length mode)</code> - the length of the bands of one level; returns a long.</li>
+<li><code>(max-level n filter-length)</code> - the maximum useful level; returns a long.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>n</code></td>
+<td style="text-align: left;">the signal length</td>
+<td style="text-align: left;">a non-negative integer</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>filter-length</code></td>
+<td style="text-align: left;">the filter length <span class="math inline">\(L\)</span>, see <code>coeffs-size</code></td>
+<td style="text-align: left;">an integer; below 2 gives level 0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>mode</code></td>
+<td style="text-align: left;">the boundary mode</td>
+<td style="text-align: left;">a keyword of <code>modes</code>; another value throws</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">sort</span> wv/modes) <span class="co">;; =&gt; (:antireflect :antisymmetric :constant :periodic :periodization :reflect :smooth :symmetric :zero)</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>(wv/coeffs-length <span class="dv">10</span> <span class="dv">4</span> <span class="at">:symmetric</span>) <span class="co">;; =&gt; 6</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>(wv/coeffs-length <span class="dv">10</span> <span class="dv">4</span> <span class="at">:periodization</span>) <span class="co">;; =&gt; 5</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>(wv/max-level <span class="dv">1000</span> <span class="dv">8</span>) <span class="co">;; =&gt; 7</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>(wv/max-level <span class="dv">7</span> <span class="dv">8</span>) <span class="co">;; =&gt; 0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>The extensions of the signal <span class="math inline">\((1, 2, 4, 3, 1.5)\)</span> by six samples at each end. <code>:smooth</code> continues the slopes of the edges; <code>:periodization</code> extends like <code>:periodic</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> short-signal </span>[<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">4.0</span> <span class="fl">3.0</span> <span class="fl">1.5</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> mode-padding </span>{<span class="at">:zero</span> <span class="at">:zero</span> <span class="at">:constant</span> <span class="at">:edge</span> <span class="at">:symmetric</span> <span class="at">:symmetric</span> <span class="at">:reflect</span> <span class="at">:reflect</span> <span class="at">:periodic</span> <span class="at">:periodic</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>                   <span class="at">:smooth</span> <span class="at">:linear</span> <span class="at">:antisymmetric</span> <span class="at">:antisymmetric</span> <span class="at">:antireflect</span> <span class="at">:antireflect</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="transform.wavelets_files/image166.png" class="img-fluid"></p>
+</div>
+<p><code>mode-padding</code> maps the modes to the methods of <code>fastmath.signal/pad</code>, which draws them.</p>
+<p>The mode matters where the extension differs from the signal. The analysed signal, 512 samples: a rising trend with two chirps, from 0 at the start to 2 at the end. Periodic extension (<code>:periodic</code>, <code>:periodization</code>) jumps from 2 back to 0, <code>:zero</code> drops from 2 to 0 at the end, <code>:symmetric</code> only kinks and <code>:smooth</code> continues the slope:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> mode-signal </span>(<span class="kw">mapv</span> (<span class="kw">fn</span> [n] (<span class="kw">let</span> [u (<span class="kw">/</span> n <span class="fl">511.0</span>)]</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>                                 (<span class="kw">+</span> (<span class="kw">*</span> <span class="fl">2.0</span> u) (<span class="kw">*</span> <span class="fl">0.5</span> (m/sin (<span class="kw">*</span> m/TWO_PI <span class="fl">3.0</span> u u))) (<span class="kw">*</span> <span class="fl">0.3</span> (m/sin (<span class="kw">*</span> m/TWO_PI <span class="fl">40.0</span> u u u))))))</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>                       (<span class="kw">range</span> <span class="dv">512</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> mode-transforms </span>(<span class="kw">for</span> [mode [<span class="at">:zero</span> <span class="at">:periodization</span> <span class="at">:symmetric</span> <span class="at">:smooth</span>]] [mode (t/dwt mode-signal <span class="st">"db4"</span> {<span class="at">:level</span> <span class="dv">5</span> <span class="at">:mode</span> mode})]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Each scalogram is scaled to the largest coefficient of every band. Where a jump at an end creates the largest coefficients, the band’s interior turns dark; <code>:symmetric</code> and <code>:smooth</code> keep the structure of the chirps visible:</p>
+<div class="clay-image">
+<p><img src="transform.wavelets_files/image167.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="transform.wavelets_files/image168.png" class="img-fluid"></p>
+</div>
+<p>The coefficients of the band <code>d3</code> themselves, on a shared axis: <code>:zero</code> adds the largest coefficient of the band at the end, <code>:periodization</code> spikes at both ends; <code>:symmetric</code> and <code>:smooth</code> stay flat there:</p>
+<div class="clay-image">
+<p><img src="transform.wavelets_files/image169.png" class="img-fluid"></p>
+</div>
+<p>The band lengths: <code>:periodization</code> halves the signal at every level, the other modes keep <span class="math inline">\(\lfloor (N + L - 1)/2 \rfloor\)</span>:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">mode</th>
+<th style="text-align: left;">band lengths [a5 d5 … d1]</th>
+<th style="text-align: left;">total</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>:zero</code></td>
+<td style="text-align: left;">[22 22 38 70 133 259]</td>
+<td style="text-align: left;">544</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:periodization</code></td>
+<td style="text-align: left;">[16 16 32 64 128 256]</td>
+<td style="text-align: left;">512</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:symmetric</code></td>
+<td style="text-align: left;">[22 22 38 70 133 259]</td>
+<td style="text-align: left;">544</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:smooth</code></td>
+<td style="text-align: left;">[22 22 38 70 133 259]</td>
+<td style="text-align: left;">544</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="discrete-wavelet-transform" class="level2">
+<h2 class="anchored" data-anchor-id="discrete-wavelet-transform">Discrete wavelet transform</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-transform--dwt"><code>dwt</code></a></li>
+<li><a href="#ref-fastmath-transform--idwt"><code>idwt</code></a></li>
+</ul>
+</div>
+</div>
+<p>One level of the transform convolves the signal with the decomposition filters and keeps every second value: the approximation <span class="math inline">\(cA\)</span> (low-pass) and the detail <span class="math inline">\(cD\)</span> (high-pass), each about half as long:</p>
+<p><span class="math display">\[cA_k = \sum_{j=0}^{L-1} g_j\, \tilde{x}_{2k + 1 - j + L - 1}, \qquad cD_k = \sum_{j=0}^{L-1} h_j\, \tilde{x}_{2k + 1 - j + L - 1}\]</span></p>
+<p>with <span class="math inline">\(g\)</span> = <code>dec-lo</code>, <span class="math inline">\(h\)</span> = <code>dec-hi</code> and <span class="math inline">\(\tilde{x}\)</span> the signal extended by <span class="math inline">\(L - 1\)</span> samples at each end by the mode. The multilevel transform repeats the split on the approximation <code>level</code> times and returns the bands from the coarsest to the finest:</p>
+<p><span class="math display">\[[cA_n, cD_n, cD_{n-1}, \dots, cD_1]\]</span></p>
+<p>Band <span class="math inline">\(cD_j\)</span> holds the frequencies between <span class="math inline">\(f_s/2^{j+1}\)</span> and <span class="math inline">\(f_s/2^j\)</span> (for the sample rate <span class="math inline">\(f_s\)</span>), <span class="math inline">\(cA_n\)</span> those below <span class="math inline">\(f_s/2^{n+1}\)</span>. The inverse upsamples the bands, convolves them with the reconstruction filters and adds them, level by level, as <code>pywt.waverec</code>.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(dwt xs wavelet)</code>, <code>(dwt xs wavelet options)</code> - the multilevel transform; returns a vector of bands (vectors of doubles), or a flat vector, with metadata.</li>
+<li><code>(idwt coeffs)</code>, <code>(idwt coeffs wavelet)</code>, <code>(idwt coeffs wavelet options)</code> - the reconstruction, the wavelet and options from the metadata by default; returns a vector of doubles.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>xs</code></td>
+<td style="text-align: left;">the signal</td>
+<td style="text-align: left;">numbers, not empty</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>wavelet</code></td>
+<td style="text-align: left;">the wavelet</td>
+<td style="text-align: left;">a name or a wavelet object; <code>idwt</code>: <code>nil</code> or absent - from the metadata; another than in the metadata throws</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:level</code></td>
+<td style="text-align: left;">the number of levels</td>
+<td style="text-align: left;">from 0 to <code>max-level</code> (default); 0 returns <code>[xs]</code>; above the maximum throws (PyWavelets warns)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:mode</code></td>
+<td style="text-align: left;">the boundary mode</td>
+<td style="text-align: left;">a keyword of <code>modes</code>, default <code>:symmetric</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:flat?</code></td>
+<td style="text-align: left;">return one concatenated vector</td>
+<td style="text-align: left;"><code>false</code> (default) or <code>true</code>; the metadata then holds the band <code>:lengths</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>coeffs</code></td>
+<td style="text-align: left;">the bands</td>
+<td style="text-align: left;">bands <code>[cA cD_n ... cD_1]</code>, or flat coefficients with <code>:lengths</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:n</code></td>
+<td style="text-align: left;">for <code>idwt</code>: the signal length</td>
+<td style="text-align: left;">from the metadata; without it the result can be one sample longer, as in PyWavelets</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:lengths</code></td>
+<td style="text-align: left;">for <code>idwt</code>: the band lengths of flat coefficients</td>
+<td style="text-align: left;">from the metadata of a flat <code>dwt</code></td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(t/dwt [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span>] <span class="st">"haar"</span>) <span class="co">;; =&gt; [[12.727922061357859] [-5.656854249492381] [-2.000000000000001 -2.0] [-0.7071067811865476 -0.7071067811865475 -0.7071067811865479 -0.7071067811865479]]</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>(t/dwt [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span>] <span class="st">"haar"</span> {<span class="at">:level</span> <span class="dv">1</span>}) <span class="co">;; =&gt; [[2.121320343559643 4.949747468305834 7.778174593052023 10.606601717798213] [-0.7071067811865476 -0.7071067811865475 -0.7071067811865479 -0.7071067811865479]]</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>(t/dwt [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span>] <span class="st">"haar"</span> {<span class="at">:level</span> <span class="dv">1</span>, <span class="at">:mode</span> <span class="at">:zero</span>}) <span class="co">;; =&gt; [[2.121320343559643 4.949747468305834 7.778174593052023 10.606601717798213] [-0.7071067811865476 -0.7071067811865475 -0.7071067811865479 -0.7071067811865479]]</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>(t/dwt [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span>] <span class="st">"haar"</span> {<span class="at">:flat</span>? <span class="va">true</span>}) <span class="co">;; =&gt; [12.727922061357859 -5.656854249492381 -2.000000000000001 -2.0 -0.7071067811865476 -0.7071067811865475 -0.7071067811865479 -0.7071067811865479]</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>(t/idwt (t/dwt [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span>] <span class="st">"haar"</span>)) <span class="co">;; =&gt; [1.0000000000000009 2.000000000000001 3.000000000000002 4.000000000000002 5.000000000000003 6.000000000000003 7.0000000000000036 8.000000000000004]</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>(t/idwt [<span class="fl">7.0</span> -<span class="fl">1.0</span> -<span class="fl">2.0</span> <span class="fl">2.5</span>] <span class="st">"haar"</span> {<span class="at">:lengths</span> [<span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>]}) <span class="co">;; =&gt; [1.5857864376269049 4.414213562373095 5.76776695296637 2.232233047033632]</span></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>(t/dwt [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] <span class="st">"db2"</span> {<span class="at">:level</span> <span class="dv">0</span>}) <span class="co">;; =&gt; [[1.0 2.0 3.0]]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>A signal of 20 samples. With <code>db2</code> (<span class="math inline">\(L = 4\)</span>) the maximum level is 2 and the bands have 7, 7 and 11 coefficients, 25 in total; <code>:periodization</code> keeps 20:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> wave </span>(<span class="kw">mapv</span> (<span class="kw">fn</span> [n] (m/sin (<span class="kw">*</span> <span class="fl">0.3</span> n))) (<span class="kw">range</span> <span class="dv">20</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> bands </span>(t/dwt wave <span class="st">"db2"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> <span class="kw">count</span> bands)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="dv">7</span> <span class="dv">7</span> <span class="dv">11</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> <span class="kw">count</span> (t/dwt wave <span class="st">"db2"</span> {<span class="at">:mode</span> <span class="at">:periodization</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(<span class="dv">5</span> <span class="dv">5</span> <span class="dv">10</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The metadata records the wavelet, the mode, the level and the length, so <code>idwt</code> needs no arguments. The reconstruction error:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">meta</span> bands)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>#<span class="at">:fastmath.transform</span>{<span class="at">:dwt</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>                     {<span class="at">:wavelet</span> <span class="st">"db2"</span>,</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>                      <span class="at">:mode</span> <span class="at">:symmetric</span>,</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>                      <span class="at">:level</span> <span class="dv">2</span>,</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>                      <span class="at">:n</span> <span class="dv">20</span>}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">reduce</span> <span class="kw">max</span> (<span class="kw">map</span> (<span class="kw">fn</span> [a b] (abs (<span class="kw">-</span> a b))) wave (t/idwt bands)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fl">3.3306690738754696E-16</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Flat coefficients carry the band lengths in the metadata:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">meta</span> (t/dwt wave <span class="st">"db2"</span> {<span class="at">:flat</span>? <span class="va">true</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>#<span class="at">:fastmath.transform</span>{<span class="at">:dwt</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>                     {<span class="at">:wavelet</span> <span class="st">"db2"</span>,</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>                      <span class="at">:mode</span> <span class="at">:symmetric</span>,</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>                      <span class="at">:level</span> <span class="dv">2</span>,</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>                      <span class="at">:n</span> <span class="dv">20</span>,</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>                      <span class="at">:lengths</span> [<span class="dv">7</span> <span class="dv">7</span> <span class="dv">11</span>]}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A level above the maximum throws:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (t/dwt wave <span class="st">"db2"</span> {<span class="at">:level</span> <span class="dv">4</span>}) (<span class="kw">catch</span> clojure.lang.ExceptionInfo <span class="kw">e</span> [(ex-message <span class="kw">e</span>) (ex-data <span class="kw">e</span>)]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>[<span class="st">"Level is above the maximum useful level."</span> {<span class="at">:level</span> <span class="dv">4</span>, <span class="at">:max-level</span> <span class="dv">2</span>}]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The <code>blocks</code> test signal of Donoho and Johnstone (<code>fastmath.signal.test-signals</code>), 2048 samples, piecewise constant with 11 jumps:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> blocks </span>(<span class="kw">mapv</span> (<span class="kw">fn</span> [n] (ts/blocks (<span class="kw">/</span> (<span class="kw">inc</span> n) <span class="fl">2048.0</span>))) (<span class="kw">range</span> <span class="dv">2048</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> blocks-bands </span>(t/dwt blocks <span class="st">"db2"</span> {<span class="at">:level</span> <span class="dv">6</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The bands as a scalogram, each band scaled to its largest coefficient. The constant pieces give zero details; every jump lights a narrow column in all detail bands, wider in the coarser ones:</p>
+<div class="clay-image">
+<p><img src="transform.wavelets_files/image170.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="one-level" class="level2">
+<h2 class="anchored" data-anchor-id="one-level">One level</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-transform-wavelets--dwt_level"><code>wv/dwt-level</code></a></li>
+<li><a href="#ref-fastmath-transform-wavelets--idwt_level"><code>wv/idwt-level</code></a></li>
+</ul>
+</div>
+</div>
+<p><code>dwt</code> and <code>idwt</code> repeat one level of the transform, which works on <code>double</code> arrays, as <code>pywt.dwt</code> and <code>pywt.idwt</code>. Use it to build other schemes on the same filters and modes.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(dwt-level wavelet signal mode)</code> - one level; returns <code>[cA cD]</code>, two <code>double</code> arrays of length <code>coeffs-length</code>.</li>
+<li><code>(idwt-level wavelet ca cd mode)</code> - the inverse of one level; returns a <code>double</code> array of length <span class="math inline">\(2n - L + 2\)</span> (<span class="math inline">\(2n\)</span> for <code>:periodization</code>), which the caller trims.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>wavelet</code></td>
+<td style="text-align: left;">the wavelet</td>
+<td style="text-align: left;">a name or a wavelet object</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>signal</code></td>
+<td style="text-align: left;">the signal</td>
+<td style="text-align: left;">a <code>double</code> array, not empty; more than 1 sample for <code>:reflect</code>, <code>:antireflect</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>ca</code>, <code>cd</code></td>
+<td style="text-align: left;">the approximation and the detail</td>
+<td style="text-align: left;"><code>double</code> arrays of one length</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>mode</code></td>
+<td style="text-align: left;">the boundary mode</td>
+<td style="text-align: left;">a keyword of <code>modes</code></td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> <span class="kw">seq</span> (wv/dwt-level <span class="st">"haar"</span> (<span class="kw">double-array</span> [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>]) <span class="at">:symmetric</span>)) <span class="co">;; =&gt; ((2.121320343559643 4.949747468305834 7.0710678118654755) (-0.7071067811865476 -0.7071067811865475 0.0))</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>The inverse of that level returns 6 samples: the signal and one more, which the caller drops (<code>idwt</code> does it with <code>:n</code>):</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">let</span> [[ca cd] (wv/dwt-level <span class="st">"haar"</span> (<span class="kw">double-array</span> [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>]) <span class="at">:symmetric</span>)]</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">seq</span> (wv/idwt-level <span class="st">"haar"</span> ca cd <span class="at">:symmetric</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">1.0</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a> <span class="fl">2.0000000000000004</span></span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a> <span class="fl">3.000000000000001</span></span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a> <span class="fl">4.000000000000001</span></span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a> <span class="fl">5.000000000000001</span></span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a> <span class="fl">5.000000000000001</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="wavelet-packets" class="level2">
+<h2 class="anchored" data-anchor-id="wavelet-packets">Wavelet packets</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-transform--wpt"><code>wpt</code></a></li>
+<li><a href="#ref-fastmath-transform--iwpt"><code>iwpt</code></a></li>
+<li><a href="#ref-fastmath-transform--wpd"><code>wpd</code></a></li>
+</ul>
+</div>
+</div>
+<p>The DWT splits only the approximation. The wavelet packet transform splits every band again, the details too, so level <span class="math inline">\(k\)</span> has <span class="math inline">\(2^k\)</span> nodes of equal length which tile the frequency axis into equal bands. The nodes are in natural order: the paths <code>a...a</code>, <code>a...ad</code>, …, <code>d...d</code> of the splits, the approximation before the detail at every split, as <code>pywt.WaveletPacket</code>. The natural order is not the order of the frequencies: a detail band is mirrored by the downsampling, so the frequency order is the Gray code of the natural one.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(wpt xs wavelet)</code>, <code>(wpt xs wavelet options)</code> - the nodes of one level; returns a vector of <span class="math inline">\(2^{level}\)</span> nodes (vectors), or a flat vector, with metadata.</li>
+<li><code>(iwpt coeffs)</code>, <code>(iwpt coeffs wavelet)</code>, <code>(iwpt coeffs wavelet options)</code> - the reconstruction from the nodes of one level; returns a vector of doubles.</li>
+<li><code>(wpd xs wavelet)</code>, <code>(wpd xs wavelet options)</code> - the nodes of every level from 0 (the signal) to <code>:level</code>; returns a vector of levels.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>xs</code>, <code>wavelet</code></td>
+<td style="text-align: left;">the signal and the wavelet</td>
+<td style="text-align: left;">as in <code>dwt</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:level</code></td>
+<td style="text-align: left;">the level</td>
+<td style="text-align: left;">a non-negative integer, default the maximum useful level</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:mode</code></td>
+<td style="text-align: left;">the boundary mode</td>
+<td style="text-align: left;">a keyword of <code>modes</code>, default <code>:symmetric</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:flat?</code></td>
+<td style="text-align: left;">concatenated nodes (every level for <code>wpd</code>)</td>
+<td style="text-align: left;"><code>false</code> (default) or <code>true</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>coeffs</code></td>
+<td style="text-align: left;">the nodes of one level</td>
+<td style="text-align: left;"><span class="math inline">\(2^k\)</span> nodes of one length, or a flat vector with <code>:level</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:n</code></td>
+<td style="text-align: left;">for <code>iwpt</code>: the signal length</td>
+<td style="text-align: left;">from the metadata; trims every reconstructed node</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>(t/wpt [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span>] <span class="st">"haar"</span> {<span class="at">:level</span> <span class="dv">2</span>}) <span class="co">;; =&gt; [[5.000000000000001 13.000000000000002] [-2.000000000000001 -2.0] [-1.0 -1.0000000000000007] [-1.1102230246251565E-16 0.0]]</span></span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>(t/iwpt (t/wpt [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span>] <span class="st">"haar"</span> {<span class="at">:level</span> <span class="dv">2</span>})) <span class="co">;; =&gt; [1.0 2.0000000000000004 3.0000000000000013 4.000000000000002 5.000000000000002 6.000000000000002 7.000000000000002 8.000000000000002]</span></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>(t/wpt [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span>] <span class="st">"haar"</span> {<span class="at">:level</span> <span class="dv">2</span>, <span class="at">:flat</span>? <span class="va">true</span>}) <span class="co">;; =&gt; [5.000000000000001 13.000000000000002 -2.000000000000001 -2.0 -1.0 -1.0000000000000007 -1.1102230246251565E-16 0.0]</span></span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>(t/iwpt (<span class="kw">vec</span> (t/wpt [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span>] <span class="st">"haar"</span> {<span class="at">:level</span> <span class="dv">1</span>})) <span class="st">"haar"</span> {<span class="at">:n</span> <span class="dv">7</span>}) <span class="co">;; =&gt; [1.0 2.0000000000000004 3.000000000000001 4.000000000000001 5.000000000000001 6.000000000000001 7.000000000000001]</span></span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> <span class="kw">count</span> (t/wpd [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span>] <span class="st">"haar"</span> {<span class="at">:level</span> <span class="dv">2</span>})) <span class="co">;; =&gt; (1 2 4)</span></span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> <span class="kw">count</span> (t/wpd [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span>] <span class="st">"haar"</span> {<span class="at">:level</span> <span class="dv">2</span>, <span class="at">:flat</span>? <span class="va">true</span>})) <span class="co">;; =&gt; (8 8 8)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>Two tones in the middle of two bands, 3/32 and 9/32 cycles per sample, 256 samples, decomposed to level 3 with <code>sym8</code>. Level 3 has 8 nodes, each <span class="math inline">\(1/16\)</span> cycles per sample wide:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> two-tones </span>(<span class="kw">mapv</span> (<span class="kw">fn</span> [n] (<span class="kw">+</span> (m/sin (<span class="kw">*</span> m/TWO_PI (<span class="kw">/</span> <span class="fl">3.0</span> <span class="fl">32.0</span>) n)) (m/sin (<span class="kw">*</span> m/TWO_PI (<span class="kw">/</span> <span class="fl">9.0</span> <span class="fl">32.0</span>) n)))) (<span class="kw">range</span> <span class="dv">256</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="transform.wavelets_files/image171.png" class="img-fluid"></p>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> packets </span>(t/wpd two-tones <span class="st">"sym8"</span> {<span class="at">:level</span> <span class="dv">3</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The decomposition as a tree: each node splits into its approximation (<code>a</code>) and detail (<code>d</code>), coloured by its energy relative to the strongest node of its level. In natural order (above) the bright nodes jump around; placed by frequency (below), every column is one band and the two tones sit in two columns:</p>
+<div class="clay-image">
+<p><img src="transform.wavelets_files/image172.png" class="img-fluid"></p>
+</div>
+<p>The tone 3/32 lies in band 1, <span class="math inline">\([1/16, 2/16)\)</span>, the tone 9/32 in band 4, <span class="math inline">\([4/16, 5/16)\)</span>. Their nodes are <code>aad</code> and <code>dda</code>: the natural indices 1 and 6 are the Gray codes of the band indices 1 and 4, the mirroring by the detail splits. The neighbouring nodes get the leakage of the filters.</p>
+</section>
+<section id="multiresolution-analysis" class="level2">
+<h2 class="anchored" data-anchor-id="multiresolution-analysis">Multiresolution analysis</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-transform--mra"><code>mra</code></a></li>
+</ul>
+</div>
+</div>
+<p>The multiresolution analysis turns the bands back into signals: component <span class="math inline">\(j\)</span> is the reconstruction from band <span class="math inline">\(j\)</span> alone, the other bands set to zero. The components have the length of the signal and add up to it:</p>
+<p><span class="math display">\[x = A_n + D_n + D_{n-1} + \dots + D_1\]</span></p>
+<p><span class="math inline">\(A_n\)</span> is the smooth trend, <span class="math inline">\(D_j\)</span> the detail at the scale <span class="math inline">\(2^j\)</span> samples. It equals <code>pywt.mra</code> with <code>transform='dwt'</code>; the default mode is <code>:symmetric</code>, as in <code>dwt</code> (PyWavelets uses <code>periodization</code>).</p>
+<p>The calls:</p>
+<ul>
+<li><code>(mra xs wavelet)</code>, <code>(mra xs wavelet options)</code> - the components; returns a vector of <code>level + 1</code> vectors of doubles, with metadata.</li>
+</ul>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>xs</code>, <code>wavelet</code></td>
+<td style="text-align: left;">the signal and the wavelet</td>
+<td style="text-align: left;">as in <code>dwt</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:level</code>, <code>:mode</code></td>
+<td style="text-align: left;">the levels and the boundary mode</td>
+<td style="text-align: left;">as in <code>dwt</code></td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>(t/mra [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span>] <span class="st">"haar"</span> {<span class="at">:level</span> <span class="dv">2</span>}) <span class="co">;; =&gt; [[2.500000000000001 2.500000000000001 2.500000000000001 2.500000000000001 6.500000000000002 6.500000000000002 6.500000000000002 6.500000000000002] [-1.0000000000000007 -1.0000000000000007 1.0000000000000007 1.0000000000000007 -1.0000000000000002 -1.0000000000000002 1.0000000000000002 1.0000000000000002] [-0.5000000000000001 0.5000000000000001 -0.5 0.5 -0.5000000000000003 0.5000000000000003 -0.5000000000000003 0.5000000000000003]]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>The components of <code>wave</code> sum to it up to rounding:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> components </span>(t/mra wave <span class="st">"db2"</span> {<span class="at">:level</span> <span class="dv">2</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">reduce</span> <span class="kw">max</span> (<span class="kw">map</span> (<span class="kw">fn</span> [x sum] (abs (<span class="kw">-</span> x sum))) wave (<span class="kw">apply</span> <span class="kw">map</span> <span class="kw">+</span> components)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="fl">3.3306690738754696E-16</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A signal of 1024 samples with events in time: a slow wave over the whole signal (0.003 cycles per sample, band <code>A5</code> below <span class="math inline">\(1/64\)</span>), a burst of 0.18 cycles per sample in samples 200-400 (band <code>D2</code>, <span class="math inline">\([1/8, 1/4)\)</span>) and a burst of 0.045 in samples 600-800 (band <code>D4</code>, <span class="math inline">\([1/32, 1/16)\)</span>). The MRA with <code>sym8</code> to 5 levels puts each event into its band, at its time; all facets share the y axis, so the amplitude of each component compares with the signal:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> events </span>(<span class="kw">mapv</span> (<span class="kw">fn</span> [n] (<span class="kw">+</span> (m/sin (<span class="kw">*</span> m/TWO_PI <span class="fl">0.003</span> n))</span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a>                             (<span class="kw">if</span> (<span class="kw">&lt;=</span> <span class="dv">200</span> n <span class="dv">400</span>) (<span class="kw">*</span> <span class="fl">0.6</span> (m/sin (<span class="kw">*</span> m/TWO_PI <span class="fl">0.18</span> n))) <span class="fl">0.0</span>)</span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a>                             (<span class="kw">if</span> (<span class="kw">&lt;=</span> <span class="dv">600</span> n <span class="dv">800</span>) (<span class="kw">*</span> <span class="fl">0.6</span> (m/sin (<span class="kw">*</span> m/TWO_PI <span class="fl">0.045</span> n))) <span class="fl">0.0</span>)))</span>
+<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>                  (<span class="kw">range</span> <span class="dv">1024</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> event-components </span>(t/mra events <span class="st">"sym8"</span> {<span class="at">:level</span> <span class="dv">5</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="transform.wavelets_files/image173.png" class="img-fluid"></p>
+</div>
+<p>The bursts don’t start sharply in their bands: a component spreads an event by the length of the stretched filter, and a little of each burst leaks into the neighbouring band.</p>
+</section>
+<section id="comparison" class="level2">
+<h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
+<p>The <code>doppler</code> test signal, 1024 samples, a chirp of falling frequency, and the <code>blocks</code> signal above:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> doppler </span>(<span class="kw">mapv</span> (<span class="kw">fn</span> [n] (ts/doppler (<span class="kw">/</span> (<span class="kw">inc</span> n) <span class="fl">1024.0</span>))) (<span class="kw">range</span> <span class="dv">1024</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="transform.wavelets_files/image174.png" class="img-fluid"></p>
+</div>
+<p>How well does each wavelet compress a signal? Each transform keeps the largest 5% of the coefficients of <code>doppler</code> and of <code>blocks</code>, the rest set to zero, and reconstructs. Smooth signals favour long, smooth wavelets; piecewise constant ones favour <code>haar</code>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> keep-largest</span></span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Flat coefficients `coeffs` with all but the fraction `ratio` of the largest set to 0, the metadata kept."</span></span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a>  [coeffs ratio]</span>
+<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [k (<span class="kw">long</span> (<span class="kw">*</span> ratio (<span class="kw">count</span> coeffs)))</span>
+<span id="cb51-5"><a href="#cb51-5" aria-hidden="true" tabindex="-1"></a>        limit (<span class="kw">nth</span> (<span class="kw">sort</span> <span class="kw">&gt;</span> (<span class="kw">map</span> abs coeffs)) k)]</span>
+<span id="cb51-6"><a href="#cb51-6" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">with-meta</span> (<span class="kw">mapv</span> (<span class="kw">fn</span> [c] (<span class="kw">if</span> (<span class="kw">&gt;</span> (abs c) limit) c <span class="fl">0.0</span>)) coeffs) (<span class="kw">meta</span> coeffs))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> compressed</span></span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"`xs` reconstructed from the largest fraction `ratio` of its `wavelet` coefficients."</span></span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a>  [xs wavelet ratio]</span>
+<span id="cb52-4"><a href="#cb52-4" aria-hidden="true" tabindex="-1"></a>  (t/idwt (keep-largest (t/dwt xs wavelet {<span class="at">:flat</span>? <span class="va">true</span>}) ratio)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> compression-error</span></span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"The RMS error of the `compressed` `xs`."</span></span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>  [xs wavelet ratio]</span>
+<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a>  (m/sqrt (<span class="kw">/</span> (<span class="kw">reduce</span> <span class="kw">+</span> (<span class="kw">map</span> (<span class="kw">fn</span> [a b] (m/sq (<span class="kw">-</span> a b))) xs (compressed xs wavelet ratio))) (<span class="kw">count</span> xs))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb54"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> compared-wavelets </span>[<span class="st">"haar"</span> <span class="st">"db4"</span> <span class="st">"sym8"</span> <span class="st">"coif3"</span> <span class="st">"bior4.4"</span> <span class="st">"dmey"</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The reconstructions from 5% of the coefficients, one facet per wavelet:</p>
+<div class="clay-image">
+<p><img src="transform.wavelets_files/image175.png" class="img-fluid"></p>
+</div>
+<div class="clay-image">
+<p><img src="transform.wavelets_files/image176.png" class="img-fluid"></p>
+</div>
+<p><code>haar</code> keeps the steps of <code>blocks</code> exactly, the other wavelets ring at the jumps; on <code>doppler</code> <code>haar</code> gives steps and the smooth wavelets follow the oscillations. The errors:</p>
+<div class="clay-image">
+<p><img src="transform.wavelets_files/image177.png" class="img-fluid"></p>
+</div>
+<p><code>keep-largest</code>, <code>compressed</code> and <code>compression-error</code> are the steps of the comparison. <code>haar</code> represents the constant pieces of <code>blocks</code> exactly, the longer wavelets smear every jump; for <code>doppler</code> the smooth wavelets need fewer coefficients.</p>
+</section>
+<section id="use-cases" class="level2">
+<h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
+<section id="finding-a-jump" class="level4">
+<h4 class="anchored" data-anchor-id="finding-a-jump">Finding a jump</h4>
+<p>A jump in a smooth signal gives large details at the finest level, at its position:</p>
+<ol type="1">
+<li>Transform one level with a short wavelet.</li>
+<li>Take the index of the largest detail coefficient.</li>
+<li>Multiply by 2, the downsampling of the level.</li>
+</ol>
+<p>A sine with a step of 0.5 at sample 300:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb55"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> stepped </span>(<span class="kw">mapv</span> (<span class="kw">fn</span> [n] (<span class="kw">+</span> (m/sin (<span class="kw">*</span> <span class="fl">0.01</span> n)) (<span class="kw">if</span> (<span class="kw">&gt;=</span> n <span class="dv">300</span>) <span class="fl">0.5</span> <span class="fl">0.0</span>))) (<span class="kw">range</span> <span class="dv">1000</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="transform.wavelets_files/image178.png" class="img-fluid"></p>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb56"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> finest-details </span>(<span class="kw">last</span> (t/dwt stepped <span class="st">"db2"</span> {<span class="at">:level</span> <span class="dv">1</span>})))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb57"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">*</span> <span class="dv">2</span> (<span class="kw">apply</span> <span class="kw">max-key</span> (<span class="kw">fn</span> [i] (abs (finest-details i))) (<span class="kw">range</span> (<span class="kw">count</span> finest-details))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb58"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="dv">300</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Here it is exactly the jump. In general the position is within a sample or two: a coefficient covers the <span class="math inline">\(L\)</span> samples of the filter.</p>
+</section>
+<section id="denoising" class="level4">
+<h4 class="anchored" data-anchor-id="denoising">Denoising</h4>
+<p>Remove white noise from a signal:</p>
+<ol type="1">
+<li>Transform with <code>dwt</code>.</li>
+<li>Shrink the detail coefficients towards 0 below a threshold estimated from the noise.</li>
+<li>Reconstruct with <code>idwt</code>.</li>
+</ol>
+<p><code>fastmath.signal.denoise/denoise</code> does the three steps. <code>doppler</code> with noise of standard deviation 0.05 (a seeded generator):</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb59"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> rng </span>(r/rng <span class="at">:mersenne</span> <span class="dv">7</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb60"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> noisy-doppler </span>(<span class="kw">mapv</span> (<span class="kw">fn</span> [x] (<span class="kw">+</span> x (r/grandom rng <span class="fl">0.0</span> <span class="fl">0.05</span>))) doppler))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb61"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> denoised </span>(denoise/denoise <span class="st">"sym8"</span> noisy-doppler {<span class="at">:method</span> <span class="at">:soft</span> <span class="at">:thr</span> <span class="at">:visu</span> <span class="at">:level</span> <span class="dv">6</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="transform.wavelets_files/image179.png" class="img-fluid"></p>
+</div>
+<p>The RMS error falls from the noise level 0.05 to:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb62"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>(m/sqrt (<span class="kw">/</span> (<span class="kw">reduce</span> <span class="kw">+</span> (<span class="kw">map</span> (<span class="kw">fn</span> [a b] (m/sq (<span class="kw">-</span> a b))) denoised doppler)) (<span class="kw">count</span> doppler)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb63"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.03847724645341496</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="wavelets-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="wavelets-1">Wavelets</h3>
+<section id="ref-fastmath-transform-wavelets--wavelet_names" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform-wavelets--wavelet_names"><code>wv/wavelet-names</code></h5>
+<p>Names of all available wavelets.</p>
+<p>Strings are the filter table, in PyWavelets / MATLAB naming:</p>
+<ul>
+<li>from PyWavelets (exact copy): <code>haar</code>, <code>db1</code>-<code>db38</code>, <code>sym2</code>-<code>sym20</code>, <code>coif1</code>-<code>coif17</code>, <code>bior1.1</code>-<code>bior6.8</code>, <code>rbio1.1</code>-<code>rbio6.8</code>, <code>dmey</code> (62 taps)</li>
+<li>computed by spectral factorisation (double precision): <code>db39</code>-<code>db45</code>, <code>sym21</code>-<code>sym45</code> (root choice as in MATLAB)</li>
+<li><code>la8</code>-<code>la20</code> - least asymmetric, equal to <code>sym4</code>-<code>sym10</code></li>
+<li><code>battle3</code> - cubic Battle-Lemarie scaling filter truncated to 161 symmetric taps and one zero (162 taps)</li>
+<li>MATLAB values copied by hand, lower precision: <code>beyl</code>, <code>bl7</code>, <code>bl9</code>, <code>bl10</code>, <code>fk4</code>, <code>fk6</code>, <code>fk8</code>, <code>fk14</code>, <code>fk18</code>, <code>fk22</code>, <code>han2.3</code>, <code>han3.3</code>, <code>han4.5</code>, <code>han5.5</code>, <code>mb4.2</code>, <code>mb8.2</code>, <code>mb8.3</code>, <code>mb8.4</code>, <code>mb10.3</code>, <code>mb12.3</code>, <code>mb14.3</code>, <code>mb16.3</code>, <code>mb18.3</code>, <code>mb24.3</code>, <code>mb32.3</code>, <code>vaid</code></li>
+</ul>
+<p>Perfect reconstruction (<code>idwt</code> of <code>dwt</code>, any mode, default level) holds to about <code>1e-14</code> for most filters. Measured maximum errors (signals of length 301 and 512) above <code>1e-10</code>: <code>dmey</code> 1.3e-1 (truncated filter, about 1e-2 except in <code>:smooth</code> mode; the same in PyWavelets), <code>mb14.3</code> 3.9e-4, <code>mb8.2</code> 7.5e-6, <code>mb8.4</code> 5.9e-6, <code>mb4.2</code> 4.1e-6, <code>mb16.3</code> 2.4e-6, <code>mb10.3</code> 2.2e-6, <code>mb12.3</code> 1.4e-6, <code>mb24.3</code> 9.1e-7, <code>mb8.3</code> 5.4e-7, <code>mb32.3</code> 5.2e-7, <code>mb18.3</code> 3.6e-7, <code>vaid</code> 3.6e-8, <code>fk8</code> 2.4e-8, <code>fk22</code> 1.4e-8, <code>bl10</code> 1.4e-8, <code>bl9</code> 5.1e-9, <code>bl7</code> 4.9e-10, <code>sym20</code> 1.6e-10 (PyWavelets table precision). Above the maximum useful level (filters long compared to the signal) reconstruction is not exact, as in PyWavelets.</p>
+<p>Keywords are former JWave names, aliases of the strings: <code>:haar</code>, <code>:daubechies-2</code>…<code>:daubechies-20</code> (<code>dbN</code>), <code>:symlet-2</code>…<code>:symlet-20</code> (<code>symN</code>), <code>:coiflet-1</code>…<code>:coiflet-5</code>, <code>:biorthogonal-11</code>…<code>:biorthogonal-68</code> (<code>biorX.Y</code>), <code>:discrete-mayer</code> (<code>dmey</code>), <code>:cdf-53</code> (<code>bior2.2</code>), <code>:cdf-97</code> (<code>bior4.4</code>), <code>:battle-23</code> (<code>battle3</code>), <code>:haar-orthogonal</code> and <code>:legendre-1</code> (<code>haar</code>).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L96" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform-wavelets--wavelet" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform-wavelets--wavelet"><code>wv/wavelet</code></h5>
+<div class="reference-arglists">
+<p><code>(wv/wavelet wavelet-name)</code></p>
+</div>
+<p>Returns a wavelet (filter bank) object for a name from <a href="#ref-fastmath-transform-wavelets--wavelet_names"><code>wavelet-names</code></a> (string or keyword); a wavelet object is returned as is.</p>
+<p>Throws <code>ex-info</code> for an unknown name.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L111" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform-wavelets--__GT_wavelet" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform-wavelets--__GT_wavelet"><code>wv/-&gt;wavelet</code></h5>
+<div class="reference-arglists">
+<p><code>(wv/-&gt;wavelet nm dec-lo)</code><br>
+<code>(wv/-&gt;wavelet nm dec-lo dec-hi)</code><br>
+<code>(wv/-&gt;wavelet nm dec-lo dec-hi rec-lo rec-hi)</code></p>
+</div>
+<p>Creates a wavelet (filter bank) object, PyWavelets orientation.</p>
+<ul>
+<li><code>[name dec-lo]</code> - orthogonal wavelet from its decomposition low-pass filter: <code>rec-lo</code> is <code>dec-lo</code> reversed, <code>rec-hi</code> is <code>(qmf rec-lo)</code>, <code>dec-hi</code> is <code>rec-hi</code> reversed</li>
+<li><code>[name dec-lo dec-hi]</code> - orthogonal wavelet, reconstruction filters are the reversed decomposition filters</li>
+<li><code>[name dec-lo dec-hi rec-lo rec-hi]</code> - general (biorthogonal) filter bank</li>
+</ul>
+<p>All filters must have the same length, at least 2. Throws <code>ex-info</code> otherwise.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L55" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform-wavelets--qmf" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform-wavelets--qmf"><code>wv/qmf</code></h5>
+<div class="reference-arglists">
+<p><code>(wv/qmf coeffs)</code></p>
+</div>
+<p>Quadrature mirror filter of <code>coeffs</code>, as <code>pywt.qmf</code>: the filter reversed, with every odd element negated.</p>
+<p>For an orthogonal wavelet the reconstruction high-pass filter is <code>(qmf rec-lo)</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L48" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform-wavelets--phi" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform-wavelets--phi"><code>wv/phi</code></h5>
+<div class="reference-arglists">
+<p><code>(wv/phi wv)</code><br>
+<code>(wv/phi wv kind)</code></p>
+</div>
+<p>Returns the scaling (low-pass) filter of a wavelet (name or object) as a <code>double-array</code>, decomposition by default.</p>
+<p>Kind can be:</p>
+<ul>
+<li><code>:deconstruction</code>, <code>:dec</code>, <code>:de</code> or <code>:d</code> - decomposition filter (default)</li>
+<li><code>:reconstruction</code>, <code>:rec</code>, <code>:re</code> or <code>:r</code> - reconstruction filter</li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L130" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform-wavelets--psi" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform-wavelets--psi"><code>wv/psi</code></h5>
+<div class="reference-arglists">
+<p><code>(wv/psi wv)</code><br>
+<code>(wv/psi wv kind)</code></p>
+</div>
+<p>Returns the wavelet (high-pass) filter of a wavelet (name or object) as a <code>double-array</code>, decomposition by default.</p>
+<p>Kind can be:</p>
+<ul>
+<li><code>:deconstruction</code>, <code>:dec</code>, <code>:de</code> or <code>:d</code> - decomposition filter (default)</li>
+<li><code>:reconstruction</code>, <code>:rec</code>, <code>:re</code> or <code>:r</code> - reconstruction filter</li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L140" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform-wavelets--coeffs_size" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform-wavelets--coeffs_size"><code>wv/coeffs-size</code></h5>
+<div class="reference-arglists">
+<p><code>(wv/coeffs-size wv)</code></p>
+</div>
+<p>Returns the filter length of a wavelet (name or object).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L122" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform-wavelets--wavelet_name" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform-wavelets--wavelet_name"><code>wv/wavelet-name</code></h5>
+<div class="reference-arglists">
+<p><code>(wv/wavelet-name wv)</code></p>
+</div>
+<p>Returns the name of a wavelet (name or object): the filter table name, so an alias returns its target (<code>(wavelet-name :daubechies-4)</code> is <code>"db4"</code>).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L126" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform-wavelets--scaling_function" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform-wavelets--scaling_function"><code>wv/scaling-function</code></h5>
+<div class="reference-arglists">
+<p><code>(wv/scaling-function wv)</code><br>
+<code>(wv/scaling-function wv level)</code><br>
+<code>(wv/scaling-function wv level reconstruction?)</code></p>
+</div>
+<p>Returns the scaling function phi of a wavelet, as a function of <code>x</code>, computed as <code>pywt.Wavelet.wavefun(level)</code>.</p>
+<ul>
+<li><code>wv</code> - wavelet name or object</li>
+<li><code>level</code> - refinement level (default 8): phi is sampled at <code>2^level</code> points per unit by <code>level</code> reconstruction steps of a single coefficient <code>2^(level/2)</code> and linearly interpolated</li>
+<li><code>reconstruction?</code> - for biorthogonal wavelets the reconstruction (<code>true</code>) or decomposition (<code>false</code>, default) function; ignored for orthogonal wavelets</li>
+</ul>
+<p>The function is 0 outside the PyWavelets grid <code>[0, (M-1)/2^level]</code>, <code>M = max((L-1) 2^level, K + 2)</code> for biorthogonal and <code>M = max((L-1) 2^level + 1, K + 2)</code> for orthogonal wavelets (<code>L</code> the filter length, <code>K</code> the length of the reconstructed part, <code>K_0 = 1</code>, <code>K_i = 2 K_(i-1) + L - 2</code>). For <code>L &gt;= 4</code> (biorthogonal) or <code>L &gt;= 3</code> (orthogonal) the first term wins: <code>[0, L-1-1/2^level]</code>, <code>[0, L-1]</code>; for shorter filters the grid is <code>[0, (K+1)/2^level]</code> (haar: <code>[0, 1 + 1/2^level]</code>). Wavelets named <code>biorX.Y</code> / <code>rbioX.Y</code> are biorthogonal; another wavelet is orthogonal when its reconstruction filters are its reversed decomposition filters.</p>
+<p>Throws <code>ex-info</code> for a level smaller than 1.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L588" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform-wavelets--wavelet_function" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform-wavelets--wavelet_function"><code>wv/wavelet-function</code></h5>
+<div class="reference-arglists">
+<p><code>(wv/wavelet-function wv)</code><br>
+<code>(wv/wavelet-function wv level)</code><br>
+<code>(wv/wavelet-function wv level reconstruction?)</code></p>
+</div>
+<p>Returns the wavelet function psi of a wavelet, as a function of <code>x</code>, computed as <code>pywt.Wavelet.wavefun(level)</code>.</p>
+<p>Arguments as in <a href="#ref-fastmath-transform-wavelets--scaling_function"><code>scaling-function</code></a>. Like PyWavelets, psi of a biorthogonal wavelet is negated when the number of vanishing moments of psi (<code>X</code> in <code>biorX.Y</code>) modulo 4 is not 1.</p>
+<p>For a continuous wavelet (see <a href="transform.cwt.html#ref-fastmath-transform-wavelets--continuous_wavelet_names"><code>continuous-wavelet-names</code></a>) returns its exact psi, <code>level</code> and <code>reconstruction?</code> are ignored; a complex psi returns <code>Vec2</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L603" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="boundary-modes-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="boundary-modes-1">Boundary modes</h3>
+<section id="ref-fastmath-transform-wavelets--modes" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform-wavelets--modes"><code>wv/modes</code></h5>
+<p>Boundary modes accepted by the transforms.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L156" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform-wavelets--coeffs_length" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform-wavelets--coeffs_length"><code>wv/coeffs-length</code></h5>
+<div class="reference-arglists">
+<p><code>(wv/coeffs-length n filter-length mode)</code></p>
+</div>
+<p>Length of the coefficient bands after one level of <a href="#ref-fastmath-transform-wavelets--dwt_level"><code>dwt-level</code></a> for a signal of length <code>n</code>, filter length <code>filter-length</code> and <code>mode</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L163" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform-wavelets--max_level" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform-wavelets--max_level"><code>wv/max-level</code></h5>
+<div class="reference-arglists">
+<p><code>(wv/max-level n filter-length)</code></p>
+</div>
+<p>Maximum useful decomposition level, as <code>pywt.dwt_max_level</code>: the largest <code>k</code> with <code>(filter-length - 1) * 2^k &lt;= n</code>, 0 when <code>n &lt; filter-length - 1</code> or <code>filter-length &lt; 2</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L171" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="discrete-wavelet-transform-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="discrete-wavelet-transform-1">Discrete wavelet transform</h3>
+<section id="ref-fastmath-transform--dwt" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--dwt"><code>dwt</code></h5>
+<div class="reference-arglists">
+<p><code>(dwt xs wavelet)</code><br>
+<code>(dwt xs wavelet {:keys [level mode flat?], :or {mode :symmetric}})</code></p>
+</div>
+<p>Computes the multilevel discrete wavelet transform of a 1d signal, as <code>pywt.wavedec</code>.</p>
+<ul>
+<li><code>xs</code> - signal, any length</li>
+<li><code>wavelet</code> - name from <code>fastmath.transform.wavelets/wavelet-names</code> (e.g.&nbsp;<code>"db4"</code>, <code>"sym8"</code>, <code>:daubechies-4</code>) or a wavelet object</li>
+<li><code>options</code>:
+<ul>
+<li><code>:level</code> - number of decomposition levels, from 0 to the maximum useful level <code>floor(log2(N / (L - 1)))</code> (<code>fastmath.transform.wavelets/max-level</code>, as <code>pywt.dwt_max_level</code>), which is the default</li>
+<li><code>:mode</code> - boundary extension, default <code>:symmetric</code>; see <code>fastmath.transform.wavelets</code> for all modes, <code>:periodization</code> keeps the total length</li>
+<li><code>:flat?</code> - return one concatenated vector instead of bands (default <code>false</code>)</li>
+</ul></li>
+</ul>
+<p>Returns a vector of bands <code>[cA_n cD_n cD_n-1 ... cD_1]</code> (approximation at the coarsest level followed by details from coarsest to finest), each a vector of doubles; with <code>:level 0</code> the only band is the signal. Metadata under <code>:fastmath.transform/dwt</code> holds <code>{:wavelet :mode :level :n}</code> (and <code>:lengths</code> of the bands for flat output), used by <a href="#ref-fastmath-transform--idwt"><code>idwt</code></a>.</p>
+<p>Throws <code>ex-info</code> for an empty signal, an unknown wavelet or mode, a negative level or a level above the maximum (PyWavelets only warns). The maximum level of a one-sample signal is 0, the result is <code>x</code>, as in PyWavelets.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L838" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform--idwt" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--idwt"><code>idwt</code></h5>
+<div class="reference-arglists">
+<p><code>(idwt coeffs)</code><br>
+<code>(idwt coeffs wavelet)</code><br>
+<code>(idwt coeffs wavelet options)</code></p>
+</div>
+<p>Reconstructs a signal from the <a href="#ref-fastmath-transform--dwt"><code>dwt</code></a> bands, as <code>pywt.waverec</code>.</p>
+<ul>
+<li><code>coeffs</code> - vector of bands <code>[cA_n cD_n ... cD_1]</code>, or a flat vector together with <code>:lengths</code></li>
+<li><code>wavelet</code> - the wavelet used by <a href="#ref-fastmath-transform--dwt"><code>dwt</code></a>; default (<code>nil</code> or 1-arity): the <code>:wavelet</code> of the metadata</li>
+<li><code>options</code> (merged over the metadata attached by <a href="#ref-fastmath-transform--dwt"><code>dwt</code></a>):
+<ul>
+<li><code>:mode</code> - boundary mode used by <a href="#ref-fastmath-transform--dwt"><code>dwt</code></a> (default <code>:symmetric</code>)</li>
+<li><code>:n</code> - length of the original signal; without it the result can be one sample longer, as in PyWavelets</li>
+<li><code>:lengths</code> - band lengths, required for flat coefficients</li>
+</ul></li>
+</ul>
+<p>At every level an approximation one sample longer than the next detail band is trimmed (as in PyWavelets). Returns a vector of doubles.</p>
+<p>Reconstruction is exact to about <code>1e-14</code> for most wavelets; filters with limited precision reconstruct to their precision (<code>dmey</code> about <code>1e-2</code>, <code>mb*</code>, <code>fk*</code>, <code>bl*</code>, <code>vaid</code> between <code>4e-4</code> and <code>5e-10</code>), see <code>fastmath.transform.wavelets/wavelet-names</code>.</p>
+<p>Throws <code>ex-info</code> for empty input or empty bands, a missing wavelet, a wavelet other than the one in the metadata, an unknown wavelet or mode, flat coefficients without <code>:lengths</code>, or band lengths that do not fit together.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L866" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="one-level-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="one-level-1">One level</h3>
+<section id="ref-fastmath-transform-wavelets--dwt_level" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform-wavelets--dwt_level"><code>wv/dwt-level</code></h5>
+<div class="reference-arglists">
+<p><code>(wv/dwt-level wv signal mode)</code></p>
+</div>
+<p>One level of the discrete wavelet transform of <code>signal</code> (a <code>double-array</code>), as <code>pywt.dwt</code>.</p>
+<p>Returns <code>[cA cD]</code>, two <code>double-array</code>s of length <a href="#ref-fastmath-transform-wavelets--coeffs_length"><code>coeffs-length</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L187" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform-wavelets--idwt_level" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform-wavelets--idwt_level"><code>wv/idwt-level</code></h5>
+<div class="reference-arglists">
+<p><code>(wv/idwt-level wv ca cd mode)</code></p>
+</div>
+<p>One level of the inverse discrete wavelet transform, as <code>pywt.idwt</code>: reconstructs a signal from bands <code>ca</code> and <code>cd</code> (<code>double-array</code>s of the same length <code>n</code>).</p>
+<p>Returns a <code>double-array</code> of length <code>2n - L + 2</code> (<code>2n</code> for <code>:periodization</code>), which can be one longer than the original signal; the caller trims it.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L224" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="wavelet-packets-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="wavelet-packets-1">Wavelet packets</h3>
+<section id="ref-fastmath-transform--wpt" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--wpt"><code>wpt</code></h5>
+<div class="reference-arglists">
+<p><code>(wpt xs wavelet)</code><br>
+<code>(wpt xs wavelet {:keys [level mode flat?], :or {mode :symmetric}})</code></p>
+</div>
+<p>Computes the wavelet packet transform of a 1d signal at one level, as the level nodes of <code>pywt.WaveletPacket</code>.</p>
+<p>Every node is split into approximation and detail by one level of the discrete wavelet transform, down to <code>:level</code>.</p>
+<ul>
+<li><code>xs</code> - signal, any length</li>
+<li><code>wavelet</code> - name from <code>fastmath.transform.wavelets/wavelet-names</code> or a wavelet object</li>
+<li><code>options</code>:
+<ul>
+<li><code>:level</code> - decomposition level, default the maximum useful level (as for <a href="#ref-fastmath-transform--dwt"><code>dwt</code></a>)</li>
+<li><code>:mode</code> - boundary extension, default <code>:symmetric</code></li>
+<li><code>:flat?</code> - return one concatenated vector instead of nodes (default <code>false</code>)</li>
+</ul></li>
+</ul>
+<p>Returns the <code>2^level</code> nodes of the level in natural order (paths <code>a...a</code>, <code>a...ad</code>, …, <code>d...d</code>, approximation before detail at every split), each a vector of doubles of the same length. Metadata under <code>:fastmath.transform/wpt</code> holds <code>{:wavelet :mode :level :n}</code>, used by <a href="#ref-fastmath-transform--iwpt"><code>iwpt</code></a>.</p>
+<p>Throws <code>ex-info</code> for an empty signal, an unknown wavelet or mode, or a negative level.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L910" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform--iwpt" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--iwpt"><code>iwpt</code></h5>
+<div class="reference-arglists">
+<p><code>(iwpt coeffs)</code><br>
+<code>(iwpt coeffs wavelet)</code><br>
+<code>(iwpt coeffs wavelet options)</code></p>
+</div>
+<p>Reconstructs a signal from the <a href="#ref-fastmath-transform--wpt"><code>wpt</code></a> nodes of one level.</p>
+<ul>
+<li><code>coeffs</code> - vector of <code>2^level</code> nodes in natural order, or a flat vector together with <code>:level</code></li>
+<li><code>wavelet</code> - the wavelet used by <a href="#ref-fastmath-transform--wpt"><code>wpt</code></a>; default (<code>nil</code> or 1-arity): the <code>:wavelet</code> of the metadata</li>
+<li><code>options</code> (merged over the metadata attached by <a href="#ref-fastmath-transform--wpt"><code>wpt</code></a>):
+<ul>
+<li><code>:mode</code> - boundary mode used by <a href="#ref-fastmath-transform--wpt"><code>wpt</code></a> (default <code>:symmetric</code>)</li>
+<li><code>:level</code> - required for flat coefficients</li>
+<li><code>:n</code> - length of the original signal; every reconstructed node is trimmed to its length in the tree (as PyWavelets does with a known data shape), without it nodes can be one sample longer</li>
+</ul></li>
+</ul>
+<p>Returns a vector of doubles; reconstruction precision as for <a href="#ref-fastmath-transform--idwt"><code>idwt</code></a>. Throws <code>ex-info</code> for empty input or empty nodes, a missing wavelet, a wavelet other than the one in the metadata, an unknown wavelet or mode, a node count which is not a power of two, nodes of different lengths or lengths which do not match <code>:n</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L935" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform--wpd" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--wpd"><code>wpd</code></h5>
+<div class="reference-arglists">
+<p><code>(wpd xs wavelet)</code><br>
+<code>(wpd xs wavelet {:keys [level mode flat?], :or {mode :symmetric}})</code></p>
+</div>
+<p>Computes the full wavelet packet decomposition: the <a href="#ref-fastmath-transform--wpt"><code>wpt</code></a> nodes of every level from 0 (the signal) to <code>:level</code>.</p>
+<ul>
+<li><code>xs</code> - signal, any length</li>
+<li><code>wavelet</code> - name from <code>fastmath.transform.wavelets/wavelet-names</code> or a wavelet object</li>
+<li><code>options</code>:
+<ul>
+<li><code>:level</code> - deepest level, default the maximum useful level (as for <a href="#ref-fastmath-transform--dwt"><code>dwt</code></a>)</li>
+<li><code>:mode</code> - boundary extension, default <code>:symmetric</code></li>
+<li><code>:flat?</code> - every level as one concatenated vector instead of nodes (default <code>false</code>)</li>
+</ul></li>
+</ul>
+<p>Returns a vector of levels; level <code>k</code> holds <code>2^k</code> nodes in natural order, as <a href="#ref-fastmath-transform--wpt"><code>wpt</code></a> with <code>:level k</code>. Metadata under <code>:fastmath.transform/wpd</code> holds <code>{:wavelet :mode :level :n}</code>.</p>
+<p>Throws <code>ex-info</code> for an empty signal, an unknown wavelet or mode, or a negative level.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L976" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="multiresolution-analysis-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="multiresolution-analysis-1">Multiresolution analysis</h3>
+<section id="ref-fastmath-transform--mra" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--mra"><code>mra</code></h5>
+<div class="reference-arglists">
+<p><code>(mra xs wavelet)</code><br>
+<code>(mra xs wavelet {:keys [level mode], :or {mode :symmetric}})</code></p>
+</div>
+<p>Computes the multiresolution analysis of a 1d signal, as <code>pywt.mra</code> with <code>transform='dwt'</code>: an additive decomposition into components which sum to the signal.</p>
+<p>Component <code>j</code> is the <a href="#ref-fastmath-transform--idwt"><code>idwt</code></a> of the <a href="#ref-fastmath-transform--dwt"><code>dwt</code></a> bands with every band except <code>j</code> set to zero, trimmed to the signal length.</p>
+<ul>
+<li><code>xs</code> - signal, any length</li>
+<li><code>wavelet</code> - name from <code>fastmath.transform.wavelets/wavelet-names</code> or a wavelet object</li>
+<li><code>options</code>:
+<ul>
+<li><code>:level</code> - number of decomposition levels, default the maximum useful level (as <a href="#ref-fastmath-transform--dwt"><code>dwt</code></a>)</li>
+<li><code>:mode</code> - boundary extension, default <code>:symmetric</code> (as <a href="#ref-fastmath-transform--dwt"><code>dwt</code></a>; <code>pywt.mra</code> defaults to <code>periodization</code>)</li>
+</ul></li>
+</ul>
+<p>Returns a vector of <code>level + 1</code> components <code>[A_n D_n D_n-1 ... D_1]</code> (smooth part, then details from the coarsest to the finest), each a vector of doubles of the signal length. Their sum reconstructs the signal up to the reconstruction error of the wavelet (see <code>fastmath.transform.wavelets/wavelet-names</code>). Metadata under <code>:fastmath.transform/mra</code> holds <code>{:wavelet :mode :level :n}</code>.</p>
+<p>Throws <code>ex-info</code> as <a href="#ref-fastmath-transform--dwt"><code>dwt</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L1002" class="reference-source">source</a></p>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/transform/wavelets.clj">clay/transform/wavelets.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./transform.fourier.html" class="pagination-link" aria-label="Fourier and related transforms">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Fourier and related transforms</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./transform.cwt.html" class="pagination-link" aria-label="Continuous wavelets">
+        <span class="nav-page-text">Continuous wavelets</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

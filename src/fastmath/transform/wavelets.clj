@@ -42,6 +42,9 @@
   (coeffs-size [_] length)
   (wavelet-name [_] name))
 
+(alter-meta! #'->Wavelet assoc :no-doc true)
+(alter-meta! #'map->Wavelet assoc :no-doc true)
+
 (defn qmf
   "Quadrature mirror filter of `coeffs`, as `pywt.qmf`: the filter reversed, with every odd element negated.
 
@@ -260,6 +263,9 @@
 ;; continuous wavelets, as pywt.ContinuousWavelet
 
 (defrecord ContinuousWavelet [name family ^double lower ^double upper complex? efolding psi])
+
+(alter-meta! #'->ContinuousWavelet assoc :no-doc true)
+(alter-meta! #'map->ContinuousWavelet assoc :no-doc true)
 
 (defn- hermite
   "Physicists' Hermite polynomial `H_p` at `x + iy`."

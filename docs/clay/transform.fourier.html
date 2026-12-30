@@ -1,0 +1,1851 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Fourier and related transforms – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./transform.wavelets.html" rel="next">
+<link href="./transform.overview.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-390a396b3f73b84e2e3dca8825b9b0df.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./transform.overview.html">Transforms</a></li><li class="breadcrumb-item"><a href="./transform.fourier.html">Fourier and related transforms</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Fastmath documentation</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Transforms</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Transforms</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.fourier.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Fourier and related transforms</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.wavelets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Discrete wavelets</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transform.cwt.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Continuous wavelets</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#fourier-transform" id="toc-fourier-transform" class="nav-link active" data-scroll-target="#fourier-transform">Fourier transform</a></li>
+  <li><a href="#frequency-order" id="toc-frequency-order" class="nav-link" data-scroll-target="#frequency-order">Frequency order</a></li>
+  <li><a href="#cosine-and-sine-transforms" id="toc-cosine-and-sine-transforms" class="nav-link" data-scroll-target="#cosine-and-sine-transforms">Cosine and sine transforms</a></li>
+  <li><a href="#hartley-transform" id="toc-hartley-transform" class="nav-link" data-scroll-target="#hartley-transform">Hartley transform</a></li>
+  <li><a href="#walsh-hadamard-transform" id="toc-walsh-hadamard-transform" class="nav-link" data-scroll-target="#walsh-hadamard-transform">Walsh-Hadamard transform</a></li>
+  <li><a href="#transform-objects" id="toc-transform-objects" class="nav-link" data-scroll-target="#transform-objects">Transform objects</a></li>
+  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a></li>
+  <li><a href="#use-cases" id="toc-use-cases" class="nav-link" data-scroll-target="#use-cases">Use cases</a>
+  <ul>
+  <li><a href="#the-frequency-of-a-periodic-signal" id="toc-the-frequency-of-a-periodic-signal" class="nav-link" data-scroll-target="#the-frequency-of-a-periodic-signal">The frequency of a periodic signal</a></li>
+  <li><a href="#a-low-pass-filter" id="toc-a-low-pass-filter" class="nav-link" data-scroll-target="#a-low-pass-filter">A low-pass filter</a></li>
+  </ul></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#fourier-transform-1" id="toc-fourier-transform-1" class="nav-link" data-scroll-target="#fourier-transform-1">Fourier transform</a>
+  <ul>
+  <li><a href="#ref-fastmath-transform--fft" id="toc-ref-fastmath-transform--fft" class="nav-link" data-scroll-target="#ref-fastmath-transform--fft"><code>fft</code></a></li>
+  <li><a href="#ref-fastmath-transform--ifft" id="toc-ref-fastmath-transform--ifft" class="nav-link" data-scroll-target="#ref-fastmath-transform--ifft"><code>ifft</code></a></li>
+  <li><a href="#ref-fastmath-transform--ensure_complex_vec_with_meta" id="toc-ref-fastmath-transform--ensure_complex_vec_with_meta" class="nav-link" data-scroll-target="#ref-fastmath-transform--ensure_complex_vec_with_meta"><code>ensure-complex-vec-with-meta</code></a></li>
+  </ul></li>
+  <li><a href="#frequency-order-1" id="toc-frequency-order-1" class="nav-link" data-scroll-target="#frequency-order-1">Frequency order</a>
+  <ul>
+  <li><a href="#ref-fastmath-transform--fftshift" id="toc-ref-fastmath-transform--fftshift" class="nav-link" data-scroll-target="#ref-fastmath-transform--fftshift"><code>fftshift</code></a></li>
+  <li><a href="#ref-fastmath-transform--ifftshift" id="toc-ref-fastmath-transform--ifftshift" class="nav-link" data-scroll-target="#ref-fastmath-transform--ifftshift"><code>ifftshift</code></a></li>
+  </ul></li>
+  <li><a href="#cosine-and-sine-transforms-1" id="toc-cosine-and-sine-transforms-1" class="nav-link" data-scroll-target="#cosine-and-sine-transforms-1">Cosine and sine transforms</a>
+  <ul>
+  <li><a href="#ref-fastmath-transform--dct" id="toc-ref-fastmath-transform--dct" class="nav-link" data-scroll-target="#ref-fastmath-transform--dct"><code>dct</code></a></li>
+  <li><a href="#ref-fastmath-transform--idct" id="toc-ref-fastmath-transform--idct" class="nav-link" data-scroll-target="#ref-fastmath-transform--idct"><code>idct</code></a></li>
+  <li><a href="#ref-fastmath-transform--dst" id="toc-ref-fastmath-transform--dst" class="nav-link" data-scroll-target="#ref-fastmath-transform--dst"><code>dst</code></a></li>
+  <li><a href="#ref-fastmath-transform--idst" id="toc-ref-fastmath-transform--idst" class="nav-link" data-scroll-target="#ref-fastmath-transform--idst"><code>idst</code></a></li>
+  </ul></li>
+  <li><a href="#hartley-transform-1" id="toc-hartley-transform-1" class="nav-link" data-scroll-target="#hartley-transform-1">Hartley transform</a>
+  <ul>
+  <li><a href="#ref-fastmath-transform--dht" id="toc-ref-fastmath-transform--dht" class="nav-link" data-scroll-target="#ref-fastmath-transform--dht"><code>dht</code></a></li>
+  <li><a href="#ref-fastmath-transform--idht" id="toc-ref-fastmath-transform--idht" class="nav-link" data-scroll-target="#ref-fastmath-transform--idht"><code>idht</code></a></li>
+  </ul></li>
+  <li><a href="#walsh-hadamard-transform-1" id="toc-walsh-hadamard-transform-1" class="nav-link" data-scroll-target="#walsh-hadamard-transform-1">Walsh-Hadamard transform</a>
+  <ul>
+  <li><a href="#ref-fastmath-transform--hadamard" id="toc-ref-fastmath-transform--hadamard" class="nav-link" data-scroll-target="#ref-fastmath-transform--hadamard"><code>hadamard</code></a></li>
+  <li><a href="#ref-fastmath-transform--ihadamard" id="toc-ref-fastmath-transform--ihadamard" class="nav-link" data-scroll-target="#ref-fastmath-transform--ihadamard"><code>ihadamard</code></a></li>
+  </ul></li>
+  <li><a href="#transform-objects-1" id="toc-transform-objects-1" class="nav-link" data-scroll-target="#transform-objects-1">Transform objects</a>
+  <ul>
+  <li><a href="#ref-fastmath-transform--transformer" id="toc-ref-fastmath-transform--transformer" class="nav-link" data-scroll-target="#ref-fastmath-transform--transformer"><code>transformer</code></a></li>
+  <li><a href="#ref-fastmath-transform--forward_1d" id="toc-ref-fastmath-transform--forward_1d" class="nav-link" data-scroll-target="#ref-fastmath-transform--forward_1d"><code>forward-1d</code></a></li>
+  <li><a href="#ref-fastmath-transform--reverse_1d" id="toc-ref-fastmath-transform--reverse_1d" class="nav-link" data-scroll-target="#ref-fastmath-transform--reverse_1d"><code>reverse-1d</code></a></li>
+  <li><a href="#ref-fastmath-transform--forward_2d" id="toc-ref-fastmath-transform--forward_2d" class="nav-link" data-scroll-target="#ref-fastmath-transform--forward_2d"><code>forward-2d</code></a></li>
+  <li><a href="#ref-fastmath-transform--reverse_2d" id="toc-ref-fastmath-transform--reverse_2d" class="nav-link" data-scroll-target="#ref-fastmath-transform--reverse_2d"><code>reverse-2d</code></a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./transform.overview.html">Transforms</a></li><li class="breadcrumb-item"><a href="./transform.fourier.html">Fourier and related transforms</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Fourier and related transforms</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<p>The transforms of this page write a signal of <span class="math inline">\(N\)</span> samples as a sum of <span class="math inline">\(N\)</span> periodic basis functions and return the <span class="math inline">\(N\)</span> weights. Use them to find the frequencies in a signal, to filter it by editing the weights, and to compress it by keeping the large weights. This page covers:</p>
+<ul>
+<li><p><strong>Fourier transform</strong>: <code>fft</code>, <code>ifft</code> and <code>ensure-complex-vec-with-meta</code>; real and complex signals, one-sided and double-sided spectra, normalizations.</p></li>
+<li><p><strong>Frequency order</strong>: <code>fftshift</code> and <code>ifftshift</code>, the zero frequency in the middle of a spectrum.</p></li>
+<li><p><strong>Cosine and sine transforms</strong>: <code>dct</code>, <code>idct</code>, <code>dst</code>, <code>idst</code>, types I-III, real coefficients.</p></li>
+<li><p><strong>Hartley transform</strong>: <code>dht</code>, <code>idht</code>, the real transform with the information of the Fourier one.</p></li>
+<li><p><strong>Walsh-Hadamard transform</strong>: <code>hadamard</code>, <code>ihadamard</code>, square-wave basis functions.</p></li>
+<li><p><strong>Transform objects</strong>: <code>transformer</code>, <code>forward-1d</code>, <code>reverse-1d</code>, <code>forward-2d</code>, <code>reverse-2d</code>, the raw layouts of the underlying libraries and 2d transforms.</p></li>
+<li><p><strong>Comparison</strong>: how well each basis compresses a smooth signal.</p></li>
+<li><p><strong>Use cases</strong>: the frequency of a periodic signal and a low-pass filter.</p></li>
+</ul>
+<p>The conventions shared with the wavelet transforms (metadata, inverses, <code>:norm</code>) are on the <a href="transform.overview.html#conventions">overview</a>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.transform <span class="at">:as</span> t])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="fourier-transform" class="level2">
+<h2 class="anchored" data-anchor-id="fourier-transform">Fourier transform</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-transform--fft"><code>fft</code></a></li>
+<li><a href="#ref-fastmath-transform--ifft"><code>ifft</code></a></li>
+<li><a href="#ref-fastmath-transform--ensure_complex_vec_with_meta"><code>ensure-complex-vec-with-meta</code></a></li>
+</ul>
+</div>
+</div>
+<p>The discrete Fourier transform (DFT) measures how much of each frequency <span class="math inline">\(k\)</span> cycles per <span class="math inline">\(N\)</span> samples is in the signal <span class="math inline">\(x_0, \dots, x_{N-1}\)</span>. The coefficient <span class="math inline">\(X_k\)</span> is a complex number: its magnitude is the amplitude of the frequency, its argument the phase.</p>
+<p><span class="math display">\[X_k = s \sum_{n=0}^{N-1} x_n e^{-2\pi i k n / N}, \qquad k = 0, \dots, N-1\]</span></p>
+<p>The inverse transform recovers the signal:</p>
+<p><span class="math display">\[x_n = s' \sum_{k=0}^{N-1} X_k e^{2\pi i k n / N}\]</span></p>
+<p>The scales <span class="math inline">\(s\)</span>, <span class="math inline">\(s'\)</span> depend on <code>:norm</code>, their product is always <span class="math inline">\(1/N\)</span>:</p>
+<ul>
+<li><code>:backward</code> (default): <span class="math inline">\(s = 1\)</span>, <span class="math inline">\(s' = 1/N\)</span>.</li>
+<li><code>:ortho</code>: <span class="math inline">\(s = s' = 1/\sqrt{N}\)</span>, the transform keeps the energy <span class="math inline">\(\sum |x_n|^2 = \sum |X_k|^2\)</span>.</li>
+<li><code>:forward</code>: <span class="math inline">\(s = 1/N\)</span>, <span class="math inline">\(s' = 1\)</span>, the coefficients are averages.</li>
+</ul>
+<p>For a real signal <span class="math inline">\(X_{N-k}\)</span> is the complex conjugate of <span class="math inline">\(X_k\)</span>, so the <span class="math inline">\(N/2+1\)</span> coefficients <span class="math inline">\(X_0, \dots,
+X_{\lfloor N/2 \rfloor}\)</span> hold all the information: the one-sided spectrum, the default of <code>fft</code> for real signals. The transform is computed by JTransforms with <span class="math inline">\(O(N \log N)\)</span> operations for any <span class="math inline">\(N\)</span>.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(fft xs)</code> - the DFT of <code>xs</code>, one-sided for a real signal; returns a vector of <code>Vec2</code> with metadata.</li>
+<li><code>(fft xs options)</code> - the same with <code>:spectrum</code> and <code>:norm</code>; returns a vector of <code>Vec2</code> with metadata.</li>
+<li><code>(ifft xs)</code> - the inverse of a result of <code>fft</code>, read from its metadata; returns a vector of doubles (real signal) or of <code>Vec2</code>.</li>
+<li><code>(ifft xs options)</code> - the inverse with <code>:kind</code>, <code>:n</code>, <code>:real?</code>, <code>:norm</code> given or overriding the metadata; returns a vector of doubles or of <code>Vec2</code>.</li>
+<li><code>(ensure-complex-vec-with-meta xs)</code> - the elements of <code>xs</code> as <code>Vec2</code>, the metadata kept; returns a vector of <code>Vec2</code>.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>xs</code></td>
+<td style="text-align: left;">the signal (<code>fft</code>) or the coefficients (<code>ifft</code>)</td>
+<td style="text-align: left;"><code>fft</code>: numbers (a real signal) or complex numbers (<code>Vec2</code>, <code>[re im]</code> pairs, …), not empty; the first element decides; <code>ifft</code>: complex numbers or numbers</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:spectrum</code></td>
+<td style="text-align: left;">the coefficients returned for a real signal</td>
+<td style="text-align: left;"><code>:single-sided</code> (default) - <span class="math inline">\(X_0, \dots, X_{\lfloor N/2 \rfloor}\)</span>; <code>:double-sided</code> - all <span class="math inline">\(N\)</span>; ignored for complex input</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:norm</code></td>
+<td style="text-align: left;">the scales <span class="math inline">\(s\)</span> and <span class="math inline">\(s'\)</span></td>
+<td style="text-align: left;"><code>:backward</code> (default), <code>:ortho</code>, <code>:forward</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:kind</code></td>
+<td style="text-align: left;">how <code>ifft</code> reads the coefficients</td>
+<td style="text-align: left;"><code>:real</code> - a one-sided spectrum of a real signal; <code>:complex</code> - a full spectrum</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:n</code></td>
+<td style="text-align: left;">the length of the signal</td>
+<td style="text-align: left;">required for <code>:kind :real</code> (a one-sided spectrum fits two lengths); for <code>:complex</code> the number of coefficients</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:real?</code></td>
+<td style="text-align: left;">for <code>:kind :complex</code>, return only the real parts</td>
+<td style="text-align: left;"><code>true</code> or <code>false</code> (default); <code>true</code> in the metadata of a double-sided spectrum of a real signal</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(t/fft [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; [#vec2 [10.0, 0.0] #vec2 [-2.0, 2.0] #vec2 [-2.0, 0.0]]</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>(t/fft [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] {<span class="at">:spectrum</span> <span class="at">:double-sided</span>}) <span class="co">;; =&gt; [#vec2 [10.0, 0.0] #vec2 [-2.0, 2.0] #vec2 [-2.0, 0.0] #vec2 [-2.0, -2.0]]</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>(t/fft [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] {<span class="at">:norm</span> <span class="at">:ortho</span>}) <span class="co">;; =&gt; [#vec2 [5.0, 0.0] #vec2 [-1.0, 1.0] #vec2 [-1.0, 0.0]]</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>(t/fft [[<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">1</span>]]) <span class="co">;; =&gt; [#vec2 [1.0, 1.0] #vec2 [1.0, -1.0]]</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>(t/ifft (t/fft [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>])) <span class="co">;; =&gt; [1.0 2.0 3.0 4.0]</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>(t/ifft [[<span class="dv">10</span> <span class="dv">0</span>] [-<span class="dv">2</span> <span class="dv">2</span>] [-<span class="dv">2</span> <span class="dv">0</span>]] {<span class="at">:kind</span> <span class="at">:real</span>, <span class="at">:n</span> <span class="dv">4</span>}) <span class="co">;; =&gt; [1.0 2.0 3.0 4.0]</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>(t/ensure-complex-vec-with-meta [<span class="dv">1</span> [<span class="dv">2</span> <span class="dv">3</span>]]) <span class="co">;; =&gt; [#vec2 [1.0, 0.0] #vec2 [2.0, 3.0]]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>A signal of 64 samples, a sine of 5 cycles plus a cosine of 12 cycles with half the amplitude:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> N </span><span class="dv">64</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> two-tones </span>(<span class="kw">mapv</span> (<span class="kw">fn</span> [n] (<span class="kw">+</span> (m/sin (<span class="kw">*</span> m/TWO_PI <span class="dv">5</span> (<span class="kw">/</span> n N)))</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>                                (<span class="kw">*</span> <span class="fl">0.5</span> (m/cos (<span class="kw">*</span> m/TWO_PI <span class="dv">12</span> (<span class="kw">/</span> n N))))))</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>                     (<span class="kw">range</span> N)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> spectrum </span>(t/fft two-tones))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The one-sided spectrum has <span class="math inline">\(N/2 + 1 = 33\)</span> coefficients. Two of them are not zero: <span class="math inline">\(X_5\)</span> and <span class="math inline">\(X_{12}\)</span>. A sine of amplitude <span class="math inline">\(a\)</span> gives <span class="math inline">\(|X_k| = aN/2\)</span>, so the magnitudes are 32 and 16:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">count</span> spectrum)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="dv">33</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="transform.fourier_files/image0.png" class="img-fluid"></p>
+</div>
+<p>The basis functions of the DFT are the complex exponentials <span class="math inline">\(e^{2\pi i k n / N}\)</span>: a cosine (the real part) and a sine (the imaginary part) of <span class="math inline">\(k\)</span> cycles. <code>ifft</code> of a unit coefficient gives them (divided by <span class="math inline">\(N\)</span>), as <code>dft-basis</code> does:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> dft-basis</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"The basis function `k` of the DFT of `n` samples as `[re im]` series: `ifft` of the unit coefficient `k`, times `n`."</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  [k n]</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [z (t/ifft (<span class="kw">assoc</span> (<span class="kw">vec</span> (<span class="kw">repeat</span> n [<span class="fl">0.0</span> <span class="fl">0.0</span>])) k [<span class="fl">1.0</span> <span class="fl">0.0</span>]) {<span class="at">:kind</span> <span class="at">:complex</span>})]</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    [[<span class="st">"Re"</span> (map-indexed (<span class="kw">fn</span> [i v] [i (<span class="kw">*</span> n (v <span class="dv">0</span>))]) z)] [<span class="st">"Im"</span> (map-indexed (<span class="kw">fn</span> [i v] [i (<span class="kw">*</span> n (v <span class="dv">1</span>))]) z)]]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="transform.fourier_files/image1.png" class="img-fluid"></p>
+</div>
+<p>The phase tells the sine from the cosine. <span class="math inline">\(X_5\)</span> is purely imaginary, <span class="math inline">\(-32i\)</span> (a sine), <span class="math inline">\(X_{12}\)</span> is real, <span class="math inline">\(16\)</span> (a cosine). The other parts are not exactly 0: they are rounding errors of about <span class="math inline">\(10^{-14}\)</span>, small against the magnitude 32:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>[(spectrum <span class="dv">5</span>) (spectrum <span class="dv">12</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>[[-<span class="fl">1.7763568394002505E-14</span> -<span class="fl">32.000000000000014</span>]</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a> [<span class="fl">16.0</span> -<span class="fl">3.019806626980426E-14</span>]]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The metadata keeps what <code>ifft</code> needs: the kind of the spectrum, the length and the normalization:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">meta</span> spectrum)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>#<span class="at">:fastmath.transform</span>{<span class="at">:fft</span> {<span class="at">:kind</span> <span class="at">:real</span>, <span class="at">:n</span> <span class="dv">64</span>, <span class="at">:norm</span> <span class="at">:backward</span>}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A one-sided spectrum fits two lengths: <span class="math inline">\(N = 4\)</span> and <span class="math inline">\(N = 5\)</span> both have 3 coefficients. Without the metadata <code>ifft</code> needs <code>:n</code>, and another <code>:n</code> gives another signal:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(t/ifft [[<span class="dv">10</span> <span class="dv">0</span>] [-<span class="dv">2</span> <span class="dv">2</span>] [-<span class="dv">2</span> <span class="dv">0</span>]] {<span class="at">:kind</span> <span class="at">:real</span> <span class="at">:n</span> <span class="dv">5</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.4</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a> <span class="fl">1.6391547869638772</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a> <span class="fl">1.9297717981660214</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a> <span class="fl">2.870228201833979</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a> <span class="fl">3.160845213036123</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A double-sided spectrum of a real signal has the conjugate pairs; its metadata has <code>:real? true</code>, so <code>ifft</code> returns doubles:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(t/ifft (t/fft [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] {<span class="at">:spectrum</span> <span class="at">:double-sided</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span> <span class="fl">4.0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A complex signal gives a full spectrum and <code>ifft</code> returns complex numbers. Complex numbers can be given as <code>Vec2</code>, <code>[re im]</code> pairs and other forms of <code>fastmath.complex/ensure-complex</code>; a flat <code>[re im]</code> is a real signal of two samples, one complex sample is written <code>[[re im]]</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(t/fft [[<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">1</span>] [-<span class="dv">1</span> <span class="dv">0</span>] [<span class="dv">0</span> -<span class="dv">1</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">0.0</span> <span class="fl">0.0</span>] [<span class="fl">4.0</span> <span class="fl">0.0</span>] [<span class="fl">0.0</span> <span class="fl">0.0</span>] [<span class="fl">0.0</span> <span class="fl">0.0</span>]]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(t/fft [[<span class="dv">1</span> <span class="dv">2</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">1.0</span> <span class="fl">2.0</span>]]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>ensure-complex-vec-with-meta</code> converts the coefficients and keeps the metadata, so coefficients edited as pairs still invert. It is the conversion <code>ifft</code> and the spectra of <code>fastmath.signal</code> use:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> as-pairs </span>(<span class="kw">with-meta</span> (<span class="kw">mapv</span> (<span class="kw">fn</span> [z] [(z <span class="dv">0</span>) (z <span class="dv">1</span>)]) (t/fft [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>])) (<span class="kw">meta</span> (t/fft [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>]))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(t/ifft (t/ensure-complex-vec-with-meta as-pairs))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span> <span class="fl">4.0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Invalid input throws <code>ex-info</code>: an empty signal, a number inside a complex signal, a one-sided spectrum without <code>:n</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (t/fft []) (<span class="kw">catch</span> clojure.lang.ExceptionInfo <span class="kw">e</span> [(ex-message <span class="kw">e</span>) (ex-data <span class="kw">e</span>)]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>[<span class="st">"Signal is empty."</span> {<span class="at">:length</span> <span class="dv">0</span>}]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (t/fft [[<span class="dv">1</span> <span class="dv">0</span>] <span class="dv">2</span>]) (<span class="kw">catch</span> clojure.lang.ExceptionInfo <span class="kw">e</span> [(ex-message <span class="kw">e</span>) (ex-data <span class="kw">e</span>)]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>[<span class="st">"Complex signal should not contain real numbers."</span> {<span class="at">:index</span> <span class="dv">1</span>, <span class="at">:value</span> <span class="dv">2</span>}]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (t/ifft [[<span class="dv">10</span> <span class="dv">0</span>] [-<span class="dv">2</span> <span class="dv">2</span>] [-<span class="dv">2</span> <span class="dv">0</span>]] {<span class="at">:kind</span> <span class="at">:real</span>}) (<span class="kw">catch</span> clojure.lang.ExceptionInfo <span class="kw">e</span> (ex-message <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="st">"Signal length :n is required to invert a single-sided spectrum."</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="frequency-order" class="level2">
+<h2 class="anchored" data-anchor-id="frequency-order">Frequency order</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-transform--fftshift"><code>fftshift</code></a></li>
+<li><a href="#ref-fastmath-transform--ifftshift"><code>ifftshift</code></a></li>
+</ul>
+</div>
+</div>
+<p>In a double-sided spectrum the coefficient <span class="math inline">\(X_k\)</span> for <span class="math inline">\(k &gt; N/2\)</span> stands for the negative frequency <span class="math inline">\(k - N\)</span>. <code>fftshift</code> rotates the spectrum so that it runs from the most negative frequency through 0 to the most positive one, as <code>numpy.fft.fftshift</code>; <code>ifftshift</code> undoes it. Both work on any sequence: shift the frequencies of <code>fastmath.signal/fft-frequencies</code> with <code>{:negative? true}</code> the same way to label the shifted spectrum.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(fftshift xs)</code> - <code>xs</code> rotated right by <span class="math inline">\(\lfloor N/2 \rfloor\)</span>; returns a vector.</li>
+<li><code>(ifftshift xs)</code> - <code>xs</code> rotated left by <span class="math inline">\(\lfloor N/2 \rfloor\)</span>; returns a vector.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>xs</code></td>
+<td style="text-align: left;">a spectrum, frequencies or any sequence</td>
+<td style="text-align: left;">any sequence; empty gives <code>[]</code></td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(t/fftshift [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>]) <span class="co">;; =&gt; [3 4 5 0 1 2]</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>(t/fftshift [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; [3 4 0 1 2]</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>(t/ifftshift [<span class="dv">3</span> <span class="dv">4</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>]) <span class="co">;; =&gt; [0 1 2 3 4]</span></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>(s/fft-frequencies <span class="fl">6.0</span> <span class="dv">6</span> {<span class="at">:negative</span>? <span class="va">true</span>}) <span class="co">;; =&gt; [0.0 1.0 2.0 -3.0 -2.0 -1.0]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>The double-sided spectrum of 6 samples and its frequencies (sample rate 6), shifted together. The zero frequency, the sum 21 of the samples, moves to index 3:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> six </span>[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">mapv</span> <span class="kw">vector</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>      (t/fftshift (s/fft-frequencies <span class="fl">6.0</span> <span class="dv">6</span> {<span class="at">:negative</span>? <span class="va">true</span>}))</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>      (t/fftshift (t/fft six {<span class="at">:spectrum</span> <span class="at">:double-sided</span>})))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>[[-<span class="fl">3.0</span> [-<span class="fl">3.0</span> <span class="fl">0.0</span>]]</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a> [-<span class="fl">2.0</span> [-<span class="fl">2.9999999999999996</span> -<span class="fl">1.7320508075688774</span>]]</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a> [-<span class="fl">1.0</span> [-<span class="fl">3.0000000000000004</span> -<span class="fl">5.196152422706632</span>]]</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a> [<span class="fl">0.0</span> [<span class="fl">21.0</span> <span class="fl">0.0</span>]]</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a> [<span class="fl">1.0</span> [-<span class="fl">3.0000000000000004</span> <span class="fl">5.196152422706632</span>]]</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a> [<span class="fl">2.0</span> [-<span class="fl">2.9999999999999996</span> <span class="fl">1.7320508075688774</span>]]]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The result has no metadata, so it is not an input of <code>ifft</code>: shift it back with <code>ifftshift</code> and pass the kind:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(t/ifft (t/ifftshift (t/fftshift (t/fft six {<span class="at">:spectrum</span> <span class="at">:double-sided</span>}))) {<span class="at">:kind</span> <span class="at">:complex</span> <span class="at">:real</span>? <span class="va">true</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">1.0</span> <span class="fl">1.9999999999999996</span> <span class="fl">3.0</span> <span class="fl">4.0</span> <span class="fl">5.0</span> <span class="fl">6.0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>1.9999999999999996</code> is 2 up to the rounding of the transforms.</p>
+</section>
+<section id="cosine-and-sine-transforms" class="level2">
+<h2 class="anchored" data-anchor-id="cosine-and-sine-transforms">Cosine and sine transforms</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-transform--dct"><code>dct</code></a></li>
+<li><a href="#ref-fastmath-transform--idct"><code>idct</code></a></li>
+<li><a href="#ref-fastmath-transform--dst"><code>dst</code></a></li>
+<li><a href="#ref-fastmath-transform--idst"><code>idst</code></a></li>
+</ul>
+</div>
+</div>
+<p>The discrete cosine transform (DCT) uses cosines only and gives real coefficients for a real signal. It treats the signal as extended symmetrically at its ends, not periodically like the DFT, so a signal with different values at its ends has no jump at the boundary: most of its energy goes into the first few coefficients. JPEG, MP3 and video codecs compress with it. The discrete sine transform (DST) uses sines and suits signals which are 0 beyond their ends.</p>
+<p>The three types differ in where the symmetry sits. Type II, the default (“the DCT”):</p>
+<p><span class="math display">\[X_k = 2 s_k \sum_{n=0}^{N-1} x_n \cos\frac{\pi k (2n + 1)}{2N}\]</span></p>
+<p>Type I (<span class="math inline">\(N \ge 2\)</span>) and type III (the inverse of type II):</p>
+<p><span class="math display">\[X_k = s_k \left(x_0 + (-1)^k x_{N-1} + 2\sum_{n=1}^{N-2} x_n \cos\frac{\pi k n}{N-1}\right)\]</span></p>
+<p><span class="math display">\[X_k = s_k \left(x_0 + 2\sum_{n=1}^{N-1} x_n \cos\frac{\pi (2k + 1) n}{2N}\right)\]</span></p>
+<p>The sine transforms of types I-III replace the cosines by the sines with the same arguments shifted by one:</p>
+<p><span class="math display">\[X_k = 2 s_k \sum_{n=0}^{N-1} x_n \sin\frac{\pi (k + 1)(2n + 1)}{2N} \qquad \text{(type II)}\]</span></p>
+<p>The scale <span class="math inline">\(s_k\)</span> depends on <code>:norm</code> as in <code>scipy.fft</code>: <code>:backward</code> gives <span class="math inline">\(s_k = 1\)</span>, <code>:forward</code> divides by the normalization length <span class="math inline">\(M\)</span> (<span class="math inline">\(2N\)</span> for types II and III, <span class="math inline">\(2(N-1)\)</span> for DCT-I, <span class="math inline">\(2(N+1)\)</span> for DST-I) and <code>:ortho</code> makes the transform orthonormal (extra factors for <span class="math inline">\(k = 0\)</span>, or for the first and last sample in type I). The results equal <code>scipy.fft.dct</code> and <code>dst</code> with the same <code>type</code> and <code>norm</code>. Unlike scipy, the default <code>:norm</code> is <code>:ortho</code>.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(dct xs)</code>, <code>(dct xs options)</code> - the DCT of <code>xs</code>; returns a vector of doubles with metadata.</li>
+<li><code>(idct xs)</code>, <code>(idct xs options)</code> - the inverse DCT, type and norm from the metadata or <code>options</code>; returns a vector of doubles.</li>
+<li><code>(dst xs)</code>, <code>(dst xs options)</code> - the DST of <code>xs</code>; returns a vector of doubles with metadata.</li>
+<li><code>(idst xs)</code>, <code>(idst xs options)</code> - the inverse DST; returns a vector of doubles.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>xs</code></td>
+<td style="text-align: left;">the signal or the coefficients</td>
+<td style="text-align: left;">numbers, not empty; at least 2 for <code>:DCT-I</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:method</code></td>
+<td style="text-align: left;">the type</td>
+<td style="text-align: left;"><code>:DCT-I</code>, <code>:DCT-II</code> (default), <code>:DCT-III</code> for <code>dct</code>, <code>idct</code>; <code>:DST-I</code>, <code>:DST-II</code> (default), <code>:DST-III</code> for <code>dst</code>, <code>idst</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:norm</code></td>
+<td style="text-align: left;">the scale <span class="math inline">\(s_k\)</span></td>
+<td style="text-align: left;"><code>:ortho</code> (default, orthonormal), <code>:backward</code> (not scaled), <code>:forward</code> (divided by <span class="math inline">\(M\)</span>)</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>(t/dct [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; [5.0 -2.2304424973876635 0.0 -0.15851266778110737]</span></span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>(t/dct [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] {<span class="at">:method</span> <span class="at">:DCT-I</span>}) <span class="co">;; =&gt; [4.927992798267445 -2.1402990980327408 0.8455098936288143 -0.6473946022019632]</span></span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>(t/dct [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] {<span class="at">:norm</span> <span class="at">:backward</span>}) <span class="co">;; =&gt; [20.0 -6.3086440597979 0.0 -0.44834152916796555]</span></span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>(t/idct (t/dct [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>])) <span class="co">;; =&gt; [0.9999999999999996 2.0 3.0 4.0]</span></span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>(t/dst [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; [4.619397662556434 -2.0000000000000004 1.9134171618254487 -1.0]</span></span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a>(t/idst (t/dst [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] {<span class="at">:method</span> <span class="at">:DST-III</span>})) <span class="co">;; =&gt; [0.9999999999999998 2.0000000000000004 3.0000000000000004 4.0]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>The metadata holds the type and the norm, so <code>idct</code> and <code>idst</code> invert any variant without options:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">meta</span> (t/dct [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] {<span class="at">:method</span> <span class="at">:DCT-I</span> <span class="at">:norm</span> <span class="at">:forward</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>#<span class="at">:fastmath.transform</span>{<span class="at">:dct</span> {<span class="at">:method</span> <span class="at">:DCT-I</span>, <span class="at">:norm</span> <span class="at">:forward</span>}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>(t/idct (t/dct [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] {<span class="at">:method</span> <span class="at">:DCT-I</span> <span class="at">:norm</span> <span class="at">:forward</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span> <span class="fl">4.0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Without metadata the inverse assumes type II and <code>:ortho</code>. Another type gives another signal:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>(t/idct [<span class="fl">5.0</span> -<span class="fl">2.23</span> <span class="fl">0.0</span> -<span class="fl">0.16</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.9998866061511444</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a> <span class="fl">2.0010913855271006</span></span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a> <span class="fl">2.9989086144728994</span></span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a> <span class="fl">4.000113393848856</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>(t/idct [<span class="fl">5.0</span> -<span class="fl">2.23</span> <span class="fl">0.0</span> -<span class="fl">0.16</span>] {<span class="at">:method</span> <span class="at">:DCT-I</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.6884306255522317</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a> <span class="fl">2.068733701284055</span></span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a> <span class="fl">3.7047689906122034</span></span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a> <span class="fl">3.3940522790863987</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The basis functions of the type II transforms, the inverse transforms of unit coefficients (<code>basis-series</code>): half-integer numbers of cycles, cosines symmetric at the ends, sines vanishing beyond them:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> basis-series</span></span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"The basis functions `ks` of the inverse transform `inverse` over `n` samples, as `[label points]` series."</span></span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>  [inverse ks n]</span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [k ks] [(<span class="kw">str</span> <span class="st">"k = "</span> k) (map-indexed <span class="kw">vector</span> (inverse (<span class="kw">assoc</span> (<span class="kw">vec</span> (<span class="kw">repeat</span> n <span class="fl">0.0</span>)) k <span class="fl">1.0</span>)))]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="transform.fourier_files/image2.png" class="img-fluid"></p>
+</div>
+<p>The energy compaction of the DCT. A ramp from 0 to 1 over 64 samples has very different ends: its DFT treats it as a saw with a jump, its DCT as a triangle without one. The DCT puts almost all the energy into a few coefficients, the DFT spreads it:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> ramp </span>(<span class="kw">mapv</span> (<span class="kw">fn</span> [n] (<span class="kw">/</span> n <span class="fl">63.0</span>)) (<span class="kw">range</span> <span class="dv">64</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="transform.fourier_files/image3.png" class="img-fluid"></p>
+</div>
+<p>The DST of the same ramp: the sine basis vanishes beyond the ends, so the jump of the ramp at its end (from 1 to 0) spreads its coefficients like the DFT’s:</p>
+<div class="clay-image">
+<p><img src="transform.fourier_files/image4.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="hartley-transform" class="level2">
+<h2 class="anchored" data-anchor-id="hartley-transform">Hartley transform</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-transform--dht"><code>dht</code></a></li>
+<li><a href="#ref-fastmath-transform--idht"><code>idht</code></a></li>
+</ul>
+</div>
+</div>
+<p>The discrete Hartley transform (DHT) is a real transform of a real signal with the same information as the DFT. Its kernel is <span class="math inline">\(\operatorname{cas} x = \cos x + \sin x\)</span>:</p>
+<p><span class="math display">\[H_k = s \sum_{n=0}^{N-1} x_n \left(\cos\frac{2\pi k n}{N} + \sin\frac{2\pi k n}{N}\right)\]</span></p>
+<p>It is its own inverse up to the scale: applying it twice gives <span class="math inline">\(N x\)</span>. The DFT follows from it, <span class="math inline">\(\operatorname{Re} X_k = (H_k + H_{N-k})/2\)</span> and <span class="math inline">\(\operatorname{Im} X_k = -(H_k - H_{N-k})/2\)</span>, so <span class="math inline">\(H_k =
+\operatorname{Re} X_k - \operatorname{Im} X_k\)</span>. <code>:norm</code> has the meaning of the DFT.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(dht xs)</code>, <code>(dht xs options)</code> - the DHT of <code>xs</code>; returns a vector of doubles with metadata.</li>
+<li><code>(idht xs)</code>, <code>(idht xs options)</code> - the inverse DHT, the norm from the metadata or <code>options</code>; returns a vector of doubles.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>xs</code></td>
+<td style="text-align: left;">the signal or the coefficients</td>
+<td style="text-align: left;">numbers, not empty</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:norm</code></td>
+<td style="text-align: left;">the scale <span class="math inline">\(s\)</span></td>
+<td style="text-align: left;"><code>:backward</code> (default, <span class="math inline">\(s = 1\)</span>, the inverse divides by <span class="math inline">\(N\)</span>), <code>:ortho</code>, <code>:forward</code></td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>(t/dht [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; [10.0 -4.0 -2.0 0.0]</span></span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>(t/idht (t/dht [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>])) <span class="co">;; =&gt; [1.0 2.0 3.0 4.0]</span></span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a>(t/dht [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] {<span class="at">:norm</span> <span class="at">:ortho</span>}) <span class="co">;; =&gt; [5.0 -2.0 -1.0 0.0]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>The DHT equals <span class="math inline">\(\operatorname{Re} X_k - \operatorname{Im} X_k\)</span> of the double-sided DFT:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">mapv</span> (<span class="kw">fn</span> [z] (<span class="kw">-</span> (z <span class="dv">0</span>) (z <span class="dv">1</span>))) (t/fft [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] {<span class="at">:spectrum</span> <span class="at">:double-sided</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">10.0</span> -<span class="fl">4.0</span> -<span class="fl">2.0</span> <span class="fl">0.0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>With <code>:ortho</code> the transform is its own inverse:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>(t/dht (t/dht [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] {<span class="at">:norm</span> <span class="at">:ortho</span>}) {<span class="at">:norm</span> <span class="at">:ortho</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span> <span class="fl">4.0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The basis functions <span class="math inline">\(\operatorname{cas}(2\pi k n/N)\)</span>, a cosine shifted by an eighth of a period, and the DHT of the two tones: real coefficients, the sine of 5 cycles at <span class="math inline">\(k = 5\)</span> and <span class="math inline">\(k = 59\)</span> with opposite signs, the cosine of 12 cycles at <span class="math inline">\(k = 12\)</span> and <span class="math inline">\(k = 52\)</span> with equal ones:</p>
+<div class="clay-image">
+<p><img src="transform.fourier_files/image5.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="walsh-hadamard-transform" class="level2">
+<h2 class="anchored" data-anchor-id="walsh-hadamard-transform">Walsh-Hadamard transform</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-transform--hadamard"><code>hadamard</code></a></li>
+<li><a href="#ref-fastmath-transform--ihadamard"><code>ihadamard</code></a></li>
+</ul>
+</div>
+</div>
+<p>The Walsh-Hadamard transform writes the signal in a basis of square waves of values <span class="math inline">\(\pm 1\)</span>. It needs only additions and subtractions, so it is fast and exact for integers; use it for binary or step-like data, in coding and in spectroscopy. The length must be a power of two, <span class="math inline">\(N = 2^m\)</span>. The matrix of the transform is built by the Sylvester recursion (natural order):</p>
+<p><span class="math display">\[H_1 = \begin{pmatrix} 1 \end{pmatrix}, \qquad H_{2n} = \begin{pmatrix} H_n &amp; H_n \\ H_n &amp; -H_n \end{pmatrix}\]</span></p>
+<p>The transform is <span class="math inline">\(X = H_N x\)</span>, not scaled; since <span class="math inline">\(H_N H_N = N I\)</span>, the inverse is <span class="math inline">\(x = H_N X / N\)</span>.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(hadamard xs)</code> - the Walsh-Hadamard transform; returns a vector of doubles.</li>
+<li><code>(ihadamard xs)</code> - the inverse, the transform divided by <span class="math inline">\(N\)</span>; returns a vector of doubles.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>xs</code></td>
+<td style="text-align: left;">the signal or the coefficients</td>
+<td style="text-align: left;">numbers, the length a power of two</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>(t/hadamard [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; [10.0 -2.0 -4.0 0.0]</span></span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>(t/ihadamard (t/hadamard [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>])) <span class="co">;; =&gt; [1.0 2.0 3.0 4.0]</span></span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a>(t/hadamard [<span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span>]) <span class="co">;; =&gt; [4.0 0.0 0.0 0.0 4.0 0.0 0.0 0.0]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>Another length throws:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (t/hadamard [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>]) (<span class="kw">catch</span> clojure.lang.ExceptionInfo <span class="kw">e</span> [(ex-message <span class="kw">e</span>) (ex-data <span class="kw">e</span>)]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb54"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>[<span class="st">"Length of the signal should be a power of 2."</span> {<span class="at">:length</span> <span class="dv">3</span>}]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The rows of <span class="math inline">\(H_8\)</span> are the basis functions, the transforms of the unit impulses:</p>
+<div class="clay-image">
+<p><img src="transform.fourier_files/image6.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="transform-objects" class="level2">
+<h2 class="anchored" data-anchor-id="transform-objects">Transform objects</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-transform--transformer"><code>transformer</code></a></li>
+<li><a href="#ref-fastmath-transform--forward_1d"><code>forward-1d</code></a></li>
+<li><a href="#ref-fastmath-transform--reverse_1d"><code>reverse-1d</code></a></li>
+<li><a href="#ref-fastmath-transform--forward_2d"><code>forward-2d</code></a></li>
+<li><a href="#ref-fastmath-transform--reverse_2d"><code>reverse-2d</code></a></li>
+</ul>
+</div>
+</div>
+<p>The functions above return vectors and keep metadata. Transform objects work on <code>double</code> arrays in the raw layout of the underlying library (JTransforms, Apache Commons Math) and also transform 2d data (a sequence of rows). Use them when the raw layout is needed or for 2d transforms.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(transformer family variant)</code> - a transform object; returns the object.</li>
+<li><code>(forward-1d t xs)</code>, <code>(forward-1d t xs options)</code> - the forward transform; returns a <code>double</code> array.</li>
+<li><code>(reverse-1d t xs)</code>, <code>(reverse-1d t xs options)</code> - the inverse transform; returns a <code>double</code> array.</li>
+<li><code>(forward-2d t xss)</code>, <code>(forward-2d t xss options)</code> - the forward 2d transform of rows; returns an array of <code>double</code> arrays.</li>
+<li><code>(reverse-2d t xss)</code>, <code>(reverse-2d t xss options)</code> - the inverse 2d transform; returns an array of <code>double</code> arrays.</li>
+</ul>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>family</code>, <code>variant</code></td>
+<td style="text-align: left;">the transform</td>
+<td style="text-align: left;"><code>:real</code> with <code>:fft</code> (packed layout), <code>:dct</code> (DCT-II forward, DCT-III reverse), <code>:dst</code>, <code>:dht</code>, <code>:sine</code>, <code>:cosine</code> (DST-I, DCT-I), <code>:hadamard</code>; <code>:complex</code> with <code>:fft</code> (interleaved data), <code>:fftr</code> / <code>:rfft</code> (full spectrum of real data); <code>:sine</code>, <code>:cosine</code> with <code>:standard</code> or <code>:orthogonal</code>; <code>:dwt</code>, <code>:wpt</code> with a wavelet name (see <a href="transform.wavelets.html">Discrete wavelets</a>)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>t</code></td>
+<td style="text-align: left;">a transform object</td>
+<td style="text-align: left;">a result of <code>transformer</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>xs</code>, <code>xss</code></td>
+<td style="text-align: left;">the data</td>
+<td style="text-align: left;">numbers (1d) or rows of numbers (2d, more than one row and column); sizes required by the family below</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:scale?</code></td>
+<td style="text-align: left;">for JTransforms objects: scaling of the reverse transform</td>
+<td style="text-align: left;"><code>true</code> (default) - the reverse FFT and DHT divided by <span class="math inline">\(N\)</span>, DCT and DST orthonormal; <code>false</code> - the raw JTransforms scaling</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:normalization</code></td>
+<td style="text-align: left;">for <code>:real</code> <code>:sine</code>, <code>:cosine</code></td>
+<td style="text-align: left;"><code>:orthogonal</code> (default) or <code>:standard</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:level</code>, <code>:mode</code>, <code>:n</code></td>
+<td style="text-align: left;">for <code>:dwt</code>, <code>:wpt</code>: as in <code>dwt</code></td>
+<td style="text-align: left;">the reverse transform needs the signal length <code>:n</code></td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb55"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (t/forward<span class="dv">-1</span>d (t/transformer <span class="at">:real</span> <span class="at">:fft</span>) [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>])) <span class="co">;; =&gt; (10.0 -2.0 -2.0 2.0)</span></span>
+<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (t/forward<span class="dv">-1</span>d (t/transformer <span class="at">:complex</span> <span class="at">:fftr</span>) [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>])) <span class="co">;; =&gt; (10.0 0.0 -2.0 2.0 -2.0 0.0 -2.0 -2.0)</span></span>
+<span id="cb55-3"><a href="#cb55-3" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (t/reverse<span class="dv">-1</span>d (t/transformer <span class="at">:real</span> <span class="at">:fft</span>) (t/forward<span class="dv">-1</span>d (t/transformer <span class="at">:real</span> <span class="at">:fft</span>) [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>]))) <span class="co">;; =&gt; (1.0 2.0 3.0 4.0)</span></span>
+<span id="cb55-4"><a href="#cb55-4" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (t/forward<span class="dv">-1</span>d (t/transformer <span class="at">:real</span> <span class="at">:hadamard</span>) [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>])) <span class="co">;; =&gt; (10.0 -2.0 -4.0 0.0)</span></span>
+<span id="cb55-5"><a href="#cb55-5" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (t/reverse<span class="dv">-1</span>d (t/transformer <span class="at">:real</span> <span class="at">:fft</span>) [<span class="dv">10</span> -<span class="dv">2</span> -<span class="dv">2</span> <span class="dv">2</span>] {<span class="at">:scale</span>? <span class="va">false</span>})) <span class="co">;; =&gt; (2.0 4.0 6.0 8.0)</span></span>
+<span id="cb55-6"><a href="#cb55-6" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (t/forward<span class="dv">-1</span>d (t/transformer <span class="at">:real</span> <span class="at">:cosine</span>) [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>])) <span class="co">;; =&gt; (8.485281374238571 -2.414213562373095 0.0 -0.41421356237309515 0.0)</span></span>
+<span id="cb55-7"><a href="#cb55-7" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (t/forward<span class="dv">-1</span>d (t/transformer <span class="at">:real</span> <span class="at">:cosine</span>) [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>] {<span class="at">:normalization</span> <span class="at">:standard</span>})) <span class="co">;; =&gt; (12.0 -3.414213562373095 0.0 -0.5857864376269051 0.0)</span></span>
+<span id="cb55-8"><a href="#cb55-8" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (t/forward<span class="dv">-1</span>d (t/transformer <span class="at">:dwt</span> <span class="st">"haar"</span>) [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span>] {<span class="at">:level</span> <span class="dv">1</span>})) <span class="co">;; =&gt; (2.121320343559643 4.949747468305834 7.778174593052023 10.606601717798213 -0.7071067811865476 -0.7071067811865475 -0.7071067811865479 -0.7071067811865479)</span></span>
+<span id="cb55-9"><a href="#cb55-9" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (t/reverse<span class="dv">-1</span>d (t/transformer <span class="at">:dwt</span> <span class="st">"haar"</span>) [<span class="fl">7.0</span> -<span class="fl">1.0</span> -<span class="fl">2.0</span> <span class="fl">2.5</span>] {<span class="at">:level</span> <span class="dv">2</span>, <span class="at">:n</span> <span class="dv">4</span>})) <span class="co">;; =&gt; (1.5857864376269049 4.414213562373095 5.76776695296637 2.232233047033632)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>The packed layout of the real FFT keeps the <span class="math inline">\(N\)</span> independent numbers of the one-sided spectrum in an array of <span class="math inline">\(N\)</span> doubles. For <span class="math inline">\(N = 4\)</span> the array is <span class="math inline">\([\operatorname{Re} X_0, \operatorname{Re} X_2, \operatorname{Re} X_1,
+\operatorname{Im} X_1]\)</span>: the real values at the zero and the Nyquist frequency first, then the pairs. For odd <span class="math inline">\(N\)</span> there is no Nyquist value; the second element is the imaginary part of the last pair, whose real part ends the array. For <span class="math inline">\(N = 5\)</span>: <span class="math inline">\([\operatorname{Re} X_0, \operatorname{Im} X_2, \operatorname{Re} X_1, \operatorname{Im} X_1,
+\operatorname{Re} X_2]\)</span>, compare with <code>fft</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb56"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">seq</span> (t/forward<span class="dv">-1</span>d (t/transformer <span class="at">:real</span> <span class="at">:fft</span>) [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb57"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">15.0</span></span>
+<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a> <span class="fl">0.8122992405822661</span></span>
+<span id="cb57-3"><a href="#cb57-3" aria-hidden="true" tabindex="-1"></a> -<span class="fl">2.499999999999999</span></span>
+<span id="cb57-4"><a href="#cb57-4" aria-hidden="true" tabindex="-1"></a> <span class="fl">3.440954801177934</span></span>
+<span id="cb57-5"><a href="#cb57-5" aria-hidden="true" tabindex="-1"></a> -<span class="fl">2.499999999999999</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb58"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a>(t/fft [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb59"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">15.0</span> <span class="fl">0.0</span>]</span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a> [-<span class="fl">2.499999999999999</span> <span class="fl">3.440954801177934</span>]</span>
+<span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a> [-<span class="fl">2.499999999999999</span> <span class="fl">0.8122992405822661</span>]]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The 2d DCT of a <span class="math inline">\(2 \times 2\)</span> block, orthonormal by default and raw with <code>:scale? false</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb60"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> <span class="kw">seq</span> (t/forward<span class="dv">-2</span>d (t/transformer <span class="at">:real</span> <span class="at">:dct</span>) [[<span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">3</span> <span class="dv">4</span>]]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb61"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a>((<span class="fl">4.999999999999999</span> -<span class="fl">1.0</span>) (-<span class="fl">2.0</span> <span class="fl">0.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb62"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> <span class="kw">seq</span> (t/forward<span class="dv">-2</span>d (t/transformer <span class="at">:real</span> <span class="at">:dct</span>) [[<span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">3</span> <span class="dv">4</span>]] {<span class="at">:scale</span>? <span class="va">false</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb63"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a>((<span class="fl">10.0</span> -<span class="fl">1.4142135623730951</span>) (-<span class="fl">2.8284271247461903</span> <span class="fl">0.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The orthonormal <span class="math inline">\(X_{00} = 4.999999999999999\)</span> is the exact 5 up to rounding. The raw values differ from the orthonormal ones by a factor per coefficient, here 2 and <span class="math inline">\(\sqrt{2}\)</span>.</p>
+<p>An unknown family throws <code>ex-info</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb64"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (t/transformer <span class="at">:real</span> <span class="at">:wavelet</span>) (<span class="kw">catch</span> clojure.lang.ExceptionInfo <span class="kw">e</span> (ex-message <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb65"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="st">"Unknown :variant."</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="comparison" class="level2">
+<h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
+<p>Which basis compresses a smooth, non-periodic signal best? Each transform keeps the 8 largest of its 64 numbers and sets the rest to 0; the inverse gives the approximation. A complex DFT coefficient counts as two numbers, so the DFT keeps its 4 largest coefficients of the one-sided spectrum.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb66"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> smooth </span>(<span class="kw">mapv</span> (<span class="kw">fn</span> [n] (<span class="kw">let</span> [x (<span class="kw">/</span> n <span class="fl">63.0</span>)] (<span class="kw">+</span> x (<span class="kw">*</span> <span class="fl">0.3</span> (m/sin (<span class="kw">*</span> <span class="fl">7.0</span> x))) (m/exp (<span class="kw">-</span> (m/sq (<span class="kw">/</span> (<span class="kw">-</span> x <span class="fl">0.6</span>) <span class="fl">0.1</span>))))))) (<span class="kw">range</span> <span class="dv">64</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb67"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> keep-largest</span></span>
+<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"`coeffs` with all but the `k` largest by `magnitude` set to `zero`, the metadata kept."</span></span>
+<span id="cb67-3"><a href="#cb67-3" aria-hidden="true" tabindex="-1"></a>  [coeffs k magnitude zero]</span>
+<span id="cb67-4"><a href="#cb67-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [limit (<span class="kw">nth</span> (<span class="kw">sort</span> <span class="kw">&gt;</span> (<span class="kw">map</span> magnitude coeffs)) (<span class="kw">dec</span> k))]</span>
+<span id="cb67-5"><a href="#cb67-5" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">with-meta</span> (<span class="kw">mapv</span> (<span class="kw">fn</span> [c] (<span class="kw">if</span> (<span class="kw">&gt;=</span> (magnitude c) limit) c zero)) coeffs) (<span class="kw">meta</span> coeffs))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb68"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> approximations</span></span>
+<span id="cb68-2"><a href="#cb68-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"DFT"</span> (t/ifft (keep-largest (t/fft smooth) <span class="dv">4</span> cplx/abs cplx/ZERO))]</span>
+<span id="cb68-3"><a href="#cb68-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"DCT-II"</span> (t/idct (keep-largest (t/dct smooth) <span class="dv">8</span> abs <span class="fl">0.0</span>))]</span>
+<span id="cb68-4"><a href="#cb68-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"DHT"</span> (t/idht (keep-largest (t/dht smooth) <span class="dv">8</span> abs <span class="fl">0.0</span>))]</span>
+<span id="cb68-5"><a href="#cb68-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"Walsh-Hadamard"</span> (t/ihadamard (keep-largest (t/hadamard smooth) <span class="dv">8</span> abs <span class="fl">0.0</span>))]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>keep-largest</code> zeroes the small coefficients and keeps the metadata for the inverse. The approximations over the signal, one facet per transform:</p>
+<div class="clay-image">
+<p><img src="transform.fourier_files/image7.png" class="img-fluid"></p>
+</div>
+<p>The DCT follows the signal closely; the DFT and the DHT ring near the ends, where the periodic extension jumps; the Walsh-Hadamard basis gives steps. The errors:</p>
+<div class="clay-image">
+<p><img src="transform.fourier_files/image8.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="use-cases" class="level2">
+<h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
+<section id="the-frequency-of-a-periodic-signal" class="level4">
+<h4 class="anchored" data-anchor-id="the-frequency-of-a-periodic-signal">The frequency of a periodic signal</h4>
+<p>Find the main frequency of a sampled signal:</p>
+<ol type="1">
+<li>Compute the one-sided spectrum with <code>fft</code>.</li>
+<li>Take the index of the largest magnitude, skipping <span class="math inline">\(X_0\)</span> (the mean).</li>
+<li>Convert the index to Hz with the frequencies of <code>fastmath.signal/rfft-frequencies</code>.</li>
+</ol>
+<p>A tone of 440 Hz with noise, 4096 samples at 8000 Hz (a seeded generator):</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb69"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> fs </span><span class="fl">8000.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb70"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> rng </span>(r/rng <span class="at">:mersenne</span> <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb71"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> tone </span>(<span class="kw">mapv</span> (<span class="kw">fn</span> [n] (<span class="kw">+</span> (m/sin (<span class="kw">*</span> m/TWO_PI <span class="fl">440.0</span> (<span class="kw">/</span> n fs))) (r/grandom rng <span class="fl">0.0</span> <span class="fl">0.5</span>))) (<span class="kw">range</span> <span class="dv">4096</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The first 20 ms of the signal: the tone is barely visible in the noise:</p>
+<div class="clay-image">
+<p><img src="transform.fourier_files/image9.png" class="img-fluid"></p>
+</div>
+<p>The spectrum:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb72"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> tone-spectrum </span>(t/fft tone))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The index of the largest magnitude:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb73"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> peak </span>(<span class="kw">apply</span> <span class="kw">max-key</span> (<span class="kw">fn</span> [k] (cplx/abs (tone-spectrum k))) (<span class="kw">range</span> <span class="dv">1</span> (<span class="kw">count</span> tone-spectrum))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Its frequency:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb74"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a>((s/rfft-frequencies fs <span class="dv">4096</span>) peak)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb75"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a><span class="fl">439.453125</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The bins are <span class="math inline">\(f_s/N \approx 1.95\)</span> Hz apart, so the answer is the bin nearest to 440 Hz. A longer signal gives finer bins.</p>
+</section>
+<section id="a-low-pass-filter" class="level4">
+<h4 class="anchored" data-anchor-id="a-low-pass-filter">A low-pass filter</h4>
+<p>Remove the high frequencies of a signal:</p>
+<ol type="1">
+<li>Compute the one-sided spectrum.</li>
+<li>Set the coefficients above the cutoff to 0, keep the metadata.</li>
+<li>Invert.</li>
+</ol>
+<p>The two tones of the first section plus a fast tone of 28 cycles:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb76"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> three-tones </span>(<span class="kw">mapv</span> <span class="kw">+</span> two-tones (<span class="kw">map</span> (<span class="kw">fn</span> [n] (<span class="kw">*</span> <span class="fl">0.4</span> (m/sin (<span class="kw">*</span> m/TWO_PI <span class="dv">28</span> (<span class="kw">/</span> n N))))) (<span class="kw">range</span> N))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb77"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> low-passed </span>(<span class="kw">let</span> [X (t/fft three-tones)]</span>
+<span id="cb77-2"><a href="#cb77-2" aria-hidden="true" tabindex="-1"></a>                  (t/ifft (<span class="kw">with-meta</span> (<span class="kw">vec</span> (map-indexed (<span class="kw">fn</span> [k z] (<span class="kw">if</span> (<span class="kw">&gt;</span> k <span class="dv">20</span>) cplx/ZERO z)) X)) (<span class="kw">meta</span> X)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="transform.fourier_files/image10.png" class="img-fluid"></p>
+</div>
+<p>The fast tone is gone. The result equals the two tones of the first section up to rounding:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb78"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">reduce</span> <span class="kw">max</span> (<span class="kw">map</span> (<span class="kw">fn</span> [a b] (abs (<span class="kw">-</span> a b))) low-passed two-tones))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb79"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a><span class="fl">4.6629367034256575E-15</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Zeroing coefficients is exact here because every tone has a whole number of cycles in the signal. Other signals leak into all coefficients and the sharp cut rings; the filters of <code>fastmath.signal</code> (FIR, IIR) avoid that.</p>
+</section>
+</section>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="fourier-transform-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="fourier-transform-1">Fourier transform</h3>
+<section id="ref-fastmath-transform--fft" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--fft"><code>fft</code></h5>
+<div class="reference-arglists">
+<p><code>(fft xs)</code><br>
+<code>(fft xs {:keys [spectrum norm], :or {spectrum :single-sided, norm :backward}})</code></p>
+</div>
+<p>Computes the discrete Fourier transform of a 1d signal.</p>
+<p>Input <code>xs</code> is a sequence of numbers (real signal) or a sequence of complex numbers: anything <code>fastmath.complex/ensure-complex</code> accepts, e.g.&nbsp;<code>Vec2</code>, <code>[re im]</code> pairs, Apache Commons Math <code>Complex</code> or <code>double</code> arrays of length 2. The first element decides: a number starts a real signal (all elements should be numbers), anything else a complex signal (no element can be a number). A single complex sample is written <code>re im</code>: a flat <code>[re im]</code> is a real signal of length 2.</p>
+<p>Options:</p>
+<ul>
+<li><code>:spectrum</code> - for a real signal: <code>:single-sided</code> (default) returns the <code>N/2+1</code> non-negative frequency coefficients (as <code>numpy.fft.rfft</code>), <code>:double-sided</code> returns all <code>N</code> coefficients (as <code>numpy.fft.fft</code>). Ignored for complex input.</li>
+<li><code>:norm</code> - <code>:backward</code> (default, not scaled), <code>:ortho</code> (scaled by <code>1/sqrt(N)</code>), <code>:forward</code> (scaled by <code>1/N</code>).</li>
+</ul>
+<p>Returns a vector of <code>Vec2</code>. Metadata under <code>:fastmath.transform/fft</code> holds <code>{:kind :n :norm :real?}</code> used by <a href="#ref-fastmath-transform--ifft"><code>ifft</code></a>: <code>:kind</code> is <code>:real</code> for a single-sided spectrum and <code>:complex</code> otherwise, <code>:n</code> is the signal length, <code>:real?</code> is <code>true</code> for the double-sided spectrum of a real signal.</p>
+<p>Throws <code>ex-info</code> for an empty signal, a real signal with a non-number or a complex signal with a number (<code>:index</code> and <code>:value</code> of the first such element), an element which is not a complex number (the <code>ensure-complex</code> error) or an unknown option value.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L426" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform--ifft" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--ifft"><code>ifft</code></h5>
+<div class="reference-arglists">
+<p><code>(ifft xs)</code><br>
+<code>(ifft xs options)</code></p>
+</div>
+<p>Computes the inverse discrete Fourier transform, the inverse of <a href="#ref-fastmath-transform--fft"><code>fft</code></a>.</p>
+<p><code>xs</code> is a sequence of complex coefficients: anything <code>fastmath.complex/ensure-complex</code> accepts, e.g.&nbsp;<code>Vec2</code>, <code>[re im]</code> pairs or numbers (zero imaginary part); a flat <code>[re im]</code> is two coefficients, a single one is written <code>re im</code>. The way it is inverted is read from the metadata attached by <a href="#ref-fastmath-transform--fft"><code>fft</code></a>; <code>options</code> override the metadata:</p>
+<ul>
+<li><code>:kind</code> - <code>:real</code> for a single-sided spectrum (<code>N/2+1</code> coefficients) of a real signal, <code>:complex</code> for a full spectrum.</li>
+<li><code>:n</code> - length of the original signal, required for <code>:real</code> (<code>N</code> cannot be inferred from a single-sided spectrum). For <code>:complex</code> it must equal the number of coefficients (no padding or truncation).</li>
+<li><code>:real?</code> - for <code>:complex</code>, return only real parts (default <code>false</code>).</li>
+<li><code>:norm</code> - <code>:backward</code> (default, scaled by <code>1/N</code>), <code>:ortho</code> (scaled by <code>1/sqrt(N)</code>), <code>:forward</code> (not scaled).</li>
+</ul>
+<p>Returns a vector of doubles for <code>:real</code> (or <code>:real? true</code>), otherwise a vector of <code>Vec2</code>.</p>
+<p>Throws <code>ex-info</code> when <code>xs</code> is empty, when a coefficient is not a complex number (the <code>ensure-complex</code> error), when there is no metadata and <code>:kind</code> is not given, when <code>:n</code> is missing for <code>:kind :real</code> or does not match the spectrum length.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L484" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform--ensure_complex_vec_with_meta" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--ensure_complex_vec_with_meta"><code>ensure-complex-vec-with-meta</code></h5>
+<div class="reference-arglists">
+<p><code>(ensure-complex-vec-with-meta xs)</code></p>
+</div>
+<p>Converts every element of <code>xs</code> to a complex number and keeps the metadata of <code>xs</code>.</p>
+<p>Used for complex input of <a href="#ref-fastmath-transform--fft"><code>fft</code></a>, <a href="#ref-fastmath-transform--ifft"><code>ifft</code></a> and the spectrum functions of <code>fastmath.signal</code>, so that the <code>:fastmath.transform/fft</code> metadata survives the conversion.</p>
+<ul>
+<li><code>xs</code> - a sequence of values accepted by <code>fastmath.complex/ensure-complex</code> (e.g.&nbsp;<code>Vec2</code>, <code>[re im]</code> pairs, numbers, Apache Commons Math <code>Complex</code>, <code>double</code> arrays of length 2).</li>
+</ul>
+<p>Returns a vector of <code>Vec2</code> with the metadata of <code>xs</code> (an empty vector for an empty or <code>nil</code> <code>xs</code>). The output of <a href="#ref-fastmath-transform--fft"><code>fft</code></a>, a vector of <code>Vec2</code> with <code>:fastmath.transform/fft</code> metadata, is returned as is. The <code>ex-info</code> thrown by <code>ensure-complex</code> for an element which cannot be converted is passed unchanged.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L374" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="frequency-order-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="frequency-order-1">Frequency order</h3>
+<section id="ref-fastmath-transform--fftshift" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--fftshift"><code>fftshift</code></h5>
+<div class="reference-arglists">
+<p><code>(fftshift xs)</code></p>
+</div>
+<p>Moves the zero-frequency coefficient to the centre of a spectrum, as <code>numpy.fft.fftshift</code>: rotates <code>xs</code> right by <code>floor(N/2)</code>.</p>
+<p>For a double-sided spectrum of <a href="#ref-fastmath-transform--fft"><code>fft</code></a> (or the frequencies of <code>fastmath.signal/fft-frequencies</code> with negative frequencies) the result runs from the most negative frequency to the most positive one. Works on any sequence; returns a vector without metadata, so the result is not an input of <a href="#ref-fastmath-transform--ifft"><code>ifft</code></a> (undo the shift with <a href="#ref-fastmath-transform--ifftshift"><code>ifftshift</code></a> first).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L516" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform--ifftshift" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--ifftshift"><code>ifftshift</code></h5>
+<div class="reference-arglists">
+<p><code>(ifftshift xs)</code></p>
+</div>
+<p>Inverse of <a href="#ref-fastmath-transform--fftshift"><code>fftshift</code></a>, as <code>numpy.fft.ifftshift</code>: rotates <code>xs</code> left by <code>floor(N/2)</code>, moving the centre coefficient to index 0. Returns a vector without metadata.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L526" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="cosine-and-sine-transforms-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="cosine-and-sine-transforms-1">Cosine and sine transforms</h3>
+<section id="ref-fastmath-transform--dct" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--dct"><code>dct</code></h5>
+<div class="reference-arglists">
+<p><code>(dct xs)</code><br>
+<code>(dct xs {:keys [method norm], :or {method :DCT-II, norm :ortho}})</code></p>
+</div>
+<p>Computes the discrete cosine transform (DCT) of a 1d signal.</p>
+<p>Options:</p>
+<ul>
+<li><code>:method</code> - <code>:DCT-I</code>, <code>:DCT-II</code> (default) or <code>:DCT-III</code></li>
+<li><code>:norm</code> - <code>:ortho</code> (default, orthonormal), <code>:backward</code> (not scaled) or <code>:forward</code>, as in <code>scipy.fft.dct</code></li>
+</ul>
+<p>The result equals <code>scipy.fft.dct(xs, type, norm)</code>. <code>:DCT-I</code> needs at least 2 values, other types at least 1; any length is accepted.</p>
+<p>Returns a vector of doubles. Metadata under <code>:fastmath.transform/dct</code> holds <code>{:method :norm}</code> used by <a href="#ref-fastmath-transform--idct"><code>idct</code></a>.</p>
+<p>Throws <code>ex-info</code> for an empty signal or an unknown option value.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L652" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform--idct" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--idct"><code>idct</code></h5>
+<div class="reference-arglists">
+<p><code>(idct xs)</code><br>
+<code>(idct xs options)</code></p>
+</div>
+<p>Computes the inverse discrete cosine transform, the inverse of <a href="#ref-fastmath-transform--dct"><code>dct</code></a>.</p>
+<p><code>:method</code> and <code>:norm</code> are read from the metadata attached by <a href="#ref-fastmath-transform--dct"><code>dct</code></a>; <code>options</code> override them. Without metadata the defaults are <code>:DCT-II</code> and <code>:ortho</code>. The result equals <code>scipy.fft.idct(xs, type, norm)</code>.</p>
+<p>Returns a vector of doubles. Throws <code>ex-info</code> for an empty input or an unknown option value.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L670" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform--dst" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--dst"><code>dst</code></h5>
+<div class="reference-arglists">
+<p><code>(dst xs)</code><br>
+<code>(dst xs {:keys [method norm], :or {method :DST-II, norm :ortho}})</code></p>
+</div>
+<p>Computes the discrete sine transform (DST) of a 1d signal.</p>
+<p>Options:</p>
+<ul>
+<li><code>:method</code> - <code>:DST-I</code>, <code>:DST-II</code> (default) or <code>:DST-III</code></li>
+<li><code>:norm</code> - <code>:ortho</code> (default, orthonormal), <code>:backward</code> (not scaled) or <code>:forward</code>, as in <code>scipy.fft.dst</code></li>
+</ul>
+<p>The result equals <code>scipy.fft.dst(xs, type, norm)</code>. Any length of at least 1 is accepted.</p>
+<p>Returns a vector of doubles. Metadata under <code>:fastmath.transform/dst</code> holds <code>{:method :norm}</code> used by <a href="#ref-fastmath-transform--idst"><code>idst</code></a>.</p>
+<p>Throws <code>ex-info</code> for an empty signal or an unknown option value.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L681" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform--idst" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--idst"><code>idst</code></h5>
+<div class="reference-arglists">
+<p><code>(idst xs)</code><br>
+<code>(idst xs options)</code></p>
+</div>
+<p>Computes the inverse discrete sine transform, the inverse of <a href="#ref-fastmath-transform--dst"><code>dst</code></a>.</p>
+<p><code>:method</code> and <code>:norm</code> are read from the metadata attached by <a href="#ref-fastmath-transform--dst"><code>dst</code></a>; <code>options</code> override them. Without metadata the defaults are <code>:DST-II</code> and <code>:ortho</code>. The result equals <code>scipy.fft.idst(xs, type, norm)</code>.</p>
+<p>Returns a vector of doubles. Throws <code>ex-info</code> for an empty input or an unknown option value.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L699" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="hartley-transform-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="hartley-transform-1">Hartley transform</h3>
+<section id="ref-fastmath-transform--dht" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--dht"><code>dht</code></h5>
+<div class="reference-arglists">
+<p><code>(dht xs)</code><br>
+<code>(dht xs {:keys [norm], :or {norm :backward}})</code></p>
+</div>
+<p>Computes the discrete Hartley transform <code>H[k] = sum x[n] (cos(2 pi k n / N) + sin(2 pi k n / N))</code> of a 1d signal.</p>
+<p>Option <code>:norm</code>: <code>:backward</code> (default, not scaled), <code>:ortho</code> (scaled by <code>1/sqrt(N)</code>), <code>:forward</code> (scaled by <code>1/N</code>).</p>
+<p>Returns a vector of doubles with metadata <code>{:norm}</code> under <code>:fastmath.transform/dht</code> used by <a href="#ref-fastmath-transform--idht"><code>idht</code></a>. Throws <code>ex-info</code> for an empty signal or an unknown <code>:norm</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L712" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform--idht" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--idht"><code>idht</code></h5>
+<div class="reference-arglists">
+<p><code>(idht xs)</code><br>
+<code>(idht xs options)</code></p>
+</div>
+<p>Computes the inverse discrete Hartley transform, the inverse of <a href="#ref-fastmath-transform--dht"><code>dht</code></a>.</p>
+<p><code>:norm</code> is read from the metadata attached by <a href="#ref-fastmath-transform--dht"><code>dht</code></a>; <code>options</code> override it (default <code>:backward</code>, the result is divided by <code>N</code>).</p>
+<p>Returns a vector of doubles. Throws <code>ex-info</code> for an empty input or an unknown <code>:norm</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L724" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="walsh-hadamard-transform-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="walsh-hadamard-transform-1">Walsh-Hadamard transform</h3>
+<section id="ref-fastmath-transform--hadamard" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--hadamard"><code>hadamard</code></h5>
+<div class="reference-arglists">
+<p><code>(hadamard xs)</code></p>
+</div>
+<p>Computes the fast Walsh-Hadamard transform (natural / Sylvester ordering, not normalized) of a 1d signal.</p>
+<p>The length must be a power of 2. Returns a vector of doubles. Throws <code>ex-info</code> for an empty signal or another length.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L745" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform--ihadamard" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--ihadamard"><code>ihadamard</code></h5>
+<div class="reference-arglists">
+<p><code>(ihadamard xs)</code></p>
+</div>
+<p>Computes the inverse fast Walsh-Hadamard transform (the forward transform divided by <code>N</code>).</p>
+<p>The length must be a power of 2. Returns a vector of doubles. Throws <code>ex-info</code> for an empty signal or another length.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L752" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="transform-objects-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="transform-objects-1">Transform objects</h3>
+<section id="ref-fastmath-transform--transformer" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--transformer"><code>transformer</code></h5>
+<p>Creates a low-level transform object, used with <a href="#ref-fastmath-transform--forward_1d"><code>forward-1d</code></a>, <a href="#ref-fastmath-transform--reverse_1d"><code>reverse-1d</code></a>, <a href="#ref-fastmath-transform--forward_2d"><code>forward-2d</code></a> and <a href="#ref-fastmath-transform--reverse_2d"><code>reverse-2d</code></a>.</p>
+<p>Prefer the high-level functions (<a href="#ref-fastmath-transform--fft"><code>fft</code></a>, <a href="#ref-fastmath-transform--dct"><code>dct</code></a>, <a href="#ref-fastmath-transform--dst"><code>dst</code></a>, <a href="#ref-fastmath-transform--dht"><code>dht</code></a>, <a href="#ref-fastmath-transform--hadamard"><code>hadamard</code></a>, <a href="transform.wavelets.html#ref-fastmath-transform--dwt"><code>dwt</code></a>, <a href="transform.wavelets.html#ref-fastmath-transform--wpt"><code>wpt</code></a>) unless you need the raw layout or a 2d transform.</p>
+<p>First argument selects the family, second the variant:</p>
+<ul>
+<li><code>:real</code>
+<ul>
+<li><code>:fft</code> - real FFT in the JTransforms packed layout (1d and 2d)</li>
+<li><code>:dct</code> - DCT-II forward, DCT-III reverse (1d and 2d)</li>
+<li><code>:dst</code> - DST-II forward, DST-III reverse (1d and 2d)</li>
+<li><code>:dht</code> - discrete Hartley transform (1d and 2d)</li>
+<li><code>:sine</code>, <code>:cosine</code> - DST-I / DCT-I from Apache Commons Math, options <code>{:normalization :orthogonal}</code> (default) or <code>:standard</code>; size must be a power of two (<code>:sine</code>, first value must be 0) or a power of two plus one (<code>:cosine</code>)</li>
+<li><code>:hadamard</code> - Walsh-Hadamard transform, size must be a power of two</li>
+</ul></li>
+<li><code>:complex</code>
+<ul>
+<li><code>:fft</code> - complex FFT of interleaved <code>[re0 im0 re1 im1 ...]</code> data (1d and 2d)</li>
+<li><code>:fftr</code> (alias <code>:rfft</code>) - forward: full complex spectrum of real data; reverse: complex inverse of interleaved data</li>
+</ul></li>
+<li><code>:sine</code>, <code>:cosine</code> - with second argument <code>:standard</code> or <code>:orthogonal</code>, Apache Commons Math DST-I / DCT-I with fixed normalization</li>
+<li><code>:dwt</code>, <code>:wpt</code> - wavelet transforms (<a href="transform.wavelets.html#ref-fastmath-transform--dwt"><code>dwt</code></a>, <a href="transform.wavelets.html#ref-fastmath-transform--wpt"><code>wpt</code></a>) with flat <code>double-array</code> coefficients, second argument is a wavelet name, see <code>fastmath.transform.wavelets/wavelet-names</code>; options <code>:level</code> and <code>:mode</code> as in <a href="transform.wavelets.html#ref-fastmath-transform--dwt"><code>dwt</code></a>, the reverse transform also needs the signal length <code>:n</code> (and the same <code>:level</code> and <code>:mode</code>). 1d only.</li>
+</ul>
+<p>JTransforms based objects take the option <code>:scale?</code> (default <code>true</code>): when <code>true</code> the reverse FFT/DHT is divided by <code>N</code> and DCT/DST are orthonormal; with <code>false</code> the raw JTransforms scaling is used (for DCT/DST it differs between power-of-two and other sizes). The high-level functions use <code>:norm</code> instead.</p>
+<p>2d transforms need more than one row and column, the real 2d FFT (<code>:real :fft</code>) also power-of-two sizes; JTransforms throws <code>IllegalArgumentException</code> otherwise.</p>
+<p>Throws <code>ex-info</code> for an unknown family or variant.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L73" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform--forward_1d" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--forward_1d"><code>forward-1d</code></h5>
+<div class="reference-arglists">
+<p><code>(forward-1d t xs)</code><br>
+<code>(forward-1d t xs options)</code></p>
+</div>
+<p>Forward transform of a sequence or array with a transform object created by <a href="#ref-fastmath-transform--transformer"><code>transformer</code></a>.</p>
+<p><code>options</code> are passed to the transform object, see <a href="#ref-fastmath-transform--transformer"><code>transformer</code></a>. Returns a <code>double-array</code> (raw layout of the underlying library).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L323" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform--reverse_1d" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--reverse_1d"><code>reverse-1d</code></h5>
+<div class="reference-arglists">
+<p><code>(reverse-1d t xs)</code><br>
+<code>(reverse-1d t xs options)</code></p>
+</div>
+<p>Reverse (inverse) transform of a sequence or array with a transform object created by <a href="#ref-fastmath-transform--transformer"><code>transformer</code></a>.</p>
+<p><code>options</code> are passed to the transform object, see <a href="#ref-fastmath-transform--transformer"><code>transformer</code></a>. Returns a <code>double-array</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L330" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform--forward_2d" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--forward_2d"><code>forward-2d</code></h5>
+<div class="reference-arglists">
+<p><code>(forward-2d t xss)</code><br>
+<code>(forward-2d t xss options)</code></p>
+</div>
+<p>Forward 2d transform of a sequence of rows with a transform object created by <a href="#ref-fastmath-transform--transformer"><code>transformer</code></a>.</p>
+<p><code>options</code> are passed to the transform object, see <a href="#ref-fastmath-transform--transformer"><code>transformer</code></a>. Returns an array of <code>double-array</code> rows (raw layout of the underlying library).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L337" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-transform--reverse_2d" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform--reverse_2d"><code>reverse-2d</code></h5>
+<div class="reference-arglists">
+<p><code>(reverse-2d t xss)</code><br>
+<code>(reverse-2d t xss options)</code></p>
+</div>
+<p>Reverse (inverse) 2d transform of a sequence of rows with a transform object created by <a href="#ref-fastmath-transform--transformer"><code>transformer</code></a>.</p>
+<p><code>options</code> are passed to the transform object, see <a href="#ref-fastmath-transform--transformer"><code>transformer</code></a>. Returns an array of <code>double-array</code> rows.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L344" class="reference-source">source</a></p>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/transform/fourier.clj">clay/transform/fourier.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./transform.overview.html" class="pagination-link" aria-label="Transforms">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Transforms</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./transform.wavelets.html" class="pagination-link" aria-label="Discrete wavelets">
+        <span class="nav-page-text">Discrete wavelets</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

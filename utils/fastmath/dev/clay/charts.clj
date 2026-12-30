@@ -872,28 +872,48 @@
         (mapv (fn [^long i] (let [a (double (edges i)) b (double (edges (m/long-inc i)))] [(m/min a b) (m/max a b)]))
               (range n))))))
 
+(defn- signal-plot
+  "The plot map of the analysed `signal` as a thin dark line, sample `i` at `(x-of i)`, over `x-domain`."
+  [signal x-of x-domain]
+  {:charts [(chart/line {:data (map-indexed (fn [i y] {:x (x-of i) :y (double y)}) signal) :order :data
+                         :mapping {:x :x :y :y} :line-width 1.0 :color [60 60 60]})]
+   :scales {:x {:domain x-domain :expand [0 0] :nice false}}
+   :legend false
+   :labels {:title "analysed signal" :x "" :y ""}})
+
+(defn- render-analysis
+  "The plot value of the heat map `plot`, with the plot map `signal-plot` above it when given (one column, the signal
+  a third of the height)."
+  [plot signal-plot width height]
+  (if signal-plot
+    (render (plot/arrange [signal-plot plot] {:columns 1 :heights [1 2]}) width height)
+    (render plot width height)))
+
 (defn spectrogram
   "The result of `fastmath.signal/stft` as a heat map: time (segment centres) on x, frequency on y, the value of each
   bin coloured (viridis), crisp cells. Values are drawn as given (`|z|` for complex ones); with `:db?` they are converted
   to `10 log10` first (for `:power`, `:psd`, `:energy` results) and the colour scale spans `:db-range` dB below the
   maximum (default 80). Values below the colour domain and non-finite ones (e.g. `-Infinity` dB of zero) are drawn at
-  its low end. Options: `:db?`, `:db-range`, `:colour-domain` `[lo hi]` (fixes the scale), `:value` (the colour bar
-  title, default \"dB\" with `:db?`), `:title`, `:x` (default \"time\"), `:y` (default \"frequency\"), `:width` (700),
-  `:height` (400)."
-  [{:keys [spectrum freqs times]} {:keys [db? db-range colour-domain value width height]
-                                   :or {db-range 80.0 width 700 height 400} :as options}]
+  its low end. With `:signal` (the analysed samples) and `:fs` (their sample rate) the signal is drawn above on the
+  same time axis. Options: `:db?`, `:db-range`, `:colour-domain` `[lo hi]` (fixes the scale), `:value` (the colour bar
+  title, default \"dB\" with `:db?`), `:signal`, `:fs`, `:title`, `:x` (default \"time\"), `:y` (default
+  \"frequency\"), `:width` (700), `:height` (400; 600 with `:signal`)."
+  [{:keys [spectrum freqs times]} {:keys [db? db-range colour-domain value signal fs width height]
+                                   :or {db-range 80.0 width 700} :as options}]
   (let [convert (if db? (fn [v] (m/* 10.0 (m/log10 (magnitude v)))) magnitude)
         values (mapv (fn [row] (mapv convert row)) spectrum)
         [lo hi :as extent] (or colour-domain (finite-extent (flatten values)) [0.0 1.0])
         domain (if (and db? (not colour-domain)) [(m/max (double lo) (m/- (double hi) (double db-range))) hi] extent)
         floor-value (double (first domain))
         rows (for [[t row] (map vector times values) [f v] (map vector freqs row)]
-               {:x t :y f :value (clamp-to domain (if (m/valid-double? (double v)) (m/max floor-value (double v)) floor-value))})]
-    (render {:charts [(chart/tile {:data rows :mapping {:x :x :y :y :color :value} :stroke-width 0})]
-             :scales {:color (colour-scale domain false (or value (when db? "dB")))
-                      :x {:expand [0 0]} :y {:expand [0 0]}}
-             :labels (merge {:x "time" :y "frequency"} (labels options))}
-            width height)))
+               {:x t :y f :value (clamp-to domain (if (m/valid-double? (double v)) (m/max floor-value (double v)) floor-value))})
+        x-domain (when signal [0.0 (m// (double (count signal)) (double (or fs 1.0)))])]
+    (render-analysis {:charts [(chart/tile {:data rows :mapping {:x :x :y :y :color :value} :stroke-width 0})]
+                      :scales {:color (colour-scale domain false (or value (when db? "dB")))
+                               :x (cond-> {:expand [0 0]} x-domain (assoc :domain x-domain :nice false)) :y {:expand [0 0]}}
+                      :labels (merge {:x "time" :y "frequency"} (labels options))}
+                     (when signal (signal-plot signal (fn [i] (m// (double i) (double (or fs 1.0)))) x-domain))
+                     width (long (or height (if signal 600 400))))))
 
 (defn scalogram
   "The result of `fastmath.transform/cwt` (rows with its metadata) as a heat map: time (`i dt`) on x, the frequency of
@@ -901,11 +921,12 @@
   midpoints of neighbouring frequencies). Columns are pooled to at most `:max-columns` (default 700) by their largest
   `|W|`. The cone of influence (`fastmath.transform/cone-of-influence`) is shaded white with a dashed boundary: below
   it the values are affected by the signal ends; it is omitted for wavelets without an e-folding factor (`shan`,
-  `fbsp`) unless `:coi-factor` is given. Options: `:power?` (`|W|^2`), `:coi?` (default true), `:coi-factor`,
-  `:max-columns`, `:colour-domain`, `:value` (default \"|W|\" or \"|W|²\"), `:title`, `:x` (default \"time\"), `:y`
-  (default \"frequency\"), `:width` (700), `:height` (400)."
-  [coeffs {:keys [power? coi? coi-factor max-columns colour-domain value width height]
-           :or {coi? true max-columns 700 width 700 height 400} :as options}]
+  `fbsp`) unless `:coi-factor` is given. With `:signal` (the analysed samples) the signal is drawn above on the same time
+  axis. Options: `:power?` (`|W|^2`), `:coi?` (default true), `:coi-factor`, `:max-columns`, `:colour-domain`, `:value`
+  (default \"|W|\" or \"|W|²\"), `:signal`, `:title`, `:x` (default \"time\"), `:y` (default \"frequency\"), `:width`
+  (700), `:height` (400; 600 with `:signal`)."
+  [coeffs {:keys [power? coi? coi-factor max-columns colour-domain value signal width height]
+           :or {coi? true max-columns 700 width 700} :as options}]
   (let [{:keys [wavelet frequencies dt n]} (::t/cwt (meta coeffs))
         _ (when-not n (throw (ex-info "scalogram needs the result of fastmath.transform/cwt with its metadata." {})))
         dt (double dt)
@@ -925,27 +946,31 @@
                 (for [[from to] bins
                       :let [i (m/long-quot (m/long-add from to) 2)
                             f (wv/scale->frequency wavelet (double (nth scales i)) dt)]]
-                  {:x (m/* dt (double i)) :ymin f-lo :y (m/constrain f f-lo f-hi)})))]
-    (render {:charts (cond-> [(chart/rect {:data (map #(update % :value (partial clamp-to domain)) cells) :stroke-width 0
+                  {:x (m/* dt (double i)) :ymin f-lo :y (m/constrain f f-lo f-hi)})))
+        x-domain [(m/* -0.5 dt) (m/* dt (m/- (double n) 0.5))]]
+    (render-analysis {:charts (cond-> [(chart/rect {:data (map #(update % :value (partial clamp-to domain)) cells) :stroke-width 0
                                            :mapping {:x0 :x0 :x1 :x1 :y0 :y0 :y1 :y1 :color :value}})]
                        coi (into [(chart/ribbon {:data coi :mapping {:x :x :ymin :ymin :ymax :y} :fill [255 255 255 110]})
                                   (chart/line {:data coi :mapping {:x :x :y :y} :order :data :dash [6 4]
                                                :color [255 255 255] :line-width 1.5})]))
              :scales {:color (colour-scale domain false (or value (if power? "|W|²" "|W|")))
-                      :x {:expand [0 0] :nice false}
+                      :x {:domain x-domain :expand [0 0] :nice false}
                       :y {:kind :log :domain [f-lo f-hi] :expand [0 0] :ticks (log-ticks f-lo f-hi)}}
              :labels (merge {:x "time" :y "frequency"} (labels options))}
-            width height)))
+                     (when signal (signal-plot signal (fn [i] (m/* dt (double i))) x-domain))
+                     width (long (or height (if signal 600 400))))))
 
 (defn dwt-scalogram
   "The bands of `fastmath.transform/dwt` (with its metadata) as a heat map: one row per band, the approximation `a<n>`
   at the top and the details `d<n>` ... `d1` below, the coefficients of a band spread evenly over the samples `0..N`
   (a coarser band has wider cells), `|coefficient|` coloured (viridis). Bands are pooled to at most `:max-columns`
   (default 700) cells by their largest `|coefficient|`. With `:normalize?` (default true) each band is divided by its
-  largest `|coefficient|`, so all bands use the whole colour scale. Options: `:normalize?`, `:max-columns`, `:value`
-  (colour bar title), `:title`, `:x` (default \"sample\"), `:y` (default \"band\"), `:width` (700), `:height` (400)."
-  [bands {:keys [normalize? max-columns value width height]
-          :or {normalize? true max-columns 700 width 700 height 400} :as options}]
+  largest `|coefficient|`, so all bands use the whole colour scale. With `:signal` (the analysed samples) the signal is
+  drawn above on the same sample axis. Options: `:normalize?`, `:max-columns`, `:colour-domain` (fixes the colour scale,
+  e.g. to compare transforms; values outside drawn at its ends), `:value` (colour bar title), `:signal`, `:title`, `:x`
+  (default \"sample\"), `:y` (default \"band\"), `:width` (700), `:height` (400; 600 with `:signal`)."
+  [bands {:keys [normalize? max-columns colour-domain value signal width height]
+          :or {normalize? true max-columns 700 width 700} :as options}]
   (let [{:keys [n level]} (::t/dwt (meta bands))
         _ (when-not n (throw (ex-info "dwt-scalogram needs the bands of fastmath.transform/dwt with its metadata." {})))
         n (double n)
@@ -958,14 +983,15 @@
                           mx (double (reduce max 1.0e-300 (map last pooled)))]
                     [from to v] pooled]
                 {:x0 (m/* w (double from)) :x1 (m/* w (double to)) :band label
-                 :value (if normalize? (m// (double v) mx) v)})]
-    (render {:charts [(chart/rect {:data cells :stroke-width 0
-                                   :mapping {:x0 :x0 :x1 :x1 :y0 :band :y1 :band :color :value}})]
-             :scales {:color (colour-scale nil false (or value (if normalize? "|c| / band max" "|c|")))
-                      :x {:domain [0.0 n] :nice false :expand [0 0]}
-                      :y {:domain (vec (reverse band-labels))}}
-             :labels (merge {:x "sample" :y "band"} (labels options))}
-            width height)))
+                 :value (clamp-to colour-domain (if normalize? (m// (double v) mx) v))})]
+    (render-analysis {:charts [(chart/rect {:data cells :stroke-width 0
+                                            :mapping {:x0 :x0 :x1 :x1 :y0 :band :y1 :band :color :value}})]
+                      :scales {:color (colour-scale colour-domain false (or value (if normalize? "|c| / band max" "|c|")))
+                               :x {:domain [0.0 n] :nice false :expand [0 0]}
+                               :y {:domain (vec (reverse band-labels))}}
+                      :labels (merge {:x "sample" :y "band"} (labels options))}
+                     (when signal (signal-plot signal identity [0.0 n]))
+                     width (long (or height (if signal 600 400))))))
 
 (defn stems
   "A stem plot of a discrete sequence (an impulse response, filter taps, coefficients): a vertical line from 0 to each
@@ -1105,23 +1131,72 @@
      (kind/audio {:samples (if (m/> peak 1.0) (mapv #(m// (double %) peak) xs) xs) :sample-rate (double fs)}))))
 
 (defn waveform-gallery
-  "A gallery of waveforms in a table of `:columns` columns: each panel a line chart of its samples (JPEG), titled by
-  its label, with an audio player below when it has a clip. `panels` - `[title samples]` or `[title samples clip]`
-  (`clip` - samples played by [[audio]] at `:audio-fs`). Options: `:fs` (x is `i / fs`, default the sample index),
-  `:y-domain` (shared, e.g. `[-1.5 1.5]`; default each panel its own), `:audio-fs` (default 22050), `:width` (600),
-  `:height` (360) of an image (about twice its displayed size), `:quality` (JPEG, default 0.85), `:columns` (default
-  3)."
-  [panels {:keys [fs y-domain audio-fs width height quality columns]
+  "A gallery of waveforms or functions in a table of `:columns` columns: each panel a line chart (JPEG), titled by its
+  label, with an audio player below when it has a clip. `panels` - `[title samples]` or `[title samples clip]`:
+  `samples` - numbers (x is `i / fs`, or the index without `:fs`), or curves `[[label points] ...]` with `[x y]`
+  points drawn in the colours of the line palette in order (the same labels in every panel, named by `:legend`);
+  `clip` - samples played by [[audio]] at `:audio-fs`. Options: `:fs`, `:y-domain` (shared, e.g. `[-1.5 1.5]`; default
+  each panel its own), `:legend` (a line of markdown above the table naming the colours, e.g. \"φ blue, ψ orange\"),
+  `:audio-fs` (default 22050), `:width` (600), `:height` (360) of an image (about twice its displayed size), `:quality`
+  (JPEG, default 0.85), `:columns` (default 3)."
+  [panels {:keys [fs y-domain legend audio-fs width height quality columns]
            :or {audio-fs 22050 width 600 height 360 quality 0.85 columns 3}}]
-  (let [panel (fn [[title samples clip]]
-                (let [rows (map-indexed (fn [i y] {:x (if fs (m// (double i) (double fs)) i) :y (double y)}) samples)
-                      image (jpeg-image (cond-> {:charts [(chart/line {:data rows :order :data :line-width 2 :mapping {:x :x :y :y}})]
+  (let [curves? (fn [samples] (let [s (first samples)] (and (sequential? s) (string? (first s)))))
+        panel (fn [[title samples clip]]
+                (let [rows (if (curves? samples)
+                             (for [[label points] samples [x y] points] {:x (double x) :y (double y) :curve label})
+                             (map-indexed (fn [i y] {:x (if fs (m// (double i) (double fs)) i) :y (double y) :curve ""}) samples))
+                      labels-order (vec (distinct (map :curve rows)))
+                      image (jpeg-image (cond-> {:charts [(chart/line {:data rows :order :data :line-width 2
+                                                                       :mapping {:x :x :y :y :color :curve :group :curve}})]
+                                                 :scales {:color {:domain labels-order}}
+                                                 :legend false
                                                  :theme {:text {:title {:size 22} :tick-label {:size 15}}}
                                                  :labels {:title title :x "" :y ""}}
-                                          y-domain (assoc :scales {:y {:domain y-domain}}))
+                                          y-domain (assoc-in [:scales :y] {:domain y-domain}))
                                         width height quality)]
                   (if clip [:div image (audio clip {:fs audio-fs})] image)))]
     (kind/hiccup
-     (into [:table {:style "width:100%;table-layout:fixed"}]
-           (for [row (partition-all columns panels)]
-             (into [:tr] (for [p row] [:td {:style "padding:2px;vertical-align:top"} (panel p)])))))))
+     [:div
+      (when legend [:p legend])
+      (into [:table {:style "width:100%;table-layout:fixed"}]
+            (for [row (partition-all columns panels)]
+              (into [:tr] (for [p row] [:td {:style "padding:2px;vertical-align:top"} (panel p)]))))])))
+
+(defn- gray-code ^long [^long i] (bit-xor i (bit-shift-right i 1)))
+
+(defn packet-tree
+  "The result of `fastmath.transform/wpd` (with its metadata) as an icicle: one row per level, the signal at the top,
+  each node a cell of equal width under its parent, labelled by its path (`a` approximation, `d` detail) and coloured by
+  its energy relative to the strongest node of its level (viridis, 1 - the strongest). With `:order :frequency` the nodes of each level are placed in the
+  order of their frequency bands (the inverse Gray code of the natural index), so a column is one frequency band;
+  `:natural` (default) keeps the natural order of the splits. Options: `:order`, `:labels?` (paths, default true),
+  `:title`, `:x` (default \"natural order\" or \"frequency band\"), `:y` (default \"level\"), `:width` (700),
+  `:height` (default 80 per level plus 100, at most 800)."
+  [levels {:keys [order labels? width height] :or {order :natural labels? true width 700} :as options}]
+  (when-not (::t/wpd (meta levels))
+    (throw (ex-info "packet-tree needs the result of fastmath.transform/wpd with its metadata." {})))
+  (let [frequency? (= order :frequency)
+        depth (count levels)
+        energy (fn [node] (reduce (fn [^double acc x] (m/+ acc (m/sq (double x)))) 0.0 node))
+        path (fn [^long i ^long level] (apply str (for [b (range (m/long-dec level) -1 -1)] (if (bit-test i b) "d" "a"))))
+        cells (for [[level nodes] (map-indexed vector levels)
+                    :let [k (count nodes)
+                          strongest (double (reduce m/max 1.0e-300 (map energy nodes)))
+                          slot (fn [^long i] (if frequency?
+                                               (first (filter (fn [^long j] (m/== (gray-code j) i)) (range k)))
+                                               i))]
+                    [i node] (map-indexed vector nodes)
+                    :let [j (long (slot i))]]
+                {:x0 (m// (double j) k) :x1 (m// (double (m/long-inc j)) k) :y0 (double level) :y1 (m/inc (double level))
+                 :x (m// (m/+ (double j) 0.5) k) :y (m/+ (double level) 0.5)
+                 :value (m// (double (energy node)) strongest) :label (if (m/zero? (long level)) "signal" (path i level))})]
+    (render {:charts (cond-> [(chart/rect {:data cells :stroke-color [255 255 255] :stroke-width 1.0
+                                           :mapping {:x0 :x0 :x1 :x1 :y0 :y0 :y1 :y1 :color :value}})]
+                       labels? (conj (chart/text {:data cells :mapping {:x :x :y :y :label :label} :size 9})))
+             :scales {:color (colour-scale [0.0 1.0] false "energy / level max")
+                      :x {:domain [0.0 1.0] :nice false :expand [0 0] :ticks []}
+                      :y {:domain [(double depth) 0.0] :nice false :expand [0 0] :ticks (mapv #(m/+ 0.5 (double %)) (range depth))
+                          :formatter (fn [v] (str (long (m/floor (double v)))))}}
+             :labels (merge {:x (if frequency? "frequency band (low to high)" "natural order") :y "level"} (labels options))}
+            width (long (or height (m/long-min 800 (m/long-add 100 (m/long-mult 80 depth))))))))

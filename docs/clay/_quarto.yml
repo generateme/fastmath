@@ -11,8 +11,8 @@ project: {type: book}
 book:
   chapters:
   - index.qmd
-  - part: Utilities
-    chapters: [utilities.overview.qmd, utilities.distance.qmd, utilities.grid.qmd, utilities.easings.qmd, utilities.curves.qmd, utilities.efloat.qmd]
+  - part: Transforms
+    chapters: [transform.overview.qmd, transform.fourier.qmd, transform.wavelets.qmd, transform.cwt.qmd]
   favicon: clay/resources/favicon.png
   title: Fastmath documentation
   sidebar: {collapse-level: 1}

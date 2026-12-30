@@ -1,0 +1,267 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Transforms {.unnumbered}
+
+`fastmath.transform` turns a signal, a sequence of numbers, into coefficients of another basis and back: sines and
+cosines (Fourier, cosine, sine, Hartley), square waves (Walsh-Hadamard) and wavelets. Use the coefficients to see the
+frequencies of a signal, to compress it, to filter or denoise it, and to find where in time a frequency appears.
+`fastmath.transform.wavelets` holds the wavelets themselves. This page chooses a transform for a task and states the
+conventions shared by all of them. The pages of this part:
+
+
+* [Fourier and related transforms](transform.fourier.html): `fft`, `dct`, `dst`, `dht`, `hadamard`, their
+  inverses and normalizations, `fftshift`, and the transform objects with raw layouts.
+
+* [Discrete wavelets](transform.wavelets.html): the wavelet filter banks, boundary modes, the discrete wavelet
+  transform, wavelet packets and the multiresolution analysis.
+
+* [Continuous wavelets](transform.cwt.html): the continuous wavelets, the continuous wavelet transform, scales and
+  frequencies, the cone of influence.
+
+This page holds the namespace descriptions in its Reference.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.transform :as t]
+         '[fastmath.transform.wavelets :as wv])
+```
+:::
+
+
+
+## Choosing a transform
+
+The question about the signal decides the transform:
+
+
+* **Which frequencies, over the whole signal?** `fft` ([Fourier](transform.fourier.html#fourier-transform)): complex
+  coefficients, amplitude and phase of each frequency.
+
+* **Which frequencies, real coefficients, energy in few of them?** `dct` ([cosine and sine
+  transforms](transform.fourier.html#cosine-and-sine-transforms)): the basis of JPEG and MP3 compression; `dst` for
+  signals which vanish at the ends; `dht` ([Hartley](transform.fourier.html#hartley-transform)) for a real transform
+  with the information of the Fourier one.
+
+* **Steps and binary patterns?** `hadamard` ([Walsh-Hadamard](transform.fourier.html#walsh-hadamard-transform)):
+  square waves, only additions.
+
+* **Which frequencies, and where?** The discrete wavelet transform `dwt` ([Discrete
+  wavelets](transform.wavelets.html#discrete-wavelet-transform)): coefficients by scale (octaves) and position, about
+  as many as samples (exactly as many with `:periodization`), an exact inverse. Use it for denoising and compression.
+
+* **Which frequencies, where, at a fine frequency resolution?** The continuous wavelet transform `cwt` ([Continuous
+  wavelets](transform.cwt.html#continuous-wavelet-transform)): a scalogram, many scales per octave, no inverse.
+
+Spectra of signals in physical units (Hz, power, dB), periodograms and the short-time Fourier transform are built on
+`fft` in `fastmath.signal`.
+
+
+## Conventions
+
+Every transform follows the same conventions:
+
+
+* The input is a sequence of numbers (or a `double` array). `fft` also takes a sequence of complex numbers.
+* The result is a vector: of doubles, of complex numbers (`Vec2`), or of bands for the wavelet transforms.
+* The result carries metadata under a key of the transform (`:fastmath.transform/fft`, `.../dwt`, ...) with what its
+  inverse needs: the signal length, the normalization, the wavelet, the boundary mode. The inverse reads it, so
+  `(ifft (fft xs))` and `(idwt (dwt xs "db4"))` need no options. Options passed to an inverse override the metadata.
+
+* Fourier, cosine, sine and Hartley transforms take `:norm` with the meaning of `scipy.fft`: `:backward` (the
+  forward transform not scaled, the inverse by $1/N$), `:ortho` (both by $1/\sqrt{N}$) or `:forward` (the forward by
+  $1/N$).
+
+* The wavelet transforms follow PyWavelets: the same filters, boundary modes and band lengths.
+* Invalid input (an empty signal, an unknown option value) throws `ex-info` with the offending value in its data.
+
+A round trip through the Fourier transform. The spectrum keeps the length of the signal in its metadata:
+
+
+::: {.sourceClojure}
+```clojure
+(def signal [1.0 2.0 0.5 -1.0 3.0])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(t/fft signal)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[[5.5 0.0]
+ [2.949593469062211 0.06937863785644371]
+ [-3.19959346906221 2.0143700267352034]]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(meta (t/fft signal))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#:fastmath.transform{:fft {:kind :real, :n 5, :norm :backward}}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(t/ifft (t/fft signal))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[1.0000000000000007 2.0 0.5000000000000002 -0.9999999999999999 3.0]
+
+```
+:::
+
+
+The same through the discrete wavelet transform, the metadata names the wavelet and the mode:
+
+
+::: {.sourceClojure}
+```clojure
+(meta (t/dwt signal "haar"))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#:fastmath.transform{:dwt
+                     {:wavelet "haar",
+                      :mode :symmetric,
+                      :level 2,
+                      :n 5}}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(t/idwt (t/dwt signal "haar"))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[1.0 2.0000000000000004 0.5000000000000001 -1.0 3.0000000000000004]
+
+```
+:::
+
+
+Values like `2.0000000000000004` above differ from the input by the rounding of the transform, about $10^{-16}$
+relative.
+
+
+## Reference
+
+### `fastmath.transform` {.unnumbered}
+
+Discrete transforms of 1d (and some 2d) signals.
+
+High-level functions work on sequences and return vectors with metadata needed by their inverses:
+
+
+* Fourier: [`fft`](transform.fourier.html#ref-fastmath-transform--fft), [`ifft`](transform.fourier.html#ref-fastmath-transform--ifft) - real input (single- or double-sided spectrum) and complex input (a sequence of complex numbers: anything `fastmath.complex/ensure-complex` accepts, e.g. `Vec2`, `[re im]` pairs)
+* Cosine: [`dct`](transform.fourier.html#ref-fastmath-transform--dct), [`idct`](transform.fourier.html#ref-fastmath-transform--idct) - types I, II and III
+* Sine: [`dst`](transform.fourier.html#ref-fastmath-transform--dst), [`idst`](transform.fourier.html#ref-fastmath-transform--idst) - types I, II and III
+* Hartley: [`dht`](transform.fourier.html#ref-fastmath-transform--dht), [`idht`](transform.fourier.html#ref-fastmath-transform--idht)
+* Walsh-Hadamard: [`hadamard`](transform.fourier.html#ref-fastmath-transform--hadamard), [`ihadamard`](transform.fourier.html#ref-fastmath-transform--ihadamard)
+* Wavelets: [`dwt`](transform.wavelets.html#ref-fastmath-transform--dwt), [`idwt`](transform.wavelets.html#ref-fastmath-transform--idwt), [`wpt`](transform.wavelets.html#ref-fastmath-transform--wpt), [`iwpt`](transform.wavelets.html#ref-fastmath-transform--iwpt), [`wpd`](transform.wavelets.html#ref-fastmath-transform--wpd), [`mra`](transform.wavelets.html#ref-fastmath-transform--mra) (see also `fastmath.transform.wavelets`)
+* Continuous wavelets: [`cwt`](transform.cwt.html#ref-fastmath-transform--cwt), [`cone-of-influence`](transform.cwt.html#ref-fastmath-transform--cone_of_influence)
+
+[`fftshift`](transform.fourier.html#ref-fastmath-transform--fftshift) and [`ifftshift`](transform.fourier.html#ref-fastmath-transform--ifftshift) reorder a double-sided spectrum around the zero frequency.
+
+Fourier, cosine, sine and Hartley functions accept a `:norm` option with the meaning used by `scipy.fft`:
+
+
+* `:backward` - forward transform not scaled, inverse scaled by `1/N` (default for [`fft`](transform.fourier.html#ref-fastmath-transform--fft) and [`dht`](transform.fourier.html#ref-fastmath-transform--dht))
+* `:ortho` - both directions scaled to an orthonormal transform (default for [`dct`](transform.fourier.html#ref-fastmath-transform--dct) and [`dst`](transform.fourier.html#ref-fastmath-transform--dst))
+* `:forward` - forward transform scaled by `1/N`, inverse not scaled
+
+For cosine and sine transforms `N` is the scipy normalization length (`2N`, `2(N-1)` or `2(N+1)` depending on the type), so the results equal `scipy.fft.dct` / `dst` with the same `type` and `norm`.
+
+Differences from `scipy.fft`: [`dct`](transform.fourier.html#ref-fastmath-transform--dct), [`dst`](transform.fourier.html#ref-fastmath-transform--dst) and, without metadata, [`idct`](transform.fourier.html#ref-fastmath-transform--idct), [`idst`](transform.fourier.html#ref-fastmath-transform--idst) default to `:ortho` (scipy: `backward`); types IV of DCT and DST are not implemented.
+
+Low-level transform objects are created by [`transformer`](transform.fourier.html#ref-fastmath-transform--transformer) and used with [`forward-1d`](transform.fourier.html#ref-fastmath-transform--forward_1d), [`reverse-1d`](transform.fourier.html#ref-fastmath-transform--reverse_1d), [`forward-2d`](transform.fourier.html#ref-fastmath-transform--forward_2d) and [`reverse-2d`](transform.fourier.html#ref-fastmath-transform--reverse_2d). They wrap JTransforms (FFT, DCT-II/III, DST-II/III, DHT, also 2d), Apache Commons Math (DCT-I/DST-I of power-of-two sizes, Hadamard) and the wavelet transforms.
+
+Fourier transforms are computed by JTransforms. Wavelet transforms follow PyWavelets.
+
+### `fastmath.transform.wavelets` {.unnumbered}
+
+Wavelet filter banks and the discrete wavelet transform engine used by `fastmath.transform`.
+
+A wavelet is a filter bank `[dec_lo dec_hi rec_lo rec_hi]` in PyWavelets orientation, see [`wavelet`](transform.wavelets.html#ref-fastmath-transform-wavelets--wavelet) and [`wavelet-names`](transform.wavelets.html#ref-fastmath-transform-wavelets--wavelet_names). The transforms follow PyWavelets: [`dwt-level`](transform.wavelets.html#ref-fastmath-transform-wavelets--dwt_level) / [`idwt-level`](transform.wavelets.html#ref-fastmath-transform-wavelets--idwt_level) is one level of `pywt.dwt` / `pywt.idwt` (convolution with the decomposition filters and downsampling), with the signal extended at both ends according to a boundary `mode`:
+
+
+* `:symmetric` (default in `fastmath.transform`), `:reflect`, `:periodic`, `:zero`, `:constant`, `:smooth`, `:antisymmetric`, `:antireflect` - output length `floor((N + L - 1) / 2)` for a signal of length `N` and filters of length `L`; the extension is done by `fastmath.signal.pad`
+* `:periodization` - output length `ceil(N / 2)`, an odd-length signal is extended by its last value
+
+Multi-level transforms, wavelet packets and their inverses are in `fastmath.transform` ([`fastmath.transform/dwt`](transform.wavelets.html#ref-fastmath-transform--dwt), [`fastmath.transform/wpt`](transform.wavelets.html#ref-fastmath-transform--wpt)).
+
+[`scaling-function`](transform.wavelets.html#ref-fastmath-transform-wavelets--scaling_function) and [`wavelet-function`](transform.wavelets.html#ref-fastmath-transform-wavelets--wavelet_function) approximate the functions phi and psi by the cascade algorithm.
+
+Continuous wavelets (for [`fastmath.transform/cwt`](transform.cwt.html#ref-fastmath-transform--cwt)) are functions, not filter banks: [`continuous-wavelet`](transform.cwt.html#ref-fastmath-transform-wavelets--continuous_wavelet), [`continuous-wavelet-names`](transform.cwt.html#ref-fastmath-transform-wavelets--continuous_wavelet_names), [`central-frequency`](transform.cwt.html#ref-fastmath-transform-wavelets--central_frequency), [`scale->frequency`](transform.cwt.html#ref-fastmath-transform-wavelets--scale__GT_frequency), [`frequency->scale`](transform.cwt.html#ref-fastmath-transform-wavelets--frequency__GT_scale); [`wavelet-function`](transform.wavelets.html#ref-fastmath-transform-wavelets--wavelet_function) returns their psi.
+
+Filter values, continuous wavelet definitions and algorithms follow PyWavelets (MIT License; Copyright (c) 2006-2012 Filip Wasilewski, Copyright (c) 2012- The PyWavelets Developers).
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/transform/overview.clj">clay/transform/overview.clj</a></small></small></pre></div>
+```
