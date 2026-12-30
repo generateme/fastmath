@@ -1077,7 +1077,7 @@ iir/direct-forms
 ```clojure
 (count (iir/sos-coeffs (iir/butterworth :lowpass 5 {}))) ;; => 3
 (count (iir/sos-coeffs (iir/chebyshev :bandpass 4 {:cutoff 0.2, :bandwidth 0.1}))) ;; => 4
-(iir/sos-coeffs (iir/biquad :lowpass {:cutoff 0.25})) ;; => [[0.391981004319008 0.783962008638016 0.391981004319008 1.0 -9.600765645316761E-17 0.5679240172760321]]
+(iir/sos-coeffs (iir/biquad :lowpass {:cutoff 0.25})) ;; => [[0.39198100431900795 0.7839620086380159 0.39198100431900795 1.0 -9.600765645316761E-17 0.5679240172760321]]
 (cplx/abs (first (iir/response (iir/bessel :lowpass 3 {}) 8))) ;; => 1.0
 (iir/sos-coeffs (iir/sos [[1.0 0.0 0.0 2.0 0.0 0.0]])) ;; => [[0.5 0.0 0.0 1.0 0.0 0.0]]
 ```
@@ -1714,7 +1714,7 @@ Returns a vector. Throws `ex-info` for an empty signal or an unknown mode.
 
 See also [`fft-convolve`](#ref-fastmath-signal--fft_convolve), [`correlate`](#ref-fastmath-signal--correlate), [`filter-signal`](#ref-fastmath-signal--filter_signal).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1126){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1135){.reference-source}
 
 
 ##### `correlate` {#ref-fastmath-signal--correlate .reference-entry}
@@ -1738,7 +1738,7 @@ Returns a vector. Throws `ex-info` for an empty signal or an unknown mode.
 
 See also [`fft-correlate`](#ref-fastmath-signal--fft_correlate), [`convolve`](#ref-fastmath-signal--convolve).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1174){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1183){.reference-source}
 
 
 ##### `fft-convolve` {#ref-fastmath-signal--fft_convolve .reference-entry}
@@ -1762,7 +1762,7 @@ Returns a vector. Throws `ex-info` for an empty signal or an unknown mode.
 
 See also [`convolve`](#ref-fastmath-signal--convolve), [`fft-correlate`](#ref-fastmath-signal--fft_correlate).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1149){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1158){.reference-source}
 
 
 ##### `fft-correlate` {#ref-fastmath-signal--fft_correlate .reference-entry}
@@ -1784,7 +1784,7 @@ Returns a vector. Throws `ex-info` for an empty signal or an unknown mode.
 
 See also [`correlate`](#ref-fastmath-signal--correlate), [`fft-convolve`](#ref-fastmath-signal--fft_convolve).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1191){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1200){.reference-source}
 
 
 ### Applying filters {.unnumbered}
@@ -1809,7 +1809,7 @@ Returns the filtered signal as a vector, of the same length as `xs`.
 
 See also [`filter-filter-signal`](#ref-fastmath-signal--filter_filter_signal) (zero-phase), [`filter-signal-1`](#ref-fastmath-signal--filter_signal_1), [`convolve`](#ref-fastmath-signal--convolve).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1208){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1217){.reference-source}
 
 
 ##### `filter-filter-signal` {#ref-fastmath-signal--filter_filter_signal .reference-entry}
@@ -1836,7 +1836,7 @@ Returns the filtered signal as a vector, of the same length as `xs`. Throws `ex-
 
 See also [`filter-signal`](#ref-fastmath-signal--filter_signal), [`lfilter`](#ref-fastmath-signal--lfilter), [`zero-phase`](signal.spectral.html#ref-fastmath-signal--zero_phase).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1268){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1277){.reference-source}
 
 
 ##### `lfilter` {#ref-fastmath-signal--lfilter .reference-entry}
@@ -1862,7 +1862,7 @@ Returns a vector of doubles of the same length as `xs`. Throws `ex-info` for emp
 
 See also [`filter-signal`](#ref-fastmath-signal--filter_signal), [`filter-filter-signal`](#ref-fastmath-signal--filter_filter_signal).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1300){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1309){.reference-source}
 
 
 ##### `filter-signal-1` {#ref-fastmath-signal--filter_signal_1 .reference-entry}
@@ -1886,7 +1886,7 @@ The filter is mutable: every call advances its internal state, use [`reset-IIR!`
 
 See also [`filter-signal`](#ref-fastmath-signal--filter_signal), [`reset-IIR!`](#ref-fastmath-signal--reset_IIR_BANG_).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1229){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1238){.reference-source}
 
 
 ##### `reset-IIR!` {#ref-fastmath-signal--reset_IIR_BANG_ .reference-entry}
@@ -1906,7 +1906,7 @@ Parameters:
 
 Returns the same (mutated) filter.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1247){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1256){.reference-source}
 
 
 ##### `unit-impulse` {#ref-fastmath-signal--unit_impulse .reference-entry}
@@ -1926,7 +1926,7 @@ Filtering a unit impulse gives the impulse response of a filter. Returns a vecto
 
 See also [`lfilter`](#ref-fastmath-signal--lfilter), [`filter-signal`](#ref-fastmath-signal--filter_signal).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1769){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1778){.reference-source}
 
 
 ### FIR filters {.unnumbered}
@@ -2220,7 +2220,7 @@ Low pass filter: corner frequency `fc`, bandwidth `bw` octaves, sample rate `fs`
 
 Returns a `BiquadConf`; throws `ex-info` for an invalid argument.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L179){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L187){.reference-source}
 
 
 ##### `bq/highpass` {#ref-fastmath-signal-biquad--highpass .reference-entry}
@@ -2238,7 +2238,7 @@ High pass filter: corner frequency `fc`, bandwidth `bw` octaves, sample rate `fs
 
 Returns a `BiquadConf`; throws `ex-info` for an invalid argument.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L204){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L212){.reference-source}
 
 
 ##### `bq/bandpass` {#ref-fastmath-signal-biquad--bandpass .reference-entry}
@@ -2256,7 +2256,7 @@ Band pass filter with 0 dB peak gain: center frequency `fc`, bandwidth `bw` octa
 
 Returns a `BiquadConf`; throws `ex-info` for an invalid argument.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L228){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L236){.reference-source}
 
 
 ##### `bq/notch` {#ref-fastmath-signal-biquad--notch .reference-entry}
@@ -2274,7 +2274,7 @@ Notch (band stop) filter: center frequency `fc`, bandwidth `bw` octaves, sample 
 
 Returns a `BiquadConf`; throws `ex-info` for an invalid argument.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L251){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L259){.reference-source}
 
 
 ##### `bq/allpass` {#ref-fastmath-signal-biquad--allpass .reference-entry}
@@ -2292,7 +2292,7 @@ All pass filter (phase shift, unit magnitude): center frequency `fc`, bandwidth 
 
 Returns a `BiquadConf`; throws `ex-info` for an invalid argument.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L275){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L283){.reference-source}
 
 
 ##### `bq/equalizer` {#ref-fastmath-signal-biquad--equalizer .reference-entry}
@@ -2311,7 +2311,7 @@ Peaking equalizer: `gain` dB at `fc`, bandwidth `bw` octaves, sample rate `fs`.
 
 Returns a `BiquadConf`; throws `ex-info` for an invalid argument.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L92){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L100){.reference-source}
 
 
 ##### `bq/lowshelf` {#ref-fastmath-signal-biquad--lowshelf .reference-entry}
@@ -2330,7 +2330,7 @@ Low shelf: `gain` dB below `fc`, quality factor `Q` (see [`shelf-slope->Q`](#ref
 
 Returns a `BiquadConf`; throws `ex-info` for an invalid argument.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L149){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L157){.reference-source}
 
 
 ##### `bq/highshelf` {#ref-fastmath-signal-biquad--highshelf .reference-entry}
@@ -2349,7 +2349,7 @@ High shelf: `gain` dB above `fc`, quality factor `Q` (see [`shelf-slope->Q`](#re
 
 Returns a `BiquadConf`; throws `ex-info` for an invalid argument.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L119){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L127){.reference-source}
 
 
 ##### `bq/coeffs` {#ref-fastmath-signal-biquad--coeffs .reference-entry}
@@ -2385,7 +2385,7 @@ Converts bandwidth `bw` in octaves to the quality factor `Q`.
 
 The biquad functions of this namespace use the digital form.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L55){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L63){.reference-source}
 
 
 ##### `bq/Q->bandwidth` {#ref-fastmath-signal-biquad--Q__GT_bandwidth .reference-entry}
@@ -2397,7 +2397,7 @@ The biquad functions of this namespace use the digital form.
 
 Converts the quality factor `Q` to bandwidth in octaves, the inverse of [`bandwidth->Q`](#ref-fastmath-signal-biquad--bandwidth__GT_Q) (analog `[Q]` or digital `[Q fc fs]`).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L67){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L75){.reference-source}
 
 
 ##### `bq/shelf-slope->Q` {#ref-fastmath-signal-biquad--shelf_slope__GT_Q .reference-entry}
@@ -2410,7 +2410,7 @@ Converts the cookbook shelf slope `S` (1 is the steepest monotonic slope) for a 
 
 `1/Q = sqrt((A + 1/A)(1/S - 1) + 2)`, `A = 10^(gain/40)`. Throws `ex-info` when `S` is not positive or too large for the gain (negative square root).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L74){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L82){.reference-source}
 
 
 ### Smoothing {.unnumbered}
@@ -2439,7 +2439,7 @@ Boundary rule is to pad with zeros (as `scipy.signal.savgol_filter` with `mode='
 
 Returns filtering function which accepts collection of numbers and returns filtered signal (a vector). Throws `ex-info` for invalid arguments.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1349){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1358){.reference-source}
 
 
 ##### `moving-average-filter` {#ref-fastmath-signal--moving_average_filter .reference-entry}
@@ -2460,7 +2460,7 @@ Returns a function which accepts a sequence of numbers and returns the smoothed 
 
 This is [`savgol-filter`](#ref-fastmath-signal--savgol_filter) of order 0. See also [`kernel-smoothing-filter`](#ref-fastmath-signal--kernel_smoothing_filter).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1389){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1398){.reference-source}
 
 
 ##### `kernel-smoothing-filter` {#ref-fastmath-signal--kernel_smoothing_filter .reference-entry}
@@ -2484,7 +2484,7 @@ Weights `kernel(0, i step)`, `i = -(length-1)/2, ..., (length-1)/2`, are normali
 
 Returns filtering function which returns a vector. See also [`savgol-filter`](#ref-fastmath-signal--savgol_filter).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1402){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1411){.reference-source}
 
 
 

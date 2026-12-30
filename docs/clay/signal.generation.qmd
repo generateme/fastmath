@@ -1101,7 +1101,7 @@ The waves are periodic also for negative time; shapes and their relation to `sci
 
 Returns a function `(fn [t])` that accepts time `t` as a double and returns the signal value as a double. Throws `ex-info` for an unknown `wave-type`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1731){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1740){.reference-source}
 
 
 ##### `sample-waveform` {#ref-fastmath-signal--sample_waveform .reference-entry}
@@ -1123,7 +1123,7 @@ Input parameters:
 
 Returns a vector of doubles. Throws `ex-info` when `fs` is not positive.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1857){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1866){.reference-source}
 
 
 ##### `wave/->sine` {#ref-fastmath-signal-waveform--__GT_sine .reference-entry}
@@ -1320,7 +1320,7 @@ Returns the waveform which is the sum of the given ones at `t`. A single wavefor
 
 See also [`gain-waveform`](#ref-fastmath-signal--gain_waveform), [`sample-waveform`](#ref-fastmath-signal--sample_waveform).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1824){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1833){.reference-source}
 
 
 ##### `gain-waveform` {#ref-fastmath-signal--gain_waveform .reference-entry}
@@ -1341,7 +1341,7 @@ Returns the waveform `(fn [t])` equal to `gain * (w t)`.
 
 See also [`add-waveforms`](#ref-fastmath-signal--add_waveforms), [`sample-waveform`](#ref-fastmath-signal--sample_waveform).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1843){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1852){.reference-source}
 
 
 ### Chirps {.unnumbered}
@@ -1378,7 +1378,7 @@ The value is `amplitude * sin(2 pi phase(t))`; it equals `scipy.signal.chirp(t, 
 
 Returns a stateless function `(fn [t])` that accepts time `t` as a double and returns the signal value as a double. Throws `ex-info` for an unknown `chirp-type` or invalid options.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1786){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1795){.reference-source}
 
 
 ##### `chirp/->linear` {#ref-fastmath-signal-chirp--__GT_linear .reference-entry}

@@ -1026,7 +1026,7 @@ Parameters:
 
 Returns a double array of length `N` containing the padded signal.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1880){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1889){.reference-source}
 
 
 ##### `pad/zero` {#ref-fastmath-signal-pad--zero .reference-entry}

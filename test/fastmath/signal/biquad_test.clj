@@ -48,6 +48,31 @@
       (t/is (every? #(< (abs (double %)) 1e-14)
                     (map - (s/lfilter b a xs) (s/filter-signal (iir/sos [(into b a)]) xs)))))))
 
+(t/deftest coefficients-near-fs-2
+  ;; the bandwidth formula overflows in double precision: an exception, not NaN
+  (doseq [[k f] {:lowpass #(sut/lowpass %1 %2 1.0) :highpass #(sut/highpass %1 %2 1.0) :bandpass #(sut/bandpass %1 %2 1.0)
+                 :notch #(sut/notch %1 %2 1.0) :allpass #(sut/allpass %1 %2 1.0) :equalizer #(sut/equalizer %1 6.0 %2 1.0)}
+          bw [0.5 1.0 4.0]]
+    (doseq [fc [1.0e-9 0.25 0.45 0.499]]
+      (t/is (every? #(Double/isFinite %) (conf->vec (f fc bw))) (str k " " fc " " bw)))
+    (t/is (thrown? clojure.lang.ExceptionInfo (f 0.49999 bw)) (str k " " bw))
+    (t/is (thrown? clojure.lang.ExceptionInfo (f 0.1 ##Inf)) (str k " infinite bandwidth")))
+  (t/is (thrown? clojure.lang.ExceptionInfo (sut/lowshelf 0.1 1.0e6 1.0 1.0)) "gain overflow")
+  (t/is (thrown? clojure.lang.ExceptionInfo (s/effect :biquad-lp {:fc 22049.0 :fs 44100.0})))
+  (t/is (thrown? clojure.lang.ExceptionInfo (iir/biquad :notch {:cutoff 22049.0 :fs 44100.0}))))
+
+(t/deftest numerators-without-cancellation
+  (doseq [fc [1.0e-5 1.0e-7 1.0e-9]
+          :let [c (sut/lowpass fc 1.0 1.0)
+                half (* Math/PI fc)
+                expected (/ (* (Math/sin half) (Math/sin half)) (.a0 ^BiquadConf c))]]
+    (t/is (< (Math/abs (- 1.0 (/ (.b0 ^BiquadConf c) expected))) 1e-14) (str "lowpass b0 = sin(w0/2)^2 / a0, fc=" fc)))
+  ;; 1 + cos(w0) = 2 sin(pi (1/2 - fc))^2; the rounding of w0/2 near pi/2 leaves about 1e-11
+  (let [fc (- 0.5 1.0e-6)
+        c (sut/highpass fc 1.0e-4 1.0)
+        half (Math/sin (* Math/PI (- 0.5 fc)))]
+    (t/is (< (Math/abs (- 1.0 (/ (* (.b0 ^BiquadConf c) (.a0 ^BiquadConf c)) (* half half)))) 1e-9))))
+
 (t/deftest conversions
   (t/testing "digital bandwidth: alpha at fc 1 kHz, fs 44.1 kHz, 1 octave"
     (let [w0 (* 2 Math/PI (/ 1000.0 44100.0))]
@@ -74,4 +99,4 @@
   (t/is (thrown? clojure.lang.ExceptionInfo (sut/highshelf 100.0 3.0 0.0 44100.0)) "Q = 0")
   (t/is (thrown? clojure.lang.ExceptionInfo (sut/shelf-slope->Q 6.0 0.0)) "S = 0")
   (t/is (thrown? clojure.lang.ExceptionInfo (sut/shelf-slope->Q 12.0 10.0)) "S too large")
-  (t/is (some? (sut/lowpass 22049.0 1.0 44100.0)) "just below Nyquist"))
+  (t/is (every? #(Double/isFinite %) (conf->vec (sut/lowpass 22049.0 0.01 44100.0))) "just below Nyquist"))

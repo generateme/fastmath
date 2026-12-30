@@ -7,7 +7,7 @@
 
   An effect is a stateful sample-by-sample filter created by the [[effect]] multimethod. Apply effects with [[apply-effects]] (any sequence) or [[apply-effects-raw]] (`double-array` only), compose them with [[compose-effects]], reset them with [[reset-effects]]. An effect can be called as a function: with a sample it returns the effect with the next state, without arguments it returns the last output.
 
-  Every effect is created with `(effect name)` (default parameters) or `(effect name params)`. The sample rate is `:rate` or `:fs`, both names are accepted by every effect (`:decimator` excepted, its `:fs` is the reduced rate). All names are listed in [[effects-list]]. Unknown keyword options (`:kind`, `:tan`, `:method`) throw `ex-info`. Effects which keep a mutable buffer (`:echo`, `:mda-thru-zero`, `:iir`) should not be shared between threads.
+  Every effect is created with `(effect name)` (default parameters) or `(effect name params)`. The sample rate is `:rate` or `:fs`, both names are accepted by every effect (`:decimator` excepted, its `:fs` is the reduced rate). All names are listed in [[effects-list]]. Unknown keyword options (`:kind`, `:tan`, `:method`) and a sample rate not positive and finite throw `ex-info`. Effects which keep a mutable buffer (`:echo`, `:mda-thru-zero`, `:iir`) should not be shared between threads.
 
   #### :simple-lowpass, :simple-highpass
 
@@ -383,6 +383,14 @@
 
 ;; ## Effects / Filters
 
+(defn- sample-rate
+  "The sample rate of an effect: the first given one of the two option values (`:rate`, `:fs`), default 44100.0; throws when it is not positive and finite."
+  ^double [rate alias]
+  (let [samples-per-second (double (or rate alias 44100.0))]
+    (when-not (and (m/pos? samples-per-second) (m/valid-double? samples-per-second))
+      (throw (ex-info "Sample rate should be a positive finite number." {:sample-rate samples-per-second})))
+    samples-per-second))
+
 (defmulti effect
   "Creates an effect: a stateful sample-by-sample filter, given its name.
 
@@ -410,7 +418,7 @@
   ([m] (effect m {}))
   ([m {:keys [rate fs cutoff]
        :or {cutoff 2000.0}}]
-   (let [rate (double (or rate fs 44100.0))
+   (let [rate (sample-rate rate fs)
          alpha (calc-filter-alpha rate cutoff)] 
      (effect-node m (fn
                       ([^double sample ^double prev]
@@ -453,7 +461,7 @@
   ([m] (effect m {}))
   ([m {:keys [fc gain bw fs rate]
        :or {fc 1000.0 gain 0.0 bw 1.0}}]
-   (make-biquad-filter m (biquad/equalizer fc gain bw (double (or fs rate 44100.0))))))
+   (make-biquad-filter m (biquad/equalizer fc gain bw (sample-rate fs rate)))))
 
 ;; ### Biquad high/low shelf, `:slope` is the cookbook shelf slope S
 
@@ -461,13 +469,13 @@
   ([m] (effect m {}))
   ([m {:keys [fc gain slope fs rate]
        :or {fc 1000.0 gain 0.0 slope 1.5}}]
-   (make-biquad-filter m (biquad/highshelf fc gain (biquad/shelf-slope->Q gain slope) (double (or fs rate 44100.0))))))
+   (make-biquad-filter m (biquad/highshelf fc gain (biquad/shelf-slope->Q gain slope) (sample-rate fs rate)))))
 
 (defmethod effect :biquad-ls
   ([m] (effect m {}))
   ([m {:keys [fc gain slope fs rate]
        :or {fc 1000.0 gain 0.0 slope 1.5}}]
-   (make-biquad-filter m (biquad/lowshelf fc gain (biquad/shelf-slope->Q gain slope) (double (or fs rate 44100.0))))))
+   (make-biquad-filter m (biquad/lowshelf fc gain (biquad/shelf-slope->Q gain slope) (sample-rate fs rate)))))
 
 ;; ### Biquad lowpass/highpass/bandpass
 
@@ -475,7 +483,7 @@
   "Create parameters for lp hp and bp biquad filters."
   [f {:keys [fc bw fs rate]
       :or {fc 1000.0 bw 1.0}}]
-  (f fc bw (double (or fs rate 44100.0))))
+  (f fc bw (sample-rate fs rate)))
 
 (defmethod effect :biquad-lp ([m] (effect m {})) ([m conf] (make-biquad-filter m (lhb-params biquad/lowpass conf))))
 (defmethod effect :biquad-hp ([m] (effect m {})) ([m conf] (make-biquad-filter m (lhb-params biquad/highpass conf))))
@@ -487,7 +495,7 @@
   ([m] (effect m {}))
   ([m {:keys [hi mid low shelf-slope peak-bw rate fs]
        :or {hi 0.0 mid 0.0 low 0.0 shelf-slope 1.5 peak-bw 1.0}}]
-   (let [rate (double (or rate fs 44100.0))
+   (let [rate (sample-rate rate fs)
          b (compose-effects
             (effect :biquad-hs {:fc (m/* rate (m// 10000.0 44100.0)) :gain hi :slope shelf-slope :fs rate})
             (effect :biquad-eq {:fc (m/* rate (m// 1000.0 44100.0)) :gain mid :bw peak-bw :fs rate})
@@ -574,7 +582,7 @@
   ([m] (effect m {}))
   ([m {:keys [^double freq rate fs]
        :or {freq 1000.0}}]
-   (let [rate (double (or rate fs 44100.0))
+   (let [rate (sample-rate rate fs)
          dx (m// freq rate)]
      (effect-node m (fn
                       ([^double sample ^double state]
@@ -618,9 +626,10 @@
 
 (defmethod effect :decimator
   ([m] (effect m {}))
-  ([m {:keys [^double bits ^double fs ^double rate]
-       :or {bits 2.0 fs 4410.0 rate 44100.0}}]
-   (let [step (if (or (m/>= bits 31.0) (m/< bits 1.0)) 0.0 (m/pow 0.5 (m/- bits 0.999)))
+  ([m {:keys [^double bits ^double fs rate]
+       :or {bits 2.0 fs 4410.0}}]
+   (let [rate (sample-rate rate nil)
+         step (if (or (m/>= bits 31.0) (m/< bits 1.0)) 0.0 (m/pow 0.5 (m/- bits 0.999)))
          stepr (if (m/zero? step) 1.0 (m// step))
          ratio (if (m/>= fs rate) 1.0 (m// fs rate))]
      (effect-node m (fn
@@ -643,7 +652,7 @@
   ([m] (effect m {}))
   ([m {:keys [^double bass ^double treble ^double gain rate fs ^double slope ^double bass-freq ^double treble-freq]
        :or {bass 1.0 treble 1.0 gain 0.0 slope 0.4 bass-freq 250.0 treble-freq 4000.0}}]
-   (let [rate (double (or rate fs 44100.0))
+   (let [rate (sample-rate rate fs)
          data-gain (db->linear gain)
          wb (m// (m/* m/TWO_PI bass-freq) rate)
          wt (m// (m/* m/TWO_PI treble-freq) rate) 
@@ -699,7 +708,7 @@
   ([m] (effect m {}))
   ([m {:keys [^double delay ^double decay rate fs]
        :or {delay 0.5 decay 0.5}}]
-   (let [rate (double (or rate fs 44100.0))
+   (let [rate (sample-rate rate fs)
          samples (m/* delay rate)
          buffer-len (long samples)]
      (when-not (m/<= 1.0 samples 1.0e7)
@@ -722,7 +731,7 @@
   ([m] (effect m {}))
   ([m {:keys [rate fs trigger ^double cutoff ^double resonance ^double env-mod ^double decay ^double gain]
        :or {trigger false cutoff 0.8 resonance 0.8 env-mod 0.5 decay 1.0 gain 1.0}}]
-   (let [rate (double (or rate fs 44100.0))
+   (let [rate (sample-rate rate fs)
          scale (m// m/PI rate)
          e0 (m/* scale
                (m/exp (-> (m/- 5.613 (m/* 0.8 env-mod))
@@ -771,7 +780,7 @@
   ([m] (effect m {}))
   ([m {:keys [rate fs ^double maxrise ^double maxfall]
        :or {maxrise 500.0 maxfall 500.0}}]
-   (let [rate (double (or rate fs 44100.0))
+   (let [rate (sample-rate rate fs)
          maxinc (m// maxrise rate)
          maxdec (m/- (m// maxfall rate))]
      (effect-node m (fn
@@ -790,7 +799,7 @@
   ([m] (effect m {}))
   ([m {:keys [rate fs ^double speed ^double depth ^double mix ^double depth-mod ^double feedback]
        :or {speed 0.3 depth 0.43 mix 0.47 feedback 0.3 depth-mod 1.0}}]
-   (let [rate (double (or rate fs 44100.0))
+   (let [rate (sample-rate rate fs)
          rat (if (m/< speed 0.01) 0.0 (m// (m/* (m/pow 10.0 (m/- (m/* 3.0 speed) 2.0)) 2.0) rate))
          dep (m/* 2000.0 (m/sq depth))
          dem (m/- dep (m/* dep depth-mod))
@@ -871,7 +880,7 @@
   ([m] (effect m {}))
   ([m {:keys [rate fs cutoff kind Q oversamples resonance]
        :or {cutoff 1000.0 kind :lowpass Q 0.5 oversamples 1 resonance 0.01}}]
-   (let [rate (double (or rate fs 44100.0))
+   (let [rate (sample-rate rate fs)
          cutoff (double cutoff)
          Q (double Q)
          oversamples (long oversamples)
@@ -975,7 +984,7 @@
   ([m] (effect m {}))
   ([m {:keys [rate fs cutoff Q kind tan]
        :or {cutoff 1000.0 kind :lowpass Q 0.5 tan :exact}}]
-   (let [rate (double (or rate fs 44100.0))
+   (let [rate (sample-rate rate fs)
          g (svf-g tan (m// (double cutoff) rate))
          r (m// (double (positive-Q! Q)))
          h (m// (m/+ 1.0 (m/* g (m/+ r g))))
@@ -1026,7 +1035,7 @@
   ([m] (effect m {}))
   ([m {:keys [rate fs cutoff Q kind tan gaindb]
        :or {cutoff 1000.0 kind :lowpass Q 0.5 tan :exact gaindb 0.0}}]
-   (let [rate (double (or rate fs 44100.0))
+   (let [rate (sample-rate rate fs)
          Q (double (positive-Q! Q))
          A (m/exp10 (m// (double gaindb) 40.0))
          Asqrt (m/sqrt A)

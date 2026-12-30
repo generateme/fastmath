@@ -153,3 +153,11 @@
   (test/is (= [[3.5]] (t/mra [3.5] "haar")) "one sample: level 0")
   (test/is (= [[1.0 2.0 3.0]] (t/mra [1.0 2.0 3.0] "db2" {:level 0})) "level 0 is the signal")
   (test/is (thrown? clojure.lang.ExceptionInfo (t/mra [1.0 2.0 3.0] "db2" {:level 1})) "above the maximum level"))
+
+(test/deftest scale-frequency-boundaries
+  (test/is (close? [7.0] [(wv/frequency->scale "morl" (wv/scale->frequency "morl" 7.0 0.1) 0.1)]) "round trip")
+  (doseq [v [0.0 -1.0 ##Inf ##NaN]]
+    (test/is (thrown? clojure.lang.ExceptionInfo (wv/scale->frequency "morl" v)) (str "scale " v))
+    (test/is (thrown? clojure.lang.ExceptionInfo (wv/scale->frequency "morl" 1.0 v)) (str "dt " v))
+    (test/is (thrown? clojure.lang.ExceptionInfo (wv/frequency->scale "morl" v)) (str "frequency " v))
+    (test/is (thrown? clojure.lang.ExceptionInfo (wv/frequency->scale "morl" 1.0 v)) (str "dt " v))))

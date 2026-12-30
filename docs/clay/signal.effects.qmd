@@ -162,7 +162,7 @@ lowpass-effect
 
 ::: {.printedClojure}
 ```clojure
-#object[fastmath.signal.EffectsList 0x2df61f49 "simple-lowpass (0.0)"]
+#object[fastmath.signal.EffectsList 0x5298ec82 "simple-lowpass (0.0)"]
 
 ```
 :::
@@ -228,7 +228,7 @@ output. The original effect does not change:
 
 ::: {.printedClojure}
 ```clojure
-#object[fastmath.signal.EffectsList 0x5e34bdf5 "simple-lowpass (0.0)"]
+#object[fastmath.signal.EffectsList 0x361dbf1e "simple-lowpass (0.0)"]
 
 ```
 :::
@@ -275,7 +275,7 @@ true
 ::: {.sourceClojure}
 ```clojure
 (count s/effects-list) ;; => 27
-((s/effect :gain 2.0) 1.5) ;; => #object[fastmath.signal.EffectsList 0x56e65c72 "gain (3.0)"]
+((s/effect :gain 2.0) 1.5) ;; => #object[fastmath.signal.EffectsList 0x4a3cfd7a "gain (3.0)"]
 (((s/effect :gain 2.0) 1.5)) ;; => 3.0
 (((s/effect :clipping {:method :hard}) 3.0)) ;; => 1.0
 (s/apply-effects [1.0 2.0 3.0] (s/effect :gain {:gain -1.0})) ;; => (-1.0 -2.0 -3.0)
@@ -329,7 +329,7 @@ drive-chain
 
 ::: {.printedClojure}
 ```clojure
-#object[fastmath.signal.EffectsList 0x38870f1c "gain (0.0) -> clipping (0.0)"]
+#object[fastmath.signal.EffectsList 0x2df61f49 "gain (0.0) -> clipping (0.0)"]
 
 ```
 :::
@@ -433,7 +433,7 @@ running-mean
 
 ::: {.printedClojure}
 ```clojure
-#object[fastmath.signal.EffectsList 0x1c316636 "running-mean (0.0)"]
+#object[fastmath.signal.EffectsList 0x1d835d55 "running-mean (0.0)"]
 
 ```
 :::
@@ -756,7 +756,7 @@ guitar-chain
 
 ::: {.printedClojure}
 ```clojure
-#object[fastmath.signal.EffectsList 0x50f47a1 "foverdrive (0.0) -> biquad-lp (0.0) -> echo (0.0)"]
+#object[fastmath.signal.EffectsList 0x7f4bc464 "foverdrive (0.0) -> biquad-lp (0.0) -> echo (0.0)"]
 
 ```
 :::
@@ -889,14 +889,14 @@ Throws `IllegalArgumentException` for an unknown name and `ex-info` for an inval
 
 See also [`apply-effects`](#ref-fastmath-signal--apply_effects), [`compose-effects`](#ref-fastmath-signal--compose_effects), [`reset-effects`](#ref-fastmath-signal--reset_effects), [`single-pass`](#ref-fastmath-signal--single_pass).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L386){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L394){.reference-source}
 
 
 ##### `effects-list` {#ref-fastmath-signal--effects_list .reference-entry}
 
 Sorted sequence of the names (keywords) of all effects which can be created with [`effect`](#ref-fastmath-signal--effect).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1059){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1068){.reference-source}
 
 
 ##### `apply-effects` {#ref-fastmath-signal--apply_effects .reference-entry}

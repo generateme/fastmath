@@ -15,7 +15,7 @@
   * `gain` - gain in dB (peaking and shelving filters)
   * `Q` - shelf quality factor; [[shelf-slope->Q]] converts the cookbook shelf slope `S`
 
-  Throws `ex-info` when `fc` is not in `(0, fs/2)` or `bw`, `Q` are not positive.
+  Throws `ex-info` when `fc` is not in `(0, fs/2)` or `bw`, `Q` are not positive, and when a coefficient is not finite (a wide `bw` very close to `fs/2`).
 
   Reference: https://webaudio.github.io/Audio-EQ-Cookbook/Audio-EQ-Cookbook.txt"
   (:require [fastmath.core :as m]))
@@ -51,6 +51,14 @@
   (when-not (m/pos? v)
     (throw (ex-info (str what " should be positive.") {what v})))
   v)
+
+(defn- finite-conf
+  "The [[BiquadConf]] of the coefficients; throws when one is not finite (the bandwidth formula overflows close to `fs/2`)."
+  [b0 b1 b2 a0 a1 a2]
+  (when-not (every? m/valid-double? [b0 b1 b2 a0 a1 a2])
+    (throw (ex-info "Coefficients are not finite: the bandwidth is too wide this close to fs/2, or the gain or Q is out of range."
+                    {:b [b0 b1 b2] :a [a0 a1 a2]})))
+  (BiquadConf. b0 b1 b2 a0 a1 a2))
 
 (defn bandwidth->Q
   "Converts bandwidth `bw` in octaves to the quality factor `Q`.
@@ -114,7 +122,7 @@
         b2 (m/* a0r (m/- 1.0 amulA))
         a1 b1
         a2 (m/* a0r (m/- 1.0 adivA))]
-    (BiquadConf. b0 b1 b2 a0 a1 a2)))
+    (finite-conf b0 b1 b2 a0 a1 a2)))
 
 (defn highshelf
   "High shelf: `gain` dB above `fc`, quality factor `Q` (see [[shelf-slope->Q]]), sample rate `fs`.
@@ -144,7 +152,7 @@
         b2 (m/* a0r A (m/- (m/+ A+ cA-) alpha))
         a1 (m/* a0r 2.0 (m/- A- cA+))
         a2 (m/* a0r (m/- A+ cA- alpha))]
-    (BiquadConf. b0 b1 b2 a0 a1 a2)))
+    (finite-conf b0 b1 b2 a0 a1 a2)))
 
 (defn lowshelf
   "Low shelf: `gain` dB below `fc`, quality factor `Q` (see [[shelf-slope->Q]]), sample rate `fs`.
@@ -174,7 +182,7 @@
         b2 (m/* a0r A (m/- A+ cA- alpha))
         a1 (m/* a0r -2.0 (m/+ A- cA+))
         a2 (m/* a0r (m/- (m/+ A+ cA-) alpha))]
-    (BiquadConf. b0 b1 b2 a0 a1 a2)))
+    (finite-conf b0 b1 b2 a0 a1 a2)))
 
 (defn lowpass
   "Low pass filter: corner frequency `fc`, bandwidth `bw` octaves, sample rate `fs`.
@@ -192,14 +200,14 @@
         a0 (m/inc alpha)
         a0r (m// a0)
         
-        cw- (m/- 1.0 cw)
+        cw- (m/* 2.0 (m/sq (m/sin (m/* 0.5 w0)))) ;; 1 - cos(w0) without cancellation for small w0
         
         b0 (m/* a0r 0.5 cw-)
         b1 (m/* a0r cw-)
         b2 b0
         a1 (m/* a0r -2.0 cw)
         a2 (m/* a0r (m/- 1.0 alpha))]
-    (BiquadConf. b0 b1 b2 a0 a1 a2)))
+    (finite-conf b0 b1 b2 a0 a1 a2)))
 
 (defn highpass
   "High pass filter: corner frequency `fc`, bandwidth `bw` octaves, sample rate `fs`.
@@ -216,14 +224,14 @@
 
         a0 (m/inc alpha)
         a0r (m// a0)
-        cw+ (m/inc cw)
+        cw+ (m/* 2.0 (m/sq (m/cos (m/* 0.5 w0)))) ;; 1 + cos(w0) without cancellation near fs/2
         
         b0 (m/* a0r 0.5 cw+)
         b1 (m/* a0r (m/- cw+))
         b2 b0
         a1 (m/* a0r -2.0 cw)
         a2 (m/* a0r (m/- 1.0 alpha))]
-    (BiquadConf. b0 b1 b2 a0 a1 a2)))
+    (finite-conf b0 b1 b2 a0 a1 a2)))
 
 (defn bandpass
   "Band pass filter with 0 dB peak gain: center frequency `fc`, bandwidth `bw` octaves, sample rate `fs`.
@@ -246,7 +254,7 @@
         b2 (m/* a0r (m/- alpha))
         a1 (m/* a0r -2.0 cw)
         a2 (m/* a0r (m/- 1.0 alpha))]
-    (BiquadConf. b0 b1 b2 a0 a1 a2)))
+    (finite-conf b0 b1 b2 a0 a1 a2)))
 
 (defn notch
   "Notch (band stop) filter: center frequency `fc`, bandwidth `bw` octaves, sample rate `fs`.
@@ -270,7 +278,7 @@
         b2 a0r
         a1 b1
         a2 (m/* a0r (m/- 1.0 alpha))]
-    (BiquadConf. b0 b1 b2 a0 a1 a2)))
+    (finite-conf b0 b1 b2 a0 a1 a2)))
 
 (defn allpass
   "All pass filter (phase shift, unit magnitude): center frequency `fc`, bandwidth `bw` octaves, sample rate `fs`.
@@ -294,4 +302,4 @@
         b2 (m/* a0r (m/inc alpha))
         a1 b1
         a2 b0]
-    (BiquadConf. b0 b1 b2 a0 a1 a2)))
+    (finite-conf b0 b1 b2 a0 a1 a2)))

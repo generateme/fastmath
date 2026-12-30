@@ -1662,7 +1662,7 @@ window.Quarto = {
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb57"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">count</span> (iir/sos-coeffs (iir/butterworth <span class="at">:lowpass</span> <span class="dv">5</span> {}))) <span class="co">;; =&gt; 3</span></span>
 <span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a>(<span class="kw">count</span> (iir/sos-coeffs (iir/chebyshev <span class="at">:bandpass</span> <span class="dv">4</span> {<span class="at">:cutoff</span> <span class="fl">0.2</span>, <span class="at">:bandwidth</span> <span class="fl">0.1</span>}))) <span class="co">;; =&gt; 4</span></span>
-<span id="cb57-3"><a href="#cb57-3" aria-hidden="true" tabindex="-1"></a>(iir/sos-coeffs (iir/biquad <span class="at">:lowpass</span> {<span class="at">:cutoff</span> <span class="fl">0.25</span>})) <span class="co">;; =&gt; [[0.391981004319008 0.783962008638016 0.391981004319008 1.0 -9.600765645316761E-17 0.5679240172760321]]</span></span>
+<span id="cb57-3"><a href="#cb57-3" aria-hidden="true" tabindex="-1"></a>(iir/sos-coeffs (iir/biquad <span class="at">:lowpass</span> {<span class="at">:cutoff</span> <span class="fl">0.25</span>})) <span class="co">;; =&gt; [[0.39198100431900795 0.7839620086380159 0.39198100431900795 1.0 -9.600765645316761E-17 0.5679240172760321]]</span></span>
 <span id="cb57-4"><a href="#cb57-4" aria-hidden="true" tabindex="-1"></a>(cplx/abs (<span class="kw">first</span> (iir/response (iir/bessel <span class="at">:lowpass</span> <span class="dv">3</span> {}) <span class="dv">8</span>))) <span class="co">;; =&gt; 1.0</span></span>
 <span id="cb57-5"><a href="#cb57-5" aria-hidden="true" tabindex="-1"></a>(iir/sos-coeffs (iir/sos [[<span class="fl">1.0</span> <span class="fl">0.0</span> <span class="fl">0.0</span> <span class="fl">2.0</span> <span class="fl">0.0</span> <span class="fl">0.0</span>]])) <span class="co">;; =&gt; [[0.5 0.0 0.0 1.0 0.0 0.0]]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -2323,7 +2323,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 </ul>
 <p>Returns a vector. Throws <code>ex-info</code> for an empty signal or an unknown mode.</p>
 <p>See also <a href="#ref-fastmath-signal--fft_convolve"><code>fft-convolve</code></a>, <a href="#ref-fastmath-signal--correlate"><code>correlate</code></a>, <a href="#ref-fastmath-signal--filter_signal"><code>filter-signal</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1126" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1135" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--correlate" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--correlate"><code>correlate</code></h5>
@@ -2340,7 +2340,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 </ul>
 <p>Returns a vector. Throws <code>ex-info</code> for an empty signal or an unknown mode.</p>
 <p>See also <a href="#ref-fastmath-signal--fft_correlate"><code>fft-correlate</code></a>, <a href="#ref-fastmath-signal--convolve"><code>convolve</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1174" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1183" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--fft_convolve" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--fft_convolve"><code>fft-convolve</code></h5>
@@ -2357,7 +2357,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 </ul>
 <p>Returns a vector. Throws <code>ex-info</code> for an empty signal or an unknown mode.</p>
 <p>See also <a href="#ref-fastmath-signal--convolve"><code>convolve</code></a>, <a href="#ref-fastmath-signal--fft_correlate"><code>fft-correlate</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1149" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1158" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--fft_correlate" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--fft_correlate"><code>fft-correlate</code></h5>
@@ -2373,7 +2373,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 </ul>
 <p>Returns a vector. Throws <code>ex-info</code> for an empty signal or an unknown mode.</p>
 <p>See also <a href="#ref-fastmath-signal--correlate"><code>correlate</code></a>, <a href="#ref-fastmath-signal--fft_convolve"><code>fft-convolve</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1191" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1200" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="applying-filters-1" class="level3 unnumbered">
@@ -2395,7 +2395,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 </ul>
 <p>Returns the filtered signal as a vector, of the same length as <code>xs</code>.</p>
 <p>See also <a href="#ref-fastmath-signal--filter_filter_signal"><code>filter-filter-signal</code></a> (zero-phase), <a href="#ref-fastmath-signal--filter_signal_1"><code>filter-signal-1</code></a>, <a href="#ref-fastmath-signal--convolve"><code>convolve</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1208" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1217" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--filter_filter_signal" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--filter_filter_signal"><code>filter-filter-signal</code></h5>
@@ -2417,7 +2417,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <p>An IIR filter is reset between the passes but not before the forward pass. Both passes start from a zero state, scipy starts from the steady state of the edge value (<code>lfilter_zi</code>), so the ends differ within the transient of the filter; padding moves the transient into the extension. The magnitude response is squared.</p>
 <p>Returns the filtered signal as a vector, of the same length as <code>xs</code>. Throws <code>ex-info</code> for an invalid <code>:padlen</code> or an unknown <code>:padtype</code>.</p>
 <p>See also <a href="#ref-fastmath-signal--filter_signal"><code>filter-signal</code></a>, <a href="#ref-fastmath-signal--lfilter"><code>lfilter</code></a>, <a href="signal.spectral.html#ref-fastmath-signal--zero_phase"><code>zero-phase</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1268" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1277" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--lfilter" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--lfilter"><code>lfilter</code></h5>
@@ -2435,7 +2435,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <p>Unlike <a href="#ref-fastmath-signal--filter_signal"><code>filter-signal</code></a> with FIR coefficients (a centred convolution), the output is delayed by the group delay of the filter. Coefficients of <code>fastmath.signal.biquad</code> are <code>b = [b0 b1 b2]</code>, <code>a = [1 a1 a2]</code>.</p>
 <p>Returns a vector of doubles of the same length as <code>xs</code>. Throws <code>ex-info</code> for empty coefficients or <code>a[0]</code> equal to 0 or not finite.</p>
 <p>See also <a href="#ref-fastmath-signal--filter_signal"><code>filter-signal</code></a>, <a href="#ref-fastmath-signal--filter_filter_signal"><code>filter-filter-signal</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1300" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1309" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--filter_signal_1" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--filter_signal_1"><code>filter-signal-1</code></h5>
@@ -2452,7 +2452,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <p>With <code>x</code> returns the filtered sample as a double. Without <code>x</code> returns a function of one sample which does the same.</p>
 <p>The filter is mutable: every call advances its internal state, use <a href="#ref-fastmath-signal--reset_IIR_BANG_"><code>reset-IIR!</code></a> to start again.</p>
 <p>See also <a href="#ref-fastmath-signal--filter_signal"><code>filter-signal</code></a>, <a href="#ref-fastmath-signal--reset_IIR_BANG_"><code>reset-IIR!</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1229" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1238" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--reset_IIR_BANG_" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--reset_IIR_BANG_"><code>reset-IIR!</code></h5>
@@ -2466,7 +2466,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>IIR</code>: Filter from <code>fastmath.signal.iir</code>.</li>
 </ul>
 <p>Returns the same (mutated) filter.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1247" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1256" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--unit_impulse" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--unit_impulse"><code>unit-impulse</code></h5>
@@ -2481,7 +2481,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 </ul>
 <p>Filtering a unit impulse gives the impulse response of a filter. Returns a vector of doubles. Throws <code>ex-info</code> for <code>n</code> less than 1 or an index out of range.</p>
 <p>See also <a href="#ref-fastmath-signal--lfilter"><code>lfilter</code></a>, <a href="#ref-fastmath-signal--filter_signal"><code>filter-signal</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1769" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1778" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="fir-filters-1" class="level3 unnumbered">
@@ -2709,7 +2709,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>fs</code> - sample rate</li>
 </ul>
 <p>Returns a <code>BiquadConf</code>; throws <code>ex-info</code> for an invalid argument.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L179" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L187" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--highpass" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--highpass"><code>bq/highpass</code></h5>
@@ -2723,7 +2723,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>fs</code> - sample rate</li>
 </ul>
 <p>Returns a <code>BiquadConf</code>; throws <code>ex-info</code> for an invalid argument.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L204" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L212" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--bandpass" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--bandpass"><code>bq/bandpass</code></h5>
@@ -2737,7 +2737,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>fs</code> - sample rate</li>
 </ul>
 <p>Returns a <code>BiquadConf</code>; throws <code>ex-info</code> for an invalid argument.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L228" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L236" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--notch" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--notch"><code>bq/notch</code></h5>
@@ -2751,7 +2751,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>fs</code> - sample rate</li>
 </ul>
 <p>Returns a <code>BiquadConf</code>; throws <code>ex-info</code> for an invalid argument.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L251" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L259" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--allpass" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--allpass"><code>bq/allpass</code></h5>
@@ -2765,7 +2765,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>fs</code> - sample rate</li>
 </ul>
 <p>Returns a <code>BiquadConf</code>; throws <code>ex-info</code> for an invalid argument.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L275" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L283" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--equalizer" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--equalizer"><code>bq/equalizer</code></h5>
@@ -2780,7 +2780,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>fs</code> - sample rate</li>
 </ul>
 <p>Returns a <code>BiquadConf</code>; throws <code>ex-info</code> for an invalid argument.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L92" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L100" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--lowshelf" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--lowshelf"><code>bq/lowshelf</code></h5>
@@ -2795,7 +2795,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>fs</code> - sample rate</li>
 </ul>
 <p>Returns a <code>BiquadConf</code>; throws <code>ex-info</code> for an invalid argument.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L149" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L157" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--highshelf" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--highshelf"><code>bq/highshelf</code></h5>
@@ -2810,7 +2810,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>fs</code> - sample rate</li>
 </ul>
 <p>Returns a <code>BiquadConf</code>; throws <code>ex-info</code> for an invalid argument.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L119" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L127" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--coeffs" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--coeffs"><code>bq/coeffs</code></h5>
@@ -2837,7 +2837,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <li><code>[bw fc fs]</code> - digital filter (Audio EQ Cookbook, bilinear transform warping): <code>1 / (2 sinh(ln(2)/2 bw w0/sin(w0)))</code>, <code>w0 = 2 pi fc / fs</code></li>
 </ul>
 <p>The biquad functions of this namespace use the digital form.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L55" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L63" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--Q__GT_bandwidth" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--Q__GT_bandwidth"><code>bq/Q-&gt;bandwidth</code></h5>
@@ -2846,7 +2846,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 <code>(bq/Q-&gt;bandwidth Q fc fs)</code></p>
 </div>
 <p>Converts the quality factor <code>Q</code> to bandwidth in octaves, the inverse of <a href="#ref-fastmath-signal-biquad--bandwidth__GT_Q"><code>bandwidth-&gt;Q</code></a> (analog <code>[Q]</code> or digital <code>[Q fc fs]</code>).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L67" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L75" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-biquad--shelf_slope__GT_Q" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-biquad--shelf_slope__GT_Q"><code>bq/shelf-slope-&gt;Q</code></h5>
@@ -2855,7 +2855,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 </div>
 <p>Converts the cookbook shelf slope <code>S</code> (1 is the steepest monotonic slope) for a shelf of <code>gain</code> dB to the quality factor <code>Q</code>.</p>
 <p><code>1/Q = sqrt((A + 1/A)(1/S - 1) + 2)</code>, <code>A = 10^(gain/40)</code>. Throws <code>ex-info</code> when <code>S</code> is not positive or too large for the gain (negative square root).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L74" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal/biquad.clj#L82" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="smoothing-1" class="level3 unnumbered">
@@ -2879,7 +2879,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 </ul>
 <p>Boundary rule is to pad with zeros (as <code>scipy.signal.savgol_filter</code> with <code>mode='constant'</code>), so the first and last <code>length/2</code> values are biased towards zero; to avoid it, extend the signal with <a href="signal.padding.html#ref-fastmath-signal--pad"><code>pad</code></a> (e.g.&nbsp;<code>:reflect</code>), filter and drop the extension.</p>
 <p>Returns filtering function which accepts collection of numbers and returns filtered signal (a vector). Throws <code>ex-info</code> for invalid arguments.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1349" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1358" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--moving_average_filter" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--moving_average_filter"><code>moving-average-filter</code></h5>
@@ -2894,7 +2894,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 </ul>
 <p>Returns a function which accepts a sequence of numbers and returns the smoothed signal as a vector of the same length. Throws <code>ex-info</code> for an even or non-positive <code>length</code>.</p>
 <p>This is <a href="#ref-fastmath-signal--savgol_filter"><code>savgol-filter</code></a> of order 0. See also <a href="#ref-fastmath-signal--kernel_smoothing_filter"><code>kernel-smoothing-filter</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1389" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1398" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--kernel_smoothing_filter" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--kernel_smoothing_filter"><code>kernel-smoothing-filter</code></h5>
@@ -2912,7 +2912,7 @@ f_s\)</span> of the digital filter (or without the factor <span class="math inli
 </ul>
 <p>Weights <code>kernel(0, i step)</code>, <code>i = -(length-1)/2, ..., (length-1)/2</code>, are normalized to sum 1. Boundary rule is to pad with zeros (weights are not renormalized at edges).</p>
 <p>Returns filtering function which returns a vector. See also <a href="#ref-fastmath-signal--savgol_filter"><code>savgol-filter</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1402" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1411" class="reference-source">source</a></p>
 <div style="background-color:grey;height:2px;width:100%;"></div>
 <div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/signal/filters.clj">clay/signal/filters.clj</a></small></small></pre></div>
 

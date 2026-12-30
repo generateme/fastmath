@@ -228,3 +228,32 @@
     (test/is (thrown? clojure.lang.ExceptionInfo (t/iwpt nodes "haar")))
     (test/is (thrown? clojure.lang.ExceptionInfo (t/idwt (with-meta bands nil))) "no wavelet at all")
     (test/is (thrown? clojure.lang.ExceptionInfo (t/iwpt (with-meta nodes nil))))))
+
+(defn- upsampled-convolution
+  "The inverse level by its definition: every coefficient `i` adds its filter at the samples `2i - L + 2 + idx`."
+  [lo hi ca cd]
+  (let [l (count lo) n (count ca)]
+    (mapv (fn [k] (reduce + 0.0 (for [i (range n)
+                                     :let [idx (- (+ k (- l 2)) (* 2 i))]
+                                     :when (< -1 idx l)]
+                                 (+ (* (nth ca i) (nth lo idx)) (* (nth cd i) (nth hi idx))))))
+          (range (+ 2 (- (* 2 n) l))))))
+
+(test/deftest inverse-level-by-definition
+  (doseq [nm ["haar" "db2" "bior2.2" "sym8"]
+          :let [w (sut/wavelet nm)
+                lo (vec (sut/phi w :rec)) hi (vec (sut/psi w :rec)) l (count lo)]
+          n (range (quot l 2) (+ l 4)) ;; from the shortest accepted bands
+          :let [ca (mapv #(Math/sin (* 1.3 (inc %))) (range n))
+                cd (mapv #(Math/cos (* 2.1 (inc %))) (range n))]]
+    (test/is (<= (max-diff (upsampled-convolution lo hi ca cd)
+                           (sut/idwt-level w (double-array ca) (double-array cd) :symmetric)) 1e-14) (str nm " n=" n))))
+
+(test/deftest inverse-is-linear-in-the-length
+  ;; about 20 ms; the quadratic version needed over 10 s
+  (let [x (mapv #(Math/sin (* 0.01 %)) (range 262144))
+        bands (t/dwt x "db4" {:level 1})
+        start (System/nanoTime)
+        y (t/idwt bands)]
+    (test/is (< (/ (- (System/nanoTime) start) 1e9) 5.0))
+    (test/is (<= (max-diff x y) 1e-10))))

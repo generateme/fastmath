@@ -1023,12 +1023,6 @@
 
 ;; Continuous wavelet transform
 
-(defn- positive-finite!
-  ^double [k x]
-  (when-not (and (number? x) (m/pos? (double x)) (m/valid-double? (double x)))
-    (throw (ex-info (str (name k) " should be a positive finite number.") {k x})))
-  (double x))
-
 (defn- cwt-kernel
   "Integrated psi resampled for `scale` and reversed, as in `pywt.cwt`: `[re im]` (`im` is `nil` for a real wavelet)."
   [^doubles int-re int-im support step scale]
@@ -1126,8 +1120,8 @@
      (throw (ex-info "Signal should contain only numbers." {:index id :value (nth xs id)})))
    (when-not (and (seqable? scales) (not (string? scales)) (seq scales))
      (throw (ex-info "Scales should be a non-empty sequence." {:scales scales})))
-   (let [scales (mapv (partial positive-finite! :scale) scales)
-         dt (positive-finite! :dt dt)
+   (let [scales (mapv (partial wv/positive-finite! :scale) scales)
+         dt (wv/positive-finite! :dt dt)
          _ (when-not (#{:fft :conv} method) (unknown :method method [:fft :conv]))
          w (wv/continuous-wavelet wavelet)
          {:keys [^doubles x re im]} (wv/integrate-wavelet w precision)
@@ -1176,7 +1170,7 @@
   ([coeffs {:keys [factor]}]
    (let [{:keys [wavelet n]} (::cwt (meta coeffs))
          _ (when-not n (throw (ex-info "Coefficients need the metadata of cwt." {})))
-         factor (positive-finite! :factor (or factor
+         factor (wv/positive-finite! :factor (or factor
                                               (:efolding (wv/continuous-wavelet wavelet))
                                               (throw (ex-info "Wavelet has no e-folding factor, provide :factor." {:wavelet wavelet}))))
          n (long n)

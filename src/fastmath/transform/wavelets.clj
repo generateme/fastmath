@@ -250,14 +250,15 @@
           (throw (ex-info "Bands are too short for this wavelet." {:length n :filter-length l})))
         (let [out (double-array m)]
           (dotimes [k m]
-            (loop [i 0 s 0.0]
-              (if (m/== i n)
-                (Array/aset out k s)
-                (let [idx (m/long-sub (m/long-add k (m/long-sub l 2)) (m/long-mult 2 i))]
-                  (recur (m/long-inc i)
-                         (if (and (m/not-neg? idx) (m/< idx l))
-                           (m/+ s (m/* (Array/aget ca i) (Array/aget lo idx)) (m/* (Array/aget cd i) (Array/aget hi idx)))
-                           s))))))
+            ;; only the coefficients whose filter covers the sample k: 0 <= last - 2i < l
+            (let [last (m/long-add k (m/long-sub l 2))
+                  end (m/>> last 1)]
+              (loop [i (m/>> k 1) s 0.0]
+                (if (m/> i end)
+                  (Array/aset out k s)
+                  (let [idx (m/long-sub last (m/long-mult 2 i))]
+                    (recur (m/long-inc i)
+                           (m/+ s (m/* (Array/aget ca i) (Array/aget lo idx)) (m/* (Array/aget cd i) (Array/aget hi idx)))))))))
           out)))))
 
 ;; continuous wavelets, as pywt.ContinuousWavelet
@@ -480,6 +481,13 @@
        (double (central-frequency-memo wavelet p))
        (central-frequency* w p)))))
 
+(defn ^:no-doc positive-finite!
+  "The number `x` as a double; throws `ex-info` naming the parameter `k` when it is not positive and finite."
+  ^double [k x]
+  (when-not (and (number? x) (m/pos? (double x)) (m/valid-double? (double x)))
+    (throw (ex-info (str (name k) " should be a positive finite number.") {k x})))
+  (double x))
+
 (defn scale->frequency
   "Frequency of a continuous wavelet scale, as `pywt.scale2frequency`: `central-frequency / scale / dt`.
 
@@ -487,9 +495,9 @@
   * `scale` - positive scale, in samples
   * `dt` - sampling period, default 1.0 (frequency in cycles per sample); with `dt` in seconds the frequency is in Hz
 
-  Inverse of [[frequency->scale]]. See [[central-frequency]]."
+  Throws `ex-info` for a `scale` or `dt` not positive and finite. Inverse of [[frequency->scale]]. See [[central-frequency]]."
   (^double [wavelet ^double scale] (scale->frequency wavelet scale 1.0))
-  (^double [wavelet ^double scale ^double dt] (m// (m// (central-frequency wavelet) scale) dt)))
+  (^double [wavelet ^double scale ^double dt] (m// (m// (central-frequency wavelet) (positive-finite! :scale scale)) (positive-finite! :dt dt))))
 
 (defn frequency->scale
   "Scale of a continuous wavelet for a frequency, as `pywt.frequency2scale`: `central-frequency / frequency / dt`.
@@ -498,9 +506,9 @@
   * `frequency` - positive frequency, in cycles per sample, or in Hz when `dt` is given in seconds
   * `dt` - sampling period, default 1.0
 
-  Inverse of [[scale->frequency]]."
+  Throws `ex-info` for a `frequency` or `dt` not positive and finite. Inverse of [[scale->frequency]]."
   (^double [wavelet ^double frequency] (frequency->scale wavelet frequency 1.0))
-  (^double [wavelet ^double frequency ^double dt] (m// (m// (central-frequency wavelet) frequency) dt)))
+  (^double [wavelet ^double frequency ^double dt] (m// (m// (central-frequency wavelet) (positive-finite! :frequency frequency)) (positive-finite! :dt dt))))
 
 ;; scaling and wavelet functions, as pywt.Wavelet.wavefun
 

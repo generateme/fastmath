@@ -132,3 +132,13 @@
     (t/is (= 0.0 (apply e [])) "apply without a sample: the last output")
     (t/is (= 3.0 ((apply e [1.5]))) "apply with a sample: the next effect")
     (t/is (= [0.0] (eval '[((fastmath.signal/effect :gain 2.0))])) "top-level evaluation of a call inside a literal uses applyTo")))
+
+(t/deftest invalid-sample-rate
+  (doseq [nm [:simple-lowpass :simple-highpass :dj-eq :bandwidth-limit :basstreble :echo :vcf303 :slew-limit :mda-thru-zero
+              :svf1 :svf2 :svf3 :biquad-eq :biquad-hs :biquad-ls :biquad-lp :biquad-hp :biquad-bp]
+          k [:rate :fs]
+          v [0 -44100.0 ##Inf ##NaN]]
+    (t/is (thrown? clojure.lang.ExceptionInfo (sut/effect nm {k v})) (str nm " " k " " v)))
+  (doseq [v [0 -1 ##Inf ##NaN]]
+    (t/is (thrown? clojure.lang.ExceptionInfo (sut/effect :decimator {:rate v})) (str ":decimator " v)))
+  (t/is (= (sut/apply-effects [1 2] (sut/effect :simple-lowpass)) (sut/apply-effects [1 2] (sut/effect :simple-lowpass {:rate nil}))) "nil: the default"))
