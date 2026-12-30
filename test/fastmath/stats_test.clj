@@ -9,7 +9,9 @@
             [fastmath.vector :as v]
             [fastmath.grid :as grid]
             [fastmath.stats.bins :as bins]
-            [fastmath.random :as r]))
+            [fastmath.random :as r]
+            [fastmath.stats.contingency :as contingency]
+            [fastmath.stats.noncentral :as nc]))
 
 (defn transform [spec data]
   (if (sequential? spec)
@@ -1526,7 +1528,7 @@ values, now confirmed exact via genuine R computation"
       (t/is (m/delta-eq 0.6428571428571433 (sut/weighted-kappa ct :equal-spacing)))
       (t/is (m/delta-eq 0.7500000000000009 (sut/weighted-kappa ct :fleiss-cohen)))
       (t/testing "custom weight sources agree with the equivalent built-in keyword"
-        (t/is (m/delta-eq 0.7500000000000009 (sut/weighted-kappa ct (var-get #'sut/weighted-kappa-fleiss-cohen))))
+        (t/is (m/delta-eq 0.7500000000000009 (sut/weighted-kappa ct (var-get #'contingency/weighted-kappa-fleiss-cohen))))
         (let [equal-spacing-map (into {} (for [i [1 2 3] j [1 2 3]]
                                             [[i j] (- 1.0 (/ (double (Math/abs (- i j))) 3.0))]))]
           (t/is (m/delta-eq 0.6428571428571433 (sut/weighted-kappa ct equal-spacing-map))))))))
@@ -2872,3 +2874,382 @@ matches auc-roc"
   (t/is (= (sut/box-cox-transformation [1 2 9]) (sut/box-cox-transformation [1 2 9] nil)))
   (t/is (not= (sut/box-cox-transformation [1 2 9]) (sut/box-cox-transformation [1 2 9] 0.0)))
   (t/is (= [##Inf 2 1 1] (:thr (sut/binary-measures-thr [1 0 1] [1 1 2])))))
+
+;; rank tests
+
+(defn- rel-eq
+  ([a b] (rel-eq a b 1.0e-8))
+  ([a b tolerance] (or (= (double a) (double b)) (m/delta-eq a b 1.0e-300 tolerance))))
+
+(defn- vec-rel-eq [xs ys tolerance] (and (= (count xs) (count ys)) (every? true? (map #(rel-eq %1 %2 tolerance) xs ys))))
+
+(defn- rejection-rate
+  "Rejections at the level 0.05 for 2000 samples, `->result` receives a generator."
+  [seed ->result]
+  (let [rng (r/rng :mersenne seed)]
+    (/ (count (filter #(<= (double (:p-value %)) 0.05) (repeatedly 2000 #(->result rng)))) 2000.0)))
+
+(defn- normals [rng n] (vec (repeatedly n #(r/grandom rng))))
+
+(defn- check-rank-test
+  "Compares with R. R solves for the estimate and the interval of the approximate method with the tolerance 1e-4."
+  [stat-key f {:keys [x y mu variants]}]
+  (doseq [{:keys [exact correct results]} variants
+          {:keys [sides stat p estimate ci method]} results
+          :let [exact? (some? (re-find #"exact" method))
+                res (f x y {:sides sides :mu mu :method (if exact :exact :approximate) :correct? correct})]]
+    (t/testing (str method sides mu exact correct)
+      (t/is (= (if exact? :exact :approximate) (:method res)))
+      (t/is (m/delta-eq stat (:stat res)))
+      (t/is (= (:stat res) (stat-key res)))
+      (t/is (rel-eq p (:p-value res)))
+      (t/is (seq-delta-eq ci (:confidence-interval res) 1.0e-3))
+      (when exact? (t/is (m/delta-eq estimate (:estimate res)))))))
+
+(t/deftest mann-whitney-reference-test
+  (doseq [reference (:mann-whitney @r-reference)]
+    (check-rank-test :U sut/mann-whitney-test reference))
+  (t/testing "default method"
+    (t/is (= [:exact :approximate :approximate]
+             (map :method [(sut/mann-whitney-test (range 49) (range 100 149)) (sut/mann-whitney-test (range 50) [100])
+                           (sut/mann-whitney-test [1 2] [2 3])])))
+    (t/is (= :approximate (:method (sut/mann-whitney-test [1 2] [2 3] {:method :exact}))) "ties"))
+  (t/testing "swapped samples, integers mixed with doubles, signed zero"
+    (let [a (sut/mann-whitney-test sample-1 sample-2 {:sides :greater}) b (sut/mann-whitney-test sample-2 sample-1 {:sides :less})]
+      (t/is (= (:p-value a) (:p-value b)))
+      (t/is (m/delta-eq (:estimate a) (- (:estimate b)))))
+    (t/is (= 2.0 (:U (sut/mann-whitney-test [1 2] [1.0 2.0]))))
+    (t/is (= 0.5 (:U (sut/mann-whitney-test [0.0] [-0.0])))))
+  (t/testing "estimate and interval are order statistics of all the differences"
+    (let [xs (normals (r/rng :mersenne 1) 60) ys (normals (r/rng :mersenne 2) 41)
+          differences (sort (for [x xs y ys] (- x y)))
+          {:keys [estimate confidence-interval]} (sut/mann-whitney-test xs ys)]
+      (t/is (m/delta-eq (sut/median differences) estimate))
+      (t/is (every? (set differences) confidence-interval))))
+  (t/testing "empty, one value, equal values, NaN, unknown method"
+    (doseq [[xs ys] [[[] []] [[1] []] [[] [1]] [[1 ##NaN] [2 3]]]
+            :let [{:keys [stat p-value estimate confidence-interval]} (sut/mann-whitney-test xs ys)]]
+      (t/is (every? m/nan? (list* stat p-value estimate confidence-interval)) (str xs ys)))
+    (t/is (= [0.0 1.0 -1.0 [-1.0 -1.0]] ((juxt :U :p-value :estimate :confidence-interval) (sut/mann-whitney-test [1] [2]))))
+    (t/is (m/nan? (:p-value (sut/mann-whitney-test [1 1] [1 1 1]))))
+    (t/is (= {:option :method :value :typo :expected "one of :exact, :approximate"}
+             (try (sut/mann-whitney-test [1] [2] {:method :typo}) (catch clojure.lang.ExceptionInfo e (ex-data e))))))
+  (t/testing "rejection of equal distributions"
+    (t/is (< 0.035 (rejection-rate 1 #(sut/mann-whitney-test (normals % 15) (normals % 20))) 0.065))
+    (t/is (< 0.035 (rejection-rate 2 #(sut/mann-whitney-test (normals % 15) (normals % 20) {:method :approximate})) 0.065))))
+
+(t/deftest wilcoxon-reference-test
+  (doseq [reference (:wilcoxon @r-reference)]
+    (check-rank-test :W (fn [x y opts] (if y (sut/wilcoxon-test x y opts) (sut/wilcoxon-test x opts))) reference))
+  (t/testing "default method"
+    (t/is (= [:exact :approximate :approximate :approximate]
+             (map (comp :method sut/wilcoxon-test) [(range 1 50) (range 1 51) [0 1 2] [1 -1 2]]))))
+  (t/testing "values equal to mu are dropped"
+    (t/is (= 2 (:n (sut/wilcoxon-test [1 2 3] {:mu 2})))))
+  (t/testing "nil options"
+    (t/is (= (sut/wilcoxon-test sample-1 sample-2) (sut/wilcoxon-test sample-1 sample-2 nil) (sut/wilcoxon-test sample-1 sample-2 {}))))
+  (t/testing "estimate is the median of the pairwise averages"
+    (let [xs (normals (r/rng :mersenne 3) 60)
+          averages (sort (for [i (range 60) j (range i 60)] (* 0.5 (+ (xs i) (xs j)))))]
+      (t/is (m/delta-eq (sut/median averages) (:estimate (sut/wilcoxon-test xs))))))
+  (t/testing "empty, zeros, one value, NaN, unequal lengths"
+    (doseq [xs [[] [0 0] [1 ##NaN]]
+            :let [{:keys [stat p-value estimate confidence-interval]} (sut/wilcoxon-test xs)]]
+      (t/is (every? m/nan? (list* stat p-value estimate confidence-interval)) (str xs)))
+    (t/is (= [1.0 1.0 3.0 [3.0 3.0]] ((juxt :W :p-value :estimate :confidence-interval) (sut/wilcoxon-test [3]))))
+    (t/is (= {:sizes [2 1]} (try (sut/wilcoxon-test [1 2] [1]) (catch clojure.lang.ExceptionInfo e (ex-data e))))))
+  (t/testing "rejection of symmetric data"
+    (t/is (< 0.035 (rejection-rate 3 #(sut/wilcoxon-test (normals % 20))) 0.065))
+    (t/is (< 0.035 (rejection-rate 4 #(sut/wilcoxon-test (normals % 20) (normals % 20) {:method :approximate})) 0.065))))
+
+(t/deftest friedman-reference-test
+  (doseq [{:keys [groups stat df p]} (:friedman @r-reference)
+          :let [res (sut/friedman-test groups)]]
+    (t/is (rel-eq stat (:stat res)))
+    (t/is (rel-eq p (:p-value res)))
+    (t/is (= [df (count groups) (count (first groups)) :right] ((juxt :df :k :n :sides) res))))
+  (t/is (m/nan? (:p-value (sut/friedman-test [[1 2] [1 2]]))) "equal treatments")
+  (t/is (m/nan? (:p-value (sut/friedman-test [[1 ##NaN] [3 2]]))))
+  (t/is (m/nan? (:p-value (sut/friedman-test [[] []]))))
+  (t/is (= {:sizes [1 2]} (try (sut/friedman-test [[1] [1 2]]) (catch clojure.lang.ExceptionInfo e (ex-data e)))))
+  (t/is (< 0.035 (rejection-rate 5 #(sut/friedman-test (repeatedly 4 (fn [] (normals % 20))))) 0.065)))
+
+;; tables
+
+(t/deftest fisher-exact-reference-test
+  (doseq [{:keys [table odds-ratio results]} (:odds-ratio @py-reference)
+          {:keys [sides p ci]} results
+          :let [res (sut/fisher-exact-test table {:sides sides})]]
+    (t/testing (str table sides)
+      (t/is (rel-eq p (:p-value res)))
+      (t/is (rel-eq odds-ratio (:odds-ratio res)))
+      (t/is (vec-rel-eq ci (:confidence-interval res) 1.0e-8))
+      (t/is (= (ffirst table) (:stat res)))))
+  (doseq [{:keys [table results]} (:fisher @r-reference)
+          {:keys [sides p odds-ratio ci]} results
+          :let [res (sut/fisher-exact-test table {:sides sides})]]
+    (t/is (rel-eq p (:p-value res)))
+    ;; R solves for the reciprocal of a ratio above 1 with the absolute tolerance 1.2e-4, observed 0.9% at 1050
+    (t/is (vec-rel-eq (cons odds-ratio ci) (cons (:odds-ratio res) (:confidence-interval res)) 2.0e-2)))
+  (t/testing "formats of the table"
+    (t/is (= (sut/fisher-exact-test [[2 1] [0 3]])
+             (sut/fisher-exact-test (sut/contingency-table [:a :a :a :b :b :b] [:x :x :y :y :y :y]))
+             (sut/fisher-exact-test {[:a :x] 2 [:a :y] 1 [:b :y] 3}))))
+  (t/testing "one possible table, invalid tables"
+    (doseq [table [[[0 0] [0 0]] [[3 2] [0 0]] [[0 2] [0 3]] {[:a :x] 3}]
+            :let [res (sut/fisher-exact-test table)]]
+      (t/is (= [1.0 [0.0 ##Inf]] ((juxt :p-value :confidence-interval) res)) (str table))
+      (t/is (m/nan? (:odds-ratio res))))
+    (doseq [table [[[1 2 3] [1 2 3]] [[1 2] [3 4] [5 6]] [[1 -2] [3 4]] [[1.5 2] [3 4]] {:a 1 :b 2}]]
+      (t/is (= :contingency-table (:option (try (sut/fisher-exact-test table) (catch clojure.lang.ExceptionInfo e (ex-data e))))) (str table))))
+  (t/testing "large counts"
+    (t/is (m/valid-double? (:odds-ratio (sut/fisher-exact-test [[10000 20000] [15000 25000]])))))
+  (t/testing "rejection is not higher than the level"
+    (t/is (<= (rejection-rate 6 (fn [rng] (let [a (count (filter #(r/brandom rng %) (repeat 25 0.4))) c (count (filter #(r/brandom rng %) (repeat 25 0.4)))]
+                                           (sut/fisher-exact-test [[a (- 25 a)] [c (- 25 c)]])))) 0.065))))
+
+(t/deftest mcnemar-reference-test
+  (doseq [{:keys [table corrected uncorrected exact]} (:mcnemar @r-reference)
+          [{:keys [stat p]} params] [[corrected {}] [uncorrected {:correct? false}] [exact {:exact? true}]]
+          :let [res (sut/mcnemar-test table params)]]
+    (t/is (rel-eq p (:p-value res)))
+    (when stat (t/is (rel-eq stat (:stat res)))))
+  (t/is (= (sut/mcnemar-test [[1 2] [1 0]]) (sut/mcnemar-test (sut/contingency-table [:a :a :a :b] [:a :b :b :a]))))
+  (t/is (= (sut/mcnemar-test [[0 3] [0 0]]) (sut/mcnemar-test {[:a :b] 3})) "categories used once")
+  (t/is (= 1.0 (:p-value (sut/mcnemar-test [[5 0] [0 5]] {:exact? true}))))
+  (t/is (m/nan? (:p-value (sut/mcnemar-test [[5 0] [0 5]]))))
+  (let [discordant (fn [rng] (let [b (count (filter #(r/brandom rng %) (repeat 40 0.5)))] [[10 b] [(- 40 b) 10]]))]
+    (t/is (<= (rejection-rate 7 #(sut/mcnemar-test (discordant %))) 0.065) "the correction makes it conservative")
+    (t/is (< 0.03 (rejection-rate 7 #(sut/mcnemar-test (discordant %) {:correct? false})) 0.05) "the size is 0.0385, the sum of the binomial probabilities")
+    (t/is (<= (rejection-rate 7 #(sut/mcnemar-test (discordant %) {:exact? true})) 0.065))))
+
+;; normality, correlation
+
+(t/deftest shapiro-wilk-reference-test
+  (doseq [{:keys [x W p]} (:shapiro @r-reference)
+          :let [res (sut/shapiro-wilk-test (shuffle x))]]
+    (t/is (rel-eq W (:W res)))
+    (t/is (= (:W res) (:stat res)))
+    (t/is (rel-eq p (:p-value res) 1.0e-6)))
+  (t/testing "outside of the domain"
+    (doseq [xs [[] [1] [1 2] [3 3 3 3] (range 5001) [1 2 ##NaN] [1 2 ##Inf]]
+            :let [res (sut/shapiro-wilk-test xs)]]
+      (t/is (and (m/nan? (:W res)) (m/nan? (:p-value res))))
+      (t/is (= (count xs) (:n res)))))
+  (t/testing "limits of the formulas and the scale"
+    (doseq [n [3 4 5 6 7 11 12 5000]
+            :let [res (sut/shapiro-wilk-test (range n))]]
+      (t/is (<= 0.0 (:p-value res) 1.0) (str n))
+      (t/is (m/delta-eq (:W res) (:W (sut/shapiro-wilk-test (map #(+ 1.0e6 (* 1.0e-3 %)) (range n)))))))
+    (t/is (= 1.0 (:p-value (sut/shapiro-wilk-test [1 2 3])))))
+  (t/is (< 0.035 (rejection-rate 8 #(sut/shapiro-wilk-test (normals % 30))) 0.065)))
+
+(t/deftest correlation-test-reference-test
+  (doseq [{:keys [x y methods]} (:correlation @r-reference)
+          {:keys [method results]} methods
+          {:keys [sides estimate stat p df ci stat-name]} results
+          :let [res (sut/correlation-test x y {:method method :sides sides})]]
+    (t/testing (str (count x) method sides)
+      (t/is (m/delta-eq estimate (:estimate res)))
+      (t/is (rel-eq p (:p-value res)))
+      (t/is (or (m/inf? stat) (> (abs stat) 1.0e7) (m/delta-eq stat (:stat res) 1.0e-8 1.0e-8)))
+      (when (= method :kendall) (t/is (= (= "T" stat-name) (:exact? res))))
+      (when df (t/is (= df (:df res))))
+      (when ci (t/is (vec-rel-eq ci (:confidence-interval res) 1.0e-8)))))
+  (t/testing "perfect correlation"
+    (doseq [method [:pearson :spearman :kendall]
+            :let [f #(:p-value (sut/correlation-test (range 5) %1 {:method method :sides %2}))]]
+      (t/is (< (f (range 5) :greater) 0.01))
+      (t/is (< (f (range 5 0 -1) :less) 0.01))
+      (t/is (< (f (range 5) :two-sided) 0.02))
+      (t/is (m/delta-eq 1.0 (f (range 5) :less)))))
+  (t/testing "limits of the exact distributions"
+    (t/is (= [true false true false]
+             (map (fn [[n method]] (:exact? (sut/correlation-test (range n) (shuffle (range n)) {:method method})))
+                  [[9 :spearman] [10 :spearman] [49 :kendall] [50 :kendall]])))
+    (doseq [[n method] [[1290 :spearman] [1291 :spearman]]]
+      (t/is (<= 0.0 (:p-value (sut/correlation-test (range n) (shuffle (range n)) {:method method})) 1.0))))
+  (t/testing "few pairs, constant data, NaN, invalid arguments"
+    (t/is (= [-1.0 1.0] (:confidence-interval (sut/correlation-test [1 2 3] [1 3 2]))))
+    (doseq [method [:pearson :spearman :kendall]
+            [xs ys] [[[] []] [[1 2] [3 4]] [[1 1 1 1] [1 2 3 4]] [[1 2 3 ##NaN] [1 2 3 4]]]
+            :let [res (sut/correlation-test xs ys {:method method})]]
+      (t/is (and (m/nan? (:p-value res)) (m/nan? (:estimate res))) (str method xs)))
+    (t/is (= :method (:option (try (sut/correlation-test [1 2 3] [1 2 3] {:method :typo}) (catch clojure.lang.ExceptionInfo e (ex-data e))))))
+    (t/is (= {:sizes [3 2]} (try (sut/correlation-test [1 2 3] [1 2]) (catch clojure.lang.ExceptionInfo e (ex-data e))))))
+  (doseq [method [:pearson :spearman :kendall]]
+    (t/is (< 0.035 (rejection-rate 9 #(sut/correlation-test (normals % 20) (normals % 20) {:method method})) 0.065) (str method))))
+
+;; multiple comparisons
+
+(t/deftest tukey-hsd-reference-test
+  (doseq [{:keys [groups pairs difference lower upper p]} (:tukey @r-reference)
+          :let [res (sut/tukey-hsd-test groups)]]
+    (t/is (= (map #(map long %) pairs) (map :groups res)))
+    (t/is (vec-rel-eq difference (map :estimate res) 1.0e-8))
+    (t/is (vec-rel-eq (concat lower upper) (concat (map (comp first :confidence-interval) res) (map (comp second :confidence-interval) res)) 1.0e-6))
+    (t/is (vec-rel-eq p (map :p-value res) 1.0e-6)))
+  (t/testing "studentized range against Gauss-Legendre quadrature, R is off by 3e-7 in the third case and by 200% in the first"
+    (doseq [[q k df p] [[30 3 20 1.0317927044573165e-14] [3.5 10 1 0.6086558685401644] [3.5 100 1.0e6 0.9990000177583337]]]
+      (t/is (rel-eq p (nc/studentized-range-upper-tail q k df)))))
+  (t/testing "two groups are the t-test"
+    (let [t-test (sut/t-test-two-samples sample-1 sample-2 {:equal-variances? true})
+          [res] (sut/tukey-hsd-test [sample-2 sample-1])]
+      (t/is (rel-eq (:p-value t-test) (:p-value res)))
+      (t/is (vec-rel-eq (:confidence-interval t-test) (:confidence-interval res) 1.0e-8))))
+  (t/testing "one group, one value in every group"
+    (t/is (empty? (sut/tukey-hsd-test [[1 2 3]])))
+    (t/is (m/nan? (:p-value (first (sut/tukey-hsd-test [[1] [2]]))))))
+  (let [rng (r/rng :mersenne 10)
+        samples (doall (repeatedly 2000 (fn [] (vec (repeatedly 3 #(normals rng 10))))))
+        lowest (doall (pmap #(apply min (map :p-value (sut/tukey-hsd-test %))) samples))]
+    (t/is (< 0.035 (/ (count (filter #(<= % 0.05) lowest)) 2000.0) 0.065) "family-wise")))
+
+(t/deftest welch-anova-reference-test
+  (doseq [{:keys [groups welch]} (:anova @r-reference)
+          :let [res (sut/one-way-anova-test groups {:equal-variances? false})]]
+    (t/is (rel-eq (:stat welch) (:stat res)))
+    (t/is (rel-eq (:p welch) (:p-value res)))
+    (t/is (vec-rel-eq (:df welch) (:df res) 1.0e-8))
+    (t/is (= [false (map count groups)] ((juxt :equal-variances? :n) res))))
+  (t/is (= (sut/one-way-anova-test sample-groups) (sut/one-way-anova-test sample-groups {:equal-variances? true})))
+  (let [t-test (sut/t-test-two-samples sample-1 sample-2) res (sut/one-way-anova-test [sample-1 sample-2] {:equal-variances? false})]
+    (t/is (rel-eq (:p-value t-test) (:p-value res)) "two groups are Welch's t-test"))
+  (t/is (m/nan? (:p-value (sut/one-way-anova-test [[1] [2 3]] {:equal-variances? false}))))
+  (t/is (< 0.035 (rejection-rate 11 (fn [rng] (sut/one-way-anova-test [(normals rng 10) (map #(* 5.0 %) (normals rng 20)) (map #(* 2.0 %) (normals rng 15))]
+                                                                     {:equal-variances? false}))) 0.065) "unequal variances"))
+
+(t/deftest adjust-p-values-reference-test
+  (doseq [{:keys [p bonferroni holm hochberg BH BY]} (:adjust @r-reference)]
+    (doseq [[method expected] {:bonferroni bonferroni :holm holm :hochberg hochberg :bh BH :by BY}]
+      (t/is (vec-rel-eq expected (sut/adjust-p-values p method) 1.0e-14) (str method p)))
+    (t/is (= (sut/adjust-p-values p) (sut/adjust-p-values p :holm))))
+  (t/is (= [] (sut/adjust-p-values [])))
+  (let [[a b c] (sut/adjust-p-values [0.01 ##NaN 0.5])]
+    (t/is (and (= [0.02 0.5] [a c]) (m/nan? b))))
+  (t/is (= :method (:option (try (sut/adjust-p-values [0.1] :typo) (catch clojure.lang.ExceptionInfo e (ex-data e)))))))
+
+;; resampling
+
+(t/deftest permutation-test-reference-test
+  (let [mean-difference (fn [[xs ys]] (- (sut/mean xs) (sut/mean ys)))]
+    (doseq [{:keys [x y paired stat results]} (:permutation @py-reference)
+            {:keys [sides p]} results
+            :let [res (sut/permutation-test [x y] mean-difference {:sides sides :paired? paired})]]
+      (t/is (m/delta-eq stat (:stat res)))
+      (t/is (rel-eq p (:p-value res)))
+      (t/is (:exact? res)))
+    (t/testing "number of permutations"
+      (t/is (= [20 8 90 216] [(:permutations (sut/permutation-test [[1 2 3] [4 5 6]] mean-difference))
+                              (:permutations (sut/permutation-test [[1 2 3] [4 5 6]] mean-difference {:paired? true}))
+                              (:permutations (sut/permutation-test [[1 2] [3 4] [5 6]] sut/anova-eta-sq))
+                              (:permutations (sut/permutation-test [[1 2 3] [4 5 6] [7 8 9]] sut/anova-eta-sq {:paired? true}))]))
+      (t/is (= [true false] (map #(:exact? (sut/permutation-test [[1 2 3] [4 5 6]] mean-difference {:samples %})) [20 19]))))
+    (t/testing "random permutations"
+      (let [run #(sut/permutation-test [sample-1 sample-2] mean-difference {:rng (r/rng :mersenne 1) :paired? % :samples 500})]
+        (t/is (= (run false) (run false)))
+        (t/is (= [500 false] ((juxt :permutations :exact?) (run false)))))
+      (t/is (m/delta-eq (:p-value (sut/permutation-test [sample-1 sample-2] mean-difference {:samples 50000}))
+                        (:p-value (sut/permutation-test [sample-1 sample-2] mean-difference {:rng (r/rng :mersenne 1)})) 0.02)
+            "4 standard errors of 9999 permutations")
+      (t/is (= (/ 1 100.0) (:p-value (sut/permutation-test [(range 20) (range 100 120)] mean-difference {:sides :less :samples 99}))) "never 0"))
+    (t/testing "empty groups, NaN, invalid arguments"
+      (t/is (= [1.0 1] ((juxt :p-value :permutations) (sut/permutation-test [[] []] (constantly 1.0)))))
+      (t/is (= [1.0 1] ((juxt :p-value :permutations) (sut/permutation-test [[] []] (constantly 1.0) {:paired? true}))))
+      (t/is (m/nan? (:p-value (sut/permutation-test [[1 2] [3 4]] (constantly ##NaN)))))
+      (t/is (= :samples (:option (try (sut/permutation-test [[1] [2]] mean-difference {:samples 0}) (catch clojure.lang.ExceptionInfo e (ex-data e))))))
+      (t/is (= {:sizes [1 2]} (try (sut/permutation-test [[1] [2 3]] mean-difference {:paired? true}) (catch clojure.lang.ExceptionInfo e (ex-data e))))))
+    (t/is (< 0.035 (rejection-rate 12 #(sut/permutation-test [(normals % 8) (normals % 8)] mean-difference {:samples 99 :rng %})) 0.065))))
+
+(t/deftest chisq-seeded-intervals-test
+  (doseq [f [sut/chisq-test sut/power-divergence-test sut/cressie-read-test]
+          data [[10 5 12] [[10 5] [3 12]]]
+          :let [run #(:confidence-interval (f data {:rng (r/rng :mersenne %)}))]]
+    (t/is (= (run 1) (run 1)))
+    (t/is (not= (run 1) (run 2)))
+    (t/is (= (keys (f data)) (keys (f data {:rng nil}))))))
+
+;; effect sizes and power
+
+(t/deftest effect-size-intervals-reference-test
+  (doseq [[tolerance reference] {1.0e-6 (:cohens-d-ci @py-reference)
+                                 ;; R finds the noncentrality with a numerical optimizer, observed 3e-5
+                                 1.0e-3 (:cohens-d-ci @r-reference)}
+          {:keys [x y alpha d ci]} reference
+          :let [[lower upper estimate :as res] (sut/cohens-d-ci x y {:alpha alpha})]]
+    (t/is (m/delta-eq d estimate))
+    (t/is (seq-delta-eq ci [lower upper] tolerance))
+    (t/is (= 3 (count res))))
+  (doseq [[tolerance reference] {1.0e-6 (:anova-eta-sq-ci @py-reference)
+                                 1.0e-3 (:anova-eta-sq-ci @r-reference)}
+          {:keys [groups alpha eta-sq ci]} reference
+          :let [[lower upper estimate] (sut/anova-eta-sq-ci groups {:alpha alpha})]]
+    (t/is (m/delta-eq eta-sq estimate))
+    (t/is (seq-delta-eq ci [lower upper] tolerance)))
+  (t/testing "calls"
+    (t/is (= (sut/cohens-d-ci sample-1 sample-2) (sut/cohens-d-ci [sample-1 sample-2]) (sut/cohens-d-ci sample-1 sample-2 {})))
+    (t/is (= (sut/anova-eta-sq-ci sample-groups) (sut/anova-eta-sq-ci sample-groups {:alpha 0.05}))))
+  (t/testing "0 is outside of the interval when the test is significant"
+    (let [{:keys [p-value]} (sut/t-test-two-samples sample-1 (map #(- % 0.7) sample-1) {:equal-variances? true})
+          bound #(first (sut/cohens-d-ci sample-1 (map (fn [x] (- x 0.7)) sample-1) {:alpha %}))]
+      (t/is (pos? (bound (* 1.01 p-value))))
+      (t/is (neg? (bound (* 0.99 p-value))))))
+  (t/testing "constant data and equal groups"
+    (t/is (every? m/nan? (take 2 (sut/cohens-d-ci [1 1] [2 2]))))
+    (t/is (every? m/nan? (take 2 (sut/anova-eta-sq-ci [[1 1] [2 2]]))))
+    (t/is (= [0.0 0.0] (take 2 (sut/anova-eta-sq-ci [[1 2 3] [1 2 3]]))))))
+
+(t/deftest power-analysis-reference-test
+  (doseq [{:keys [test power] :as reference} (concat (:power @py-reference) (map #(assoc % :test :correlation) (:power-correlation @r-reference)))
+          :let [params (dissoc reference :test)]]
+    (t/testing (str reference)
+      (t/is (m/delta-eq power (:power (sut/power-analysis test (dissoc params :power))) 1.0e-6))
+      (doseq [option [:n :effect-size :alpha :power]
+              :let [res (sut/power-analysis test (assoc params option nil))
+                    value (if (= option :power) (option res) (params option))]
+              :when (not= option :alpha)]
+        (t/is (rel-eq value (option res) 1.0e-5) option))
+      (let [full (sut/power-analysis test (dissoc params :power))]
+        (doseq [option [:n :effect-size :alpha :power]]
+          (t/is (rel-eq (full option) (option (sut/power-analysis test (assoc full option nil))) 1.0e-6) (str "recovered " option))))))
+  (t/testing "returned options"
+    (t/is (= #{:test :sides :n :effect-size :alpha :power} (set (keys (sut/power-analysis :t-paired {:n 10 :effect-size 0.5})))))
+    (t/is (= #{:test :k :n :effect-size :alpha :power} (set (keys (sut/power-analysis :anova {:n 10 :effect-size 0.5 :k 3})))))
+    (t/is (= 0.05 (:alpha (sut/power-analysis :t-paired {:n 10 :effect-size 0.5})))))
+  (t/testing "effect size 0 gives alpha, a wrong sign almost nothing"
+    (doseq [[test params] {:t-one-sample {} :t-two-samples {} :anova {:k 3} :chisq {:df 2} :correlation {}}]
+      ;; the approximation for the correlation gives 0.0493
+      (t/is (m/delta-eq 0.05 (:power (sut/power-analysis test (assoc params :n 20 :effect-size 0))) (if (= test :correlation) 1.0e-3 1.0e-9)) (str test))
+      (t/is (m/nan? (:n (sut/power-analysis test (assoc params :power 0.8 :effect-size 0)))) (str test)))
+    (t/is (< (:power (sut/power-analysis :t-one-sample {:n 20 :effect-size 1 :sides :less})) 1.0e-6))
+    (t/is (m/nan? (:n (sut/power-analysis :t-one-sample {:power 0.8 :effect-size 1 :sides :less}))))
+    (t/is (m/nan? (:effect-size (sut/power-analysis :t-one-sample {:power 0.01 :n 10})))))
+  (t/testing "lowest and large sizes, small effects"
+    (t/is (= [2.0 2.0 1.0 4.0] (map (fn [[test params]] (:n (sut/power-analysis test (merge {:effect-size 50 :power 0.5} params))))
+                                    [[:t-one-sample {}] [:anova {:k 3}] [:chisq {:df 1}] [:correlation {:effect-size 0.9999999}]])))
+    (t/is (m/delta-eq 1.0 (:power (sut/power-analysis :t-two-samples {:n 1000000 :effect-size 0.5}))))
+    ;; statsmodels TTestIndPower.solve_power(0.01, power=0.8, alpha=0.05)
+    (t/is (rel-eq 156978.23478 (:n (sut/power-analysis :t-two-samples {:power 0.8 :effect-size 0.01})) 1.0e-6)))
+  (t/testing "invalid options"
+    (doseq [[option test params] [[:test :typo {:n 10 :effect-size 1}] [:params :t-paired {:n 10}] [:params :t-paired {:n 10 :effect-size 1 :alpha 0.05 :power 0.8}]
+                                  [:n :t-paired {:n 1 :effect-size 1}] [:n :correlation {:n 3 :effect-size 0.5}] [:alpha :t-paired {:n 10 :effect-size 1 :alpha 0}]
+                                  [:power :t-paired {:n 10 :power 1}] [:effect-size :correlation {:n 10 :effect-size 1}] [:effect-size :t-paired {:n 10 :effect-size ##NaN}]
+                                  [:k :anova {:n 10 :effect-size 1}] [:k :anova {:n 10 :effect-size 1 :k 1}] [:df :chisq {:n 10 :effect-size 1}]]]
+      (t/is (= option (:option (try (sut/power-analysis test params) (catch clojure.lang.ExceptionInfo e (ex-data e))))) (str test params))))
+  (t/testing "a power below alpha is not reachable, the effect 0 and the wrong sign neither"
+    (doseq [[k params] [[:n {:effect-size 0.5 :power 0.01}] [:effect-size {:n 20 :power 0.01}] [:n {:effect-size 0 :power 0.8}]
+                        [:n {:effect-size -0.5 :power 0.8 :sides :one-sided-greater}]]]
+      (t/is (m/nan? (k (sut/power-analysis :t-two-samples params))) (str params)))))
+
+(t/deftest sides-of-added-tests-test
+  (doseq [[test-name f] {:mann-whitney #(sut/mann-whitney-test sample-1 sample-2 %) :wilcoxon #(sut/wilcoxon-test sample-1 sample-2 %)
+                         :fisher #(sut/fisher-exact-test [[3 1] [1 4]] %) :correlation #(sut/correlation-test sample-1 sample-2 %)
+                         :friedman #(sut/friedman-test [sample-1 sample-2 (reverse sample-1)] %)
+                         :permutation #(sut/permutation-test [[1 2 3] [2 5 6]] sut/cohens-d %)}
+          :let [result #(dissoc (f {:sides %}) :sides)]]
+    (t/testing (name test-name)
+      (t/is (every? #(some? ((f {}) %)) [:stat :p-value :sides]))
+      (doseq [aliases [[:two-sided :both] [:one-sided-greater :greater :right] [:one-sided-less :less :left :one-sided]]]
+        (t/is (apply = (map result aliases)) (str aliases)))
+      (doseq [sides [nil :typo]] (t/is (= (f {}) (f {:sides sides})) (str sides)))
+      (t/is (not= (:p-value (result :greater)) (:p-value (result :less)))))))

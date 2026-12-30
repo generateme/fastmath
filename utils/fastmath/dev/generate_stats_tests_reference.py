@@ -8,8 +8,8 @@ Output: test/resources/stats/tests_py_reference.edn (regeneration is byte-identi
 Why: these functions had results without an independent check in the cases stored here: categories used by one rating only
 (sklearn), zero cells and exponents next to 0 and -1 of the power divergence (scipy, mpmath), Bartlett's band (statsmodels),
 logarithmic means of tied values (mpmath, the divided differences with the ties separated by 1e-20), kurtosis tests (scipy),
-bins of unequal width (numpy). The values for the power analysis (statsmodels) and for the permutation test with all the
-permutations (scipy) are references of functions added later.
+bins of unequal width (numpy). Also the power analysis (statsmodels), the permutation test with all the permutations (scipy), and
+the odds ratios of Fisher's test and the intervals of effect sizes (scipy), which R finds only to about 1e-4 and 1e-6.
 
 Excluded: scipy returns NaN for zero cells with a negative exponent (0 * inf). The limit of each cell is used instead, computed
 with mpmath: finite for -1 < lambda < 0, infinite for lambda <= -1. scipy is asserted to agree for the other cases.
@@ -20,7 +20,7 @@ import numpy as np
 import scipy
 import sklearn
 import statsmodels
-from scipy import stats
+from scipy import optimize, special, stats
 from sklearn import metrics
 from statsmodels.stats import power
 from statsmodels.tsa.stattools import acf
@@ -200,9 +200,37 @@ for x, y in (([1.1, 2.3, 3.2, 4.8], [2.9, 4.1, 5.7, 6.2]), ([1, 2, 3], [10, 11, 
                             "results": [{"sides": Kw(k), "p": stats.permutation_test((x, y), diff, permutation_type=kind, n_resamples=np.inf, alternative=a).pvalue}
                                         for k, a in (("two-sided", "two-sided"), ("one-sided-greater", "greater"), ("one-sided-less", "less"))]})
 
+# conditional odds ratio
+odds_ratios = []
+for t in ([[3, 1], [1, 3]], [[8, 2], [1, 5]], [[10, 0], [3, 7]], [[0, 5], [6, 0]], [[12, 30], [25, 17]], [[5, 5], [5, 5]]):
+    r = stats.contingency.odds_ratio(t)
+    odds_ratios.append({"table": t, "odds-ratio": r.statistic,
+                        "results": [{"sides": Kw(k), "p": stats.fisher_exact(t, alternative=a).pvalue, "ci": list(r.confidence_interval(alternative=a))}
+                                    for k, a in (("two-sided", "two-sided"), ("one-sided-greater", "greater"), ("one-sided-less", "less"))]})
+
+
+# intervals of effect sizes
+def root(f, lo, hi):
+    return optimize.brentq(f, lo, hi, xtol=1e-13, rtol=1e-14)
+
+
+sleep = [0.7, -1.6, -0.2, -1.2, -0.1, 3.4, 3.7, 0.8, 0.0, 2.0], [1.9, 0.8, 1.1, 0.1, -0.1, 4.4, 5.5, 1.6, 4.6, 3.4]
+d_ci = []
+for x, y, alpha in ((*sleep, 0.05), (*sleep, 0.1), ([1, 2, 3], [10, 11, 13, 14], 0.05), ([1, 2, 3, 4], [1, 2, 3, 4], 0.05)):
+    t = stats.ttest_ind(x, y).statistic
+    scale, df = np.sqrt(1 / len(x) + 1 / len(y)), len(x) + len(y) - 2
+    d_ci.append({"x": x, "y": y, "alpha": alpha, "d": t * scale,
+                 "ci": [scale * root(lambda nc: special.nctdtr(df, nc, t) - q, t - 7, t + 7) for q in (1 - alpha / 2, alpha / 2)]})
+eta_ci = []
+for groups, alpha in (([[24, 27, 31, 22, 26], [30, 35, 33, 38], [21, 19, 25, 24, 20, 23, 22]], 0.05), ([[1, 2, 3, 4], [2, 3, 4, 6], [1, 3, 3, 4]], 0.05), (list(sleep), 0.2)):
+    f = stats.f_oneway(*groups).statistic
+    df1, df2 = len(groups) - 1, sum(map(len, groups)) - len(groups)
+    ncp = [0.0 if stats.f.cdf(f, df1, df2) < q else root(lambda nc: special.ncfdtr(df1, df2, nc, f) - q, 1e-12, 500) for q in (1 - alpha / 2, alpha / 2)]
+    eta_ci.append({"groups": groups, "alpha": alpha, "eta-sq": f * df1 / (f * df1 + df2), "ci": [nc / (nc + df2) for nc in ncp]})
+
 out = {"versions": {"numpy": np.__version__, "scipy": scipy.__version__, "statsmodels": statsmodels.__version__, "sklearn": sklearn.__version__, "mpmath": mp.__version__},
        "agreement": agreement, "classification": classification, "goodness-of-fit": gof, "tables": tables, "kurtosis": kurtosis,
        "bartlett": bands, "logmean": logmeans, "logmean-long": mean_value_long, "errors": errors, "histogram": density,
-       "power": analysis, "permutation": permutation}
+       "power": analysis, "permutation": permutation, "odds-ratio": odds_ratios, "cohens-d-ci": d_ci, "anova-eta-sq-ci": eta_ci}
 with open(OUT, "w") as f:
     f.write("{" + "\n ".join(":" + k + " " + (edn(v) if isinstance(v, dict) else "[" + "\n  ".join(edn(x) for x in v) + "]") for k, v in out.items()) + "}\n")

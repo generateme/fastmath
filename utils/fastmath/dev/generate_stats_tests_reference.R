@@ -1,12 +1,12 @@
 # Reference values for the tests and effect sizes of fastmath.stats, see also generate_stats_tests_reference.py.
-# Tools: R 4.5.2 (stats, datasets), effectsize 1.0.3. The versions used are stored under :versions.
+# Tools: R 4.5.2 (stats, datasets), effectsize 1.0.3, pwr 1.3.0. The versions used are stored under :versions.
 # Why R: the conventions of these functions (corrections, tie handling, intervals) follow R.
 # Every case stores its data, so the Clojure tests need neither R nor its datasets.
 # Run from the repository root: Rscript utils/fastmath/dev/generate_stats_tests_reference.R
 # Output: test/resources/stats/tests_r_reference.edn (regeneration is byte-identical, no random numbers).
 #
 # Excluded: the exact Wilcoxon p-values of data with ties, R falls back to the normal approximation (stored as :method).
-suppressMessages(library(effectsize))
+suppressMessages({library(effectsize); library(pwr)})
 
 shortest <- function(v) {  # the shortest text read back as the same double
   s <- sprintf("%.15g", v)
@@ -51,8 +51,9 @@ wilcox_case <- function(x, y, paired, mu = 0) {
 }
 mann_whitney <- list(wilcox_case(noties_x, noties_y, FALSE), wilcox_case(sleep1, sleep2, FALSE),
                      wilcox_case(plants$trt1, plants$trt2, FALSE), wilcox_case(noties_x, noties_y, FALSE, 0.5),
-                     wilcox_case(separated$x, separated$y, FALSE))
-wilcoxon <- list(wilcox_case(noties_x, noties_y, TRUE), wilcox_case(sleep1, sleep2, TRUE), wilcox_case(noties_x, NULL, FALSE, 1.5))
+                     wilcox_case(separated$x, separated$y, FALSE), wilcox_case((1:60 * 23) %% 61 / 7, (1:41 * 17) %% 43 / 5, FALSE))
+wilcoxon <- list(wilcox_case(noties_x, noties_y, TRUE), wilcox_case(sleep1, sleep2, TRUE), wilcox_case(noties_x, NULL, FALSE, 1.5),
+                 wilcox_case(((1:60 * 23) %% 61 - 25)^3 / 1000, NULL, FALSE, 0.1))
 
 fisher <- lapply(list(c(3, 1, 1, 3), c(8, 2, 1, 5), c(10, 0, 3, 7), c(0, 5, 6, 0), c(12, 30, 25, 17), c(5, 5, 5, 5)), function(v) {
   m <- matrix(v, 2, byrow = TRUE)
@@ -67,7 +68,8 @@ mcnemar <- lapply(list(c(794, 86, 150, 570), c(10, 2, 9, 12), c(5, 4, 4, 5)), fu
 shapiro <- lapply(list(c(1, 2, 4), sleep1, noties_x, plants$ctrl, PlantGrowth$weight, as.vector(LakeHuron), faithful$eruptions, volcano[1:5000 %% 5307 + 1]), function(x) {
   r <- shapiro.test(x); list(x = vec(x), W = val(r$statistic), p = r$p.value) })
 
-correlation <- lapply(list(list(x = noties_x, y = noties_y), list(x = sleep1, y = sleep2), list(x = mtcars$mpg, y = mtcars$wt)), function(d)
+correlation <- lapply(list(list(x = noties_x, y = noties_y), list(x = sleep1, y = sleep2), list(x = mtcars$mpg, y = mtcars$wt),
+                           list(x = 1:12, y = c(3, 1, 4, 2, 7, 5, 6, 12, 8, 11, 10, 9)), list(x = 1:12, y = 12:1), list(x = 1:60, y = (1:60 * 23) %% 61)), function(d)
   list(x = vec(d$x), y = vec(d$y), methods = lapply(c("pearson", "spearman", "kendall"), function(m)
     list(method = kw(m), results = by_side(function(a) { r <- quiet(cor.test(d$x, d$y, method = m, alternative = a))
       c(list(estimate = val(r$estimate), stat = val(r$statistic), p = r$p.value, "stat-name" = names(r$statistic)), if (m == "pearson") list(df = val(r$parameter), ci = vec(r$conf.int))) })))))
@@ -91,13 +93,17 @@ blocks <- list(matrix(c(5.40, 5.50, 5.55, 5.85, 5.70, 5.75, 5.20, 5.60, 5.50, 5.
                matrix(c(1, 2, 3, 2, 3, 1, 1, 3, 2, 1, 2, 3), 4, byrow = TRUE))
 friedman <- lapply(blocks, function(m) { r <- friedman.test(m); list(groups = lapply(seq_len(ncol(m)), function(i) vec(m[, i])), stat = val(r$statistic), df = val(r$parameter), p = r$p.value) })
 
+power_r <- unlist(lapply(c("two-sided", "one-sided-greater", "one-sided-less"), function(s) lapply(list(c(30, 0.4, 0.05), c(4, 0.9, 0.01), c(200, 0.1, 0.1)), function(v) {
+  r <- if (s == "one-sided-less") -v[2] else v[2]
+  list(sides = kw(s), n = v[1], "effect-size" = r, alpha = v[3], power = pwr.r.test(v[1], r, v[3], alternative = sides[[s]])$power) })), recursive = FALSE)
+
 d_ci <- lapply(list(list(sleep1, sleep2), list(plants$trt1, plants$trt2), list(noties_x, noties_y)), function(d) lapply(c(0.95, 0.9), function(l) {
   r <- cohens_d(d[[1]], d[[2]], ci = l); list(x = vec(d[[1]]), y = vec(d[[2]]), alpha = 1 - l, d = r$Cohens_d, ci = vec(c(r$CI_low, r$CI_high))) }))
 eta_ci <- lapply(list(unname(plants), groups_unequal), function(gs) lapply(c(0.95, 0.9), function(l) {
   r <- eta_squared(aov(value ~ group, as_frame(gs)), ci = l, alternative = "two.sided"); list(groups = lapply(gs, vec), alpha = 1 - l, "eta-sq" = r$Eta2, ci = vec(c(r$CI_low, r$CI_high))) }))
 
-out <- list(versions = list(R = paste(R.version$major, R.version$minor, sep = "."), effectsize = as.character(packageVersion("effectsize"))),
+out <- list(versions = list(R = paste(R.version$major, R.version$minor, sep = "."), effectsize = as.character(packageVersion("effectsize")), pwr = as.character(packageVersion("pwr"))),
             "ks-two-samples" = ks, "mann-whitney" = mann_whitney, wilcoxon = wilcoxon, fisher = fisher, mcnemar = mcnemar, shapiro = shapiro,
-            correlation = correlation, tukey = tukey, anova = welch, adjust = adjust, friedman = friedman,
+            correlation = correlation, tukey = tukey, anova = welch, adjust = adjust, friedman = friedman, "power-correlation" = power_r,
             "cohens-d-ci" = unlist(d_ci, recursive = FALSE), "anova-eta-sq-ci" = unlist(eta_ci, recursive = FALSE))
 writeLines(paste0("{", paste0(":", names(out), " ", vapply(out, edn, ""), collapse = "\n "), "}"), "test/resources/stats/tests_r_reference.edn")

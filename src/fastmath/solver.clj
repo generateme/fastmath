@@ -8,7 +8,8 @@
   [[quadratic]] and [[cubic]] return the real roots of the polynomials of degree two and three, [[polyroot]] all the complex roots of a polynomial of any degree.
 
   Failures are reported with `ex-info` whose data holds the `:status` (`:no-bracket`, `:max-evals`, `:nan`, `:diverged`, `:invalid-result`) and a few scalars; the option `:info?` returns the status as a map instead."
-  (:require [fastmath.core :as m]
+  (:require [fastmath.facade :refer [export]]
+            [fastmath.core :as m]
             [fastmath.solver.common :as c]
             [fastmath.solver.brent :as brent-ns]
             [fastmath.solver.bisection :as bisection-ns]
@@ -31,30 +32,23 @@
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
 
-(defmacro ^:private export
-  "Defines the var of the same name in this namespace with the value and the documentation of `v`."
-  [v]
-  (let [mv (meta (resolve v))]
-    `(def ~(with-meta (symbol (name v)) {:doc (:doc mv) :arglists (list 'quote (:arglists mv))}) ~v)))
+(export brent-ns/brent
+        bisection-ns/bisection
+        illinois-ns/illinois
+        pegasus-ns/pegasus
+        regula-falsi-ns/regula-falsi
+        ridders-ns/ridders
+        muller-ns/muller
+        muller2-ns/muller2
+        secant-ns/secant
+        toms748-ns/toms748
+        newton-ns/newton
+        halley-ns/halley
+        fixed-point-ns/fixed-point
+        closed-form-ns/quadratic
+        closed-form-ns/cubic
+        polyroot-ns/polyroot)
 
-(export brent-ns/brent)
-(export bisection-ns/bisection)
-(export illinois-ns/illinois)
-(export pegasus-ns/pegasus)
-(export regula-falsi-ns/regula-falsi)
-(export ridders-ns/ridders)
-(export muller-ns/muller)
-(export muller2-ns/muller2)
-(export secant-ns/secant)
-(export toms748-ns/toms748)
-(export newton-ns/newton)
-(export halley-ns/halley)
-(export fixed-point-ns/fixed-point)
-(export closed-form-ns/quadratic)
-(export closed-form-ns/cubic)
-(export polyroot-ns/polyroot)
-
-#_{:clj-kondo/ignore [:unresolved-symbol]}
 (def ^{:doc "Map from the keyword of the option `:solver` of [[find-root]] to the solver function `(solve f lower upper options)`.
 
   All the solvers take the same options as [[find-root]], so `((solvers :ridders) f lower upper options)` is the same as `(find-root f lower upper (assoc options :solver :ridders))`. The keys are the bracketing methods `:brent`, `:bisection`, `:illinois`, `:pegasus`, `:regula-falsi`, `:ridders`, `:muller`, `:toms748`, the open methods `:secant`, `:muller2` and the derivative methods `:newton`, `:halley`."}

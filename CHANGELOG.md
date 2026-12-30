@@ -51,6 +51,15 @@ All notable changes to this project will be documented in this file. This change
 * `fastmath.ml.clustering/hclust` - hierarchical clustering: 8 linkages (as R `hclust`, `:centroid`/`:median`/`:ward` as SciPy) and DIANA, points or a distance matrix (`:precomputed`), `:generic` (R) or `:fast` (MST / nearest-neighbour chain) algorithm, result `{:clusters :tree}` (tree as R `merge`/`height`/`order`); `cut`, `cophenetic`, `cophenetic-correlation`, `->linkage-matrix`
 * `fastmath.solver` root finders are native (own namespaces `fastmath.solver.<name>`, Apache Commons Math removed); new methods `:toms748`, `:newton` and `:halley` (derivatives `:df`, `:d2f` or finite differences) for `find-root`, `fixed-point` (Steffensen option); `find-roots` (all roots in an interval), `find-bracket`; `polyroot` - all complex roots of a polynomial (modified Laguerre iteration, backward errors and condition numbers with `:info?`)
 * `fastmath.complex/cis`, `proj`, `log1p`, `expm1`, `cbrt`, `nth-root`, `abs-sq`; variadic `add`, `sub`, `mult` in `fastmath.complex` and `fastmath.quaternion`; `fastmath.quaternion/dot`, `inverse`, `nlerp`, `from-axis-angle`, `to-axis-angle`, `from-two-vectors`; quaternion `add`, `sub`, `mult`, `div`, `pow`, `logb`, `slerp` accept numbers and complex numbers
+* `fastmath.stats` rank tests `mann-whitney-test`, `wilcoxon-test` (exact or approximate, Hodges-Lehmann estimate and interval) and `friedman-test`
+* `fastmath.stats/fisher-exact-test`, `mcnemar-test` - 2x2 tables, independent and paired
+* `fastmath.stats/shapiro-wilk-test` - normality test (3 to 5000 values)
+* `fastmath.stats/correlation-test` - Pearson, Spearman and Kendall, p-values as in R `cor.test`
+* `fastmath.stats/tukey-hsd-test`, `adjust-p-values` (`:bonferroni`, `:holm`, `:hochberg`, `:bh`, `:by`) - multiple comparisons
+* `fastmath.stats/power-analysis` - sample size, effect size, power or alpha of t, ANOVA, chi-squared and correlation tests
+* `fastmath.stats/permutation-test` - any statistic, independent or paired groups, exact when all the permutations fit in `:samples`
+* `fastmath.stats/cohens-d-ci`, `anova-eta-sq-ci` - confidence intervals of effect sizes (noncentral distributions)
+* `fastmath.stats/one-way-anova-test` `:equal-variances?` (`false`: Welch's test); `:rng` of the bootstrap intervals in `power-divergence-test` and its family
 
 ### Fixed
 
@@ -209,6 +218,7 @@ All notable changes to this project will be documented in this file. This change
 * implementation namespaces `fastmath.calculus.*` (except `fastmath.calculus.autodiff`) and `fastmath.solver.*` are `^:no-doc`; use `fastmath.calculus` and `fastmath.solver`
 * implementation namespaces `fastmath.kernel.rbf`, `.vector`, `.density`, `.window` are `^:no-doc`; use `fastmath.kernel`
 * `fastmath.optimization.common` and `fastmath.stats.logmean` are `^:no-doc`
+* `fastmath.stats` is implemented in internal (`^:no-doc`) namespaces `fastmath.stats.descriptive`, `correlation`, `contingency`, `effect-size`, `hypothesis.*`; its functions are the same
 * [breaking] `fastmath.vector/heading` of any 2d vector (two element sequence, `double` array, `RealVector`) is the signed `atan2(y, x)` as for `Vec2` (was the unsigned angle from `[1 0]`); `relative-angle-between` follows
 * `fastmath.transform/fft`, `ifft` and the `fastmath.signal` coefficient functions (`fft-energy`, `fft-magnitude`, `fft-amplitude`, `fft-power`, `spectrum :domain :frequency`) accept complex numbers in any form `fastmath.complex/ensure-complex` accepts (`[re im]` pairs, Commons Math `Complex`, `double` arrays), converted by the new `fastmath.transform/ensure-complex-vec-with-meta` (keeps the `fft` metadata); [breaking] `ensure-complex` / `ensure-quaternion` validate sequences (exactly 2 / 4 numbers) and arrays and throw for other values (`:reason` in ex-data), `ensure-quaternion` accepts Commons Math `Complex` and `Quaternion`
 * `fastmath.complex` follows the C99 branch cuts and special values: `0^w` is `Infinity+NaN*i` for a negative real part of `w`, `log(0)` has the argument of the signed zeros, `atanh(+-1)` has a zero imaginary part, `asec`, `acsc`, `acot`, `asech`, `acsch`, `acoth` are the inverse functions of the reciprocal (`acot(z) = atan(1/z)`), at zero they take the limit along the real axis (`asec(0) = 0+Inf i`, `acsc(0) = pi/2-Inf i`, `asech(0)`, `acsch(0)` infinite); `fastmath.quaternion/slerp` interpolates on the shortest arc
