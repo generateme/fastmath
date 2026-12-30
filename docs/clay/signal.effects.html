@@ -477,7 +477,7 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>lowpass-effect</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>#object[fastmath.signal.EffectsList <span class="bn">0x5298ec82</span> <span class="st">"simple-lowpass (0.0)"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>#object[fastmath.signal.EffectsList <span class="bn">0x1e1171f7</span> <span class="st">"simple-lowpass (0.0)"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">take</span> <span class="dv">5</span> (s/apply-effects (s/unit-impulse <span class="dv">50</span>) lowpass-effect))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -503,7 +503,7 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(s/reset-effects after-one)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>#object[fastmath.signal.EffectsList <span class="bn">0x361dbf1e</span> <span class="st">"simple-lowpass (0.0)"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>#object[fastmath.signal.EffectsList <span class="bn">0x20469e</span> <span class="st">"simple-lowpass (0.0)"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>With <code>reset</code>, <code>apply-effects</code> restarts the effect every 20 samples, so the impulse response repeats on a constant input:</p>
 <div class="sourceClojure">
@@ -531,7 +531,7 @@ window.Quarto = {
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">count</span> s/effects-list) <span class="co">;; =&gt; 27</span></span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>((s/effect <span class="at">:gain</span> <span class="fl">2.0</span>) <span class="fl">1.5</span>) <span class="co">;; =&gt; #object[fastmath.signal.EffectsList 0x4a3cfd7a "gain (3.0)"]</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>((s/effect <span class="at">:gain</span> <span class="fl">2.0</span>) <span class="fl">1.5</span>) <span class="co">;; =&gt; #object[fastmath.signal.EffectsList 0x7288f55f "gain (3.0)"]</span></span>
 <span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>(((s/effect <span class="at">:gain</span> <span class="fl">2.0</span>) <span class="fl">1.5</span>)) <span class="co">;; =&gt; 3.0</span></span>
 <span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>(((s/effect <span class="at">:clipping</span> {<span class="at">:method</span> <span class="at">:hard</span>}) <span class="fl">3.0</span>)) <span class="co">;; =&gt; 1.0</span></span>
 <span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>(s/apply-effects [<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span>] (s/effect <span class="at">:gain</span> {<span class="at">:gain</span> -<span class="fl">1.0</span>})) <span class="co">;; =&gt; (-1.0 -2.0 -3.0)</span></span>
@@ -592,7 +592,7 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>drive-chain</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>#object[fastmath.signal.EffectsList <span class="bn">0x2df61f49</span> <span class="st">"gain (0.0) -&gt; clipping (0.0)"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>#object[fastmath.signal.EffectsList <span class="bn">0x60535ec2</span> <span class="st">"gain (0.0) -&gt; clipping (0.0)"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(s/apply-effects [<span class="fl">0.1</span> <span class="fl">0.2</span> <span class="fl">0.3</span> <span class="fl">0.4</span>] drive-chain)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -686,7 +686,7 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>running-mean</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>#object[fastmath.signal.EffectsList <span class="bn">0x1d835d55</span> <span class="st">"running-mean (0.0)"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>#object[fastmath.signal.EffectsList <span class="bn">0x71918fbb</span> <span class="st">"running-mean (0.0)"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(s/apply-effects [<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span> <span class="fl">4.0</span>] running-mean)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1192,7 +1192,7 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>guitar-chain</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>#object[fastmath.signal.EffectsList <span class="bn">0x7f4bc464</span> <span class="st">"foverdrive (0.0) -&gt; biquad-lp (0.0) -&gt; echo (0.0)"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>#object[fastmath.signal.EffectsList <span class="bn">0x5631734f</span> <span class="st">"foverdrive (0.0) -&gt; biquad-lp (0.0) -&gt; echo (0.0)"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> guitar </span>(<span class="kw">vec</span> (s/apply-effects pluck-input guitar-chain)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1270,7 +1270,7 @@ window.Quarto = {
 <section id="ref-fastmath-signal--effects_list" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--effects_list"><code>effects-list</code></h5>
 <p>Sorted sequence of the names (keywords) of all effects which can be created with <a href="#ref-fastmath-signal--effect"><code>effect</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1068" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1069" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--apply_effects" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--apply_effects"><code>apply-effects</code></h5>

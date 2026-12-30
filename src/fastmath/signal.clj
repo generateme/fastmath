@@ -7,7 +7,7 @@
 
   An effect is a stateful sample-by-sample filter created by the [[effect]] multimethod. Apply effects with [[apply-effects]] (any sequence) or [[apply-effects-raw]] (`double-array` only), compose them with [[compose-effects]], reset them with [[reset-effects]]. An effect can be called as a function: with a sample it returns the effect with the next state, without arguments it returns the last output.
 
-  Every effect is created with `(effect name)` (default parameters) or `(effect name params)`. The sample rate is `:rate` or `:fs`, both names are accepted by every effect (`:decimator` excepted, its `:fs` is the reduced rate). All names are listed in [[effects-list]]. Unknown keyword options (`:kind`, `:tan`, `:method`) and a sample rate not positive and finite throw `ex-info`. Effects which keep a mutable buffer (`:echo`, `:mda-thru-zero`, `:iir`) should not be shared between threads.
+  Every effect is created with `(effect name)` (default parameters) or `(effect name params)`. The sample rate is `:rate` or `:fs`, both names are accepted by every effect, `:rate` wins when both are given (`:decimator` excepted, its `:fs` is the reduced rate). All names are listed in [[effects-list]]. Unknown keyword options (`:kind`, `:tan`, `:method`) and a sample rate not positive and finite throw `ex-info`. Effects which keep a mutable buffer (`:echo`, `:mda-thru-zero`, `:iir`) should not be shared between threads.
 
   #### :simple-lowpass, :simple-highpass
 
@@ -384,9 +384,9 @@
 ;; ## Effects / Filters
 
 (defn- sample-rate
-  "The sample rate of an effect: the first given one of the two option values (`:rate`, `:fs`), default 44100.0; throws when it is not positive and finite."
-  ^double [rate alias]
-  (let [samples-per-second (double (or rate alias 44100.0))]
+  "The sample rate of an effect: `rate`, or `fallback` (the `:fs` option, or a default) when it is `nil`, or 44100.0; throws when it is not positive and finite."
+  ^double [rate fallback]
+  (let [samples-per-second (double (or rate fallback 44100.0))]
     (when-not (and (m/pos? samples-per-second) (m/valid-double? samples-per-second))
       (throw (ex-info "Sample rate should be a positive finite number." {:sample-rate samples-per-second})))
     samples-per-second))
@@ -461,7 +461,7 @@
   ([m] (effect m {}))
   ([m {:keys [fc gain bw fs rate]
        :or {fc 1000.0 gain 0.0 bw 1.0}}]
-   (make-biquad-filter m (biquad/equalizer fc gain bw (sample-rate fs rate)))))
+   (make-biquad-filter m (biquad/equalizer fc gain bw (sample-rate rate fs)))))
 
 ;; ### Biquad high/low shelf, `:slope` is the cookbook shelf slope S
 
@@ -469,13 +469,13 @@
   ([m] (effect m {}))
   ([m {:keys [fc gain slope fs rate]
        :or {fc 1000.0 gain 0.0 slope 1.5}}]
-   (make-biquad-filter m (biquad/highshelf fc gain (biquad/shelf-slope->Q gain slope) (sample-rate fs rate)))))
+   (make-biquad-filter m (biquad/highshelf fc gain (biquad/shelf-slope->Q gain slope) (sample-rate rate fs)))))
 
 (defmethod effect :biquad-ls
   ([m] (effect m {}))
   ([m {:keys [fc gain slope fs rate]
        :or {fc 1000.0 gain 0.0 slope 1.5}}]
-   (make-biquad-filter m (biquad/lowshelf fc gain (biquad/shelf-slope->Q gain slope) (sample-rate fs rate)))))
+   (make-biquad-filter m (biquad/lowshelf fc gain (biquad/shelf-slope->Q gain slope) (sample-rate rate fs)))))
 
 ;; ### Biquad lowpass/highpass/bandpass
 
@@ -483,7 +483,7 @@
   "Create parameters for lp hp and bp biquad filters."
   [f {:keys [fc bw fs rate]
       :or {fc 1000.0 bw 1.0}}]
-  (f fc bw (sample-rate fs rate)))
+  (f fc bw (sample-rate rate fs)))
 
 (defmethod effect :biquad-lp ([m] (effect m {})) ([m conf] (make-biquad-filter m (lhb-params biquad/lowpass conf))))
 (defmethod effect :biquad-hp ([m] (effect m {})) ([m conf] (make-biquad-filter m (lhb-params biquad/highpass conf))))
@@ -626,9 +626,10 @@
 
 (defmethod effect :decimator
   ([m] (effect m {}))
-  ([m {:keys [^double bits ^double fs rate]
-       :or {bits 2.0 fs 4410.0}}]
+  ([m {:keys [^double bits fs rate]
+       :or {bits 2.0}}]
    (let [rate (sample-rate rate nil)
+         fs (sample-rate fs 4410.0)
          step (if (or (m/>= bits 31.0) (m/< bits 1.0)) 0.0 (m/pow 0.5 (m/- bits 0.999)))
          stepr (if (m/zero? step) 1.0 (m// step))
          ratio (if (m/>= fs rate) 1.0 (m// fs rate))]
@@ -1284,14 +1285,15 @@
   - `options` (map, optional):
     - `:padlen` - number of samples added at each end before filtering and removed after, an integer from 0 (default, no padding) to `N - 1`; `scipy.signal.filtfilt` uses `3 max(len(a), len(b))`
     - `:padtype` - extension: `:odd` (default, point reflection around the edge sample, as scipy), `:even` (mirror without the edge sample) or `:constant` (edge value)
+    - `:reset?` - when true (default), an IIR filter is reset before the forward pass, so the result does not depend on its earlier use; `false` starts from its current state, e.g. the one left by [[filter-signal]]
 
-  An IIR filter is reset between the passes but not before the forward pass. Both passes start from a zero state, scipy starts from the steady state of the edge value (`lfilter_zi`), so the ends differ within the transient of the filter; padding moves the transient into the extension. The magnitude response is squared.
+  An IIR filter is always reset between the passes, and keeps the state of the backward pass afterwards. Both passes start from a zero state, scipy starts from the steady state of the edge value (`lfilter_zi`), so the ends differ within the transient of the filter; padding moves the transient into the extension. The magnitude response is squared.
 
   Returns the filtered signal as a vector, of the same length as `xs`. Throws `ex-info` for an invalid `:padlen` or an unknown `:padtype`.
 
   See also [[filter-signal]], [[lfilter]], [[zero-phase]]."
   ([FIR-or-IIR xs] (filter-filter-signal FIR-or-IIR xs nil))
-  ([FIR-or-IIR xs {:keys [padlen padtype] :or {padlen 0 padtype :odd}}]
+  ([FIR-or-IIR xs {:keys [padlen padtype reset?] :or {padlen 0 padtype :odd reset? true}}]
    (let [n (count xs)
          extend (or (filtfilt-padding padtype)
                     (throw (ex-info "Unknown padding type, use :odd, :even or :constant." {:padtype padtype})))
@@ -1301,6 +1303,7 @@
          ext (if (m/zero? padlen)
                xs
                (vec (extend (m/seq->double-array xs) (m/long-add n (m/long-mult 2 padlen)) :both)))
+         _ (when reset? (maybe-reset-filter! FIR-or-IIR))
          forward (filter-signal FIR-or-IIR ext)
          _ (maybe-reset-filter! FIR-or-IIR)
          res (vec (rseq (filter-signal FIR-or-IIR (rseq forward))))]

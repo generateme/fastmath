@@ -1023,19 +1023,21 @@
 
 ;; Continuous wavelet transform
 
+(def ^{:private true :const true :tag 'long :doc "Largest length of a resampled wavelet: longer ones exceed the array size of the FFT."} max-kernel-length 0x10000000)
+
 (defn- cwt-kernel
   "Integrated psi resampled for `scale` and reversed, as in `pywt.cwt`: `[re im]` (`im` is `nil` for a real wavelet)."
   [^doubles int-re int-im support step scale]
   (let [size (alength int-re)
         denom (m/* (double scale) (double step))
         ;; sample i of the resampled wavelet is int-psi[floor(i / denom)], kept while the index is in range
-        k (m/long-min (long (m/ceil (m/+ (m/* (double scale) (double support)) 1.0)))
-                      (long (m/ceil (m/* size denom))))
+        length (m/min (m/ceil (m/+ (m/* (double scale) (double support)) 1.0)) (m/ceil (m/* size denom)))
+        _ (when (m/> length max-kernel-length) (throw (ex-info "Scale is too large." {:scale scale})))
+        k (long length)
         k (if (and (m/pos? k) (m/>= (long (m// (double (m/long-dec k)) denom)) size)) (m/long-dec k) k)
+        _ (when (m/< k 2) (throw (ex-info "Scale is too small." {:scale scale})))
         re (double-array k)
         im (when int-im (double-array k))]
-    (when (m/< k 2)
-      (throw (ex-info "Scale is too small." {:scale scale})))
     (dotimes [i k]
       (let [j (long (m// (double i) denom))
             r (m/long-sub (m/long-dec k) i)]
@@ -1112,7 +1114,7 @@
 
   There is no inverse: the transform is redundant.
 
-  Throws `ex-info` for an empty signal or one with a non-number, empty scales, a scale which is not positive and finite or so small that the resampled wavelet has fewer than two samples, a non-positive `:dt`, an unknown wavelet (discrete wavelets included), method or precision."
+  Throws `ex-info` for an empty signal or one with a non-number, empty scales, a scale which is not positive and finite or so small that the resampled wavelet has fewer than two samples, or so large that it has more than `2^28`, a non-positive `:dt`, an unknown wavelet (discrete wavelets included), method or precision."
   ([xs wavelet scales] (cwt xs wavelet scales nil))
   ([xs wavelet scales {:keys [dt method precision] :or {dt 1.0 method :fft precision 12}}]
    (non-empty! xs)
@@ -1151,7 +1153,7 @@
                    (let [^doubles dim (negated-scaled-difference cim c n)]
                      (mapv (fn [^long i] (Vec2. (Array/aget dre i) (Array/aget dim i))) (range n)))
                    (vec dre))))
-         cf (wv/central-frequency w precision)]
+         cf (wv/central-frequency wavelet precision)] ;; not `w`: only names are cached
      (with-meta (mapv row scales)
        {::cwt {:wavelet wavelet :scales scales :frequencies (mapv (fn [^double s] (m// (m// cf s) dt)) scales)
                :dt dt :n n :precision precision}}))))

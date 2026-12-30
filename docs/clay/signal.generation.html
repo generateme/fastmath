@@ -1587,7 +1587,7 @@ window.Quarto = {
 </ul>
 <p>The waves are periodic also for negative time; shapes and their relation to <code>scipy.signal.square</code> / <code>sawtooth</code> are described in <code>fastmath.signal.waveform</code>.</p>
 <p>Returns a function <code>(fn [t])</code> that accepts time <code>t</code> as a double and returns the signal value as a double. Throws <code>ex-info</code> for an unknown <code>wave-type</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1740" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1743" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--sample_waveform" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--sample_waveform"><code>sample-waveform</code></h5>
@@ -1604,7 +1604,7 @@ window.Quarto = {
 <li><code>time</code> - The total duration of the signal to generate in seconds. Defaults to <code>1.0</code>.</li>
 </ul>
 <p>Returns a vector of doubles. Throws <code>ex-info</code> when <code>fs</code> is not positive.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1866" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1869" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-waveform--__GT_sine" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-waveform--__GT_sine"><code>wave/-&gt;sine</code></h5>
@@ -1756,7 +1756,7 @@ window.Quarto = {
 </ul>
 <p>Returns the waveform which is the sum of the given ones at <code>t</code>. A single waveform is returned unchanged.</p>
 <p>See also <a href="#ref-fastmath-signal--gain_waveform"><code>gain-waveform</code></a>, <a href="#ref-fastmath-signal--sample_waveform"><code>sample-waveform</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1833" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1836" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--gain_waveform" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--gain_waveform"><code>gain-waveform</code></h5>
@@ -1771,7 +1771,7 @@ window.Quarto = {
 </ul>
 <p>Returns the waveform <code>(fn [t])</code> equal to <code>gain * (w t)</code>.</p>
 <p>See also <a href="#ref-fastmath-signal--add_waveforms"><code>add-waveforms</code></a>, <a href="#ref-fastmath-signal--sample_waveform"><code>sample-waveform</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1852" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1855" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="chirps-1" class="level3 unnumbered">
@@ -1807,7 +1807,7 @@ window.Quarto = {
 </ul>
 <p>The value is <code>amplitude * sin(2 pi phase(t))</code>; it equals <code>scipy.signal.chirp(t, f0, time, f1, method, phi=-90 + 360 phase0)</code> (<code>:quadratic-up</code>/<code>-down</code> are <code>method='quadratic'</code> with <code>vertex_zero</code> true/false).</p>
 <p>Returns a stateless function <code>(fn [t])</code> that accepts time <code>t</code> as a double and returns the signal value as a double. Throws <code>ex-info</code> for an unknown <code>chirp-type</code> or invalid options.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1795" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1798" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal-chirp--__GT_linear" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal-chirp--__GT_linear"><code>chirp/-&gt;linear</code></h5>

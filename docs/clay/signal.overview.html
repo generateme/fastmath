@@ -886,7 +886,7 @@ window.Quarto = {
 <section id="effects" class="level4">
 <h4 class="anchored" data-anchor-id="effects">Effects</h4>
 <p>An effect is a stateful sample-by-sample filter created by the <a href="signal.effects.html#ref-fastmath-signal--effect"><code>effect</code></a> multimethod. Apply effects with <a href="signal.effects.html#ref-fastmath-signal--apply_effects"><code>apply-effects</code></a> (any sequence) or <a href="signal.effects.html#ref-fastmath-signal--apply_effects_raw"><code>apply-effects-raw</code></a> (<code>double-array</code> only), compose them with <a href="signal.effects.html#ref-fastmath-signal--compose_effects"><code>compose-effects</code></a>, reset them with <a href="signal.effects.html#ref-fastmath-signal--reset_effects"><code>reset-effects</code></a>. An effect can be called as a function: with a sample it returns the effect with the next state, without arguments it returns the last output.</p>
-<p>Every effect is created with <code>(effect name)</code> (default parameters) or <code>(effect name params)</code>. The sample rate is <code>:rate</code> or <code>:fs</code>, both names are accepted by every effect (<code>:decimator</code> excepted, its <code>:fs</code> is the reduced rate). All names are listed in <a href="signal.effects.html#ref-fastmath-signal--effects_list"><code>effects-list</code></a>. Unknown keyword options (<code>:kind</code>, <code>:tan</code>, <code>:method</code>) and a sample rate not positive and finite throw <code>ex-info</code>. Effects which keep a mutable buffer (<code>:echo</code>, <code>:mda-thru-zero</code>, <code>:iir</code>) should not be shared between threads.</p>
+<p>Every effect is created with <code>(effect name)</code> (default parameters) or <code>(effect name params)</code>. The sample rate is <code>:rate</code> or <code>:fs</code>, both names are accepted by every effect, <code>:rate</code> wins when both are given (<code>:decimator</code> excepted, its <code>:fs</code> is the reduced rate). All names are listed in <a href="signal.effects.html#ref-fastmath-signal--effects_list"><code>effects-list</code></a>. Unknown keyword options (<code>:kind</code>, <code>:tan</code>, <code>:method</code>) and a sample rate not positive and finite throw <code>ex-info</code>. Effects which keep a mutable buffer (<code>:echo</code>, <code>:mda-thru-zero</code>, <code>:iir</code>) should not be shared between threads.</p>
 <section id="simple-lowpass-simple-highpass" class="level5">
 <h5 class="anchored" data-anchor-id="simple-lowpass-simple-highpass">:simple-lowpass, :simple-highpass</h5>
 <p>One pole RC filter (highpass is <code>x - lowpass(x)</code>).</p>
@@ -1248,7 +1248,7 @@ window.Quarto = {
 </ul>
 <p>For a one-sided spectrum see <a href="#ref-fastmath-signal--rfft_frequencies"><code>rfft-frequencies</code></a>. Returns a vector of doubles, empty for <code>N = 0</code>.</p>
 <p>See also <a href="#ref-fastmath-signal--rfft_frequencies"><code>rfft-frequencies</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1568" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1571" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--rfft_frequencies" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--rfft_frequencies"><code>rfft-frequencies</code></h5>
@@ -1258,7 +1258,7 @@ window.Quarto = {
 <p>Returns the frequencies of the one-sided spectrum of <code>N</code> samples (the <code>N/2+1</code> coefficients of <code>fastmath.transform/fft</code>) for sample rate <code>fs</code>: <code>k fs / N</code> for <code>k = 0, ..., floor(N/2)</code>, as <code>numpy.fft.rfftfreq</code>.</p>
 <p>Returns a vector of doubles. Throws <code>ex-info</code> for <code>N</code> less than 1.</p>
 <p>See also <a href="#ref-fastmath-signal--fft_frequencies"><code>fft-frequencies</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1584" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1587" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="decibels-1" class="level3 unnumbered">
@@ -1299,7 +1299,7 @@ window.Quarto = {
 <li><code>filename</code> (string or <code>java.io.File</code>): Path of the file. Missing parent directories are created, an existing file is overwritten.</li>
 </ul>
 <p>Returns the signal as a <code>double-array</code> (not clipped).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1073" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1074" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--load_signal" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--load_signal"><code>load-signal</code></h5>
@@ -1313,7 +1313,7 @@ window.Quarto = {
 <li><code>filename</code> (string or <code>java.io.File</code>): Path of the file.</li>
 </ul>
 <p>Returns the signal as a <code>double-array</code> of length <code>floor(bytes / 2)</code>, a trailing odd byte is ignored. Throws <code>java.io.FileNotFoundException</code> when the file does not exist.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1095" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1096" class="reference-source">source</a></p>
 <div style="background-color:grey;height:2px;width:100%;"></div>
 <div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/signal/overview.clj">clay/signal/overview.clj</a></small></small></pre></div>
 

@@ -1194,7 +1194,7 @@ Returns a map containing:
 
 Throws `ex-info` for an empty signal, a coefficient which is not a complex number, an unknown `:method` or `:domain`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1654){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1657){.reference-source}
 
 
 ### Spectrum scaling {.unnumbered}
@@ -1212,7 +1212,7 @@ For a one-sided spectrum the bins standing for two coefficients (all but DC and,
 
 Coefficients and options as in [`fft-energy`](#ref-fastmath-signal--fft_energy). Returns a vector of doubles.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1540){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1543){.reference-source}
 
 
 ##### `fft-amplitude` {#ref-fastmath-signal--fft_amplitude .reference-entry}
@@ -1226,7 +1226,7 @@ Returns the amplitude spectrum, [`fft-magnitude`](#ref-fastmath-signal--fft_magn
 
 Coefficients and options as in [`fft-energy`](#ref-fastmath-signal--fft_energy). Returns a vector of doubles.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1550){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1553){.reference-source}
 
 
 ##### `fft-energy` {#ref-fastmath-signal--fft_energy .reference-entry}
@@ -1252,7 +1252,7 @@ Options (default: the `:fastmath.transform/fft` metadata of `txs`):
 
 Returns a vector of doubles. Throws `ex-info` when a coefficient is not a complex number or `:n` does not match the number of coefficients.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1521){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1524){.reference-source}
 
 
 ##### `fft-power` {#ref-fastmath-signal--fft_power .reference-entry}
@@ -1266,7 +1266,7 @@ Returns the power spectrum, [`fft-energy`](#ref-fastmath-signal--fft_energy) div
 
 Coefficients and options as in [`fft-energy`](#ref-fastmath-signal--fft_energy). Returns a vector of doubles.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1559){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1562){.reference-source}
 
 
 ### Periodogram {.unnumbered}
@@ -1300,7 +1300,7 @@ Returns a map containing:
 
 Throws `ex-info` for a signal shorter than the window, an unknown `:method` (also `:complex`) or `:average`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1703){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1706){.reference-source}
 
 
 ### Short-time Fourier transform {.unnumbered}
@@ -1338,7 +1338,7 @@ Returns a map containing:
 
 Throws `ex-info` for an empty signal or window, a signal shorter than the window, `:overlap` outside `[0, 1)` or an unknown method.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1600){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1603){.reference-source}
 
 
 ### Analytic signal {.unnumbered}
@@ -1360,7 +1360,7 @@ Parameters:
 
 Returns a vector of complex numbers (`Vec2`: real and imaginary part) of the same length, the real part is `xs`. Throws `ex-info` for an empty signal.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1932){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1935){.reference-source}
 
 
 ##### `amplitude-envelope` {#ref-fastmath-signal--amplitude_envelope .reference-entry}
@@ -1380,7 +1380,7 @@ Returns a vector of doubles of the same length. Throws `ex-info` for an empty si
 
 See also [`instantaneous-phase`](#ref-fastmath-signal--instantaneous_phase), [`instantaneous-frequency`](#ref-fastmath-signal--instantaneous_frequency).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1955){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1958){.reference-source}
 
 
 ##### `instantaneous-phase` {#ref-fastmath-signal--instantaneous_phase .reference-entry}
@@ -1402,7 +1402,7 @@ Returns a vector of doubles of the same length. Throws `ex-info` for an empty si
 
 See also [`instantaneous-frequency`](#ref-fastmath-signal--instantaneous_frequency), [`amplitude-envelope`](#ref-fastmath-signal--amplitude_envelope).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1968){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1971){.reference-source}
 
 
 ##### `instantaneous-frequency` {#ref-fastmath-signal--instantaneous_frequency .reference-entry}
@@ -1424,7 +1424,7 @@ Returns a vector of `N - 1` doubles. Throws `ex-info` for an empty signal.
 
 See also [`amplitude-envelope`](#ref-fastmath-signal--amplitude_envelope), [`hilbert`](#ref-fastmath-signal--hilbert).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1984){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1987){.reference-source}
 
 
 ### Resampling and zero phase {.unnumbered}
@@ -1449,7 +1449,7 @@ Returns a vector of doubles. Throws `ex-info` for an empty signal or `nsize` les
 
 See also [`pad`](signal.padding.html#ref-fastmath-signal--pad), [`spectrum`](#ref-fastmath-signal--spectrum).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L2022){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L2025){.reference-source}
 
 
 ##### `zero-phase` {#ref-fastmath-signal--zero_phase .reference-entry}
@@ -1471,7 +1471,7 @@ Returns a vector of the same length. Throws `ex-info` for an empty signal.
 
 See also [`filter-filter-signal`](signal.filters.html#ref-fastmath-signal--filter_filter_signal) (zero-phase filtering), [`hilbert`](#ref-fastmath-signal--hilbert).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L2004){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L2007){.reference-source}
 
 
 

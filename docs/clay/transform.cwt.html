@@ -1378,7 +1378,7 @@ window.Quarto = {
 </ul>
 <p>The value is quantised to multiples of <code>1 / (upper - lower)</code>, e.g.&nbsp;<code>morl</code> gives 0.8125, not the 0.7958 of <code>5 / (2 pi)</code>.</p>
 <p>Throws <code>ex-info</code> for an unknown wavelet or an invalid precision.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L467" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L478" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-transform-wavelets--scale__GT_frequency" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform-wavelets--scale__GT_frequency"><code>wv/scale-&gt;frequency</code></h5>
@@ -1393,7 +1393,7 @@ window.Quarto = {
 <li><code>dt</code> - sampling period, default 1.0 (frequency in cycles per sample); with <code>dt</code> in seconds the frequency is in Hz</li>
 </ul>
 <p>Throws <code>ex-info</code> for a <code>scale</code> or <code>dt</code> not positive and finite. Inverse of <a href="#ref-fastmath-transform-wavelets--frequency__GT_scale"><code>frequency-&gt;scale</code></a>. See <a href="#ref-fastmath-transform-wavelets--central_frequency"><code>central-frequency</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L491" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L501" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-transform-wavelets--frequency__GT_scale" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform-wavelets--frequency__GT_scale"><code>wv/frequency-&gt;scale</code></h5>
@@ -1408,7 +1408,7 @@ window.Quarto = {
 <li><code>dt</code> - sampling period, default 1.0</li>
 </ul>
 <p>Throws <code>ex-info</code> for a <code>frequency</code> or <code>dt</code> not positive and finite. Inverse of <a href="#ref-fastmath-transform-wavelets--scale__GT_frequency"><code>scale-&gt;frequency</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L502" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L512" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="continuous-wavelet-transform-1" class="level3 unnumbered">
@@ -1434,8 +1434,8 @@ window.Quarto = {
 </ul>
 <p>Returns a vector of rows, one per scale in the order of <code>scales</code>, each a vector of the signal length: doubles for a real wavelet, <code>Vec2</code> (complex numbers) for a complex one. Values near the ends are affected by the zero padding of the signal, see <a href="#ref-fastmath-transform--cone_of_influence"><code>cone-of-influence</code></a>. Metadata under <code>:fastmath.transform/cwt</code> holds <code>{:wavelet :scales :frequencies :dt :n :precision}</code>, <code>:frequencies</code> as <code>pywt.cwt</code> returns them.</p>
 <p>There is no inverse: the transform is redundant.</p>
-<p>Throws <code>ex-info</code> for an empty signal or one with a non-number, empty scales, a scale which is not positive and finite or so small that the resampled wavelet has fewer than two samples, a non-positive <code>:dt</code>, an unknown wavelet (discrete wavelets included), method or precision.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L1098" class="reference-source">source</a></p>
+<p>Throws <code>ex-info</code> for an empty signal or one with a non-number, empty scales, a scale which is not positive and finite or so small that the resampled wavelet has fewer than two samples, or so large that it has more than <code>2^28</code>, a non-positive <code>:dt</code>, an unknown wavelet (discrete wavelets included), method or precision.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L1100" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="cone-of-influence-1" class="level3 unnumbered">
@@ -1456,7 +1456,7 @@ window.Quarto = {
 </ul></li>
 </ul>
 <p>Throws <code>ex-info</code> when <code>coeffs</code> has no <a href="#ref-fastmath-transform--cwt"><code>cwt</code></a> metadata, or the factor is missing or not positive and finite.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L1159" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L1161" class="reference-source">source</a></p>
 <div style="background-color:grey;height:2px;width:100%;"></div>
 <div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/transform/cwt.clj">clay/transform/cwt.clj</a></small></small></pre></div>
 

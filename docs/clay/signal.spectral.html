@@ -1369,7 +1369,7 @@ window.Quarto = {
 <li><code>:freqs</code> - Frequencies of the bins (see <a href="signal.overview.html#ref-fastmath-signal--fft_frequencies"><code>fft-frequencies</code></a>).</li>
 </ul>
 <p>Throws <code>ex-info</code> for an empty signal, a coefficient which is not a complex number, an unknown <code>:method</code> or <code>:domain</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1654" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1657" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="spectrum-scaling-1" class="level3 unnumbered">
@@ -1383,7 +1383,7 @@ window.Quarto = {
 <p>Returns the magnitude spectrum <code>|X_k|</code> of the coefficients <code>txs</code> (from <code>fastmath.transform/fft</code>).</p>
 <p>For a one-sided spectrum the bins standing for two coefficients (all but DC and, for even <code>N</code>, Nyquist) are doubled, so a sine of amplitude <code>A</code> at bin <code>k</code> gives <code>A N</code>.</p>
 <p>Coefficients and options as in <a href="#ref-fastmath-signal--fft_energy"><code>fft-energy</code></a>. Returns a vector of doubles.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1540" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1543" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--fft_amplitude" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--fft_amplitude"><code>fft-amplitude</code></h5>
@@ -1393,7 +1393,7 @@ window.Quarto = {
 </div>
 <p>Returns the amplitude spectrum, <a href="#ref-fastmath-signal--fft_magnitude"><code>fft-magnitude</code></a> divided by the signal length <code>N</code>: a one-sided spectrum gives the peak amplitude of each sinusoidal component (and the mean at DC).</p>
 <p>Coefficients and options as in <a href="#ref-fastmath-signal--fft_energy"><code>fft-energy</code></a>. Returns a vector of doubles.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1550" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1553" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--fft_energy" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--fft_energy"><code>fft-energy</code></h5>
@@ -1412,7 +1412,7 @@ window.Quarto = {
 <li><code>:norm</code> - normalization used by <code>fft</code>: <code>:backward</code> (default), <code>:ortho</code>, <code>:forward</code>; values are computed for the unnormalized DFT</li>
 </ul>
 <p>Returns a vector of doubles. Throws <code>ex-info</code> when a coefficient is not a complex number or <code>:n</code> does not match the number of coefficients.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1521" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1524" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--fft_power" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--fft_power"><code>fft-power</code></h5>
@@ -1422,7 +1422,7 @@ window.Quarto = {
 </div>
 <p>Returns the power spectrum, <a href="#ref-fastmath-signal--fft_energy"><code>fft-energy</code></a> divided by <code>N^2</code>: the mean square of each component, sums to the mean square of the signal (<code>scipy.signal.periodogram</code> with <code>scaling='spectrum'</code>).</p>
 <p>Coefficients and options as in <a href="#ref-fastmath-signal--fft_energy"><code>fft-energy</code></a>. Returns a vector of doubles.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1559" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1562" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="periodogram-1" class="level3 unnumbered">
@@ -1452,7 +1452,7 @@ window.Quarto = {
 <li><code>:spectrum</code> - Averaged spectral values.</li>
 </ul>
 <p>Throws <code>ex-info</code> for a signal shorter than the window, an unknown <code>:method</code> (also <code>:complex</code>) or <code>:average</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1703" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1706" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="short-time-fourier-transform-1" class="level3 unnumbered">
@@ -1486,7 +1486,7 @@ window.Quarto = {
 <li><code>:times</code> - Times of the segment centres, <code>(wlen/2 + i shift) / fs</code>.</li>
 </ul>
 <p>Throws <code>ex-info</code> for an empty signal or window, a signal shorter than the window, <code>:overlap</code> outside <code>[0, 1)</code> or an unknown method.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1600" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1603" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="analytic-signal-1" class="level3 unnumbered">
@@ -1503,7 +1503,7 @@ window.Quarto = {
 <li><code>xs</code> (sequence of numbers): Real signal, not empty.</li>
 </ul>
 <p>Returns a vector of complex numbers (<code>Vec2</code>: real and imaginary part) of the same length, the real part is <code>xs</code>. Throws <code>ex-info</code> for an empty signal.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1932" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1935" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--amplitude_envelope" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--amplitude_envelope"><code>amplitude-envelope</code></h5>
@@ -1517,7 +1517,7 @@ window.Quarto = {
 </ul>
 <p>Returns a vector of doubles of the same length. Throws <code>ex-info</code> for an empty signal.</p>
 <p>See also <a href="#ref-fastmath-signal--instantaneous_phase"><code>instantaneous-phase</code></a>, <a href="#ref-fastmath-signal--instantaneous_frequency"><code>instantaneous-frequency</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1955" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1958" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--instantaneous_phase" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--instantaneous_phase"><code>instantaneous-phase</code></h5>
@@ -1533,7 +1533,7 @@ window.Quarto = {
 </ul>
 <p>Returns a vector of doubles of the same length. Throws <code>ex-info</code> for an empty signal.</p>
 <p>See also <a href="#ref-fastmath-signal--instantaneous_frequency"><code>instantaneous-frequency</code></a>, <a href="#ref-fastmath-signal--amplitude_envelope"><code>amplitude-envelope</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1968" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1971" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--instantaneous_frequency" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--instantaneous_frequency"><code>instantaneous-frequency</code></h5>
@@ -1549,7 +1549,7 @@ window.Quarto = {
 </ul>
 <p>Returns a vector of <code>N - 1</code> doubles. Throws <code>ex-info</code> for an empty signal.</p>
 <p>See also <a href="#ref-fastmath-signal--amplitude_envelope"><code>amplitude-envelope</code></a>, <a href="#ref-fastmath-signal--hilbert"><code>hilbert</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1984" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1987" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="resampling-and-zero-phase-1" class="level3 unnumbered">
@@ -1568,7 +1568,7 @@ window.Quarto = {
 </ul>
 <p>Returns a vector of doubles. Throws <code>ex-info</code> for an empty signal or <code>nsize</code> less than <code>1</code>.</p>
 <p>See also <a href="signal.padding.html#ref-fastmath-signal--pad"><code>pad</code></a>, <a href="#ref-fastmath-signal--spectrum"><code>spectrum</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L2022" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L2025" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-signal--zero_phase" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-signal--zero_phase"><code>zero-phase</code></h5>
@@ -1583,7 +1583,7 @@ window.Quarto = {
 </ul>
 <p>Returns a vector of the same length. Throws <code>ex-info</code> for an empty signal.</p>
 <p>See also <a href="signal.filters.html#ref-fastmath-signal--filter_filter_signal"><code>filter-filter-signal</code></a> (zero-phase filtering), <a href="#ref-fastmath-signal--hilbert"><code>hilbert</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L2004" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L2007" class="reference-source">source</a></p>
 <div style="background-color:grey;height:2px;width:100%;"></div>
 <div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/signal/spectral.clj">clay/signal/spectral.clj</a></small></small></pre></div>
 

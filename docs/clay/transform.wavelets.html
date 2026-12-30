@@ -2154,7 +2154,7 @@ window.Quarto = {
 </ul>
 <p>The function is 0 outside the PyWavelets grid <code>[0, (M-1)/2^level]</code>, <code>M = max((L-1) 2^level, K + 2)</code> for biorthogonal and <code>M = max((L-1) 2^level + 1, K + 2)</code> for orthogonal wavelets (<code>L</code> the filter length, <code>K</code> the length of the reconstructed part, <code>K_0 = 1</code>, <code>K_i = 2 K_(i-1) + L - 2</code>). For <code>L &gt;= 4</code> (biorthogonal) or <code>L &gt;= 3</code> (orthogonal) the first term wins: <code>[0, L-1-1/2^level]</code>, <code>[0, L-1]</code>; for shorter filters the grid is <code>[0, (K+1)/2^level]</code> (haar: <code>[0, 1 + 1/2^level]</code>). Wavelets named <code>biorX.Y</code> / <code>rbioX.Y</code> are biorthogonal; another wavelet is orthogonal when its reconstruction filters are its reversed decomposition filters.</p>
 <p>Throws <code>ex-info</code> for a level smaller than 1.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L596" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L606" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-transform-wavelets--wavelet_function" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-transform-wavelets--wavelet_function"><code>wv/wavelet-function</code></h5>
@@ -2166,7 +2166,7 @@ window.Quarto = {
 <p>Returns the wavelet function psi of a wavelet, as a function of <code>x</code>, computed as <code>pywt.Wavelet.wavefun(level)</code>.</p>
 <p>Arguments as in <a href="#ref-fastmath-transform-wavelets--scaling_function"><code>scaling-function</code></a>. Like PyWavelets, psi of a biorthogonal wavelet is negated when the number of vanishing moments of psi (<code>X</code> in <code>biorX.Y</code>) modulo 4 is not 1.</p>
 <p>For a continuous wavelet (see <a href="transform.cwt.html#ref-fastmath-transform-wavelets--continuous_wavelet_names"><code>continuous-wavelet-names</code></a>) returns its exact psi, <code>level</code> and <code>reconstruction?</code> are ignored; a complex psi returns <code>Vec2</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L611" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L621" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="boundary-modes-1" class="level3 unnumbered">

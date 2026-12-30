@@ -250,13 +250,13 @@
           (throw (ex-info "Bands are too short for this wavelet." {:length n :filter-length l})))
         (let [out (double-array m)]
           (dotimes [k m]
-            ;; only the coefficients whose filter covers the sample k: 0 <= last - 2i < l
-            (let [last (m/long-add k (m/long-sub l 2))
-                  end (m/>> last 1)]
+            ;; only the coefficients whose filter covers the sample k: 0 <= offset - 2i < l
+            (let [offset (m/long-add k (m/long-sub l 2))
+                  end (m/>> offset 1)]
               (loop [i (m/>> k 1) s 0.0]
                 (if (m/> i end)
                   (Array/aset out k s)
-                  (let [idx (m/long-sub last (m/long-mult 2 i))]
+                  (let [idx (m/long-sub offset (m/long-mult 2 i))]
                     (recur (m/long-inc i)
                            (m/+ s (m/* (Array/aget ca i) (Array/aget lo idx)) (m/* (Array/aget cd i) (Array/aget hi idx)))))))))
           out)))))
@@ -462,7 +462,18 @@
           index (if (m/> index (m// n 2.0)) (m/long-add (m/long-sub n index) 2) index)]
       (m// 1.0 (m// (m/- (.upper w) (.lower w)) (m/long-dec index))))))
 
-(def ^:private central-frequency-memo (memoize (fn [nm ^long precision] (central-frequency* (continuous-wavelet nm) precision))))
+(def ^{:private true :const true :tag 'long} max-cached-frequencies 256)
+
+(def ^:private cached-frequencies (atom {}))
+
+(defn- named-central-frequency
+  "Central frequency of the wavelet `nm`, cached; the cache is emptied when full, because the parameters in a name (`cmorB-C`) are unlimited."
+  [nm ^long precision]
+  (let [k [nm precision]]
+    (or (@cached-frequencies k)
+        (let [frequency (central-frequency* (continuous-wavelet nm) precision)]
+          (swap! cached-frequencies (fn [cached] (assoc (if (m/< (count cached) max-cached-frequencies) cached {}) k frequency)))
+          frequency))))
 
 (defn central-frequency
   "Central frequency of a continuous wavelet, as `pywt.central_frequency`: the frequency (in cycles per unit of `x`) of the largest Fourier coefficient of psi sampled at `2^precision` points of its support.
@@ -475,11 +486,10 @@
   Throws `ex-info` for an unknown wavelet or an invalid precision."
   (^double [wavelet] (central-frequency wavelet 12))
   (^double [wavelet precision]
-   (let [^ContinuousWavelet w (continuous-wavelet wavelet)
-         p (precision! precision)]
+   (let [p (precision! precision)]
      (if (string? wavelet)
-       (double (central-frequency-memo wavelet p))
-       (central-frequency* w p)))))
+       (double (named-central-frequency wavelet p))
+       (central-frequency* (continuous-wavelet wavelet) p)))))
 
 (defn ^:no-doc positive-finite!
   "The number `x` as a double; throws `ex-info` naming the parameter `k` when it is not positive and finite."

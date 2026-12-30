@@ -963,7 +963,7 @@ The value is quantised to multiples of `1 / (upper - lower)`, e.g. `morl` gives 
 
 Throws `ex-info` for an unknown wavelet or an invalid precision.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L467){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L478){.reference-source}
 
 
 ##### `wv/scale->frequency` {#ref-fastmath-transform-wavelets--scale__GT_frequency .reference-entry}
@@ -982,7 +982,7 @@ Frequency of a continuous wavelet scale, as `pywt.scale2frequency`: `central-fre
 
 Throws `ex-info` for a `scale` or `dt` not positive and finite. Inverse of [`frequency->scale`](#ref-fastmath-transform-wavelets--frequency__GT_scale). See [`central-frequency`](#ref-fastmath-transform-wavelets--central_frequency).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L491){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L501){.reference-source}
 
 
 ##### `wv/frequency->scale` {#ref-fastmath-transform-wavelets--frequency__GT_scale .reference-entry}
@@ -1001,7 +1001,7 @@ Scale of a continuous wavelet for a frequency, as `pywt.frequency2scale`: `centr
 
 Throws `ex-info` for a `frequency` or `dt` not positive and finite. Inverse of [`scale->frequency`](#ref-fastmath-transform-wavelets--scale__GT_frequency).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L502){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L512){.reference-source}
 
 
 ### Continuous wavelet transform {.unnumbered}
@@ -1030,9 +1030,9 @@ Returns a vector of rows, one per scale in the order of `scales`, each a vector 
 
 There is no inverse: the transform is redundant.
 
-Throws `ex-info` for an empty signal or one with a non-number, empty scales, a scale which is not positive and finite or so small that the resampled wavelet has fewer than two samples, a non-positive `:dt`, an unknown wavelet (discrete wavelets included), method or precision.
+Throws `ex-info` for an empty signal or one with a non-number, empty scales, a scale which is not positive and finite or so small that the resampled wavelet has fewer than two samples, or so large that it has more than `2^28`, a non-positive `:dt`, an unknown wavelet (discrete wavelets included), method or precision.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L1098){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L1100){.reference-source}
 
 
 ### Cone of influence {.unnumbered}
@@ -1055,7 +1055,7 @@ At scale `s` the wavelet power of a spike decays by `e^-2` within `efolding * s`
 
 Throws `ex-info` when `coeffs` has no [`cwt`](#ref-fastmath-transform--cwt) metadata, or the factor is missing or not positive and finite.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L1159){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/transform.clj#L1161){.reference-source}
 
 
 

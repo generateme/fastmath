@@ -724,7 +724,7 @@ A signal is any sequence of doubles.
 
 An effect is a stateful sample-by-sample filter created by the [`effect`](signal.effects.html#ref-fastmath-signal--effect) multimethod. Apply effects with [`apply-effects`](signal.effects.html#ref-fastmath-signal--apply_effects) (any sequence) or [`apply-effects-raw`](signal.effects.html#ref-fastmath-signal--apply_effects_raw) (`double-array` only), compose them with [`compose-effects`](signal.effects.html#ref-fastmath-signal--compose_effects), reset them with [`reset-effects`](signal.effects.html#ref-fastmath-signal--reset_effects). An effect can be called as a function: with a sample it returns the effect with the next state, without arguments it returns the last output.
 
-Every effect is created with `(effect name)` (default parameters) or `(effect name params)`. The sample rate is `:rate` or `:fs`, both names are accepted by every effect (`:decimator` excepted, its `:fs` is the reduced rate). All names are listed in [`effects-list`](signal.effects.html#ref-fastmath-signal--effects_list). Unknown keyword options (`:kind`, `:tan`, `:method`) and a sample rate not positive and finite throw `ex-info`. Effects which keep a mutable buffer (`:echo`, `:mda-thru-zero`, `:iir`) should not be shared between threads.
+Every effect is created with `(effect name)` (default parameters) or `(effect name params)`. The sample rate is `:rate` or `:fs`, both names are accepted by every effect, `:rate` wins when both are given (`:decimator` excepted, its `:fs` is the reduced rate). All names are listed in [`effects-list`](signal.effects.html#ref-fastmath-signal--effects_list). Unknown keyword options (`:kind`, `:tan`, `:method`) and a sample rate not positive and finite throw `ex-info`. Effects which keep a mutable buffer (`:echo`, `:mda-thru-zero`, `:iir`) should not be shared between threads.
 
 ##### :simple-lowpass, :simple-highpass
 
@@ -1111,7 +1111,7 @@ For a one-sided spectrum see [`rfft-frequencies`](#ref-fastmath-signal--rfft_fre
 
 See also [`rfft-frequencies`](#ref-fastmath-signal--rfft_frequencies).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1568){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1571){.reference-source}
 
 
 ##### `rfft-frequencies` {#ref-fastmath-signal--rfft_frequencies .reference-entry}
@@ -1126,7 +1126,7 @@ Returns a vector of doubles. Throws `ex-info` for `N` less than 1.
 
 See also [`fft-frequencies`](#ref-fastmath-signal--fft_frequencies).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1584){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1587){.reference-source}
 
 
 ### Decibels {.unnumbered}
@@ -1181,7 +1181,7 @@ Parameters:
 
 Returns the signal as a `double-array` (not clipped).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1073){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1074){.reference-source}
 
 
 ##### `load-signal` {#ref-fastmath-signal--load_signal .reference-entry}
@@ -1201,7 +1201,7 @@ Parameters:
 
 Returns the signal as a `double-array` of length `floor(bytes / 2)`, a trailing odd byte is ignored. Throws `java.io.FileNotFoundException` when the file does not exist.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1095){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1096){.reference-source}
 
 
 

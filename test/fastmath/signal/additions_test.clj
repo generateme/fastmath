@@ -140,5 +140,26 @@
           v [0 -44100.0 ##Inf ##NaN]]
     (t/is (thrown? clojure.lang.ExceptionInfo (sut/effect nm {k v})) (str nm " " k " " v)))
   (doseq [v [0 -1 ##Inf ##NaN]]
-    (t/is (thrown? clojure.lang.ExceptionInfo (sut/effect :decimator {:rate v})) (str ":decimator " v)))
+    (t/is (thrown? clojure.lang.ExceptionInfo (sut/effect :decimator {:rate v})) (str ":decimator " v))
+    (t/is (thrown? clojure.lang.ExceptionInfo (sut/effect :decimator {:fs v})) (str ":decimator reduced rate " v)))
+  (t/is (= (sut/apply-effects (range 50) (sut/effect :decimator)) (sut/apply-effects (range 50) (sut/effect :decimator {:fs nil})))
+        "nil: the default reduced rate")
   (t/is (= (sut/apply-effects [1 2] (sut/effect :simple-lowpass)) (sut/apply-effects [1 2] (sut/effect :simple-lowpass {:rate nil}))) "nil: the default"))
+
+(t/deftest rate-wins-over-fs
+  (let [x (map #(Math/sin (* 0.3 %)) (range 2048))
+        extra {:biquad-eq {:gain 6.0} :biquad-hs {:gain 6.0} :biquad-ls {:gain 6.0} :echo {:delay 0.001}}
+        run (fn [nm conf] (vec (sut/apply-effects x (sut/effect nm (merge (extra nm) conf)))))]
+    (doseq [nm [:simple-lowpass :bandwidth-limit :basstreble :echo :vcf303 :slew-limit :mda-thru-zero :svf1 :svf2 :svf3
+                :biquad-eq :biquad-hs :biquad-ls :biquad-lp :biquad-hp :biquad-bp]]
+      (t/is (= (run nm {:rate 22050.0}) (run nm {:rate 22050.0 :fs 48000.0})) (str nm)))))
+
+(t/deftest filtfilt-reset
+  (let [x (range 1 20)
+        f (iir/butterworth :lowpass 4 {})
+        fresh (sut/filter-filter-signal (iir/butterworth :lowpass 4 {}) x {:padlen 10})]
+    (t/is (= fresh (sut/filter-filter-signal f x {:padlen 10 :reset? false})) "a new filter: nothing to reset")
+    (t/is (not= fresh (sut/filter-filter-signal f x {:padlen 10 :reset? false})) "continues from the state of the previous call")
+    (t/is (= fresh (sut/filter-filter-signal f x {:padlen 10}) (sut/filter-filter-signal f x {:padlen 10 :reset? true})) "reset by default")
+    (t/is (= (sut/filter-filter-signal [0.5 0.5] x) (sut/filter-filter-signal [0.5 0.5] x {:reset? false})) "FIR has no state")
+    (t/is (= [] (sut/filter-filter-signal f [])) "empty signal")))

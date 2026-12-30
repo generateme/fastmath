@@ -147,7 +147,7 @@
 ;;
 ;; IIR filters of `fastmath.signal.iir` are mutable objects: each sample changes their state, which carries over to the
 ;; next call. Reset them with `reset-IIR!` before filtering another signal. `filter-filter-signal` resets the filter
-;; between the passes, not before the first one. Without padding, both passes of `filter-filter-signal` start from zero,
+;; itself, before each pass; `:reset? false` starts the first one from the current state. Without padding, both passes of `filter-filter-signal` start from zero,
 ;; so the ends of the output show the transient of the filter; `:padlen` extends the signal (scipy pads by
 ;; $3 \max(\text{len}(a), \text{len}(b))$ with `:odd`) and moves the transient into the extension.
 ;;
@@ -155,7 +155,7 @@
 ;;
 ;; * `(filter-signal FIR-or-IIR xs)` - centred (FIR) or causal (IIR) filtering; returns a vector of the length of `xs`.
 ;; * `(filter-filter-signal FIR-or-IIR xs)` - zero-phase filtering; returns a vector.
-;; * `(filter-filter-signal FIR-or-IIR xs options)` - the same with `:padlen` and `:padtype`; returns a vector.
+;; * `(filter-filter-signal FIR-or-IIR xs options)` - the same with `:padlen`, `:padtype` and `:reset?`; returns a vector.
 ;; * `(lfilter b a xs)` - causal filtering with the coefficients $b$, $a$; returns a vector of doubles.
 ;; * `(filter-signal-1 IIR)` - a function filtering one sample at a time; returns a function of a double.
 ;; * `(filter-signal-1 IIR x)` - the filtered sample `x`; returns a double.
@@ -170,6 +170,7 @@
                   {:name "`a`" :meaning "the denominator coefficients $a_j$ (feedback)" :values "numbers, not empty, $a_0 \\ne 0$; `[1.0]` for an FIR filter"}
                   {:name "`:padlen`" :meaning "samples added at each end, removed after filtering" :values "an integer from 0 (default) to $N - 1$"}
                   {:name "`:padtype`" :meaning "the extension" :values "`:odd` (default) - point reflection around the edge sample (as scipy); `:even` - mirror without the edge sample; `:constant` - the edge value"}
+                  {:name "`:reset?`" :meaning "reset an IIR filter before the first pass" :values "`true` (default) - the result does not depend on earlier use; `false` - continue from the current state"}
                   {:name "`n`" :meaning "the number of samples" :values "at least 1"}
                   {:name "`idx`" :meaning "the index of the impulse" :values "from 0 to $n - 1$ (default 0), or `:mid` for $\\lfloor n/2 \\rfloor$"}])
 
@@ -188,7 +189,7 @@
    ["lfilter, FIR" (s/lfilter lowpass-fir [1.0] square-pulse)]
    ["filter-signal, FIR (centred)" (s/filter-signal lowpass-fir square-pulse)]
    ["filter-signal, IIR (causal)" (s/filter-signal (s/reset-IIR! lowpass-iir) square-pulse)]
-   ["filter-filter-signal, IIR" (s/filter-filter-signal (s/reset-IIR! lowpass-iir) square-pulse)]])
+   ["filter-filter-signal, IIR" (s/filter-filter-signal lowpass-iir square-pulse)]])
 
 (charts/overlay-panels (for [[nm ys] (rest pulse-outputs)] [nm [["pulse" square-pulse] ["output" ys]]])
                        {:fs 1000.0 :title "A pulse low-pass filtered four ways (fs = 1000 Hz)" :x "time (s)" :y "x"})
@@ -208,6 +209,12 @@
 
 (take 3 (s/filter-signal (s/reset-IIR! lowpass-iir) (s/unit-impulse 5)))
 
+;; `filter-filter-signal` resets the filter first, so the two calls agree; with `:reset? false` the second one starts from
+;; the state the first one left:
+
+(let [filtfilt (fn [options] (take 2 (s/filter-filter-signal lowpass-iir (range 1 20) options)))]
+  {:first (filtfilt {}) :second (filtfilt {}) :continued (filtfilt {:reset? false})})
+
 ;; `filter-signal-1` filters sample by sample, for streams; the result equals `filter-signal`:
 
 (let [f (s/filter-signal-1 (s/reset-IIR! lowpass-iir))]
@@ -223,7 +230,7 @@
 (def ramp-outputs
   (for [[nm options] [["no padding" {}] [":odd" {:padlen 100}] [":even" {:padlen 100 :padtype :even}]
                       [":constant" {:padlen 100 :padtype :constant}]]]
-    [nm (s/filter-filter-signal (s/reset-IIR! lowpass-iir) ramp-signal options)]))
+    [nm (s/filter-filter-signal lowpass-iir ramp-signal options)]))
 
 (charts/overlay-panels (for [[nm ys] ramp-outputs] [nm [["ramp" ramp-signal] ["output" ys]]])
                        {:title "Zero-phase filtering of a ramp without padding and with :padlen 100" :x "sample" :y "x"})

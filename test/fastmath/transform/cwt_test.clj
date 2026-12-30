@@ -103,6 +103,8 @@
     (test/is (close? (t/cwt x "mexh" [5.0] {:precision 14 :method :conv})
                      (t/cwt x "mexh" [5.0] {:precision 14})) "precision, both methods")
     (test/is (thrown? clojure.lang.ExceptionInfo (t/cwt x "morl" [1e-3])) "resampled wavelet shorter than two samples, as pywt")
+    (doseq [scale [2.0e7 1.0e9 1.0e300] wavelet ["morl" "cmor"] method [:fft :conv]]
+      (test/is (thrown-with-msg? clojure.lang.ExceptionInfo #"too large" (t/cwt x wavelet [scale] {:method method})) (str wavelet " " scale)))
     (test/is (thrown? clojure.lang.ExceptionInfo (t/cwt [] "morl" [1.0])))
     (test/is (thrown? clojure.lang.ExceptionInfo (t/cwt [1.0 :a] "morl" [1.0])))
     (test/is (thrown? clojure.lang.ExceptionInfo (t/cwt x "morl" [])))
@@ -161,3 +163,12 @@
     (test/is (thrown? clojure.lang.ExceptionInfo (wv/scale->frequency "morl" 1.0 v)) (str "dt " v))
     (test/is (thrown? clojure.lang.ExceptionInfo (wv/frequency->scale "morl" v)) (str "frequency " v))
     (test/is (thrown? clojure.lang.ExceptionInfo (wv/frequency->scale "morl" 1.0 v)) (str "dt " v))))
+
+(test/deftest central-frequency-cache
+  (test/is (= (wv/central-frequency "cgau8") (wv/central-frequency "cgau8") (wv/central-frequency (wv/continuous-wavelet "cgau8"))) "name, cached name, object")
+  (test/is (not= (wv/central-frequency "shan0.01-1.03" 3) (wv/central-frequency "shan0.01-1.03" 12)) "precision is a part of the key")
+  (let [names (map #(str "cmor1.0-" %) (range 1 300))]
+    (test/is (= (map #(wv/central-frequency (wv/continuous-wavelet %) 8) names) (map #(wv/central-frequency % 8) names)) "values survive the emptied cache")
+    (test/is (<= (count @@#'wv/cached-frequencies) 256) "bounded"))
+  (test/is (thrown? clojure.lang.ExceptionInfo (wv/central-frequency "db4")))
+  (test/is (thrown? clojure.lang.ExceptionInfo (wv/central-frequency "db4")) "an exception is not cached"))

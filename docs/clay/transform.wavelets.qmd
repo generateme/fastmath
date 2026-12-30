@@ -1320,7 +1320,7 @@ The function is 0 outside the PyWavelets grid `[0, (M-1)/2^level]`, `M = max((L-
 
 Throws `ex-info` for a level smaller than 1.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L596){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L606){.reference-source}
 
 
 ##### `wv/wavelet-function` {#ref-fastmath-transform-wavelets--wavelet_function .reference-entry}
@@ -1337,7 +1337,7 @@ Arguments as in [`scaling-function`](#ref-fastmath-transform-wavelets--scaling_f
 
 For a continuous wavelet (see [`continuous-wavelet-names`](transform.cwt.html#ref-fastmath-transform-wavelets--continuous_wavelet_names)) returns its exact psi, `level` and `reconstruction?` are ignored; a complex psi returns `Vec2`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L611){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/transform/wavelets.clj#L621){.reference-source}
 
 
 ### Boundary modes {.unnumbered}

@@ -271,7 +271,7 @@ characterizes a filter; the filter coefficients of an FIR filter are its impulse
 
 IIR filters of `fastmath.signal.iir` are mutable objects: each sample changes their state, which carries over to the
 next call. Reset them with `reset-IIR!` before filtering another signal. `filter-filter-signal` resets the filter
-between the passes, not before the first one. Without padding, both passes of `filter-filter-signal` start from zero,
+itself, before each pass; `:reset? false` starts the first one from the current state. Without padding, both passes of `filter-filter-signal` start from zero,
 so the ends of the output show the transient of the filter; `:padlen` extends the signal (scipy pads by
 $3 \max(\text{len}(a), \text{len}(b))$ with `:odd`) and moves the transient into the extension.
 
@@ -280,7 +280,7 @@ The calls:
 
 * `(filter-signal FIR-or-IIR xs)` - centred (FIR) or causal (IIR) filtering; returns a vector of the length of `xs`.
 * `(filter-filter-signal FIR-or-IIR xs)` - zero-phase filtering; returns a vector.
-* `(filter-filter-signal FIR-or-IIR xs options)` - the same with `:padlen` and `:padtype`; returns a vector.
+* `(filter-filter-signal FIR-or-IIR xs options)` - the same with `:padlen`, `:padtype` and `:reset?`; returns a vector.
 * `(lfilter b a xs)` - causal filtering with the coefficients $b$, $a$; returns a vector of doubles.
 * `(filter-signal-1 IIR)` - a function filtering one sample at a time; returns a function of a double.
 * `(filter-signal-1 IIR x)` - the filtered sample `x`; returns a double.
@@ -297,6 +297,7 @@ The calls:
 | `a` | the denominator coefficients $a_j$ (feedback) | numbers, not empty, $a_0 \ne 0$; `[1.0]` for an FIR filter |
 | `:padlen` | samples added at each end, removed after filtering | an integer from 0 (default) to $N - 1$ |
 | `:padtype` | the extension | `:odd` (default) - point reflection around the edge sample (as scipy); `:even` - mirror without the edge sample; `:constant` - the edge value |
+| `:reset?` | reset an IIR filter before the first pass | `true` (default) - the result does not depend on earlier use; `false` - continue from the current state |
 | `n` | the number of samples | at least 1 |
 | `idx` | the index of the impulse | from 0 to $n - 1$ (default 0), or `:mid` for $\lfloor n/2 \rfloor$ |
 
@@ -336,7 +337,7 @@ is symmetric and sharper:
    ["lfilter, FIR" (s/lfilter lowpass-fir [1.0] square-pulse)]
    ["filter-signal, FIR (centred)" (s/filter-signal lowpass-fir square-pulse)]
    ["filter-signal, IIR (causal)" (s/filter-signal (s/reset-IIR! lowpass-iir) square-pulse)]
-   ["filter-filter-signal, IIR" (s/filter-filter-signal (s/reset-IIR! lowpass-iir) square-pulse)]])
+   ["filter-filter-signal, IIR" (s/filter-filter-signal lowpass-iir square-pulse)]])
 ```
 :::
 
@@ -393,6 +394,29 @@ starts again:
 :::
 
 
+`filter-filter-signal` resets the filter first, so the two calls agree; with `:reset? false` the second one starts from
+the state the first one left:
+
+
+::: {.sourceClojure}
+```clojure
+(let [filtfilt (fn [options] (take 2 (s/filter-filter-signal lowpass-iir (range 1 20) options)))]
+  {:first (filtfilt {}) :second (filtfilt {}) :continued (filtfilt {:reset? false})})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:first (2.9984318367674243 3.791264606862684),
+ :second (2.9984318367674243 3.791264606862684),
+ :continued (2.5742953162022157 3.4069117282132004)}
+
+```
+:::
+
+
 `filter-signal-1` filters sample by sample, for streams; the result equals `filter-signal`:
 
 
@@ -433,7 +457,7 @@ towards zero; padding by 100 samples (`:odd`, `:even`, `:constant`) keeps them:
 (def ramp-outputs
   (for [[nm options] [["no padding" {}] [":odd" {:padlen 100}] [":even" {:padlen 100 :padtype :even}]
                       [":constant" {:padlen 100 :padtype :constant}]]]
-    [nm (s/filter-filter-signal (s/reset-IIR! lowpass-iir) ramp-signal options)]))
+    [nm (s/filter-filter-signal lowpass-iir ramp-signal options)]))
 ```
 :::
 
@@ -1714,7 +1738,7 @@ Returns a vector. Throws `ex-info` for an empty signal or an unknown mode.
 
 See also [`fft-convolve`](#ref-fastmath-signal--fft_convolve), [`correlate`](#ref-fastmath-signal--correlate), [`filter-signal`](#ref-fastmath-signal--filter_signal).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1135){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1136){.reference-source}
 
 
 ##### `correlate` {#ref-fastmath-signal--correlate .reference-entry}
@@ -1738,7 +1762,7 @@ Returns a vector. Throws `ex-info` for an empty signal or an unknown mode.
 
 See also [`fft-correlate`](#ref-fastmath-signal--fft_correlate), [`convolve`](#ref-fastmath-signal--convolve).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1183){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1184){.reference-source}
 
 
 ##### `fft-convolve` {#ref-fastmath-signal--fft_convolve .reference-entry}
@@ -1762,7 +1786,7 @@ Returns a vector. Throws `ex-info` for an empty signal or an unknown mode.
 
 See also [`convolve`](#ref-fastmath-signal--convolve), [`fft-correlate`](#ref-fastmath-signal--fft_correlate).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1158){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1159){.reference-source}
 
 
 ##### `fft-correlate` {#ref-fastmath-signal--fft_correlate .reference-entry}
@@ -1784,7 +1808,7 @@ Returns a vector. Throws `ex-info` for an empty signal or an unknown mode.
 
 See also [`correlate`](#ref-fastmath-signal--correlate), [`fft-convolve`](#ref-fastmath-signal--fft_convolve).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1200){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1201){.reference-source}
 
 
 ### Applying filters {.unnumbered}
@@ -1809,14 +1833,14 @@ Returns the filtered signal as a vector, of the same length as `xs`.
 
 See also [`filter-filter-signal`](#ref-fastmath-signal--filter_filter_signal) (zero-phase), [`filter-signal-1`](#ref-fastmath-signal--filter_signal_1), [`convolve`](#ref-fastmath-signal--convolve).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1217){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1218){.reference-source}
 
 
 ##### `filter-filter-signal` {#ref-fastmath-signal--filter_filter_signal .reference-entry}
 
 ::: {.reference-arglists}
 `(filter-filter-signal FIR-or-IIR xs)`  
-`(filter-filter-signal FIR-or-IIR xs {:keys [padlen padtype], :or {padlen 0, padtype :odd}})`  
+`(filter-filter-signal FIR-or-IIR xs {:keys [padlen padtype reset?], :or {padlen 0, padtype :odd, reset? true}})`  
 :::
 
 Applies a filter twice, forward and backward, to cancel the phase shift (zero-phase filtering).
@@ -1829,14 +1853,15 @@ Parameters:
 - `options` (map, optional):
   - `:padlen` - number of samples added at each end before filtering and removed after, an integer from 0 (default, no padding) to `N - 1`; `scipy.signal.filtfilt` uses `3 max(len(a), len(b))`
   - `:padtype` - extension: `:odd` (default, point reflection around the edge sample, as scipy), `:even` (mirror without the edge sample) or `:constant` (edge value)
+  - `:reset?` - when true (default), an IIR filter is reset before the forward pass, so the result does not depend on its earlier use; `false` starts from its current state, e.g. the one left by [`filter-signal`](#ref-fastmath-signal--filter_signal)
 
-An IIR filter is reset between the passes but not before the forward pass. Both passes start from a zero state, scipy starts from the steady state of the edge value (`lfilter_zi`), so the ends differ within the transient of the filter; padding moves the transient into the extension. The magnitude response is squared.
+An IIR filter is always reset between the passes, and keeps the state of the backward pass afterwards. Both passes start from a zero state, scipy starts from the steady state of the edge value (`lfilter_zi`), so the ends differ within the transient of the filter; padding moves the transient into the extension. The magnitude response is squared.
 
 Returns the filtered signal as a vector, of the same length as `xs`. Throws `ex-info` for an invalid `:padlen` or an unknown `:padtype`.
 
 See also [`filter-signal`](#ref-fastmath-signal--filter_signal), [`lfilter`](#ref-fastmath-signal--lfilter), [`zero-phase`](signal.spectral.html#ref-fastmath-signal--zero_phase).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1277){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1278){.reference-source}
 
 
 ##### `lfilter` {#ref-fastmath-signal--lfilter .reference-entry}
@@ -1862,7 +1887,7 @@ Returns a vector of doubles of the same length as `xs`. Throws `ex-info` for emp
 
 See also [`filter-signal`](#ref-fastmath-signal--filter_signal), [`filter-filter-signal`](#ref-fastmath-signal--filter_filter_signal).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1309){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1312){.reference-source}
 
 
 ##### `filter-signal-1` {#ref-fastmath-signal--filter_signal_1 .reference-entry}
@@ -1886,7 +1911,7 @@ The filter is mutable: every call advances its internal state, use [`reset-IIR!`
 
 See also [`filter-signal`](#ref-fastmath-signal--filter_signal), [`reset-IIR!`](#ref-fastmath-signal--reset_IIR_BANG_).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1238){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1239){.reference-source}
 
 
 ##### `reset-IIR!` {#ref-fastmath-signal--reset_IIR_BANG_ .reference-entry}
@@ -1906,7 +1931,7 @@ Parameters:
 
 Returns the same (mutated) filter.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1256){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1257){.reference-source}
 
 
 ##### `unit-impulse` {#ref-fastmath-signal--unit_impulse .reference-entry}
@@ -1926,7 +1951,7 @@ Filtering a unit impulse gives the impulse response of a filter. Returns a vecto
 
 See also [`lfilter`](#ref-fastmath-signal--lfilter), [`filter-signal`](#ref-fastmath-signal--filter_signal).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1778){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1781){.reference-source}
 
 
 ### FIR filters {.unnumbered}
@@ -2439,7 +2464,7 @@ Boundary rule is to pad with zeros (as `scipy.signal.savgol_filter` with `mode='
 
 Returns filtering function which accepts collection of numbers and returns filtered signal (a vector). Throws `ex-info` for invalid arguments.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1358){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1361){.reference-source}
 
 
 ##### `moving-average-filter` {#ref-fastmath-signal--moving_average_filter .reference-entry}
@@ -2460,7 +2485,7 @@ Returns a function which accepts a sequence of numbers and returns the smoothed 
 
 This is [`savgol-filter`](#ref-fastmath-signal--savgol_filter) of order 0. See also [`kernel-smoothing-filter`](#ref-fastmath-signal--kernel_smoothing_filter).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1398){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1401){.reference-source}
 
 
 ##### `kernel-smoothing-filter` {#ref-fastmath-signal--kernel_smoothing_filter .reference-entry}
@@ -2484,7 +2509,7 @@ Weights `kernel(0, i step)`, `i = -(length-1)/2, ..., (length-1)/2`, are normali
 
 Returns filtering function which returns a vector. See also [`savgol-filter`](#ref-fastmath-signal--savgol_filter).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1411){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/signal.clj#L1414){.reference-source}
 
 
 
