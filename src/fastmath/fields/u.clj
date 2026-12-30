@@ -1,4 +1,4 @@
-(ns fastmath.fields.u
+(ns ^:no-doc fastmath.fields.u
   (:require [fastmath.core :as m]
             [fastmath.vector :as v])
   (:import [fastmath.vector Vec2]))

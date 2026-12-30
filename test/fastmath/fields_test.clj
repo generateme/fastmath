@@ -104,7 +104,16 @@
       (is (= 0 (count (filter #(= :operation (:type %)) [(f/random-configuration 0 nil (r/rng :mersenne 1))])))))
     (testing "*skip-random-fields*"
       (binding [f/*skip-random-fields* true]
-        (is (every? (set f/fields-list-not-random)
-                    (map #(:name (f/random-configuration 0 nil (r/rng :mersenne %))) (range 50))))))
+        (let [variations (fn variations [node] (if (= :variation (:type node))
+                                                  [(:name node)]
+                                                  (mapcat variations (keep node [:var :var1 :var2]))))]
+          (is (every? (set f/fields-list-not-random)
+                      (mapcat #(variations (f/random-configuration 4 nil (r/rng :mersenne %))) (range 50)))))))
+    (testing "combine passes rng to the variations"
+      (let [noise {:type :variation :name :noise :amount 1.0 :config {}}
+            tree {:type :operation :name :add :amount 1.0 :var1 noise :var2 leaf}
+            run (fn [seed] (mapv (f/combine tree (r/rng :mersenne seed)) (repeat 5 p)))]
+        (is (= (run 7) (run 7)))
+        (is (not= (run 7) (run 8)))))
     (testing "random fields work"
       (is (instance? fastmath.vector.Vec2 ((f/random-field 2 (r/rng :mersenne 5)) p))))))

@@ -1,4 +1,4 @@
-(ns fastmath.fields.e
+(ns ^:no-doc fastmath.fields.e
   (:require [fastmath.core :as m]
             [fastmath.random :as r]
             [fastmath.vector :as v]

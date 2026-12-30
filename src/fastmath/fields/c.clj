@@ -1,4 +1,4 @@
-(ns fastmath.fields.c
+(ns ^:no-doc fastmath.fields.c
   (:refer-clojure :exclude [chunk])
   (:require [fastmath.vector :as v]
             [fastmath.core :as m]

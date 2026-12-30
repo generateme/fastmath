@@ -7,7 +7,7 @@
 
   - Construction and access: [[efloat]], [[->double]], [[lower-bound]], [[upper-bound]], [[mid-point]], [[width]], [[absolute-error]], [[relative-error]], [[equals?]], [[in-range?]].
   - Arithmetic: [[add]], [[sub]], [[mul]], [[div]], [[neg]], [[addf]], [[subf]], [[mulf]], [[divf]], [[fma]], [[difference-of-products]], [[sum-of-products]].
-  - Powers and logarithms: [[sq]], [[sqrt]], [[cbrt]], [[pown]], [[pow]], [[exp]], [[expm1]], [[log]], [[log1p]], [[hypot]], [[abs]].
+  - Powers and logarithms: [[sq]], [[sqrt]], [[cbrt]], [[fpow]], [[pow]], [[exp]], [[expm1]], [[log]], [[log1p]], [[hypot]], [[abs]].
   - Trigonometric and hyperbolic: [[sin]], [[cos]], [[tan]], [[asin]], [[acos]], [[atan]], [[sinh]], [[cosh]], [[tanh]], [[asinh]], [[acosh]], [[atanh]].
   - Order: [[min]], [[max]], [[floor]], [[ceil]].
   - Equations: [[quadratic]]."
@@ -45,8 +45,24 @@
 (defn- div- ^double [^double a ^double b] (m/prev-double (m// a b)))
 (defn- sqrt+ ^double [^double a] (m/next-double (m/sqrt a)))
 (defn- sqrt- ^double [^double a] (m/prev-double (m/sqrt a)))
-(defn- fma+ ^double [^double a ^double b ^double c] (m/next-double (m/fma a b c)))
-(defn- fma- ^double [^double a ^double b ^double c] (m/prev-double (m/fma a b c)))
+(defn- fma+ ^double [^double a ^double b ^double c] (m/next-double (if (or (m/zero? a) (m/zero? b)) c (m/fma a b c))))
+(defn- fma- ^double [^double a ^double b ^double c] (m/prev-double (if (or (m/zero? a) (m/zero? b)) c (m/fma a b c))))
+
+;; bounds of products and quotients with infinite bounds: 0 * inf is 0 (the zero bound is attained),
+;; inf / inf is the end of its range (0 or inf with the sign of the quotient), a NaN bound is unbounded
+
+(defn- bound* ^double [^double a ^double b] (if (or (m/zero? a) (m/zero? b)) 0.0 (m/* a b)))
+
+(defn- same-sign? [^double a ^double b] (m/pos? (m/* (m/signum a) (m/signum b))))
+
+(defn- bound-div-low ^double [^double a ^double b]
+  (let [q (m// a b)] (if (m/nan? q) (if (same-sign? a b) 0.0 ##-Inf) q)))
+
+(defn- bound-div-high ^double [^double a ^double b]
+  (let [q (m// a b)] (if (m/nan? q) (if (same-sign? a b) ##Inf 0.0) q)))
+
+(defn- low-or-unbounded ^double [^double x] (if (m/nan? x) ##-Inf x))
+(defn- high-or-unbounded ^double [^double x] (if (m/nan? x) ##Inf x))
 
 ;; java.lang.Math functions: the documented error (at most 1 ulp, 2.5 ulps for sinh, cosh, tanh) is covered by
 ;; moving the bound 2 (3) ulps outward; one step is not enough below a power of two, where the next ulp is half.
@@ -179,10 +195,10 @@
 
   See also [[mulf]], [[sq]], [[fma]]."
   ^EFloat [^EFloat ev1 ^EFloat ev2]
-  (let [m1 (m/* (.low ev1) (.low ev2))
-        m2 (m/* (.high ev1) (.low ev2))
-        m3 (m/* (.low ev1) (.high ev2))
-        m4 (m/* (.high ev1) (.high ev2))]
+  (let [m1 (bound* (.low ev1) (.low ev2))
+        m2 (bound* (.high ev1) (.low ev2))
+        m3 (bound* (.low ev1) (.high ev2))
+        m4 (bound* (.high ev1) (.high ev2))]
     (EFloat. (m/* (.v ev1) (.v ev2))
              (m/prev-double (m/min m1 m2 m3 m4))
              (m/next-double (m/max m1 m2 m3 m4)))))
@@ -197,13 +213,17 @@
   (let [v (m// (.v ev1) (.v ev2))]
     (if (in-range? ev2 0.0)
       (EFloat. v ##-Inf ##Inf)
-      (let [m1 (m// (.low ev1) (.low ev2))
-            m2 (m// (.high ev1) (.low ev2))
-            m3 (m// (.low ev1) (.high ev2))
-            m4 (m// (.high ev1) (.high ev2))]
+      (let [l1 (bound-div-low (.low ev1) (.low ev2))
+            l2 (bound-div-low (.high ev1) (.low ev2))
+            l3 (bound-div-low (.low ev1) (.high ev2))
+            l4 (bound-div-low (.high ev1) (.high ev2))
+            h1 (bound-div-high (.low ev1) (.low ev2))
+            h2 (bound-div-high (.high ev1) (.low ev2))
+            h3 (bound-div-high (.low ev1) (.high ev2))
+            h4 (bound-div-high (.high ev1) (.high ev2))]
         (EFloat. v
-                 (m/prev-double (m/min m1 m2 m3 m4))
-                 (m/next-double (m/max m1 m2 m3 m4)))))))
+                 (m/prev-double (m/min l1 l2 l3 l4))
+                 (m/next-double (m/max h1 h2 h3 h4)))))))
 
 (defn sq
   "Squares `ev`. The lower bound is zero when `ev` contains zero, which makes it tighter than `(mul ev ev)`.
@@ -244,7 +264,7 @@
                     (fma+ (.high ev1) (.low ev2) (.high ev3))
                     (fma+ (.low ev1) (.high ev2) (.high ev3))
                     (fma+ (.high ev1) (.high ev2) (.high ev3)))]
-    (EFloat. (m/fma (.v ev1) (.v ev2) (.v ev3)) low high)))
+    (EFloat. (m/fma (.v ev1) (.v ev2) (.v ev3)) (low-or-unbounded low) (high-or-unbounded high))))
 
 ;; corner i of the product box x*y: x bound i&1, y bound i>>1 (as pbrt-v4)
 
@@ -281,8 +301,8 @@
         high (m/difference-of-products (x-corner a ab-high) (y-corner b ab-high)
                                        (x-corner c cd-low) (y-corner d cd-low))]
     (EFloat. (m/difference-of-products (.v a) (.v b) (.v c) (.v d))
-             (m/prev-double (m/prev-double low))
-             (m/next-double (m/next-double high)))))
+             (low-or-unbounded (m/prev-double (m/prev-double low)))
+             (high-or-unbounded (m/next-double (m/next-double high))))))
 
 (defn sum-of-products
   "Computes `a * b + c * d` with each bound accurate to a few ulps, also when the two products nearly cancel.
@@ -421,9 +441,10 @@
 
   See also [[mul]]."
   ^EFloat [^EFloat ev ^double v]
-  (if (m/pos? v)
-    (EFloat. (m/* (.v ev) v) (mul- (.low ev) v) (mul+ (.high ev) v))
-    (EFloat. (m/* (.v ev) v) (mul- (.high ev) v) (mul+ (.low ev) v))))
+  (cond
+    (m/zero? v) (EFloat. (m/* (.v ev) v) 0.0 0.0)
+    (m/pos? v) (EFloat. (m/* (.v ev) v) (mul- (.low ev) v) (mul+ (.high ev) v))
+    :else (EFloat. (m/* (.v ev) v) (mul- (.high ev) v) (mul+ (.low ev) v))))
 
 (defn divf
   "Divides `ev` by the number `v`. Division by zero gives the bounds `[##-Inf, ##Inf]`.
@@ -495,8 +516,40 @@
 
 (defn- math-pow ^double [^double x ^double y] (Math/pow x y))
 
-(defn pown
-  "Integer power `x^n` of `ev`.
+;; |n| > 2^53 is not a double: x^n lies between the powers at the neighbouring doubles of n
+
+(def ^{:private true :const true :tag 'long} exact-exponent-limit (bit-shift-left 1 53))
+
+(defn- magnitude-pow-low
+  "Lower bound of `|x|^n` before the outward step."
+  ^double [^double x ^long n]
+  (let [a (m/abs x) y (double n)]
+    (if (m/<= (m/abs n) exact-exponent-limit)
+      (math-pow a y)
+      (m/min (math-pow a (m/prev-double y)) (math-pow a (m/next-double y))))))
+
+(defn- magnitude-pow-high
+  "Upper bound of `|x|^n` before the outward step."
+  ^double [^double x ^long n]
+  (let [a (m/abs x) y (double n)]
+    (if (m/<= (m/abs n) exact-exponent-limit)
+      (math-pow a y)
+      (m/max (math-pow a (m/prev-double y)) (math-pow a (m/next-double y))))))
+
+(defn- negative-odd-power? [^double x ^long n] (and (m/neg? x) (m/odd? n)))
+
+(defn- int-pow-low
+  "Lower bound of `x^n` before the outward step."
+  ^double [^double x ^long n]
+  (if (negative-odd-power? x n) (m/- (magnitude-pow-high x n)) (magnitude-pow-low x n)))
+
+(defn- int-pow-high
+  "Upper bound of `x^n` before the outward step."
+  ^double [^double x ^long n]
+  (if (negative-odd-power? x n) (m/- (magnitude-pow-low x n)) (magnitude-pow-high x n)))
+
+(defn fpow
+  "Integer power `x^n` of `ev`, for any `long` exponent.
 
   Tighter than repeated [[mul]]: an even power of an interval containing zero starts at zero, as [[sq]]. A negative odd power of an interval containing zero gives `[##-Inf, ##Inf]`; `n = 0` gives exactly 1.
 
@@ -505,24 +558,27 @@
   - `ev` (EFloat): the base.
   - `n` (long): the exponent.
 
-  See also [[pow]], [[sq]]."
+  See also [[pow]], [[sq]], `fastmath.core/fpow`."
   ^EFloat [^EFloat ev ^long n]
-  (let [y (double n)
-        v (math-pow (.v ev) y)]
+  (let [v (let [x (.v ev) p (math-pow (m/abs x) (double n))] (if (negative-odd-power? x n) (m/- p) p))]
     (cond
       (m/zero? n) (EFloat. v 1.0 1.0)
-      (m/even? n) (let [a (math-pow (magnitude-low ev) y)
-                        b (math-pow (magnitude-high ev) y)]
+      (m/even? n) (let [lo (magnitude-low ev) hi (magnitude-high ev)]
                     (EFloat. v
-                             (m/max 0.0 (step-down (m/min a b) math-steps))
-                             (step-up (m/max a b) math-steps)))
+                             (m/max 0.0 (step-down (m/min (magnitude-pow-low lo n) (magnitude-pow-low hi n)) math-steps))
+                             (step-up (m/max (magnitude-pow-high lo n) (magnitude-pow-high hi n)) math-steps)))
       (m/pos? n) (EFloat. v
-                          (step-down (math-pow (.low ev) y) math-steps)
-                          (step-up (math-pow (.high ev) y) math-steps))
+                          (step-down (int-pow-low (.low ev) n) math-steps)
+                          (step-up (int-pow-high (.high ev) n) math-steps))
       (in-range? ev 0.0) (EFloat. v ##-Inf ##Inf)
       :else (EFloat. v
-                     (step-down (math-pow (.high ev) y) math-steps)
-                     (step-up (math-pow (.low ev) y) math-steps)))))
+                     (step-down (int-pow-low (.high ev) n) math-steps)
+                     (step-up (int-pow-high (.low ev) n) math-steps)))))
+
+(defn- corner-pow
+  "`x^y` at a corner of the bounds, `1` for `x = 1` (also with an infinite `y`)."
+  ^double [^double x ^double y]
+  (if (m/== x 1.0) 1.0 (math-pow x y)))
 
 (defn pow
   "Real power `x^y` of two `EFloat`s.
@@ -534,14 +590,14 @@
   - `base` (EFloat): `x`.
   - `exponent` (EFloat): `y`.
 
-  See also [[pown]], [[exp]], [[sqrt]]."
+  See also [[fpow]], [[exp]], [[sqrt]]."
   ^EFloat [^EFloat base ^EFloat exponent]
   (let [v (math-pow (.v base) (.v exponent))]
     (if (m/neg? (.high base))
       (EFloat. v ##NaN ##NaN)
-      (let [xl (m/max 0.0 (.low base)) xh (m/max 0.0 (.high base))
+      (let [xl (m/+ 0.0 (m/max 0.0 (.low base))) xh (m/+ 0.0 (m/max 0.0 (.high base))) ;; + 0.0 turns -0.0 into 0.0
             yl (.low exponent) yh (.high exponent)
-            p1 (math-pow xl yl) p2 (math-pow xh yl) p3 (math-pow xl yh) p4 (math-pow xh yh)]
+            p1 (corner-pow xl yl) p2 (corner-pow xh yl) p3 (corner-pow xl yh) p4 (corner-pow xh yh)]
         (EFloat. v
                  (m/max 0.0 (step-down (m/min p1 p2 p3 p4) math-steps))
                  (step-up (m/max p1 p2 p3 p4) math-steps))))))
@@ -549,7 +605,7 @@
 (defn cbrt
   "Cube root of `ev`, defined for negative values too.
 
-  See also [[sqrt]], [[pown]]."
+  See also [[sqrt]], [[fpow]]."
   ^EFloat [^EFloat ev]
   (EFloat. (Math/cbrt (.v ev))
            (step-down (Math/cbrt (.low ev)) math-steps)
@@ -697,7 +753,7 @@
   ^EFloat [^EFloat ev ^double s]
   (let [low (m/* s (.low ev))
         high (m/* s (.high ev))]
-    (EFloat. (m/* s (.v ev)) (m/min low high) (m/max low high))))
+    (EFloat. (m/* s (.v ev)) (m/prev-double (m/min low high)) (m/next-double (m/max low high)))))
 
 (defn quadratic
   "Solves `a t² + b t + c = 0`, returning both roots as `EFloat`s.

@@ -11,8 +11,8 @@ project: {type: book}
 book:
   chapters:
   - index.qmd
-  - part: Vector fields
-    chapters: [fields.overview.qmd, fields.gallery_01.qmd, fields.gallery_02.qmd, fields.gallery_03.qmd, fields.gallery_04.qmd, fields.gallery_05.qmd, fields.gallery_06.qmd, fields.gallery_07.qmd, fields.gallery_08.qmd, fields.gallery_09.qmd, fields.gallery_10.qmd, fields.gallery_11.qmd, fields.gallery_12.qmd, fields.gallery_13.qmd, fields.patterns.qmd]
+  - part: Utilities
+    chapters: [utilities.overview.qmd, utilities.distance.qmd, utilities.grid.qmd, utilities.easings.qmd, utilities.curves.qmd, utilities.efloat.qmd]
   favicon: clay/resources/favicon.png
   title: Fastmath documentation
   sidebar: {collapse-level: 1}

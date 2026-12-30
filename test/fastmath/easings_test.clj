@@ -54,6 +54,21 @@
     (is (== 1.0 (e/elastic-in 0.5 0.3 1.0)))
     (is (m/delta-eq (e/elastic-in 1.0 0.3 0.7) (e/elastic-in 0.5 0.3 0.7) 1.0e-15))))
 
+(deftest elastic-curried-test
+  (testing "the [amplitude period] arity returns the same easing as the 3-arity"
+    (let [ts (map #(/ % 100.0) (range -10 111))]
+      (doseq [[f3 a p] [[e/elastic-in 1.5 0.45] [e/elastic-out 0.5 0.3] [e/elastic-in-out 2.0 0.2]]
+              :let [f1 (f3 a p)]]
+        (is (every? #(== (f3 a p %) (f1 %)) ts))))))
+
+(deftest elastic-period-test
+  (testing "a non-positive or NaN period throws, in both parametrized arities"
+    (doseq [f [e/elastic-in e/elastic-out e/elastic-in-out]
+            p [0.0 -0.3 ##NaN]]
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"period" (f 1.0 p 0.5)))
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"period" (f 1.0 p))))
+    (is (= {:period -0.3} (try (e/elastic-out 1.0 -0.3) (catch clojure.lang.ExceptionInfo e (ex-data e)))))))
+
 (deftest reflect-test
   (is (m/delta-eq ((e/in-out e/cubic-in) 0.3) ((e/reflect e/cubic-in 0.5) 0.3) 1.0e-15))
   (is (m/delta-eq 0.3 ((e/reflect e/cubic-in 0.3) 0.3) 1.0e-15))

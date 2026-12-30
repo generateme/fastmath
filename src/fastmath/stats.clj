@@ -2956,6 +2956,8 @@
 
   Empty `vs` returns a well-formed, empty result (`:size` `0`, `:samples` `0`, `:min`/`:max` `nil`, `:bins`/`:bins-maps` `()`, `:frequencies` `{}`) rather than throwing.
 
+  Throws `ex-info` (from [[fastmath.grid/grid]]) when an explicit `size` is not a positive finite number or `:grid` is not one of [[fastmath.grid/cell-names]], also for empty `vs`; an estimated size is always valid.
+
   See also [[histogram]], [[estimate-grid-size]], [[fastmath.grid/grid]]."
   ([vs] (histogram2d vs nil nil))
   ([vs size-or-estimate-method] (histogram2d vs size-or-estimate-method nil))

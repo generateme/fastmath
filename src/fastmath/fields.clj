@@ -6,7 +6,9 @@
   - Creation: [[field]] creates a field by name with an optional scale `amount` and parameters; [[parametrization]] draws the missing parameters. A seeded `:rng` makes the parameters and the random values of a field reproducible. [[fields-list]], [[fields-list-random]], [[fields-list-not-random]] and [[fields-map]] name the fields.
   - Derived vector fields: [[derivative]], [[grad-x]], [[grad-y]], [[sum]], [[multiplication]], [[composition]], [[scalar->vector-field]].
   - Scalar fields: [[jacobian]], [[divergence]], [[curl]], [[magnitude]], [[heading]], [[cross]], [[dot]], [[angle-between]].
-  - Combinations: [[combine]] builds a field from a tree of variations and operations, [[random-configuration]] and [[randomize-configuration]] draw such trees, [[random-field]] combines a random one; [[*skip-random-fields*]] limits them to deterministic fields."
+  - Combinations: [[combine]] builds a field from a tree of variations and operations, [[random-configuration]] and [[randomize-configuration]] draw such trees, [[random-field]] combines a random one; [[*skip-random-fields*]] limits them to deterministic fields.
+
+  The namespaces `fastmath.fields.a` to `fastmath.fields.z` hold the implementations and are not a public API: their builders expect the complete parameters with `:rng`, as [[field]] passes them."
   (:require [fastmath.core :as m]
             [fastmath.random :as r]
             [fastmath.vector :as v]
@@ -45,14 +47,14 @@
 ;; ## Registry
 
 (def ^:private registry
-  "Variation key -> `{:type :make :config :parameter-keys}`: `(make amount params)` builds the field, `(config rng)` draws a parametrization (nil for a variation without parameters), `parameter-keys` (a delay) holds the keys it draws."
+  "Variation key -> `{:type :make :config :parameter-keys}`: `(make amount params)` builds the field (the builder var, so a redefinition is seen), `(config rng)` draws a parametrization (nil for a variation without parameters), `parameter-keys` (a delay) holds the keys it draws."
   (into (sorted-map)
         (for [ns-sym (map #(symbol (str "fastmath.fields." %)) "abcdefghijklmnopqrstuvwxyz")
               [sym v] (ns-publics ns-sym)
               :when (= (first (name sym)) (last (name ns-sym)))
               :let [{:keys [type config]} (v)]]
           [(keyword sym) {:type type
-                          :make @v
+                          :make v
                           :config config
                           :parameter-keys (when config (delay (set (keys (config (r/rng :jdk 0))))))}])))
 
@@ -90,7 +92,7 @@
   - `amount` (double, optional): the scale of the field, default `1.0`; most fields multiply their output by it.
   - `params` (map, optional): the parameters, completed by [[parametrization]]; missing parameters are drawn at random. `:rng` is the random number generator of the field: it draws the missing parameters and every random value of a random or pattern field at call time. A fresh generator is created when it is missing.
 
-  With a seeded `:rng` the field is reproducible: the same seed gives the same parameters and the same sequence of results. Fields with a `:seed` parameter (e.g. `:brownian`, `:arctruchet`, `:triantruchet`) also keep state between calls, so their results depend on the call order.
+  With a seeded `:rng` the field is reproducible: the same seed gives the same parameters and the same sequence of results. The generator is not thread-safe: a random field called from many threads (e.g. `pmap`) needs `fastmath.random/synced-rng` or one field per thread. Fields with a `:seed` parameter (e.g. `:brownian`, `:arctruchet`, `:triantruchet`) also keep state between calls, so their results depend on the call order.
 
   Throws `ex-info` with `{:field k}` for an unknown name.
 

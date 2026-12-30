@@ -5,7 +5,7 @@
 
   Families: [[linear]], `back` (overshoot), `bounce`, `circle`, `cubic`, `elastic` (oscillation), `exp`, `poly` (any power), `quad`, `sin`. [[easings-list]] maps their keyword names to the functions. [[out]], [[in-out]] and [[reflect]] build new easings from an in easing.
 
-  Values outside `[0,1]` extrapolate the formulas, some of them to `NaN` (`circle`)."
+  Values outside `[0,1]` extrapolate the formulas, some of them to `NaN`: `circle`, and `poly` with a non-integer exponent (`t < 0` for `poly-in`, `t > 1` for `poly-out`, both for `poly-in-out`)."
   (:require [fastmath.core :as m]))
 
 (set! *unchecked-math* :warn-on-boxed)
@@ -173,61 +173,107 @@
 (def ^{:const true :private true :tag 'double} elastic-default-period (m// 0.3 m/TWO_PI))
 (def ^{:const true :private true :tag 'double} elastic-default-shift (m/* (m/asin 1.0) elastic-default-period))
 
-(defn- elastic-params
-  "`[a p s]` of an elastic easing: amplitude at least `1`, period divided by 2π, phase shift."
-  [^double amplitude ^double period]
-  (let [a (m/max 1.0 amplitude)
-        p (m// period m/TWO_PI)]
-    [a p (m/* (m/asin (m// a)) p)]))
+(defn- elastic-amplitude
+  "Amplitude of an elastic easing, at least `1`."
+  ^double [^double amplitude]
+  (m/max 1.0 amplitude))
+
+(defn- elastic-period
+  "Period of an elastic easing divided by 2π; throws `ex-info` for a non-positive or `NaN` period."
+  ^double [^double period]
+  (if (m/pos? period)
+    (m// period m/TWO_PI)
+    (throw (ex-info "The period of an elastic easing must be positive." {:period period}))))
+
+(defn- elastic-shift
+  "Phase shift of an elastic easing from the amplitude `a` and the period divided by 2π `p`."
+  ^double [^double a ^double p]
+  (m/* (m/asin (m// a)) p))
+
+(defn- elastic-in*
+  "[[elastic-in]] with the amplitude `a`, the period divided by 2π `p` and the shift `s`."
+  ^double [^double a ^double p ^double s ^double t]
+  (let [t- (m/dec t)]
+    (m/* a (tpmt (m/- t-)) (m/sin (m// (m/- s t-) p)))))
+
+(defn- elastic-out*
+  "[[elastic-out]] with the amplitude `a`, the period divided by 2π `p` and the shift `s`."
+  ^double [^double a ^double p ^double s ^double t]
+  (m/- 1.0 (m/* a (tpmt t) (m/sin (m// (m/+ s t) p)))))
+
+(defn- elastic-in-out*
+  "[[elastic-in-out]] with the amplitude `a`, the period divided by 2π `p` and the shift `s`."
+  ^double [^double a ^double p ^double s ^double t]
+  (let [t2 (m/dec (m/+ t t))]
+    (m/* 0.5 (if (m/neg? t2)
+               (m/* a (tpmt (m/- t2)) (m/sin (m// (m/- s t2) p)))
+               (m/- 2.0 (m/* a (tpmt t2) (m/sin (m// (m/+ s t2) p))))))))
 
 (defn elastic-in
   "Elastic-in easing: an oscillation growing exponentially toward `1`, like a stretched spring.
 
   - `[t]`: amplitude `1` and period `0.3`.
-  - `[amplitude period t]`: `amplitude` (raised to `1` when smaller) scales the exponentially growing envelope of the oscillation, which reaches `amplitude` at `t = 1`. The swings stay below the envelope: with amplitude `1` the largest one goes about `0.37` below `0`. `period` is the length of one oscillation in units of `t`.
+  - `[amplitude period t]`: `amplitude` (raised to `1` when smaller) scales the exponentially growing envelope of the oscillation, which reaches `amplitude` at `t = 1`. The swings stay below the envelope: with amplitude `1` the largest one goes about `0.37` below `0`. `period` is the length of one oscillation in units of `t`, positive.
+  - `[amplitude period]`: returns the easing function of `t` with these parameters, computed once (faster than the 3-arity when called repeatedly).
 
-  Returns the eased value, exactly `0` and `1` at the ends (exponential rescaled as in d3-ease 3)."
+  Returns the eased value, exactly `0` and `1` at the ends (exponential rescaled as in d3-ease 3). Throws `ex-info` (ex-data `{:period period}`) when `period` is not positive."
   (^double [^double t]
    (let [t- (m/dec t)]
      (m/* (tpmt (m/- t-)) (m/sin (m// (m/- elastic-default-shift t-) elastic-default-period)))))
+  ([^double amplitude ^double period]
+   (let [a (elastic-amplitude amplitude)
+         p (elastic-period period)
+         s (elastic-shift a p)]
+     (fn ^double [^double t] (elastic-in* a p s t))))
   (^double [^double amplitude ^double period ^double t]
-   (let [[^double a ^double p ^double s] (elastic-params amplitude period)
-         t- (m/dec t)]
-     (m/* a (tpmt (m/- t-)) (m/sin (m// (m/- s t-) p))))))
+   (let [a (elastic-amplitude amplitude)
+         p (elastic-period period)]
+     (elastic-in* a p (elastic-shift a p) t))))
 (add-name elastic-in)
 
 (defn elastic-out
   "Elastic-out easing: overshoots and oscillates around `1` with decaying swings, `1 - elastic-in(1 - t)`.
 
   - `[t]`: amplitude `1` and period `0.3`.
-  - `[amplitude period t]`: `amplitude` (raised to `1` when smaller) scales the decaying envelope of the swings around `1`, which equals `amplitude` at `t = 0`. The swings stay below the envelope: with amplitude `1` the largest one goes about `0.37` above `1`. `period` is the length of one oscillation in units of `t`, as in [[elastic-in]].
+  - `[amplitude period t]`: `amplitude` (raised to `1` when smaller) scales the decaying envelope of the swings around `1`, which equals `amplitude` at `t = 0`. The swings stay below the envelope: with amplitude `1` the largest one goes about `0.37` above `1`. `period` is the length of one oscillation in units of `t`, positive, as in [[elastic-in]].
+  - `[amplitude period]`: returns the easing function of `t` with these parameters, computed once.
 
-  Returns the eased value, exactly `0` and `1` at the ends."
+  Returns the eased value, exactly `0` and `1` at the ends. Throws `ex-info` (ex-data `{:period period}`) when `period` is not positive."
   (^double [^double t]
    (m/- 1.0 (m/* (tpmt t) (m/sin (m// (m/+ elastic-default-shift t) elastic-default-period)))))
+  ([^double amplitude ^double period]
+   (let [a (elastic-amplitude amplitude)
+         p (elastic-period period)
+         s (elastic-shift a p)]
+     (fn ^double [^double t] (elastic-out* a p s t))))
   (^double [^double amplitude ^double period ^double t]
-   (let [[^double a ^double p ^double s] (elastic-params amplitude period)]
-     (m/- 1.0 (m/* a (tpmt t) (m/sin (m// (m/+ s t) p)))))))
+   (let [a (elastic-amplitude amplitude)
+         p (elastic-period period)]
+     (elastic-out* a p (elastic-shift a p) t))))
 (add-name elastic-out)
 
 (defn elastic-in-out
   "Elastic-in-out easing: [[elastic-in]] on the first half, [[elastic-out]] on the second.
 
   - `[t]`: amplitude `1` and period `0.3` (d3 convention; Penner uses `0.45` here).
-  - `[amplitude period t]`: `amplitude` (raised to `1` when smaller) scales the envelope of the oscillation, as in [[elastic-in]] and [[elastic-out]], each compressed to half of the time and height. With amplitude `1` the largest swings go about `0.19` below `0` and above `1`. `period` is the period of [[elastic-in]] before the compression, so one oscillation lasts `period / 2` in units of `t`.
+  - `[amplitude period t]`: `amplitude` (raised to `1` when smaller) scales the envelope of the oscillation, as in [[elastic-in]] and [[elastic-out]], each compressed to half of the time and height. With amplitude `1` the largest swings go about `0.19` below `0` and above `1`. `period` (positive) is the period of [[elastic-in]] before the compression, so one oscillation lasts `period / 2` in units of `t`.
+  - `[amplitude period]`: returns the easing function of `t` with these parameters, computed once.
 
-  Returns the eased value, exactly `0` and `1` at the ends."
+  Returns the eased value, exactly `0` and `1` at the ends. Throws `ex-info` (ex-data `{:period period}`) when `period` is not positive."
   (^double [^double t]
    (let [t2 (m/dec (m/+ t t))]
      (m/* 0.5 (if (m/neg? t2)
                 (m/* (tpmt (m/- t2)) (m/sin (m// (m/- elastic-default-shift t2) elastic-default-period)))
                 (m/- 2.0 (m/* (tpmt t2) (m/sin (m// (m/+ elastic-default-shift t2) elastic-default-period))))))))
+  ([^double amplitude ^double period]
+   (let [a (elastic-amplitude amplitude)
+         p (elastic-period period)
+         s (elastic-shift a p)]
+     (fn ^double [^double t] (elastic-in-out* a p s t))))
   (^double [^double amplitude ^double period ^double t]
-   (let [[^double a ^double p ^double s] (elastic-params amplitude period)
-         t2 (m/dec (m/+ t t))]
-     (m/* 0.5 (if (m/neg? t2)
-                (m/* a (tpmt (m/- t2)) (m/sin (m// (m/- s t2) p)))
-                (m/- 2.0 (m/* a (tpmt t2) (m/sin (m// (m/+ s t2) p)))))))))
+   (let [a (elastic-amplitude amplitude)
+         p (elastic-period period)]
+     (elastic-in-out* a p (elastic-shift a p) t))))
 (add-name elastic-in-out)
 
 ;; exp

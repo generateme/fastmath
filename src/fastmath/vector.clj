@@ -1424,13 +1424,15 @@
   "Computes the discrete distance between two vectors `v1` and `v2`.
 
   This is the number of positions where the corresponding elements are considered different.
-  With an optional absolute tolerance `eps`, elements at index `i` are considered different if `|v1_i - v2_i| > eps`.
+  With an optional absolute tolerance `eps`, elements at index `i` are considered different if `|v1_i - v2_i| > eps`. Equal elements, including equal infinities, and two `##NaN`s count as the same.
 
   Returns the count of differing elements."
-  (^double [v1 v2]
-   (sum (prot/fmap (prot/sub v1 v2) (fn [^double v] (if (m/zero? v) 0.0 1.0)))))
+  (^double [v1 v2] (dist-discrete v1 v2 0.0))
   (^double [v1 v2 ^double eps]
-   (sum (prot/fmap (prot/abs (prot/sub v1 v2)) (fn [^double v] (if (m/<= v eps) 0.0 1.0))))))
+   (let [same? (fn [^double a ^double b]
+                 (or (m/== a b) (m/<= (m/abs (m/- a b)) eps) (and (m/nan? a) (m/nan? b))))]
+     (double (reduce (fn [^long acc same] (if same acc (m/inc acc))) 0
+                     (map same? (vec->seq v1) (vec->seq v2)))))))
 
 (defn dist-canberra
   "Canberra distance: the sum, over each element pair, of `|x1-x2| / (|x1|+|x2|)`.
@@ -1453,7 +1455,7 @@
 (defn dist-ang
   "Angular distance: the angle between `v1` and `v2` (see [[angle-between]]), scaled to `[0,1]` by dividing by π.
 
-  Computed from the unit vectors as `2 atan2(|u1-u2|, |u1+u2|)`, accurate also for (nearly) parallel vectors: `0.0` for `v` and `3v`. Returns `##NaN` if either vector is zero."
+  Computed from the unit vectors as `2 atan2(|u1-u2|, |u1+u2|)`, accurate also for (nearly) parallel vectors: `0.0` for `v` and `3v`. Returns `##NaN` if either vector is zero. Vectors whose length overflows or underflows are not rescaled, see `fastmath.distance/angular`."
   ^double [v1 v2]
   (let [m1 (mag v1)
         m2 (mag v2)]
@@ -1466,7 +1468,7 @@
 (defn sim-cos
   "Cosine similarity: the cosine of the angle between `v1` and `v2`, ranging from `-1` (opposite direction) to `1` (same direction), `0` when perpendicular. The result is clamped to `[-1,1]` against rounding.
 
-  Returns `##NaN` if either vector is zero (undefined direction)."
+  Returns `##NaN` if either vector is zero (undefined direction). Vectors whose length overflows or underflows are not rescaled and give a wrong value, see `fastmath.distance/cosine`."
   ^double [v1 v2]
   (let [c (m// (dot v1 v2) (m/* (mag v1) (mag v2)))]
     (if (m/nan? c) c (m/constrain c -1.0 1.0))))

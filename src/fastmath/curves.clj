@@ -9,7 +9,8 @@
   (:require [fastmath.core :as m]
             [fastmath.vector :as v]
             [fastmath.random :as r])
-  (:import [fastmath.vector Vec2]))
+  (:import [fastmath.vector Vec2]
+           [clojure.lang IFn$DD]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
@@ -130,10 +131,10 @@
                   (m/* d (m/sin ratio)))))))
 
 (defn- polar-curve
-  "A curve of the radius `r(t)` at the angle `t`."
-  [radius]
+  "A curve of the radius `r(t)` at the angle `t`; `radius` is a primitive `double -> double` function."
+  [^IFn$DD radius]
   (fn [^double t]
-    (let [r (double (radius t))]
+    (let [r (.invokePrim radius t)]
       (Vec2. (m/* r (m/cos t)) (m/* r (m/sin t))))))
 
 (defn- rose
@@ -230,7 +231,7 @@
   - `k`: a curve name, one of [[curves-list]].
   - `params` (optional map): parameters to keep; a key with `nil` counts as missing. `:rng` (a generator, see [[fastmath.random/rng]]) draws the random defaults; without it a fresh, unseeded generator is created.
 
-  Defaults are fixed for most sizes (e.g. `:a`, `:b` = 1) and random for the shape parameters and for a few sizes (`:a` of `:archimedean-spiral`, `:a`, `:b` of `:piriform`, `:R`, `:r`, `:d` of the trochoids), drawn only for the missing keys (see [[curve]] for the parameters and their defaults). Returns a map without `:rng`.
+  Defaults are fixed for most sizes (e.g. `:a`, `:b` = 1) and random for the shape parameters and for a few sizes (`:a` of `:archimedean-spiral`, `:a`, `:b` of `:piriform`, `:R`, `:r`, `:d` of the trochoids); see [[curve]] for the parameters and their defaults. Every call draws all random defaults of the curve, also for the given keys, which then override the drawn values: the defaults of the missing keys depend on the generator only, not on which keys are given. Returns a map without `:rng`.
 
   Throws `ex-info` for an unknown curve name."
   ([k] (parametrization k nil))
@@ -266,7 +267,7 @@
   - `:superformula` - the Gielis curve in polar form `r(t) = (|cos(m t/4)/a|^n2 + |sin(m t/4)/b|^n3)^(-1/n1)`; `:a`, `:b` = 1, `:m` ±[0.01, 2π], `:n1` [0.5, 5], `:n2`, `:n3` [-5, 5].
   - `:superformula-general` - the same with separate `:y` and `:z` instead of `m` in the cosine and the sine terms; `:y`, `:z` ±[0.01, 2π], `:n1` [0.5, 5], `:n2` [-5, 5], `:n3` [-5, -0.2].
 
-  The random ranges keep the periodic curves bounded; other values of the superformula exponents can make the radius infinite.
+  The random ranges keep the periodic curves bounded; other values of the superformula exponents can make the radius infinite. A negative `n2` (`n3`) makes the radius `0` where the cosine (sine) term vanishes, so the curve passes through the origin; with the random defaults of `:superformula-general` (`n3 < 0`) it always does, at `t = 0` among others.
 
   Throws `ex-info` for an unknown curve name."
   ([k] (curve k nil))

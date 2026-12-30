@@ -257,7 +257,7 @@ len
 ;; ## Powers and logarithms
 
 (book/defined-functions "Powers and logarithms"
-                        [["powers" '[sq sqrt cbrt pown pow hypot abs]]
+                        [["powers" '[sq sqrt cbrt fpow pow hypot abs]]
                          ["exponential" '[exp expm1 log log1p]]])
 
 ;; The bounds of a function come from its values at the ends of the interval, or at the extreme magnitudes for the
@@ -272,7 +272,7 @@ len
 ;; * `(sq ev)` - $x^2$, the lower bound is 0 when the interval contains zero; returns an `EFloat`.
 ;; * `(sqrt ev)` - $\sqrt{x}$, for $x \ge 0$; returns an `EFloat`.
 ;; * `(cbrt ev)` - $\sqrt[3]{x}$, for any $x$; returns an `EFloat`.
-;; * `(pown ev n)` - $x^n$ for an integer $n$, even powers like `sq`; returns an `EFloat`.
+;; * `(fpow ev n)` - $x^n$ for an integer $n$, even powers like `sq`; returns an `EFloat`.
 ;; * `(pow base exponent)` - $x^y$ for $x \ge 0$; returns an `EFloat`.
 ;; * `(hypot ev1 ev2)` - $\sqrt{x^2 + y^2}$ without overflow of the squares; returns an `EFloat`.
 ;; * `(abs ev)` - $|x|$; returns an `EFloat`.
@@ -286,7 +286,7 @@ len
  (efloat/sq x)
  (efloat/sqrt y)
  (efloat/cbrt (efloat/efloat -8.0))
- (efloat/pown y 3)
+ (efloat/fpow y 3)
  (efloat/pow y x)
  (efloat/hypot x y)
  (efloat/abs z)
@@ -295,9 +295,9 @@ len
  (efloat/log y)
  (efloat/log1p (efloat/efloat 1.0e-10)))
 
-;; `pown` treats the base as one variable, like `sq`. The cube of $[-1, 2]$ by `pown` and by repeated `mul`:
+;; `fpow` treats the base as one variable, like `sq`. The cube of $[-1, 2]$ by `fpow` and by repeated `mul`:
 
-[(efloat/pown z 3) (efloat/mul z (efloat/mul z z))]
+[(efloat/fpow z 3) (efloat/mul z (efloat/mul z z))]
 
 ;; The parts outside the domain are ignored: the logarithm of $[-1, 2]$ is the logarithm of $[0, 2]$:
 
@@ -325,9 +325,9 @@ len
 
 [(efloat/log1p tiny) (efloat/log (efloat/addf tiny 1.0))]
 
-;; `pown` with $n = 0$ gives exactly 1, for any base:
+;; `fpow` with $n = 0$ gives exactly 1, for any base:
 
-(efloat/pown z 0)
+(efloat/fpow z 0)
 
 ;; ## Trigonometric and hyperbolic functions
 

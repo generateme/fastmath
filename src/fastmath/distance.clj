@@ -11,20 +11,30 @@
   (:require [fastmath.core :as m]
             [fastmath.vector :as v]
             [fastmath.matrix :as mat])
-  (:import [clojure.lang IFn AFn]
+  (:import [clojure.lang IFn AFn ArityException]
+           [fastmath.vector Vec2 Vec3 Vec4]
            [org.apache.commons.math3.ml.distance DistanceMeasure]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
 
-(defn- check-sizes!
-  "Throws `ex-info` when the points `v1` and `v2` differ in size."
+(defn- fixed-size-pair?
+  "True for two `Vec2`s, `Vec3`s or `Vec4`s, whose sizes need no check."
   [v1 v2]
-  (let [s1 (v/size v1)
-        s2 (v/size v2)]
-    (when-not (m/== s1 s2)
-      (throw (ex-info (str "Points should have the same number of elements, got " s1 " and " s2 ".")
-                      {:sizes [s1 s2]})))))
+  (and (identical? (class v1) (class v2))
+       (or (instance? Vec2 v1) (instance? Vec3 v1) (instance? Vec4 v1))))
+
+(defn- check-sizes!
+  "Throws `ex-info` when the points `v1` and `v2` differ in size, or when only one of them is a number."
+  [v1 v2]
+  (when-not (fixed-size-pair? v1 v2)
+    (when-not (= (number? v1) (number? v2))
+      (throw (ex-info "Points should be both numbers or both vectors." {:numbers [(number? v1) (number? v2)]})))
+    (let [s1 (v/size v1)
+          s2 (v/size v2)]
+      (when-not (m/== s1 s2)
+        (throw (ex-info (str "Points should have the same number of elements, got " s1 " and " s2 ".")
+                        {:sizes [s1 s2]}))))))
 
 (defn- rescaled
   "`v` divided by its largest absolute element (unchanged when that is zero or not finite)."
@@ -91,22 +101,19 @@
 
 (defn discrete
   "Discrete (Hamming) distance between points `v1` and `v2`: the number of positions with different values. Two `##NaN`s at a position count as equal. Throws `ex-info` for points of different sizes."
-  ^double [v1 v2]
-  (check-sizes! v1 v2)
-  (double (reduce m/+ 0 (map (fn [^double a ^double b]
-                               (if (or (m/== a b) (and (m/nan? a) (m/nan? b))) 0 1))
-                             (v/vec->seq v1) (v/vec->seq v2)))))
+  ^double [v1 v2] (check-sizes! v1 v2) (v/dist-discrete v1 v2))
 
 (defn cosine
   "Cosine similarity of points `v1` and `v2`, `(v1 . v2) / (|v1| |v2|)`, in `[-1,1]`: `1` for the same direction, `0` for perpendicular, `-1` for opposite. A similarity, not a distance.
 
-  Returns `##NaN` when either point is zero. Points whose plain computation overflows or underflows are rescaled. Throws `ex-info` for points of different sizes.
+  Returns `##NaN` when either point is zero. A point whose squared length is outside `[1e-290, 1e290]` is rescaled by its largest absolute element first, so huge and tiny points work. Throws `ex-info` for points of different sizes.
 
   See also [[cosine-distance]], [[angular]]."
   ^double [v1 v2]
   (check-sizes! v1 v2)
-  (let [c (v/sim-cos v1 v2)]
-    (if (m/nan? c) (v/sim-cos (rescaled v1) (rescaled v2)) c)))
+  (let [safe? (fn [^double s] (and (m/>= s 1.0e-290) (m/<= s 1.0e290)))]
+    (v/sim-cos (if (safe? (v/magsq v1)) v1 (rescaled v1))
+               (if (safe? (v/magsq v2)) v2 (rescaled v2)))))
 
 (defn cosine-distance
   "Cosine distance of points `v1` and `v2`, `1 - cosine`, in `[0,2]`. Not a metric (no triangle inequality); [[angular]] is the metric on directions.
@@ -126,32 +133,59 @@
   (check-sizes! v1 v2)
   (v/dist-ang (rescaled v1) (rescaled v2)))
 
+(defn- sin-half-angle-2
+  "`|a - b|` of unit vectors `a`, `b`: twice the sine of half the angle between them."
+  ^double [a b] (v/mag (v/sub a b)))
+
+(defn- sine-between
+  "Sine of the angle between unit vectors `a` and `b`, `|a - b| |a + b| / 2`, accurate for nearly (anti)parallel vectors."
+  ^double [a b] (m/* 0.5 (v/mag (v/sub a b)) (v/mag (v/add a b))))
+
 (defn weierstrass
   "Weierstrass metric of points `v1` and `v2`, `acosh(sqrt(1 + |v1|^2) sqrt(1 + |v2|^2) - v1 . v2)`: the hyperbolic distance in the Weierstrass (hyperboloid) model.
 
-  Computed in a form without cancellation, `0.0` for equal points also far from the origin. Throws `ex-info` for points of different sizes."
+  Computed as `2 asinh(c / 2)` from the chord `c` between the points on the hyperboloid, in a form without cancellation: accurate also for near points far from the origin (`[1e8]` and `[100000001]` are `1e-8` apart) and `0.0` for equal points. Points with elements above about `1e150` overflow. Throws `ex-info` for points of different sizes."
   ^double [v1 v2]
   (check-sizes! v1 v2)
-  (let [n1 (m/sqrt (m/inc (v/magsq v1)))
-        n2 (m/sqrt (m/inc (v/magsq v2)))
-        dn (m// (v/dot (v/sub v1 v2) (v/add v1 v2)) (m/+ n1 n2))
-        u (m/max 0.0 (m/* 0.5 (m/- (v/dist-sq v1 v2) (m/sq dn))))]
-    (m/log1p (m/+ u (m/sqrt (m/* u (m/+ u 2.0)))))))
+  (let [delta (v/sub v1 v2)
+        dm (v/mag delta)]
+    (if (m/zero? dm)
+      0.0
+      (let [m1 (v/mag v1) m2 (v/mag v2)
+            n1 (m/sqrt (m/inc (m/sq m1))) n2 (m/sqrt (m/inc (m/sq m2)))
+            s (v/add v1 v2) ms (v/mag s)
+            nn (m/+ n1 n2)
+            ;; nn - ms as a sum of non-negative terms: (n1 - m1) + (n2 - m2) + (m1 + m2 - ms)
+            spread (if (or (m/zero? m1) (m/zero? m2))
+                     0.0
+                     (m/* m1 (m// m2 (m/+ m1 m2 ms)) (m/sq (sin-half-angle-2 (v/div v1 m1) (v/div v2 m2)))))
+            gap (m/+ (m// (m/+ n1 m1)) (m// (m/+ n2 m2)) spread)
+            one-minus-r2 (m/* (m// gap nn) (m// (m/+ nn ms) nn))
+            r-sin (if (m/zero? ms) 0.0 (m/* (m// ms nn) (sine-between (v/div delta dm) (v/div s ms))))
+            chord (m/* dm (m/sqrt (m/+ one-minus-r2 (m/sq r-sin))))]
+        (m/* 2.0 (m/asinh (m/* 0.5 chord)))))))
 
 (defn haversine
-  "Great-circle distance between two `[latitude longitude]` points (radians) on the unit sphere, by the haversine formula. Multiply by the radius for other spheres. A metric on the sphere. Throws `ex-info` for points of different sizes."
-  ^double [lat-lon1 lat-lon2] (check-sizes! lat-lon1 lat-lon2) (m/haversine-dist lat-lon1 lat-lon2))
+  "Great-circle distance between two `[latitude longitude]` points (radians) on the unit sphere, by the haversine formula. Multiply by the radius for other spheres. A metric on the sphere. Throws `ex-info` for points of a size other than 2."
+  ^double [lat-lon1 lat-lon2]
+  (check-sizes! lat-lon1 lat-lon2)
+  (when-not (m/== 2 (v/size lat-lon1))
+    (throw (ex-info (str "Points should be [latitude longitude], got " (v/size lat-lon1) " elements.") {:size (v/size lat-lon1)})))
+  (m/haversine-dist lat-lon1 lat-lon2))
 
 (defn periodic-euclidean
   "Euclidean distance between points `v1` and `v2` with periodic boundaries (on a torus): each difference is taken modulo its period, the shorter way around.
 
-  - `w`: the period, a number for all dimensions or a sequence with one period per dimension.
+  - `w`: the period, a positive number for all dimensions or a sequence with one positive period per dimension.
 
-  Throws `ex-info` for points of different sizes or a period sequence of another size."
+  Throws `ex-info` for points of different sizes, a period sequence of another size or a period that is not positive and finite."
   ^double [v1 v2 w]
   (check-sizes! v1 v2)
   (let [ws (vec (if (number? w) (repeat (v/size v1) w) w))
         _ (check-sizes! v1 ws)
+        _ (doseq [^double p ws]
+            (when-not (and (m/pos? p) (m/valid-double? p))
+              (throw (ex-info (str "Period should be positive and finite, got " p ".") {:period p}))))
         a1 (mapv (fn [^double x ^double m] (m/mod x m)) (v/abs (v/sub v1 v2)) ws)
         a2 (v/sub ws a1)]
     (v/mag (v/emn a1 a2))))
@@ -210,18 +244,18 @@
   ^double [v1 v2 ^double p weights]
   (check-sizes! v1 v2)
   (when weights (check-sizes! v1 weights))
-  (let [ws (or weights (repeat 1.0))]
-    (if (m/inf? p)
-      (reduce m/max 0.0 (map (fn [^double w ^double xx ^double yy]
-                               (if (m/pos? w) (m/abs (m/- xx yy)) 0.0)) ws (v/vec->seq v1) (v/vec->seq v2)))
-      (m/pow (reduce m/+ 0.0 (map (fn [^double w ^double xx ^double yy]
-                                    (m/* w (m/pow (m/abs (m/- xx yy)) p))) ws (v/vec->seq v1) (v/vec->seq v2)))
-             (m// p)))))
+  (let [diffs (v/vec->seq (v/abs (v/sub v1 v2)))]
+    (cond
+      (and (nil? weights) (m/inf? p)) (reduce m/max 0.0 diffs)
+      (nil? weights) (m/pow (reduce (fn [^double acc ^double d] (m/+ acc (m/pow d p))) 0.0 diffs) (m// p))
+      (m/inf? p) (reduce m/max 0.0 (map (fn [^double w ^double d] (if (m/pos? w) d 0.0)) weights diffs))
+      :else (m/pow (reduce m/+ 0.0 (map (fn [^double w ^double d] (if (m/zero? w) 0.0 (m/* w (m/pow d p)))) weights diffs))
+                   (m// p)))))
 
 (defn minkowski
   "Minkowski distance of order `p` between points `v1` and `v2`, `(sum w_i |v1_i - v2_i|^p)^(1/p)`, with optional `weights` `w_i` (default `1`).
 
-  - `p`: positive order; `1` is [[manhattan]], `2` is [[euclidean]], `##Inf` is [[chebyshev]] (over positions with a positive weight). For `p < 1` the result is not a metric (no triangle inequality).
+  - `p`: positive order; `1` is [[manhattan]], `2` is [[euclidean]], `##Inf` is [[chebyshev]] (over positions with a positive weight). For `p < 1` the result is not a metric (no triangle inequality). A position with zero weight is skipped, also when its difference is infinite.
   - `[v1 v2 p]`, `[v1 v2 p weights]`: the value.
   - `[p]`, `[p weights]`: a function of `v1` and `v2`.
 
@@ -261,20 +295,18 @@
 (defn ->acm-distance
   "Wraps a `distance` function as an Apache Commons Math `DistanceMeasure`, also callable as a Clojure function of two points.
 
-  A `DistanceMeasure` given as `distance` is wrapped so that it accepts any points [[fastmath.vector]] converts to `double[]`."
+  A `DistanceMeasure` given as `distance` is wrapped so that it accepts any points [[fastmath.vector]] converts to `double[]`. Calling the result with other than two arguments throws `clojure.lang.ArityException`."
   [distance]
-  (if (instance? DistanceMeasure distance)
-
+  (let [d (if (instance? DistanceMeasure distance)
+            (fn [x y] (.compute ^DistanceMeasure distance (v/vec->array x) (v/vec->array y)))
+            distance)]
     (reify
       DistanceMeasure
-      (compute [_ x y] (.compute ^DistanceMeasure distance (v/vec->array x) (v/vec->array y)))
+      (compute [_ x y] (d x y))
 
       IFn
-      (invoke [_ x y] (.compute ^DistanceMeasure distance (v/vec->array x) (v/vec->array y)))
-      (applyTo [this args] (AFn/applyToHelper this args)))
-
-    (reify
-      IFn
-      (invoke [_ x y] (distance x y))
-      (applyTo [this args] (AFn/applyToHelper this args))
-      DistanceMeasure (compute [_ x y] (distance x y)))))
+      (invoke [_] (throw (ArityException. 0 "->acm-distance")))
+      (invoke [_ _] (throw (ArityException. 1 "->acm-distance")))
+      (invoke [_ x y] (d x y))
+      (invoke [_ _ _ _] (throw (ArityException. 3 "->acm-distance")))
+      (applyTo [this args] (AFn/applyToHelper this args)))))

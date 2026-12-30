@@ -83,7 +83,25 @@
     (is (m/delta-eq 1.0 (/ (d/euclidean [1e200 1e200] [0 0]) (* (m/sqrt 2.0) 1e200)) 1.0e-15))
     (is (m/delta-eq 1.0 (/ (d/euclidean [1e-200 1e-200] [0 0]) (* (m/sqrt 2.0) 1e-200)) 1.0e-15))
     (is (m/delta-eq 1.0 (d/cosine [1e200 1e200] [1e200 1e200]) 1.0e-15))
-    (is (m/delta-eq 0.25 (d/angular [1e-200 0] [1e-200 1e-200]) 1.0e-15)))
+    (is (m/delta-eq 0.25 (d/angular [1e-200 0] [1e-200 1e-200]) 1.0e-15))
+    (is (m/delta-eq m/SQRT2_2 (d/cosine [1.3e200 0] [1e108 1e108])) "partial overflow")
+    (is (m/delta-eq m/SQRT2_2 (d/cosine [3e-160 0] [1e-160 1e-160])) "subnormal products"))
+  (testing "weierstrass without cancellation (mpmath, 60 digits)"
+    (doseq [[a b expected] [[[1e8] [100000001.0] 9.9999999499999998333e-9]
+                            [[1e8 1e8] [1e8 1.0000000001e8] 0.007071056873572946968]
+                            [[3.0 -2.0] [-1.0 4.0] 3.9839790293060937107]
+                            [[0.0 0.0] [1e-9 0.0] 1.0000000000000000621e-9]
+                            [[1e6 -1e6 5.0] [1e6 -1e6 5.5] 0.49493292309118446181]
+                            [[1.0 2.0] [-1.0 -2.0] 3.0889699048446030179]
+                            [[0.0] [2.5] 1.6472311463710957106]
+                            [[1e100 0] [0 1e100] 461.21016577936908214]]]
+      (is (m/delta-eq expected (d/weierstrass a b)) (str a b))))
+  (testing "vector distances without rescaling"
+    (is (m/delta-eq 0.25 (v/dist-ang (v/vec2 1 0) (v/vec2 1 1))))
+    (is (m/delta-eq -1.0 (v/sim-cos (v/vec2 1 2) (v/vec2 -2 -4))))
+    (is (zero? (v/dist-discrete [1 ##NaN ##Inf] [1 ##NaN ##Inf]))))
+  (testing "minkowski skips zero weights, also with infinite differences"
+    (is (m/delta-eq 3.0 (d/minkowski [1 ##Inf] [4 0] 2.0 [1.0 0.0]))))
   (testing "cosine is clamped to [-1,1], cosine-distance to [0,2]"
     (let [rng (r/rng :mersenne 2)
           xs (repeatedly 1000 #(v/generate-vec3 (fn [] (r/drandom rng -10.0 10.0))))]
@@ -105,7 +123,11 @@
         (is (= {:sizes [3 2]} (ex-data e)))))
     (is (thrown? clojure.lang.ExceptionInfo (d/mahalanobis [1 2 3] [0 0] [[1 0] [0 1]])))
     (is (thrown? clojure.lang.ExceptionInfo (d/minkowski [1 2] [3 4] 2.0 [1.0])))
-    (is (thrown? clojure.lang.ExceptionInfo (d/periodic-euclidean [1 1] [9 9] [10]))))
+    (is (thrown? clojure.lang.ExceptionInfo (d/periodic-euclidean [1 1] [9 9] [10])))
+    (is (= {:period 0.0} (try (d/periodic-euclidean [1 1] [9 9] [10 0.0]) (catch clojure.lang.ExceptionInfo e (ex-data e)))))
+    (is (= {:size 3} (try (d/haversine [1 2 3] [1 2 3]) (catch clojure.lang.ExceptionInfo e (ex-data e)))))
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"numbers" (d/manhattan 1.0 [1.0])))
+    (is (thrown? clojure.lang.ArityException ((d/->acm-distance d/euclidean) [1 2]))))
   (testing "Vec2, double arrays, sequences and numbers"
     (is (m/delta-eq 5.0 (d/euclidean (v/vec2 0 0) (v/vec2 3 4))))
     (is (m/delta-eq 5.0 (d/euclidean (double-array [0 0]) (double-array [3 4]))))

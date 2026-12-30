@@ -7,7 +7,7 @@ All notable changes to this project will be documented in this file. This change
 
 * `fastmath.curves` curves `:epitrochoid`, `:rose`, `:archimedean-spiral`, `:logarithmic-spiral`, `:lemniscate`, `:limacon`, `:butterfly`, `:cycloid`; `:delta` (phase) of `:lissajous`
 * `fastmath.distance/cosine-distance`
-* `fastmath.efloat` `exp`, `expm1`, `log`, `log1p`, `pown`, `pow`, `cbrt`, `hypot`, `tan`, `asin`, `atan`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`
+* `fastmath.efloat` `exp`, `expm1`, `log`, `log1p`, `fpow`, `pow`, `cbrt`, `hypot`, `tan`, `asin`, `atan`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`
 * `fastmath.polynomials/integrate` (antiderivative of any order, definite integral), `compose`, `divide` (quotient and remainder), `polynomial->ratio-polynomial` (exact values of double coefficients), `ratio-polynomial->polynomial`
 * `fastmath.interpolation/loess` returns a `Loess` record: `(f x true)` gives `[fit stderr]` (hat matrix of the local fits, as R `predict.loess(se = TRUE)`), with `:sigma`, `:df`, `:trace`; `fastmath.interpolation/bootstrap` - bootstrap band of any 1D interpolator / smoother (`Bootstrap` record, `(f x level)`; samples from `fastmath.stats.bootstrap`, `:ci` percentile / basic / normal / bc)
 * `fastmath.interpolation/kriging` returns `[value sd]` for `(f x true)` - the kriging standard deviation (gstat `var1.var` is `sd^2`)
@@ -52,7 +52,7 @@ All notable changes to this project will be documented in this file. This change
 
 ### Fixed
 
-* `fastmath.fields`: `parametrization` and `field` take `:rng` (fresh generator otherwise), draw only when parameters are missing, and random fields draw their call-time values from it (`combine`, `random-field` pass it on); random choices no longer use `clojure.core/rand-nth`; `curl` sign (positive counterclockwise); `arctruchet` parameters never throw; `combine` accepts `:derivative`; unknown field or operation throws `ex-info`
+* `fastmath.fields`: `parametrization` and `field` take `:rng` (fresh generator otherwise), draw only when parameters are missing, and random fields draw their call-time values from it (`combine`, `random-field` pass it on); random choices no longer use `clojure.core/rand-nth`; `curl` sign (positive counterclockwise); `arctruchet` parameters never throw; `combine` accepts `:derivative`, an unknown operation throws `ex-info`
 * `fastmath.efloat` is sound: `sub`, `sin`, `cos`, `difference-of-products`, `sum-of-products` (and `quadratic`) could miss the exact result; `sin`/`cos` work on the whole real line; `min`/`max` return `EFloat`; `efloat` orders the bounds; `sqrt` clamps at 0; `div` keeps `v1/v2`
 * `fastmath.easings`: `exp` and `elastic` end exactly at 0 and 1 (rescaled as d3-ease 3), an elastic amplitude below 1 is clamped in the swing too, `sin-in` and `back` end exactly; `reflect` throws for a center outside (0,1)
 * `fastmath.grid`: a point on a negative row boundary of `:rhombus` got the wrong cell; `corners` accepts `x y`; `grid` throws `ex-info` for a size that is not positive and finite
@@ -184,6 +184,7 @@ All notable changes to this project will be documented in this file. This change
 ### Changed
 
 * `fastmath.curves`: `:superellipse` and `:superellipse-general` are Lamé curves (were copies of the superformula); `parametrization` draws only missing keys from `:rng` (a fresh generator when missing), `nil` means the default; an unknown curve throws `ex-info`; random shape parameters avoid degenerate values; `curve` and `parametrization` are functions (were multimethods)
+* `fastmath.fields`: `field` and `parametrization` are functions over a registry (were multimethods, no `defmethod` extension); an unknown field throws `ex-info` (`parametrization` returned `{}`)
 * `fastmath.easings/easings-list` contains `:linear` and no longer the combinators `:out`, `:in-out`, `:reflect`
 * `fastmath.easings` `elastic-in`, `elastic-out`, `elastic-in-out` take `[amplitude period t]` and return the value (the 2-arity returned a function)
 * `fastmath.distance/shoenberg-transform` renamed to `schoenberg-transform`

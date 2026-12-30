@@ -1,0 +1,128 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Utilities {.unnumbered}
+
+Small namespaces used across fastmath and in generative graphics. Each has its own page:
+
+
+* [Distances](utilities.distance.html): `fastmath.distance`, the distances between points.
+    * Metrics between numbers, vectors and sequences.
+    * Transformations of metrics.
+* [Grids](utilities.grid.html): `fastmath.grid`, tessellations of the plane.
+    * Square, triangle, rhombus and hexagonal cells.
+    * The cell of a point, and the points of a cell.
+* [Easings](utilities.easings.html): `fastmath.easings`, shapes of transitions in time for animations and gradients.
+* [Curves](utilities.curves.html): `fastmath.curves`, parametric plane curves. Among their families:
+    * astroids
+    * Lissajous figures
+    * trochoids
+    * superellipses
+    * the superformula
+* [EFloat](utilities.efloat.html): `fastmath.efloat`, floating point numbers with guaranteed bounds of the rounding
+  error.
+
+This page holds the namespace descriptions in its Reference.
+
+
+## Reference
+
+### `fastmath.distance` {.unnumbered}
+
+Distance functions between numbers, vectors and sequences, and transformations of distances.
+
+A distance takes two points and returns a non-negative double. Points are anything `fastmath.vector` accepts: `Vec2`, `Vec3`, `Vec4`, `double[]`, Clojure sequences of numbers. Both points must have the same number of elements, otherwise `ex-info` is thrown.
+
+True metrics (non-negative, symmetric, `d(x,y) = 0` only for `x = y`, triangle inequality): [`euclidean`](utilities.distance.html#ref-fastmath-distance--euclidean), [`manhattan`](utilities.distance.html#ref-fastmath-distance--manhattan), [`chebyshev`](utilities.distance.html#ref-fastmath-distance--chebyshev), [`minkowski`](utilities.distance.html#ref-fastmath-distance--minkowski) with `p >= 1`, [`canberra`](utilities.distance.html#ref-fastmath-distance--canberra), [`discrete`](utilities.distance.html#ref-fastmath-distance--discrete), [`angular`](utilities.distance.html#ref-fastmath-distance--angular) (on directions), [`weierstrass`](utilities.distance.html#ref-fastmath-distance--weierstrass), [`periodic-euclidean`](utilities.distance.html#ref-fastmath-distance--periodic_euclidean), [`mahalanobis`](utilities.distance.html#ref-fastmath-distance--mahalanobis) with a positive definite covariance, [`haversine`](utilities.distance.html#ref-fastmath-distance--haversine) and [`earth-movers`](utilities.distance.html#ref-fastmath-distance--earth_movers). Not metrics: [`euclidean-sq`](utilities.distance.html#ref-fastmath-distance--euclidean_sq), [`minkowski`](utilities.distance.html#ref-fastmath-distance--minkowski) with `p < 1`, [`cosine-distance`](utilities.distance.html#ref-fastmath-distance--cosine_distance) (no triangle inequality). [`cosine`](utilities.distance.html#ref-fastmath-distance--cosine) is a similarity, not a distance.
+
+Transformations: [`bound`](utilities.distance.html#ref-fastmath-distance--bound) and [`schoenberg-transform`](utilities.distance.html#ref-fastmath-distance--schoenberg_transform) map a metric into a bounded metric. [`->acm-distance`](utilities.distance.html#ref-fastmath-distance--__GT_acm_distance) wraps a function as an Apache Commons Math `DistanceMeasure`.
+
+Most vector distances delegate to `fastmath.vector` (`dist`, `dist-abs`, ...), which skips the length check; [`euclidean`](utilities.distance.html#ref-fastmath-distance--euclidean), [`cosine`](utilities.distance.html#ref-fastmath-distance--cosine), [`cosine-distance`](utilities.distance.html#ref-fastmath-distance--cosine_distance) and [`angular`](utilities.distance.html#ref-fastmath-distance--angular) also handle points whose plain computation overflows or underflows.
+
+### `fastmath.grid` {.unnumbered}
+
+Tessellations of the plane into cells: square, shifted square, triangle, rhombus and two hexagonal grids.
+
+A grid maps a point `(x,y)` to the cell containing it and a cell back to points: its anchor, its midpoint and its corners. Use it for binning 2d data (see `fastmath.stats/histogram2d`), tiling, pixelation and generative patterns.
+
+Terms:
+
+
+* cell type - the cell shape, one of [`cell-names`](utilities.grid.html#ref-fastmath-grid--cell_names),
+* coords - a point `(x,y)` of the plane,
+* cell - integer cell coordinates `(q,r)`, axial for the hexagonal, rhombus and triangle grids,
+* anchor - the reference point of a cell: the center for hexagons, the leftmost of the vertices with the smallest y for the other types (top left with the y axis pointing down),
+* mid - the centroid of a cell,
+* corners - the vertices of a cell,
+* size - the distance between the anchors of neighbouring cells; for `:square`, `:shifted-square`, `:rhombus` and `:triangle` it is the side of a cell, for the hexagons the circumradius is `size/√3`.
+
+A grid is created by [`grid`](utilities.grid.html#ref-fastmath-grid--grid) from a cell type, a size and an optional translation vector. Triangle cells come in pairs sharing an anchor: even `q` has its apex at the anchor and its base at larger y (pointy topped with the y axis down), odd `q` has its top side from the anchor to larger x; the third coordinate of the anchor is `0` or `1` respectively.
+
+Hexagonal grids follow https://www.redblobgames.com/grids/hexagons/
+
+### `fastmath.easings` {.unnumbered}
+
+Easing functions: maps of the unit interval onto itself which shape a transition in time, as in animations and gradients.
+
+An easing takes the progress `t` in `[0,1]` and returns the eased progress, `0` at `t = 0` and `1` at `t = 1`. Each family comes in three variants: `-in` (slow start), `-out` (slow end, `out(t) = 1 - in(1 - t)`) and `-in-out` (slow start and end, the in variant on the first half and the out variant on the second). The formulas are those of d3-ease (version 3); `back`, `elastic` and `poly` take parameters.
+
+Families: [`linear`](utilities.easings.html#ref-fastmath-easings--linear), `back` (overshoot), `bounce`, `circle`, `cubic`, `elastic` (oscillation), `exp`, `poly` (any power), `quad`, `sin`. [`easings-list`](utilities.easings.html#ref-fastmath-easings--easings_list) maps their keyword names to the functions. [`out`](utilities.easings.html#ref-fastmath-easings--out), [`in-out`](utilities.easings.html#ref-fastmath-easings--in_out) and [`reflect`](utilities.easings.html#ref-fastmath-easings--reflect) build new easings from an in easing.
+
+Values outside `[0,1]` extrapolate the formulas, some of them to `NaN`: `circle`, and `poly` with a non-integer exponent (`t < 0` for `poly-in`, `t > 1` for `poly-out`, both for `poly-in-out`).
+
+### `fastmath.curves` {.unnumbered}
+
+Parametric plane curves: functions of the parameter `t` returning a point `Vec2`.
+
+A curve is created by [`curve`](utilities.curves.html#ref-fastmath-curves--curve) from its name and parameters; [`parametrization`](utilities.curves.html#ref-fastmath-curves--parametrization) completes a partial map of parameters with defaults, random for the shape parameters. [`curves-list`](utilities.curves.html#ref-fastmath-curves--curves_list) lists the names. [`add`](utilities.curves.html#ref-fastmath-curves--add) and [`mult`](utilities.curves.html#ref-fastmath-curves--mult) combine two curves.
+
+Curves: `:archimedean-spiral`, `:astroid`, `:astroid-pedal-curve`, `:butterfly`, `:cardioid-pedal-curve`, `:cycloid`, `:epitrochoid`, `:hypotrochoid`, `:lemniscate`, `:limacon`, `:lissajous`, `:logarithmic-spiral`, `:piriform`, `:rose`, `:superellipse`, `:superellipse-general` (Lamé curves), `:superformula`, `:superformula-general` (Gielis). Each curve's parameters are listed in the docstring of [`curve`](utilities.curves.html#ref-fastmath-curves--curve).
+
+Random parameters come from the `:rng` of the parameter map; without it a fresh generator is created, so pass a seeded `:rng` to reproduce them.
+
+### `fastmath.efloat` {.unnumbered}
+
+Floating point numbers with a guaranteed enclosure of the rounding error (interval arithmetic).
+
+An `EFloat` carries the value `v` computed in ordinary floating point and an interval `[low, high]` that contains the exact real result of the same computation on the exact inputs. Every operation computes its bounds in round-to-nearest and moves them outward by its maximal rounding error (one ulp for the arithmetic, more for the functions of `java.lang.Math`, by their documented accuracy), so the enclosure holds for any chain of operations, at the price of a few ulps of excess width per operation. When a variable appears more than once in an expression, the interval does not know that both copies are equal (`(sub x x)` is not zero), so the bounds can be much wider than the actual error.
+
+The design follows `EFloat` from pbrt-v3 (the separate value `v`) and `Interval` from pbrt-v4 (the operations), where it makes ray-shape intersection tests robust.
+
+
+- Construction and access: [`efloat`](utilities.efloat.html#ref-fastmath-efloat--efloat), [`->double`](utilities.efloat.html#ref-fastmath-efloat--__GT_double), [`lower-bound`](utilities.efloat.html#ref-fastmath-efloat--lower_bound), [`upper-bound`](utilities.efloat.html#ref-fastmath-efloat--upper_bound), [`mid-point`](utilities.efloat.html#ref-fastmath-efloat--mid_point), [`width`](utilities.efloat.html#ref-fastmath-efloat--width), [`absolute-error`](utilities.efloat.html#ref-fastmath-efloat--absolute_error), [`relative-error`](utilities.efloat.html#ref-fastmath-efloat--relative_error), [`equals?`](utilities.efloat.html#ref-fastmath-efloat--equals_QMARK_), [`in-range?`](utilities.efloat.html#ref-fastmath-efloat--in_range_QMARK_).
+- Arithmetic: [`add`](utilities.efloat.html#ref-fastmath-efloat--add), [`sub`](utilities.efloat.html#ref-fastmath-efloat--sub), [`mul`](utilities.efloat.html#ref-fastmath-efloat--mul), [`div`](utilities.efloat.html#ref-fastmath-efloat--div), [`neg`](utilities.efloat.html#ref-fastmath-efloat--neg), [`addf`](utilities.efloat.html#ref-fastmath-efloat--addf), [`subf`](utilities.efloat.html#ref-fastmath-efloat--subf), [`mulf`](utilities.efloat.html#ref-fastmath-efloat--mulf), [`divf`](utilities.efloat.html#ref-fastmath-efloat--divf), [`fma`](utilities.efloat.html#ref-fastmath-efloat--fma), [`difference-of-products`](utilities.efloat.html#ref-fastmath-efloat--difference_of_products), [`sum-of-products`](utilities.efloat.html#ref-fastmath-efloat--sum_of_products).
+- Powers and logarithms: [`sq`](utilities.efloat.html#ref-fastmath-efloat--sq), [`sqrt`](utilities.efloat.html#ref-fastmath-efloat--sqrt), [`cbrt`](utilities.efloat.html#ref-fastmath-efloat--cbrt), [`fpow`](utilities.efloat.html#ref-fastmath-efloat--fpow), [`pow`](utilities.efloat.html#ref-fastmath-efloat--pow), [`exp`](utilities.efloat.html#ref-fastmath-efloat--exp), [`expm1`](utilities.efloat.html#ref-fastmath-efloat--expm1), [`log`](utilities.efloat.html#ref-fastmath-efloat--log), [`log1p`](utilities.efloat.html#ref-fastmath-efloat--log1p), [`hypot`](utilities.efloat.html#ref-fastmath-efloat--hypot), [`abs`](utilities.efloat.html#ref-fastmath-efloat--abs).
+- Trigonometric and hyperbolic: [`sin`](utilities.efloat.html#ref-fastmath-efloat--sin), [`cos`](utilities.efloat.html#ref-fastmath-efloat--cos), [`tan`](utilities.efloat.html#ref-fastmath-efloat--tan), [`asin`](utilities.efloat.html#ref-fastmath-efloat--asin), [`acos`](utilities.efloat.html#ref-fastmath-efloat--acos), [`atan`](utilities.efloat.html#ref-fastmath-efloat--atan), [`sinh`](utilities.efloat.html#ref-fastmath-efloat--sinh), [`cosh`](utilities.efloat.html#ref-fastmath-efloat--cosh), [`tanh`](utilities.efloat.html#ref-fastmath-efloat--tanh), [`asinh`](utilities.efloat.html#ref-fastmath-efloat--asinh), [`acosh`](utilities.efloat.html#ref-fastmath-efloat--acosh), [`atanh`](utilities.efloat.html#ref-fastmath-efloat--atanh).
+- Order: [`min`](utilities.efloat.html#ref-fastmath-efloat--min), [`max`](utilities.efloat.html#ref-fastmath-efloat--max), [`floor`](utilities.efloat.html#ref-fastmath-efloat--floor), [`ceil`](utilities.efloat.html#ref-fastmath-efloat--ceil).
+- Equations: [`quadratic`](utilities.efloat.html#ref-fastmath-efloat--quadratic).
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/utilities/overview.clj">clay/utilities/overview.clj</a></small></small></pre></div>
+```

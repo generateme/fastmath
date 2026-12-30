@@ -39,9 +39,14 @@
   (testing "the same seeded generator gives the same parameters"
     (doseq [k c/curves-list]
       (is (= (c/parametrization k {:rng (r/rng :mersenne 11)}) (c/parametrization k {:rng (r/rng :mersenne 11)})) (str k))))
-  (testing "a complete map does not draw"
+  (testing "a complete map keeps all given values, whatever the generator"
     (let [p (c/parametrization :superformula {:rng (r/rng :mersenne 5)})]
       (is (= p (c/parametrization :superformula (assoc p :rng (r/rng :mersenne 99)))))))
+  (testing "all random defaults are drawn, given keys override them: the missing keys do not depend on the given ones"
+    (let [p (c/parametrization :superformula {:rng (r/rng :mersenne 7)})
+          q (c/parametrization :superformula {:m 3.0 :n1 2.0 :rng (r/rng :mersenne 7)})]
+      (is (= (dissoc p :m :n1) (dissoc q :m :n1)))
+      (is (= [3.0 2.0] [(:m q) (:n1 q)]))))
   (testing "random defaults are not degenerate: bounded points (below 1000) over t in [0, 50], in [0, 4π] for the curves which are not closed"
     (doseq [k c/curves-list
             seed (range 200)

@@ -75,7 +75,7 @@
                                       ["asinh" e/asinh :expo 12 16.0] ["cbrt" e/cbrt :expo 14 6.0] ["atan" e/atan :expo 16 6.0]
                                       ["log" e/log :loga 2 6.0] ["log1p" e/log1p :loga 4 6.0] ["acosh" e/acosh :loga 6 16.0]]]
       (testing nm (is (empty? (take 3 (defects (reference section) op x offset k))))))
-    (testing "pown" (is (empty? (take 3 (defects (:pown reference) e/pown (fn [r] [(interval-at r 0) (long (r 2))]) 3 6.0)))))
+    (testing "fpow" (is (empty? (take 3 (defects (:fpow reference) e/fpow (fn [r] [(interval-at r 0) (long (r 2))]) 3 6.0)))))
     (testing "pow" (is (empty? (take 3 (defects (:pow reference) e/pow (fn [r] [(interval-at r 0) (interval-at r 2)]) 4 6.0)))))
     (testing "hypot" (is (empty? (take 3 (defects (:hypot reference) e/hypot (fn [r] [(interval-at r 0) (interval-at r 2)]) 4 6.0)))))))
 
@@ -186,17 +186,34 @@
 
 (deftest functions-contracts-test
   (let [bounds (juxt e/lower-bound e/upper-bound)]
-    (testing "pown"
-      (is (= [1.0 1.0] (bounds (e/pown (e/efloat 0.5 -1.0 2.0) 0))))
-      (is (= 0.0 (e/lower-bound (e/pown (e/efloat 0.5 -1.0 2.0) 2))))
-      (is (= [##-Inf ##Inf] (bounds (e/pown (e/efloat 0.5 -1.0 2.0) -3))))
-      (is (= ##Inf (e/upper-bound (e/pown (e/efloat 0.5 -1.0 2.0) -2))))
-      (is (e/in-range? (e/pown (e/efloat -2.0) 3) -8.0)))
+    (testing "fpow"
+      (is (= [1.0 1.0] (bounds (e/fpow (e/efloat 0.5 -1.0 2.0) 0))))
+      (is (= 0.0 (e/lower-bound (e/fpow (e/efloat 0.5 -1.0 2.0) 2))))
+      (is (= [##-Inf ##Inf] (bounds (e/fpow (e/efloat 0.5 -1.0 2.0) -3))))
+      (is (= ##Inf (e/upper-bound (e/fpow (e/efloat 0.5 -1.0 2.0) -2))))
+      (is (e/in-range? (e/fpow (e/efloat -2.0) 3) -8.0))
+      (testing "odd exponent above 2^53 keeps the sign"
+        (let [n (inc (bit-shift-left 1 53))]
+          (is (= -1.0 (e/->double (e/fpow (e/efloat -1.0) n))))
+          (is (e/in-range? (e/fpow (e/efloat -1.0) n) -1.0))
+          (is (m/neg? (e/upper-bound (e/fpow (e/efloat -1.0000000000000002) n)))))))
     (testing "pow: the negative part of the base is ignored"
       (is (every? m/nan? (bounds (e/pow (e/efloat -2.0 -3.0 -1.0) (e/efloat 2.0)))))
       (is (= 0.0 (e/lower-bound (e/pow (e/efloat 1.0 -1.0 4.0) (e/efloat 0.5)))))
       (is (= ##Inf (e/upper-bound (e/pow (e/efloat 1.0 0.0 4.0) (e/efloat -1.0)))))
-      (is (e/in-range? (e/pow (e/efloat 2.0) (e/efloat 10.0)) 1024.0)))
+      (is (e/in-range? (e/pow (e/efloat 2.0) (e/efloat 10.0)) 1024.0))
+      (let [r (e/pow (e/efloat 0.5 -0.0 1.0) (e/efloat -1.0))] ;; exact [1, inf]
+        (is (and (e/in-range? r 1.0) (m/> (e/lower-bound r) 0.99) (m/pos-inf? (e/upper-bound r)))))
+      (let [r (e/pow (e/efloat 1.0) (e/efloat 1.0 0.0 ##Inf))] ;; 1^y = 1, also for infinite y
+        (is (and (e/in-range? r 1.0) (m/< (e/width r) 1.0e-15)))))
+    (testing "bounds with infinities instead of NaN"
+      (is (= [0.0 ##Inf] (map #(m/max 0.0 %) (bounds (e/mul (e/efloat 0.0 0.0 1.0) (e/efloat 1.0 1.0 ##Inf))))))
+      (is (= [0.0 ##Inf] (map #(m/max 0.0 %) (bounds (e/div (e/efloat 2.0 1.0 ##Inf) (e/efloat 2.0 1.0 ##Inf))))))
+      (is (= [0.0 0.0] (bounds (e/mulf (e/efloat 1.0 0.0 ##Inf) 0.0))))
+      (is (not-any? m/nan? (bounds (e/fma (e/efloat 0.0 0.0 1.0) (e/efloat 1.0 1.0 ##Inf) (e/efloat 1.0)))))
+      (let [big (e/efloat 1.0e200)]
+        (is (= [##-Inf ##Inf] (bounds (e/difference-of-products big big big big))))
+        (is (nil? (e/quadratic big big big)) "real roots not guaranteed")))
     (testing "log, log1p, acosh, atanh at the domain ends"
       (is (= ##-Inf (e/lower-bound (e/log (e/efloat 1.0 -1.0 2.0)))))
       (is (every? m/nan? (bounds (e/log (e/efloat -1.0)))))

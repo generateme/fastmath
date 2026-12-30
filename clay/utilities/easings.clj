@@ -159,14 +159,14 @@
 ;; * `(poly-in t)`, `(poly-in e t)` - power, slow start.
 ;; * `(poly-out t)`, `(poly-out e t)` - power, slow end.
 ;; * `(poly-in-out t)`, `(poly-in-out e t)` - power, slow start and end.
-;; * `(elastic-in t)`, `(elastic-in a p t)` - elastic, slow start.
-;; * `(elastic-out t)`, `(elastic-out a p t)` - elastic, slow end.
-;; * `(elastic-in-out t)`, `(elastic-in-out a p t)` - elastic, slow start and end.
+;; * `(elastic-in t)`, `(elastic-in a p t)`, `(elastic-in a p)` - elastic, slow start.
+;; * `(elastic-out t)`, `(elastic-out a p t)`, `(elastic-out a p)` - elastic, slow end.
+;; * `(elastic-in-out t)`, `(elastic-in-out a p t)`, `(elastic-in-out a p)` - elastic, slow start and end.
 
 (book/parameters [{:name "`s`" :meaning "the overshoot of `back`" :values "non-negative, default 1.70158; 0 is `cubic`"}
                   {:name "`e`" :meaning "the exponent of `poly`" :values "positive, default 3; 1 is `linear`, 2 `quad`"}
                   {:name "`a`" :meaning "the amplitude of `elastic`" :values "at least 1 (smaller values act as 1), default 1"}
-                  {:name "`p`" :meaning "the period of `elastic`, in units of $t$" :values "positive, default 0.3"}
+                  {:name "`p`" :meaning "the period of `elastic`, in units of $t$" :values "positive (otherwise an exception), default 0.3"}
                   {:name "`t`" :meaning "the time" :values "$[0, 1]$, see [Easing families](#easing-families)"}])
 
 (charts/arrange [(charts/functions (vec (for [s [0.0 1.70158 3.0 5.0]] [(str "s = " s) (partial e/back-out s)]))
@@ -215,6 +215,10 @@
 ;; The parameters come first, so `partial` gives an easing function of `t`:
 
 ((partial e/elastic-out 1.5 0.6) 0.5)
+
+;; `elastic` called with the parameters alone returns the easing function of `t` with the parameters computed once:
+
+((e/elastic-out 1.5 0.6) 0.5)
 
 ;; ## Building easings
 

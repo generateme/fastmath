@@ -235,7 +235,7 @@
                                    (m/- (m/* m/SQRT3_3 y) (m/* m/THIRD x))) size)))
 
 (defn ^:private angles->vectors
-  "Returns list of vertices from unit circle."
+  "Returns the unit vector at `angle` degrees."
   [^double angle]
   (v/from-polar (Vec2. 1.0 (m/radians angle))))
 
@@ -297,7 +297,7 @@
 ;; rhombus
 
 (defn- rhombus->pixel
-  "Shifted square to anchor."
+  "Rhombus cell to anchor."
   [^double size ^long q ^long r]
   (v/vec2 (m/+ (m/* 0.5 r size) (m/* q size)) (m/* r size m/SQRT3_2)))
 
@@ -343,16 +343,9 @@
   (v/vec3 (rhombus->pixel size (m/>> q 1) r) (m/bit-and q 0x1)))
 
 (defn- pixel->triangle
-  "2d coords to triangle cell.
+  "2d coords to triangle cell `(q,r)`: `r` is the row of the rhombus containing the point, `q` twice its column, plus `1` for the odd triangle (the one with its top side from the anchor to larger x).
 
-  Each up/down triangle pair (an even `q` and its odd `q+1` sibling) shares one anchor
-  point in 2d space (see [[triangle->pixel]]); at that exact point this function
-  deterministically resolves to the even (`down?` false) member, both for positive and
-  negative coordinates. That ambiguity is structural (2 cells map to 1 anchor point,
-  distinguished only by the out-of-band `down?` flag `coords->cell` never receives) and
-  can't be removed by this function alone; what changed vs. the previous formula is that
-  the resolution is now sign-symmetric (same convention for negative and positive
-  coordinates), where it previously favored different cells depending on coordinate sign."
+  A point on the edge shared by the pair, the shared anchor included, resolves to the even member, the same way for negative and positive coordinates."
   [^double size ^double x ^double y]
   (let [h (m/* size m/SQRT3_2)
         ys (m// y h)
@@ -454,7 +447,7 @@
   Parameters:
 
   - `type` (keyword): one of [[cell-names]] (`:square`, `:shifted-square`, `:triangle`, `:rhombus`, `:flat-hex`, `:pointy-hex`).
-  - `size` (double, optional, default `10.0`): distance between neighboring cell anchors (for `:square`/`:rhombus`/`:triangle` this equals the cell's own side length; `:shifted-square` keeps its own q-direction/side-length convention). For `:pointy-hex`/`:flat-hex` the value actually stored and used internally is the circumradius `size/√3` (so adjacent hex centers end up `size` apart, matching the other cell types), not `size` itself.
+  - `size` (double, optional, default `10.0`): distance between neighboring cell anchors (for `:square`/`:shifted-square`/`:rhombus`/`:triangle` this equals the cell's own side length). For `:pointy-hex`/`:flat-hex` the value actually stored and used internally is the circumradius `size/√3` (so adjacent hex centers end up `size` apart, matching the other cell types), not `size` itself.
   - `sv` (2-element vector/sequence, e.g. `[sx sy]`, or a `Vec2`, optional, default `[0.0 0.0]`) or separate `svx`, `svy`: translation vector applied to every anchor/mid/corner coordinate.
 
   Returns an object satisfying [[fastmath.protocols/GridProto]] (and `Named`/`Object`; `str` gives the type and the `size` as passed, e.g. `\"pointy-hex, size=2.0\"`), usable with [[coords->cell]], [[cell->anchor]], [[coords->mid]], [[cell->mid]], [[corners]], [[coords->anchor]] and [[grid-type]].
