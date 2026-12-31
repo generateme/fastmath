@@ -23,6 +23,41 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
 </style>
 
 
@@ -279,10 +314,31 @@ window.Quarto = {
     <h2 id="toc-title">Table of contents</h2>
    
   <ul>
-  <li><a href="#pooled-spread" id="toc-pooled-spread" class="nav-link active" data-scroll-target="#pooled-spread">Pooled spread</a></li>
-  <li><a href="#difference-of-means" id="toc-difference-of-means" class="nav-link" data-scroll-target="#difference-of-means">Difference of means</a></li>
-  <li><a href="#ordinal-and-overlap" id="toc-ordinal-and-overlap" class="nav-link" data-scroll-target="#ordinal-and-overlap">Ordinal and overlap</a></li>
-  <li><a href="#explained-variance" id="toc-explained-variance" class="nav-link" data-scroll-target="#explained-variance">Explained variance</a></li>
+  <li><a href="#small-medium-large" id="toc-small-medium-large" class="nav-link active" data-scroll-target="#small-medium-large">Small, medium, large</a></li>
+  <li><a href="#pooled-spread" id="toc-pooled-spread" class="nav-link" data-scroll-target="#pooled-spread">Pooled spread</a></li>
+  <li><a href="#difference-of-means" id="toc-difference-of-means" class="nav-link" data-scroll-target="#difference-of-means">Difference of means</a>
+  <ul>
+  <li><a href="#how-d-looks" id="toc-how-d-looks" class="nav-link" data-scroll-target="#how-d-looks">How d looks</a></li>
+  <li><a href="#two-transmissions" id="toc-two-transmissions" class="nav-link" data-scroll-target="#two-transmissions">Two transmissions</a></li>
+  </ul></li>
+  <li><a href="#ratio-of-means" id="toc-ratio-of-means" class="nav-link" data-scroll-target="#ratio-of-means">Ratio of means</a></li>
+  <li><a href="#order-of-values" id="toc-order-of-values" class="nav-link" data-scroll-target="#order-of-values">Order of values</a></li>
+  <li><a href="#overlap" id="toc-overlap" class="nav-link" data-scroll-target="#overlap">Overlap</a></li>
+  <li><a href="#variance-explained-by-a-variable" id="toc-variance-explained-by-a-variable" class="nav-link" data-scroll-target="#variance-explained-by-a-variable">Variance explained by a variable</a>
+  <ul>
+  <li><a href="#the-same-difference-of-correlations" id="toc-the-same-difference-of-correlations" class="nav-link" data-scroll-target="#the-same-difference-of-correlations">The same difference of correlations</a></li>
+  </ul></li>
+  <li><a href="#variance-explained-by-groups" id="toc-variance-explained-by-groups" class="nav-link" data-scroll-target="#variance-explained-by-groups">Variance explained by groups</a></li>
+  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a>
+  <ul>
+  <li><a href="#small-samples" id="toc-small-samples" class="nav-link" data-scroll-target="#small-samples">Small samples</a></li>
+  <li><a href="#an-outlier" id="toc-an-outlier" class="nav-link" data-scroll-target="#an-outlier">An outlier</a></li>
+  </ul></li>
+  <li><a href="#use-cases" id="toc-use-cases" class="nav-link" data-scroll-target="#use-cases">Use cases</a>
+  <ul>
+  <li><a href="#report-a-comparison-of-two-groups" id="toc-report-a-comparison-of-two-groups" class="nav-link" data-scroll-target="#report-a-comparison-of-two-groups">Report a comparison of two groups</a></li>
+  <li><a href="#which-treatment-made-the-difference" id="toc-which-treatment-made-the-difference" class="nav-link" data-scroll-target="#which-treatment-made-the-difference">Which treatment made the difference?</a></li>
+  </ul></li>
   <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
   <ul>
   <li><a href="#pooled-spread-1" id="toc-pooled-spread-1" class="nav-link" data-scroll-target="#pooled-spread-1">Pooled spread</a>
@@ -300,14 +356,20 @@ window.Quarto = {
   <li><a href="#ref-fastmath-stats--hedges_g_STAR_" id="toc-ref-fastmath-stats--hedges_g_STAR_" class="nav-link" data-scroll-target="#ref-fastmath-stats--hedges_g_STAR_"><code>hedges-g*</code></a></li>
   <li><a href="#ref-fastmath-stats--glass_delta" id="toc-ref-fastmath-stats--glass_delta" class="nav-link" data-scroll-target="#ref-fastmath-stats--glass_delta"><code>glass-delta</code></a></li>
   <li><a href="#ref-fastmath-stats--cohens_d_ci" id="toc-ref-fastmath-stats--cohens_d_ci" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_d_ci"><code>cohens-d-ci</code></a></li>
+  </ul></li>
+  <li><a href="#ratio-of-means-1" id="toc-ratio-of-means-1" class="nav-link" data-scroll-target="#ratio-of-means-1">Ratio of means</a>
+  <ul>
   <li><a href="#ref-fastmath-stats--means_ratio" id="toc-ref-fastmath-stats--means_ratio" class="nav-link" data-scroll-target="#ref-fastmath-stats--means_ratio"><code>means-ratio</code></a></li>
   <li><a href="#ref-fastmath-stats--means_ratio_corrected" id="toc-ref-fastmath-stats--means_ratio_corrected" class="nav-link" data-scroll-target="#ref-fastmath-stats--means_ratio_corrected"><code>means-ratio-corrected</code></a></li>
   </ul></li>
-  <li><a href="#ordinal-and-overlap-1" id="toc-ordinal-and-overlap-1" class="nav-link" data-scroll-target="#ordinal-and-overlap-1">Ordinal and overlap</a>
+  <li><a href="#order-of-values-1" id="toc-order-of-values-1" class="nav-link" data-scroll-target="#order-of-values-1">Order of values</a>
   <ul>
   <li><a href="#ref-fastmath-stats--cliffs_delta" id="toc-ref-fastmath-stats--cliffs_delta" class="nav-link" data-scroll-target="#ref-fastmath-stats--cliffs_delta"><code>cliffs-delta</code></a></li>
   <li><a href="#ref-fastmath-stats--ameasure" id="toc-ref-fastmath-stats--ameasure" class="nav-link" data-scroll-target="#ref-fastmath-stats--ameasure"><code>ameasure</code></a></li>
   <li><a href="#ref-fastmath-stats--wmw_odds" id="toc-ref-fastmath-stats--wmw_odds" class="nav-link" data-scroll-target="#ref-fastmath-stats--wmw_odds"><code>wmw-odds</code></a></li>
+  </ul></li>
+  <li><a href="#overlap-1" id="toc-overlap-1" class="nav-link" data-scroll-target="#overlap-1">Overlap</a>
+  <ul>
   <li><a href="#ref-fastmath-stats--p_overlap" id="toc-ref-fastmath-stats--p_overlap" class="nav-link" data-scroll-target="#ref-fastmath-stats--p_overlap"><code>p-overlap</code></a></li>
   <li><a href="#ref-fastmath-stats--cohens_u1_normal" id="toc-ref-fastmath-stats--cohens_u1_normal" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_u1_normal"><code>cohens-u1-normal</code></a></li>
   <li><a href="#ref-fastmath-stats--cohens_u2_normal" id="toc-ref-fastmath-stats--cohens_u2_normal" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_u2_normal"><code>cohens-u2-normal</code></a></li>
@@ -316,7 +378,7 @@ window.Quarto = {
   <li><a href="#ref-fastmath-stats--cohens_u2" id="toc-ref-fastmath-stats--cohens_u2" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_u2"><code>cohens-u2</code></a></li>
   <li><a href="#ref-fastmath-stats--cohens_u3" id="toc-ref-fastmath-stats--cohens_u3" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_u3"><code>cohens-u3</code></a></li>
   </ul></li>
-  <li><a href="#explained-variance-1" id="toc-explained-variance-1" class="nav-link" data-scroll-target="#explained-variance-1">Explained variance</a>
+  <li><a href="#variance-explained-by-a-variable-1" id="toc-variance-explained-by-a-variable-1" class="nav-link" data-scroll-target="#variance-explained-by-a-variable-1">Variance explained by a variable</a>
   <ul>
   <li><a href="#ref-fastmath-stats--pearson_r" id="toc-ref-fastmath-stats--pearson_r" class="nav-link" data-scroll-target="#ref-fastmath-stats--pearson_r"><code>pearson-r</code></a></li>
   <li><a href="#ref-fastmath-stats--r2_determination" id="toc-ref-fastmath-stats--r2_determination" class="nav-link" data-scroll-target="#ref-fastmath-stats--r2_determination"><code>r2-determination</code></a></li>
@@ -326,6 +388,9 @@ window.Quarto = {
   <li><a href="#ref-fastmath-stats--cohens_f2" id="toc-ref-fastmath-stats--cohens_f2" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_f2"><code>cohens-f2</code></a></li>
   <li><a href="#ref-fastmath-stats--cohens_f" id="toc-ref-fastmath-stats--cohens_f" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_f"><code>cohens-f</code></a></li>
   <li><a href="#ref-fastmath-stats--cohens_q" id="toc-ref-fastmath-stats--cohens_q" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_q"><code>cohens-q</code></a></li>
+  </ul></li>
+  <li><a href="#variance-explained-by-groups-1" id="toc-variance-explained-by-groups-1" class="nav-link" data-scroll-target="#variance-explained-by-groups-1">Variance explained by groups</a>
+  <ul>
   <li><a href="#ref-fastmath-stats--anova_eta_sq" id="toc-ref-fastmath-stats--anova_eta_sq" class="nav-link" data-scroll-target="#ref-fastmath-stats--anova_eta_sq"><code>anova-eta-sq</code></a></li>
   <li><a href="#ref-fastmath-stats--anova_omega_sq" id="toc-ref-fastmath-stats--anova_omega_sq" class="nav-link" data-scroll-target="#ref-fastmath-stats--anova_omega_sq"><code>anova-omega-sq</code></a></li>
   <li><a href="#ref-fastmath-stats--anova_epsilon_sq" id="toc-ref-fastmath-stats--anova_epsilon_sq" class="nav-link" data-scroll-target="#ref-fastmath-stats--anova_epsilon_sq"><code>anova-epsilon-sq</code></a></li>
@@ -373,7 +438,97 @@ window.Quarto = {
 </style>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
 <script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
-<p>This page will cover the size of a difference or an association, with confidence intervals. It is not written yet: it lists its functions with their reference.</p>
+<p>A p-value tells whether an effect can be chance, an effect size tells <strong>how large</strong> it is. With enough data every tiny difference is significant, so report both. This page covers:</p>
+<ul>
+<li><p><strong>Small, medium, large</strong>: what the usual labels mean and where they come from.</p></li>
+<li><p><strong>Pooled spread</strong>: <code>pooled-stddev</code>, <code>pooled-variance</code> and <code>pooled-mad</code>, the common unit of several groups.</p></li>
+<li><p><strong>Difference of means</strong>: <code>cohens-d</code>, <code>hedges-g*</code>, <code>glass-delta</code>, and <code>cohens-d-ci</code> with an interval.</p></li>
+<li><p><strong>Ratio of means</strong>: <code>means-ratio</code>, how many times larger.</p></li>
+<li><p><strong>Order of values</strong>: <code>cliffs-delta</code>, <code>ameasure</code> and <code>wmw-odds</code>, how often a value of one group exceeds the other.</p></li>
+<li><p><strong>Overlap</strong>: <code>p-overlap</code> and Cohen’s U, how much two distributions have in common.</p></li>
+<li><p><strong>Variance explained by a variable</strong>: <code>r2-determination</code>, <code>omega-sq</code>, <code>cohens-f</code> for pairs of numbers, and <code>cohens-q</code> for two correlations.</p></li>
+<li><p><strong>Variance explained by groups</strong>: <code>anova-eta-sq</code> and its relatives, <code>rank-epsilon-sq</code> for ranks.</p></li>
+<li><p><strong>Comparison</strong>: the bias in small samples and the influence of an outlier.</p></li>
+<li><p><strong>Use cases</strong>: reports of a comparison of two groups and of an experiment with three.</p></li>
+</ul>
+<p>Effect sizes of tables of counts, such as Cramér’s V and the odds ratio, are on the page <a href="statistics.contingency.html">Contingency tables</a>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.stats <span class="at">:as</span> s]</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>         '[fastmath.random <span class="at">:as</span> r]</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>         '[fastmath.kernel <span class="at">:as</span> k])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="small-medium-large" class="level2">
+<h2 class="anchored" data-anchor-id="small-medium-large">Small, medium, large</h2>
+<p>Cohen proposed values for effects called small, medium and large. They are conventions, <strong>not rules</strong>, and he recommended them only when nothing better is known. Compare an effect with others from the same field first: a small effect of a cheap drug on a frequent illness can be important.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">function</th>
+<th style="text-align: left;">small</th>
+<th style="text-align: left;">medium</th>
+<th style="text-align: left;">large</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>cohens-d</code>, <code>hedges-g</code></td>
+<td style="text-align: left;">0.2</td>
+<td style="text-align: left;">0.5</td>
+<td style="text-align: left;">0.8</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>cliffs-delta</code></td>
+<td style="text-align: left;">0.147</td>
+<td style="text-align: left;">0.33</td>
+<td style="text-align: left;">0.474</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>pearson-r</code></td>
+<td style="text-align: left;">0.1</td>
+<td style="text-align: left;">0.3</td>
+<td style="text-align: left;">0.5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>cohens-q</code></td>
+<td style="text-align: left;">0.1</td>
+<td style="text-align: left;">0.3</td>
+<td style="text-align: left;">0.5</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>cohens-f</code>, <code>anova-cohens-f</code></td>
+<td style="text-align: left;">0.1</td>
+<td style="text-align: left;">0.25</td>
+<td style="text-align: left;">0.4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>cohens-f2</code> in regression</td>
+<td style="text-align: left;">0.02</td>
+<td style="text-align: left;">0.15</td>
+<td style="text-align: left;">0.35</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>anova-eta-sq</code></td>
+<td style="text-align: left;">0.01</td>
+<td style="text-align: left;">0.06</td>
+<td style="text-align: left;">0.14</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>cohens-w</code></td>
+<td style="text-align: left;">0.1</td>
+<td style="text-align: left;">0.3</td>
+<td style="text-align: left;">0.5</td>
+</tr>
+</tbody>
+</table>
+<p>The thresholds of Cliff’s δ are credited to Romano et al.&nbsp;(2006). Those of η² are the thresholds of f, converted and rounded:</p>
+<p><span class="math display">\[\eta^2 = \frac{f^2}{1 + f^2}\]</span></p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [f] (<span class="kw">/</span> (<span class="kw">*</span> f f) (<span class="kw">inc</span> (<span class="kw">*</span> f f)))) [<span class="fl">0.1</span> <span class="fl">0.25</span> <span class="fl">0.4</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">0.009900990099009903</span> <span class="fl">0.058823529411764705</span> <span class="fl">0.13793103448275862</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
 <section id="pooled-spread" class="level2">
 <h2 class="anchored" data-anchor-id="pooled-spread">Pooled spread</h2>
 <div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
@@ -391,6 +546,89 @@ window.Quarto = {
 <li><a href="#ref-fastmath-stats--pooled_stddev"><code>pooled-stddev</code></a></li>
 <li><a href="#ref-fastmath-stats--pooled_mad"><code>pooled-mad</code></a></li>
 </ul>
+</div>
+</div>
+<p>Several groups with different centres can share one spread. The pooled spread estimates it from all the groups, each around its own centre. It is the unit of <code>cohens-d</code>.</p>
+<p>For <span class="math inline">\(k\)</span> groups of the sizes <span class="math inline">\(n_j\)</span> with the variances <span class="math inline">\(s_j^2\)</span>, and <span class="math inline">\(n = \sum_j n_j\)</span>:</p>
+<ul>
+<li><code>:unbiased</code> (default):</li>
+</ul>
+<p><span class="math display">\[s_p^2 = \frac{\sum_j (n_j - 1) s_j^2}{n - k}\]</span></p>
+<ul>
+<li><code>:biased</code>:</li>
+</ul>
+<p><span class="math display">\[s_p^2 = \frac{\sum_j (n_j - 1) s_j^2}{n}\]</span></p>
+<ul>
+<li><code>:avg</code>, each group counts the same:</li>
+</ul>
+<p><span class="math display">\[s_p^2 = \frac{1}{k} \sum_j s_j^2\]</span></p>
+<p><code>pooled-stddev</code> is the root of <code>pooled-variance</code>. <code>pooled-mad</code> resists outliers: it subtracts the median of each group, takes the median absolute deviation of all these values together and multiplies it by a constant.</p>
+<p>The calls, all return a double:</p>
+<ul>
+<li><code>(pooled-variance groups)</code>, <code>(pooled-variance groups method)</code> - pooled variance.</li>
+<li><code>(pooled-stddev groups)</code>, <code>(pooled-stddev groups method)</code> - pooled standard deviation.</li>
+<li><code>(pooled-mad groups)</code>, <code>(pooled-mad groups const)</code> - pooled robust spread.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>groups</code></td>
+<td style="text-align: left;">the samples</td>
+<td style="text-align: left;">a sequence of sequences of numbers</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>method</code></td>
+<td style="text-align: left;">how to combine the variances</td>
+<td style="text-align: left;"><code>:unbiased</code> (default), <code>:biased</code>, <code>:avg</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>const</code></td>
+<td style="text-align: left;">the scale of the MAD</td>
+<td style="text-align: left;">a number, default 1.4826, which gives the standard deviation of normal data</td>
+</tr>
+</tbody>
+</table>
+<p>The spread of all the values together is larger, because it includes the distance of the centres:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> two-levels </span>[[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">11</span> <span class="dv">12</span> <span class="dv">13</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>[(s/pooled-stddev two-levels) (s/stddev (flatten two-levels))]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">1.0</span> <span class="fl">5.549774770204643</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(s/pooled-variance [[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>]]) <span class="co">;; =&gt; 4.4</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>(s/pooled-variance [[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>]] <span class="at">:biased</span>) <span class="co">;; =&gt; 3.142857142857143</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>(s/pooled-variance [[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>]] <span class="at">:avg</span>) <span class="co">;; =&gt; 3.8333333333333335</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>(s/pooled-stddev [[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>]]) <span class="co">;; =&gt; 2.0976176963403033</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>(s/pooled-stddev [[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>]] <span class="at">:avg</span>) <span class="co">;; =&gt; 1.9578900207451218</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>(s/pooled-mad [[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">800</span>]]) <span class="co">;; =&gt; 1.4826022185056023</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>(s/pooled-mad [[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">800</span>]] <span class="fl">1.0</span>) <span class="co">;; =&gt; 1.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 </div>
 </div>
 </section>
@@ -414,14 +652,730 @@ window.Quarto = {
 <li><a href="#ref-fastmath-stats--hedges_g_STAR_"><code>hedges-g*</code></a></li>
 <li><a href="#ref-fastmath-stats--glass_delta"><code>glass-delta</code></a></li>
 <li><a href="#ref-fastmath-stats--cohens_d_ci"><code>cohens-d-ci</code></a></li>
+</ul>
+</div>
+</div>
+<p>How many standard deviations lie between the means of two independent groups? The answer has no unit, so it can be compared between studies which measured different things. It is positive when the first group has the larger mean.</p>
+<ul>
+<li><code>cohens-d</code> divides by the pooled standard deviation <span class="math inline">\(s_p\)</span>. <code>hedges-g</code> is the same with the <code>:unbiased</code> method:</li>
+</ul>
+<p><span class="math display">\[d = \frac{\bar{x}_1 - \bar{x}_2}{s_p}\]</span></p>
+<ul>
+<li><code>glass-delta</code> divides by the standard deviation of the second group, the control. Use it when the treatment can change the spread too:</li>
+</ul>
+<p><span class="math display">\[\Delta = \frac{\bar{x}_1 - \bar{x}_2}{s_2}\]</span></p>
+<ul>
+<li><code>hedges-g*</code> corrects <span class="math inline">\(d\)</span>, which is too large in small samples. With <span class="math inline">\(\nu = n_1 + n_2 - 2\)</span>:</li>
+</ul>
+<p><span class="math display">\[g^* = d\, \frac{\Gamma(\nu/2)}{\sqrt{\nu/2}\ \Gamma((\nu-1)/2)}\]</span></p>
+<ul>
+<li><code>cohens-d-corrected</code> and <code>hedges-g-corrected</code> use the approximation of the correction (for the method <code>:biased</code>, <span class="math inline">\(\nu = n_1 + n_2\)</span>):</li>
+</ul>
+<p><span class="math display">\[d_{corr} = d \left(1 - \frac{3}{4\nu - 1}\right)\]</span></p>
+<p><code>cohens-d-ci</code> adds a confidence interval, from the noncentral t distribution. It assumes normal data with equal variances.</p>
+<p>The calls. Each function also accepts one pair <code>[group1 group2]</code>:</p>
+<ul>
+<li><p><code>(cohens-d group1 group2)</code>, <code>(cohens-d group1 group2 method)</code>, <code>(cohens-d [group1 group2])</code> - return a double.</p></li>
+<li><p><code>(cohens-d-corrected group1 group2)</code>, <code>(cohens-d-corrected group1 group2 method)</code>, <code>(cohens-d-corrected [group1 group2])</code> - return a double.</p></li>
+<li><p><code>(hedges-g group1 group2)</code>, <code>(hedges-g [group1 group2])</code> - return a double.</p></li>
+<li><p><code>(hedges-g-corrected group1 group2)</code>, <code>(hedges-g-corrected [group1 group2])</code> - return a double.</p></li>
+<li><p><code>(hedges-g* group1 group2)</code>, <code>(hedges-g* [group1 group2])</code> - return a double.</p></li>
+<li><p><code>(glass-delta group1 group2)</code>, <code>(glass-delta [group1 group2])</code> - return a double.</p></li>
+<li><p><code>(cohens-d-ci group1 group2)</code>, <code>(cohens-d-ci group1 group2 params)</code>, <code>(cohens-d-ci [group1 group2])</code> - return a vector of the lower end, the upper end and <span class="math inline">\(d\)</span>.</p></li>
+</ul>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>group1</code>, <code>group2</code></td>
+<td style="text-align: left;">two independent samples, for <code>glass-delta</code> the second one is the control</td>
+<td style="text-align: left;">numbers, at least two in each</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>method</code></td>
+<td style="text-align: left;">the pooled spread</td>
+<td style="text-align: left;"><code>:unbiased</code> (default), <code>:biased</code>, <code>:avg</code>, see <a href="#pooled-spread">Pooled spread</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:alpha</code></td>
+<td style="text-align: left;">1 minus the level of the interval</td>
+<td style="text-align: left;">between 0 and 1, default 0.05</td>
+</tr>
+</tbody>
+</table>
+<section id="how-d-looks" class="level4">
+<h4 class="anchored" data-anchor-id="how-d-looks">How d looks</h4>
+<p>Two normal distributions with the standard deviation 1, shifted by <span class="math inline">\(d\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> standard-density </span>(<span class="kw">fn</span> [x] (r/pdf r/default-normal x)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> shifted-density </span>[d] (<span class="kw">fn</span> [x] (standard-density (<span class="kw">-</span> x d))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.effect_size_files/image0.png" class="img-fluid"></p>
+</div>
+<p>Even a “large” effect of 0.8 leaves most of both distributions in common.</p>
+</section>
+<section id="two-transmissions" class="level4">
+<h4 class="anchored" data-anchor-id="two-transmissions">Two transmissions</h4>
+<p>The fuel consumption of 32 cars with automatic and manual transmission:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cars </span>(data/dataset <span class="at">:mtcars</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="data-table">
+<div class="table-responsive">
+<table class="table table-hover clay-table caption-top">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">column-1</th>
+<th data-quarto-table-cell-role="th">mpg</th>
+<th data-quarto-table-cell-role="th">cyl</th>
+<th data-quarto-table-cell-role="th">disp</th>
+<th data-quarto-table-cell-role="th">hp</th>
+<th data-quarto-table-cell-role="th">drat</th>
+<th data-quarto-table-cell-role="th">wt</th>
+<th data-quarto-table-cell-role="th">qsec</th>
+<th data-quarto-table-cell-role="th">vs</th>
+<th data-quarto-table-cell-role="th">am</th>
+<th data-quarto-table-cell-role="th">gear</th>
+<th data-quarto-table-cell-role="th">carb</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Mazda RX4</td>
+<td>21</td>
+<td>6</td>
+<td>160</td>
+<td>110</td>
+<td>3.90000</td>
+<td>2.62000</td>
+<td>16.4600</td>
+<td>0</td>
+<td>1</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Mazda RX4 Wag</td>
+<td>21</td>
+<td>6</td>
+<td>160</td>
+<td>110</td>
+<td>3.90000</td>
+<td>2.87500</td>
+<td>17.0200</td>
+<td>0</td>
+<td>1</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>Datsun 710</td>
+<td>22.8000</td>
+<td>4</td>
+<td>108</td>
+<td>93</td>
+<td>3.85000</td>
+<td>2.32000</td>
+<td>18.6100</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td>Hornet 4 Drive</td>
+<td>21.4000</td>
+<td>6</td>
+<td>258</td>
+<td>110</td>
+<td>3.08000</td>
+<td>3.21500</td>
+<td>19.4400</td>
+<td>1</td>
+<td>0</td>
+<td>3</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>Hornet Sportabout</td>
+<td>18.7000</td>
+<td>8</td>
+<td>360</td>
+<td>175</td>
+<td>3.15000</td>
+<td>3.44000</td>
+<td>17.0200</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Valiant</td>
+<td>18.1000</td>
+<td>6</td>
+<td>225</td>
+<td>105</td>
+<td>2.76000</td>
+<td>3.46000</td>
+<td>20.2200</td>
+<td>1</td>
+<td>0</td>
+<td>3</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>Duster 360</td>
+<td>14.3000</td>
+<td>8</td>
+<td>360</td>
+<td>245</td>
+<td>3.21000</td>
+<td>3.57000</td>
+<td>15.8400</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Merc 240D</td>
+<td>24.4000</td>
+<td>4</td>
+<td>146.700</td>
+<td>62</td>
+<td>3.69000</td>
+<td>3.19000</td>
+<td>20</td>
+<td>1</td>
+<td>0</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>Merc 230</td>
+<td>22.8000</td>
+<td>4</td>
+<td>140.800</td>
+<td>95</td>
+<td>3.92000</td>
+<td>3.15000</td>
+<td>22.9000</td>
+<td>1</td>
+<td>0</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Merc 280</td>
+<td>19.2000</td>
+<td>6</td>
+<td>167.600</td>
+<td>123</td>
+<td>3.92000</td>
+<td>3.44000</td>
+<td>18.3000</td>
+<td>1</td>
+<td>0</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>Merc 280C</td>
+<td>17.8000</td>
+<td>6</td>
+<td>167.600</td>
+<td>123</td>
+<td>3.92000</td>
+<td>3.44000</td>
+<td>18.9000</td>
+<td>1</td>
+<td>0</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Merc 450SE</td>
+<td>16.4000</td>
+<td>8</td>
+<td>275.800</td>
+<td>180</td>
+<td>3.07000</td>
+<td>4.07000</td>
+<td>17.4000</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>3</td>
+</tr>
+<tr class="odd">
+<td>Merc 450SL</td>
+<td>17.3000</td>
+<td>8</td>
+<td>275.800</td>
+<td>180</td>
+<td>3.07000</td>
+<td>3.73000</td>
+<td>17.6000</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>3</td>
+</tr>
+<tr class="even">
+<td>Merc 450SLC</td>
+<td>15.2000</td>
+<td>8</td>
+<td>275.800</td>
+<td>180</td>
+<td>3.07000</td>
+<td>3.78000</td>
+<td>18</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>3</td>
+</tr>
+<tr class="odd">
+<td>Cadillac Fleetwood</td>
+<td>10.4000</td>
+<td>8</td>
+<td>472</td>
+<td>205</td>
+<td>2.93000</td>
+<td>5.25000</td>
+<td>17.9800</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Lincoln Continental</td>
+<td>10.4000</td>
+<td>8</td>
+<td>460</td>
+<td>215</td>
+<td>3</td>
+<td>5.42400</td>
+<td>17.8200</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>Chrysler Imperial</td>
+<td>14.7000</td>
+<td>8</td>
+<td>440</td>
+<td>230</td>
+<td>3.23000</td>
+<td>5.34500</td>
+<td>17.4200</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Fiat 128</td>
+<td>32.4000</td>
+<td>4</td>
+<td>78.7000</td>
+<td>66</td>
+<td>4.08000</td>
+<td>2.20000</td>
+<td>19.4700</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>Honda Civic</td>
+<td>30.4000</td>
+<td>4</td>
+<td>75.7000</td>
+<td>52</td>
+<td>4.93000</td>
+<td>1.61500</td>
+<td>18.5200</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Toyota Corolla</td>
+<td>33.9000</td>
+<td>4</td>
+<td>71.1000</td>
+<td>65</td>
+<td>4.22000</td>
+<td>1.83500</td>
+<td>19.9000</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>Toyota Corona</td>
+<td>21.5000</td>
+<td>4</td>
+<td>120.100</td>
+<td>97</td>
+<td>3.70000</td>
+<td>2.46500</td>
+<td>20.0100</td>
+<td>1</td>
+<td>0</td>
+<td>3</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td>Dodge Challenger</td>
+<td>15.5000</td>
+<td>8</td>
+<td>318</td>
+<td>150</td>
+<td>2.76000</td>
+<td>3.52000</td>
+<td>16.8700</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>AMC Javelin</td>
+<td>15.2000</td>
+<td>8</td>
+<td>304</td>
+<td>150</td>
+<td>3.15000</td>
+<td>3.43500</td>
+<td>17.3000</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Camaro Z28</td>
+<td>13.3000</td>
+<td>8</td>
+<td>350</td>
+<td>245</td>
+<td>3.73000</td>
+<td>3.84000</td>
+<td>15.4100</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>Pontiac Firebird</td>
+<td>19.2000</td>
+<td>8</td>
+<td>400</td>
+<td>175</td>
+<td>3.08000</td>
+<td>3.84500</td>
+<td>17.0500</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Fiat X1-9</td>
+<td>27.3000</td>
+<td>4</td>
+<td>79</td>
+<td>66</td>
+<td>4.08000</td>
+<td>1.93500</td>
+<td>18.9000</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>Porsche 914-2</td>
+<td>26</td>
+<td>4</td>
+<td>120.300</td>
+<td>91</td>
+<td>4.43000</td>
+<td>2.14000</td>
+<td>16.7000</td>
+<td>0</td>
+<td>1</td>
+<td>5</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Lotus Europa</td>
+<td>30.4000</td>
+<td>4</td>
+<td>95.1000</td>
+<td>113</td>
+<td>3.77000</td>
+<td>1.51300</td>
+<td>16.9000</td>
+<td>1</td>
+<td>1</td>
+<td>5</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>Ford Pantera L</td>
+<td>15.8000</td>
+<td>8</td>
+<td>351</td>
+<td>264</td>
+<td>4.22000</td>
+<td>3.17000</td>
+<td>14.5000</td>
+<td>0</td>
+<td>1</td>
+<td>5</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Ferrari Dino</td>
+<td>19.7000</td>
+<td>6</td>
+<td>145</td>
+<td>175</td>
+<td>3.62000</td>
+<td>2.77000</td>
+<td>15.5000</td>
+<td>0</td>
+<td>1</td>
+<td>5</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>Maserati Bora</td>
+<td>15</td>
+<td>8</td>
+<td>301</td>
+<td>335</td>
+<td>3.54000</td>
+<td>3.57000</td>
+<td>14.6000</td>
+<td>0</td>
+<td>1</td>
+<td>5</td>
+<td>8</td>
+</tr>
+<tr class="even">
+<td>Volvo 142E</td>
+<td>21.4000</td>
+<td>4</td>
+<td>121</td>
+<td>109</td>
+<td>4.11000</td>
+<td>2.78000</td>
+<td>18.6000</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Data: Motor Trend car road tests (1974), R datasets package <code>mtcars</code> (Henderson &amp; Velleman 1981); licence: Part of R (GPL-2 | GPL-3). <a href="clay/data/mtcars.csv">CSV</a>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> automatic </span>(<span class="kw">map</span> <span class="at">:mpg</span> (<span class="kw">filter</span> (<span class="kw">fn</span> [car] (<span class="kw">zero?</span> (<span class="at">:am</span> car))) cars)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> manual </span>(<span class="kw">map</span> <span class="at">:mpg</span> (<span class="kw">remove</span> (<span class="kw">fn</span> [car] (<span class="kw">zero?</span> (<span class="at">:am</span> car))) cars)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.effect_size_files/image1.png" class="img-fluid"></p>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">function</th>
+<th style="text-align: left;">value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>cohens-d</code></td>
+<td style="text-align: left;">1.478</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>cohens-d</code> with <code>:avg</code></td>
+<td style="text-align: left;">1.411</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>cohens-d-corrected</code></td>
+<td style="text-align: left;">1.441</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>hedges-g*</code></td>
+<td style="text-align: left;">1.441</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>glass-delta</code></td>
+<td style="text-align: left;">1.890</td>
+</tr>
+</tbody>
+</table>
+<p>The manual cars go further by about 1.5 pooled standard deviations. Glass’s Δ is larger, because the cars with automatic transmission vary less:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>[(s/stddev manual) (s/stddev automatic)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">6.166503809353337</span> <span class="fl">3.833966385561307</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The 95% interval of <span class="math inline">\(d\)</span> is wide, as usual for small samples:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(s/cohens-d-ci manual automatic)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.6705683857459455</span> <span class="fl">2.2659732804475357</span> <span class="fl">1.4779470958015888</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Paired samples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Paired samples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>These functions assume independent groups. For two measurements of the same subjects divide the mean of the differences by their standard deviation.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(s/cohens-d [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 1.224744871391589</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>(s/cohens-d [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] <span class="at">:avg</span>) <span class="co">;; =&gt; 1.224744871391589</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>(s/cohens-d [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] <span class="at">:biased</span>) <span class="co">;; =&gt; 1.414213562373095</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>(s/cohens-d [[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>]]) <span class="co">;; =&gt; -1.224744871391589</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>(s/hedges-g [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 1.224744871391589</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>(s/hedges-g-corrected [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 1.064995540340512</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>(s/hedges-g* [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 1.063846081070487</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>(s/glass-delta [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 1.9364916731037085</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>(s/cohens-d-ci [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; [-0.3574605838953849 2.7275797722255994 1.224744871391589]</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>(s/cohens-d-ci [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] {<span class="at">:alpha</span> <span class="fl">0.32</span>}) <span class="co">;; =&gt; [0.39230727708727486 1.9576155671702107 1.224744871391589]</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>(s/cohens-d [<span class="dv">1</span> <span class="dv">1</span>] [<span class="dv">2</span> <span class="dv">2</span>]) <span class="co">;; =&gt; ##-Inf</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="ratio-of-means" class="level2">
+<h2 class="anchored" data-anchor-id="ratio-of-means">Ratio of means</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
 <li><a href="#ref-fastmath-stats--means_ratio"><code>means-ratio</code></a></li>
 <li><a href="#ref-fastmath-stats--means_ratio_corrected"><code>means-ratio-corrected</code></a></li>
 </ul>
 </div>
 </div>
+<p>For positive quantities with a natural zero, such as time, mass or price, a ratio is easier to explain than a difference: “30% longer”.</p>
+<p><span class="math display">\[R = \frac{\bar{x}_1}{\bar{x}_2}\]</span></p>
+<p>The corrected version removes a part of the bias in small samples:</p>
+<p><span class="math display">\[R_{corr} = R \exp\left(\frac12 \left(\frac{s_1^2}{n_1 \bar{x}_1^2} - \frac{s_2^2}{n_2 \bar{x}_2^2}\right)\right)\]</span></p>
+<p>The calls, all return a double:</p>
+<ul>
+<li><code>(means-ratio group1 group2)</code>, <code>(means-ratio [group1 group2])</code> - the ratio.</li>
+<li><code>(means-ratio group1 group2 adjusted?)</code> - corrected when <code>adjusted?</code> is true.</li>
+<li><code>(means-ratio-corrected group1 group2)</code>, <code>(means-ratio-corrected [group1 group2])</code> - the corrected ratio.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>group1</code>, <code>group2</code></td>
+<td style="text-align: left;">two independent samples</td>
+<td style="text-align: left;">positive numbers</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>adjusted?</code></td>
+<td style="text-align: left;">correct for the size of the samples</td>
+<td style="text-align: left;"><code>false</code> (default), <code>true</code></td>
+</tr>
+</tbody>
+</table>
+<p>Manual cars go 42% further on a gallon:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>[(s/means-ratio manual automatic) (s/means-ratio-corrected manual automatic)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">1.4225102705765689</span> <span class="fl">1.4241364370501972</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(s/means-ratio [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>]) <span class="co">;; =&gt; 2.0</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>(s/means-ratio [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">9</span>] <span class="va">true</span>) <span class="co">;; =&gt; 0.8553453273074225</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>(s/means-ratio-corrected [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">9</span>]) <span class="co">;; =&gt; 0.8553453273074225</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
 </section>
-<section id="ordinal-and-overlap" class="level2">
-<h2 class="anchored" data-anchor-id="ordinal-and-overlap">Ordinal and overlap</h2>
+<section id="order-of-values" class="level2">
+<h2 class="anchored" data-anchor-id="order-of-values">Order of values</h2>
 <div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -436,6 +1390,106 @@ window.Quarto = {
 <li><a href="#ref-fastmath-stats--cliffs_delta"><code>cliffs-delta</code></a></li>
 <li><a href="#ref-fastmath-stats--ameasure"><code>ameasure</code></a></li>
 <li><a href="#ref-fastmath-stats--wmw_odds"><code>wmw-odds</code></a></li>
+</ul>
+</div>
+</div>
+<p>Take a random value of each group. How often is the first one larger? The answer uses only the order of the values, so it does not depend on the shape of the distributions or on outliers, and works for grades and ranks.</p>
+<ul>
+<li><code>ameasure</code>, Vargha and Delaney’s <span class="math inline">\(A\)</span>, the probability itself, ties count as a half. 0.5 means no tendency:</li>
+</ul>
+<p><span class="math display">\[A = P(X_1 &gt; X_2) + \tfrac12 P(X_1 = X_2)\]</span></p>
+<ul>
+<li><code>cliffs-delta</code> - the same on a scale from -1 (all the values of the first group are smaller) to 1:</li>
+</ul>
+<p><span class="math display">\[\delta = P(X_1 &gt; X_2) - P(X_1 &lt; X_2) = 2A - 1\]</span></p>
+<ul>
+<li><code>wmw-odds</code> - the same as odds, from 0 to infinity, 1 means no tendency:</li>
+</ul>
+<p><span class="math display">\[\psi = \frac{A}{1 - A} = \frac{1 + \delta}{1 - \delta}\]</span></p>
+<p>The test for these effects is <code>mann-whitney-test</code> on the page <a href="statistics.tests_location.html">Tests of location and variance</a>.</p>
+<p>The calls, all return a double:</p>
+<ul>
+<li><code>(ameasure group1 group2)</code>, <code>(ameasure [group1 group2])</code> - the probability.</li>
+<li><code>(cliffs-delta group1 group2)</code>, <code>(cliffs-delta [group1 group2])</code> - the difference of probabilities.</li>
+<li><code>(wmw-odds group1 group2)</code>, <code>(wmw-odds [group1 group2])</code> - the odds.</li>
+</ul>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>group1</code>, <code>group2</code></td>
+<td style="text-align: left;">two independent samples</td>
+<td style="text-align: left;">numbers</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>[(s/ameasure manual automatic) (s/cliffs-delta manual automatic) (s/wmw-odds manual automatic)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.8299595141700404</span> <span class="fl">0.659919028340081</span> <span class="fl">4.8809523809523805</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A random manual car goes further than a random automatic one with the probability 0.83.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="No tendency is not the same distribution">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>No tendency is not the same distribution
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The values 0.5, 0 and 1 of these measures mean only that neither group tends to be larger. The distributions can still differ, for example in the spread.</p>
+</div>
+</div>
+<p>Two samples with the same centre and a different spread:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(s/cliffs-delta [<span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span>] [<span class="dv">0</span> <span class="dv">5</span> <span class="dv">10</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(s/ameasure [<span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>]) <span class="co">;; =&gt; 0.9444444444444444</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>(s/cliffs-delta [<span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>]) <span class="co">;; =&gt; 0.8888888888888888</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>(s/cliffs-delta [[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>]]) <span class="co">;; =&gt; -0.8888888888888888</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>(s/wmw-odds [<span class="dv">1</span> <span class="dv">3</span>] [<span class="dv">1</span> <span class="dv">2</span>]) <span class="co">;; =&gt; 1.6666666666666667</span></span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>(s/wmw-odds [<span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>]) <span class="co">;; =&gt; ##Inf</span></span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>(s/ameasure [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>]) <span class="co">;; =&gt; 0.5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="overlap" class="level2">
+<h2 class="anchored" data-anchor-id="overlap">Overlap</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
 <li><a href="#ref-fastmath-stats--p_overlap"><code>p-overlap</code></a></li>
 <li><a href="#ref-fastmath-stats--cohens_u1_normal"><code>cohens-u1-normal</code></a></li>
 <li><a href="#ref-fastmath-stats--cohens_u2_normal"><code>cohens-u2-normal</code></a></li>
@@ -446,9 +1500,191 @@ window.Quarto = {
 </ul>
 </div>
 </div>
+<p>How much do two distributions have in common?</p>
+<p><code>p-overlap</code> estimates both densities with a kernel and computes the area under the lower of them, 1 for identical samples, 0 for separate ones:</p>
+<p><span class="math display">\[\text{overlap} = \int \min\left(\hat{f}_1(x), \hat{f}_2(x)\right) dx\]</span></p>
+<p>Cohen’s U are three ways to express the difference of two normal distributions with the same variance, from <code>cohens-d</code>. <span class="math inline">\(\Phi\)</span> is the distribution function of the normal distribution:</p>
+<ul>
+<li><code>cohens-u1-normal</code> - the share of the area of both distributions together which they do <strong>not</strong> share. 0 means identical ones:</li>
+</ul>
+<p><span class="math display">\[U_1 = \frac{2\Phi(|d|/2) - 1}{\Phi(|d|/2)}\]</span></p>
+<ul>
+<li><code>cohens-u2-normal</code> - the share <span class="math inline">\(p\)</span> such that the upper <span class="math inline">\(p\)</span> of the higher group exceeds the lower <span class="math inline">\(p\)</span> of the other one. From 0.5 for identical ones to 1:</li>
+</ul>
+<p><span class="math display">\[U_2 = \Phi(|d|/2)\]</span></p>
+<ul>
+<li><code>cohens-u3-normal</code> - the share of the second group below the mean of the first one. 0.5 for equal means, it depends on the order of the groups:</li>
+</ul>
+<p><span class="math display">\[U_3 = \Phi(d)\]</span></p>
+<p><code>cohens-u1</code>, <code>cohens-u2</code> and <code>cohens-u3</code> estimate them from the values, without the normal distribution. <code>cohens-u3</code> uses the median of the first group.</p>
+<p>The calls, all return a double:</p>
+<ul>
+<li><p><code>(p-overlap group1 group2)</code>, <code>(p-overlap group1 group2 params)</code>, <code>(p-overlap [group1 group2])</code> - the common area.</p></li>
+<li><p><code>(cohens-u1-normal group1 group2)</code>, <code>(cohens-u1-normal group1 group2 method)</code>, <code>(cohens-u1-normal d)</code> - normal <span class="math inline">\(U_1\)</span>.</p></li>
+<li><p><code>(cohens-u2-normal group1 group2)</code>, <code>(cohens-u2-normal group1 group2 method)</code>, <code>(cohens-u2-normal d)</code> - normal <span class="math inline">\(U_2\)</span>.</p></li>
+<li><p><code>(cohens-u3-normal group1 group2)</code>, <code>(cohens-u3-normal group1 group2 method)</code>, <code>(cohens-u3-normal d)</code> - normal <span class="math inline">\(U_3\)</span>.</p></li>
+<li><p><code>(cohens-u1 group1 group2)</code>, <code>(cohens-u1 [group1 group2])</code> - <span class="math inline">\(U_1\)</span> from the values.</p></li>
+<li><p><code>(cohens-u2 group1 group2)</code>, <code>(cohens-u2 [group1 group2])</code> - <span class="math inline">\(U_2\)</span> from the values.</p></li>
+<li><p><code>(cohens-u3 group1 group2)</code>, <code>(cohens-u3 group1 group2 estimation-strategy)</code>, <code>(cohens-u3 [group1 group2])</code> - <span class="math inline">\(U_3\)</span> from the values.</p></li>
+</ul>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>group1</code>, <code>group2</code></td>
+<td style="text-align: left;">two independent samples</td>
+<td style="text-align: left;">numbers</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>d</code></td>
+<td style="text-align: left;">Cohen’s <span class="math inline">\(d\)</span> computed before</td>
+<td style="text-align: left;">a number</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>method</code></td>
+<td style="text-align: left;">the method of <code>cohens-d</code></td>
+<td style="text-align: left;"><code>:unbiased</code> (default), <code>:biased</code>, <code>:avg</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>estimation-strategy</code></td>
+<td style="text-align: left;">the definition of the median</td>
+<td style="text-align: left;"><code>:legacy</code> (default) or <code>:r1</code> to <code>:r9</code>, see <a href="statistics.location_spread.html#quantiles">Quantiles</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:kde</code></td>
+<td style="text-align: left;">the kernel of <code>p-overlap</code></td>
+<td style="text-align: left;">a keyword, default <code>:gaussian</code>, see <a href="kernels.density.html">Kernel density</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:bandwidth</code></td>
+<td style="text-align: left;">the width of the kernel</td>
+<td style="text-align: left;">a positive number; default chosen from each sample</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:steps</code></td>
+<td style="text-align: left;">the number of intervals of the integration</td>
+<td style="text-align: left;">a positive integer, default 500</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:min-iterations</code></td>
+<td style="text-align: left;">iterations of the integration in each interval</td>
+<td style="text-align: left;">an integer, at least 2, default 3</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> manual-density </span>(k/kernel-density <span class="at">:gaussian</span> manual))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> automatic-density </span>(k/kernel-density <span class="at">:gaussian</span> automatic))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> lower-density </span>(<span class="kw">fn</span> [x] (<span class="kw">min</span> (manual-density x) (automatic-density x))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.effect_size_files/image2.png" class="img-fluid"></p>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(s/p-overlap manual automatic)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.5247588325828233</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>About half of the area is common. The integration is numerical, so identical samples give almost 1.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">measure</th>
+<th style="text-align: left;">assuming normal distributions</th>
+<th style="text-align: left;">from the values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">U1</td>
+<td style="text-align: left;">0.701</td>
+<td style="text-align: left;">0.700</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">U2</td>
+<td style="text-align: left;">0.770</td>
+<td style="text-align: left;">0.769</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">U3</td>
+<td style="text-align: left;">0.930</td>
+<td style="text-align: left;">0.895</td>
+</tr>
+</tbody>
+</table>
+<p>U3: about nine of ten automatic cars use more fuel than a typical manual one.</p>
+<div class="clay-image">
+<p><img src="statistics.effect_size_files/image3.png" class="img-fluid"></p>
+</div>
+<div class="callout callout-style-default callout-important callout-titled" title="Possible issue: U1 and U2 of small samples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Possible issue: U1 and U2 of small samples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Computed from the values, U1 and U2 do not reach 1 even for separate samples, with <span class="math inline">\(n\)</span> values in each group they are at most <span class="math inline">\((n-2)/(n-1)\)</span> and <span class="math inline">\(1 - 1/n\)</span>. They change in steps:</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(s/cohens-u2 [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">11</span> <span class="dv">12</span> <span class="dv">13</span> <span class="dv">14</span>]) <span class="co">;; =&gt; 0.75</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>(s/cohens-u2 (<span class="kw">range</span> <span class="dv">100</span>) (<span class="kw">range</span> <span class="dv">200</span> <span class="dv">300</span>)) <span class="co">;; =&gt; 0.99</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>(s/cohens-u1 (<span class="kw">range</span> <span class="dv">101</span>) (<span class="kw">range</span> <span class="dv">200</span> <span class="dv">301</span>)) <span class="co">;; =&gt; 0.99</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(s/p-overlap [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 0.9999999999812946</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>(s/p-overlap [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span>]) <span class="co">;; =&gt; 0.5252192007111758</span></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>(s/p-overlap [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span>] {<span class="at">:kde</span> <span class="at">:epanechnikov</span>, <span class="at">:steps</span> <span class="dv">1000</span>}) <span class="co">;; =&gt; 0.5000000002283707</span></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>(s/p-overlap [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span>] {<span class="at">:bandwidth</span> <span class="fl">0.2</span>, <span class="at">:min-iterations</span> <span class="dv">5</span>}) <span class="co">;; =&gt; 0.4999999999907118</span></span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>(s/cohens-u1-normal <span class="fl">0.8</span>) <span class="co">;; =&gt; 0.4742648335969573</span></span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>(s/cohens-u2-normal <span class="fl">0.8</span>) <span class="co">;; =&gt; 0.6554217416103242</span></span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>(s/cohens-u3-normal <span class="fl">0.8</span>) <span class="co">;; =&gt; 0.7881446014166031</span></span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>(s/cohens-u3-normal -<span class="fl">0.8</span>) <span class="co">;; =&gt; 0.2118553985833968</span></span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>(s/cohens-u3-normal [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] <span class="at">:avg</span>) <span class="co">;; =&gt; 0.8896643190400765</span></span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a>(s/cohens-u3 [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 1.0</span></span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a>(s/cohens-u3 [<span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">8</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] <span class="at">:r1</span>) <span class="co">;; =&gt; 0.75</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
 </section>
-<section id="explained-variance" class="level2">
-<h2 class="anchored" data-anchor-id="explained-variance">Explained variance</h2>
+<section id="variance-explained-by-a-variable" class="level2">
+<h2 class="anchored" data-anchor-id="variance-explained-by-a-variable">Variance explained by a variable</h2>
 <div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -468,6 +1704,178 @@ window.Quarto = {
 <li><a href="#ref-fastmath-stats--cohens_f2"><code>cohens-f2</code></a></li>
 <li><a href="#ref-fastmath-stats--cohens_f"><code>cohens-f</code></a></li>
 <li><a href="#ref-fastmath-stats--cohens_q"><code>cohens-q</code></a></li>
+</ul>
+</div>
+</div>
+<p>Which part of the variance of one numeric variable is explained by a straight line in another one? 0 is nothing, 1 is everything.</p>
+<p>With the sum of squares explained by the line <span class="math inline">\(SS_{reg}\)</span>, the total one <span class="math inline">\(SS_{tot}\)</span>, and the mean squared residual <span class="math inline">\(MS_{res} = SS_{res}/(n - 2)\)</span>:</p>
+<ul>
+<li><code>r2-determination</code> - the share in the sample, the square of Pearson’s r. <code>eta-sq</code> is the same value computed by a regression, <code>pearson-r</code> is <code>pearson-correlation</code>:</li>
+</ul>
+<p><span class="math display">\[R^2 = \frac{SS_{reg}}{SS_{tot}} = r^2\]</span></p>
+<ul>
+<li><code>omega-sq</code> and <code>epsilon-sq</code> - estimates of the share in the population, a bit smaller, because a line explains something by chance even in random data:</li>
+</ul>
+<p><span class="math display">\[\omega^2 = \frac{SS_{reg} - p\, MS_{res}}{SS_{tot} + MS_{res}}, \quad \varepsilon^2 = \frac{SS_{reg} - MS_{res}}{SS_{tot}}\]</span></p>
+<ul>
+<li><code>cohens-f2</code> and its root <code>cohens-f</code> - the ratio of the explained and the unexplained variance, for <span class="math inline">\(R^2\)</span> or another share <span class="math inline">\(v\)</span>:</li>
+</ul>
+<p><span class="math display">\[f^2 = \frac{v}{1 - v}, \quad f = \sqrt{f^2}\]</span></p>
+<ul>
+<li><code>cohens-q</code> - the difference of two <strong>correlations</strong> after Fisher’s transformation. A difference near 1 is harder to get than the same difference near 0:</li>
+</ul>
+<p><span class="math display">\[q = \text{artanh}(r_1) - \text{artanh}(r_2)\]</span></p>
+<p>The calls, all return a double. The functions of two groups, except <code>cohens-q</code>, also accept one pair <code>[group1 group2]</code>:</p>
+<ul>
+<li><p><code>(pearson-r group1 group2)</code>, <code>(pearson-r [group1 group2])</code> - the correlation.</p></li>
+<li><p><code>(r2-determination group1 group2)</code>, <code>(r2-determination [group1 group2])</code> - <span class="math inline">\(R^2\)</span>.</p></li>
+<li><p><code>(eta-sq group1 group2)</code>, <code>(eta-sq [group1 group2])</code> - <span class="math inline">\(R^2\)</span>.</p></li>
+<li><p><code>(omega-sq group1 group2)</code>, <code>(omega-sq group1 group2 degrees-of-freedom)</code>, <code>(omega-sq [group1 group2])</code> - <span class="math inline">\(\omega^2\)</span>.</p></li>
+<li><p><code>(epsilon-sq group1 group2)</code>, <code>(epsilon-sq [group1 group2])</code> - <span class="math inline">\(\varepsilon^2\)</span>.</p></li>
+<li><p><code>(cohens-f2 group1 group2)</code>, <code>(cohens-f2 group1 group2 type)</code>, <code>(cohens-f2 [group1 group2])</code> - <span class="math inline">\(f^2\)</span>.</p></li>
+<li><p><code>(cohens-f group1 group2)</code>, <code>(cohens-f group1 group2 type)</code>, <code>(cohens-f [group1 group2])</code> - <span class="math inline">\(f\)</span>.</p></li>
+<li><p><code>(cohens-q r1 r2)</code> - from two correlations.</p></li>
+<li><p><code>(cohens-q group1 group2a group2b)</code> - correlations of <code>group1</code> with the other two.</p></li>
+<li><p><code>(cohens-q group1a group2a group1b group2b)</code> - correlations of two separate pairs.</p></li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>group1</code></td>
+<td style="text-align: left;">the explained variable</td>
+<td style="text-align: left;">numbers</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>group2</code></td>
+<td style="text-align: left;">the explaining variable</td>
+<td style="text-align: left;">numbers, as many as in <code>group1</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>degrees-of-freedom</code></td>
+<td style="text-align: left;">the number <span class="math inline">\(p\)</span> in <span class="math inline">\(\omega^2\)</span></td>
+<td style="text-align: left;">a number, default 1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>type</code></td>
+<td style="text-align: left;">the share <span class="math inline">\(v\)</span></td>
+<td style="text-align: left;"><code>:eta</code> (default) - <span class="math inline">\(R^2\)</span>; <code>:omega</code> - <span class="math inline">\(\omega^2\)</span>; <code>:epsilon</code> - <span class="math inline">\(\varepsilon^2\)</span>; or a function of both groups</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>r1</code>, <code>r2</code></td>
+<td style="text-align: left;">correlations</td>
+<td style="text-align: left;">numbers between -1 and 1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>group2a</code>, <code>group2b</code>, <code>group1a</code>, <code>group1b</code></td>
+<td style="text-align: left;">the variables of the compared correlations</td>
+<td style="text-align: left;">numbers</td>
+</tr>
+</tbody>
+</table>
+<p>The weight of a car explains about 75% of the variance of its fuel consumption:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> mpg </span>(<span class="kw">map</span> <span class="at">:mpg</span> cars))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> weight </span>(<span class="kw">map</span> <span class="at">:wt</span> cars))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">function</th>
+<th style="text-align: left;">value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>r2-determination</code></td>
+<td style="text-align: left;">0.753</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>omega-sq</code></td>
+<td style="text-align: left;">0.739</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>epsilon-sq</code></td>
+<td style="text-align: left;">0.745</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>cohens-f2</code></td>
+<td style="text-align: left;">3.046</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>cohens-f</code></td>
+<td style="text-align: left;">1.745</td>
+</tr>
+</tbody>
+</table>
+<p>Does the weight describe the fuel consumption better than the time of a quarter mile? The correlations have opposite signs, so compare their absolute values:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(s/cohens-q (abs (s/pearson-r mpg weight)) (abs (s/pearson-r mpg (<span class="kw">map</span> <span class="at">:qsec</span> cars))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.8774358160028861</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="the-same-difference-of-correlations" class="level4">
+<h4 class="anchored" data-anchor-id="the-same-difference-of-correlations">The same difference of correlations</h4>
+<p>From 0.1 to 0.2 is a small step, from 0.89 to 0.99 a large one:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>[(s/cohens-q <span class="fl">0.2</span> <span class="fl">0.1</span>) (s/cohens-q <span class="fl">0.99</span> <span class="fl">0.89</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.10239720632300661</span> <span class="fl">1.2247265412316097</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>(s/pearson-r [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">1</span> <span class="dv">3</span> <span class="dv">2</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 0.8</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>(s/r2-determination [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">1</span> <span class="dv">3</span> <span class="dv">2</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 0.6400000000000001</span></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>(s/eta-sq [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">1</span> <span class="dv">3</span> <span class="dv">2</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 0.64</span></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>(s/omega-sq [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">1</span> <span class="dv">3</span> <span class="dv">2</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 0.38983050847457634</span></span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>(s/omega-sq [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">7</span>] [<span class="dv">1</span> <span class="dv">3</span> <span class="dv">2</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">5</span>] <span class="dv">2</span>) <span class="co">;; =&gt; 0.5233929250665651</span></span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>(s/epsilon-sq [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">1</span> <span class="dv">3</span> <span class="dv">2</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 0.46000000000000013</span></span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>(s/cohens-f2 [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">1</span> <span class="dv">3</span> <span class="dv">2</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 1.777777777777778</span></span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a>(s/cohens-f2 [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">1</span> <span class="dv">3</span> <span class="dv">2</span> <span class="dv">4</span>] <span class="at">:omega</span>) <span class="co">;; =&gt; 0.6388888888888891</span></span>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a>(s/cohens-f [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">1</span> <span class="dv">3</span> <span class="dv">2</span> <span class="dv">4</span>] <span class="at">:epsilon</span>) <span class="co">;; =&gt; 0.9229582069908975</span></span>
+<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a>(s/cohens-q [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">1</span> <span class="dv">3</span> <span class="dv">2</span> <span class="dv">4</span>] [<span class="dv">2</span> <span class="dv">1</span> <span class="dv">3</span> <span class="dv">4</span>]) <span class="co">;; =&gt; 0.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="variance-explained-by-groups" class="level2">
+<h2 class="anchored" data-anchor-id="variance-explained-by-groups">Variance explained by groups</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
 <li><a href="#ref-fastmath-stats--anova_eta_sq"><code>anova-eta-sq</code></a></li>
 <li><a href="#ref-fastmath-stats--anova_omega_sq"><code>anova-omega-sq</code></a></li>
 <li><a href="#ref-fastmath-stats--anova_epsilon_sq"><code>anova-epsilon-sq</code></a></li>
@@ -479,6 +1887,446 @@ window.Quarto = {
 </ul>
 </div>
 </div>
+<p>Which part of the variance of a numeric variable is explained by the division into two or more groups? These functions belong to the analysis of variance, see <a href="statistics.tests_location.html">Tests of location and variance</a>.</p>
+<p>The total sum of squares splits into the part between the groups and the part within them. For <span class="math inline">\(k\)</span> groups of <span class="math inline">\(n_j\)</span> values with the means <span class="math inline">\(\bar{x}_j\)</span>, and the mean <span class="math inline">\(\bar{x}\)</span> of all <span class="math inline">\(n\)</span> values:</p>
+<p><span class="math display">\[SS_{between} = \sum_j n_j (\bar{x}_j - \bar{x})^2, \quad SS_{within} = \sum_j \sum_i (x_{ij} - \bar{x}_j)^2, \quad MS_{within} = \frac{SS_{within}}{n - k}\]</span></p>
+<ul>
+<li><code>anova-eta-sq</code> - the share in the sample, larger than in the population:</li>
+</ul>
+<p><span class="math display">\[\eta^2 = \frac{SS_{between}}{SS_{between} + SS_{within}}\]</span></p>
+<ul>
+<li><code>anova-epsilon-sq</code> and <code>anova-omega-sq</code> - estimates of the share in the population. Negative results are replaced by 0:</li>
+</ul>
+<p><span class="math display">\[\varepsilon^2 = \frac{SS_{between} - (k-1)\, MS_{within}}{SS_{between} + SS_{within}}, \quad \omega^2 = \frac{SS_{between} - (k-1)\, MS_{within}}{SS_{between} + SS_{within} + MS_{within}}\]</span></p>
+<ul>
+<li><p><code>anova-cohens-f2</code> and <code>anova-cohens-f</code> - the ratio of the explained and the unexplained variance and its root. <span class="math inline">\(f\)</span> is the effect size of ANOVA in <code>power-analysis</code>.</p></li>
+<li><p><code>anova-eta-sq-ci</code> - <span class="math inline">\(\eta^2\)</span> with a confidence interval, from the noncentral F distribution.</p></li>
+<li><p><code>rank-eta-sq</code> and <code>rank-epsilon-sq</code> - for ranks, from the statistic <span class="math inline">\(H\)</span> of <code>kruskal-test</code>:</p></li>
+</ul>
+<p><span class="math display">\[\eta^2_H = \max\left(0, \frac{H - k + 1}{n - k}\right), \quad \varepsilon^2_H = \frac{H}{n - 1}\]</span></p>
+<p>The calls:</p>
+<ul>
+<li><p><code>(anova-eta-sq xss)</code>, <code>(anova-omega-sq xss)</code>, <code>(anova-epsilon-sq xss)</code> - return a double.</p></li>
+<li><p><code>(anova-cohens-f2 xss)</code>, <code>(anova-cohens-f2 xss type)</code> - return a double.</p></li>
+<li><p><code>(anova-cohens-f xss)</code>, <code>(anova-cohens-f xss type)</code> - return a double.</p></li>
+<li><p><code>(anova-eta-sq-ci xss)</code>, <code>(anova-eta-sq-ci xss params)</code> - return a vector of the lower end, the upper end and <span class="math inline">\(\eta^2\)</span>.</p></li>
+<li><p><code>(rank-eta-sq xss)</code>, <code>(rank-epsilon-sq xss)</code> - return a double.</p></li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>xss</code></td>
+<td style="text-align: left;">the groups</td>
+<td style="text-align: left;">a sequence of sequences of numbers, two or more</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>type</code></td>
+<td style="text-align: left;">the share used by <span class="math inline">\(f^2\)</span></td>
+<td style="text-align: left;"><code>:eta</code> (default), <code>:omega</code>, <code>:epsilon</code>, or a function of <code>xss</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:alpha</code></td>
+<td style="text-align: left;">1 minus the level of the interval</td>
+<td style="text-align: left;">between 0 and 1, default 0.05</td>
+</tr>
+</tbody>
+</table>
+<p>The weight of plants in three groups, a control and two treatments:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> plants </span>(data/dataset <span class="at">:PlantGrowth</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="data-table">
+<div class="table-responsive">
+<table class="table table-hover clay-table caption-top">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">weight</th>
+<th data-quarto-table-cell-role="th">group</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>4.17000</td>
+<td>ctrl</td>
+</tr>
+<tr class="even">
+<td>5.58000</td>
+<td>ctrl</td>
+</tr>
+<tr class="odd">
+<td>5.18000</td>
+<td>ctrl</td>
+</tr>
+<tr class="even">
+<td>6.11000</td>
+<td>ctrl</td>
+</tr>
+<tr class="odd">
+<td>4.50000</td>
+<td>ctrl</td>
+</tr>
+<tr class="even">
+<td>4.61000</td>
+<td>ctrl</td>
+</tr>
+<tr class="odd">
+<td>5.17000</td>
+<td>ctrl</td>
+</tr>
+<tr class="even">
+<td>4.53000</td>
+<td>ctrl</td>
+</tr>
+<tr class="odd">
+<td>5.33000</td>
+<td>ctrl</td>
+</tr>
+<tr class="even">
+<td>5.14000</td>
+<td>ctrl</td>
+</tr>
+<tr class="odd">
+<td>4.81000</td>
+<td>trt1</td>
+</tr>
+<tr class="even">
+<td>4.17000</td>
+<td>trt1</td>
+</tr>
+<tr class="odd">
+<td>4.41000</td>
+<td>trt1</td>
+</tr>
+<tr class="even">
+<td>3.59000</td>
+<td>trt1</td>
+</tr>
+<tr class="odd">
+<td>5.87000</td>
+<td>trt1</td>
+</tr>
+<tr class="even">
+<td>3.83000</td>
+<td>trt1</td>
+</tr>
+<tr class="odd">
+<td>6.03000</td>
+<td>trt1</td>
+</tr>
+<tr class="even">
+<td>4.89000</td>
+<td>trt1</td>
+</tr>
+<tr class="odd">
+<td>4.32000</td>
+<td>trt1</td>
+</tr>
+<tr class="even">
+<td>4.69000</td>
+<td>trt1</td>
+</tr>
+<tr class="odd">
+<td>6.31000</td>
+<td>trt2</td>
+</tr>
+<tr class="even">
+<td>5.12000</td>
+<td>trt2</td>
+</tr>
+<tr class="odd">
+<td>5.54000</td>
+<td>trt2</td>
+</tr>
+<tr class="even">
+<td>5.50000</td>
+<td>trt2</td>
+</tr>
+<tr class="odd">
+<td>5.37000</td>
+<td>trt2</td>
+</tr>
+<tr class="even">
+<td>5.29000</td>
+<td>trt2</td>
+</tr>
+<tr class="odd">
+<td>4.92000</td>
+<td>trt2</td>
+</tr>
+<tr class="even">
+<td>6.15000</td>
+<td>trt2</td>
+</tr>
+<tr class="odd">
+<td>5.80000</td>
+<td>trt2</td>
+</tr>
+<tr class="even">
+<td>5.26000</td>
+<td>trt2</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Data: Yield of plants under a control and two treatments, R datasets package <code>PlantGrowth</code> (Dobson 1983); licence: Part of R (GPL-2 | GPL-3). <a href="clay/data/PlantGrowth.csv">CSV</a>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> plant-groups </span>(<span class="kw">map</span> (<span class="kw">fn</span> [group] (<span class="kw">map</span> <span class="at">:weight</span> (<span class="kw">filter</span> (<span class="kw">fn</span> [row] (<span class="kw">=</span> group (<span class="at">:group</span> row))) plants))) [<span class="st">"ctrl"</span> <span class="st">"trt1"</span> <span class="st">"trt2"</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.effect_size_files/image4.png" class="img-fluid"></p>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">function</th>
+<th style="text-align: left;">value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>anova-eta-sq</code></td>
+<td style="text-align: left;">0.264</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>anova-epsilon-sq</code></td>
+<td style="text-align: left;">0.210</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>anova-omega-sq</code></td>
+<td style="text-align: left;">0.204</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>rank-eta-sq</code></td>
+<td style="text-align: left;">0.222</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>rank-epsilon-sq</code></td>
+<td style="text-align: left;">0.275</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>anova-cohens-f</code></td>
+<td style="text-align: left;">0.599</td>
+</tr>
+</tbody>
+</table>
+<p>The groups explain about a quarter of the variance of this sample, and about a fifth of that of the population. The interval is wide:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>(s/anova-eta-sq-ci plant-groups)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.010992313121891096</span> <span class="fl">0.4901749178141194</span> <span class="fl">0.2641482968321197</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="`eta-sq` and `anova-eta-sq`">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span><code>eta-sq</code> and <code>anova-eta-sq</code>
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Use the functions with <code>anova</code> for groups. <code>eta-sq</code>, <code>omega-sq</code>, <code>epsilon-sq</code>, <code>cohens-f2</code> and <code>cohens-f</code> of the section above fit a straight line to <strong>pairs</strong> of numbers. With two groups as the arguments they would pair unrelated values.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>(s/anova-eta-sq [[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span>]]) <span class="co">;; =&gt; 0.8125</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>(s/anova-omega-sq [[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span>]]) <span class="co">;; =&gt; 0.7272727272727273</span></span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>(s/anova-epsilon-sq [[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span>]]) <span class="co">;; =&gt; 0.75</span></span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>(s/anova-epsilon-sq [[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>]]) <span class="co">;; =&gt; 0.0</span></span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>(s/anova-cohens-f2 [[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span>]]) <span class="co">;; =&gt; 4.333333333333333</span></span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a>(s/anova-cohens-f [[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span>]] <span class="at">:omega</span>) <span class="co">;; =&gt; 1.632993161855452</span></span>
+<span id="cb44-7"><a href="#cb44-7" aria-hidden="true" tabindex="-1"></a>(s/anova-eta-sq-ci [[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span>]] {<span class="at">:alpha</span> <span class="fl">0.1</span>}) <span class="co">;; =&gt; [0.3719369234634308 0.910097548700426 0.8125]</span></span>
+<span id="cb44-8"><a href="#cb44-8" aria-hidden="true" tabindex="-1"></a>(s/rank-eta-sq [[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span>]]) <span class="co">;; =&gt; 0.6760828625235406</span></span>
+<span id="cb44-9"><a href="#cb44-9" aria-hidden="true" tabindex="-1"></a>(s/rank-epsilon-sq [[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] [<span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span>]]) <span class="co">;; =&gt; 0.7570621468926554</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="comparison" class="level2">
+<h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
+<section id="small-samples" class="level4">
+<h4 class="anchored" data-anchor-id="small-samples">Small samples</h4>
+<p>Four thousand pairs of normal samples whose means differ by 0.8 standard deviations. The mean value of each measure for groups of <span class="math inline">\(n\)</span> values:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> mean-effects </span>[n]</span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [rng (r/rng <span class="at">:mersenne</span> n)</span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>        sample (<span class="kw">fn</span> [shift] (<span class="kw">doall</span> (<span class="kw">repeatedly</span> n (<span class="kw">fn</span> [] (r/grandom rng shift <span class="fl">1.0</span>)))))</span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a>        pairs (<span class="kw">doall</span> (<span class="kw">repeatedly</span> <span class="dv">4000</span> (<span class="kw">fn</span> [] [(sample <span class="fl">0.8</span>) (sample <span class="fl">0.0</span>)])))]</span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a>    {<span class="at">:cohens-d</span> (s/mean (<span class="kw">map</span> s/cohens-d pairs)) <span class="at">:hedges-g</span>* (s/mean (<span class="kw">map</span> s/hedges-g* pairs)) <span class="at">:glass-delta</span> (s/mean (<span class="kw">map</span> s/glass-delta pairs))}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> effects-by-size </span>(<span class="kw">for</span> [n [<span class="dv">4</span> <span class="dv">6</span> <span class="dv">10</span> <span class="dv">20</span> <span class="dv">40</span>]] [n (mean-effects n)]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.effect_size_files/image5.png" class="img-fluid"></p>
+</div>
+<p>Cohen’s <span class="math inline">\(d\)</span> and Glass’s Δ exaggerate the effect in small groups, the corrected <span class="math inline">\(g^*\)</span> stays near 0.8. From 20 values in a group the difference does not matter.</p>
+</section>
+<section id="an-outlier" class="level4">
+<h4 class="anchored" data-anchor-id="an-outlier">An outlier</h4>
+<p>Two groups of ten values, and the same with the largest value of the first group replaced by 60:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> treated </span>[<span class="dv">21</span> <span class="dv">22</span> <span class="dv">22</span> <span class="dv">23</span> <span class="dv">24</span> <span class="dv">24</span> <span class="dv">25</span> <span class="dv">26</span> <span class="dv">27</span> <span class="dv">28</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> untreated </span>[<span class="dv">18</span> <span class="dv">19</span> <span class="dv">20</span> <span class="dv">20</span> <span class="dv">21</span> <span class="dv">21</span> <span class="dv">22</span> <span class="dv">23</span> <span class="dv">23</span> <span class="dv">24</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> treated-with-outlier </span>(<span class="kw">conj</span> (<span class="kw">vec</span> (<span class="kw">butlast</span> treated)) <span class="dv">60</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">function</th>
+<th style="text-align: left;">without the outlier</th>
+<th style="text-align: left;">with the outlier</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>cohens-d</code></td>
+<td style="text-align: left;">1.466</td>
+<td style="text-align: left;">0.757</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>glass-delta</code></td>
+<td style="text-align: left;">1.621</td>
+<td style="text-align: left;">3.295</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>means-ratio</code></td>
+<td style="text-align: left;">1.147</td>
+<td style="text-align: left;">1.299</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>cliffs-delta</code></td>
+<td style="text-align: left;">0.700</td>
+<td style="text-align: left;">0.700</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>ameasure</code></td>
+<td style="text-align: left;">0.850</td>
+<td style="text-align: left;">0.850</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>p-overlap</code></td>
+<td style="text-align: left;">0.566</td>
+<td style="text-align: left;">0.569</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>cohens-u3</code></td>
+<td style="text-align: left;">0.900</td>
+<td style="text-align: left;">0.900</td>
+</tr>
+</tbody>
+</table>
+<p>The outlier increases the difference of the means and the pooled spread even more, so Cohen’s <span class="math inline">\(d\)</span> drops by half, although one value of the treated group became larger. Glass’s Δ uses the spread of the control only and doubles. The measures of order and U3 don’t change.</p>
+</section>
+</section>
+<section id="use-cases" class="level2">
+<h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
+<section id="report-a-comparison-of-two-groups" class="level4">
+<h4 class="anchored" data-anchor-id="report-a-comparison-of-two-groups">Report a comparison of two groups</h4>
+<p>How much further do cars with manual transmission go on a gallon?</p>
+<ol type="1">
+<li>Compute the difference of the means in the original unit with its interval. It is the easiest to understand.</li>
+<li>Compute the standardised effect with its interval, for a comparison with other studies.</li>
+<li>Add a measure of order, which needs no assumptions.</li>
+</ol>
+<p>Step 1. The Welch test does not assume equal variances. Its interval is that of the difference:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> transmission-test </span>(s/t-test-two-samples manual automatic {<span class="at">:equal-variances</span>? <span class="va">false</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">select-keys</span> transmission-test [<span class="at">:estimate</span> <span class="at">:confidence-interval</span> <span class="at">:p-value</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:estimate</span> <span class="fl">7.24493927125506</span>,</span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:confidence-interval</span> [<span class="fl">3.2096841874699464</span> <span class="fl">11.280194355040173</span>],</span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:p-value</span> <span class="fl">0.0013736383330710316</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 2:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> transmission-d </span>(s/cohens-d-ci manual automatic))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.effect_size_files/image6.png" class="img-fluid"></p>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb54"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>transmission-d</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb55"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.6705683857459455</span> <span class="fl">2.2659732804475357</span> <span class="fl">1.4779470958015888</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 3:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb56"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>(s/ameasure manual automatic)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb57"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.8299595141700404</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The report: manual cars go further by 7.2 mpg (95% interval from 3.2 to 11.3), d = 1.48 (from 0.67 to 2.27), and in 83% of random pairs the manual car goes further. This is not an effect of the transmission alone, because the manual cars of this data are also lighter:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb58"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [transmission] (s/mean (<span class="kw">map</span> <span class="at">:wt</span> (<span class="kw">filter</span> (<span class="kw">fn</span> [car] (<span class="kw">==</span> transmission (<span class="at">:am</span> car))) cars)))) [<span class="dv">0</span> <span class="dv">1</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb59"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">3.768894736842105</span> <span class="fl">2.411</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="which-treatment-made-the-difference" class="level4">
+<h4 class="anchored" data-anchor-id="which-treatment-made-the-difference">Which treatment made the difference?</h4>
+<p>The groups explain about a quarter of the variance of the weight of plants. Which pairs differ, and by how much?</p>
+<ol type="1">
+<li>Take all the pairs of groups.</li>
+<li>Compute the interval of <span class="math inline">\(d\)</span> for each.</li>
+<li>Compare them with 0.</li>
+</ol>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb60"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> group-pairs </span>{<span class="st">"treatment 1 - control"</span> [<span class="dv">1</span> <span class="dv">0</span>] <span class="st">"treatment 2 - control"</span> [<span class="dv">2</span> <span class="dv">0</span>] <span class="st">"treatment 2 - treatment 1"</span> [<span class="dv">2</span> <span class="dv">1</span>]})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb61"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> pair-effects </span>(update-vals group-pairs (<span class="kw">fn</span> [pair] (s/cohens-d-ci (<span class="kw">map</span> (<span class="kw">fn</span> [i] (<span class="kw">nth</span> plant-groups i)) pair)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.effect_size_files/image7.png" class="img-fluid"></p>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb62"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>pair-effects</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb63"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a>{<span class="st">"treatment 1 - control"</span></span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a> [-<span class="fl">1.4190627279622856</span> <span class="fl">0.3677171405346548</span> -<span class="fl">0.5327478385432116</span>],</span>
+<span id="cb63-3"><a href="#cb63-3" aria-hidden="true" tabindex="-1"></a> <span class="st">"treatment 2 - control"</span></span>
+<span id="cb63-4"><a href="#cb63-4" aria-hidden="true" tabindex="-1"></a> [<span class="fl">0.01307163986481132</span> <span class="fl">1.8722029754858749</span> <span class="fl">0.9543629597120609</span>],</span>
+<span id="cb63-5"><a href="#cb63-5" aria-hidden="true" tabindex="-1"></a> <span class="st">"treatment 2 - treatment 1"</span></span>
+<span id="cb63-6"><a href="#cb63-6" aria-hidden="true" tabindex="-1"></a> [<span class="fl">0.3519987479675836</span> <span class="fl">2.3104425354778346</span> <span class="fl">1.3461569918326173</span>]}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The largest effect is between the treatments, 1.35: one of them lowered and the other raised the weight. With ten plants in a group even this interval reaches from 0.35 to 2.31. Each interval stands for itself: for a joint conclusion about the three pairs use <code>tukey-hsd-test</code>.</p>
+</section>
 </section>
 <section id="reference" class="level2">
 <h2 class="anchored" data-anchor-id="reference">Reference</h2>
@@ -698,6 +2546,9 @@ window.Quarto = {
 <p>See also <a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>, <a href="#ref-fastmath-stats--anova_eta_sq_ci"><code>anova-eta-sq-ci</code></a>, <a href="statistics.tests_location.html#ref-fastmath-stats--t_test_two_samples"><code>t-test-two-samples</code></a>, <a href="statistics.resampling.html#ref-fastmath-stats--power_analysis"><code>power-analysis</code></a>.</p>
 <p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1188" class="reference-source">source</a></p>
 </section>
+</section>
+<section id="ratio-of-means-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="ratio-of-means-1">Ratio of means</h3>
 <section id="ref-fastmath-stats--means_ratio" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--means_ratio"><code>means-ratio</code></h5>
 <div class="reference-arglists">
@@ -738,8 +2589,8 @@ window.Quarto = {
 <p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L340" class="reference-source">source</a></p>
 </section>
 </section>
-<section id="ordinal-and-overlap-1" class="level3 unnumbered">
-<h3 class="unnumbered anchored" data-anchor-id="ordinal-and-overlap-1">Ordinal and overlap</h3>
+<section id="order-of-values-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="order-of-values-1">Order of values</h3>
 <section id="ref-fastmath-stats--cliffs_delta" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--cliffs_delta"><code>cliffs-delta</code></h5>
 <div class="reference-arglists">
@@ -808,6 +2659,9 @@ window.Quarto = {
 <p>See also <a href="#ref-fastmath-stats--cliffs_delta"><code>cliffs-delta</code></a>, <a href="#ref-fastmath-stats--ameasure"><code>ameasure</code></a>.</p>
 <p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L418" class="reference-source">source</a></p>
 </section>
+</section>
+<section id="overlap-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="overlap-1">Overlap</h3>
 <section id="ref-fastmath-stats--p_overlap" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--p_overlap"><code>p-overlap</code></h5>
 <div class="reference-arglists">
@@ -979,8 +2833,8 @@ window.Quarto = {
 <p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L718" class="reference-source">source</a></p>
 </section>
 </section>
-<section id="explained-variance-1" class="level3 unnumbered">
-<h3 class="unnumbered anchored" data-anchor-id="explained-variance-1">Explained variance</h3>
+<section id="variance-explained-by-a-variable-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="variance-explained-by-a-variable-1">Variance explained by a variable</h3>
 <section id="ref-fastmath-stats--pearson_r" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--pearson_r"><code>pearson-r</code></h5>
 <div class="reference-arglists">
@@ -1178,6 +3032,9 @@ window.Quarto = {
 <p>Note: For comparing dependent correlations (3-arity case), standard statistical tests (e.g., Steiger’s test) are more complex than a simple difference of z-transforms and involve the correlation between <code>group2a</code> and <code>group2b</code>. This function provides the basic difference value.</p>
 <p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1090" class="reference-source">source</a></p>
 </section>
+</section>
+<section id="variance-explained-by-groups-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="variance-explained-by-groups-1">Variance explained by groups</h3>
 <section id="ref-fastmath-stats--anova_eta_sq" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--anova_eta_sq"><code>anova-eta-sq</code></h5>
 <div class="reference-arglists">

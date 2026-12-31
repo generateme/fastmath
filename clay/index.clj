@@ -31,7 +31,7 @@
                 ["fastmath.quaternion" "✓" "old" ""]
                 ["fastmath.random" "✓" "old" ""]
                 ["fastmath.fitdistr" "new" "missing" ""]
-                ["fastmath.stats" "✓" "new" "in progress: the pages from Correlation and distance on list the functions only"]
+                ["fastmath.stats" "✓" "new" "in progress: the pages of tests and resampling list the functions only"]
                 ["fastmath.stats.bootstrap" "✓" "old" ""]
                 ["fastmath.special" "✓" "old" ""]
                 ["fastmath.polynomials" "✓" "new" ""]

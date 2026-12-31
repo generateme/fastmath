@@ -64,6 +64,7 @@ All notable changes to this project will be documented in this file. This change
 ### Fixed
 
 * `fastmath.stats/kruskal-test` returns `NaN` for data with `NaN` (threw an exception)
+* `fastmath.stats/histogram`, `dissimilarity`, `similarity` accept groups given as `double` arrays
 * `fastmath.stats/pi` keys are free of rounding errors (`5.0`, was `4.999999999999999`), `size` 0 works
 * `fastmath.fields`: `parametrization` and `field` take `:rng` (fresh generator otherwise), draw only when parameters are missing, and random fields draw their call-time values from it (`combine`, `random-field` pass it on); random choices no longer use `clojure.core/rand-nth`; `curl` sign (positive counterclockwise); `arctruchet` parameters never throw; `combine` accepts `:derivative`, an unknown operation throws `ex-info`
 * `fastmath.efloat` is sound: `sub`, `sin`, `cos`, `difference-of-products`, `sum-of-products` (and `quadratic`) could miss the exact result; `sin`/`cos` work on the whole real line; `min`/`max` return `EFloat`; `efloat` orders the bounds; `sqrt` clamps at 0; `div` keeps `v1/v2`

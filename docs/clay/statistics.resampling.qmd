@@ -689,7 +689,7 @@ See https://projecteuclid.org/euclid.ss/1032280214
 
 Set `estimation-strategy` to `:r7` to get the same result as in R `coxed::bca`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2342){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2346){.reference-source}
 
 
 ##### `percentile-bc-extent` {#ref-fastmath-stats--percentile_bc_extent .reference-entry}
@@ -708,7 +708,7 @@ See https://projecteuclid.org/euclid.ss/1032280214
 
 Set `estimation-strategy` to `:r7` to get the same result as in R `coxed::bca`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2361){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2365){.reference-source}
 
 
 ### Permutation test {.unnumbered}

@@ -2187,6 +2187,12 @@
        :intervals intervals
        :frequencies (into {} (map (juxt :avg :count) bins-map))})))
 
+(defn- groups?
+  "Is `vs` a sequence of samples (sequences or arrays) rather than one sample?"
+  [vs]
+  (let [v (first vs)]
+    (or (sequential? v) (some-> v class .isArray))))
+
 (defn histogram
   "Builds a histogram of `vs`, partitioning the data into equal-width bins and counting the samples in each.
 
@@ -2213,12 +2219,10 @@
 
   See also [[estimate-bins]]."
   ([vs] (histogram vs :freedman-diaconis))
-  ([vs bins-or-estimate-method] (histogram vs bins-or-estimate-method (extent
-                                                                       (if (sequential? (first vs))
-                                                                         (flatten vs) vs))))
+  ([vs bins-or-estimate-method] (histogram vs bins-or-estimate-method (extent (if (groups? vs) (mapcat seq vs) vs))))
   ([vs bins-or-estimate-method [^double mn ^double mx]] (histogram vs bins-or-estimate-method mn mx))
   ([vs bins-or-estimate-method ^double mn ^double mx]
-   (if (sequential? (first vs))
+   (if (groups? vs)
      (let [sbins? (sequential? bins-or-estimate-method)
            [^double nmn ^double nmx] (if sbins? (extent bins-or-estimate-method) [mn mx])
            nvs (map #(constrain-data % nmn nmx) vs)

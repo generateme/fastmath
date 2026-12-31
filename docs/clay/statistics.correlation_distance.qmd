@@ -23,10 +23,38 @@ code-block-background: true
 
 # Correlation and distance {.unnumbered}
 
-This page will cover correlation and covariance, errors of a prediction, and distances between samples or distributions. It is not written yet: it lists its functions with their reference.
+How strongly do two variables change together, how far are predictions from the truth, and how different are two
+distributions? This page covers:
 
 
-## Correlation
+* **Covariance and correlation**: `correlation` for linear relations, `spearman-correlation` and
+  `kendall-correlation` for monotonic ones.
+
+* **Matrices**: `correlation-matrix`, `covariance-matrix`, all the pairs of several variables, and
+  `coefficient-matrix` for any other measure.
+
+* **Test of a correlation**: `correlation-test`, can the relation be a result of chance?
+* **Errors of a prediction**: `rmse`, `mae`, `r2` and others.
+* **Norms of a difference**: `L1`, `L2`, `LInf`, and `count=` for equal values.
+* **Dissimilarity of distributions**: `dissimilarity`, 41 names of distances between histograms or probabilities.
+* **Similarity of distributions**: `similarity`, 12 measures of the common part.
+* **Comparison**: the correlation coefficients on four shapes of data, and the distances of two shifted
+  distributions.
+
+* **Use cases**: a choice between models of fuel consumption, and a map of differences between groups of wines.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.stats :as s]
+         '[fastmath.core :as m]
+         '[fastmath.random :as r])
+```
+:::
+
+
+
+## Covariance and correlation
 
 ::: {.callout-tip title="Defined functions"}
 
@@ -35,14 +63,538 @@ This page will cover correlation and covariance, errors of a prediction, and dis
 - [`pearson-correlation`](#ref-fastmath-stats--pearson_correlation)
 - [`spearman-correlation`](#ref-fastmath-stats--spearman_correlation)
 - [`kendall-correlation`](#ref-fastmath-stats--kendall_correlation)
-- [`correlation-matrix`](#ref-fastmath-stats--correlation_matrix)
-- [`covariance-matrix`](#ref-fastmath-stats--covariance_matrix)
-- [`coefficient-matrix`](#ref-fastmath-stats--coefficient_matrix)
-- [`correlation-test`](#ref-fastmath-stats--correlation_test)
+:::
+
+A correlation coefficient tells how strongly two variables change together, from -1 (one grows, the other falls)
+through 0 (no relation of this kind) to 1 (both grow). It has no unit.
+
+
+* **Covariance** (`covariance`) is the mean product of the distances from both means. Its unit is the product of the
+  units, so its size alone says little:
+
+$$\text{cov}(x, y) = \frac{1}{n-1} \sum_i (x_i - \bar{x})(y_i - \bar{y})$$
+
+
+* **Pearson's r** (`correlation`, `pearson-correlation`) divides it by both standard deviations. It measures how
+  close the points lie to a straight line:
+
+$$r = \frac{\text{cov}(x, y)}{s_x s_y}$$
+
+
+* **Spearman's ρ** (`spearman-correlation`) is Pearson's r of the ranks. It measures how close the relation is to a
+  monotonic one, of any shape. Tied values share their mean rank:
+
+$$\rho = r\left(\text{rank}(x), \text{rank}(y)\right)$$
+
+
+* **Kendall's τ** (`kendall-correlation`) compares all the pairs of points: $C$ is the number of concordant pairs,
+  where $x$ and $y$ change in the same direction, $D$ of discordant ones, $T_x$ and $T_y$ of pairs tied in $x$ and
+  in $y$. This variant is called τ-b:
+
+$$\tau = \frac{C - D}{\sqrt{(N - T_x)(N - T_y)}}, \quad N = \frac{n(n-1)}{2}$$
+
+The calls, all return a double:
+
+
+* `(covariance vs1 vs2)`, `(covariance [vs1 vs2])` - covariance of samples.
+* `(correlation vs1 vs2)`, `(correlation [vs1 vs2])` - Pearson's r.
+* `(pearson-correlation vs1 vs2)`, `(pearson-correlation [vs1 vs2])` - Pearson's r, checks the lengths.
+* `(spearman-correlation vs1 vs2)`, `(spearman-correlation [vs1 vs2])` - Spearman's ρ.
+* `(kendall-correlation vs1 vs2)`, `(kendall-correlation [vs1 vs2])` - Kendall's τ-b.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `vs1`, `vs2` | the paired observations $x_i$ and $y_i$ | numbers, sequences of the same length, at least two values |
+
+
+#### A straight line
+
+Weight and fuel consumption of 32 cars:
+
+
+::: {.sourceClojure}
+```clojure
+(def cars (data/dataset :mtcars))
+```
 :::
 
 
-## Errors and norms
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>column-1</th><th>mpg</th><th>cyl</th><th>disp</th><th>hp</th><th>drat</th><th>wt</th><th>qsec</th><th>vs</th><th>am</th><th>gear</th><th>carb</th></tr></thead><tbody><tr><td>Mazda RX4</td><td>21</td><td>6</td><td>160</td><td>110</td><td>3.90000</td><td>2.62000</td><td>16.4600</td><td>0</td><td>1</td><td>4</td><td>4</td></tr><tr><td>Mazda RX4 Wag</td><td>21</td><td>6</td><td>160</td><td>110</td><td>3.90000</td><td>2.87500</td><td>17.0200</td><td>0</td><td>1</td><td>4</td><td>4</td></tr><tr><td>Datsun 710</td><td>22.8000</td><td>4</td><td>108</td><td>93</td><td>3.85000</td><td>2.32000</td><td>18.6100</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Hornet 4 Drive</td><td>21.4000</td><td>6</td><td>258</td><td>110</td><td>3.08000</td><td>3.21500</td><td>19.4400</td><td>1</td><td>0</td><td>3</td><td>1</td></tr><tr><td>Hornet Sportabout</td><td>18.7000</td><td>8</td><td>360</td><td>175</td><td>3.15000</td><td>3.44000</td><td>17.0200</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>Valiant</td><td>18.1000</td><td>6</td><td>225</td><td>105</td><td>2.76000</td><td>3.46000</td><td>20.2200</td><td>1</td><td>0</td><td>3</td><td>1</td></tr><tr><td>Duster 360</td><td>14.3000</td><td>8</td><td>360</td><td>245</td><td>3.21000</td><td>3.57000</td><td>15.8400</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Merc 240D</td><td>24.4000</td><td>4</td><td>146.700</td><td>62</td><td>3.69000</td><td>3.19000</td><td>20</td><td>1</td><td>0</td><td>4</td><td>2</td></tr><tr><td>Merc 230</td><td>22.8000</td><td>4</td><td>140.800</td><td>95</td><td>3.92000</td><td>3.15000</td><td>22.9000</td><td>1</td><td>0</td><td>4</td><td>2</td></tr><tr><td>Merc 280</td><td>19.2000</td><td>6</td><td>167.600</td><td>123</td><td>3.92000</td><td>3.44000</td><td>18.3000</td><td>1</td><td>0</td><td>4</td><td>4</td></tr><tr><td>Merc 280C</td><td>17.8000</td><td>6</td><td>167.600</td><td>123</td><td>3.92000</td><td>3.44000</td><td>18.9000</td><td>1</td><td>0</td><td>4</td><td>4</td></tr><tr><td>Merc 450SE</td><td>16.4000</td><td>8</td><td>275.800</td><td>180</td><td>3.07000</td><td>4.07000</td><td>17.4000</td><td>0</td><td>0</td><td>3</td><td>3</td></tr><tr><td>Merc 450SL</td><td>17.3000</td><td>8</td><td>275.800</td><td>180</td><td>3.07000</td><td>3.73000</td><td>17.6000</td><td>0</td><td>0</td><td>3</td><td>3</td></tr><tr><td>Merc 450SLC</td><td>15.2000</td><td>8</td><td>275.800</td><td>180</td><td>3.07000</td><td>3.78000</td><td>18</td><td>0</td><td>0</td><td>3</td><td>3</td></tr><tr><td>Cadillac Fleetwood</td><td>10.4000</td><td>8</td><td>472</td><td>205</td><td>2.93000</td><td>5.25000</td><td>17.9800</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Lincoln Continental</td><td>10.4000</td><td>8</td><td>460</td><td>215</td><td>3</td><td>5.42400</td><td>17.8200</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Chrysler Imperial</td><td>14.7000</td><td>8</td><td>440</td><td>230</td><td>3.23000</td><td>5.34500</td><td>17.4200</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Fiat 128</td><td>32.4000</td><td>4</td><td>78.7000</td><td>66</td><td>4.08000</td><td>2.20000</td><td>19.4700</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Honda Civic</td><td>30.4000</td><td>4</td><td>75.7000</td><td>52</td><td>4.93000</td><td>1.61500</td><td>18.5200</td><td>1</td><td>1</td><td>4</td><td>2</td></tr><tr><td>Toyota Corolla</td><td>33.9000</td><td>4</td><td>71.1000</td><td>65</td><td>4.22000</td><td>1.83500</td><td>19.9000</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Toyota Corona</td><td>21.5000</td><td>4</td><td>120.100</td><td>97</td><td>3.70000</td><td>2.46500</td><td>20.0100</td><td>1</td><td>0</td><td>3</td><td>1</td></tr><tr><td>Dodge Challenger</td><td>15.5000</td><td>8</td><td>318</td><td>150</td><td>2.76000</td><td>3.52000</td><td>16.8700</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>AMC Javelin</td><td>15.2000</td><td>8</td><td>304</td><td>150</td><td>3.15000</td><td>3.43500</td><td>17.3000</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>Camaro Z28</td><td>13.3000</td><td>8</td><td>350</td><td>245</td><td>3.73000</td><td>3.84000</td><td>15.4100</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Pontiac Firebird</td><td>19.2000</td><td>8</td><td>400</td><td>175</td><td>3.08000</td><td>3.84500</td><td>17.0500</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>Fiat X1-9</td><td>27.3000</td><td>4</td><td>79</td><td>66</td><td>4.08000</td><td>1.93500</td><td>18.9000</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Porsche 914-2</td><td>26</td><td>4</td><td>120.300</td><td>91</td><td>4.43000</td><td>2.14000</td><td>16.7000</td><td>0</td><td>1</td><td>5</td><td>2</td></tr><tr><td>Lotus Europa</td><td>30.4000</td><td>4</td><td>95.1000</td><td>113</td><td>3.77000</td><td>1.51300</td><td>16.9000</td><td>1</td><td>1</td><td>5</td><td>2</td></tr><tr><td>Ford Pantera L</td><td>15.8000</td><td>8</td><td>351</td><td>264</td><td>4.22000</td><td>3.17000</td><td>14.5000</td><td>0</td><td>1</td><td>5</td><td>4</td></tr><tr><td>Ferrari Dino</td><td>19.7000</td><td>6</td><td>145</td><td>175</td><td>3.62000</td><td>2.77000</td><td>15.5000</td><td>0</td><td>1</td><td>5</td><td>6</td></tr><tr><td>Maserati Bora</td><td>15</td><td>8</td><td>301</td><td>335</td><td>3.54000</td><td>3.57000</td><td>14.6000</td><td>0</td><td>1</td><td>5</td><td>8</td></tr><tr><td>Volvo 142E</td><td>21.4000</td><td>4</td><td>121</td><td>109</td><td>4.11000</td><td>2.78000</td><td>18.6000</td><td>1</td><td>1</td><td>4</td><td>2</td></tr></tbody></table></div>
+```
+
+
+Data: Motor Trend car road tests (1974), R datasets package `mtcars` (Henderson & Velleman 1981); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/mtcars.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def weight (map :wt cars))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def mpg (map :mpg cars))
+```
+:::
+
+
+The slope of the least-squares line is the covariance divided by the variance of $x$:
+
+
+::: {.sourceClojure}
+```clojure
+(defn fit-line [xs ys]
+  (let [slope (/ (s/covariance xs ys) (s/variance xs))
+        intercept (- (s/mean ys) (* slope (s/mean xs)))]
+    (fn [x] (+ intercept (* slope x)))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def mpg-line (fit-line weight mpg))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.correlation_distance_files/image0.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(s/covariance weight mpg) (s/correlation weight mpg)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[-5.1166846774193555 -0.8676593765172278]
+
+```
+:::
+
+
+Another unit changes the covariance and not the correlation. The same with the weight in kilograms:
+
+
+::: {.sourceClojure}
+```clojure
+(def weight-kg (map (fn [w] (* w 453.592)) weight))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(s/covariance weight-kg mpg) (s/correlation weight-kg mpg)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[-2320.8872362 -0.8676593765172279]
+
+```
+:::
+
+
+
+#### A curve
+
+The concentration of zinc in the soil falls with the distance from the river, fast at first and then slowly:
+
+
+::: {.sourceClojure}
+```clojure
+(def meuse (data/dataset :meuse))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>x</th><th>y</th><th>cadmium</th><th>copper</th><th>lead</th><th>zinc</th><th>elev</th><th>dist</th></tr></thead><tbody><tr><td>181072</td><td>333611</td><td>11.7000</td><td>85</td><td>299</td><td>1022</td><td>7.90900</td><td>0.00135803</td></tr><tr><td>181025</td><td>333558</td><td>8.60000</td><td>81</td><td>277</td><td>1141</td><td>6.98300</td><td>0.0122243</td></tr><tr><td>181165</td><td>333537</td><td>6.50000</td><td>68</td><td>199</td><td>640</td><td>7.80000</td><td>0.103029</td></tr><tr><td>181298</td><td>333484</td><td>2.60000</td><td>81</td><td>116</td><td>257</td><td>7.65500</td><td>0.190094</td></tr><tr><td>181307</td><td>333330</td><td>2.80000</td><td>48</td><td>117</td><td>269</td><td>7.48000</td><td>0.277090</td></tr><tr><td>181390</td><td>333260</td><td>3</td><td>61</td><td>137</td><td>281</td><td>7.79100</td><td>0.364067</td></tr><tr><td>181165</td><td>333370</td><td>3.20000</td><td>31</td><td>132</td><td>346</td><td>8.21700</td><td>0.190094</td></tr><tr><td>181027</td><td>333363</td><td>2.80000</td><td>29</td><td>150</td><td>406</td><td>8.49000</td><td>0.0921516</td></tr><tr><td>181060</td><td>333231</td><td>2.40000</td><td>37</td><td>133</td><td>347</td><td>8.66800</td><td>0.184614</td></tr><tr><td>181232</td><td>333168</td><td>1.60000</td><td>24</td><td>80</td><td>183</td><td>9.04900</td><td>0.309702</td></tr><tr><td>181191</td><td>333115</td><td>1.40000</td><td>25</td><td>86</td><td>189</td><td>9.01500</td><td>0.315116</td></tr><tr><td>181032</td><td>333031</td><td>1.80000</td><td>25</td><td>97</td><td>251</td><td>9.07300</td><td>0.228123</td></tr><tr><td>180874</td><td>333339</td><td>11.2000</td><td>93</td><td>285</td><td>1096</td><td>7.32000</td><td>0</td></tr><tr><td>180969</td><td>333252</td><td>2.50000</td><td>31</td><td>183</td><td>504</td><td>8.81500</td><td>0.113932</td></tr><tr><td>181011</td><td>333161</td><td>2</td><td>27</td><td>130</td><td>326</td><td>8.93700</td><td>0.168336</td></tr><tr><td>180830</td><td>333246</td><td>9.50000</td><td>86</td><td>240</td><td>1032</td><td>7.70200</td><td>0</td></tr><tr><td>180763</td><td>333104</td><td>7</td><td>74</td><td>133</td><td>606</td><td>7.16000</td><td>0.0122243</td></tr><tr><td>180694</td><td>332972</td><td>7.10000</td><td>69</td><td>148</td><td>711</td><td>7.10000</td><td>0.0122243</td></tr><tr><td>180625</td><td>332847</td><td>8.70000</td><td>69</td><td>207</td><td>735</td><td>7.02000</td><td>0</td></tr><tr><td>180555</td><td>332707</td><td>12.9000</td><td>95</td><td>284</td><td>1052</td><td>6.86000</td><td>0</td></tr><tr><td>180642</td><td>332708</td><td>5.50000</td><td>53</td><td>194</td><td>673</td><td>8.90800</td><td>0.0703468</td></tr><tr><td>180704</td><td>332717</td><td>2.80000</td><td>35</td><td>123</td><td>402</td><td>8.99000</td><td>0.0975136</td></tr><tr><td>180704</td><td>332664</td><td>2.90000</td><td>35</td><td>110</td><td>343</td><td>8.83000</td><td>0.113932</td></tr><tr><td>181153</td><td>332925</td><td>1.70000</td><td>24</td><td>85</td><td>218</td><td>9.02000</td><td>0.342321</td></tr><tr><td>181147</td><td>332823</td><td>1.40000</td><td>26</td><td>75</td><td>200</td><td>8.97600</td><td>0.385804</td></tr><tr><td>181167</td><td>332778</td><td>1.50000</td><td>22</td><td>76</td><td>194</td><td>8.97300</td><td>0.429289</td></tr><tr><td>181008</td><td>332777</td><td>1.30000</td><td>27</td><td>73</td><td>207</td><td>8.50700</td><td>0.315116</td></tr><tr><td>180973</td><td>332687</td><td>1.30000</td><td>24</td><td>67</td><td>180</td><td>8.74300</td><td>0.320574</td></tr><tr><td>180916</td><td>332753</td><td>1.80000</td><td>22</td><td>87</td><td>240</td><td>8.97300</td><td>0.249863</td></tr><tr><td>181352</td><td>332946</td><td>1.50000</td><td>21</td><td>65</td><td>180</td><td>9.04300</td><td>0.489064</td></tr><tr><td>181133</td><td>332570</td><td>1.30000</td><td>29</td><td>78</td><td>208</td><td>8.68800</td><td>0.472778</td></tr><tr><td>180878</td><td>332489</td><td>1.30000</td><td>21</td><td>64</td><td>198</td><td>8.72700</td><td>0.287957</td></tr><tr><td>180829</td><td>332450</td><td>2.10000</td><td>27</td><td>77</td><td>250</td><td>8.32800</td><td>0.271622</td></tr><tr><td>180954</td><td>332399</td><td>1.20000</td><td>26</td><td>80</td><td>192</td><td>7.97100</td><td>0.385807</td></tr><tr><td>180956</td><td>332318</td><td>1.60000</td><td>27</td><td>82</td><td>213</td><td>7.80900</td><td>0.418417</td></tr><tr><td>180710</td><td>332330</td><td>3</td><td>32</td><td>97</td><td>321</td><td>6.98600</td><td>0.244474</td></tr><tr><td>180632</td><td>332445</td><td>5.80000</td><td>50</td><td>166</td><td>569</td><td>7.75600</td><td>0.135709</td></tr><tr><td>180530</td><td>332538</td><td>7.90000</td><td>67</td><td>217</td><td>833</td><td>7.78400</td><td>0.0484965</td></tr><tr><td>180478</td><td>332578</td><td>8.10000</td><td>77</td><td>219</td><td>906</td><td>7</td><td>0</td></tr><tr><td>180383</td><td>332476</td><td>14.1000</td><td>108</td><td>405</td><td>1454</td><td>6.92000</td><td>0.00135803</td></tr><tr><td>180494</td><td>332330</td><td>2.40000</td><td>32</td><td>102</td><td>298</td><td>7.51600</td><td>0.135709</td></tr><tr><td>180561</td><td>332193</td><td>1.20000</td><td>21</td><td>48</td><td>167</td><td>8.18000</td><td>0.266220</td></tr><tr><td>180451</td><td>332175</td><td>1.70000</td><td>22</td><td>65</td><td>176</td><td>8.69400</td><td>0.211843</td></tr><tr><td>180410</td><td>332031</td><td>1.30000</td><td>21</td><td>62</td><td>258</td><td>9.28000</td><td>0.320572</td></tr><tr><td>180355</td><td>332299</td><td>4.20000</td><td>51</td><td>281</td><td>746</td><td>7.94000</td><td>0.0812220</td></tr><tr><td>180292</td><td>332157</td><td>4.30000</td><td>50</td><td>294</td><td>746</td><td>6.36000</td><td>0.190086</td></tr><tr><td>180283</td><td>332014</td><td>3.10000</td><td>38</td><td>211</td><td>464</td><td>7.78000</td><td>0.287941</td></tr><tr><td>180282</td><td>331861</td><td>1.70000</td><td>26</td><td>135</td><td>365</td><td>8.18000</td><td>0.423826</td></tr><tr><td>180270</td><td>331707</td><td>1.70000</td><td>24</td><td>112</td><td>282</td><td>9.42000</td><td>0.554289</td></tr><tr><td>180199</td><td>331591</td><td>2.10000</td><td>32</td><td>162</td><td>375</td><td>8.86700</td><td>0.603225</td></tr><tr><td>180135</td><td>331552</td><td>1.70000</td><td>24</td><td>94</td><td>222</td><td>8.29200</td><td>0.614071</td></tr><tr><td>180237</td><td>332351</td><td>8.20000</td><td>47</td><td>191</td><td>812</td><td>8.06000</td><td>0.00135803</td></tr><tr><td>180103</td><td>332297</td><td>17</td><td>128</td><td>405</td><td>1548</td><td>7.98000</td><td>0</td></tr><tr><td>179973</td><td>332255</td><td>12</td><td>117</td><td>654</td><td>1839</td><td>7.90000</td><td>0.00543210</td></tr><tr><td>179826</td><td>332217</td><td>9.40000</td><td>104</td><td>482</td><td>1528</td><td>7.74000</td><td>0.00543210</td></tr><tr><td>179687</td><td>332161</td><td>8.20000</td><td>76</td><td>276</td><td>933</td><td>7.55200</td><td>0.00543210</td></tr><tr><td>179792</td><td>332035</td><td>2.60000</td><td>36</td><td>180</td><td>432</td><td>7.76000</td><td>0.146578</td></tr><tr><td>179902</td><td>332113</td><td>3.50000</td><td>34</td><td>207</td><td>550</td><td>6.74000</td><td>0.135684</td></tr><tr><td>180100</td><td>332213</td><td>10.9000</td><td>90</td><td>541</td><td>1571</td><td>6.68000</td><td>0.0703333</td></tr><tr><td>179604</td><td>332059</td><td>7.30000</td><td>80</td><td>310</td><td>1190</td><td>7.40000</td><td>0.0484831</td></tr><tr><td>179526</td><td>331936</td><td>9.40000</td><td>78</td><td>210</td><td>907</td><td>7.44000</td><td>0.00543210</td></tr><tr><td>179495</td><td>331770</td><td>8.30000</td><td>77</td><td>158</td><td>761</td><td>7.36000</td><td>0.00543210</td></tr><tr><td>179489</td><td>331633</td><td>7</td><td>65</td><td>141</td><td>659</td><td>7.20000</td><td>0.0316663</td></tr><tr><td>179414</td><td>331494</td><td>6.80000</td><td>66</td><td>144</td><td>643</td><td>7.22000</td><td>0.0122243</td></tr><tr><td>179334</td><td>331366</td><td>7.40000</td><td>72</td><td>181</td><td>801</td><td>7.36000</td><td>0.0122243</td></tr><tr><td>179255</td><td>331264</td><td>6.60000</td><td>75</td><td>173</td><td>784</td><td>5.18000</td><td>0.0373395</td></tr><tr><td>179470</td><td>331125</td><td>7.80000</td><td>75</td><td>399</td><td>1060</td><td>5.80000</td><td>0.211846</td></tr><tr><td>179692</td><td>330933</td><td>0.700000</td><td>22</td><td>45</td><td>119</td><td>7.64000</td><td>0.451037</td></tr><tr><td>179852</td><td>330801</td><td>3.40000</td><td>55</td><td>325</td><td>778</td><td>6.32000</td><td>0.575877</td></tr><tr><td>179140</td><td>330955</td><td>3.90000</td><td>47</td><td>268</td><td>703</td><td>5.76000</td><td>0.0756869</td></tr><tr><td>179128</td><td>330867</td><td>3.50000</td><td>46</td><td>252</td><td>676</td><td>6.48000</td><td>0.124810</td></tr><tr><td>179065</td><td>330864</td><td>4.70000</td><td>55</td><td>315</td><td>793</td><td>6.48000</td><td>0.103024</td></tr><tr><td>179007</td><td>330727</td><td>3.90000</td><td>49</td><td>260</td><td>685</td><td>6.32000</td><td>0.157469</td></tr><tr><td>179110</td><td>330758</td><td>3.10000</td><td>39</td><td>237</td><td>593</td><td>6.32000</td><td>0.200976</td></tr><tr><td>179032</td><td>330645</td><td>2.90000</td><td>45</td><td>228</td><td>549</td><td>6.16000</td><td>0.200976</td></tr><tr><td>179095</td><td>330636</td><td>3.90000</td><td>48</td><td>241</td><td>680</td><td>6.56000</td><td>0.266220</td></tr><tr><td>179058</td><td>330510</td><td>2.70000</td><td>36</td><td>201</td><td>539</td><td>6.90000</td><td>0.298835</td></tr><tr><td>178810</td><td>330666</td><td>2.50000</td><td>36</td><td>204</td><td>560</td><td>7.54000</td><td>0.0812247</td></tr><tr><td>178912</td><td>330779</td><td>5.60000</td><td>68</td><td>429</td><td>1136</td><td>6.42000</td><td>0.0703550</td></tr><tr><td>178981</td><td>330924</td><td>9.40000</td><td>88</td><td>462</td><td>1383</td><td>6.28000</td><td>0.0122243</td></tr><tr><td>179076</td><td>331005</td><td>10.8000</td><td>85</td><td>333</td><td>1161</td><td>6.34000</td><td>0</td></tr><tr><td>180151</td><td>330353</td><td>18.1000</td><td>76</td><td>464</td><td>1672</td><td>7.30700</td><td>0.0537723</td></tr><tr><td>179211</td><td>331175</td><td>6.30000</td><td>63</td><td>159</td><td>765</td><td>5.70000</td><td>0.0593662</td></tr><tr><td>181118</td><td>333214</td><td>2.10000</td><td>32</td><td>116</td><td>279</td><td>7.72000</td><td>0.211843</td></tr><tr><td>179474</td><td>331304</td><td>1.80000</td><td>25</td><td>81</td><td>241</td><td>7.93200</td><td>0.124810</td></tr><tr><td>179559</td><td>331423</td><td>2.20000</td><td>27</td><td>131</td><td>317</td><td>7.82000</td><td>0.124810</td></tr><tr><td>179022</td><td>330873</td><td>2.80000</td><td>36</td><td>216</td><td>545</td><td>8.57500</td><td>0.0921516</td></tr><tr><td>178953</td><td>330742</td><td>2.40000</td><td>41</td><td>145</td><td>505</td><td>8.53600</td><td>0.113941</td></tr><tr><td>178875</td><td>330516</td><td>2.60000</td><td>33</td><td>163</td><td>420</td><td>8.50400</td><td>0.179216</td></tr><tr><td>178803</td><td>330349</td><td>1.80000</td><td>27</td><td>129</td><td>332</td><td>8.65900</td><td>0.233596</td></tr><tr><td>179029</td><td>330394</td><td>2</td><td>38</td><td>148</td><td>400</td><td>7.63300</td><td>0.336861</td></tr><tr><td>178605</td><td>330406</td><td>2.70000</td><td>37</td><td>214</td><td>553</td><td>8.53800</td><td>0.0703550</td></tr><tr><td>178701</td><td>330557</td><td>2.70000</td><td>34</td><td>226</td><td>577</td><td>7.68000</td><td>0.0593662</td></tr><tr><td>179547</td><td>330245</td><td>0.900000</td><td>19</td><td>54</td><td>155</td><td>7.56400</td><td>0.255341</td></tr><tr><td>179301</td><td>330179</td><td>0.900000</td><td>22</td><td>70</td><td>224</td><td>7.76000</td><td>0.364067</td></tr><tr><td>179405</td><td>330567</td><td>0.400000</td><td>26</td><td>73</td><td>180</td><td>7.65300</td><td>0.429295</td></tr><tr><td>179462</td><td>330766</td><td>0.800000</td><td>25</td><td>87</td><td>226</td><td>7.95100</td><td>0.380328</td></tr><tr><td>179293</td><td>330797</td><td>0.400000</td><td>22</td><td>76</td><td>186</td><td>8.17600</td><td>0.249874</td></tr><tr><td>179180</td><td>330710</td><td>0.400000</td><td>24</td><td>81</td><td>198</td><td>8.46800</td><td>0.266212</td></tr><tr><td>179206</td><td>330398</td><td>0.400000</td><td>18</td><td>68</td><td>187</td><td>8.41000</td><td>0.451037</td></tr><tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr></tbody></table></div>
+```
+
+
+Data: Heavy metals in the topsoil of the Meuse flood plain, R sp package `meuse` (Rikken & Van Rijn 1993; Burrough & McDonnell 1998); licence: GPL-2 | GPL-3 (sp). [CSV](clay/data/meuse.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def distance-to-river (map :dist meuse))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def zinc (map :zinc meuse))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.correlation_distance_files/image1.png)
+:::
+
+
+| coefficient | value |
+|:--|:--|
+| Pearson's r | -0.644 |
+| Spearman's ρ | -0.793 |
+| Kendall's τ | -0.604 |
+
+ρ is stronger than r because the points follow a falling curve, not a line. τ is usually closer to 0 than ρ for the
+same data, so compare values of one coefficient only.
+
+The concordant and the discordant pairs of five points, counted by hand, give τ:
+
+
+::: {.sourceClojure}
+```clojure
+(def five-points [[1 2] [2 1] [3 4] [4 3] [5 5]])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def pair-directions
+  (for [[[x1 y1] & later] (take-while seq (iterate rest five-points))
+        [x2 y2] later]
+    (if (pos? (* (- x2 x1) (- y2 y1))) :concordant :discordant)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(frequencies pair-directions)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:discordant 2, :concordant 8}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(/ (- 8 2) 10.0) (s/kendall-correlation (map first five-points) (map second five-points))]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.6 0.6]
+
+```
+:::
+
+
+::: {.callout-warning title="Correlation is not a cause"}
+A strong correlation can come from a third variable, and a correlation near 0 only excludes a linear (r) or a monotonic (ρ, τ) relation. Draw the points first.
+:::
+
+::: {.callout-warning title="Sequences of different lengths"}
+`covariance` and `correlation` don't check the lengths: they drop the end of the longer sequence but keep its mean, so the result is wrong. The other three functions throw. A constant sequence has no correlation, the result is `NaN`.
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/covariance [1 2 3] [2 4 6]) ;; => 2.0
+(s/correlation [1 2 3] [2 4 6]) ;; => 1.0
+(s/correlation [[1 2 3] [3 2 1]]) ;; => -1.0
+(s/pearson-correlation [1 2 3 4] [1 3 2 4]) ;; => 0.8
+(s/spearman-correlation [1 2 3 4] [1 10 100 1000]) ;; => 1.0
+(s/pearson-correlation [1 2 3 4] [1 10 100 1000]) ;; => 0.824140716620699
+(s/kendall-correlation [1 2 3 4] [1 3 2 4]) ;; => 0.6666666666666666
+(s/correlation [1 1 1] [1 2 3]) ;; => ##NaN
+```
+:::
+
+
+:::
+
+
+## Matrices
+
+::: {.callout-tip title="Defined functions"}
+
+- [`correlation-matrix`](#ref-fastmath-stats--correlation_matrix)
+- [`covariance-matrix`](#ref-fastmath-stats--covariance_matrix)
+- [`coefficient-matrix`](#ref-fastmath-stats--coefficient_matrix)
+:::
+
+A matrix shows every pair of several variables at once: which of them carry the same information, which are
+unrelated.
+
+`correlation-matrix` and `covariance-matrix` are `coefficient-matrix` with a ready measure. `coefficient-matrix`
+takes any function of two sequences. The element in the row $i$ and the column $j$ is
+
+$$M_{ij} = f(v_i, v_j)$$
+
+The calls, all return a sequence of rows:
+
+
+* `(correlation-matrix vss)`, `(correlation-matrix vss measure)` - correlations, 1 on the diagonal.
+* `(covariance-matrix vss)` - covariances, the variances on the diagonal.
+* `(coefficient-matrix vss)`, `(coefficient-matrix vss measure-fn)`,
+  `(coefficient-matrix vss measure-fn symmetric?)` - any measure.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `vss` | the variables $v_i$ | a sequence of sequences of the same length, one per variable (columns, not rows) |
+| `measure` | the coefficient | `:pearson` (default), `:spearman`, `:kendall` |
+| `measure-fn` | the measure $f$ | a function of two `double` arrays, default `pearson-correlation` |
+| `symmetric?` | is $f(a, b) = f(b, a)$ | `false` (default); `true` - each pair is computed once |
+
+
+::: {.sourceClojure}
+```clojure
+(def car-columns [:mpg :disp :hp :drat :wt :qsec])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def car-correlations (s/correlation-matrix (for [column car-columns] (map column cars))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn matrix->cells [labels matrix]
+  (into {} (for [[row values] (map vector labels matrix)
+                 [column value] (map vector labels values)]
+             [[row column] value])))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.correlation_distance_files/image2.png)
+:::
+
+
+Displacement (`disp`), power (`hp`) and weight (`wt`) grow together, and the fuel consumption `mpg` falls with all of
+them. The time of a quarter mile (`qsec`) depends on the power and hardly on the weight.
+
+
+#### Another measure
+
+The largest difference between two variables, with `LInf` as the measure:
+
+
+::: {.sourceClojure}
+```clojure
+(s/coefficient-matrix [[1 2 3] [1 2 5] [0 0 0]] s/LInf true)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+([0.0 2.0 3.0] [2.0 0.0 5.0] [3.0 5.0 0.0])
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/correlation-matrix [[1 2 3 4] [1 3 2 4] [4 3 2 1]]) ;; => ([1.0 0.8 -1.0] [0.8 1.0 -0.8] [-1.0 -0.8 1.0])
+(s/correlation-matrix [[1 2 3 4] [1 3 2 4] [4 3 2 1]] :kendall) ;; => ([1.0 0.6666666666666666 -1.0] [0.6666666666666666 1.0 -0.6666666666666666] [-1.0 -0.6666666666666666 1.0])
+(s/covariance-matrix [[1 2 3] [2 4 6]]) ;; => ([1.0 2.0] [2.0 4.0])
+(s/coefficient-matrix [[1 2 3] [3 2 1]]) ;; => ([1.0 -1.0] [-1.0 1.0])
+(s/coefficient-matrix [[1 2 3] [1 2 5]] s/me) ;; => ([0.0 -0.6666666666666667] [0.6666666666666667 0.0])
+```
+:::
+
+
+:::
+
+
+## Test of a correlation
+
+::: {.callout-tip title="Defined functions"}
+
+- [`correlation-test`](#ref-fastmath-stats--correlation_test)
+:::
+
+A small sample of unrelated variables has a correlation different from 0 by chance. `correlation-test` tells how
+often chance alone gives a coefficient at least as far from 0 as the observed one.
+
+
+* **Null hypothesis**: the correlation in the population is 0.
+* **Assumptions**: independent pairs. `:pearson` also needs a normal distribution of at least one of the variables
+  and is sensitive to outliers. `:spearman` and `:kendall` need only an order of the values.
+
+The statistic of `:pearson` follows, under the null hypothesis, Student's t distribution with $n - 2$ degrees of
+freedom:
+
+$$t = r \sqrt{\frac{n - 2}{1 - r^2}}$$
+
+Its confidence interval comes from Fisher's transformation, nearly normal with the standard error $1/\sqrt{n-3}$:
+
+$$\tanh\left(\text{artanh}(r) \pm \frac{z_{1-\alpha/2}}{\sqrt{n-3}}\right)$$
+
+The calls:
+
+
+* `(correlation-test xs ys)`, `(correlation-test xs ys params)` - return a map.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `xs`, `ys` | the paired observations | numbers, sequences of the same length, at least 3 pairs |
+| `:method` | the coefficient | `:pearson` (default), `:spearman`, `:kendall` |
+| `:sides` | the alternative hypothesis | `:two-sided` (default) - a correlation different from 0; `:greater` - positive; `:less` - negative; see [P-value and sides](statistics.overview.html#p-value-and-sides) |
+| `:alpha` | 1 minus the level of the interval, `:pearson` only | between 0 and 1, default 0.05 |
+
+The returned map:
+
+
+* `:estimate` - the coefficient;
+* `:p-value` - the p-value;
+* `:stat` - the statistic: $t$ for `:pearson`, the sum of the squared rank differences for `:spearman`, the number
+  of concordant pairs (exact) or a z-score for `:kendall`;
+
+* `:n`, `:method`, `:sides` - the number of pairs and the options used;
+* `:t`, `:df`, `:confidence-interval`, `:alpha`, `:level` - only for `:pearson`: the statistic, its degrees of
+  freedom, the interval and its level;
+
+* `:exact?` - only for the rank methods: is the exact distribution used? It is without ties, below 10 pairs for
+  `:spearman` and below 50 for `:kendall`.
+
+
+#### Do slower cars go further?
+
+The time of a quarter mile and the fuel consumption of the 32 cars. The null hypothesis: they are not correlated.
+
+
+::: {.sourceClojure}
+```clojure
+(def quarter-mile-time (map :qsec cars))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.correlation_distance_files/image3.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def time-mpg-test (s/correlation-test quarter-mile-time mpg))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+time-mpg-test
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:stat 2.5252132592408523,
+ :method :pearson,
+ :confidence-interval [0.08195486790900924 0.6696186392091377],
+ :n 32,
+ :p-value 0.0170819884965195,
+ :df 30,
+ :level 0.95,
+ :sides :two-sided,
+ :estimate 0.41868403392177794,
+ :alpha 0.05,
+ :t 2.5252132592408523}
+
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.correlation_distance_files/image4.png)
+:::
+
+
+Slower cars go further: r = 0.42 with the 95% interval from 0.08 to 0.67, and unrelated variables would give a
+correlation this far from 0 in fewer than 2% of samples.
+
+
+#### Ranks and sides
+
+The rank methods agree here. With `:greater`, the question "is the correlation positive?" stated before seeing the
+data, the p-value is half of the two-sided one:
+
+| method | sides | estimate | p-value |
+|:--|:--|:--|:--|
+| `:pearson` | `:two-sided` | 0.419 | 0.0171 |
+| `:pearson` | `:greater` | 0.419 | 0.0085 |
+| `:spearman` | `:two-sided` | 0.467 | 0.0071 |
+| `:kendall` | `:two-sided` | 0.315 | 0.0119 |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(:p-value (s/correlation-test [1 2 3 4 5 6] [1 3 2 5 4 6])) ;; => 0.018845481049562688
+(:p-value (s/correlation-test [1 2 3 4 5 6] [1 3 2 5 4 6] {:sides :greater})) ;; => 0.009422740524781344
+(:confidence-interval (s/correlation-test [1 2 3 4 5 6] [1 3 2 5 4 6] {:alpha 0.1})) ;; => [0.42356090873671476 0.982021104221643]
+(select-keys (s/correlation-test [1 2 3 4 5 6] [1 3 2 5 4 6] {:method :kendall}) [:stat :exact? :p-value]) ;; => {:stat 13, :exact? true, :p-value 0.05555555555555555}
+```
+:::
+
+
+:::
+
+
+## Errors of a prediction
 
 ::: {.callout-tip title="Defined functions"}
 
@@ -54,6 +606,190 @@ This page will cover correlation and covariance, errors of a prediction, and dis
 - [`rmse`](#ref-fastmath-stats--rmse)
 - [`r2`](#ref-fastmath-stats--r2)
 - [`psnr`](#ref-fastmath-stats--psnr)
+:::
+
+These functions compare observed values $y_i$ with predictions $\hat{y}_i$, or with one constant. They differ in the
+unit and in the weight of large errors:
+
+
+* `me`, mean error - the bias: positive when the predictions are too low. Errors of opposite signs cancel:
+
+$$\text{ME} = \frac{1}{n}\sum_i (y_i - \hat{y}_i)$$
+
+
+* `mae`, mean absolute error - the average size of an error, in the unit of the data:
+
+$$\text{MAE} = \frac{1}{n}\sum_i |y_i - \hat{y}_i|$$
+
+
+* `mape`, mean absolute percentage error - relative to the observed value, returned as a fraction (0.05 is 5%):
+
+$$\text{MAPE} = \frac{1}{n}\sum_i \left|\frac{y_i - \hat{y}_i}{y_i}\right|$$
+
+
+* `rss`, `mse`, `rmse` - the sum, the mean, and the root of the mean of the squared errors. Large errors count
+  more. `rmse` has the unit of the data:
+
+$$\text{RSS} = \sum_i (y_i - \hat{y}_i)^2, \quad \text{MSE} = \frac{\text{RSS}}{n}, \quad \text{RMSE} = \sqrt{\text{MSE}}$$
+
+
+* `r2`, coefficient of determination - the share of the variance explained by the prediction. 1 is a perfect
+  prediction, 0 is as good as the mean of the data, negative is worse than the mean:
+
+$$R^2 = 1 - \frac{\text{RSS}}{\sum_i (y_i - \bar{y})^2}$$
+
+
+* `r2` with the number of predictors $p$ is the adjusted $R^2$. It grows only when a new predictor improves the
+  model more than chance would:
+
+$$R^2_{adj} = 1 - (1 - R^2)\frac{n - 1}{n - p - 1}$$
+
+
+* `psnr`, peak signal-to-noise ratio in decibels - for images and sounds with the largest possible value $M$.
+  Higher is better, equal data give infinity:
+
+$$\text{PSNR} = 20 \log_{10} M - 10 \log_{10} \text{MSE}$$
+
+The calls, all return a double. Each also accepts one pair `[vs1 vs2-or-val]`:
+
+
+* `(me vs1 vs2-or-val)`, `(me vs1 vs2-or-val weights)`, `(me [vs1 vs2-or-val])` - mean error.
+* `(mae vs1 vs2-or-val)`, `(mae vs1 vs2-or-val weights)`, `(mae [vs1 vs2-or-val])` - mean absolute error.
+* `(mape vs1 vs2-or-val)`, `(mape vs1 vs2-or-val weights)`, `(mape [vs1 vs2-or-val])` - mean absolute percentage
+  error.
+
+* `(rss vs1 vs2-or-val)`, `(rss [vs1 vs2-or-val])` - sum of squared errors.
+* `(mse vs1 vs2-or-val)`, `(mse vs1 vs2-or-val weights)`, `(mse [vs1 vs2-or-val])` - mean squared error.
+* `(rmse vs1 vs2-or-val)`, `(rmse vs1 vs2-or-val weights)`, `(rmse [vs1 vs2-or-val])` - its square root.
+* `(r2 vs1 vs2-or-val)`, `(r2 [vs1 vs2-or-val])` - $R^2$.
+* `(r2 vs1 vs2-or-val no-of-variables)` - adjusted $R^2$.
+* `(psnr vs1 vs2-or-val)`, `(psnr vs1 vs2-or-val max-value)`, `(psnr [vs1 vs2-or-val])` - peak signal-to-noise ratio.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `vs1` | the observed values $y_i$ | numbers; without zeros for `mape` |
+| `vs2-or-val` | the predictions $\hat{y}_i$ | numbers, as many as in `vs1`, or one number for all |
+| `weights` | the weight of each error in the mean | non-negative numbers |
+| `no-of-variables` | the number of predictors $p$ in the model | a number below $n - 1$ |
+| `max-value` | the largest possible value $M$ | a number, e.g. 255 for 8-bit data; default the largest value of both sequences |
+
+
+#### One large error
+
+Two predictions of the same five values. The first is wrong by 2 everywhere, the second is exact except for one error
+of 10:
+
+
+::: {.sourceClojure}
+```clojure
+(def observed [10 20 30 40 50])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def shifted-prediction [12 22 32 42 52])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def spiked-prediction [10 20 30 40 60])
+```
+:::
+
+
+| measure | wrong by 2 everywhere | one error of 10 |
+|:--|:--|:--|
+| `me` | -2.000 | -2.000 |
+| `mae` | 2.000 | 2.000 |
+| `mape` | 0.091 | 0.040 |
+| `rmse` | 2.000 | 4.472 |
+| `r2` | 0.980 | 0.900 |
+
+The mean absolute error is the same, `rmse` is more than twice as large for the single error. Choose `mae` when an
+error of 10 is as bad as five errors of 2, and `rmse` when it is worse.
+
+
+#### Quality of a quantised signal
+
+A sine wave stored with fewer bits loses quality, about 6 dB for each bit:
+
+
+::: {.sourceClojure}
+```clojure
+(def wave (map (fn [i] (m/sin (* 0.1 i))) (range 200)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn quantise [bits]
+  (let [levels (dec (m/pow 2 bits))]
+    (map (fn [v] (dec (* 2.0 (/ (m/rint (* levels 0.5 (inc v))) levels)))) wave)))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.correlation_distance_files/image5.png)
+:::
+
+
+::: {.callout-important title="Possible issue: `mape` and values near 0"}
+
+An observed zero gives `NaN` or infinity, and an observed value near 0 dominates the mean:
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/mape [0 10 10] [1 11 11]) ;; => ##NaN
+(s/mape [0.01 10 10] [1 11 11]) ;; => 33.06666666666667
+(s/mae [0.01 10 10] [1 11 11]) ;; => 0.9966666666666667
+```
+:::
+
+
+:::
+
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/me [1 2 3] [1 2 4]) ;; => -0.33333333333333337
+(s/me [1 2 3] 2) ;; => 0.0
+(s/mae [1 2 3] [1 2 4] [1 1 2]) ;; => 0.5
+(s/mape [10 20] [11 18]) ;; => 0.1
+(s/rss [1 2 3] [1 2 4]) ;; => 1.0
+(s/mse [1 2 3] [2 4 6]) ;; => 4.666666666666667
+(s/rmse [1 2 3] [2 4 6] [3 1 0]) ;; => 1.3228756555322954
+(s/r2 [1 2 3 4] [1.1 1.9 3.2 3.8]) ;; => 0.98
+(s/r2 [1 2 3 4] [1.1 1.9 3.2 3.8] 1) ;; => 0.97
+(s/r2 [1 2 3 4] 2.5) ;; => 0.0
+(s/psnr [0 128 255] [0 130 255] 255) ;; => 46.8814162425961
+(s/psnr [1 2 3] [1 2 3]) ;; => ##Inf
+```
+:::
+
+
+:::
+
+
+## Norms of a difference
+
+::: {.callout-tip title="Defined functions"}
+
 - [`count=`](#ref-fastmath-stats--count_EQ_)
 - [`L0`](#ref-fastmath-stats--L0)
 - [`L1`](#ref-fastmath-stats--L1)
@@ -62,14 +798,762 @@ This page will cover correlation and covariance, errors of a prediction, and dis
 - [`LInf`](#ref-fastmath-stats--LInf)
 :::
 
+A norm turns the differences of two sequences into one number, without dividing by their count. The distances between
+points of `fastmath.distance`, with many more metrics, are on the page [Distance](utilities.distance.html). Here the
+second argument may also be one number.
 
-## Dissimilarity and similarity
+
+* `L1` - the sum of the absolute differences:
+
+$$L_1 = \sum_i |x_i - y_i|$$
+
+
+* `L2sq`, `L2` - the sum of the squared differences and its root, the straight-line distance:
+
+$$L_2^2 = \sum_i (x_i - y_i)^2, \quad L_2 = \sqrt{L_2^2}$$
+
+
+* `LInf` - the largest absolute difference:
+
+$$L_\infty = \max_i |x_i - y_i|$$
+
+
+* `count=`, `L0` - the number of **equal** pairs. It is not the $L_0$ of other software, which counts the different
+  ones.
+
+The calls:
+
+
+* `(L1 vs1 vs2-or-val)`, `(L1 [vs1 vs2-or-val])` - return a double.
+* `(L2sq vs1 vs2-or-val)`, `(L2sq [vs1 vs2-or-val])` - return a double.
+* `(L2 vs1 vs2-or-val)`, `(L2 [vs1 vs2-or-val])` - return a double.
+* `(LInf vs1 vs2-or-val)`, `(LInf [vs1 vs2-or-val])` - return a double.
+* `(count= vs1 vs2-or-val)`, `(count= [vs1 vs2-or-val])` - return a long; `L0` is the same function.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `vs1` | the values $x_i$ | numbers |
+| `vs2-or-val` | the values $y_i$ | numbers, as many as in `vs1`, or one number for all |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/L1 [1 2 3] [1 4 0]) ;; => 5.0
+(s/L2sq [1 2 3] [1 4 0]) ;; => 13.0
+(s/L2 [0 0] [3 4]) ;; => 5.0
+(s/L2 [3 4] 0) ;; => 5.0
+(s/LInf [1 2 3] [1 4 0]) ;; => 3.0
+(s/count= [1 2 3] [1 4 0]) ;; => 1
+(s/L0 [1 2 2] 2) ;; => 2
+```
+:::
+
+
+:::
+
+
+## Dissimilarity of distributions
 
 ::: {.callout-tip title="Defined functions"}
 
 - [`dissimilarity`](#ref-fastmath-stats--dissimilarity)
+:::
+
+`dissimilarity` tells how different two distributions are: 0 (0.5 for `:motyka`) for identical ones, more for
+different ones. Use it to compare histograms, colour distributions of images, word frequencies, or a sample with
+its model.
+
+The calls, all return a double:
+
+
+* `(dissimilarity method P-observed Q-expected)` - with the default options.
+* `(dissimilarity method P-observed Q-expected params)` - with options.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `method` | the distance | a keyword from the tables below; an unknown one throws |
+| `P-observed` | the first distribution $P$ | counts or probabilities $p_i$ of the same categories; raw data with `:bins` or a distribution in `Q-expected` |
+| `Q-expected` | the second distribution $Q$ | counts or probabilities $q_i$; raw data with `:bins`; a distribution of `fastmath.random` |
+| `:probabilities?` | divide both by their sums first | `true` (default); `false` - compare the numbers as they are |
+| `:bins` | treat the arguments as raw data and count them in common bins | a number of bins, or a rule, see [Number of bins](statistics.histograms.html#number-of-bins) |
+| `:remove-zeros?` | leave out the categories with a zero in $P$ or $Q$ | `false` (default), `true`; ignored by `:hellinger` and `:matusita` |
+| `:epsilon` | replaces a zero in a denominator or a logarithm | a small number, default 1.0e-6 |
+| `:log-base` | the base of the logarithms | a number, default $e$; 2 gives bits |
+| `:power` | the exponent $k$ of `:minkowski` | a positive number, default 2 |
+
+The methods follow the survey of Cha (2007). The last column is the value for two distributions of $d$ categories
+without a common category, the largest possible. "Unlimited" values are finite in practice, because `:epsilon`
+replaces the zeros.
+
+Differences of probabilities:
+
+| method | formula | no common category |
+|:--------------------------|:--------------------------|:--------------------|
+| `:euclidean` | $\sqrt{\sum (p_i - q_i)^2}$ | at most $\sqrt 2$ |
+| `:euclidean-sq`, `:squared-euclidean` | $\sum (p_i - q_i)^2$ | at most 2 |
+| `:city-block`, `:manhattan` | $\sum \lvert p_i - q_i \rvert$ | 2 |
+| `:chebyshev` | $\max \lvert p_i - q_i \rvert$ | at most 1 |
+| `:avg` | mean of `:city-block` and `:chebyshev` | at most 1.5 |
+| `:minkowski` | $\left(\sum \lvert p_i - q_i \rvert^k\right)^{1/k}$ | at most $2^{1/k}$ for $k \ge 1$ |
+| `:gower` | $\frac{1}{d}\sum \lvert p_i - q_i \rvert$ | $2/d$ |
+| `:lorentzian` | $\sum \ln(1 + \lvert p_i - q_i \rvert)$ | below 2 |
+
+Common part of the distributions. The common part is $\sum \min(p_i, q_i)$:
+
+| method | formula | no common category |
+|:--------------------------|:--------------------------|:--------------------|
+| `:non-intersection` | $\frac12 \sum \lvert p_i - q_i \rvert$ | 1 |
+| `:sorensen`, `:czekanowski` | $\frac{\sum \lvert p_i - q_i \rvert}{\sum (p_i + q_i)}$ | 1 |
+| `:soergel`, `:tanimoto` | $\frac{\sum \lvert p_i - q_i \rvert}{\sum \max(p_i, q_i)}$ | 1 |
+| `:motyka` | $\frac{\sum \max(p_i, q_i)}{\sum (p_i + q_i)}$, 0.5 for identical ones | 1 |
+| `:kulczynski` | $\frac{\sum \lvert p_i - q_i \rvert}{\sum \min(p_i, q_i)}$ | unlimited |
+| `:canberra` | $\sum \frac{\lvert p_i - q_i \rvert}{p_i + q_i}$ | $d$ |
+| `:wave-hedges` | $\sum \frac{\lvert p_i - q_i \rvert}{\max(p_i, q_i)}$ | $d$ |
+| `:jaccard` | $\frac{\sum (p_i - q_i)^2}{\sum p_i^2 + \sum q_i^2 - \sum p_i q_i}$ | 1 |
+| `:dice` | $\frac{\sum (p_i - q_i)^2}{\sum p_i^2 + \sum q_i^2}$ | 1 |
+
+Square roots of probabilities:
+
+| method | formula | no common category |
+|:--------------------------|:--------------------------|:--------------------|
+| `:bhattacharyya` | $-\ln \sum \sqrt{p_i q_i}$ | unlimited |
+| `:squared-chord` | $\sum (\sqrt{p_i} - \sqrt{q_i})^2$ | 2 |
+| `:matusita` | $\sqrt{\sum (\sqrt{p_i} - \sqrt{q_i})^2}$ | $\sqrt 2$ |
+| `:hellinger` | $\sqrt{2 \sum (\sqrt{p_i} - \sqrt{q_i})^2}$ | 2, divide by 2 for the definition between 0 and 1 |
+
+Squared differences weighted by the probabilities, the family of the χ² statistic:
+
+| method | formula | no common category |
+|:--------------------------|:--------------------------|:--------------------|
+| `:pearson-chisq`, `:chisq` | $\sum \frac{(p_i - q_i)^2}{q_i}$ | unlimited |
+| `:neyman-chisq` | $\sum \frac{(p_i - q_i)^2}{p_i}$ | unlimited |
+| `:squared-chisq` | $\sum \frac{(p_i - q_i)^2}{p_i + q_i}$ | 2 |
+| `:symmetric-chisq` | $2 \sum \frac{(p_i - q_i)^2}{p_i + q_i}$ | 4 |
+| `:divergence` | $2 \sum \frac{(p_i - q_i)^2}{(p_i + q_i)^2}$ | $2d$ |
+| `:clark` | $\sqrt{\sum \left(\frac{\lvert p_i - q_i \rvert}{p_i + q_i}\right)^2}$ | $\sqrt d$ |
+| `:additive-symmetric-chisq` | $\sum \frac{(p_i - q_i)^2 (p_i + q_i)}{p_i q_i}$ | unlimited |
+| `:kumar-johnson` | $\sum \frac{(p_i^2 - q_i^2)^2}{2 (p_i q_i)^{3/2}}$ | unlimited |
+
+Entropy, where $m_i = \frac{p_i + q_i}{2}$ is the mean distribution:
+
+| method | formula | no common category |
+|:--------------------------|:--------------------------|:--------------------|
+| `:kullback-leibler` | $\sum p_i \ln \frac{p_i}{q_i}$ | unlimited |
+| `:jeffreys` | $\sum (p_i - q_i) \ln \frac{p_i}{q_i}$ | unlimited |
+| `:k-divergence` | $\sum p_i \ln \frac{p_i}{m_i}$ | $\ln 2$ |
+| `:topsoe` | $\sum \left(p_i \ln \frac{p_i}{m_i} + q_i \ln \frac{q_i}{m_i}\right)$ | $2 \ln 2$ |
+| `:jensen-shannon` | half of `:topsoe` | $\ln 2$ |
+| `:jensen-difference` | $\sum \left(\frac{p_i \ln p_i + q_i \ln q_i}{2} - m_i \ln m_i\right)$, equal to `:jensen-shannon` | $\ln 2$ |
+| `:taneja` | $\sum m_i \ln \frac{m_i}{\sqrt{p_i q_i}}$ | unlimited |
+
+Most methods are symmetric. The exceptions are `:kullback-leibler`, `:k-divergence`, `:pearson-chisq` and
+`:neyman-chisq`:
+
+
+::: {.sourceClojure}
+```clojure
+(def loaded-die [10 10 10 10 10 50])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def fair-die [1 1 1 1 1 1])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(s/dissimilarity :kullback-leibler loaded-die fair-die) (s/dissimilarity :kullback-leibler fair-die loaded-die)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.29389333245105964 0.24258597169364055]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(s/dissimilarity :jensen-shannon loaded-die fair-die) (s/dissimilarity :jensen-shannon fair-die loaded-die)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.06465997358168782 0.06465997358168782]
+
+```
+:::
+
+
+
+#### Counts and probabilities
+
+The counts 100 and 6 above are divided by their sums first. Without this step the sizes of the samples matter:
+
+
+::: {.sourceClojure}
+```clojure
+[(s/dissimilarity :city-block loaded-die fair-die) (s/dissimilarity :city-block loaded-die fair-die {:probabilities? false})]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.6666666666666666 94.0]
+
+```
+:::
+
+
+
+#### Raw data
+
+Petal lengths of two species of iris. With `:bins` the samples are counted in common bins, the same as those of
+`histogram`:
+
+
+::: {.sourceClojure}
+```clojure
+(def iris (data/dataset :iris))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>sepal_length</th><th>sepal_width</th><th>petal_length</th><th>petal_width</th><th>species</th></tr></thead><tbody><tr><td>5.10000</td><td>3.50000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.70000</td><td>3.20000</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.10000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.60000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.90000</td><td>1.70000</td><td>0.400000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.40000</td><td>1.40000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5</td><td>3.40000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.40000</td><td>2.90000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.70000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3.40000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3</td><td>1.40000</td><td>0.100000</td><td>setosa</td></tr><tr><td>4.30000</td><td>3</td><td>1.10000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5.80000</td><td>4</td><td>1.20000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.70000</td><td>4.40000</td><td>1.50000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.90000</td><td>1.30000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.50000</td><td>1.40000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.70000</td><td>3.80000</td><td>1.70000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.80000</td><td>1.50000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.40000</td><td>1.70000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.70000</td><td>1.50000</td><td>0.400000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.60000</td><td>1</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.30000</td><td>1.70000</td><td>0.500000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3.40000</td><td>1.90000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.40000</td><td>1.60000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.20000</td><td>3.50000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.20000</td><td>3.40000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.70000</td><td>3.20000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3.10000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.40000</td><td>1.50000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.20000</td><td>4.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5.50000</td><td>4.20000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5</td><td>3.20000</td><td>1.20000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.50000</td><td>3.50000</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>4.40000</td><td>3</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.40000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.50000</td><td>1.30000</td><td>0.300000</td><td>setosa</td></tr><tr><td>4.50000</td><td>2.30000</td><td>1.30000</td><td>0.300000</td><td>setosa</td></tr><tr><td>4.40000</td><td>3.20000</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.50000</td><td>1.60000</td><td>0.600000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.80000</td><td>1.90000</td><td>0.400000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3</td><td>1.40000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.80000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.20000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.30000</td><td>3.70000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.30000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>7</td><td>3.20000</td><td>4.70000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>6.40000</td><td>3.20000</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6.90000</td><td>3.10000</td><td>4.90000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.30000</td><td>4</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.50000</td><td>2.80000</td><td>4.60000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.80000</td><td>4.50000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.30000</td><td>3.30000</td><td>4.70000</td><td>1.60000</td><td>versicolor</td></tr><tr><td>4.90000</td><td>2.40000</td><td>3.30000</td><td>1</td><td>versicolor</td></tr><tr><td>6.60000</td><td>2.90000</td><td>4.60000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.20000</td><td>2.70000</td><td>3.90000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5</td><td>2</td><td>3.50000</td><td>1</td><td>versicolor</td></tr><tr><td>5.90000</td><td>3</td><td>4.20000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6</td><td>2.20000</td><td>4</td><td>1</td><td>versicolor</td></tr><tr><td>6.10000</td><td>2.90000</td><td>4.70000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>2.90000</td><td>3.60000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.70000</td><td>3.10000</td><td>4.40000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>3</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.80000</td><td>2.70000</td><td>4.10000</td><td>1</td><td>versicolor</td></tr><tr><td>6.20000</td><td>2.20000</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>2.50000</td><td>3.90000</td><td>1.10000</td><td>versicolor</td></tr><tr><td>5.90000</td><td>3.20000</td><td>4.80000</td><td>1.80000</td><td>versicolor</td></tr><tr><td>6.10000</td><td>2.80000</td><td>4</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.30000</td><td>2.50000</td><td>4.90000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6.10000</td><td>2.80000</td><td>4.70000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>6.40000</td><td>2.90000</td><td>4.30000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.60000</td><td>3</td><td>4.40000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>6.80000</td><td>2.80000</td><td>4.80000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>6.70000</td><td>3</td><td>5</td><td>1.70000</td><td>versicolor</td></tr><tr><td>6</td><td>2.90000</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.60000</td><td>3.50000</td><td>1</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.40000</td><td>3.80000</td><td>1.10000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.40000</td><td>3.70000</td><td>1</td><td>versicolor</td></tr><tr><td>5.80000</td><td>2.70000</td><td>3.90000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>6</td><td>2.70000</td><td>5.10000</td><td>1.60000</td><td>versicolor</td></tr><tr><td>5.40000</td><td>3</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6</td><td>3.40000</td><td>4.50000</td><td>1.60000</td><td>versicolor</td></tr><tr><td>6.70000</td><td>3.10000</td><td>4.70000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6.30000</td><td>2.30000</td><td>4.40000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>3</td><td>4.10000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.50000</td><td>4</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.60000</td><td>4.40000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>6.10000</td><td>3</td><td>4.60000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5.80000</td><td>2.60000</td><td>4</td><td>1.20000</td><td>versicolor</td></tr><tr><td>5</td><td>2.30000</td><td>3.30000</td><td>1</td><td>versicolor</td></tr><tr><td>5.60000</td><td>2.70000</td><td>4.20000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>3</td><td>4.20000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.90000</td><td>4.20000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.20000</td><td>2.90000</td><td>4.30000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.10000</td><td>2.50000</td><td>3</td><td>1.10000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.80000</td><td>4.10000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr></tbody></table></div>
+```
+
+
+Data: Edgar Anderson's iris measurements, R datasets package `iris` (Anderson 1935; Fisher 1936); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/iris.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def petal-lengths (update-vals (group-by :species iris) (fn [rows] (map :petal_length rows))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def versicolor (petal-lengths "versicolor"))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def virginica (petal-lengths "virginica"))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def common-histograms (s/histogram [versicolor virginica] 12))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.correlation_distance_files/image6.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(s/dissimilarity :city-block versicolor virginica {:bins 12})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+1.6800000000000004
+
+```
+:::
+
+
+2 would mean no common bin. The number of bins matters: narrow bins separate even samples of the same distribution.
+Two samples of 50 normal values:
+
+
+::: {.sourceClojure}
+```clojure
+(def normal-pair (partition 50 (r/->seq (r/distribution :normal {:rng (r/rng :mersenne 11)}) 100)))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.correlation_distance_files/image7.png)
+:::
+
+
+
+#### A sample and a distribution
+
+When `Q-expected` is a distribution, the probabilities of the bins come from it, and the first and the last bin
+reach to the infinities:
+
+
+::: {.sourceClojure}
+```clojure
+(def normal-model (r/distribution :normal {:mu (s/mean versicolor) :sd (s/stddev versicolor)}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(map (fn [sample] (s/dissimilarity :jensen-shannon sample normal-model {:bins 8})) [versicolor virginica])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(0.014164553840061989 0.5010720514319613)
+
+```
+:::
+
+
+::: {.callout-important title="Possible issue: Empty bins"}
+
+A zero makes the unlimited methods depend on `:epsilon`. Use a limited method, `:jensen-shannon` or `:hellinger`, or leave out the zeros. Without them the probabilities no longer sum to 1, and the result can be negative:
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/dissimilarity :kullback-leibler [2 1 1] [2 2 0]) ;; => 2.9340172540711094
+(s/dissimilarity :kullback-leibler [2 1 1] [2 2 0] {:epsilon 1.0E-12}) ;; => 6.387894893562178
+(s/dissimilarity :kullback-leibler [2 1 1] [2 2 0] {:remove-zeros? true}) ;; => -0.17328679513998632
+(s/dissimilarity :jensen-shannon [2 1 1] [2 2 0]) ;; => 0.10788077716941782
+```
+:::
+
+
+:::
+
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/dissimilarity :euclidean [1 2 3 4] [1 1 1 1]) ;; => 0.223606797749979
+(s/dissimilarity :hellinger [1 2 3 4] [1 1 1 1]) ;; => 0.3357991928053496
+(s/dissimilarity :jensen-shannon [1 2 3 4] [1 1 1 1]) ;; => 0.027865613457276776
+(s/dissimilarity :jensen-shannon [1 0] [0 1] {:log-base 2}) ;; => 1.0
+(s/dissimilarity :minkowski [1 2 3 4] [1 1 1 1] {:power 1}) ;; => 0.4
+(s/dissimilarity :minkowski [1 2 3 4] [1 1 1 1] {:power 3}) ;; => 0.19129311827723894
+(s/dissimilarity :chisq [10 20 30] [20 20 20] {:probabilities? false}) ;; => 10.0
+```
+:::
+
+
+:::
+
+
+## Similarity of distributions
+
+::: {.callout-tip title="Defined functions"}
+
 - [`similarity`](#ref-fastmath-stats--similarity)
 :::
+
+`similarity` measures what two distributions have in common: larger for more similar ones. The arguments are those
+of `dissimilarity`.
+
+The calls, all return a double:
+
+
+* `(similarity method P-observed Q-expected)` - with the default options.
+* `(similarity method P-observed Q-expected params)` - with options.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `method` | the measure | a keyword from the table below; an unknown one throws |
+| `P-observed`, `Q-expected` | the distributions $P$ and $Q$ | counts, probabilities, raw data or a distribution, as in `dissimilarity` |
+| `:probabilities?` | divide both by their sums first | `true` (default), `false` |
+| `:bins` | count raw data in common bins | a number of bins or a rule |
+| `:epsilon` | replaces a zero denominator | a small number, default 1.0e-6 |
+
+| method | formula | no common category | identical |
+|:--------------------|:--------------------------|:-------------|:-------------|
+| `:intersection` | $\sum \min(p_i, q_i)$ | 0 | 1 |
+| `:czekanowski` | $\frac{2 \sum \min(p_i, q_i)}{\sum (p_i + q_i)}$ | 0 | 1 |
+| `:motyka` | $\frac{\sum \min(p_i, q_i)}{\sum (p_i + q_i)}$ | 0 | 0.5 |
+| `:ruzicka` | $\frac{\sum \min(p_i, q_i)}{\sum \max(p_i, q_i)}$ | 0 | 1 |
+| `:kulczynski` | $\frac{\sum \min(p_i, q_i)}{\sum \lvert p_i - q_i \rvert}$ | 0 | unlimited |
+| `:inner-product` | $\sum p_i q_i$ | 0 | $\sum p_i^2$ |
+| `:harmonic-mean` | $2 \sum \frac{p_i q_i}{p_i + q_i}$ | 0 | 1 |
+| `:cosine` | $\frac{\sum p_i q_i}{\sqrt{\sum p_i^2 \sum q_i^2}}$ | 0 | 1 |
+| `:jaccard` | $\frac{\sum p_i q_i}{\sum p_i^2 + \sum q_i^2 - \sum p_i q_i}$ | 0 | 1 |
+| `:dice` | $\frac{2 \sum p_i q_i}{\sum p_i^2 + \sum q_i^2}$ | 0 | 1 |
+| `:fidelity` | $\sum \sqrt{p_i q_i}$ | 0 | 1 |
+| `:squared-chord` | $2 \sum \sqrt{p_i q_i} - 1$ | -1 | 1 |
+
+For probabilities the similarity between 0 and 1 is 1 minus the dissimilarity of the same family, e.g.
+`:intersection` and `:non-intersection`, `:ruzicka` and `:soergel`, or `:dice` of both functions:
+
+
+::: {.sourceClojure}
+```clojure
+[(s/similarity :intersection loaded-die fair-die) (- 1.0 (s/dissimilarity :non-intersection loaded-die fair-die))]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.6666666666666666 0.6666666666666667]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(s/similarity :dice loaded-die fair-die) (- 1.0 (s/dissimilarity :dice loaded-die fair-die))]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.7142857142857142 0.7142857142857142]
+
+```
+:::
+
+
+::: {.callout-warning title="The same number of categories"}
+Both sequences must describe the same categories in the same order. For different lengths `dissimilarity` usually throws, `similarity` silently ignores the end of the longer one. Use `:bins` for raw samples of different sizes.
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/similarity :intersection [1 2 3 4] [1 1 1 1]) ;; => 0.8
+(s/similarity :cosine [1 2 3 4] [1 1 1 1]) ;; => 0.9128709291752768
+(s/similarity :cosine [1 2 3 4] [2 4 6 8] {:probabilities? false}) ;; => 1.0
+(s/similarity :fidelity [1 2 3 4] [1 1 1 1]) ;; => 0.9718097255278191
+(s/similarity :kulczynski [1 2] [1 2]) ;; => 1000000.0
+(s/similarity :kulczynski [1 2] [1 2] {:epsilon 0.01}) ;; => 100.0
+(s/similarity :intersection [1 2 2 3 3 3] [2 3 3 4 4] {:bins 4}) ;; => 0.6000000000000001
+```
+:::
+
+
+:::
+
+
+## Comparison
+
+
+#### Correlation coefficients
+
+Four samples of 60 points: a line with noise, a curve which always grows, a line with three outliers, and a parabola:
+
+
+::: {.sourceClojure}
+```clojure
+(def shape-xs (map (fn [i] (/ i 10.0)) (range 60)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def noise (r/->seq (r/distribution :normal {:sd 0.4 :rng (r/rng :mersenne 5)}) 60))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def line-ys (map (fn [x e] (+ x e)) shape-xs noise))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def shapes
+  [["line" line-ys]
+   ["growing curve" (map (fn [x e] (m/exp (+ x (* 0.5 e)))) shape-xs noise)]
+   ["line with 3 outliers" (map-indexed (fn [i y] (if (< i 3) (+ y 25.0) y)) line-ys)]
+   ["parabola" (map (fn [x e] (+ (m/sq (- x 3.0)) e)) shape-xs noise)]])
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.correlation_distance_files/image8.png)
+:::
+
+
+| data | Pearson's r | Spearman's ρ | Kendall's τ |
+|:--|:--|:--|:--|
+| line | 0.98 | 0.98 | 0.88 |
+| growing curve | 0.81 | 1.00 | 0.95 |
+| line with 3 outliers | -0.06 | 0.69 | 0.69 |
+| parabola | -0.05 | -0.03 | -0.02 |
+
+
+* Pearson's r describes the line well, underestimates the curve and is destroyed by the outliers.
+* The rank coefficients ignore the shape of the growing curve, and with the outliers they still show a clear
+  relation.
+
+* None of them sees the parabola.
+
+
+#### Distances of two shifted distributions
+
+Two normal distributions with the standard deviation 1, the second one shifted by δ, both cut into bins of the width
+0.25. Each distance is divided by its largest possible value, except `:kullback-leibler`, which has none:
+
+
+::: {.sourceClojure}
+```clojure
+(def bin-centres (range -6.0 12.01 0.25))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn shifted-normal [shift]
+  (map (fn [x] (r/pdf r/default-normal (- x shift))) bin-centres))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn distance-of-shift [method largest]
+  (fn [shift] (/ (s/dissimilarity method (shifted-normal 0.0) (shifted-normal shift)) largest)))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.correlation_distance_files/image9.png)
+:::
+
+
+The limited distances stop growing when the distributions separate. `:city-block` and `:hellinger` grow in
+proportion to small shifts, `:jensen-shannon` and `:kullback-leibler` with their square, so they almost ignore small
+differences. `:kullback-leibler` keeps growing, here it is $\delta^2 / 2$.
+
+
+## Use cases
+
+
+#### Which model of fuel consumption is better?
+
+Predict the fuel consumption from the weight of a car with two models, a line in the weight, and a line in its
+reciprocal:
+
+1. Predict each car by a model fitted to the other 31, so that a car does not help to predict itself.
+2. Compute the errors, with the mean as the simplest model.
+3. Choose the model and draw it.
+
+Step 1:
+
+
+::: {.sourceClojure}
+```clojure
+(defn leave-one-out [fit xs ys]
+  (let [xs (vec xs) ys (vec ys)
+        without (fn [v i] (concat (subvec v 0 i) (subvec v (inc i))))]
+    (map-indexed (fn [i x] ((fit (without xs i) (without ys i)) x)) xs)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn fit-mean [_ ys] (constantly (s/mean ys)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn fit-reciprocal [xs ys]
+  (let [line (fit-line (map / xs) ys)]
+    (fn [x] (line (/ x)))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def consumption-models [["mean" fit-mean] ["line in the weight" fit-line] ["line in 1 / weight" fit-reciprocal]])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def predictions (map (fn [[label fit]] [label (leave-one-out fit weight mpg)]) consumption-models))
+```
+:::
+
+
+Step 2:
+
+| model | RMSE | MAE | MAPE | $R^2$ |
+|:--|:--|:--|:--|:--|
+| mean | 6.12 | 4.87 | 26.3% | -0.066 |
+| line in the weight | 3.20 | 2.52 | 13.6% | 0.709 |
+| line in 1 / weight | 2.94 | 2.33 | 12.0% | 0.755 |
+
+
+::: {.sourceClojure}
+```clojure
+(def rmse-of-models (map (fn [[label predicted]] [label (s/rmse mpg predicted)]) predictions))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.correlation_distance_files/image10.png)
+:::
+
+
+$R^2$ of the mean is below 0, because each prediction uses the mean of the other cars.
+
+Step 3. All the measures choose the reciprocal, a curve which follows both the light and the heavy cars:
+
+::: {.clay-image}
+![](statistics.correlation_distance_files/image11.png)
+:::
+
+
+
+#### Which groups of wines differ most?
+
+Experts gave 4898 white wines a quality from 3 to 9. Compare the distributions of alcohol of the qualities 4 to 8:
+
+1. Take the alcohol of the wines of each quality.
+2. Compute the distances of all the pairs with `coefficient-matrix` and `dissimilarity`.
+3. Look at the extreme pairs.
+
+
+::: {.sourceClojure}
+```clojure
+(def wines (data/dataset :winequality))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>fixed acidity</th><th>volatile acidity</th><th>citric acid</th><th>residual sugar</th><th>chlorides</th><th>free sulfur dioxide</th><th>total sulfur dioxide</th><th>density</th><th>pH</th><th>sulphates</th><th>alcohol</th><th>quality</th></tr></thead><tbody><tr><td>7</td><td>0.270000</td><td>0.360000</td><td>20.7000</td><td>0.0450000</td><td>45</td><td>170</td><td>1.00100</td><td>3</td><td>0.450000</td><td>8.80000</td><td>6</td></tr><tr><td>6.30000</td><td>0.300000</td><td>0.340000</td><td>1.60000</td><td>0.0490000</td><td>14</td><td>132</td><td>0.994000</td><td>3.30000</td><td>0.490000</td><td>9.50000</td><td>6</td></tr><tr><td>8.10000</td><td>0.280000</td><td>0.400000</td><td>6.90000</td><td>0.0500000</td><td>30</td><td>97</td><td>0.995100</td><td>3.26000</td><td>0.440000</td><td>10.1000</td><td>6</td></tr><tr><td>7.20000</td><td>0.230000</td><td>0.320000</td><td>8.50000</td><td>0.0580000</td><td>47</td><td>186</td><td>0.995600</td><td>3.19000</td><td>0.400000</td><td>9.90000</td><td>6</td></tr><tr><td>7.20000</td><td>0.230000</td><td>0.320000</td><td>8.50000</td><td>0.0580000</td><td>47</td><td>186</td><td>0.995600</td><td>3.19000</td><td>0.400000</td><td>9.90000</td><td>6</td></tr><tr><td>8.10000</td><td>0.280000</td><td>0.400000</td><td>6.90000</td><td>0.0500000</td><td>30</td><td>97</td><td>0.995100</td><td>3.26000</td><td>0.440000</td><td>10.1000</td><td>6</td></tr><tr><td>6.20000</td><td>0.320000</td><td>0.160000</td><td>7</td><td>0.0450000</td><td>30</td><td>136</td><td>0.994900</td><td>3.18000</td><td>0.470000</td><td>9.60000</td><td>6</td></tr><tr><td>7</td><td>0.270000</td><td>0.360000</td><td>20.7000</td><td>0.0450000</td><td>45</td><td>170</td><td>1.00100</td><td>3</td><td>0.450000</td><td>8.80000</td><td>6</td></tr><tr><td>6.30000</td><td>0.300000</td><td>0.340000</td><td>1.60000</td><td>0.0490000</td><td>14</td><td>132</td><td>0.994000</td><td>3.30000</td><td>0.490000</td><td>9.50000</td><td>6</td></tr><tr><td>8.10000</td><td>0.220000</td><td>0.430000</td><td>1.50000</td><td>0.0440000</td><td>28</td><td>129</td><td>0.993800</td><td>3.22000</td><td>0.450000</td><td>11</td><td>6</td></tr><tr><td>8.10000</td><td>0.270000</td><td>0.410000</td><td>1.45000</td><td>0.0330000</td><td>11</td><td>63</td><td>0.990800</td><td>2.99000</td><td>0.560000</td><td>12</td><td>5</td></tr><tr><td>8.60000</td><td>0.230000</td><td>0.400000</td><td>4.20000</td><td>0.0350000</td><td>17</td><td>109</td><td>0.994700</td><td>3.14000</td><td>0.530000</td><td>9.70000</td><td>5</td></tr><tr><td>7.90000</td><td>0.180000</td><td>0.370000</td><td>1.20000</td><td>0.0400000</td><td>16</td><td>75</td><td>0.992000</td><td>3.18000</td><td>0.630000</td><td>10.8000</td><td>5</td></tr><tr><td>6.60000</td><td>0.160000</td><td>0.400000</td><td>1.50000</td><td>0.0440000</td><td>48</td><td>143</td><td>0.991200</td><td>3.54000</td><td>0.520000</td><td>12.4000</td><td>7</td></tr><tr><td>8.30000</td><td>0.420000</td><td>0.620000</td><td>19.2500</td><td>0.0400000</td><td>41</td><td>172</td><td>1.00020</td><td>2.98000</td><td>0.670000</td><td>9.70000</td><td>5</td></tr><tr><td>6.60000</td><td>0.170000</td><td>0.380000</td><td>1.50000</td><td>0.0320000</td><td>28</td><td>112</td><td>0.991400</td><td>3.25000</td><td>0.550000</td><td>11.4000</td><td>7</td></tr><tr><td>6.30000</td><td>0.480000</td><td>0.0400000</td><td>1.10000</td><td>0.0460000</td><td>30</td><td>99</td><td>0.992800</td><td>3.24000</td><td>0.360000</td><td>9.60000</td><td>6</td></tr><tr><td>6.20000</td><td>0.660000</td><td>0.480000</td><td>1.20000</td><td>0.0290000</td><td>29</td><td>75</td><td>0.989200</td><td>3.33000</td><td>0.390000</td><td>12.8000</td><td>8</td></tr><tr><td>7.40000</td><td>0.340000</td><td>0.420000</td><td>1.10000</td><td>0.0330000</td><td>17</td><td>171</td><td>0.991700</td><td>3.12000</td><td>0.530000</td><td>11.3000</td><td>6</td></tr><tr><td>6.50000</td><td>0.310000</td><td>0.140000</td><td>7.50000</td><td>0.0440000</td><td>34</td><td>133</td><td>0.995500</td><td>3.22000</td><td>0.500000</td><td>9.50000</td><td>5</td></tr><tr><td>6.20000</td><td>0.660000</td><td>0.480000</td><td>1.20000</td><td>0.0290000</td><td>29</td><td>75</td><td>0.989200</td><td>3.33000</td><td>0.390000</td><td>12.8000</td><td>8</td></tr><tr><td>6.40000</td><td>0.310000</td><td>0.380000</td><td>2.90000</td><td>0.0380000</td><td>19</td><td>102</td><td>0.991200</td><td>3.17000</td><td>0.350000</td><td>11</td><td>7</td></tr><tr><td>6.80000</td><td>0.260000</td><td>0.420000</td><td>1.70000</td><td>0.0490000</td><td>41</td><td>122</td><td>0.993000</td><td>3.47000</td><td>0.480000</td><td>10.5000</td><td>8</td></tr><tr><td>7.60000</td><td>0.670000</td><td>0.140000</td><td>1.50000</td><td>0.0740000</td><td>25</td><td>168</td><td>0.993700</td><td>3.05000</td><td>0.510000</td><td>9.30000</td><td>5</td></tr><tr><td>6.60000</td><td>0.270000</td><td>0.410000</td><td>1.30000</td><td>0.0520000</td><td>16</td><td>142</td><td>0.995100</td><td>3.42000</td><td>0.470000</td><td>10</td><td>6</td></tr><tr><td>7</td><td>0.250000</td><td>0.320000</td><td>9</td><td>0.0460000</td><td>56</td><td>245</td><td>0.995500</td><td>3.25000</td><td>0.500000</td><td>10.4000</td><td>6</td></tr><tr><td>6.90000</td><td>0.240000</td><td>0.350000</td><td>1</td><td>0.0520000</td><td>35</td><td>146</td><td>0.993000</td><td>3.45000</td><td>0.440000</td><td>10</td><td>6</td></tr><tr><td>7</td><td>0.280000</td><td>0.390000</td><td>8.70000</td><td>0.0510000</td><td>32</td><td>141</td><td>0.996100</td><td>3.38000</td><td>0.530000</td><td>10.5000</td><td>6</td></tr><tr><td>7.40000</td><td>0.270000</td><td>0.480000</td><td>1.10000</td><td>0.0470000</td><td>17</td><td>132</td><td>0.991400</td><td>3.19000</td><td>0.490000</td><td>11.6000</td><td>6</td></tr><tr><td>7.20000</td><td>0.320000</td><td>0.360000</td><td>2</td><td>0.0330000</td><td>37</td><td>114</td><td>0.990600</td><td>3.10000</td><td>0.710000</td><td>12.3000</td><td>7</td></tr><tr><td>8.50000</td><td>0.240000</td><td>0.390000</td><td>10.4000</td><td>0.0440000</td><td>20</td><td>142</td><td>0.997400</td><td>3.20000</td><td>0.530000</td><td>10</td><td>6</td></tr><tr><td>8.30000</td><td>0.140000</td><td>0.340000</td><td>1.10000</td><td>0.0420000</td><td>7</td><td>47</td><td>0.993400</td><td>3.47000</td><td>0.400000</td><td>10.2000</td><td>6</td></tr><tr><td>7.40000</td><td>0.250000</td><td>0.360000</td><td>2.05000</td><td>0.0500000</td><td>31</td><td>100</td><td>0.992000</td><td>3.19000</td><td>0.440000</td><td>10.8000</td><td>6</td></tr><tr><td>6.20000</td><td>0.120000</td><td>0.340000</td><td>1.50000</td><td>0.0450000</td><td>43</td><td>117</td><td>0.993900</td><td>3.42000</td><td>0.510000</td><td>9</td><td>6</td></tr><tr><td>5.80000</td><td>0.270000</td><td>0.200000</td><td>14.9500</td><td>0.0440000</td><td>22</td><td>179</td><td>0.996200</td><td>3.37000</td><td>0.370000</td><td>10.2000</td><td>5</td></tr><tr><td>7.30000</td><td>0.280000</td><td>0.430000</td><td>1.70000</td><td>0.0800000</td><td>21</td><td>123</td><td>0.990500</td><td>3.19000</td><td>0.420000</td><td>12.8000</td><td>5</td></tr><tr><td>6.50000</td><td>0.390000</td><td>0.230000</td><td>5.40000</td><td>0.0510000</td><td>25</td><td>149</td><td>0.993400</td><td>3.24000</td><td>0.350000</td><td>10</td><td>5</td></tr><tr><td>7</td><td>0.330000</td><td>0.320000</td><td>1.20000</td><td>0.0530000</td><td>38</td><td>138</td><td>0.990600</td><td>3.13000</td><td>0.280000</td><td>11.2000</td><td>6</td></tr><tr><td>7.30000</td><td>0.240000</td><td>0.390000</td><td>17.9500</td><td>0.0570000</td><td>45</td><td>149</td><td>0.999900</td><td>3.21000</td><td>0.360000</td><td>8.60000</td><td>5</td></tr><tr><td>7.30000</td><td>0.240000</td><td>0.390000</td><td>17.9500</td><td>0.0570000</td><td>45</td><td>149</td><td>0.999900</td><td>3.21000</td><td>0.360000</td><td>8.60000</td><td>5</td></tr><tr><td>6.70000</td><td>0.230000</td><td>0.390000</td><td>2.50000</td><td>0.172000</td><td>63</td><td>158</td><td>0.993700</td><td>3.11000</td><td>0.360000</td><td>9.40000</td><td>6</td></tr><tr><td>6.70000</td><td>0.240000</td><td>0.390000</td><td>2.90000</td><td>0.173000</td><td>63</td><td>157</td><td>0.993700</td><td>3.10000</td><td>0.340000</td><td>9.40000</td><td>6</td></tr><tr><td>7</td><td>0.310000</td><td>0.260000</td><td>7.40000</td><td>0.0690000</td><td>28</td><td>160</td><td>0.995400</td><td>3.13000</td><td>0.460000</td><td>9.80000</td><td>6</td></tr><tr><td>6.60000</td><td>0.240000</td><td>0.270000</td><td>1.40000</td><td>0.0570000</td><td>33</td><td>152</td><td>0.993400</td><td>3.22000</td><td>0.560000</td><td>9.50000</td><td>6</td></tr><tr><td>6.70000</td><td>0.230000</td><td>0.260000</td><td>1.40000</td><td>0.0600000</td><td>33</td><td>154</td><td>0.993400</td><td>3.24000</td><td>0.560000</td><td>9.50000</td><td>6</td></tr><tr><td>7.40000</td><td>0.180000</td><td>0.310000</td><td>1.40000</td><td>0.0580000</td><td>38</td><td>167</td><td>0.993100</td><td>3.16000</td><td>0.530000</td><td>10</td><td>7</td></tr><tr><td>6.20000</td><td>0.450000</td><td>0.260000</td><td>4.40000</td><td>0.0630000</td><td>63</td><td>206</td><td>0.994000</td><td>3.27000</td><td>0.520000</td><td>9.80000</td><td>4</td></tr><tr><td>6.20000</td><td>0.460000</td><td>0.250000</td><td>4.40000</td><td>0.0660000</td><td>62</td><td>207</td><td>0.993900</td><td>3.25000</td><td>0.520000</td><td>9.80000</td><td>5</td></tr><tr><td>7</td><td>0.310000</td><td>0.260000</td><td>7.40000</td><td>0.0690000</td><td>28</td><td>160</td><td>0.995400</td><td>3.13000</td><td>0.460000</td><td>9.80000</td><td>6</td></tr><tr><td>6.90000</td><td>0.190000</td><td>0.350000</td><td>5</td><td>0.0670000</td><td>32</td><td>150</td><td>0.995000</td><td>3.36000</td><td>0.480000</td><td>9.80000</td><td>5</td></tr><tr><td>7.20000</td><td>0.190000</td><td>0.310000</td><td>1.60000</td><td>0.0620000</td><td>31</td><td>173</td><td>0.991700</td><td>3.35000</td><td>0.440000</td><td>11.7000</td><td>6</td></tr><tr><td>6.60000</td><td>0.250000</td><td>0.290000</td><td>1.10000</td><td>0.0680000</td><td>39</td><td>124</td><td>0.991400</td><td>3.34000</td><td>0.580000</td><td>11</td><td>7</td></tr><tr><td>6.20000</td><td>0.160000</td><td>0.330000</td><td>1.10000</td><td>0.0570000</td><td>21</td><td>82</td><td>0.991000</td><td>3.32000</td><td>0.460000</td><td>10.9000</td><td>7</td></tr><tr><td>6.40000</td><td>0.180000</td><td>0.350000</td><td>1</td><td>0.0450000</td><td>39</td><td>108</td><td>0.991100</td><td>3.31000</td><td>0.350000</td><td>10.9000</td><td>6</td></tr><tr><td>6.80000</td><td>0.200000</td><td>0.590000</td><td>0.900000</td><td>0.147000</td><td>38</td><td>132</td><td>0.993000</td><td>3.05000</td><td>0.380000</td><td>9.10000</td><td>6</td></tr><tr><td>6.90000</td><td>0.250000</td><td>0.350000</td><td>1.30000</td><td>0.0390000</td><td>29</td><td>191</td><td>0.990800</td><td>3.13000</td><td>0.520000</td><td>11</td><td>6</td></tr><tr><td>7.20000</td><td>0.210000</td><td>0.340000</td><td>11.9000</td><td>0.0430000</td><td>37</td><td>213</td><td>0.996200</td><td>3.09000</td><td>0.500000</td><td>9.60000</td><td>6</td></tr><tr><td>6</td><td>0.190000</td><td>0.260000</td><td>12.4000</td><td>0.0480000</td><td>50</td><td>147</td><td>0.997200</td><td>3.30000</td><td>0.360000</td><td>8.90000</td><td>6</td></tr><tr><td>6.60000</td><td>0.380000</td><td>0.150000</td><td>4.60000</td><td>0.0440000</td><td>25</td><td>78</td><td>0.993100</td><td>3.11000</td><td>0.380000</td><td>10.2000</td><td>6</td></tr><tr><td>7.40000</td><td>0.200000</td><td>0.360000</td><td>1.20000</td><td>0.0380000</td><td>44</td><td>111</td><td>0.992600</td><td>3.36000</td><td>0.340000</td><td>9.90000</td><td>6</td></tr><tr><td>6.80000</td><td>0.220000</td><td>0.240000</td><td>4.90000</td><td>0.0920000</td><td>30</td><td>123</td><td>0.995100</td><td>3.03000</td><td>0.460000</td><td>8.60000</td><td>6</td></tr><tr><td>6</td><td>0.190000</td><td>0.260000</td><td>12.4000</td><td>0.0480000</td><td>50</td><td>147</td><td>0.997200</td><td>3.30000</td><td>0.360000</td><td>8.90000</td><td>6</td></tr><tr><td>7</td><td>0.470000</td><td>0.0700000</td><td>1.10000</td><td>0.0350000</td><td>17</td><td>151</td><td>0.991000</td><td>3.02000</td><td>0.340000</td><td>10.5000</td><td>5</td></tr><tr><td>6.60000</td><td>0.380000</td><td>0.150000</td><td>4.60000</td><td>0.0440000</td><td>25</td><td>78</td><td>0.993100</td><td>3.11000</td><td>0.380000</td><td>10.2000</td><td>6</td></tr><tr><td>7.20000</td><td>0.240000</td><td>0.270000</td><td>1.40000</td><td>0.0380000</td><td>31</td><td>122</td><td>0.992700</td><td>3.15000</td><td>0.460000</td><td>10.3000</td><td>6</td></tr><tr><td>6.20000</td><td>0.350000</td><td>0.0300000</td><td>1.20000</td><td>0.0640000</td><td>29</td><td>120</td><td>0.993400</td><td>3.22000</td><td>0.540000</td><td>9.10000</td><td>5</td></tr><tr><td>6.40000</td><td>0.260000</td><td>0.240000</td><td>6.40000</td><td>0.0400000</td><td>27</td><td>124</td><td>0.990300</td><td>3.22000</td><td>0.490000</td><td>12.6000</td><td>7</td></tr><tr><td>6.70000</td><td>0.250000</td><td>0.130000</td><td>1.20000</td><td>0.0410000</td><td>81</td><td>174</td><td>0.992000</td><td>3.14000</td><td>0.420000</td><td>9.80000</td><td>5</td></tr><tr><td>6.70000</td><td>0.230000</td><td>0.310000</td><td>2.10000</td><td>0.0460000</td><td>30</td><td>96</td><td>0.992600</td><td>3.33000</td><td>0.640000</td><td>10.7000</td><td>8</td></tr><tr><td>7.40000</td><td>0.240000</td><td>0.290000</td><td>10.1000</td><td>0.0500000</td><td>21</td><td>105</td><td>0.996200</td><td>3.13000</td><td>0.350000</td><td>9.50000</td><td>5</td></tr><tr><td>6.20000</td><td>0.270000</td><td>0.430000</td><td>7.80000</td><td>0.0560000</td><td>48</td><td>244</td><td>0.995600</td><td>3.10000</td><td>0.510000</td><td>9</td><td>6</td></tr><tr><td>6.80000</td><td>0.300000</td><td>0.230000</td><td>4.60000</td><td>0.0610000</td><td>50.5000</td><td>238.500</td><td>0.995800</td><td>3.32000</td><td>0.600000</td><td>9.50000</td><td>5</td></tr><tr><td>6</td><td>0.270000</td><td>0.280000</td><td>4.80000</td><td>0.0630000</td><td>31</td><td>201</td><td>0.996400</td><td>3.69000</td><td>0.710000</td><td>10</td><td>5</td></tr><tr><td>8.60000</td><td>0.230000</td><td>0.460000</td><td>1</td><td>0.0540000</td><td>9</td><td>72</td><td>0.994100</td><td>2.95000</td><td>0.490000</td><td>9.10000</td><td>6</td></tr><tr><td>6.70000</td><td>0.230000</td><td>0.310000</td><td>2.10000</td><td>0.0460000</td><td>30</td><td>96</td><td>0.992600</td><td>3.33000</td><td>0.640000</td><td>10.7000</td><td>8</td></tr><tr><td>7.40000</td><td>0.240000</td><td>0.290000</td><td>10.1000</td><td>0.0500000</td><td>21</td><td>105</td><td>0.996200</td><td>3.13000</td><td>0.350000</td><td>9.50000</td><td>5</td></tr><tr><td>7.10000</td><td>0.180000</td><td>0.360000</td><td>1.40000</td><td>0.0430000</td><td>31</td><td>87</td><td>0.989800</td><td>3.26000</td><td>0.370000</td><td>12.7000</td><td>7</td></tr><tr><td>7</td><td>0.320000</td><td>0.340000</td><td>1.30000</td><td>0.0420000</td><td>20</td><td>69</td><td>0.991200</td><td>3.31000</td><td>0.650000</td><td>12</td><td>7</td></tr><tr><td>7.40000</td><td>0.180000</td><td>0.300000</td><td>8.80000</td><td>0.0640000</td><td>26</td><td>103</td><td>0.996100</td><td>2.94000</td><td>0.560000</td><td>9.30000</td><td>5</td></tr><tr><td>6.70000</td><td>0.540000</td><td>0.280000</td><td>5.40000</td><td>0.0600000</td><td>21</td><td>105</td><td>0.994900</td><td>3.27000</td><td>0.370000</td><td>9</td><td>5</td></tr><tr><td>6.80000</td><td>0.220000</td><td>0.310000</td><td>1.40000</td><td>0.0530000</td><td>34</td><td>114</td><td>0.992900</td><td>3.39000</td><td>0.770000</td><td>10.6000</td><td>6</td></tr><tr><td>7.10000</td><td>0.200000</td><td>0.340000</td><td>16</td><td>0.0500000</td><td>51</td><td>166</td><td>0.998500</td><td>3.21000</td><td>0.600000</td><td>9.20000</td><td>6</td></tr><tr><td>7.10000</td><td>0.340000</td><td>0.200000</td><td>6.10000</td><td>0.0630000</td><td>47</td><td>164</td><td>0.994600</td><td>3.17000</td><td>0.420000</td><td>10</td><td>5</td></tr><tr><td>7.30000</td><td>0.220000</td><td>0.300000</td><td>8.20000</td><td>0.0470000</td><td>42</td><td>207</td><td>0.996600</td><td>3.33000</td><td>0.460000</td><td>9.50000</td><td>6</td></tr><tr><td>7.10000</td><td>0.430000</td><td>0.610000</td><td>11.8000</td><td>0.0450000</td><td>54</td><td>155</td><td>0.997400</td><td>3.11000</td><td>0.450000</td><td>8.70000</td><td>5</td></tr><tr><td>7.10000</td><td>0.440000</td><td>0.620000</td><td>11.8000</td><td>0.0440000</td><td>52</td><td>152</td><td>0.997500</td><td>3.12000</td><td>0.460000</td><td>8.70000</td><td>6</td></tr><tr><td>7.20000</td><td>0.390000</td><td>0.630000</td><td>11</td><td>0.0440000</td><td>55</td><td>156</td><td>0.997400</td><td>3.09000</td><td>0.440000</td><td>8.70000</td><td>6</td></tr><tr><td>6.80000</td><td>0.250000</td><td>0.310000</td><td>13.3000</td><td>0.0500000</td><td>69</td><td>202</td><td>0.997200</td><td>3.22000</td><td>0.480000</td><td>9.70000</td><td>6</td></tr><tr><td>7.10000</td><td>0.430000</td><td>0.610000</td><td>11.8000</td><td>0.0450000</td><td>54</td><td>155</td><td>0.997400</td><td>3.11000</td><td>0.450000</td><td>8.70000</td><td>5</td></tr><tr><td>7.10000</td><td>0.440000</td><td>0.620000</td><td>11.8000</td><td>0.0440000</td><td>52</td><td>152</td><td>0.997500</td><td>3.12000</td><td>0.460000</td><td>8.70000</td><td>6</td></tr><tr><td>7.20000</td><td>0.390000</td><td>0.630000</td><td>11</td><td>0.0440000</td><td>55</td><td>156</td><td>0.997400</td><td>3.09000</td><td>0.440000</td><td>8.70000</td><td>6</td></tr><tr><td>6.10000</td><td>0.270000</td><td>0.430000</td><td>7.50000</td><td>0.0490000</td><td>65</td><td>243</td><td>0.995700</td><td>3.12000</td><td>0.470000</td><td>9</td><td>5</td></tr><tr><td>6.90000</td><td>0.240000</td><td>0.330000</td><td>1.70000</td><td>0.0350000</td><td>47</td><td>136</td><td>0.990000</td><td>3.26000</td><td>0.400000</td><td>12.6000</td><td>7</td></tr><tr><td>6.90000</td><td>0.210000</td><td>0.330000</td><td>1.80000</td><td>0.0340000</td><td>48</td><td>136</td><td>0.989900</td><td>3.25000</td><td>0.410000</td><td>12.6000</td><td>7</td></tr><tr><td>7.50000</td><td>0.170000</td><td>0.320000</td><td>1.70000</td><td>0.0400000</td><td>51</td><td>148</td><td>0.991600</td><td>3.21000</td><td>0.440000</td><td>11.5000</td><td>7</td></tr><tr><td>7.10000</td><td>0.260000</td><td>0.290000</td><td>12.4000</td><td>0.0440000</td><td>62</td><td>240</td><td>0.996900</td><td>3.04000</td><td>0.420000</td><td>9.20000</td><td>6</td></tr><tr><td>6</td><td>0.340000</td><td>0.660000</td><td>15.9000</td><td>0.0460000</td><td>26</td><td>164</td><td>0.997900</td><td>3.14000</td><td>0.500000</td><td>8.80000</td><td>6</td></tr><tr><td>8.60000</td><td>0.265000</td><td>0.360000</td><td>1.20000</td><td>0.0340000</td><td>15</td><td>80</td><td>0.991300</td><td>2.95000</td><td>0.360000</td><td>11.4000</td><td>7</td></tr><tr><td>9.80000</td><td>0.360000</td><td>0.460000</td><td>10.5000</td><td>0.0380000</td><td>4</td><td>83</td><td>0.995600</td><td>2.89000</td><td>0.300000</td><td>10.1000</td><td>4</td></tr><tr><td>6</td><td>0.340000</td><td>0.660000</td><td>15.9000</td><td>0.0460000</td><td>26</td><td>164</td><td>0.997900</td><td>3.14000</td><td>0.500000</td><td>8.80000</td><td>6</td></tr><tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr></tbody></table></div>
+```
+
+
+Data: Wine quality, white vinho verde, UCI Machine Learning Repository, Wine Quality (Cortez et al. 2009); licence: CC BY 4.0. [CSV](clay/data/winequality-white.csv).
+
+Step 1:
+
+
+::: {.sourceClojure}
+```clojure
+(def alcohol-by-quality
+  (into (sorted-map) (for [[quality rows] (group-by (comp long :quality) wines) :when (<= 4 quality 8)]
+                       [quality (map :alcohol rows)])))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(update-vals alcohol-by-quality count)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{4 163, 5 1457, 6 2198, 7 880, 8 175}
+
+```
+:::
+
+
+Step 2. The groups have different sizes, so `:bins` and the default normalisation are needed:
+
+
+::: {.sourceClojure}
+```clojure
+(def alcohol-distances
+  (s/coefficient-matrix (vals alcohol-by-quality) (fn [a b] (s/dissimilarity :jensen-shannon a b {:bins 12 :log-base 2})) true))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.correlation_distance_files/image12.png)
+:::
+
+
+Step 3. With the base 2 the distance is between 0 and 1. Qualities 4 and 5 are almost the same, 5 and 8 differ most:
+
+::: {.clay-image}
+![](statistics.correlation_distance_files/image13.png)
+:::
+
 
 
 ## Reference
@@ -82,7 +1566,7 @@ Deprecated functions, each entry names its replacement:
 - [`jensen-shannon-divergence`](#ref-fastmath-stats--jensen_shannon_divergence)
 :::
 
-### Correlation {.unnumbered}
+### Covariance and correlation {.unnumbered}
 
 ##### `covariance` {#ref-fastmath-stats--covariance .reference-entry}
 
@@ -236,6 +1720,8 @@ See also [`pearson-correlation`](#ref-fastmath-stats--pearson_correlation), [`sp
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L114){.reference-source}
 
 
+### Matrices {.unnumbered}
+
 ##### `correlation-matrix` {#ref-fastmath-stats--correlation_matrix .reference-entry}
 
 ::: {.reference-arglists}
@@ -344,6 +1830,8 @@ See also [`correlation-matrix`](#ref-fastmath-stats--correlation_matrix), [`cova
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L139){.reference-source}
 
 
+### Test of a correlation {.unnumbered}
+
 ##### `correlation-test` {#ref-fastmath-stats--correlation_test .reference-entry}
 
 ::: {.reference-arglists}
@@ -385,7 +1873,7 @@ See also [`correlation`](#ref-fastmath-stats--correlation), [`pearson-correlatio
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/association.clj#L73){.reference-source}
 
 
-### Errors and norms {.unnumbered}
+### Errors of a prediction {.unnumbered}
 
 ##### `me` {#ref-fastmath-stats--me .reference-entry}
 
@@ -706,6 +2194,8 @@ See also [`mse`](#ref-fastmath-stats--mse), [`rmse`](#ref-fastmath-stats--rmse).
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L376){.reference-source}
 
 
+### Norms of a difference {.unnumbered}
+
 ##### `count=` {#ref-fastmath-stats--count_EQ_ .reference-entry}
 
 ::: {.reference-arglists}
@@ -855,7 +2345,7 @@ See also [`L1`](#ref-fastmath-stats--L1), [`L2`](#ref-fastmath-stats--L2), [`L2s
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L354){.reference-source}
 
 
-### Dissimilarity and similarity {.unnumbered}
+### Dissimilarity of distributions {.unnumbered}
 
 ##### `dissimilarity` {#ref-fastmath-stats--dissimilarity .reference-entry}
 
@@ -896,6 +2386,8 @@ See also [`similarity`](#ref-fastmath-stats--similarity), [`histogram`](statisti
 
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/similarity.clj#L70){.reference-source}
 
+
+### Similarity of distributions {.unnumbered}
 
 ##### `similarity` {#ref-fastmath-stats--similarity .reference-entry}
 

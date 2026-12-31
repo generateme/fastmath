@@ -23,7 +23,33 @@ code-block-background: true
 
 # Contingency tables {.unnumbered}
 
-This page will cover tables of counts, the association of categorical variables, entropy and the agreement of raters. It is not written yet: it lists its functions with their reference.
+A contingency table counts how often the values of two categorical variables occur together. This page covers:
+
+
+* **Tables**: `contingency-table` and `rows->contingency-table` build a table from data or from rows,
+  `contingency-table->marginals` adds the totals.
+
+* **Tables 2×2**: `contingency-2x2-measures`, risks, odds and about 20 measures of the smallest table.
+* **Association**: `cramers-v` and related measures, how strongly two variables depend on each other.
+* **Entropy**: `entropy`, `mutual-information` and `theils-u`, the same question in units of information, and which
+  variable tells more about the other.
+
+* **Agreement**: `cohens-kappa` and `weighted-kappa`, how well two raters agree.
+* **Comparison**: the measures of association from independence to a perfect relation, and in small samples.
+* **Use cases**: the colours of hair and eyes, and the number of cylinders guessed from other features of a car.
+
+Whether an association can be a result of chance is a question for the tests of the page [Tests of distribution and
+counts](statistics.tests_distribution.html).
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.stats :as s]
+         '[fastmath.core :as m]
+         '[fastmath.random :as r])
+```
+:::
+
 
 
 ## Tables
@@ -33,8 +59,437 @@ This page will cover tables of counts, the association of categorical variables,
 - [`contingency-table`](#ref-fastmath-stats--contingency_table)
 - [`rows->contingency-table`](#ref-fastmath-stats--rows__GT_contingency_table)
 - [`contingency-table->marginals`](#ref-fastmath-stats--contingency_table__GT_marginals)
+:::
+
+A table is a map from a pair `[row column]` to a count. The measures of association and agreement accept it, the rows of
+counts, or two sequences of paired observations. The entropy of pairs needs the two sequences.
+
+The calls:
+
+
+* `(contingency-table & seqs)` - counts the pairs (or longer tuples) of the values at the same positions, for one
+  sequence the values themselves; returns a map.
+
+* `(rows->contingency-table xss)` - a table from rows of counts, with the row and column numbers from 0 as the
+  keys; returns a map without the zero counts.
+
+* `(contingency-table->marginals ct)` - the totals; returns a map.
+
+The returned map of `contingency-table->marginals`:
+
+
+* `:rows`, `:cols` - the total of each row and column, pairs `[category total]` in sorted order;
+* `:n` - the total of the table;
+* `:diag` - the cells with the same category in the row and in the column.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `seqs` | paired observations | one or more sequences of any values; the longer ones are cut to the shortest |
+| `xss` | rows of counts | a sequence of sequences of integers |
+| `ct` | a table | a map or rows of counts |
+
+
+#### From observations
+
+The numbers of cylinders and of forward gears of 32 cars:
+
+
+::: {.sourceClojure}
+```clojure
+(def cars (data/dataset :mtcars))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>column-1</th><th>mpg</th><th>cyl</th><th>disp</th><th>hp</th><th>drat</th><th>wt</th><th>qsec</th><th>vs</th><th>am</th><th>gear</th><th>carb</th></tr></thead><tbody><tr><td>Mazda RX4</td><td>21</td><td>6</td><td>160</td><td>110</td><td>3.90000</td><td>2.62000</td><td>16.4600</td><td>0</td><td>1</td><td>4</td><td>4</td></tr><tr><td>Mazda RX4 Wag</td><td>21</td><td>6</td><td>160</td><td>110</td><td>3.90000</td><td>2.87500</td><td>17.0200</td><td>0</td><td>1</td><td>4</td><td>4</td></tr><tr><td>Datsun 710</td><td>22.8000</td><td>4</td><td>108</td><td>93</td><td>3.85000</td><td>2.32000</td><td>18.6100</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Hornet 4 Drive</td><td>21.4000</td><td>6</td><td>258</td><td>110</td><td>3.08000</td><td>3.21500</td><td>19.4400</td><td>1</td><td>0</td><td>3</td><td>1</td></tr><tr><td>Hornet Sportabout</td><td>18.7000</td><td>8</td><td>360</td><td>175</td><td>3.15000</td><td>3.44000</td><td>17.0200</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>Valiant</td><td>18.1000</td><td>6</td><td>225</td><td>105</td><td>2.76000</td><td>3.46000</td><td>20.2200</td><td>1</td><td>0</td><td>3</td><td>1</td></tr><tr><td>Duster 360</td><td>14.3000</td><td>8</td><td>360</td><td>245</td><td>3.21000</td><td>3.57000</td><td>15.8400</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Merc 240D</td><td>24.4000</td><td>4</td><td>146.700</td><td>62</td><td>3.69000</td><td>3.19000</td><td>20</td><td>1</td><td>0</td><td>4</td><td>2</td></tr><tr><td>Merc 230</td><td>22.8000</td><td>4</td><td>140.800</td><td>95</td><td>3.92000</td><td>3.15000</td><td>22.9000</td><td>1</td><td>0</td><td>4</td><td>2</td></tr><tr><td>Merc 280</td><td>19.2000</td><td>6</td><td>167.600</td><td>123</td><td>3.92000</td><td>3.44000</td><td>18.3000</td><td>1</td><td>0</td><td>4</td><td>4</td></tr><tr><td>Merc 280C</td><td>17.8000</td><td>6</td><td>167.600</td><td>123</td><td>3.92000</td><td>3.44000</td><td>18.9000</td><td>1</td><td>0</td><td>4</td><td>4</td></tr><tr><td>Merc 450SE</td><td>16.4000</td><td>8</td><td>275.800</td><td>180</td><td>3.07000</td><td>4.07000</td><td>17.4000</td><td>0</td><td>0</td><td>3</td><td>3</td></tr><tr><td>Merc 450SL</td><td>17.3000</td><td>8</td><td>275.800</td><td>180</td><td>3.07000</td><td>3.73000</td><td>17.6000</td><td>0</td><td>0</td><td>3</td><td>3</td></tr><tr><td>Merc 450SLC</td><td>15.2000</td><td>8</td><td>275.800</td><td>180</td><td>3.07000</td><td>3.78000</td><td>18</td><td>0</td><td>0</td><td>3</td><td>3</td></tr><tr><td>Cadillac Fleetwood</td><td>10.4000</td><td>8</td><td>472</td><td>205</td><td>2.93000</td><td>5.25000</td><td>17.9800</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Lincoln Continental</td><td>10.4000</td><td>8</td><td>460</td><td>215</td><td>3</td><td>5.42400</td><td>17.8200</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Chrysler Imperial</td><td>14.7000</td><td>8</td><td>440</td><td>230</td><td>3.23000</td><td>5.34500</td><td>17.4200</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Fiat 128</td><td>32.4000</td><td>4</td><td>78.7000</td><td>66</td><td>4.08000</td><td>2.20000</td><td>19.4700</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Honda Civic</td><td>30.4000</td><td>4</td><td>75.7000</td><td>52</td><td>4.93000</td><td>1.61500</td><td>18.5200</td><td>1</td><td>1</td><td>4</td><td>2</td></tr><tr><td>Toyota Corolla</td><td>33.9000</td><td>4</td><td>71.1000</td><td>65</td><td>4.22000</td><td>1.83500</td><td>19.9000</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Toyota Corona</td><td>21.5000</td><td>4</td><td>120.100</td><td>97</td><td>3.70000</td><td>2.46500</td><td>20.0100</td><td>1</td><td>0</td><td>3</td><td>1</td></tr><tr><td>Dodge Challenger</td><td>15.5000</td><td>8</td><td>318</td><td>150</td><td>2.76000</td><td>3.52000</td><td>16.8700</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>AMC Javelin</td><td>15.2000</td><td>8</td><td>304</td><td>150</td><td>3.15000</td><td>3.43500</td><td>17.3000</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>Camaro Z28</td><td>13.3000</td><td>8</td><td>350</td><td>245</td><td>3.73000</td><td>3.84000</td><td>15.4100</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Pontiac Firebird</td><td>19.2000</td><td>8</td><td>400</td><td>175</td><td>3.08000</td><td>3.84500</td><td>17.0500</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>Fiat X1-9</td><td>27.3000</td><td>4</td><td>79</td><td>66</td><td>4.08000</td><td>1.93500</td><td>18.9000</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Porsche 914-2</td><td>26</td><td>4</td><td>120.300</td><td>91</td><td>4.43000</td><td>2.14000</td><td>16.7000</td><td>0</td><td>1</td><td>5</td><td>2</td></tr><tr><td>Lotus Europa</td><td>30.4000</td><td>4</td><td>95.1000</td><td>113</td><td>3.77000</td><td>1.51300</td><td>16.9000</td><td>1</td><td>1</td><td>5</td><td>2</td></tr><tr><td>Ford Pantera L</td><td>15.8000</td><td>8</td><td>351</td><td>264</td><td>4.22000</td><td>3.17000</td><td>14.5000</td><td>0</td><td>1</td><td>5</td><td>4</td></tr><tr><td>Ferrari Dino</td><td>19.7000</td><td>6</td><td>145</td><td>175</td><td>3.62000</td><td>2.77000</td><td>15.5000</td><td>0</td><td>1</td><td>5</td><td>6</td></tr><tr><td>Maserati Bora</td><td>15</td><td>8</td><td>301</td><td>335</td><td>3.54000</td><td>3.57000</td><td>14.6000</td><td>0</td><td>1</td><td>5</td><td>8</td></tr><tr><td>Volvo 142E</td><td>21.4000</td><td>4</td><td>121</td><td>109</td><td>4.11000</td><td>2.78000</td><td>18.6000</td><td>1</td><td>1</td><td>4</td><td>2</td></tr></tbody></table></div>
+```
+
+
+Data: Motor Trend car road tests (1974), R datasets package `mtcars` (Henderson & Velleman 1981); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/mtcars.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def cylinders (map (comp long :cyl) cars))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def gears (map (comp long :gear) cars))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def cylinders-gears (s/contingency-table cylinders gears))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+cylinders-gears
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{[6 4] 4,
+ [4 4] 8,
+ [6 3] 2,
+ [8 3] 12,
+ [4 3] 1,
+ [4 5] 2,
+ [8 5] 2,
+ [6 5] 1}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(s/contingency-table->marginals cylinders-gears)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:rows ([4 11.0] [6 7.0] [8 14.0]),
+ :cols ([3 15.0] [4 12.0] [5 5.0]),
+ :n 32.0,
+ :diag ([[4 4] 8])}
+
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.contingency_files/image0.png)
+:::
+
+
+Most of the 8-cylinder cars have 3 gears. The cell of 8 cylinders and 4 gears is empty: such a pair is not in the
+map.
+
+
+#### From counts
+
+The hair and eye colours of 592 students come already counted, also by sex. Add up both sexes:
+
+
+::: {.sourceClojure}
+```clojure
+(def students (data/dataset :HairEyeColor))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>Hair</th><th>Eye</th><th>Sex</th><th>Freq</th></tr></thead><tbody><tr><td>Black</td><td>Brown</td><td>Male</td><td>32</td></tr><tr><td>Brown</td><td>Brown</td><td>Male</td><td>53</td></tr><tr><td>Red</td><td>Brown</td><td>Male</td><td>10</td></tr><tr><td>Blond</td><td>Brown</td><td>Male</td><td>3</td></tr><tr><td>Black</td><td>Blue</td><td>Male</td><td>11</td></tr><tr><td>Brown</td><td>Blue</td><td>Male</td><td>50</td></tr><tr><td>Red</td><td>Blue</td><td>Male</td><td>10</td></tr><tr><td>Blond</td><td>Blue</td><td>Male</td><td>30</td></tr><tr><td>Black</td><td>Hazel</td><td>Male</td><td>10</td></tr><tr><td>Brown</td><td>Hazel</td><td>Male</td><td>25</td></tr><tr><td>Red</td><td>Hazel</td><td>Male</td><td>7</td></tr><tr><td>Blond</td><td>Hazel</td><td>Male</td><td>5</td></tr><tr><td>Black</td><td>Green</td><td>Male</td><td>3</td></tr><tr><td>Brown</td><td>Green</td><td>Male</td><td>15</td></tr><tr><td>Red</td><td>Green</td><td>Male</td><td>7</td></tr><tr><td>Blond</td><td>Green</td><td>Male</td><td>8</td></tr><tr><td>Black</td><td>Brown</td><td>Female</td><td>36</td></tr><tr><td>Brown</td><td>Brown</td><td>Female</td><td>66</td></tr><tr><td>Red</td><td>Brown</td><td>Female</td><td>16</td></tr><tr><td>Blond</td><td>Brown</td><td>Female</td><td>4</td></tr><tr><td>Black</td><td>Blue</td><td>Female</td><td>9</td></tr><tr><td>Brown</td><td>Blue</td><td>Female</td><td>34</td></tr><tr><td>Red</td><td>Blue</td><td>Female</td><td>7</td></tr><tr><td>Blond</td><td>Blue</td><td>Female</td><td>64</td></tr><tr><td>Black</td><td>Hazel</td><td>Female</td><td>5</td></tr><tr><td>Brown</td><td>Hazel</td><td>Female</td><td>29</td></tr><tr><td>Red</td><td>Hazel</td><td>Female</td><td>7</td></tr><tr><td>Blond</td><td>Hazel</td><td>Female</td><td>5</td></tr><tr><td>Black</td><td>Green</td><td>Female</td><td>2</td></tr><tr><td>Brown</td><td>Green</td><td>Female</td><td>14</td></tr><tr><td>Red</td><td>Green</td><td>Female</td><td>7</td></tr><tr><td>Blond</td><td>Green</td><td>Female</td><td>8</td></tr></tbody></table></div>
+```
+
+
+Data: Hair and eye colour of 592 statistics students, R datasets package `HairEyeColor` (Snee 1974; split by sex by Friendly 1992); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/HairEyeColor.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def hair-eyes
+  (reduce (fn [table {:keys [Hair Eye Freq]}] (update table [Hair Eye] (fnil + 0) (long Freq))) {} students))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.contingency_files/image1.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/contingency-table [:a :b :a :a]) ;; => {:a 3, :b 1}
+(s/contingency-table [:a :b :a] [1 2 1]) ;; => {[:a 1] 2, [:b 2] 1}
+(s/contingency-table [:a :b :a] [1 2 1] ["x" "x" "y"]) ;; => {[:a 1 "x"] 1, [:b 2 "x"] 1, [:a 1 "y"] 1}
+(s/rows->contingency-table [[10 5] [0 12]]) ;; => {[0 0] 10, [0 1] 5, [1 1] 12}
+(s/contingency-table->marginals [[10 5] [3 12]]) ;; => {:rows ([0 15.0] [1 15.0]), :cols ([0 13.0] [1 17.0]), :n 30.0, :diag ([[0 0] 10] [[1 1] 12])}
+```
+:::
+
+
+:::
+
+
+## Tables 2×2
+
+::: {.callout-tip title="Defined functions"}
+
 - [`contingency-2x2-measures`](#ref-fastmath-stats--contingency_2x2_measures)
 - [`contingency-2x2-measures-all`](#ref-fastmath-stats--contingency_2x2_measures_all)
+:::
+
+The smallest table compares two groups by a yes or no outcome: treated and not treated, ill and healthy. The four
+counts are called:
+
+|  | event | no event | total |
+|:--|:--|:--|:--|
+| exposed or treated | $a$ | $b$ | $r_1 = a + b$ |
+| control | $c$ | $d$ | $r_2 = c + d$ |
+| total | $c_1 = a + c$ | $c_2 = b + d$ | $n$ |
+
+The order of the rows and the columns matters for the risks and the odds ratio.
+
+The calls, both functions accept the same arguments and return a map:
+
+
+* `(contingency-2x2-measures-all a b c d)`, `(contingency-2x2-measures a b c d)` - four counts.
+* `(contingency-2x2-measures-all [a b] [c d])`, `(contingency-2x2-measures [a b] [c d])` - two rows.
+* `(contingency-2x2-measures-all map-or-seq)`, `(contingency-2x2-measures map-or-seq)` - one representation of the
+  table.
+
+The first returns everything, the second only the measures of association and agreement with `:OR`.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `a`, `b`, `c`, `d` | the counts of the table | non-negative integers |
+| `map-or-seq` | the table in one argument | `[a b c d]`, `[[a b] [c d]]` or `{:a a :b b :c c :d d}`, where a missing key is 0 |
+
+The returned map of `contingency-2x2-measures-all`:
+
+
+* `:n`, `:table`, `:marginals` - the total, the four counts, the totals of rows and columns;
+* `:expected` - the counts expected for independent variables;
+* `:proportions` - the shares in the whole `:table`, in the `:rows`, in the `:cols`, and the `:marginals`;
+* `:OR`, `:lOR`, `:SE` - the odds ratio, its logarithm, and the standard error of the **logarithm**;
+* `:RR` - the relative risk;
+* `:risk` - the risks, see the table below;
+* `:measures` - the measures of association and agreement, see the tables below;
+* `:p-values` - the p-values of `:chi2`, `:yates` and `:cochran-mantel-haenszel`.
+
+
+#### Risks
+
+The share of events is the risk: $\text{EER} = a / r_1$ in the exposed group and $\text{CER} = c / r_2$ in the
+control group. The keys of `:risk` compare them:
+
+| key | meaning | formula |
+|:--------------|:------------------------------------|:----------------------|
+| `:EER`, `:CER` | risk of the exposed and of the control group | $a/r_1$, $c/r_2$ |
+| `:ES`, `:CS` | sizes of both groups | $r_1$, $r_2$ |
+| `:RR` | relative risk | $\text{EER}/\text{CER}$ |
+| `:RD`, `:ARI` | risk difference, absolute risk increase | $\text{EER} - \text{CER}$ |
+| `:ARR` | absolute risk reduction | $\text{CER} - \text{EER}$ |
+| `:RRR`, `:PFu` | relative risk reduction, preventable fraction | $1 - \text{RR}$ |
+| `:RRI` | relative risk increase | $\text{RR} - 1$ |
+| `:AFe` | share of the events of the exposed caused by the exposure | $(\text{RR} - 1)/\text{RR}$ |
+| `:NNT` | number needed to treat, how many treatments prevent one event | $1/\text{ARR}$ |
+| `:NNH` | number needed to harm | $-\text{NNT}$ |
+
+In the Physicians' Health Study (preliminary report, 1988) 11037 physicians took aspirin and 11034 a placebo. 104 and
+189 of them had a heart attack:
+
+
+::: {.sourceClojure}
+```clojure
+(def aspirin (s/contingency-2x2-measures-all 104 10933 189 10845))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(select-keys (:risk aspirin) [:EER :CER :RR :RRR :ARR :NNT])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:EER 0.009422850412249705,
+ :CER 0.017128874388254486,
+ :RR 0.5501149812103875,
+ :RRR 0.4498850187896125,
+ :ARR 0.0077060239760047815,
+ :NNT 129.76860740556037}
+
+```
+:::
+
+
+Aspirin reduced the risk by 45%, from 1.7% to 0.9%. In absolute terms it is a small change: about 130 people take
+aspirin for one heart attack less. Both numbers belong in a report.
+
+The odds ratio compares the odds, events to non-events. For rare events it is close to the relative risk:
+
+$$\text{OR} = \frac{a / b}{c / d} = \frac{a d}{b c}$$
+
+Its confidence interval is computed for the logarithm, with the standard error `:SE`, and transformed back:
+
+$$\exp\left(\ln \text{OR} \pm z_{1-\alpha/2}\, \text{SE}\right), \quad \text{SE} = \sqrt{\frac1a + \frac1b + \frac1c + \frac1d}$$
+
+
+::: {.sourceClojure}
+```clojure
+(def odds-ratio-interval
+  (let [{:keys [OR lOR SE]} aspirin]
+    [(m/exp (- lOR (* 1.96 SE))) (m/exp (+ lOR (* 1.96 SE))) OR]))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.contingency_files/image2.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+odds-ratio-interval
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.4290390697842367 0.6944270737222045 0.5458354566559085]
+
+```
+:::
+
+
+The interval lies below 1, the value of no effect.
+
+
+#### Measures of association
+
+All are 0 for independent variables. The signed ones are positive when the exposed group has more events:
+
+| key | name | formula |
+|:--------------------|:--------------------------|:--------------------------|
+| `:chi2` | Pearson's χ² statistic | $n(ad - bc)^2 / (r_1 r_2 c_1 c_2)$ |
+| `:yates` | χ² with the continuity correction | each $\lvert \text{observed} - \text{expected} \rvert$ smaller by 0.5 |
+| `:cochran-mantel-haenszel` | Mantel-Haenszel statistic | $\chi^2 (n - 1)/n$ |
+| `:phi` | φ, correlation of the two variables, equal to `mcc` | $(ad - bc)/\sqrt{r_1 r_2 c_1 c_2}$ |
+| `:cramers-v` | Cramér's V | $\lvert\varphi\rvert$ |
+| `:PCC` | Pearson's contingency coefficient, at most 0.707 | $\sqrt{\chi^2/(\chi^2 + n)}$ |
+| `:PCC-adjusted` | the same scaled to at most 1 | $\sqrt 2\, \text{PCC}$ |
+| `:yules-q` | Yule's Q | $(\text{OR} - 1)/(\text{OR} + 1)$ |
+| `:yules-y` | Yule's Y | $(\sqrt{ad} - \sqrt{bc})/(\sqrt{ad} + \sqrt{bc})$ |
+| `:TCC` | tetrachoric correlation, approximated | $\cos\left(\pi/(1 + \sqrt{\text{OR}})\right)$ |
+| `:youdens-j` | Youden's J, equal to the risk difference | $a/r_1 - c/r_2$ |
+| `:cohens-h` | Cohen's h, difference of two proportions | $2\arcsin\sqrt{a/r_1} - 2\arcsin\sqrt{c/r_2}$ |
+
+
+#### Measures of agreement
+
+When the rows and the columns are two raters who say yes or no, $a$ and $d$ are the agreements. With
+$h = (b + c)/2$:
+
+| key | name | formula |
+|:--------------------|:--------------------------|:--------------------------|
+| `:cohens-kappa` | Cohen's κ | see [Agreement](#agreement) |
+| `:scotts-pi` | Scott's π, one common distribution of both raters | $(ad - h^2)/((a + h)(d + h))$ |
+| `:gwets-ac1` | Gwet's AC1, stable for rare categories | $\frac{a^2 + d^2 - 2h^2}{a^2 + d^2 + 2h^2 + 2h(a + d)}$ |
+| `:bangdiwalas-b` | Bangdiwala's B | $(a^2 + d^2)/(r_1 c_1 + r_2 c_2)$ |
+| `:holley-guilfords-g` | Holley and Guilford's G | $((a + d) - (b + c))/n$ |
+| `:huberts-gamma` | Hubert's Γ | $G^2$ |
+| `:F1` | F1 score, ignores $d$ | $2a/(2a + b + c)$ |
+| `:mcnemars-chi2` | McNemar's statistic of the disagreements | $(b - c)^2/(b + c)$ |
+
+
+::: {.sourceClojure}
+```clojure
+(s/contingency-2x2-measures 30 10 5 55)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:phi 0.6847367880174607,
+ :chi2 46.88644688644688,
+ :yules-y 0.7034648345913732,
+ :cohens-kappa 0.6808510638297872,
+ :youdens-j 0.6666666666666666,
+ :mcnemars-chi2 1.6666666666666667,
+ :bangdiwalas-b 0.7405660377358491,
+ :OR 33.0,
+ :F1 0.8,
+ :gwets-ac1 0.7176470588235294,
+ :yates 44.001831501831504,
+ :yules-q 0.9411764705882353,
+ :cramers-v 0.6847367880174607,
+ :PCC-adjusted 0.7990018711022758,
+ :holley-guilfords-g 0.7,
+ :huberts-gamma 0.48999999999999994,
+ :cohens-h 1.5087095589360442,
+ :scotts-pi 0.68,
+ :PCC 0.5649796412371589,
+ :cochran-mantel-haenszel 46.41758241758242,
+ :TCC 0.8934641813612068}
+
+```
+:::
+
+
+::: {.callout-important title="Possible issue: Zero cells"}
+
+With $b$ or $c$ equal to 0 the odds ratio is infinite or `NaN`, and the measures which use it too. Add 0.5 to each cell in your own formula, or use a measure without the odds ratio:
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(:OR (s/contingency-2x2-measures 5 0 3 4)) ;; => ##Inf
+(:yules-q (s/contingency-2x2-measures 5 0 3 4)) ;; => ##NaN
+(:phi (s/contingency-2x2-measures 5 0 3 4)) ;; => 0.5976143046671968
+(/ (* 5.5 4.5) (* 0.5 3.5)) ;; => 14.142857142857142
+```
+:::
+
+
+:::
+
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(:OR (s/contingency-2x2-measures [[30 10] [5 55]])) ;; => 33.0
+(:OR (s/contingency-2x2-measures [30 10] [5 55])) ;; => 33.0
+(:OR (s/contingency-2x2-measures {:a 30, :b 10, :c 5, :d 55})) ;; => 33.0
+(:RR (s/contingency-2x2-measures-all [30 10 5 55])) ;; => 9.0
+(:expected (s/contingency-2x2-measures-all 30 10 5 55)) ;; => {:a 14.0, :b 26.0, :c 21.0, :d 39.0}
+(:p-values (s/contingency-2x2-measures-all 30 10 5 55)) ;; => {:chi2 7.522110660805656E-12, :yates 3.2806874426060583E-11, :cochran-mantel-haenszel 9.555422266556195E-12}
+```
+:::
+
+
 :::
 
 
@@ -50,6 +505,138 @@ This page will cover tables of counts, the association of categorical variables,
 - [`mcc`](#ref-fastmath-stats--mcc)
 :::
 
+These measures tell how far a table of any size is from independence. 0 means that one variable says nothing about
+the other.
+
+They start from the χ² statistic, which compares the counts $O_{ij}$ with the counts $E_{ij}$ expected for
+independent variables with the same totals $r_i$ and $c_j$:
+
+$$E_{ij} = \frac{r_i c_j}{n}, \quad \chi^2 = \sum_{ij} \frac{(O_{ij} - E_{ij})^2}{E_{ij}}$$
+
+χ² grows with the number of observations $n$, so each measure divides it by $n$. For a table of $k$ rows and $l$
+columns:
+
+
+* `cohens-w` - without an upper limit common for all the tables. It is the effect size of `power-analysis`:
+
+$$w = \sqrt{\frac{\chi^2}{n}}$$
+
+
+* `cramers-v` - between 0 and 1 for every table, the usual choice:
+
+$$V = \sqrt{\frac{\chi^2 / n}{\min(k - 1,\ l - 1)}}$$
+
+
+* `cramers-v-corrected` - with a correction for small samples, in which V is too large even for independent
+  variables:
+
+$$\tilde{V} = \sqrt{\frac{\max\left(0,\ \frac{\chi^2}{n} - \frac{(k-1)(l-1)}{n-1}\right)}{\min(\tilde{k} - 1,\ \tilde{l} - 1)}}, \quad \tilde{k} = k - \frac{(k-1)^2}{n-1}, \quad \tilde{l} = l - \frac{(l-1)^2}{n-1}$$
+
+
+* `tschuprows-t` - equal to V for square tables, smaller for others:
+
+$$T = \sqrt{\frac{\chi^2 / n}{\sqrt{(k - 1)(l - 1)}}}$$
+
+
+* `cramers-c` - better known as Pearson's contingency coefficient. Its largest value depends on the table: 0.707 for
+  2×2, 0.816 for 3×3, always below 1:
+
+$$C = \sqrt{\frac{\chi^2}{n + \chi^2}}$$
+
+
+* `mcc` - Matthews correlation coefficient for a square table of the **same** categories, e.g. true and predicted
+  classes. It is signed: 1 for equal, negative for opposite labels. With $a$ observations on the diagonal:
+
+$$\text{MCC} = \frac{n a - \sum_i r_i c_i}{\sqrt{\left(n^2 - \sum_i r_i^2\right)\left(n^2 - \sum_i c_i^2\right)}}$$
+
+The calls, all return a double:
+
+
+* `(cohens-w group1 group2)`, `(cohens-w contingency-table)` - Cohen's w.
+* `(cramers-v group1 group2)`, `(cramers-v contingency-table)` - Cramér's V.
+* `(cramers-v-corrected group1 group2)`, `(cramers-v-corrected contingency-table)` - corrected V.
+* `(tschuprows-t group1 group2)`, `(tschuprows-t contingency-table)` - Tschuprow's T.
+* `(cramers-c group1 group2)`, `(cramers-c contingency-table)` - contingency coefficient.
+* `(mcc group1 group2)`, `(mcc ct)` - Matthews correlation coefficient.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `group1`, `group2` | paired observations | sequences of any values, of the same length |
+| `contingency-table`, `ct` | a table | a map or rows of integer counts, at least two rows and two columns |
+
+
+::: {.sourceClojure}
+```clojure
+(def association-measures
+  [["`cohens-w`" s/cohens-w] ["`cramers-v`" s/cramers-v] ["`cramers-v-corrected`" s/cramers-v-corrected] ["`tschuprows-t`" s/tschuprows-t] ["`cramers-c`" s/cramers-c]])
+```
+:::
+
+
+| measure | cylinders and gears | hair and eyes |
+|:--|:--|:--|
+| `cohens-w` | 0.751 | 0.483 |
+| `cramers-v` | 0.531 | 0.279 |
+| `cramers-v-corrected` | 0.482 | 0.270 |
+| `tschuprows-t` | 0.531 | 0.279 |
+| `cramers-c` | 0.600 | 0.435 |
+
+The number of gears is related to the number of cylinders more strongly than the colour of eyes to the colour of
+hair. The order of the categories does not matter for any of them except `mcc`:
+
+
+::: {.sourceClojure}
+```clojure
+[(s/cramers-v [[20 5] [5 20]]) (s/cramers-v [[5 20] [20 5]])]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.6000000000000001 0.6000000000000001]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(s/mcc [[20 5] [5 20]]) (s/mcc [[5 20] [20 5]])]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.6 -0.6]
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/cohens-w [[30 10] [5 55]]) ;; => 0.6847367880174607
+(s/cramers-v [[30 10] [5 55]]) ;; => 0.6847367880174607
+(s/cramers-v [:a :a :b :b] [1 1 2 1]) ;; => 0.5773502691896257
+(s/cramers-v-corrected [[3 1] [1 5]]) ;; => 0.5077524002897476
+(s/tschuprows-t [[10 5 2] [3 12 9]]) ;; => 0.4195978443306305
+(s/cramers-c [[10 0] [0 10]]) ;; => 0.7071067811865475
+(s/mcc [:yes :no :yes :no] [:yes :no :no :no]) ;; => 0.5773502691896258
+(s/mcc [1 1 1] [1 0 1]) ;; => ##NaN
+```
+:::
+
+
+:::
+
 
 ## Entropy
 
@@ -61,6 +648,137 @@ This page will cover tables of counts, the association of categorical variables,
 - [`theils-u`](#ref-fastmath-stats--theils_u)
 :::
 
+Entropy measures how unpredictable a variable is. It answers the question about association in another way: how much
+does the uncertainty of one variable drop when the other is known?
+
+
+* `entropy` - 0 for a constant, the largest, $\log K$, for $K$ equally frequent values. $p_x$ is the share of the
+  value $x$:
+
+$$H(X) = -\sum_x p_x \log p_x$$
+
+
+* `joint-entropy` - the entropy of pairs:
+
+$$H(X, Y) = -\sum_{x,y} p_{xy} \log p_{xy}$$
+
+
+* `mutual-information` - the information shared by both, 0 for independent variables:
+
+$$I(X; Y) = H(X) + H(Y) - H(X, Y)$$
+
+
+* `theils-u` - the mutual information as a share of an entropy, between 0 and 1. It has a direction: which part of
+  the uncertainty of $X$ does $Y$ remove?
+
+$$U(X \mid Y) = \frac{I(X; Y)}{H(X)}, \quad U = \frac{2\, I(X; Y)}{H(X) + H(Y)}$$
+
+The calls, all return a double:
+
+
+* `(entropy xs)`, `(entropy xs log-base)` - entropy.
+* `(joint-entropy group1 group2)`, `(joint-entropy group1 group2 log-base)` - entropy of pairs.
+* `(mutual-information group1 group2)`, `(mutual-information group1 group2 log-base)` - shared information.
+* `(theils-u group1 group2)`, `(theils-u group1 group2 direction)` - shared information as a share.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `xs` | the observations | a sequence of any values, or a map from a value to its count |
+| `group1`, `group2` | paired observations of $X$ and $Y$ | sequences of the same length, not a table |
+| `log-base` | the unit | a number above 1; default $e$, nats; 2, bits; 10, digits |
+| `direction` | whose uncertainty | `:symmetric` (default) - the average of both; `:group1` - $U(X \mid Y)$; `:group2` - $U(Y \mid X)$ |
+
+
+#### A coin
+
+In bits, the entropy of a fair coin is 1, one yes or no question. A loaded coin is easier to predict:
+
+::: {.clay-image}
+![](statistics.contingency_files/image3.png)
+:::
+
+
+
+#### The direction
+
+The month determines the season, the season only narrows the month to three:
+
+
+::: {.sourceClojure}
+```clojure
+(def months (range 1 13))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def seasons (map (fn [month] (nth [:winter :spring :summer :autumn] (quot (mod month 12) 3))) months))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(map (fn [direction] [direction (m/approx (s/theils-u months seasons direction) 4)]) [:group1 :group2 :symmetric])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+([:group1 0.5579] [:group2 1.0] [:symmetric 0.7162])
+
+```
+:::
+
+
+`:group2` is 1, because the months tell everything about the seasons. The shared information is 2 bits, the choice of
+one of four seasons:
+
+
+::: {.sourceClojure}
+```clojure
+(s/mutual-information months seasons 2)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+2.0
+
+```
+:::
+
+
+::: {.callout-warning title="Many categories"}
+A variable with a different value in each observation, such as an identifier, determines everything: `theils-u` in its direction is 1 without any real relation. Use variables with many observations per category.
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/entropy [:a :b :c :d] 2) ;; => 2.0
+(s/entropy {:a 10, :b 10}) ;; => 0.6931471805599453
+(s/entropy [1 1 1 2] 10) ;; => 0.24421905028821556
+(s/joint-entropy [1 1 2 2] [1 2 1 2] 2) ;; => 2.0
+(s/mutual-information [1 1 2 2] [1 2 1 2]) ;; => 0.0
+(s/mutual-information [1 1 2 2] [:a :a :b :b]) ;; => 0.6931471805599453
+(s/theils-u [1 1 2 2] [:a :a :b :b]) ;; => 1.0
+(s/theils-u [1 1 1] [1 2 3] :group1) ;; => ##NaN
+```
+:::
+
+
+:::
+
 
 ## Agreement
 
@@ -69,6 +787,430 @@ This page will cover tables of counts, the association of categorical variables,
 - [`cohens-kappa`](#ref-fastmath-stats--cohens_kappa)
 - [`weighted-kappa`](#ref-fastmath-stats--weighted_kappa)
 :::
+
+Two raters put the same items into the same categories: two doctors, two annotators of texts, a person and a
+program. The share of equal ratings is misleading, because a part of the agreement comes from chance. Kappa removes
+it: 1 is a full agreement, 0 the agreement of two random raters, negative is worse than random.
+
+With the observed agreement $p_o$ and the agreement $p_e$ expected from the frequencies of the categories:
+
+$$p_o = \frac{1}{n}\sum_i O_{ii}, \quad p_e = \frac{1}{n^2}\sum_i r_i c_i, \quad \kappa = \frac{p_o - p_e}{1 - p_e}$$
+
+`weighted-kappa` is for **ordered** categories. A cell $(i, j)$ counts with the weight $w_{ij}$, so a small
+difference is a partial agreement:
+
+$$p_o = \frac{1}{n}\sum_{ij} w_{ij} O_{ij}, \quad p_e = \frac{1}{n^2}\sum_{ij} w_{ij} r_i c_j$$
+
+$R$ is the largest category number. The ready weights are linear and quadratic:
+
+$$w_{ij} = 1 - \frac{|i - j|}{R}, \quad w_{ij} = 1 - \left(\frac{i - j}{R}\right)^2$$
+
+The calls, all return a double:
+
+
+* `(cohens-kappa group1 group2)`, `(cohens-kappa contingency-table)` - every disagreement counts the same.
+* `(weighted-kappa contingency-table)`, `(weighted-kappa contingency-table-or-group1 weights-or-group2)`,
+  `(weighted-kappa group1 group2 weights)` - with weights. The second argument is a sequence of ratings or the
+  weights.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `group1`, `group2` | the ratings of both raters | sequences of the same length; for `weighted-kappa` sorted values are the order of the categories |
+| `contingency-table` | a table of the ratings | a map or rows of counts, the same order of categories in rows and columns |
+| `weights` | the weights $w_{ij}$ | `:equal-spacing` (default) - linear; `:fleiss-cohen` - quadratic, large differences count much more; a function of $R$, $i$, $j$; a map `[i j]` to a weight, 0 for a missing pair |
+
+
+#### Small and large disagreements
+
+Two pairs of raters graded 100 reports as bad, average or good. The first pair disagrees by one grade, the second
+confuses bad with good:
+
+
+::: {.sourceClojure}
+```clojure
+(def close-raters [[30 8 0] [7 30 5] [0 5 15]])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def distant-raters [[30 0 8] [5 30 0] [7 5 15]])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def grades ["bad" "average" "good"])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn graded-table [rows]
+  (into {} (for [[grade1 row] (map vector grades rows) [grade2 n] (map vector grades row)] [[grade1 grade2] n])))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.contingency_files/image4.png)
+:::
+
+
+| measure | disagree by one grade | confuse bad with good |
+|:--|:--|:--|
+| `cohens-kappa` | 0.609 | 0.619 |
+| `weighted-kappa` | 0.683 | 0.533 |
+| `weighted-kappa`, `:fleiss-cohen` | 0.770 | 0.444 |
+
+Both pairs agree on 75 reports, so `cohens-kappa` hardly sees a difference. The weighted versions do.
+
+
+#### Own weights
+
+An error by one grade is half an agreement, and confusing average with good is acceptable:
+
+
+::: {.sourceClojure}
+```clojure
+(def tolerant-weights {[0 0] 1.0 [1 1] 1.0 [2 2] 1.0 [0 1] 0.5 [1 0] 0.5 [1 2] 1.0 [2 1] 1.0})
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(s/weighted-kappa close-raters tolerant-weights)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.7575953458306401
+
+```
+:::
+
+
+::: {.callout-important title="Possible issue: Rare categories"}
+
+When almost all the items belong to one category, chance alone gives a high agreement and kappa is low, even negative, for raters who agree on 90% of items. Gwet's AC1 doesn't have this effect. Report the share of equal ratings too:
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/cohens-kappa [[90 5] [5 0]]) ;; => -0.05263157894736848
+(:gwets-ac1 (s/contingency-2x2-measures [[90 5] [5 0]])) ;; => 0.8895027624309392
+(s/cohens-kappa [[45 5] [5 45]]) ;; => 0.8
+```
+:::
+
+
+:::
+
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/cohens-kappa [[20 5] [10 15]]) ;; => 0.3999999999999999
+(s/cohens-kappa [:yes :no :yes :no] [:yes :no :no :no]) ;; => 0.5
+(s/weighted-kappa [[20 5] [10 15]]) ;; => 0.3999999999999999
+(s/weighted-kappa [1 2 3 3] [1 2 2 3]) ;; => 0.7142857142857143
+(s/weighted-kappa [1 2 3 3] [1 2 2 3] :fleiss-cohen) ;; => 0.8
+(s/weighted-kappa [[20 5] [10 15]] (fn [_R i j] (if (= i j) 1.0 0.0))) ;; => 0.3999999999999999
+```
+:::
+
+
+:::
+
+
+## Comparison
+
+
+#### From independence to a perfect relation
+
+Tables of 1600 observations change step by step from independent variables to a perfect relation, a square table of
+4×4 and a wide one of 2×4. $t$ is the share of the perfect relation:
+
+
+::: {.sourceClojure}
+```clojure
+(defn square-table [t]
+  (for [i (range 4)] (for [j (range 4)] (long (+ (* 100 (- 10 t) 0.1) (if (= i j) (* 40 t) 0))))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn wide-table [t]
+  (for [i (range 2)] (for [j (range 4)] (long (+ (* 200 (- 10 t) 0.1) (if (= i (quot j 2)) (* 40 t) 0))))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(square-table 0) (square-table 5) (square-table 10)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[((100 100 100 100)
+  (100 100 100 100)
+  (100 100 100 100)
+  (100 100 100 100))
+ ((250 50 50 50) (50 250 50 50) (50 50 250 50) (50 50 50 250))
+ ((400 0 0 0) (0 400 0 0) (0 0 400 0) (0 0 0 400))]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(wide-table 0) (wide-table 5) (wide-table 10)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[((200 200 200 200) (200 200 200 200))
+ ((300 300 100 100) (100 100 300 300))
+ ((400 400 0 0) (0 0 400 400))]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn table->pairs [rows]
+  (mapcat (fn [[pair n]] (repeat n pair)) (s/rows->contingency-table rows)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn theils-u-of-table [rows]
+  (let [pairs (table->pairs rows)] (s/theils-u (map first pairs) (map second pairs))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn association-curves [table-of]
+  (for [[label f] [["cohens-w" s/cohens-w] ["cramers-v" s/cramers-v] ["tschuprows-t" s/tschuprows-t]
+                   ["cramers-c" s/cramers-c] ["theils-u" theils-u-of-table]]]
+    [label (for [t (range 11)] [(/ t 10.0) (f (table-of t))])]))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.contingency_files/image5.png)
+:::
+
+
+
+* Cramér's V grows from 0 to 1 in proportion to $t$ in both tables. In samples of this size the corrected version is
+  almost the same.
+
+* T equals V in the square table, where its line covers that of V, and does not reach 1 in the wide one.
+* C stays below 1, w exceeds 1 in the square table.
+* Theil's U is small for weak relations. Its values can't be compared with those of V.
+
+
+#### Independent variables in small samples
+
+Two independent variables with four equally likely values. The mean of 300 random samples for each size:
+
+
+::: {.sourceClojure}
+```clojure
+(defn mean-of-samples [f n]
+  (let [rng (r/rng :mersenne n)
+        sample (fn [] (doall (repeatedly n (fn [] (r/irandom rng 4)))))]
+    (s/mean (remove m/nan? (repeatedly 300 (fn [] (f (sample) (sample))))))))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.contingency_files/image6.png)
+:::
+
+
+With 40 observations V is about 0.27 without any relation. The corrected version is much closer to 0, so use it for
+small samples and tables with many cells.
+
+
+## Use cases
+
+
+#### Hair and eyes
+
+Are the colours of hair and eyes related, and which combinations are unusual?
+
+1. Draw the table. The largest cells only reflect the most frequent colours.
+2. Compute the counts expected for independent colours.
+3. Colour the cells by the Pearson residuals, the differences in units of their approximate standard deviation:
+
+$$e_{ij} = \frac{O_{ij} - E_{ij}}{\sqrt{E_{ij}}}$$
+
+4. Measure the strength of the relation.
+
+Step 1 is the second chart of [Tables](#tables). Step 2:
+
+
+::: {.sourceClojure}
+```clojure
+(def expected-colours
+  (let [{:keys [rows cols n]} (s/contingency-table->marginals hair-eyes)]
+    (into {} (for [[hair row-total] rows [eyes column-total] cols]
+               [[hair eyes] (/ (* row-total column-total) n)]))))
+```
+:::
+
+
+Step 3:
+
+
+::: {.sourceClojure}
+```clojure
+(def colour-residuals
+  (into {} (for [[cell expected] expected-colours]
+             [cell (/ (- (hair-eyes cell) expected) (m/sqrt expected))])))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.contingency_files/image7.png)
+:::
+
+
+Red cells have more students than expected, blue ones fewer. Blond hair goes with blue eyes and rarely with brown
+ones, black hair the other way round. χ² is the sum of the squared residuals:
+
+
+::: {.sourceClojure}
+```clojure
+(s/sum (map m/sq (vals colour-residuals)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+138.28984162600827
+
+```
+:::
+
+
+Step 4. The relation is clear and far from perfect:
+
+
+::: {.sourceClojure}
+```clojure
+(s/cramers-v-corrected hair-eyes)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.27048315291231567
+
+```
+:::
+
+
+
+#### Which feature tells most about the engine?
+
+Guess the number of cylinders of a car from its other features:
+
+1. Choose the categorical features. Cut the numeric weight into four groups of equal size by its quartiles.
+2. For each feature compute the share of the uncertainty of the cylinders which it removes.
+3. Sort them.
+
+Step 1:
+
+
+::: {.sourceClojure}
+```clojure
+(def weight-quartiles (s/quantiles (map :wt cars) [0.25 0.5 0.75]))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def weight-group (map (fn [{:keys [wt]}] (count (filter (fn [q] (> wt q)) weight-quartiles))) cars))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def features {"gears" (map :gear cars) "carburettors" (map :carb cars) "transmission" (map :am cars)
+               "engine shape" (map :vs cars) "weight group" weight-group})
+```
+:::
+
+
+Step 2:
+
+
+::: {.sourceClojure}
+```clojure
+(def explained (update-vals features (fn [feature] (s/theils-u cylinders feature :group1))))
+```
+:::
+
+
+Step 3:
+
+::: {.clay-image}
+![](statistics.contingency_files/image8.png)
+:::
+
+
+The weight group tells most, more than half of the uncertainty. The type of transmission tells least.
 
 
 ## Reference
@@ -175,6 +1317,8 @@ See also [`contingency-table`](#ref-fastmath-stats--contingency_table), [`rows->
 
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L80){.reference-source}
 
+
+### Tables 2×2 {.unnumbered}
 
 ##### `contingency-2x2-measures` {#ref-fastmath-stats--contingency_2x2_measures .reference-entry}
 

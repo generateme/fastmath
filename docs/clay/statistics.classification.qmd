@@ -23,17 +23,547 @@ code-block-background: true
 
 # Classification {.unnumbered}
 
-This page will cover the quality of a classifier: the confusion matrix, binary and multiclass measures, ROC curves and AUC. It is not written yet: it lists its functions with their reference.
+A classifier predicts a class: ill or healthy, spam or not, one of three species. This page measures how good the
+predictions are:
 
 
-## Confusion matrix and measures
+* **Confusion matrix**: `confusion-matrix`, the counts of right and wrong predictions of two classes.
+* **Binary measures**: `binary-measures` and `binary-measures-all`, precision, recall, F1 and about 40 others.
+* **Single measures**: the functions of `fastmath.stats.binary`, one per measure, and the parts to build own ones.
+* **Thresholds**: `binary-measures-thr`, `auc` and `auc-roc`, a classifier which returns a score, its ROC and
+  precision-recall curves.
+
+* **Many classes**: `multiclass-measure` and `multiclass-auc`.
+* **Comparison**: which measures survive a rare class.
+* **Use cases**: a threshold for a blood marker, and a choice of features which separate three species.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.stats :as s]
+         '[fastmath.stats.binary :as binary]
+         '[fastmath.core :as m])
+```
+:::
+
+
+
+## Confusion matrix
 
 ::: {.callout-tip title="Defined functions"}
 
 - [`confusion-matrix`](#ref-fastmath-stats--confusion_matrix)
+:::
+
+One of the two classes is called positive, usually the one to be found: the illness, the spam, the fraud. Each
+prediction then falls into one of four cells:
+
+|  | predicted positive | predicted negative |
+|:--|:--|:--|
+| **actually positive** | `:tp`, true positive | `:fn`, false negative, a miss |
+| **actually negative** | `:fp`, false positive, a false alarm | `:tn`, true negative |
+
+The calls, all return a map with the keys `:tp`, `:fn`, `:fp` and `:tn`:
+
+
+* `(confusion-matrix actual prediction)`, `(confusion-matrix actual prediction encode-true)` - counts two sequences
+  of labels.
+
+* `(confusion-matrix tp fn fp tn)` - from four counts.
+* `(confusion-matrix confusion-mat)` - from another representation.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `actual`, `prediction` | the true and the predicted labels | sequences of any values of the same length |
+| `encode-true` | which labels are positive | `nil` (default) - numbers other than 0, for other labels everything except `nil` and `false`; a keyword, string, symbol, number or `false` - this label; a sequence or a set - any of these labels; a function or a map - called with the label |
+| `tp`, `fn`, `fp`, `tn` | the counts, row by row | non-negative numbers |
+| `confusion-mat` | a ready matrix | `[[tp fn] [fp tn]]`, `[tp fn fp tn]`, a map with some of the keys `:tp`, `:fn`, `:fp`, `:tn`, or of the keys `[:t :p]`, `[:f :n]`, `[:f :p]`, `[:t :n]`, the letters of the same names |
+
+113 patients after a haemorrhage of the brain. The `outcome` after six months was good or poor, and the protein
+`s100b` was measured in the blood at the beginning:
+
+
+::: {.sourceClojure}
+```clojure
+(def patients (data/dataset :aSAH))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>gos6</th><th>outcome</th><th>gender</th><th>age</th><th>wfns</th><th>s100b</th><th>ndka</th></tr></thead><tbody><tr><td>5</td><td>Good</td><td>Female</td><td>42</td><td>1</td><td>0.130000</td><td>3.01000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>37</td><td>1</td><td>0.140000</td><td>8.54000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>42</td><td>1</td><td>0.100000</td><td>8.09000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>27</td><td>1</td><td>0.0400000</td><td>10.4200</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>42</td><td>3</td><td>0.130000</td><td>17.4000</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>48</td><td>2</td><td>0.100000</td><td>12.7500</td></tr><tr><td>4</td><td>Good</td><td>Male</td><td>57</td><td>5</td><td>0.470000</td><td>6</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>41</td><td>4</td><td>0.160000</td><td>13.2000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>49</td><td>1</td><td>0.180000</td><td>15.5400</td></tr><tr><td>4</td><td>Good</td><td>Female</td><td>75</td><td>2</td><td>0.100000</td><td>6.01000</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>37</td><td>5</td><td>0.120000</td><td>15.9600</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>49</td><td>2</td><td>0.100000</td><td>17.8600</td></tr><tr><td>3</td><td>Poor</td><td>Male</td><td>49</td><td>5</td><td>0.440000</td><td>5.18000</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>71</td><td>5</td><td>0.710000</td><td>8.90000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>64</td><td>1</td><td>0.0400000</td><td>13.4100</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>49</td><td>2</td><td>0.0800000</td><td>20.7500</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>63</td><td>5</td><td>0.490000</td><td>11.6000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>33</td><td>2</td><td>0.0400000</td><td>16.1100</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>51</td><td>2</td><td>0.0700000</td><td>32.3700</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>54</td><td>5</td><td>0.330000</td><td>54.8200</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>78</td><td>2</td><td>0.0900000</td><td>32.4100</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>47</td><td>1</td><td>0.0900000</td><td>49.9400</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>56</td><td>1</td><td>0.0700000</td><td>40.3400</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>76</td><td>1</td><td>0.110000</td><td>9.47000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>58</td><td>1</td><td>0.0700000</td><td>6.29000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>50</td><td>2</td><td>0.170000</td><td>12.5300</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>36</td><td>1</td><td>0.0700000</td><td>6.54000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>43</td><td>2</td><td>0.110000</td><td>6.30000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>61</td><td>1</td><td>0.130000</td><td>80.3000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>31</td><td>1</td><td>0.190000</td><td>12.8000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>58</td><td>3</td><td>0.0500000</td><td>9.80000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>61</td><td>4</td><td>0.160000</td><td>9.81000</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>76</td><td>2</td><td>0.410000</td><td>9.85000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>54</td><td>1</td><td>0.140000</td><td>18.2100</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>55</td><td>4</td><td>0.340000</td><td>5.03000</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>57</td><td>5</td><td>0.350000</td><td>14.0400</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>64</td><td>4</td><td>0.480000</td><td>21.9300</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>67</td><td>1</td><td>0.0900000</td><td>8.02000</td></tr><tr><td>3</td><td>Poor</td><td>Male</td><td>71</td><td>4</td><td>0.960000</td><td>7.42000</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>74</td><td>2</td><td>0.250000</td><td>8.38000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>72</td><td>5</td><td>0.500000</td><td>6.59000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>62</td><td>5</td><td>0.460000</td><td>9.63000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>65</td><td>1</td><td>0.160000</td><td>13.1200</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>50</td><td>1</td><td>0.0700000</td><td>7.96000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>51</td><td>2</td><td>0.430000</td><td>14.3400</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>50</td><td>4</td><td>0.450000</td><td>41.4300</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>35</td><td>1</td><td>0.110000</td><td>7.63000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>44</td><td>1</td><td>0.0800000</td><td>7.06000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>45</td><td>2</td><td>0.0900000</td><td>12.5900</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>48</td><td>5</td><td>0.860000</td><td>13.5600</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>61</td><td>5</td><td>0.520000</td><td>3.87000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>36</td><td>2</td><td>0.0800000</td><td>9.44000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>53</td><td>1</td><td>0.0600000</td><td>7.66000</td></tr><tr><td>4</td><td>Good</td><td>Female</td><td>66</td><td>2</td><td>0.130000</td><td>12.9800</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>73</td><td>5</td><td>2.07000</td><td>419.190</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>58</td><td>1</td><td>0.100000</td><td>27.1900</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>31</td><td>2</td><td>0.140000</td><td>22.2700</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>28</td><td>2</td><td>0.150000</td><td>9.95000</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>32</td><td>2</td><td>0.0700000</td><td>21.2200</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>36</td><td>1</td><td>0.0600000</td><td>11.7300</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>47</td><td>5</td><td>0.770000</td><td>10.4000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>29</td><td>1</td><td>0.0500000</td><td>58.8300</td></tr><tr><td>4</td><td>Good</td><td>Female</td><td>46</td><td>1</td><td>0.0900000</td><td>6.39000</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>73</td><td>2</td><td>0.300000</td><td>11.0900</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>45</td><td>5</td><td>0.0300000</td><td>12.2200</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>40</td><td>2</td><td>0.0900000</td><td>13.6700</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>50</td><td>1</td><td>0.0400000</td><td>17.2100</td></tr><tr><td>3</td><td>Poor</td><td>Male</td><td>57</td><td>4</td><td>0.230000</td><td>22.6300</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>37</td><td>5</td><td>0.700000</td><td>12.9000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>60</td><td>2</td><td>0.0900000</td><td>9.70000</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>53</td><td>4</td><td>0.270000</td><td>21.5700</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>57</td><td>4</td><td>0.710000</td><td>8.23000</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>56</td><td>1</td><td>0.0800000</td><td>72.5700</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>31</td><td>4</td><td>0.260000</td><td>15.5400</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>59</td><td>1</td><td>0.0800000</td><td>10.5100</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>66</td><td>2</td><td>0.160000</td><td>10.6000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>50</td><td>1</td><td>0.0900000</td><td>14.5700</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>54</td><td>4</td><td>0.130000</td><td>5.19000</td></tr><tr><td>3</td><td>Poor</td><td>Male</td><td>55</td><td>2</td><td>0.100000</td><td>9.63000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>51</td><td>1</td><td>0.0800000</td><td>4.61000</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>44</td><td>2</td><td>0.110000</td><td>21.4800</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>45</td><td>3</td><td>0.330000</td><td>17.3000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>47</td><td>2</td><td>0.110000</td><td>12.7100</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>57</td><td>4</td><td>0.280000</td><td>9.44000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>29</td><td>2</td><td>0.0700000</td><td>11.0700</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>52</td><td>1</td><td>0.100000</td><td>19.4600</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>18</td><td>4</td><td>0.320000</td><td>10.8300</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>68</td><td>5</td><td>0.220000</td><td>5.37000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>47</td><td>1</td><td>0.0700000</td><td>11.9700</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>45</td><td>1</td><td>0.0500000</td><td>7.75000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>34</td><td>5</td><td>0.240000</td><td>9.83000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>60</td><td>4</td><td>0.380000</td><td>10.5500</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>33</td><td>2</td><td>0.100000</td><td>28.4900</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>38</td><td>2</td><td>0.150000</td><td>8.53000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>48</td><td>1</td><td>0.0800000</td><td>12.5700</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>67</td><td>1</td><td>0.140000</td><td>12.9000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>64</td><td>1</td><td>0.100000</td><td>46.8300</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>70</td><td>3</td><td>0.0700000</td><td>11.6800</td></tr><tr><td>4</td><td>Good</td><td>Male</td><td>24</td><td>1</td><td>0.0400000</td><td>12.6700</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>74</td><td>2</td><td>0.190000</td><td>9.01000</td></tr><tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr></tbody></table></div>
+```
+
+
+Data: Outcome after an aneurysmal subarachnoid haemorrhage, R pROC package `aSAH` (Turck et al. 2010); licence: GPL (>= 3) (pROC). [CSV](clay/data/aSAH.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def outcomes (map :outcome patients))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def s100b (map :s100b patients))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.classification_files/image0.png)
+:::
+
+
+High values are more frequent for the poor outcome. A simple classifier: predict "Poor" above 0.3 µg/l:
+
+
+::: {.sourceClojure}
+```clojure
+(def predicted-outcomes (map (fn [v] (if (> v 0.3) "Poor" "Good")) s100b))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def outcome-matrix (s/confusion-matrix outcomes predicted-outcomes "Poor"))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+outcome-matrix
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:tp 20, :fn 21, :fp 12, :tn 60}
+
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.classification_files/image1.png)
+:::
+
+
+The marker finds 20 of the 41 poor outcomes, with 12 false alarms.
+
+::: {.callout-warning title="Name the positive class"}
+Without `encode-true` every label except `nil`, `false` and 0 is positive, so both "yes" and "no" count as positive. Zeros and ones, `true` and `false` need no encoding.
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/confusion-matrix [1 1 0 0] [1 0 1 0]) ;; => {:tp 1, :fn 1, :fp 1, :tn 1}
+(s/confusion-matrix ["yes" "no" "no"] ["yes" "yes" "no"] "yes") ;; => {:tp 1, :fn 0, :fp 1, :tn 1}
+(s/confusion-matrix ["yes" "no" "no"] ["yes" "yes" "no"]) ;; => {:tp 3, :fn 0, :fp 0, :tn 0}
+(s/confusion-matrix [:cat :dog :fox] [:cat :fox :dog] #{:fox :dog}) ;; => {:tp 2, :fn 0, :fp 0, :tn 1}
+(s/confusion-matrix [1 2 3 4] [2 2 3 3] odd?) ;; => {:tp 1, :fn 1, :fp 1, :tn 1}
+(s/confusion-matrix 30 10 5 55) ;; => {:tp 30, :fn 10, :fp 5, :tn 55}
+(s/confusion-matrix [[30 10] [5 55]]) ;; => {:tp 30, :fn 10, :fp 5, :tn 55}
+(s/confusion-matrix {:tp 30, :tn 55}) ;; => {:tp 30, :fn 0, :fp 0, :tn 55}
+```
+:::
+
+
+:::
+
+
+## Binary measures
+
+::: {.callout-tip title="Defined functions"}
+
 - [`binary-measures`](#ref-fastmath-stats--binary_measures)
 - [`binary-measures-all`](#ref-fastmath-stats--binary_measures_all)
-- [`multiclass-measure`](#ref-fastmath-stats--multiclass_measure)
+:::
+
+One number can't describe both kinds of errors, so there are many measures. Start with two questions:
+
+
+* **Recall**: which part of the positive cases was found?
+* **Precision**: which part of the alarms was right?
+
+A more careful classifier usually gains precision and loses recall. The other measures look at the negative class, or
+combine several rates.
+
+The calls, both functions accept the same arguments and return a map:
+
+
+* `(binary-measures actual prediction)`, `(binary-measures-all actual prediction)` - from labels.
+* `(binary-measures actual prediction true-value)`, `(binary-measures-all actual prediction true-value)` - with the
+  name of the positive class.
+
+* `(binary-measures tp fn fp tn)`, `(binary-measures-all tp fn fp tn)` - from counts.
+* `(binary-measures confusion-matrix)`, `(binary-measures-all confusion-matrix)` - from a matrix.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `actual`, `prediction` | the true and the predicted labels | sequences of the same length |
+| `true-value` | which labels are positive | as `encode-true` in [Confusion matrix](#confusion-matrix) |
+| `tp`, `fn`, `fp`, `tn`, `confusion-matrix` | the counts | as in `confusion-matrix` |
+
+`binary-measures` returns the 13 most used:
+
+
+* `:tp`, `:fn`, `:fp`, `:tn` - the counts;
+* `:accuracy`, `:precision`, `:recall`, `:sensitivity`, `:specificity`, `:fall-out`, `:fdr`, `:f-measure`,
+  `:prevalence` - the measures of the tables below.
+
+
+::: {.sourceClojure}
+```clojure
+(s/binary-measures outcome-matrix)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:fn 21,
+ :sensitivity 0.4878048780487805,
+ :accuracy 0.7079646017699115,
+ :precision 0.625,
+ :fdr 0.375,
+ :tn 60,
+ :tp 20,
+ :recall 0.4878048780487805,
+ :prevalence 0.36283185840707965,
+ :fall-out 0.16666666666666666,
+ :specificity 0.8333333333333334,
+ :f-measure 0.547945205479452,
+ :fp 12}
+
+```
+:::
+
+
+`binary-measures-all` returns everything from the tables below, with the other names as separate keys.
+
+Counts:
+
+| key | other names | formula |
+|:--------------|:----------------------|:------------------------------------|
+| `:p` | `:cp` | $P = TP + FN$, positive cases |
+| `:n` | `:cn` | $N = FP + TN$, negative cases |
+| `:pp` | `:pcp` | $TP + FP$, predicted positive |
+| `:pn` | `:pcn` | $FN + TN$, predicted negative |
+| `:total` |  | $P + N$ |
+
+Rates, the share of one cell in its row or column:
+
+| key | other names | formula |
+|:--------------|:----------------------|:------------------------------------|
+| `:recall` | `:sensitivity`, `:tpr`, `:hit-rate` | $TPR = TP/P$ |
+| `:specificity` | `:tnr`, `:selectivity` | $TNR = TN/N$ |
+| `:fall-out` | `:fpr` | $FPR = FP/N$ |
+| `:miss-rate` | `:fnr` | $FNR = FN/P$ |
+| `:precision` | `:ppv` | $PPV = TP/(TP + FP)$ |
+| `:npv` |  | $NPV = TN/(TN + FN)$ |
+| `:fdr` |  | $1 - PPV$, the share of wrong alarms |
+| `:for` |  | $1 - NPV$, the share of positives among predicted negatives |
+| `:prevalence` |  | $P/(P + N)$ |
+
+Combined measures. 1 is the best value, except where stated:
+
+| key | other names | formula |
+|:--------------|:----------------------|:------------------------------------|
+| `:accuracy` |  | $(TP + TN)/(P + N)$ |
+| `:error` |  | $1 - \text{accuracy}$, 0 is the best |
+| `:ba` |  | balanced accuracy, $(TPR + TNR)/2$ |
+| `:f1-score` | `:f-measure` | harmonic mean of precision and recall, $2TP/(2TP + FP + FN)$ |
+| `:f-beta` |  | a function of $\beta$ which returns $F_\beta$, where recall is $\beta$ times as important as precision |
+| `:adj-f-score` | `:agf` | adjusted F-score, the geometric mean of $F_2$ and of $F_{0.5}$ computed for the exchanged classes |
+| `:fm` |  | Fowlkes-Mallows index, $\sqrt{PPV \cdot TPR}$ |
+| `:gmean` |  | $\sqrt{TPR \cdot TNR}$ |
+| `:jaccard` | `:ts`, `:csi` | $TP/(TP + FN + FP)$ |
+| `:p4` |  | harmonic mean of precision, recall, specificity and NPV |
+| `:mcc` | `:phi` | Matthews correlation coefficient, from -1 to 1 |
+| `:kappa` |  | Cohen's kappa, from -1 to 1, see [Agreement](statistics.contingency.html#agreement) |
+| `:informedness` | `:bm` | $TPR + TNR - 1$, from -1 to 1, also called Youden's J |
+| `:markedness` | `:mk`, `:deltaP` | $PPV + NPV - 1$, from -1 to 1 |
+| `:lr+` |  | $TPR/FPR$, how many times an alarm raises the odds of a positive case, no upper limit |
+| `:lr-` |  | $FNR/TNR$, the same for no alarm, 0 is the best |
+| `:dor` |  | diagnostic odds ratio, $LR_+/LR_-$, no upper limit |
+| `:pt` |  | prevalence threshold, $(\sqrt{TPR \cdot FPR} - FPR)/(TPR - FPR)$, 0 is the best |
+
+$$F_\beta = \frac{(1 + \beta^2)\, PPV \cdot TPR}{\beta^2\, PPV + TPR}$$
+
+$$\text{MCC} = \frac{TP \cdot TN - FP \cdot FN}{\sqrt{(TP + FP)(TP + FN)(TN + FP)(TN + FN)}}$$
+
+
+#### Careful and sensitive
+
+A higher threshold for the marker finds fewer patients and raises fewer false alarms:
+
+
+::: {.sourceClojure}
+```clojure
+(def threshold-measures
+  (for [threshold [0.1 0.2 0.3 0.5]]
+    [threshold (s/binary-measures-all outcomes (map (fn [v] (if (> v threshold) "Poor" "Good")) s100b) "Poor")]))
+```
+:::
+
+
+| threshold | recall | precision | specificity | accuracy | F1 | MCC |
+|:--|:--|:--|:--|:--|:--|:--|
+| 0.1 | 0.780 | 0.464 | 0.486 | 0.593 | 0.582 | 0.263 |
+| 0.2 | 0.634 | 0.650 | 0.806 | 0.743 | 0.642 | 0.442 |
+| 0.3 | 0.488 | 0.625 | 0.833 | 0.708 | 0.548 | 0.343 |
+| 0.5 | 0.293 | 1.000 | 1.000 | 0.743 | 0.453 | 0.457 |
+
+`:f-beta` is a function. When a miss is worse than a false alarm, take $\beta = 2$:
+
+
+::: {.sourceClojure}
+```clojure
+(for [[threshold measures] threshold-measures
+      :let [f-beta (:f-beta measures)]]
+  [threshold (f-beta 0.5) (f-beta 2)])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+([0.1 0.5047318611987383 0.6866952789699571]
+ [0.2 0.646766169154229 0.6372549019607843]
+ [0.3 0.5917159763313609 0.5102040816326531]
+ [0.5 0.6741573033707865 0.3409090909090909])
+
+```
+:::
+
+
+$F_2$ prefers the lowest threshold, $F_{0.5}$ the highest.
+
+::: {.callout-warning title="No positive predictions"}
+A classifier which never predicts the positive class has no precision: `:precision`, `:f-measure`, `:mcc` and others are `NaN`. The single function `f1-score` returns 0 in this case.
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(:recall (s/binary-measures 30 10 5 55)) ;; => 0.75
+(:precision (s/binary-measures [[30 10] [5 55]])) ;; => 0.8571428571428571
+(:accuracy (s/binary-measures [1 1 0 0] [1 0 1 0])) ;; => 0.5
+(:recall (s/binary-measures [:a :a :b] [:a :b :b] :a)) ;; => 0.5
+(:lr+ (s/binary-measures-all 30 10 5 55)) ;; => 9.0
+(:f-measure (s/binary-measures {:fn 2, :tn 10})) ;; => ##NaN
+```
+:::
+
+
+:::
+
+
+## Single measures
+
+::: {.callout-tip title="Defined functions"}
+::: {layout-ncol=4}
+::: {}
+**counts**
+
+
+- [`binary/tp`](#ref-fastmath-stats-binary--tp)
+- [`binary/fp`](#ref-fastmath-stats-binary--fp)
+- [`binary/fn`](#ref-fastmath-stats-binary--fn)
+- [`binary/tn`](#ref-fastmath-stats-binary--tn)
+- [`binary/p`](#ref-fastmath-stats-binary--p)
+- [`binary/n`](#ref-fastmath-stats-binary--n)
+- [`binary/pp`](#ref-fastmath-stats-binary--pp)
+- [`binary/pn`](#ref-fastmath-stats-binary--pn)
+- [`binary/total`](#ref-fastmath-stats-binary--total)
+- [`binary/prevalence`](#ref-fastmath-stats-binary--prevalence)
+:::
+
+::: {}
+**rates**
+
+
+- [`binary/recall`](#ref-fastmath-stats-binary--recall)
+- [`binary/sensitivity`](#ref-fastmath-stats-binary--sensitivity)
+- [`binary/tpr`](#ref-fastmath-stats-binary--tpr)
+- [`binary/hit-rate`](#ref-fastmath-stats-binary--hit_rate)
+- [`binary/specificity`](#ref-fastmath-stats-binary--specificity)
+- [`binary/tnr`](#ref-fastmath-stats-binary--tnr)
+- [`binary/selectivity`](#ref-fastmath-stats-binary--selectivity)
+- [`binary/fall-out`](#ref-fastmath-stats-binary--fall_out)
+- [`binary/fpr`](#ref-fastmath-stats-binary--fpr)
+- [`binary/miss-rate`](#ref-fastmath-stats-binary--miss_rate)
+- [`binary/fnr`](#ref-fastmath-stats-binary--fnr)
+- [`binary/precision`](#ref-fastmath-stats-binary--precision)
+- [`binary/ppv`](#ref-fastmath-stats-binary--ppv)
+- [`binary/npv`](#ref-fastmath-stats-binary--npv)
+- [`binary/fdr`](#ref-fastmath-stats-binary--fdr)
+- [`binary/for`](#ref-fastmath-stats-binary--for)
+:::
+
+::: {}
+**combined**
+
+
+- [`binary/accuracy`](#ref-fastmath-stats-binary--accuracy)
+- [`binary/error`](#ref-fastmath-stats-binary--error)
+- [`binary/ba`](#ref-fastmath-stats-binary--ba)
+- [`binary/f1-score`](#ref-fastmath-stats-binary--f1_score)
+- [`binary/->f-beta`](#ref-fastmath-stats-binary--__GT_f_beta)
+- [`binary/->f-inv-beta`](#ref-fastmath-stats-binary--__GT_f_inv_beta)
+- [`binary/adj-f-score`](#ref-fastmath-stats-binary--adj_f_score)
+- [`binary/agf`](#ref-fastmath-stats-binary--agf)
+- [`binary/fm`](#ref-fastmath-stats-binary--fm)
+- [`binary/gmean`](#ref-fastmath-stats-binary--gmean)
+- [`binary/jaccard`](#ref-fastmath-stats-binary--jaccard)
+- [`binary/ts`](#ref-fastmath-stats-binary--ts)
+- [`binary/csi`](#ref-fastmath-stats-binary--csi)
+- [`binary/p4`](#ref-fastmath-stats-binary--p4)
+- [`binary/mcc`](#ref-fastmath-stats-binary--mcc)
+- [`binary/phi`](#ref-fastmath-stats-binary--phi)
+- [`binary/kappa`](#ref-fastmath-stats-binary--kappa)
+- [`binary/informedness`](#ref-fastmath-stats-binary--informedness)
+- [`binary/bm`](#ref-fastmath-stats-binary--bm)
+- [`binary/markedness`](#ref-fastmath-stats-binary--markedness)
+- [`binary/mk`](#ref-fastmath-stats-binary--mk)
+- [`binary/deltaP`](#ref-fastmath-stats-binary--deltaP)
+- [`binary/lr+`](#ref-fastmath-stats-binary--lr_PLUS_)
+- [`binary/lr-`](#ref-fastmath-stats-binary--lr_)
+- [`binary/dor`](#ref-fastmath-stats-binary--dor)
+- [`binary/pt`](#ref-fastmath-stats-binary--pt)
+:::
+
+::: {}
+**tools**
+
+
+- [`binary/measures`](#ref-fastmath-stats-binary--measures)
+- [`binary/binary-process-list`](#ref-fastmath-stats-binary--binary_process_list)
+- [`binary/binary-confusion`](#ref-fastmath-stats-binary--binary_confusion)
+- [`binary/infer-confusion-matrix`](#ref-fastmath-stats-binary--infer_confusion_matrix)
+- [`binary/binary-measures-all-calc`](#ref-fastmath-stats-binary--binary_measures_all_calc)
+- [`binary/binary-measures-thr`](#ref-fastmath-stats-binary--binary_measures_thr)
+:::
+:::
+:::
+
+When only one measure is needed, or a function has to be passed to another one, `fastmath.stats.binary` has each
+measure as a function with the name of its key.
+
+The calls. `measure` is any function of the groups "counts", "rates" and "combined" except the two with an arrow:
+
+
+* `(measure confusion-matrix)`, `(measure tp fp fn tn)` - return a double.
+* `(->f-beta beta)` - returns the measure $F_\beta$, a function with the calls above.
+* `(->f-inv-beta beta)` - returns the measure $1/F_\beta$, for methods which look for a minimum.
+* `measures` - a map from a key to its function, for the choice by name.
+* `(binary-process-list xs)`, `(binary-process-list xs true-value)` - labels turned into `true` and `false`; a
+  sequence.
+
+* `(binary-confusion t p)` - the cell of one pair of booleans: `:tp`, `:fn`, `:fp` or `:tn`.
+* `(infer-confusion-matrix confusion-matrix)` - any representation of the matrix turned into a map.
+* `(binary-measures-all-calc confusion-matrix)` - the map of `binary-measures-all`, from a map of counts only.
+* `(binary-measures-thr labels scores)`, `(binary-measures-thr labels scores true-value)` - the function of
+  [Thresholds](#thresholds).
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `confusion-matrix` | the counts | a map with all the keys `:tp`, `:fn`, `:fp`, `:tn`, e.g. from `s/confusion-matrix`; `infer-confusion-matrix` accepts the other representations |
+| `tp`, `fp`, `fn`, `tn` | the counts, **column by column** | numbers |
+| `beta` | the weight $\beta$ of recall | a positive number; above 1 recall is more important, below 1 precision |
+| `xs`, `labels`, `true-value` | labels and the positive class | as `actual` and `encode-true` of `confusion-matrix` |
+| `t`, `p` | the actual and the predicted value | `true` or `false` |
+
+::: {.callout-warning title="Two orders of the counts"}
+The functions of `fastmath.stats.binary` take the counts as `tp fp fn tn`, while `confusion-matrix` and `binary-measures` of `fastmath.stats` take them as `tp fn fp tn`. Pass a map to avoid mistakes.
+:::
+
+The same counts in both orders:
+
+
+::: {.sourceClojure}
+```clojure
+[(:precision (s/binary-measures 30 10 5 55)) (binary/precision 30 5 10 55) (binary/precision {:tp 30 :fn 10 :fp 5 :tn 55})]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.8571428571428571 0.8571428571428571 0.8571428571428571]
+
+```
+:::
+
+
+
+#### Chosen by name
+
+
+::: {.sourceClojure}
+```clojure
+(def chosen-measures [:recall :precision :mcc :p4])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(zipmap chosen-measures (map (fn [k] ((binary/measures k) outcome-matrix)) chosen-measures))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:recall 0.4878048780487805,
+ :precision 0.625,
+ :mcc 0.3427146441444411,
+ :p4 0.6451612903225806}
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(binary/recall {:tp 30, :fn 10, :fp 5, :tn 55}) ;; => 0.75
+(binary/specificity 30 5 10 55) ;; => 0.9166666666666666
+((binary/->f-beta 2) {:tp 30, :fn 10, :fp 5, :tn 55}) ;; => 0.7692307692307693
+((binary/->f-inv-beta 2) {:tp 30, :fn 10, :fp 5, :tn 55}) ;; => 1.3
+(binary/binary-process-list [0 1 2]) ;; => (false true true)
+(binary/binary-process-list [:a :b :c] [:a :c]) ;; => (true false true)
+(binary/binary-confusion true false) ;; => :fn
+(binary/infer-confusion-matrix {[:t :p] 30, [:f :n] 10, [:f :p] 5, [:t :n] 55}) ;; => {:tp 30, :fn 10, :fp 5, :tn 55}
+(:gmean (binary/binary-measures-all-calc {:tp 30, :fn 10, :fp 5, :tn 55})) ;; => 0.82915619758885
+```
+:::
+
+
 :::
 
 
@@ -44,73 +574,590 @@ This page will cover the quality of a classifier: the confusion matrix, binary a
 - [`binary-measures-thr`](#ref-fastmath-stats--binary_measures_thr)
 - [`auc`](#ref-fastmath-stats--auc)
 - [`auc-roc`](#ref-fastmath-stats--auc_roc)
-- [`multiclass-auc`](#ref-fastmath-stats--multiclass_auc)
+:::
+
+Many classifiers return a score, e.g. a probability, and the class depends on a threshold. `binary-measures-thr`
+computes the measures for every threshold at once. Two curves summarise them:
+
+
+* **ROC**: the recall against the false positive rate. It does not depend on the prevalence.
+* **Precision-recall**: better for a rare positive class, because it shows how many alarms are false.
+
+`auc` is the area under a curve, computed by the trapezoid rule. `auc-roc` computes the area under the ROC curve
+directly from the ranks. It is the probability that a random positive case has a higher score than a random negative
+one: 1 is a perfect order, 0.5 a random one, below 0.5 the scores are reversed.
+
+With the sum $R$ of the ranks of the positive cases:
+
+$$\text{AUC} = \frac{R - P(P + 1)/2}{P N}$$
+
+The calls:
+
+
+* `(binary-measures-thr labels scores)`, `(binary-measures-thr labels scores true-value)` - return a map of
+  sequences.
+
+* `(auc-roc labels scores)`, `(auc-roc labels scores true-value)` - return a double.
+* `(auc performance)` - the area under the ROC curve; returns a double.
+* `(auc performance x-axis y-axis)` - the area under any curve of two measures; returns a double.
+* `(auc x-axis y-axis)` - the area under a curve given by its points; returns a double.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `labels` | the true labels | a sequence with both classes present |
+| `scores` | the scores, higher for the positive class | numbers, one per label |
+| `true-value` | which labels are positive | as `encode-true` of `confusion-matrix` |
+| `performance` | the result of `binary-measures-thr` | a map |
+| `x-axis`, `y-axis` | the coordinates of the curve | keys of `performance`, sequences of numbers, or functions of the four counts `tp fp fn tn` |
+
+The map of `binary-measures-thr` has the numbers `:p`, `:n`, `:total`, `:prevalence`, and the sequences below. They
+go from the highest threshold, and start with an infinite one, for which nothing is positive:
+
+
+* `:thr` - the thresholds, a case is positive when its score is **equal or higher**;
+* `:tp`, `:fp`, `:fn`, `:tn` - the counts;
+* `:recall`, `:sensitivity`, `:tpr`, `:miss-rate`, `:fnr`, `:fall-out`, `:fpr`, `:specificity`, `:tnr`, `:precision`,
+  `:ppv`, `:npv`, `:fdr`, `:for` - the rates;
+
+* `:accuracy`, `:error`, `:f1-score`, `:mcc`, `:kappa`, `:fm`, `:jaccard`, `:ts` - the combined measures.
+
+
+::: {.sourceClojure}
+```clojure
+(def s100b-performance (s/binary-measures-thr outcomes s100b "Poor"))
+```
 :::
 
 
-## Single measures
+
+::: {.sourceClojure}
+```clojure
+(def ndka-performance (s/binary-measures-thr outcomes (map :ndka patients) "Poor"))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.classification_files/image2.png)
+:::
+
+
+| marker | area under ROC | area under precision-recall |
+|:--|:--|:--|
+| S100B | 0.731 | 0.687 |
+| NDKA | 0.612 | 0.475 |
+
+The marker S100B orders the patients better than NDKA. A random classifier has the area 0.5 under the ROC curve, and
+the prevalence, here 0.363, under the precision-recall curve.
+
+`auc-roc` gives the same area without the curve:
+
+
+::: {.sourceClojure}
+```clojure
+(s/auc-roc outcomes s100b "Poor")
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.7313685636856369
+
+```
+:::
+
+
+
+#### Equal scores
+
+Cases with the same score can't be separated by a threshold. Each of them gets its own entry with an equal part of
+the step, so the curve is a straight line there and the counts may be fractions:
+
+
+::: {.sourceClojure}
+```clojure
+(select-keys (s/binary-measures-thr [1 0 1 0] [0.9 0.5 0.5 0.1]) [:thr :tp :fp])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:thr (##Inf 0.9 0.5 0.5 0.1),
+ :tp (0.0 1.0 1.5 2.0 2.0),
+ :fp (0.0 0.0 0.5 1.0 2.0)}
+
+```
+:::
+
+
+For a choice of a threshold use the last of the equal entries, see [Use cases](#use-cases).
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/auc-roc [0 0 1 1] [0.1 0.4 0.35 0.8]) ;; => 0.75
+(s/auc-roc [0 0 1 1] [0.1 0.2 0.3 0.4]) ;; => 1.0
+(s/auc-roc [0 0 1 1] [0.4 0.3 0.2 0.1]) ;; => 0.0
+(s/auc-roc [:ill :well :ill] [0.7 0.6 0.5] :ill) ;; => 0.5
+(s/auc-roc [1 1] [0.1 0.2]) ;; => ##NaN
+(s/auc (s/binary-measures-thr [0 0 1 1] [0.1 0.4 0.35 0.8])) ;; => 0.75
+(s/auc (s/binary-measures-thr [0 0 1 1] [0.1 0.4 0.35 0.8]) :fpr :fnr) ;; => 0.25
+(s/auc (s/binary-measures-thr [0 0 1 1] [0.1 0.4 0.35 0.8]) binary/fpr binary/tpr) ;; => 0.75
+(s/auc [0 1 2] [0 1 0]) ;; => 1.0
+```
+:::
+
+
+:::
+
+
+## Many classes
 
 ::: {.callout-tip title="Defined functions"}
 
-- [`fastmath.stats.binary/measures`](#ref-fastmath-stats-binary--measures)
-- [`fastmath.stats.binary/tp`](#ref-fastmath-stats-binary--tp)
-- [`fastmath.stats.binary/fp`](#ref-fastmath-stats-binary--fp)
-- [`fastmath.stats.binary/fn`](#ref-fastmath-stats-binary--fn)
-- [`fastmath.stats.binary/tn`](#ref-fastmath-stats-binary--tn)
-- [`fastmath.stats.binary/p`](#ref-fastmath-stats-binary--p)
-- [`fastmath.stats.binary/n`](#ref-fastmath-stats-binary--n)
-- [`fastmath.stats.binary/pp`](#ref-fastmath-stats-binary--pp)
-- [`fastmath.stats.binary/pn`](#ref-fastmath-stats-binary--pn)
-- [`fastmath.stats.binary/total`](#ref-fastmath-stats-binary--total)
-- [`fastmath.stats.binary/precision`](#ref-fastmath-stats-binary--precision)
-- [`fastmath.stats.binary/ppv`](#ref-fastmath-stats-binary--ppv)
-- [`fastmath.stats.binary/fdr`](#ref-fastmath-stats-binary--fdr)
-- [`fastmath.stats.binary/for`](#ref-fastmath-stats-binary--for)
-- [`fastmath.stats.binary/npv`](#ref-fastmath-stats-binary--npv)
-- [`fastmath.stats.binary/recall`](#ref-fastmath-stats-binary--recall)
-- [`fastmath.stats.binary/sensitivity`](#ref-fastmath-stats-binary--sensitivity)
-- [`fastmath.stats.binary/tpr`](#ref-fastmath-stats-binary--tpr)
-- [`fastmath.stats.binary/hit-rate`](#ref-fastmath-stats-binary--hit_rate)
-- [`fastmath.stats.binary/fnr`](#ref-fastmath-stats-binary--fnr)
-- [`fastmath.stats.binary/miss-rate`](#ref-fastmath-stats-binary--miss_rate)
-- [`fastmath.stats.binary/fall-out`](#ref-fastmath-stats-binary--fall_out)
-- [`fastmath.stats.binary/fpr`](#ref-fastmath-stats-binary--fpr)
-- [`fastmath.stats.binary/specificity`](#ref-fastmath-stats-binary--specificity)
-- [`fastmath.stats.binary/tnr`](#ref-fastmath-stats-binary--tnr)
-- [`fastmath.stats.binary/selectivity`](#ref-fastmath-stats-binary--selectivity)
-- [`fastmath.stats.binary/prevalence`](#ref-fastmath-stats-binary--prevalence)
-- [`fastmath.stats.binary/accuracy`](#ref-fastmath-stats-binary--accuracy)
-- [`fastmath.stats.binary/error`](#ref-fastmath-stats-binary--error)
-- [`fastmath.stats.binary/ba`](#ref-fastmath-stats-binary--ba)
-- [`fastmath.stats.binary/lr+`](#ref-fastmath-stats-binary--lr_PLUS_)
-- [`fastmath.stats.binary/lr-`](#ref-fastmath-stats-binary--lr_)
-- [`fastmath.stats.binary/dor`](#ref-fastmath-stats-binary--dor)
-- [`fastmath.stats.binary/informedness`](#ref-fastmath-stats-binary--informedness)
-- [`fastmath.stats.binary/bm`](#ref-fastmath-stats-binary--bm)
-- [`fastmath.stats.binary/markedness`](#ref-fastmath-stats-binary--markedness)
-- [`fastmath.stats.binary/mk`](#ref-fastmath-stats-binary--mk)
-- [`fastmath.stats.binary/deltaP`](#ref-fastmath-stats-binary--deltaP)
-- [`fastmath.stats.binary/mcc`](#ref-fastmath-stats-binary--mcc)
-- [`fastmath.stats.binary/phi`](#ref-fastmath-stats-binary--phi)
-- [`fastmath.stats.binary/p4`](#ref-fastmath-stats-binary--p4)
-- [`fastmath.stats.binary/f1-score`](#ref-fastmath-stats-binary--f1_score)
-- [`fastmath.stats.binary/->f-beta`](#ref-fastmath-stats-binary--__GT_f_beta)
-- [`fastmath.stats.binary/->f-inv-beta`](#ref-fastmath-stats-binary--__GT_f_inv_beta)
-- [`fastmath.stats.binary/adj-f-score`](#ref-fastmath-stats-binary--adj_f_score)
-- [`fastmath.stats.binary/agf`](#ref-fastmath-stats-binary--agf)
-- [`fastmath.stats.binary/fm`](#ref-fastmath-stats-binary--fm)
-- [`fastmath.stats.binary/gmean`](#ref-fastmath-stats-binary--gmean)
-- [`fastmath.stats.binary/jaccard`](#ref-fastmath-stats-binary--jaccard)
-- [`fastmath.stats.binary/ts`](#ref-fastmath-stats-binary--ts)
-- [`fastmath.stats.binary/csi`](#ref-fastmath-stats-binary--csi)
-- [`fastmath.stats.binary/pt`](#ref-fastmath-stats-binary--pt)
-- [`fastmath.stats.binary/kappa`](#ref-fastmath-stats-binary--kappa)
-- [`fastmath.stats.binary/binary-confusion`](#ref-fastmath-stats-binary--binary_confusion)
-- [`fastmath.stats.binary/binary-process-list`](#ref-fastmath-stats-binary--binary_process_list)
-- [`fastmath.stats.binary/infer-confusion-matrix`](#ref-fastmath-stats-binary--infer_confusion_matrix)
-- [`fastmath.stats.binary/binary-measures-all-calc`](#ref-fastmath-stats-binary--binary_measures_all_calc)
-- [`fastmath.stats.binary/binary-measures-thr`](#ref-fastmath-stats-binary--binary_measures_thr)
+- [`multiclass-measure`](#ref-fastmath-stats--multiclass_measure)
+- [`multiclass-auc`](#ref-fastmath-stats--multiclass_auc)
 :::
+
+With more than two classes each class in turn is the positive one against all the others. This gives one value per
+class, and three ways to combine them:
+
+
+* **macro**: the mean of the classes, each equally important;
+* **weighted**: the mean weighted by the size of the classes;
+* **micro**: the counts of all the classes are added first, so each case is equally important.
+
+The calls, both return a double, or a map from a class to its value for `:average nil`:
+
+
+* `(multiclass-measure actual prediction)`, `(multiclass-measure actual prediction params)` - from predicted classes.
+* `(multiclass-auc classes scores)`, `(multiclass-auc classes scores params)` - from scores.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `actual`, `prediction` | the true and the predicted classes | sequences of the same length |
+| `classes` | the true classes | a sequence |
+| `scores` | the scores of each case | a map from a class to its scores, one per case; or a sequence of vectors, one per case, with a score for each class in sorted order; or one number per case, common for all the classes |
+| `:metric` of `multiclass-measure` | the measure | a key of `binary/measures`, default `:f1-score`; `:f-beta`, `:f-inv-beta`; or a function of a confusion matrix |
+| `:metric` of `multiclass-auc` | the curve | `:roc` (default); `:pr` - precision-recall; `:det` - misses against false alarms, a lower area is better; or `[x-axis y-axis]` as in `auc` |
+| `:average` | how to combine the classes | a function of the values, default `mean` (macro); `:micro`; `nil` - no combining |
+| `:weighted?` | call the `:average` function with the sizes of the classes as weights | `false` (default), `true` |
+| `:beta` | $\beta$ of `:f-beta` and `:f-inv-beta` | a positive number, default 1 |
+
+Three species of iris, classified by the length of the petal with two thresholds:
+
+
+::: {.sourceClojure}
+```clojure
+(def iris (data/dataset :iris))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>sepal_length</th><th>sepal_width</th><th>petal_length</th><th>petal_width</th><th>species</th></tr></thead><tbody><tr><td>5.10000</td><td>3.50000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.70000</td><td>3.20000</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.10000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.60000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.90000</td><td>1.70000</td><td>0.400000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.40000</td><td>1.40000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5</td><td>3.40000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.40000</td><td>2.90000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.70000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3.40000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3</td><td>1.40000</td><td>0.100000</td><td>setosa</td></tr><tr><td>4.30000</td><td>3</td><td>1.10000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5.80000</td><td>4</td><td>1.20000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.70000</td><td>4.40000</td><td>1.50000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.90000</td><td>1.30000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.50000</td><td>1.40000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.70000</td><td>3.80000</td><td>1.70000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.80000</td><td>1.50000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.40000</td><td>1.70000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.70000</td><td>1.50000</td><td>0.400000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.60000</td><td>1</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.30000</td><td>1.70000</td><td>0.500000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3.40000</td><td>1.90000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.40000</td><td>1.60000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.20000</td><td>3.50000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.20000</td><td>3.40000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.70000</td><td>3.20000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3.10000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.40000</td><td>1.50000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.20000</td><td>4.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5.50000</td><td>4.20000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5</td><td>3.20000</td><td>1.20000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.50000</td><td>3.50000</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>4.40000</td><td>3</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.40000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.50000</td><td>1.30000</td><td>0.300000</td><td>setosa</td></tr><tr><td>4.50000</td><td>2.30000</td><td>1.30000</td><td>0.300000</td><td>setosa</td></tr><tr><td>4.40000</td><td>3.20000</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.50000</td><td>1.60000</td><td>0.600000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.80000</td><td>1.90000</td><td>0.400000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3</td><td>1.40000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.80000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.20000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.30000</td><td>3.70000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.30000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>7</td><td>3.20000</td><td>4.70000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>6.40000</td><td>3.20000</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6.90000</td><td>3.10000</td><td>4.90000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.30000</td><td>4</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.50000</td><td>2.80000</td><td>4.60000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.80000</td><td>4.50000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.30000</td><td>3.30000</td><td>4.70000</td><td>1.60000</td><td>versicolor</td></tr><tr><td>4.90000</td><td>2.40000</td><td>3.30000</td><td>1</td><td>versicolor</td></tr><tr><td>6.60000</td><td>2.90000</td><td>4.60000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.20000</td><td>2.70000</td><td>3.90000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5</td><td>2</td><td>3.50000</td><td>1</td><td>versicolor</td></tr><tr><td>5.90000</td><td>3</td><td>4.20000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6</td><td>2.20000</td><td>4</td><td>1</td><td>versicolor</td></tr><tr><td>6.10000</td><td>2.90000</td><td>4.70000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>2.90000</td><td>3.60000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.70000</td><td>3.10000</td><td>4.40000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>3</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.80000</td><td>2.70000</td><td>4.10000</td><td>1</td><td>versicolor</td></tr><tr><td>6.20000</td><td>2.20000</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>2.50000</td><td>3.90000</td><td>1.10000</td><td>versicolor</td></tr><tr><td>5.90000</td><td>3.20000</td><td>4.80000</td><td>1.80000</td><td>versicolor</td></tr><tr><td>6.10000</td><td>2.80000</td><td>4</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.30000</td><td>2.50000</td><td>4.90000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6.10000</td><td>2.80000</td><td>4.70000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>6.40000</td><td>2.90000</td><td>4.30000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.60000</td><td>3</td><td>4.40000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>6.80000</td><td>2.80000</td><td>4.80000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>6.70000</td><td>3</td><td>5</td><td>1.70000</td><td>versicolor</td></tr><tr><td>6</td><td>2.90000</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.60000</td><td>3.50000</td><td>1</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.40000</td><td>3.80000</td><td>1.10000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.40000</td><td>3.70000</td><td>1</td><td>versicolor</td></tr><tr><td>5.80000</td><td>2.70000</td><td>3.90000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>6</td><td>2.70000</td><td>5.10000</td><td>1.60000</td><td>versicolor</td></tr><tr><td>5.40000</td><td>3</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6</td><td>3.40000</td><td>4.50000</td><td>1.60000</td><td>versicolor</td></tr><tr><td>6.70000</td><td>3.10000</td><td>4.70000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6.30000</td><td>2.30000</td><td>4.40000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>3</td><td>4.10000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.50000</td><td>4</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.60000</td><td>4.40000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>6.10000</td><td>3</td><td>4.60000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5.80000</td><td>2.60000</td><td>4</td><td>1.20000</td><td>versicolor</td></tr><tr><td>5</td><td>2.30000</td><td>3.30000</td><td>1</td><td>versicolor</td></tr><tr><td>5.60000</td><td>2.70000</td><td>4.20000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>3</td><td>4.20000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.90000</td><td>4.20000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.20000</td><td>2.90000</td><td>4.30000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.10000</td><td>2.50000</td><td>3</td><td>1.10000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.80000</td><td>4.10000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr></tbody></table></div>
+```
+
+
+Data: Edgar Anderson's iris measurements, R datasets package `iris` (Anderson 1935; Fisher 1936); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/iris.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def species (map :species iris))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def predicted-species
+  (map (fn [{:keys [petal_length]}] (cond (< petal_length 2.5) "setosa" (< petal_length 4.8) "versicolor" :else "virginica")) iris))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.classification_files/image3.png)
+:::
+
+
+F1 of each class. All the flowers of setosa are recognised:
+
+
+::: {.sourceClojure}
+```clojure
+(s/multiclass-measure species predicted-species {:average nil})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{"setosa" 1.0,
+ "versicolor" 0.9263157894736842,
+ "virginica" 0.9333333333333333}
+
+```
+:::
+
+
+The macro, weighted and micro averages:
+
+
+::: {.sourceClojure}
+```clojure
+[(s/multiclass-measure species predicted-species)
+ (s/multiclass-measure species predicted-species {:weighted? true})
+ (s/multiclass-measure species predicted-species {:average :micro})]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.9532163742690059 0.9532163742690059 0.9533333333333334]
+
+```
+:::
+
+
+The first two are equal here because all the classes have 50 flowers. The micro average of F1 is the accuracy:
+
+
+::: {.sourceClojure}
+```clojure
+(/ (count (filter true? (map = species predicted-species))) 150.0)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.9533333333333334
+
+```
+:::
+
+
+The sizes matter when a large class is easy and a small one difficult:
+
+
+::: {.sourceClojure}
+```clojure
+(def unequal-actual (concat (repeat 90 :common) (repeat 10 :rare)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def unequal-predicted (concat (repeat 88 :common) (repeat 2 :rare) (repeat 7 :common) (repeat 3 :rare)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(for [params [{:average nil} {} {:weighted? true} {:average :micro}]]
+  [params (s/multiclass-measure unequal-actual unequal-predicted params)])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+([{:average nil} {:common 0.9513513513513514, :rare 0.4}]
+ [{} 0.6756756756756757]
+ [{:weighted? true} 0.8962162162162163]
+ [{:average :micro} 0.91])
+
+```
+:::
+
+
+::: {.callout-warning title="Undefined values count as 0"}
+A class which was never predicted has no precision. Both functions replace such `NaN` by 0.0 before averaging.
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/multiclass-measure [:a :b :c :a] [:a :b :b :a]) ;; => 0.5555555555555556
+(s/multiclass-measure [:a :b :c :a] [:a :b :b :a] {:metric :recall}) ;; => 0.6666666666666666
+(s/multiclass-measure [:a :b :c :a] [:a :b :b :a] {:metric :f-beta, :beta 2}) ;; => 0.6111111111111112
+(s/multiclass-measure [:a :b :c :a] [:a :b :b :a] {:metric binary/accuracy}) ;; => 0.8333333333333334
+(s/multiclass-measure [:a :b :c :a] [:a :b :b :a] {:average s/minimum}) ;; => 0.0
+(s/multiclass-auc [:a :b :c :a] {:a [0.8 0.2 0.1 0.3], :b [0.1 0.5 0.2 0.6], :c [0.1 0.3 0.7 0.1]}) ;; => 0.888888888888889
+(s/multiclass-auc [:a :b :c :a] [[0.8 0.1 0.1] [0.2 0.5 0.3] [0.1 0.2 0.7] [0.3 0.6 0.1]] {:average nil}) ;; => {:a 1.0, :b 0.6666666666666667, :c 1.0}
+(s/multiclass-auc [:a :b :c :a] [[0.8 0.1 0.1] [0.2 0.5 0.3] [0.1 0.2 0.7] [0.3 0.6 0.1]] {:metric :pr}) ;; => 0.75
+(s/multiclass-auc [:a :b :c :a] [[0.8 0.1 0.1] [0.2 0.5 0.3] [0.1 0.2 0.7] [0.3 0.6 0.1]] {:average :micro}) ;; => 0.921875
+```
+:::
+
+
+:::
+
+
+## Comparison
+
+The same classifier, which finds 90% of the positive cases and gives a false alarm for 10% of the negative ones, used
+for populations with a different prevalence:
+
+
+::: {.sourceClojure}
+```clojure
+(defn matrix-of-prevalence [prevalence]
+  (let [p (* 1000.0 prevalence)
+        n (- 1000.0 p)]
+    {:tp (* 0.9 p) :fn (* 0.1 p) :fp (* 0.1 n) :tn (* 0.9 n)}))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.classification_files/image4.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(update-vals (select-keys (s/binary-measures-all (matrix-of-prevalence 0.01)) [:accuracy :informedness :precision :f1-score :mcc :p4])
+             (fn [v] (m/approx v 3)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:accuracy 0.9,
+ :informedness 0.8,
+ :precision 0.083,
+ :f1-score 0.153,
+ :mcc 0.256,
+ :p4 0.263}
+
+```
+:::
+
+
+
+* `:accuracy` stays at 0.9, although for 1% of positive cases a "classifier" which never gives an alarm reaches 0.99.
+* `:informedness` depends only on the classifier, not on the population.
+* `:precision` and `:f1-score` fall for a rare class, as most alarms are then false. For a frequent positive class
+  they are high, whatever happens to the few negative cases.
+
+* `:mcc` and `:p4` are symmetric: they fall when either class is rare.
+
+Compare classifiers on the same data, and don't compare precision or F1 from data with a different prevalence.
+
+
+## Use cases
+
+
+#### A threshold for a blood marker
+
+Choose the threshold of S100B when missing a patient with a poor outcome costs twice as much as a false alarm, and
+when it costs four times as much:
+
+1. Compute the counts for every threshold.
+2. For each one compute the cost.
+3. Take the threshold with the lowest cost for each price of a miss, and show them on the ROC curve.
+4. Compare the measures at both thresholds.
+
+Step 1. The counts are in `s100b-performance`. Equal scores have several entries, and the last one belongs to the
+threshold itself. Its counts are whole numbers, `m/rint` removes the rounding errors of the fractions before:
+
+
+::: {.sourceClojure}
+```clojure
+(def threshold-rows
+  (->> (apply map (fn [thr & counts] (into {:thr thr} (map vector [:tp :fp :fn :tn] (map m/rint counts))))
+              ((juxt :thr :tp :fp :fn :tn) s100b-performance))
+       (partition-by :thr)
+       (map last)))
+```
+:::
+
+
+Step 2:
+
+
+::: {.sourceClojure}
+```clojure
+(defn cost [price-of-miss {misses :fn false-alarms :fp}] (+ (* price-of-miss misses) false-alarms))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.classification_files/image5.png)
+:::
+
+
+Step 3:
+
+
+::: {.sourceClojure}
+```clojure
+(defn cheapest-threshold [price] (apply min-key (fn [row] (cost price row)) threshold-rows))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def cheapest (map cheapest-threshold [2.0 4.0]))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+cheapest
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+({:thr 0.22, :tp 26.0, :fp 14.0, :fn 15.0, :tn 58.0}
+ {:thr 0.07, :tp 40.0, :fp 62.0, :fn 1.0, :tn 10.0})
+
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.classification_files/image6.png)
+:::
+
+
+Step 4:
+
+
+::: {.sourceClojure}
+```clojure
+(map (fn [row] (select-keys (s/binary-measures-all (dissoc row :thr)) [:recall :specificity :precision :npv])) cheapest)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+({:recall 0.6341463414634146,
+  :specificity 0.8055555555555556,
+  :precision 0.65,
+  :npv 0.7945205479452054}
+ {:recall 0.975609756097561,
+  :specificity 0.13888888888888884,
+  :precision 0.39215686274509803,
+  :npv 0.9090909090909091})
+
+```
+:::
+
+
+The first threshold, 0.22 µg/l, finds 26 of the 41 poor outcomes with 14 false alarms. When a miss is more
+expensive, the best choice jumps to 0.07 µg/l, where 102 of the 113 patients raise an alarm: this marker alone can't
+exclude a poor outcome at a reasonable price.
+
+The threshold was chosen and judged on the same patients, so for new ones the result will be a bit worse.
+
+
+#### Which features separate the species?
+
+Compare two pairs of features of the iris, the size of the sepal and the size of the petal:
+
+1. The classifier: the score of a species is minus the squared distance to its mean flower.
+2. Compute the scores, leaving the classified flower out of the mean.
+3. Compare the areas under ROC and F1 of the predicted species.
+
+Step 1:
+
+
+::: {.sourceClojure}
+```clojure
+(def species-names (distinct species))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn species-scores [features flower others]
+  (vec (for [name (sort species-names)
+             :let [rows (filter (fn [row] (= name (:species row))) others)]]
+         (- (s/sum (for [k features] (m/sq (- (k flower) (s/mean (map k rows))))))))))
+```
+:::
+
+
+Step 2:
+
+
+::: {.sourceClojure}
+```clojure
+(defn all-scores [features]
+  (map-indexed (fn [i flower] (species-scores features flower (concat (take i iris) (drop (inc i) iris)))) iris))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def scores-by-features {"sepal" (all-scores [:sepal_length :sepal_width])
+                         "petal" (all-scores [:petal_length :petal_width])})
+```
+:::
+
+
+Step 3. The predicted species is the one with the highest score:
+
+
+::: {.sourceClojure}
+```clojure
+(defn best-species [scores]
+  (nth (sort species-names) (apply max-key scores (range 3))))
+```
+:::
+
+
+| features | macro AUC | macro F1 | F1 setosa | F1 versicolor | F1 virginica |
+|:--|:--|:--|:--|:--|:--|
+| sepal | 0.860 | 0.804 | 0.962 | 0.714 | 0.735 |
+| petal | 0.987 | 0.960 | 1.000 | 0.941 | 0.939 |
+
+The petal is much better. Setosa is easy with both, and the sepal mixes versicolor with virginica:
+
+::: {.clay-image}
+![](statistics.classification_files/image7.png)
+:::
+
 
 
 ## Reference
@@ -122,7 +1169,7 @@ Deprecated functions, each entry names its replacement:
 - [`->confusion-matrix`](#ref-fastmath-stats--__GT_confusion_matrix)
 :::
 
-### Confusion matrix and measures {.unnumbered}
+### Confusion matrix {.unnumbered}
 
 ##### `confusion-matrix` {#ref-fastmath-stats--confusion_matrix .reference-entry}
 
@@ -185,6 +1232,8 @@ metrics like those provided by [`binary-measures-all`](#ref-fastmath-stats--bina
 
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/classification.clj#L12){.reference-source}
 
+
+### Binary measures {.unnumbered}
 
 ##### `binary-measures` {#ref-fastmath-stats--binary_measures .reference-entry}
 
@@ -347,26 +1396,792 @@ See also [`confusion-matrix`](#ref-fastmath-stats--confusion_matrix), [`binary-m
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/classification.clj#L69){.reference-source}
 
 
-##### `multiclass-measure` {#ref-fastmath-stats--multiclass_measure .reference-entry}
+### Single measures {.unnumbered}
+
+##### `binary/tp` {#ref-fastmath-stats-binary--tp .reference-entry}
 
 ::: {.reference-arglists}
-`(multiclass-measure actual prediction)`  
-`(multiclass-measure actual prediction params)`  
+`(binary/tp {:keys [tp _fp _fn _tn]})`  
+`(binary/tp tp _fp _fn _tn)`  
 :::
 
-Calculates an average of selected metric for multiclass binary classification results using one vs the rest strategy. Possible variants are `macro`, `weighted` and `micro`. 
+True positive
 
-Possible metrics are the same as in [`binary-measures-all`](#ref-fastmath-stats--binary_measures_all).  
-
-Options:
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L10){.reference-source}
 
 
-- `:average` - average function, `nil` or `:micro` (default: `mean`)
-- `:metric` - measure to calculate (default: `:f1-score`).
-- `:weighted?` - `weighted` average variant (default: `false`)
-- `:beta` - beta for `:f-beta` (default: `1.0`)
+##### `binary/fp` {#ref-fastmath-stats-binary--fp .reference-entry}
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/classification.clj#L225){.reference-source}
+::: {.reference-arglists}
+`(binary/fp {:keys [_tp fp _fn _tn]})`  
+`(binary/fp _tp fp _fn _tn)`  
+:::
+
+False positive
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L15){.reference-source}
+
+
+##### `binary/fn` {#ref-fastmath-stats-binary--fn .reference-entry}
+
+::: {.reference-arglists}
+`(binary/fn {:keys [_tp _fp fn _tn]})`  
+`(binary/fn _tp _fp fn _tn)`  
+:::
+
+False negative
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L20){.reference-source}
+
+
+##### `binary/tn` {#ref-fastmath-stats-binary--tn .reference-entry}
+
+::: {.reference-arglists}
+`(binary/tn {:keys [_tp _fp _fn tn]})`  
+`(binary/tn _tp _fp _fn tn)`  
+:::
+
+True negative
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L25){.reference-source}
+
+
+##### `binary/p` {#ref-fastmath-stats-binary--p .reference-entry}
+
+::: {.reference-arglists}
+`(binary/p {:keys [tp fp fn tn]})`  
+`(binary/p tp _fp fn _tn)`  
+:::
+
+Real positive
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L32){.reference-source}
+
+
+##### `binary/n` {#ref-fastmath-stats-binary--n .reference-entry}
+
+::: {.reference-arglists}
+`(binary/n {:keys [tp fp fn tn]})`  
+`(binary/n _tp fp _fn tn)`  
+:::
+
+Real negative
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L37){.reference-source}
+
+
+##### `binary/pp` {#ref-fastmath-stats-binary--pp .reference-entry}
+
+::: {.reference-arglists}
+`(binary/pp {:keys [tp fp fn tn]})`  
+`(binary/pp tp fp _fn _tn)`  
+:::
+
+Predicted positive
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L42){.reference-source}
+
+
+##### `binary/pn` {#ref-fastmath-stats-binary--pn .reference-entry}
+
+::: {.reference-arglists}
+`(binary/pn {:keys [tp fp fn tn]})`  
+`(binary/pn _tp _fp fn tn)`  
+:::
+
+Predicted negative
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L47){.reference-source}
+
+
+##### `binary/total` {#ref-fastmath-stats-binary--total .reference-entry}
+
+::: {.reference-arglists}
+`(binary/total {:keys [tp fp fn tn]})`  
+`(binary/total tp fp fn tn)`  
+:::
+
+Total
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L52){.reference-source}
+
+
+##### `binary/prevalence` {#ref-fastmath-stats-binary--prevalence .reference-entry}
+
+::: {.reference-arglists}
+`(binary/prevalence {:keys [tp fp fn tn]})`  
+`(binary/prevalence tp fp fn tn)`  
+:::
+
+Prevalence, p/(p+n)
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L141){.reference-source}
+
+
+##### `binary/recall` {#ref-fastmath-stats-binary--recall .reference-entry}
+
+::: {.reference-arglists}
+`(binary/recall {:keys [tp fp fn tn]})`  
+`(binary/recall tp _fp fn _tn)`  
+:::
+
+True positive rate, TPR, recall, sensitivity, hit-rate
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L84){.reference-source}
+
+
+##### `binary/sensitivity` {#ref-fastmath-stats-binary--sensitivity .reference-entry}
+
+::: {.reference-arglists}
+`(binary/sensitivity {:keys [tp fp fn tn]})`  
+`(binary/sensitivity tp fp fn tn)`  
+:::
+
+True positive rate, TPR, recall, sensitivity, hit-rate
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L89){.reference-source}
+
+
+##### `binary/tpr` {#ref-fastmath-stats-binary--tpr .reference-entry}
+
+::: {.reference-arglists}
+`(binary/tpr {:keys [tp fp fn tn]})`  
+`(binary/tpr tp fp fn tn)`  
+:::
+
+True positive rate, TPR, recall, sensitivity, hit-rate
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L94){.reference-source}
+
+
+##### `binary/hit-rate` {#ref-fastmath-stats-binary--hit_rate .reference-entry}
+
+::: {.reference-arglists}
+`(binary/hit-rate {:keys [tp fp fn tn]})`  
+`(binary/hit-rate tp fp fn tn)`  
+:::
+
+True positive rate, TPR, recall, sensitivity, hit-rate
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L99){.reference-source}
+
+
+##### `binary/specificity` {#ref-fastmath-stats-binary--specificity .reference-entry}
+
+::: {.reference-arglists}
+`(binary/specificity {:keys [tp fp fn tn]})`  
+`(binary/specificity tp fp fn tn)`  
+:::
+
+True negative rate, TNR, specificity, selectivity
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L124){.reference-source}
+
+
+##### `binary/tnr` {#ref-fastmath-stats-binary--tnr .reference-entry}
+
+::: {.reference-arglists}
+`(binary/tnr {:keys [tp fp fn tn]})`  
+`(binary/tnr tp fp fn tn)`  
+:::
+
+True negative rate, TNR, specificity, selectivity
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L129){.reference-source}
+
+
+##### `binary/selectivity` {#ref-fastmath-stats-binary--selectivity .reference-entry}
+
+::: {.reference-arglists}
+`(binary/selectivity {:keys [tp fp fn tn]})`  
+`(binary/selectivity tp fp fn tn)`  
+:::
+
+True negative rate, TNR, specificity, selectivity
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L134){.reference-source}
+
+
+##### `binary/fall-out` {#ref-fastmath-stats-binary--fall_out .reference-entry}
+
+::: {.reference-arglists}
+`(binary/fall-out {:keys [tp fp fn tn]})`  
+`(binary/fall-out _tp fp _fn tn)`  
+:::
+
+False positive rate, FPR, fall-out
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L114){.reference-source}
+
+
+##### `binary/fpr` {#ref-fastmath-stats-binary--fpr .reference-entry}
+
+::: {.reference-arglists}
+`(binary/fpr {:keys [tp fp fn tn]})`  
+`(binary/fpr tp fp fn tn)`  
+:::
+
+False positive rate, FPR, fall-out
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L119){.reference-source}
+
+
+##### `binary/miss-rate` {#ref-fastmath-stats-binary--miss_rate .reference-entry}
+
+::: {.reference-arglists}
+`(binary/miss-rate {:keys [tp fp fn tn]})`  
+`(binary/miss-rate tp fp fn tn)`  
+:::
+
+False negative rate, FNR, miss-rate
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L109){.reference-source}
+
+
+##### `binary/fnr` {#ref-fastmath-stats-binary--fnr .reference-entry}
+
+::: {.reference-arglists}
+`(binary/fnr {:keys [tp fp fn tn]})`  
+`(binary/fnr tp fp fn tn)`  
+:::
+
+False negative rate, FNR, miss-rate
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L104){.reference-source}
+
+
+##### `binary/precision` {#ref-fastmath-stats-binary--precision .reference-entry}
+
+::: {.reference-arglists}
+`(binary/precision {:keys [tp fp fn tn]})`  
+`(binary/precision tp fp _fn _tn)`  
+:::
+
+Precision, positive predictive value, PPV
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L59){.reference-source}
+
+
+##### `binary/ppv` {#ref-fastmath-stats-binary--ppv .reference-entry}
+
+::: {.reference-arglists}
+`(binary/ppv {:keys [tp fp fn tn]})`  
+`(binary/ppv tp fp fn tn)`  
+:::
+
+Precision, positive predictive value, PPV
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L64){.reference-source}
+
+
+##### `binary/npv` {#ref-fastmath-stats-binary--npv .reference-entry}
+
+::: {.reference-arglists}
+`(binary/npv {:keys [tp fp fn tn]})`  
+`(binary/npv tp fp fn tn)`  
+:::
+
+Negative predictive value
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L79){.reference-source}
+
+
+##### `binary/fdr` {#ref-fastmath-stats-binary--fdr .reference-entry}
+
+::: {.reference-arglists}
+`(binary/fdr {:keys [tp fp fn tn]})`  
+`(binary/fdr tp fp fn tn)`  
+:::
+
+False discovery rate
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L69){.reference-source}
+
+
+##### `binary/for` {#ref-fastmath-stats-binary--for .reference-entry}
+
+::: {.reference-arglists}
+`(binary/for {:keys [tp fp fn tn]})`  
+`(binary/for _tp _fp fn tn)`  
+:::
+
+False omission rate, FOR
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L74){.reference-source}
+
+
+##### `binary/accuracy` {#ref-fastmath-stats-binary--accuracy .reference-entry}
+
+::: {.reference-arglists}
+`(binary/accuracy {:keys [tp fp fn tn]})`  
+`(binary/accuracy tp fp fn tn)`  
+:::
+
+Accuracy
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L149){.reference-source}
+
+
+##### `binary/error` {#ref-fastmath-stats-binary--error .reference-entry}
+
+::: {.reference-arglists}
+`(binary/error {:keys [tp fp fn tn]})`  
+`(binary/error tp fp fn tn)`  
+:::
+
+Error
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L156){.reference-source}
+
+
+##### `binary/ba` {#ref-fastmath-stats-binary--ba .reference-entry}
+
+::: {.reference-arglists}
+`(binary/ba {:keys [tp fp fn tn]})`  
+`(binary/ba tp fp fn tn)`  
+:::
+
+Balanced accuracy
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L163){.reference-source}
+
+
+##### `binary/f1-score` {#ref-fastmath-stats-binary--f1_score .reference-entry}
+
+::: {.reference-arglists}
+`(binary/f1-score {:keys [tp fp fn tn]})`  
+`(binary/f1-score tp fp fn _tn)`  
+:::
+
+F1 score, the harmonic mean of precision and recall: `2*tp/(2*tp+fp+fn)`.
+
+Equivalent to [`->f-beta`](#ref-fastmath-stats-binary--__GT_f_beta) with `beta=1`. See also [`->f-inv-beta`](#ref-fastmath-stats-binary--__GT_f_inv_beta).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L257){.reference-source}
+
+
+##### `binary/->f-beta` {#ref-fastmath-stats-binary--__GT_f_beta .reference-entry}
+
+::: {.reference-arglists}
+`(binary/->f-beta beta)`  
+:::
+
+f-beta score creator, returns f-beta measure function for given `beta`.
+
+`beta` only appears squared in the formula, so its sign doesn't matter --
+`beta` and `-beta` produce the same measure function. See also [`f1-score`](#ref-fastmath-stats-binary--f1_score)
+(the `beta=1` case) and [`->f-inv-beta`](#ref-fastmath-stats-binary--__GT_f_inv_beta) (the reciprocal).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L266){.reference-source}
+
+
+##### `binary/->f-inv-beta` {#ref-fastmath-stats-binary--__GT_f_inv_beta .reference-entry}
+
+::: {.reference-arglists}
+`(binary/->f-inv-beta beta)`  
+:::
+
+Inversed f-beta score creator, returns inversed f-beta measure function for given `beta`
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L280){.reference-source}
+
+
+##### `binary/adj-f-score` {#ref-fastmath-stats-binary--adj_f_score .reference-entry}
+
+::: {.reference-arglists}
+`(binary/adj-f-score {:keys [tp fp fn tn]})`  
+`(binary/adj-f-score tp fp fn tn)`  
+:::
+
+Adjusted f-score, agf
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L290){.reference-source}
+
+
+##### `binary/agf` {#ref-fastmath-stats-binary--agf .reference-entry}
+
+::: {.reference-arglists}
+`(binary/agf {:keys [tp fp fn tn]})`  
+`(binary/agf tp fp fn tn)`  
+:::
+
+Adjusted f-score, agf
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L303){.reference-source}
+
+
+##### `binary/fm` {#ref-fastmath-stats-binary--fm .reference-entry}
+
+::: {.reference-arglists}
+`(binary/fm {:keys [tp fp fn tn]})`  
+`(binary/fm tp fp fn tn)`  
+:::
+
+Fowlkes-Mallows index, FM
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L310){.reference-source}
+
+
+##### `binary/gmean` {#ref-fastmath-stats-binary--gmean .reference-entry}
+
+::: {.reference-arglists}
+`(binary/gmean {:keys [tp fp fn tn]})`  
+`(binary/gmean tp fp fn tn)`  
+:::
+
+Geometric mean score, sqrt(specificity * recall)
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L317){.reference-source}
+
+
+##### `binary/jaccard` {#ref-fastmath-stats-binary--jaccard .reference-entry}
+
+::: {.reference-arglists}
+`(binary/jaccard {:keys [tp fp fn tn]})`  
+`(binary/jaccard tp fp fn _tn)`  
+:::
+
+Jaccard index, threat score, TS, critical success index CSI
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L325){.reference-source}
+
+
+##### `binary/ts` {#ref-fastmath-stats-binary--ts .reference-entry}
+
+::: {.reference-arglists}
+`(binary/ts {:keys [tp fp fn tn]})`  
+`(binary/ts tp fp fn tn)`  
+:::
+
+Jaccard index, threat score, TS, critical success index CSI
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L331){.reference-source}
+
+
+##### `binary/csi` {#ref-fastmath-stats-binary--csi .reference-entry}
+
+::: {.reference-arglists}
+`(binary/csi {:keys [tp fp fn tn]})`  
+`(binary/csi tp fp fn tn)`  
+:::
+
+Jaccard index, threat score, TS, critical success index CSI
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L336){.reference-source}
+
+
+##### `binary/p4` {#ref-fastmath-stats-binary--p4 .reference-entry}
+
+::: {.reference-arglists}
+`(binary/p4 {:keys [tp fp fn tn]})`  
+`(binary/p4 tp fp fn tn)`  
+:::
+
+P4 metric, 
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L250){.reference-source}
+
+
+##### `binary/mcc` {#ref-fastmath-stats-binary--mcc .reference-entry}
+
+::: {.reference-arglists}
+`(binary/mcc {:keys [tp fp fn tn]})`  
+`(binary/mcc tp fp fn tn)`  
+:::
+
+Matthews correlation coefficient, MCC, phi
+
+Returns `##NaN` when any of `tp+fp`, `tp+fn`, `tn+fp`, `tn+fn` is zero (the
+denominator is undefined), matching R's `metrica::mcc` convention. Note this
+differs from scikit-learn's `matthews_corrcoef`, which returns `0.0` (with a
+warning) in that case.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L226){.reference-source}
+
+
+##### `binary/phi` {#ref-fastmath-stats-binary--phi .reference-entry}
+
+::: {.reference-arglists}
+`(binary/phi {:keys [tp fp fn tn]})`  
+`(binary/phi tp fp fn tn)`  
+:::
+
+Matthews correlation coefficient, MCC, phi. Alias of [`mcc`](#ref-fastmath-stats-binary--mcc) -- see its
+docstring for the `##NaN`-on-degenerate-input behavior.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L242){.reference-source}
+
+
+##### `binary/kappa` {#ref-fastmath-stats-binary--kappa .reference-entry}
+
+::: {.reference-arglists}
+`(binary/kappa {:keys [tp fp fn tn]})`  
+`(binary/kappa tp fp fn tn)`  
+:::
+
+Cohen's kappa
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L352){.reference-source}
+
+
+##### `binary/informedness` {#ref-fastmath-stats-binary--informedness .reference-entry}
+
+::: {.reference-arglists}
+`(binary/informedness {:keys [tp fp fn tn]})`  
+`(binary/informedness tp fp fn tn)`  
+:::
+
+Bookmaker informedness, BM
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L195){.reference-source}
+
+
+##### `binary/bm` {#ref-fastmath-stats-binary--bm .reference-entry}
+
+::: {.reference-arglists}
+`(binary/bm {:keys [tp fp fn tn]})`  
+`(binary/bm tp fp fn tn)`  
+:::
+
+Bookmaker informedness, BM
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L202){.reference-source}
+
+
+##### `binary/markedness` {#ref-fastmath-stats-binary--markedness .reference-entry}
+
+::: {.reference-arglists}
+`(binary/markedness {:keys [tp fp fn tn]})`  
+`(binary/markedness tp fp fn tn)`  
+:::
+
+Markedness, MK, deltaP
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L207){.reference-source}
+
+
+##### `binary/mk` {#ref-fastmath-stats-binary--mk .reference-entry}
+
+::: {.reference-arglists}
+`(binary/mk {:keys [tp fp fn tn]})`  
+`(binary/mk tp fp fn tn)`  
+:::
+
+Markedness, MK, deltaP
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L214){.reference-source}
+
+
+##### `binary/deltaP` {#ref-fastmath-stats-binary--deltaP .reference-entry}
+
+::: {.reference-arglists}
+`(binary/deltaP {:keys [tp fp fn tn]})`  
+`(binary/deltaP tp fp fn tn)`  
+:::
+
+Markedness, MK, deltaP
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L219){.reference-source}
+
+
+##### `binary/lr+` {#ref-fastmath-stats-binary--lr_PLUS_ .reference-entry}
+
+::: {.reference-arglists}
+`(binary/lr+ {:keys [tp fp fn tn]})`  
+`(binary/lr+ tp fp fn tn)`  
+:::
+
+Positive likelihood ratio
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L172){.reference-source}
+
+
+##### `binary/lr-` {#ref-fastmath-stats-binary--lr_ .reference-entry}
+
+::: {.reference-arglists}
+`(binary/lr- {:keys [tp fp fn tn]})`  
+`(binary/lr- tp fp fn tn)`  
+:::
+
+Negative likelihood ratio
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L179){.reference-source}
+
+
+##### `binary/dor` {#ref-fastmath-stats-binary--dor .reference-entry}
+
+::: {.reference-arglists}
+`(binary/dor {:keys [tp fp fn tn]})`  
+`(binary/dor tp fp fn tn)`  
+:::
+
+Diagnostic odds ratio
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L186){.reference-source}
+
+
+##### `binary/pt` {#ref-fastmath-stats-binary--pt .reference-entry}
+
+::: {.reference-arglists}
+`(binary/pt {:keys [tp fp fn tn]})`  
+`(binary/pt tp fp fn tn)`  
+:::
+
+Prevalence threshold
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L343){.reference-source}
+
+
+##### `binary/measures` {#ref-fastmath-stats-binary--measures .reference-entry}
+
+Map from measure keyword to its corresponding function.
+
+Every value is a function accepting either a confusion-matrix map (`:tp`/`:fp`/`:fn`/`:tn`
+keys) or the four counts as separate arguments (`tp fp fn tn`), returning a `double`.
+
+Useful for looking up a measure function by name, e.g. `((measures :mcc) confusion-matrix)`.
+
+See also [`binary-measures-all-calc`](#ref-fastmath-stats-binary--binary_measures_all_calc) (computes every measure in one pass) and
+[`infer-confusion-matrix`](#ref-fastmath-stats-binary--infer_confusion_matrix) (builds the confusion-matrix map this expects).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L362){.reference-source}
+
+
+##### `binary/binary-process-list` {#ref-fastmath-stats-binary--binary_process_list .reference-entry}
+
+::: {.reference-arglists}
+`(binary/binary-process-list xs)`  
+`(binary/binary-process-list xs true-value)`  
+:::
+
+Convert binary labels to a true/false values.
+
+Optional `true-value` when is:
+
+
+* `nil` - if labels are numbers, all non-zero values are treated as true. Otherwise each label is coerced with `boolean` (`nil`/`false` become `false`, anything else becomes `true`).
+* a sequence or a set - all values in the collection are treated as true.
+* a function or a map - called with a label, should return any value for true and `false`/`nil` for false.
+* any other value, including a keyword, a symbol and `false` - the labels equal to this value are treated as true.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L408){.reference-source}
+
+
+##### `binary/binary-confusion` {#ref-fastmath-stats-binary--binary_confusion .reference-entry}
+
+::: {.reference-arglists}
+`(binary/binary-confusion t p)`  
+:::
+
+Assign category to a pair of true and predicted values.
+
+Returned category is one of the following:
+
+
+* `:tp` - true positive
+* `:fn` - false negative
+* `:fp` - false positive
+* `:tn` - true negative
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L392){.reference-source}
+
+
+##### `binary/infer-confusion-matrix` {#ref-fastmath-stats-binary--infer_confusion_matrix .reference-entry}
+
+::: {.reference-arglists}
+`(binary/infer-confusion-matrix confusion-matrix)`  
+:::
+
+Construct a confusion matrix from the input.
+
+Returns a map with `:tp`, `:fn`, `:fp` and `:tn` keys.  
+
+Input can be one of:
+
+
+* a map with keys [:t :p], [:t :n], [:f :p] and [:f :n]
+* pair of pairs `tp fn] [fp tn`
+* a sequence of values [tp fn fp tn]
+* a confusion matrix
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L427){.reference-source}
+
+
+##### `binary/binary-measures-all-calc` {#ref-fastmath-stats-binary--binary_measures_all_calc .reference-entry}
+
+::: {.reference-arglists}
+`(binary/binary-measures-all-calc {:keys [tp fp fn tn], :or {tp 0.0, fp 0.0, fn 0.0, tn 0.0}})`  
+:::
+
+Calculates the full battery of binary classification measures from a confusion matrix in a single pass.
+
+This is a bulk, self-contained calculation of nearly every measure also available
+individually (`accuracy`, `precision`, `mcc`, `kappa`, etc., see [`measures`](#ref-fastmath-stats-binary--measures)) plus
+a few convenience keys not exposed as standalone functions (`:cp`/`:cn`/`:pcp`/`:pcn`
+as aliases of `:p`/`:n`/`:pp`/`:pn`, `:f-measure` as an alias of `:f1-score`, and
+`:f-beta`, an f-beta score function of one argument `beta`).
+
+Parameters:
+
+
+- `confusion-matrix` (map): A map with `:tp`, `:fp`, `:fn`, `:tn` keys (numbers,
+  missing keys default to `0.0`), such as one returned by [`infer-confusion-matrix`](#ref-fastmath-stats-binary--infer_confusion_matrix).
+
+Returns a map containing every key in [`measures`](#ref-fastmath-stats-binary--measures) plus `:cp`, `:cn`, `:pcp`, `:pcn`,
+`:f-measure`, `:f-beta`.
+
+Individual measures follow their own function's corner-case behavior, e.g. `:mcc`/`:phi`
+are `##NaN` when their denominator is zero (see [`mcc`](#ref-fastmath-stats-binary--mcc)).
+
+See also [`measures`](#ref-fastmath-stats-binary--measures) (individual measure functions), [`binary-measures-thr`](#ref-fastmath-stats-binary--binary_measures_thr)
+(the same set of measures swept across score thresholds).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L463){.reference-source}
+
+
+##### `binary/binary-measures-thr` {#ref-fastmath-stats-binary--binary_measures_thr .reference-entry}
+
+::: {.reference-arglists}
+`(binary/binary-measures-thr labels scores)`  
+`(binary/binary-measures-thr labels scores true-value)`  
+:::
+
+Calculates binary classification measures at every distinct score threshold, for building ROC/PR-style curves.
+
+For each distinct value in `scores`, treats it as a decision threshold (predict
+positive when score >= threshold) and computes the resulting confusion matrix and
+derived measures. Observations that share the same score are treated as tied: each of them
+has its own entry with the same threshold and an equal part of that threshold's step (fractional `:tp`/`:fp`/`:fn`/`:tn`
+counts can occur as a result).
+
+Parameters:
+
+
+- `labels` (sequence): The true class labels, converted via [`binary-process-list`](#ref-fastmath-stats-binary--binary_process_list)
+  (see `true-value` below).
+
+- `scores` (sequence of numbers): A score per label; higher scores are predicted
+  positive at lower thresholds. Must be the same length as `labels`.
+
+- `true-value` (optional): Passed through to [`binary-process-list`](#ref-fastmath-stats-binary--binary_process_list) to determine
+  which label values count as `true`.
+
+Returns a map with `:p`, `:n`, `:total`, `:prevalence` (scalars) and per-threshold
+sequences (one entry per observation, from highest to lowest threshold, preceded by the threshold `##Inf`) for
+`:thr`, `:tp`, `:fp`, `:fn`, `:tn`, and every rate/score measure (`:accuracy`,
+`:error`, `:tpr`/`:recall`/`:sensitivity`, `:fnr`/`:miss-rate`, `:fpr`/`:fall-out`,
+`:tnr`/`:specificity`, `:ppv`/`:precision`, `:fdr`, `:for`, `:npv`, `:mcc`,
+`:f1-score`, `:kappa`, `:fm`, `:ts`/`:jaccard`).
+
+At the two ends of the threshold sweep, some of these sequences hit a `0/0`
+division; those boundary values are guarded to the nearest well-defined value
+(e.g. `:ppv`/`:fdr` at the highest threshold, `:for`/`:npv` at the lowest) rather
+than left as `##NaN`, matching R `precrec`'s convention for the same case.
+
+See also [`binary-measures-all-calc`](#ref-fastmath-stats-binary--binary_measures_all_calc) (the same measures at a single, fixed
+confusion matrix rather than swept across thresholds).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L553){.reference-source}
 
 
 ### Thresholds {.unnumbered}
@@ -477,6 +2292,30 @@ See also [`auc`](#ref-fastmath-stats--auc), [`binary-measures-thr`](#ref-fastmat
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/classification.clj#L330){.reference-source}
 
 
+### Many classes {.unnumbered}
+
+##### `multiclass-measure` {#ref-fastmath-stats--multiclass_measure .reference-entry}
+
+::: {.reference-arglists}
+`(multiclass-measure actual prediction)`  
+`(multiclass-measure actual prediction params)`  
+:::
+
+Calculates an average of selected metric for multiclass binary classification results using one vs the rest strategy. Possible variants are `macro`, `weighted` and `micro`. 
+
+Possible metrics are the same as in [`binary-measures-all`](#ref-fastmath-stats--binary_measures_all).  
+
+Options:
+
+
+- `:average` - average function, `nil` or `:micro` (default: `mean`)
+- `:metric` - measure to calculate (default: `:f1-score`).
+- `:weighted?` - `weighted` average variant (default: `false`)
+- `:beta` - beta for `:f-beta` (default: `1.0`)
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/classification.clj#L225){.reference-source}
+
+
 ##### `multiclass-auc` {#ref-fastmath-stats--multiclass_auc .reference-entry}
 
 ::: {.reference-arglists}
@@ -517,794 +2356,6 @@ or a map of `{class auc}` when `:average` is `nil`. `NaN` per-class AUC values a
 See also [`auc`](#ref-fastmath-stats--auc), [`auc-roc`](#ref-fastmath-stats--auc_roc), [`binary-measures-thr`](#ref-fastmath-stats--binary_measures_thr).
 
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/classification.clj#L369){.reference-source}
-
-
-### Single measures {.unnumbered}
-
-##### `fastmath.stats.binary/measures` {#ref-fastmath-stats-binary--measures .reference-entry}
-
-Map from measure keyword to its corresponding function.
-
-Every value is a function accepting either a confusion-matrix map (`:tp`/`:fp`/`:fn`/`:tn`
-keys) or the four counts as separate arguments (`tp fp fn tn`), returning a `double`.
-
-Useful for looking up a measure function by name, e.g. `((measures :mcc) confusion-matrix)`.
-
-See also [`binary-measures-all-calc`](#ref-fastmath-stats-binary--binary_measures_all_calc) (computes every measure in one pass) and
-[`infer-confusion-matrix`](#ref-fastmath-stats-binary--infer_confusion_matrix) (builds the confusion-matrix map this expects).
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L362){.reference-source}
-
-
-##### `fastmath.stats.binary/tp` {#ref-fastmath-stats-binary--tp .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/tp {:keys [tp _fp _fn _tn]})`  
-`(fastmath.stats.binary/tp tp _fp _fn _tn)`  
-:::
-
-True positive
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L10){.reference-source}
-
-
-##### `fastmath.stats.binary/fp` {#ref-fastmath-stats-binary--fp .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/fp {:keys [_tp fp _fn _tn]})`  
-`(fastmath.stats.binary/fp _tp fp _fn _tn)`  
-:::
-
-False positive
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L15){.reference-source}
-
-
-##### `fastmath.stats.binary/fn` {#ref-fastmath-stats-binary--fn .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/fn {:keys [_tp _fp fn _tn]})`  
-`(fastmath.stats.binary/fn _tp _fp fn _tn)`  
-:::
-
-False negative
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L20){.reference-source}
-
-
-##### `fastmath.stats.binary/tn` {#ref-fastmath-stats-binary--tn .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/tn {:keys [_tp _fp _fn tn]})`  
-`(fastmath.stats.binary/tn _tp _fp _fn tn)`  
-:::
-
-True negative
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L25){.reference-source}
-
-
-##### `fastmath.stats.binary/p` {#ref-fastmath-stats-binary--p .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/p {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/p tp _fp fn _tn)`  
-:::
-
-Real positive
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L32){.reference-source}
-
-
-##### `fastmath.stats.binary/n` {#ref-fastmath-stats-binary--n .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/n {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/n _tp fp _fn tn)`  
-:::
-
-Real negative
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L37){.reference-source}
-
-
-##### `fastmath.stats.binary/pp` {#ref-fastmath-stats-binary--pp .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/pp {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/pp tp fp _fn _tn)`  
-:::
-
-Predicted positive
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L42){.reference-source}
-
-
-##### `fastmath.stats.binary/pn` {#ref-fastmath-stats-binary--pn .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/pn {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/pn _tp _fp fn tn)`  
-:::
-
-Predicted negative
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L47){.reference-source}
-
-
-##### `fastmath.stats.binary/total` {#ref-fastmath-stats-binary--total .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/total {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/total tp fp fn tn)`  
-:::
-
-Total
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L52){.reference-source}
-
-
-##### `fastmath.stats.binary/precision` {#ref-fastmath-stats-binary--precision .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/precision {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/precision tp fp _fn _tn)`  
-:::
-
-Precision, positive predictive value, PPV
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L59){.reference-source}
-
-
-##### `fastmath.stats.binary/ppv` {#ref-fastmath-stats-binary--ppv .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/ppv {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/ppv tp fp fn tn)`  
-:::
-
-Precision, positive predictive value, PPV
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L64){.reference-source}
-
-
-##### `fastmath.stats.binary/fdr` {#ref-fastmath-stats-binary--fdr .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/fdr {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/fdr tp fp fn tn)`  
-:::
-
-False discovery rate
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L69){.reference-source}
-
-
-##### `fastmath.stats.binary/for` {#ref-fastmath-stats-binary--for .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/for {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/for _tp _fp fn tn)`  
-:::
-
-False omission rate, FOR
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L74){.reference-source}
-
-
-##### `fastmath.stats.binary/npv` {#ref-fastmath-stats-binary--npv .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/npv {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/npv tp fp fn tn)`  
-:::
-
-Negative predictive value
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L79){.reference-source}
-
-
-##### `fastmath.stats.binary/recall` {#ref-fastmath-stats-binary--recall .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/recall {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/recall tp _fp fn _tn)`  
-:::
-
-True positive rate, TPR, recall, sensitivity, hit-rate
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L84){.reference-source}
-
-
-##### `fastmath.stats.binary/sensitivity` {#ref-fastmath-stats-binary--sensitivity .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/sensitivity {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/sensitivity tp fp fn tn)`  
-:::
-
-True positive rate, TPR, recall, sensitivity, hit-rate
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L89){.reference-source}
-
-
-##### `fastmath.stats.binary/tpr` {#ref-fastmath-stats-binary--tpr .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/tpr {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/tpr tp fp fn tn)`  
-:::
-
-True positive rate, TPR, recall, sensitivity, hit-rate
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L94){.reference-source}
-
-
-##### `fastmath.stats.binary/hit-rate` {#ref-fastmath-stats-binary--hit_rate .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/hit-rate {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/hit-rate tp fp fn tn)`  
-:::
-
-True positive rate, TPR, recall, sensitivity, hit-rate
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L99){.reference-source}
-
-
-##### `fastmath.stats.binary/fnr` {#ref-fastmath-stats-binary--fnr .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/fnr {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/fnr tp fp fn tn)`  
-:::
-
-False negative rate, FNR, miss-rate
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L104){.reference-source}
-
-
-##### `fastmath.stats.binary/miss-rate` {#ref-fastmath-stats-binary--miss_rate .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/miss-rate {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/miss-rate tp fp fn tn)`  
-:::
-
-False negative rate, FNR, miss-rate
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L109){.reference-source}
-
-
-##### `fastmath.stats.binary/fall-out` {#ref-fastmath-stats-binary--fall_out .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/fall-out {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/fall-out _tp fp _fn tn)`  
-:::
-
-False positive rate, FPR, fall-out
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L114){.reference-source}
-
-
-##### `fastmath.stats.binary/fpr` {#ref-fastmath-stats-binary--fpr .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/fpr {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/fpr tp fp fn tn)`  
-:::
-
-False positive rate, FPR, fall-out
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L119){.reference-source}
-
-
-##### `fastmath.stats.binary/specificity` {#ref-fastmath-stats-binary--specificity .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/specificity {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/specificity tp fp fn tn)`  
-:::
-
-True negative rate, TNR, specificity, selectivity
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L124){.reference-source}
-
-
-##### `fastmath.stats.binary/tnr` {#ref-fastmath-stats-binary--tnr .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/tnr {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/tnr tp fp fn tn)`  
-:::
-
-True negative rate, TNR, specificity, selectivity
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L129){.reference-source}
-
-
-##### `fastmath.stats.binary/selectivity` {#ref-fastmath-stats-binary--selectivity .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/selectivity {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/selectivity tp fp fn tn)`  
-:::
-
-True negative rate, TNR, specificity, selectivity
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L134){.reference-source}
-
-
-##### `fastmath.stats.binary/prevalence` {#ref-fastmath-stats-binary--prevalence .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/prevalence {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/prevalence tp fp fn tn)`  
-:::
-
-Prevalence, p/(p+n)
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L141){.reference-source}
-
-
-##### `fastmath.stats.binary/accuracy` {#ref-fastmath-stats-binary--accuracy .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/accuracy {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/accuracy tp fp fn tn)`  
-:::
-
-Accuracy
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L149){.reference-source}
-
-
-##### `fastmath.stats.binary/error` {#ref-fastmath-stats-binary--error .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/error {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/error tp fp fn tn)`  
-:::
-
-Error
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L156){.reference-source}
-
-
-##### `fastmath.stats.binary/ba` {#ref-fastmath-stats-binary--ba .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/ba {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/ba tp fp fn tn)`  
-:::
-
-Balanced accuracy
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L163){.reference-source}
-
-
-##### `fastmath.stats.binary/lr+` {#ref-fastmath-stats-binary--lr_PLUS_ .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/lr+ {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/lr+ tp fp fn tn)`  
-:::
-
-Positive likelihood ratio
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L172){.reference-source}
-
-
-##### `fastmath.stats.binary/lr-` {#ref-fastmath-stats-binary--lr_ .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/lr- {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/lr- tp fp fn tn)`  
-:::
-
-Negative likelihood ratio
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L179){.reference-source}
-
-
-##### `fastmath.stats.binary/dor` {#ref-fastmath-stats-binary--dor .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/dor {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/dor tp fp fn tn)`  
-:::
-
-Diagnostic odds ratio
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L186){.reference-source}
-
-
-##### `fastmath.stats.binary/informedness` {#ref-fastmath-stats-binary--informedness .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/informedness {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/informedness tp fp fn tn)`  
-:::
-
-Bookmaker informedness, BM
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L195){.reference-source}
-
-
-##### `fastmath.stats.binary/bm` {#ref-fastmath-stats-binary--bm .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/bm {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/bm tp fp fn tn)`  
-:::
-
-Bookmaker informedness, BM
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L202){.reference-source}
-
-
-##### `fastmath.stats.binary/markedness` {#ref-fastmath-stats-binary--markedness .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/markedness {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/markedness tp fp fn tn)`  
-:::
-
-Markedness, MK, deltaP
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L207){.reference-source}
-
-
-##### `fastmath.stats.binary/mk` {#ref-fastmath-stats-binary--mk .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/mk {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/mk tp fp fn tn)`  
-:::
-
-Markedness, MK, deltaP
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L214){.reference-source}
-
-
-##### `fastmath.stats.binary/deltaP` {#ref-fastmath-stats-binary--deltaP .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/deltaP {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/deltaP tp fp fn tn)`  
-:::
-
-Markedness, MK, deltaP
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L219){.reference-source}
-
-
-##### `fastmath.stats.binary/mcc` {#ref-fastmath-stats-binary--mcc .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/mcc {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/mcc tp fp fn tn)`  
-:::
-
-Matthews correlation coefficient, MCC, phi
-
-Returns `##NaN` when any of `tp+fp`, `tp+fn`, `tn+fp`, `tn+fn` is zero (the
-denominator is undefined), matching R's `metrica::mcc` convention. Note this
-differs from scikit-learn's `matthews_corrcoef`, which returns `0.0` (with a
-warning) in that case.
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L226){.reference-source}
-
-
-##### `fastmath.stats.binary/phi` {#ref-fastmath-stats-binary--phi .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/phi {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/phi tp fp fn tn)`  
-:::
-
-Matthews correlation coefficient, MCC, phi. Alias of [`mcc`](#ref-fastmath-stats-binary--mcc) -- see its
-docstring for the `##NaN`-on-degenerate-input behavior.
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L242){.reference-source}
-
-
-##### `fastmath.stats.binary/p4` {#ref-fastmath-stats-binary--p4 .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/p4 {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/p4 tp fp fn tn)`  
-:::
-
-P4 metric, 
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L250){.reference-source}
-
-
-##### `fastmath.stats.binary/f1-score` {#ref-fastmath-stats-binary--f1_score .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/f1-score {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/f1-score tp fp fn _tn)`  
-:::
-
-F1 score, the harmonic mean of precision and recall: `2*tp/(2*tp+fp+fn)`.
-
-Equivalent to [`->f-beta`](#ref-fastmath-stats-binary--__GT_f_beta) with `beta=1`. See also [`->f-inv-beta`](#ref-fastmath-stats-binary--__GT_f_inv_beta).
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L257){.reference-source}
-
-
-##### `fastmath.stats.binary/->f-beta` {#ref-fastmath-stats-binary--__GT_f_beta .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/->f-beta beta)`  
-:::
-
-f-beta score creator, returns f-beta measure function for given `beta`.
-
-`beta` only appears squared in the formula, so its sign doesn't matter --
-`beta` and `-beta` produce the same measure function. See also [`f1-score`](#ref-fastmath-stats-binary--f1_score)
-(the `beta=1` case) and [`->f-inv-beta`](#ref-fastmath-stats-binary--__GT_f_inv_beta) (the reciprocal).
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L266){.reference-source}
-
-
-##### `fastmath.stats.binary/->f-inv-beta` {#ref-fastmath-stats-binary--__GT_f_inv_beta .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/->f-inv-beta beta)`  
-:::
-
-Inversed f-beta score creator, returns inversed f-beta measure function for given `beta`
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L280){.reference-source}
-
-
-##### `fastmath.stats.binary/adj-f-score` {#ref-fastmath-stats-binary--adj_f_score .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/adj-f-score {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/adj-f-score tp fp fn tn)`  
-:::
-
-Adjusted f-score, agf
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L290){.reference-source}
-
-
-##### `fastmath.stats.binary/agf` {#ref-fastmath-stats-binary--agf .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/agf {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/agf tp fp fn tn)`  
-:::
-
-Adjusted f-score, agf
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L303){.reference-source}
-
-
-##### `fastmath.stats.binary/fm` {#ref-fastmath-stats-binary--fm .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/fm {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/fm tp fp fn tn)`  
-:::
-
-Fowlkes-Mallows index, FM
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L310){.reference-source}
-
-
-##### `fastmath.stats.binary/gmean` {#ref-fastmath-stats-binary--gmean .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/gmean {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/gmean tp fp fn tn)`  
-:::
-
-Geometric mean score, sqrt(specificity * recall)
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L317){.reference-source}
-
-
-##### `fastmath.stats.binary/jaccard` {#ref-fastmath-stats-binary--jaccard .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/jaccard {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/jaccard tp fp fn _tn)`  
-:::
-
-Jaccard index, threat score, TS, critical success index CSI
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L325){.reference-source}
-
-
-##### `fastmath.stats.binary/ts` {#ref-fastmath-stats-binary--ts .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/ts {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/ts tp fp fn tn)`  
-:::
-
-Jaccard index, threat score, TS, critical success index CSI
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L331){.reference-source}
-
-
-##### `fastmath.stats.binary/csi` {#ref-fastmath-stats-binary--csi .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/csi {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/csi tp fp fn tn)`  
-:::
-
-Jaccard index, threat score, TS, critical success index CSI
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L336){.reference-source}
-
-
-##### `fastmath.stats.binary/pt` {#ref-fastmath-stats-binary--pt .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/pt {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/pt tp fp fn tn)`  
-:::
-
-Prevalence threshold
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L343){.reference-source}
-
-
-##### `fastmath.stats.binary/kappa` {#ref-fastmath-stats-binary--kappa .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/kappa {:keys [tp fp fn tn]})`  
-`(fastmath.stats.binary/kappa tp fp fn tn)`  
-:::
-
-Cohen's kappa
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L352){.reference-source}
-
-
-##### `fastmath.stats.binary/binary-confusion` {#ref-fastmath-stats-binary--binary_confusion .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/binary-confusion t p)`  
-:::
-
-Assign category to a pair of true and predicted values.
-
-Returned category is one of the following:
-
-
-* `:tp` - true positive
-* `:fn` - false negative
-* `:fp` - false positive
-* `:tn` - true negative
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L392){.reference-source}
-
-
-##### `fastmath.stats.binary/binary-process-list` {#ref-fastmath-stats-binary--binary_process_list .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/binary-process-list xs)`  
-`(fastmath.stats.binary/binary-process-list xs true-value)`  
-:::
-
-Convert binary labels to a true/false values.
-
-Optional `true-value` when is:
-
-
-* `nil` - if labels are numbers, all non-zero values are treated as true. Otherwise each label is coerced with `boolean` (`nil`/`false` become `false`, anything else becomes `true`).
-* a sequence or a set - all values in the collection are treated as true.
-* a function or a map - called with a label, should return any value for true and `false`/`nil` for false.
-* any other value, including a keyword, a symbol and `false` - the labels equal to this value are treated as true.
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L408){.reference-source}
-
-
-##### `fastmath.stats.binary/infer-confusion-matrix` {#ref-fastmath-stats-binary--infer_confusion_matrix .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/infer-confusion-matrix confusion-matrix)`  
-:::
-
-Construct a confusion matrix from the input.
-
-Returns a map with `:tp`, `:fn`, `:fp` and `:tn` keys.  
-
-Input can be one of:
-
-
-* a map with keys [:t :p], [:t :n], [:f :p] and [:f :n]
-* pair of pairs `tp fn] [fp tn`
-* a sequence of values [tp fn fp tn]
-* a confusion matrix
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L427){.reference-source}
-
-
-##### `fastmath.stats.binary/binary-measures-all-calc` {#ref-fastmath-stats-binary--binary_measures_all_calc .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/binary-measures-all-calc {:keys [tp fp fn tn], :or {tp 0.0, fp 0.0, fn 0.0, tn 0.0}})`  
-:::
-
-Calculates the full battery of binary classification measures from a confusion matrix in a single pass.
-
-This is a bulk, self-contained calculation of nearly every measure also available
-individually (`accuracy`, `precision`, `mcc`, `kappa`, etc., see [`measures`](#ref-fastmath-stats-binary--measures)) plus
-a few convenience keys not exposed as standalone functions (`:cp`/`:cn`/`:pcp`/`:pcn`
-as aliases of `:p`/`:n`/`:pp`/`:pn`, `:f-measure` as an alias of `:f1-score`, and
-`:f-beta`, an f-beta score function of one argument `beta`).
-
-Parameters:
-
-
-- `confusion-matrix` (map): A map with `:tp`, `:fp`, `:fn`, `:tn` keys (numbers,
-  missing keys default to `0.0`), such as one returned by [`infer-confusion-matrix`](#ref-fastmath-stats-binary--infer_confusion_matrix).
-
-Returns a map containing every key in [`measures`](#ref-fastmath-stats-binary--measures) plus `:cp`, `:cn`, `:pcp`, `:pcn`,
-`:f-measure`, `:f-beta`.
-
-Individual measures follow their own function's corner-case behavior, e.g. `:mcc`/`:phi`
-are `##NaN` when their denominator is zero (see [`mcc`](#ref-fastmath-stats-binary--mcc)).
-
-See also [`measures`](#ref-fastmath-stats-binary--measures) (individual measure functions), [`binary-measures-thr`](#ref-fastmath-stats-binary--binary_measures_thr)
-(the same set of measures swept across score thresholds).
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L463){.reference-source}
-
-
-##### `fastmath.stats.binary/binary-measures-thr` {#ref-fastmath-stats-binary--binary_measures_thr .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.binary/binary-measures-thr labels scores)`  
-`(fastmath.stats.binary/binary-measures-thr labels scores true-value)`  
-:::
-
-Calculates binary classification measures at every distinct score threshold, for building ROC/PR-style curves.
-
-For each distinct value in `scores`, treats it as a decision threshold (predict
-positive when score >= threshold) and computes the resulting confusion matrix and
-derived measures. Observations that share the same score are treated as tied: each of them
-has its own entry with the same threshold and an equal part of that threshold's step (fractional `:tp`/`:fp`/`:fn`/`:tn`
-counts can occur as a result).
-
-Parameters:
-
-
-- `labels` (sequence): The true class labels, converted via [`binary-process-list`](#ref-fastmath-stats-binary--binary_process_list)
-  (see `true-value` below).
-
-- `scores` (sequence of numbers): A score per label; higher scores are predicted
-  positive at lower thresholds. Must be the same length as `labels`.
-
-- `true-value` (optional): Passed through to [`binary-process-list`](#ref-fastmath-stats-binary--binary_process_list) to determine
-  which label values count as `true`.
-
-Returns a map with `:p`, `:n`, `:total`, `:prevalence` (scalars) and per-threshold
-sequences (one entry per observation, from highest to lowest threshold, preceded by the threshold `##Inf`) for
-`:thr`, `:tp`, `:fp`, `:fn`, `:tn`, and every rate/score measure (`:accuracy`,
-`:error`, `:tpr`/`:recall`/`:sensitivity`, `:fnr`/`:miss-rate`, `:fpr`/`:fall-out`,
-`:tnr`/`:specificity`, `:ppv`/`:precision`, `:fdr`, `:for`, `:npv`, `:mcc`,
-`:f1-score`, `:kappa`, `:fm`, `:ts`/`:jaccard`).
-
-At the two ends of the threshold sweep, some of these sequences hit a `0/0`
-division; those boundary values are guarded to the nearest well-defined value
-(e.g. `:ppv`/`:fdr` at the highest threshold, `:for`/`:npv` at the lowest) rather
-than left as `##NaN`, matching R `precrec`'s convention for the same case.
-
-See also [`binary-measures-all-calc`](#ref-fastmath-stats-binary--binary_measures_all_calc) (the same measures at a single, fixed
-confusion matrix rather than swept across thresholds).
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L553){.reference-source}
 
 
 ### Deprecated {.unnumbered}

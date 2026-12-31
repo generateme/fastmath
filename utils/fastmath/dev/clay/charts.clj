@@ -416,11 +416,11 @@
 (defn area
   "Curves with the region of an integral shaded. `fs` - a function or `[label f]` pairs sampled over `:domain`; the
   region lies over `:interval` `[a b]` (default: the domain) between the first two curves, or between the only curve
-  and 0. Options: `:shade` (the legend entry of the region, default \"integral\"), `:points` (`[x y]` pairs drawn as
+  and 0; with `:region` (a function, e.g. the lower of two densities) between it and 0. Options: `:shade` (the legend entry of the region, default \"integral\"), `:points` (`[x y]` pairs drawn as
   dots, e.g. the crossings), `:rug` (numbers drawn as ticks along the x axis), `:n` (samples, 200), `:y-domain`, `:title`, `:x`, `:y`, `:width` (700), `:height` (400)."
-  [fs {:keys [domain interval shade points rug n width height] :or {shade "integral" n 200 width 700 height 400} :as options}]
+  [fs {:keys [domain interval region shade points rug n width height] :or {shade "integral" n 200 width 700 height 400} :as options}]
   (let [curves (if (fn? fs) [["f" fs]] fs)
-        [[_ f1] [_ f2]] curves
+        [[_ f1] [_ f2]] (if region [[shade region]] curves)
         lower-curve (or f2 (constantly 0.0))
         [a b] (or interval domain)
         line-rows (for [[label f] curves x (samples domain n)] {:x x :y (f x) :curve label})
@@ -1007,15 +1007,19 @@
   "A stem plot of a discrete sequence (an impulse response, filter taps, coefficients, a line spectrum): a vertical line
   from the baseline to each value with a dot at its end. `ys` - numbers drawn at `0, 1, ...` or at `:xs`. Options: `:xs`,
   `:baseline` (default 0.0; the floor of a spectrum in dB, lower values are drawn at it), `:markers?` (the dots, default
-  true; false for hundreds of stems), `:rules` (numbers, dashed red horizontal lines, e.g. a threshold), `:y-domain`,
-  `:title`, `:x` (default \"n\"), `:y`, `:width` (700), `:height` (400)."
-  [ys {:keys [xs baseline markers? rules y-domain width height] :or {markers? true width 700 height 400} :as options}]
-  (let [floor (double (or baseline 0.0))
+  true; false for hundreds of stems), `:rules` (numbers, dashed red horizontal lines, e.g. a threshold), `:limits` (a
+  number per stem, dashed red lines at plus and minus these values, e.g. confidence bounds), `:y-domain`, `:title`, `:x`
+  (default \"n\"), `:y`, `:width` (700), `:height` (400)."
+  [ys {:keys [xs baseline markers? rules limits y-domain width height] :or {markers? true width 700 height 400} :as options}]
+  (let [limit-line (fn [sign] (chart/line {:data (map (fn [x limit] {:x x :y (m/* (double sign) (double limit))}) (or xs (range)) limits)
+                                           :mapping {:x :x :y :y} :dash [6 4] :line-width 1.5 :color [214 39 40]}))
+        floor (double (or baseline 0.0))
         rows (map (fn [x y] {:x x :y (if baseline (m/max floor (double y)) (double y)) :y0 floor}) (or xs (range)) ys)]
     (render {:charts (cond-> [(chart/rule {:y floor :color [150 150 150]})
                               (chart/segment {:data rows :mapping {:x :x :xend :x :y :y0 :yend :y} :color [40 40 40]})]
                        markers? (conj (chart/scatter {:data rows :mapping {:x :x :y :y} :size 6 :color [40 40 40]}))
-                       (seq rules) (conj (chart/rule {:y (mapv double rules) :dash [6 4] :line-width 1.5 :color [214 39 40]})))
+                       (seq rules) (conj (chart/rule {:y (mapv double rules) :dash [6 4] :line-width 1.5 :color [214 39 40]}))
+                       (seq limits) (into (map limit-line [1.0 -1.0])))
              :scales (if y-domain {:y {:domain y-domain}} {})
              :labels (merge {:x "n"} (labels options))}
             width height)))

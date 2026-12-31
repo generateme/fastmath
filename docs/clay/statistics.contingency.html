@@ -23,6 +23,41 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
 </style>
 
 
@@ -74,6 +109,35 @@ ul.task-list li input[type="checkbox"] {
   }
 }</script>
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -250,10 +314,38 @@ ul.task-list li input[type="checkbox"] {
     <h2 id="toc-title">Table of contents</h2>
    
   <ul>
-  <li><a href="#tables" id="toc-tables" class="nav-link active" data-scroll-target="#tables">Tables</a></li>
+  <li><a href="#tables" id="toc-tables" class="nav-link active" data-scroll-target="#tables">Tables</a>
+  <ul>
+  <li><a href="#from-observations" id="toc-from-observations" class="nav-link" data-scroll-target="#from-observations">From observations</a></li>
+  <li><a href="#from-counts" id="toc-from-counts" class="nav-link" data-scroll-target="#from-counts">From counts</a></li>
+  </ul></li>
+  <li><a href="#tables-22" id="toc-tables-22" class="nav-link" data-scroll-target="#tables-22">Tables 2×2</a>
+  <ul>
+  <li><a href="#risks" id="toc-risks" class="nav-link" data-scroll-target="#risks">Risks</a></li>
+  <li><a href="#measures-of-association" id="toc-measures-of-association" class="nav-link" data-scroll-target="#measures-of-association">Measures of association</a></li>
+  <li><a href="#measures-of-agreement" id="toc-measures-of-agreement" class="nav-link" data-scroll-target="#measures-of-agreement">Measures of agreement</a></li>
+  </ul></li>
   <li><a href="#association" id="toc-association" class="nav-link" data-scroll-target="#association">Association</a></li>
-  <li><a href="#entropy" id="toc-entropy" class="nav-link" data-scroll-target="#entropy">Entropy</a></li>
-  <li><a href="#agreement" id="toc-agreement" class="nav-link" data-scroll-target="#agreement">Agreement</a></li>
+  <li><a href="#entropy" id="toc-entropy" class="nav-link" data-scroll-target="#entropy">Entropy</a>
+  <ul>
+  <li><a href="#a-coin" id="toc-a-coin" class="nav-link" data-scroll-target="#a-coin">A coin</a></li>
+  <li><a href="#the-direction" id="toc-the-direction" class="nav-link" data-scroll-target="#the-direction">The direction</a></li>
+  </ul></li>
+  <li><a href="#agreement" id="toc-agreement" class="nav-link" data-scroll-target="#agreement">Agreement</a>
+  <ul>
+  <li><a href="#small-and-large-disagreements" id="toc-small-and-large-disagreements" class="nav-link" data-scroll-target="#small-and-large-disagreements">Small and large disagreements</a></li>
+  <li><a href="#own-weights" id="toc-own-weights" class="nav-link" data-scroll-target="#own-weights">Own weights</a></li>
+  </ul></li>
+  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a>
+  <ul>
+  <li><a href="#from-independence-to-a-perfect-relation" id="toc-from-independence-to-a-perfect-relation" class="nav-link" data-scroll-target="#from-independence-to-a-perfect-relation">From independence to a perfect relation</a></li>
+  <li><a href="#independent-variables-in-small-samples" id="toc-independent-variables-in-small-samples" class="nav-link" data-scroll-target="#independent-variables-in-small-samples">Independent variables in small samples</a></li>
+  </ul></li>
+  <li><a href="#use-cases" id="toc-use-cases" class="nav-link" data-scroll-target="#use-cases">Use cases</a>
+  <ul>
+  <li><a href="#hair-and-eyes" id="toc-hair-and-eyes" class="nav-link" data-scroll-target="#hair-and-eyes">Hair and eyes</a></li>
+  <li><a href="#which-feature-tells-most-about-the-engine" id="toc-which-feature-tells-most-about-the-engine" class="nav-link" data-scroll-target="#which-feature-tells-most-about-the-engine">Which feature tells most about the engine?</a></li>
+  </ul></li>
   <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
   <ul>
   <li><a href="#tables-1" id="toc-tables-1" class="nav-link" data-scroll-target="#tables-1">Tables</a>
@@ -261,6 +353,9 @@ ul.task-list li input[type="checkbox"] {
   <li><a href="#ref-fastmath-stats--contingency_table" id="toc-ref-fastmath-stats--contingency_table" class="nav-link" data-scroll-target="#ref-fastmath-stats--contingency_table"><code>contingency-table</code></a></li>
   <li><a href="#ref-fastmath-stats--rows__GT_contingency_table" id="toc-ref-fastmath-stats--rows__GT_contingency_table" class="nav-link" data-scroll-target="#ref-fastmath-stats--rows__GT_contingency_table"><code>rows-&gt;contingency-table</code></a></li>
   <li><a href="#ref-fastmath-stats--contingency_table__GT_marginals" id="toc-ref-fastmath-stats--contingency_table__GT_marginals" class="nav-link" data-scroll-target="#ref-fastmath-stats--contingency_table__GT_marginals"><code>contingency-table-&gt;marginals</code></a></li>
+  </ul></li>
+  <li><a href="#tables-22-1" id="toc-tables-22-1" class="nav-link" data-scroll-target="#tables-22-1">Tables 2×2</a>
+  <ul>
   <li><a href="#ref-fastmath-stats--contingency_2x2_measures" id="toc-ref-fastmath-stats--contingency_2x2_measures" class="nav-link" data-scroll-target="#ref-fastmath-stats--contingency_2x2_measures"><code>contingency-2x2-measures</code></a></li>
   <li><a href="#ref-fastmath-stats--contingency_2x2_measures_all" id="toc-ref-fastmath-stats--contingency_2x2_measures_all" class="nav-link" data-scroll-target="#ref-fastmath-stats--contingency_2x2_measures_all"><code>contingency-2x2-measures-all</code></a></li>
   </ul></li>
@@ -323,7 +418,22 @@ ul.task-list li input[type="checkbox"] {
 </style>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
 <script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
-<p>This page will cover tables of counts, the association of categorical variables, entropy and the agreement of raters. It is not written yet: it lists its functions with their reference.</p>
+<p>A contingency table counts how often the values of two categorical variables occur together. This page covers:</p>
+<ul>
+<li><p><strong>Tables</strong>: <code>contingency-table</code> and <code>rows-&gt;contingency-table</code> build a table from data or from rows, <code>contingency-table-&gt;marginals</code> adds the totals.</p></li>
+<li><p><strong>Tables 2×2</strong>: <code>contingency-2x2-measures</code>, risks, odds and about 20 measures of the smallest table.</p></li>
+<li><p><strong>Association</strong>: <code>cramers-v</code> and related measures, how strongly two variables depend on each other.</p></li>
+<li><p><strong>Entropy</strong>: <code>entropy</code>, <code>mutual-information</code> and <code>theils-u</code>, the same question in units of information, and which variable tells more about the other.</p></li>
+<li><p><strong>Agreement</strong>: <code>cohens-kappa</code> and <code>weighted-kappa</code>, how well two raters agree.</p></li>
+<li><p><strong>Comparison</strong>: the measures of association from independence to a perfect relation, and in small samples.</p></li>
+<li><p><strong>Use cases</strong>: the colours of hair and eyes, and the number of cylinders guessed from other features of a car.</p></li>
+</ul>
+<p>Whether an association can be a result of chance is a question for the tests of the page <a href="statistics.tests_distribution.html">Tests of distribution and counts</a>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.stats <span class="at">:as</span> s]</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>         '[fastmath.core <span class="at">:as</span> m]</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>         '[fastmath.random <span class="at">:as</span> r])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 <section id="tables" class="level2">
 <h2 class="anchored" data-anchor-id="tables">Tables</h2>
 <div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
@@ -340,11 +450,1222 @@ ul.task-list li input[type="checkbox"] {
 <li><a href="#ref-fastmath-stats--contingency_table"><code>contingency-table</code></a></li>
 <li><a href="#ref-fastmath-stats--rows__GT_contingency_table"><code>rows-&gt;contingency-table</code></a></li>
 <li><a href="#ref-fastmath-stats--contingency_table__GT_marginals"><code>contingency-table-&gt;marginals</code></a></li>
+</ul>
+</div>
+</div>
+<p>A table is a map from a pair <code>[row column]</code> to a count. The measures of association and agreement accept it, the rows of counts, or two sequences of paired observations. The entropy of pairs needs the two sequences.</p>
+<p>The calls:</p>
+<ul>
+<li><p><code>(contingency-table &amp; seqs)</code> - counts the pairs (or longer tuples) of the values at the same positions, for one sequence the values themselves; returns a map.</p></li>
+<li><p><code>(rows-&gt;contingency-table xss)</code> - a table from rows of counts, with the row and column numbers from 0 as the keys; returns a map without the zero counts.</p></li>
+<li><p><code>(contingency-table-&gt;marginals ct)</code> - the totals; returns a map.</p></li>
+</ul>
+<p>The returned map of <code>contingency-table-&gt;marginals</code>:</p>
+<ul>
+<li><code>:rows</code>, <code>:cols</code> - the total of each row and column, pairs <code>[category total]</code> in sorted order;</li>
+<li><code>:n</code> - the total of the table;</li>
+<li><code>:diag</code> - the cells with the same category in the row and in the column.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>seqs</code></td>
+<td style="text-align: left;">paired observations</td>
+<td style="text-align: left;">one or more sequences of any values; the longer ones are cut to the shortest</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>xss</code></td>
+<td style="text-align: left;">rows of counts</td>
+<td style="text-align: left;">a sequence of sequences of integers</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>ct</code></td>
+<td style="text-align: left;">a table</td>
+<td style="text-align: left;">a map or rows of counts</td>
+</tr>
+</tbody>
+</table>
+<section id="from-observations" class="level4">
+<h4 class="anchored" data-anchor-id="from-observations">From observations</h4>
+<p>The numbers of cylinders and of forward gears of 32 cars:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cars </span>(data/dataset <span class="at">:mtcars</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="data-table">
+<div class="table-responsive">
+<table class="table table-hover clay-table caption-top">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">column-1</th>
+<th data-quarto-table-cell-role="th">mpg</th>
+<th data-quarto-table-cell-role="th">cyl</th>
+<th data-quarto-table-cell-role="th">disp</th>
+<th data-quarto-table-cell-role="th">hp</th>
+<th data-quarto-table-cell-role="th">drat</th>
+<th data-quarto-table-cell-role="th">wt</th>
+<th data-quarto-table-cell-role="th">qsec</th>
+<th data-quarto-table-cell-role="th">vs</th>
+<th data-quarto-table-cell-role="th">am</th>
+<th data-quarto-table-cell-role="th">gear</th>
+<th data-quarto-table-cell-role="th">carb</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Mazda RX4</td>
+<td>21</td>
+<td>6</td>
+<td>160</td>
+<td>110</td>
+<td>3.90000</td>
+<td>2.62000</td>
+<td>16.4600</td>
+<td>0</td>
+<td>1</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Mazda RX4 Wag</td>
+<td>21</td>
+<td>6</td>
+<td>160</td>
+<td>110</td>
+<td>3.90000</td>
+<td>2.87500</td>
+<td>17.0200</td>
+<td>0</td>
+<td>1</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>Datsun 710</td>
+<td>22.8000</td>
+<td>4</td>
+<td>108</td>
+<td>93</td>
+<td>3.85000</td>
+<td>2.32000</td>
+<td>18.6100</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td>Hornet 4 Drive</td>
+<td>21.4000</td>
+<td>6</td>
+<td>258</td>
+<td>110</td>
+<td>3.08000</td>
+<td>3.21500</td>
+<td>19.4400</td>
+<td>1</td>
+<td>0</td>
+<td>3</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>Hornet Sportabout</td>
+<td>18.7000</td>
+<td>8</td>
+<td>360</td>
+<td>175</td>
+<td>3.15000</td>
+<td>3.44000</td>
+<td>17.0200</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Valiant</td>
+<td>18.1000</td>
+<td>6</td>
+<td>225</td>
+<td>105</td>
+<td>2.76000</td>
+<td>3.46000</td>
+<td>20.2200</td>
+<td>1</td>
+<td>0</td>
+<td>3</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>Duster 360</td>
+<td>14.3000</td>
+<td>8</td>
+<td>360</td>
+<td>245</td>
+<td>3.21000</td>
+<td>3.57000</td>
+<td>15.8400</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Merc 240D</td>
+<td>24.4000</td>
+<td>4</td>
+<td>146.700</td>
+<td>62</td>
+<td>3.69000</td>
+<td>3.19000</td>
+<td>20</td>
+<td>1</td>
+<td>0</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>Merc 230</td>
+<td>22.8000</td>
+<td>4</td>
+<td>140.800</td>
+<td>95</td>
+<td>3.92000</td>
+<td>3.15000</td>
+<td>22.9000</td>
+<td>1</td>
+<td>0</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Merc 280</td>
+<td>19.2000</td>
+<td>6</td>
+<td>167.600</td>
+<td>123</td>
+<td>3.92000</td>
+<td>3.44000</td>
+<td>18.3000</td>
+<td>1</td>
+<td>0</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>Merc 280C</td>
+<td>17.8000</td>
+<td>6</td>
+<td>167.600</td>
+<td>123</td>
+<td>3.92000</td>
+<td>3.44000</td>
+<td>18.9000</td>
+<td>1</td>
+<td>0</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Merc 450SE</td>
+<td>16.4000</td>
+<td>8</td>
+<td>275.800</td>
+<td>180</td>
+<td>3.07000</td>
+<td>4.07000</td>
+<td>17.4000</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>3</td>
+</tr>
+<tr class="odd">
+<td>Merc 450SL</td>
+<td>17.3000</td>
+<td>8</td>
+<td>275.800</td>
+<td>180</td>
+<td>3.07000</td>
+<td>3.73000</td>
+<td>17.6000</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>3</td>
+</tr>
+<tr class="even">
+<td>Merc 450SLC</td>
+<td>15.2000</td>
+<td>8</td>
+<td>275.800</td>
+<td>180</td>
+<td>3.07000</td>
+<td>3.78000</td>
+<td>18</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>3</td>
+</tr>
+<tr class="odd">
+<td>Cadillac Fleetwood</td>
+<td>10.4000</td>
+<td>8</td>
+<td>472</td>
+<td>205</td>
+<td>2.93000</td>
+<td>5.25000</td>
+<td>17.9800</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Lincoln Continental</td>
+<td>10.4000</td>
+<td>8</td>
+<td>460</td>
+<td>215</td>
+<td>3</td>
+<td>5.42400</td>
+<td>17.8200</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>Chrysler Imperial</td>
+<td>14.7000</td>
+<td>8</td>
+<td>440</td>
+<td>230</td>
+<td>3.23000</td>
+<td>5.34500</td>
+<td>17.4200</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Fiat 128</td>
+<td>32.4000</td>
+<td>4</td>
+<td>78.7000</td>
+<td>66</td>
+<td>4.08000</td>
+<td>2.20000</td>
+<td>19.4700</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>Honda Civic</td>
+<td>30.4000</td>
+<td>4</td>
+<td>75.7000</td>
+<td>52</td>
+<td>4.93000</td>
+<td>1.61500</td>
+<td>18.5200</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Toyota Corolla</td>
+<td>33.9000</td>
+<td>4</td>
+<td>71.1000</td>
+<td>65</td>
+<td>4.22000</td>
+<td>1.83500</td>
+<td>19.9000</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>Toyota Corona</td>
+<td>21.5000</td>
+<td>4</td>
+<td>120.100</td>
+<td>97</td>
+<td>3.70000</td>
+<td>2.46500</td>
+<td>20.0100</td>
+<td>1</td>
+<td>0</td>
+<td>3</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td>Dodge Challenger</td>
+<td>15.5000</td>
+<td>8</td>
+<td>318</td>
+<td>150</td>
+<td>2.76000</td>
+<td>3.52000</td>
+<td>16.8700</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>AMC Javelin</td>
+<td>15.2000</td>
+<td>8</td>
+<td>304</td>
+<td>150</td>
+<td>3.15000</td>
+<td>3.43500</td>
+<td>17.3000</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Camaro Z28</td>
+<td>13.3000</td>
+<td>8</td>
+<td>350</td>
+<td>245</td>
+<td>3.73000</td>
+<td>3.84000</td>
+<td>15.4100</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>Pontiac Firebird</td>
+<td>19.2000</td>
+<td>8</td>
+<td>400</td>
+<td>175</td>
+<td>3.08000</td>
+<td>3.84500</td>
+<td>17.0500</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Fiat X1-9</td>
+<td>27.3000</td>
+<td>4</td>
+<td>79</td>
+<td>66</td>
+<td>4.08000</td>
+<td>1.93500</td>
+<td>18.9000</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>Porsche 914-2</td>
+<td>26</td>
+<td>4</td>
+<td>120.300</td>
+<td>91</td>
+<td>4.43000</td>
+<td>2.14000</td>
+<td>16.7000</td>
+<td>0</td>
+<td>1</td>
+<td>5</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Lotus Europa</td>
+<td>30.4000</td>
+<td>4</td>
+<td>95.1000</td>
+<td>113</td>
+<td>3.77000</td>
+<td>1.51300</td>
+<td>16.9000</td>
+<td>1</td>
+<td>1</td>
+<td>5</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>Ford Pantera L</td>
+<td>15.8000</td>
+<td>8</td>
+<td>351</td>
+<td>264</td>
+<td>4.22000</td>
+<td>3.17000</td>
+<td>14.5000</td>
+<td>0</td>
+<td>1</td>
+<td>5</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Ferrari Dino</td>
+<td>19.7000</td>
+<td>6</td>
+<td>145</td>
+<td>175</td>
+<td>3.62000</td>
+<td>2.77000</td>
+<td>15.5000</td>
+<td>0</td>
+<td>1</td>
+<td>5</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>Maserati Bora</td>
+<td>15</td>
+<td>8</td>
+<td>301</td>
+<td>335</td>
+<td>3.54000</td>
+<td>3.57000</td>
+<td>14.6000</td>
+<td>0</td>
+<td>1</td>
+<td>5</td>
+<td>8</td>
+</tr>
+<tr class="even">
+<td>Volvo 142E</td>
+<td>21.4000</td>
+<td>4</td>
+<td>121</td>
+<td>109</td>
+<td>4.11000</td>
+<td>2.78000</td>
+<td>18.6000</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Data: Motor Trend car road tests (1974), R datasets package <code>mtcars</code> (Henderson &amp; Velleman 1981); licence: Part of R (GPL-2 | GPL-3). <a href="clay/data/mtcars.csv">CSV</a>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cylinders </span>(<span class="kw">map</span> (<span class="kw">comp</span> <span class="kw">long</span> <span class="at">:cyl</span>) cars))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> gears </span>(<span class="kw">map</span> (<span class="kw">comp</span> <span class="kw">long</span> <span class="at">:gear</span>) cars))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cylinders-gears </span>(s/contingency-table cylinders gears))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>cylinders-gears</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>{[<span class="dv">6</span> <span class="dv">4</span>] <span class="dv">4</span>,</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a> [<span class="dv">4</span> <span class="dv">4</span>] <span class="dv">8</span>,</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a> [<span class="dv">6</span> <span class="dv">3</span>] <span class="dv">2</span>,</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a> [<span class="dv">8</span> <span class="dv">3</span>] <span class="dv">12</span>,</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a> [<span class="dv">4</span> <span class="dv">3</span>] <span class="dv">1</span>,</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a> [<span class="dv">4</span> <span class="dv">5</span>] <span class="dv">2</span>,</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a> [<span class="dv">8</span> <span class="dv">5</span>] <span class="dv">2</span>,</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a> [<span class="dv">6</span> <span class="dv">5</span>] <span class="dv">1</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(s/contingency-table-&gt;marginals cylinders-gears)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:rows</span> ([<span class="dv">4</span> <span class="fl">11.0</span>] [<span class="dv">6</span> <span class="fl">7.0</span>] [<span class="dv">8</span> <span class="fl">14.0</span>]),</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:cols</span> ([<span class="dv">3</span> <span class="fl">15.0</span>] [<span class="dv">4</span> <span class="fl">12.0</span>] [<span class="dv">5</span> <span class="fl">5.0</span>]),</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:n</span> <span class="fl">32.0</span>,</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:diag</span> ([[<span class="dv">4</span> <span class="dv">4</span>] <span class="dv">8</span>])}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.contingency_files/image0.png" class="img-fluid"></p>
+</div>
+<p>Most of the 8-cylinder cars have 3 gears. The cell of 8 cylinders and 4 gears is empty: such a pair is not in the map.</p>
+</section>
+<section id="from-counts" class="level4">
+<h4 class="anchored" data-anchor-id="from-counts">From counts</h4>
+<p>The hair and eye colours of 592 students come already counted, also by sex. Add up both sexes:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> students </span>(data/dataset <span class="at">:HairEyeColor</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="data-table">
+<div class="table-responsive">
+<table class="table table-hover clay-table caption-top">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">Hair</th>
+<th data-quarto-table-cell-role="th">Eye</th>
+<th data-quarto-table-cell-role="th">Sex</th>
+<th data-quarto-table-cell-role="th">Freq</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Black</td>
+<td>Brown</td>
+<td>Male</td>
+<td>32</td>
+</tr>
+<tr class="even">
+<td>Brown</td>
+<td>Brown</td>
+<td>Male</td>
+<td>53</td>
+</tr>
+<tr class="odd">
+<td>Red</td>
+<td>Brown</td>
+<td>Male</td>
+<td>10</td>
+</tr>
+<tr class="even">
+<td>Blond</td>
+<td>Brown</td>
+<td>Male</td>
+<td>3</td>
+</tr>
+<tr class="odd">
+<td>Black</td>
+<td>Blue</td>
+<td>Male</td>
+<td>11</td>
+</tr>
+<tr class="even">
+<td>Brown</td>
+<td>Blue</td>
+<td>Male</td>
+<td>50</td>
+</tr>
+<tr class="odd">
+<td>Red</td>
+<td>Blue</td>
+<td>Male</td>
+<td>10</td>
+</tr>
+<tr class="even">
+<td>Blond</td>
+<td>Blue</td>
+<td>Male</td>
+<td>30</td>
+</tr>
+<tr class="odd">
+<td>Black</td>
+<td>Hazel</td>
+<td>Male</td>
+<td>10</td>
+</tr>
+<tr class="even">
+<td>Brown</td>
+<td>Hazel</td>
+<td>Male</td>
+<td>25</td>
+</tr>
+<tr class="odd">
+<td>Red</td>
+<td>Hazel</td>
+<td>Male</td>
+<td>7</td>
+</tr>
+<tr class="even">
+<td>Blond</td>
+<td>Hazel</td>
+<td>Male</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>Black</td>
+<td>Green</td>
+<td>Male</td>
+<td>3</td>
+</tr>
+<tr class="even">
+<td>Brown</td>
+<td>Green</td>
+<td>Male</td>
+<td>15</td>
+</tr>
+<tr class="odd">
+<td>Red</td>
+<td>Green</td>
+<td>Male</td>
+<td>7</td>
+</tr>
+<tr class="even">
+<td>Blond</td>
+<td>Green</td>
+<td>Male</td>
+<td>8</td>
+</tr>
+<tr class="odd">
+<td>Black</td>
+<td>Brown</td>
+<td>Female</td>
+<td>36</td>
+</tr>
+<tr class="even">
+<td>Brown</td>
+<td>Brown</td>
+<td>Female</td>
+<td>66</td>
+</tr>
+<tr class="odd">
+<td>Red</td>
+<td>Brown</td>
+<td>Female</td>
+<td>16</td>
+</tr>
+<tr class="even">
+<td>Blond</td>
+<td>Brown</td>
+<td>Female</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>Black</td>
+<td>Blue</td>
+<td>Female</td>
+<td>9</td>
+</tr>
+<tr class="even">
+<td>Brown</td>
+<td>Blue</td>
+<td>Female</td>
+<td>34</td>
+</tr>
+<tr class="odd">
+<td>Red</td>
+<td>Blue</td>
+<td>Female</td>
+<td>7</td>
+</tr>
+<tr class="even">
+<td>Blond</td>
+<td>Blue</td>
+<td>Female</td>
+<td>64</td>
+</tr>
+<tr class="odd">
+<td>Black</td>
+<td>Hazel</td>
+<td>Female</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>Brown</td>
+<td>Hazel</td>
+<td>Female</td>
+<td>29</td>
+</tr>
+<tr class="odd">
+<td>Red</td>
+<td>Hazel</td>
+<td>Female</td>
+<td>7</td>
+</tr>
+<tr class="even">
+<td>Blond</td>
+<td>Hazel</td>
+<td>Female</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>Black</td>
+<td>Green</td>
+<td>Female</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Brown</td>
+<td>Green</td>
+<td>Female</td>
+<td>14</td>
+</tr>
+<tr class="odd">
+<td>Red</td>
+<td>Green</td>
+<td>Female</td>
+<td>7</td>
+</tr>
+<tr class="even">
+<td>Blond</td>
+<td>Green</td>
+<td>Female</td>
+<td>8</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Data: Hair and eye colour of 592 statistics students, R datasets package <code>HairEyeColor</code> (Snee 1974; split by sex by Friendly 1992); licence: Part of R (GPL-2 | GPL-3). <a href="clay/data/HairEyeColor.csv">CSV</a>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> hair-eyes</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">reduce</span> (<span class="kw">fn</span> [table {<span class="at">:keys</span> [Hair Eye Freq]}] (<span class="kw">update</span> table [Hair Eye] (<span class="kw">fnil</span> <span class="kw">+</span> <span class="dv">0</span>) (<span class="kw">long</span> Freq))) {} students))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.contingency_files/image1.png" class="img-fluid"></p>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(s/contingency-table [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:a</span> <span class="at">:a</span>]) <span class="co">;; =&gt; {:a 3, :b 1}</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>(s/contingency-table [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:a</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">1</span>]) <span class="co">;; =&gt; {[:a 1] 2, [:b 2] 1}</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>(s/contingency-table [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:a</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">1</span>] [<span class="st">"x"</span> <span class="st">"x"</span> <span class="st">"y"</span>]) <span class="co">;; =&gt; {[:a 1 "x"] 1, [:b 2 "x"] 1, [:a 1 "y"] 1}</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>(s/rows-&gt;contingency-table [[<span class="dv">10</span> <span class="dv">5</span>] [<span class="dv">0</span> <span class="dv">12</span>]]) <span class="co">;; =&gt; {[0 0] 10, [0 1] 5, [1 1] 12}</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>(s/contingency-table-&gt;marginals [[<span class="dv">10</span> <span class="dv">5</span>] [<span class="dv">3</span> <span class="dv">12</span>]]) <span class="co">;; =&gt; {:rows ([0 15.0] [1 15.0]), :cols ([0 13.0] [1 17.0]), :n 30.0, :diag ([[0 0] 10] [[1 1] 12])}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="tables-22" class="level2">
+<h2 class="anchored" data-anchor-id="tables-22">Tables 2×2</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
 <li><a href="#ref-fastmath-stats--contingency_2x2_measures"><code>contingency-2x2-measures</code></a></li>
 <li><a href="#ref-fastmath-stats--contingency_2x2_measures_all"><code>contingency-2x2-measures-all</code></a></li>
 </ul>
 </div>
 </div>
+<p>The smallest table compares two groups by a yes or no outcome: treated and not treated, ill and healthy. The four counts are called:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: left;">event</th>
+<th style="text-align: left;">no event</th>
+<th style="text-align: left;">total</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">exposed or treated</td>
+<td style="text-align: left;"><span class="math inline">\(a\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(b\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(r_1 = a + b\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">control</td>
+<td style="text-align: left;"><span class="math inline">\(c\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(d\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(r_2 = c + d\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">total</td>
+<td style="text-align: left;"><span class="math inline">\(c_1 = a + c\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(c_2 = b + d\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(n\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>The order of the rows and the columns matters for the risks and the odds ratio.</p>
+<p>The calls, both functions accept the same arguments and return a map:</p>
+<ul>
+<li><code>(contingency-2x2-measures-all a b c d)</code>, <code>(contingency-2x2-measures a b c d)</code> - four counts.</li>
+<li><code>(contingency-2x2-measures-all [a b] [c d])</code>, <code>(contingency-2x2-measures [a b] [c d])</code> - two rows.</li>
+<li><code>(contingency-2x2-measures-all map-or-seq)</code>, <code>(contingency-2x2-measures map-or-seq)</code> - one representation of the table.</li>
+</ul>
+<p>The first returns everything, the second only the measures of association and agreement with <code>:OR</code>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>a</code>, <code>b</code>, <code>c</code>, <code>d</code></td>
+<td style="text-align: left;">the counts of the table</td>
+<td style="text-align: left;">non-negative integers</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>map-or-seq</code></td>
+<td style="text-align: left;">the table in one argument</td>
+<td style="text-align: left;"><code>[a b c d]</code>, <code>[[a b] [c d]]</code> or <code>{:a a :b b :c c :d d}</code>, where a missing key is 0</td>
+</tr>
+</tbody>
+</table>
+<p>The returned map of <code>contingency-2x2-measures-all</code>:</p>
+<ul>
+<li><code>:n</code>, <code>:table</code>, <code>:marginals</code> - the total, the four counts, the totals of rows and columns;</li>
+<li><code>:expected</code> - the counts expected for independent variables;</li>
+<li><code>:proportions</code> - the shares in the whole <code>:table</code>, in the <code>:rows</code>, in the <code>:cols</code>, and the <code>:marginals</code>;</li>
+<li><code>:OR</code>, <code>:lOR</code>, <code>:SE</code> - the odds ratio, its logarithm, and the standard error of the <strong>logarithm</strong>;</li>
+<li><code>:RR</code> - the relative risk;</li>
+<li><code>:risk</code> - the risks, see the table below;</li>
+<li><code>:measures</code> - the measures of association and agreement, see the tables below;</li>
+<li><code>:p-values</code> - the p-values of <code>:chi2</code>, <code>:yates</code> and <code>:cochran-mantel-haenszel</code>.</li>
+</ul>
+<section id="risks" class="level4">
+<h4 class="anchored" data-anchor-id="risks">Risks</h4>
+<p>The share of events is the risk: <span class="math inline">\(\text{EER} = a / r_1\)</span> in the exposed group and <span class="math inline">\(\text{CER} = c / r_2\)</span> in the control group. The keys of <code>:risk</code> compare them:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 49%">
+<col style="width: 30%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">key</th>
+<th style="text-align: left;">meaning</th>
+<th style="text-align: left;">formula</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>:EER</code>, <code>:CER</code></td>
+<td style="text-align: left;">risk of the exposed and of the control group</td>
+<td style="text-align: left;"><span class="math inline">\(a/r_1\)</span>, <span class="math inline">\(c/r_2\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:ES</code>, <code>:CS</code></td>
+<td style="text-align: left;">sizes of both groups</td>
+<td style="text-align: left;"><span class="math inline">\(r_1\)</span>, <span class="math inline">\(r_2\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:RR</code></td>
+<td style="text-align: left;">relative risk</td>
+<td style="text-align: left;"><span class="math inline">\(\text{EER}/\text{CER}\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:RD</code>, <code>:ARI</code></td>
+<td style="text-align: left;">risk difference, absolute risk increase</td>
+<td style="text-align: left;"><span class="math inline">\(\text{EER} - \text{CER}\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:ARR</code></td>
+<td style="text-align: left;">absolute risk reduction</td>
+<td style="text-align: left;"><span class="math inline">\(\text{CER} - \text{EER}\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:RRR</code>, <code>:PFu</code></td>
+<td style="text-align: left;">relative risk reduction, preventable fraction</td>
+<td style="text-align: left;"><span class="math inline">\(1 - \text{RR}\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:RRI</code></td>
+<td style="text-align: left;">relative risk increase</td>
+<td style="text-align: left;"><span class="math inline">\(\text{RR} - 1\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:AFe</code></td>
+<td style="text-align: left;">share of the events of the exposed caused by the exposure</td>
+<td style="text-align: left;"><span class="math inline">\((\text{RR} - 1)/\text{RR}\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:NNT</code></td>
+<td style="text-align: left;">number needed to treat, how many treatments prevent one event</td>
+<td style="text-align: left;"><span class="math inline">\(1/\text{ARR}\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:NNH</code></td>
+<td style="text-align: left;">number needed to harm</td>
+<td style="text-align: left;"><span class="math inline">\(-\text{NNT}\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>In the Physicians’ Health Study (preliminary report, 1988) 11037 physicians took aspirin and 11034 a placebo. 104 and 189 of them had a heart attack:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> aspirin </span>(s/contingency<span class="dv">-2</span>x2-measures-all <span class="dv">104</span> <span class="dv">10933</span> <span class="dv">189</span> <span class="dv">10845</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">select-keys</span> (<span class="at">:risk</span> aspirin) [<span class="at">:EER</span> <span class="at">:CER</span> <span class="at">:RR</span> <span class="at">:RRR</span> <span class="at">:ARR</span> <span class="at">:NNT</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:EER</span> <span class="fl">0.009422850412249705</span>,</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:CER</span> <span class="fl">0.017128874388254486</span>,</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:RR</span> <span class="fl">0.5501149812103875</span>,</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:RRR</span> <span class="fl">0.4498850187896125</span>,</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:ARR</span> <span class="fl">0.0077060239760047815</span>,</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a> <span class="at">:NNT</span> <span class="fl">129.76860740556037</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Aspirin reduced the risk by 45%, from 1.7% to 0.9%. In absolute terms it is a small change: about 130 people take aspirin for one heart attack less. Both numbers belong in a report.</p>
+<p>The odds ratio compares the odds, events to non-events. For rare events it is close to the relative risk:</p>
+<p><span class="math display">\[\text{OR} = \frac{a / b}{c / d} = \frac{a d}{b c}\]</span></p>
+<p>Its confidence interval is computed for the logarithm, with the standard error <code>:SE</code>, and transformed back:</p>
+<p><span class="math display">\[\exp\left(\ln \text{OR} \pm z_{1-\alpha/2}\, \text{SE}\right), \quad \text{SE} = \sqrt{\frac1a + \frac1b + \frac1c + \frac1d}\]</span></p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> odds-ratio-interval</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [{<span class="at">:keys</span> [OR lOR SE]} aspirin]</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    [(m/exp (<span class="kw">-</span> lOR (<span class="kw">*</span> <span class="fl">1.96</span> SE))) (m/exp (<span class="kw">+</span> lOR (<span class="kw">*</span> <span class="fl">1.96</span> SE))) OR]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.contingency_files/image2.png" class="img-fluid"></p>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>odds-ratio-interval</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.4290390697842367</span> <span class="fl">0.6944270737222045</span> <span class="fl">0.5458354566559085</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The interval lies below 1, the value of no effect.</p>
+</section>
+<section id="measures-of-association" class="level4">
+<h4 class="anchored" data-anchor-id="measures-of-association">Measures of association</h4>
+<p>All are 0 for independent variables. The signed ones are positive when the exposed group has more events:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 28%">
+<col style="width: 36%">
+<col style="width: 36%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">key</th>
+<th style="text-align: left;">name</th>
+<th style="text-align: left;">formula</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>:chi2</code></td>
+<td style="text-align: left;">Pearson’s χ² statistic</td>
+<td style="text-align: left;"><span class="math inline">\(n(ad - bc)^2 / (r_1 r_2 c_1 c_2)\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:yates</code></td>
+<td style="text-align: left;">χ² with the continuity correction</td>
+<td style="text-align: left;">each <span class="math inline">\(\lvert \text{observed} - \text{expected} \rvert\)</span> smaller by 0.5</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:cochran-mantel-haenszel</code></td>
+<td style="text-align: left;">Mantel-Haenszel statistic</td>
+<td style="text-align: left;"><span class="math inline">\(\chi^2 (n - 1)/n\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:phi</code></td>
+<td style="text-align: left;">φ, correlation of the two variables, equal to <code>mcc</code></td>
+<td style="text-align: left;"><span class="math inline">\((ad - bc)/\sqrt{r_1 r_2 c_1 c_2}\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:cramers-v</code></td>
+<td style="text-align: left;">Cramér’s V</td>
+<td style="text-align: left;"><span class="math inline">\(\lvert\varphi\rvert\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:PCC</code></td>
+<td style="text-align: left;">Pearson’s contingency coefficient, at most 0.707</td>
+<td style="text-align: left;"><span class="math inline">\(\sqrt{\chi^2/(\chi^2 + n)}\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:PCC-adjusted</code></td>
+<td style="text-align: left;">the same scaled to at most 1</td>
+<td style="text-align: left;"><span class="math inline">\(\sqrt 2\, \text{PCC}\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:yules-q</code></td>
+<td style="text-align: left;">Yule’s Q</td>
+<td style="text-align: left;"><span class="math inline">\((\text{OR} - 1)/(\text{OR} + 1)\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:yules-y</code></td>
+<td style="text-align: left;">Yule’s Y</td>
+<td style="text-align: left;"><span class="math inline">\((\sqrt{ad} - \sqrt{bc})/(\sqrt{ad} + \sqrt{bc})\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:TCC</code></td>
+<td style="text-align: left;">tetrachoric correlation, approximated</td>
+<td style="text-align: left;"><span class="math inline">\(\cos\left(\pi/(1 + \sqrt{\text{OR}})\right)\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:youdens-j</code></td>
+<td style="text-align: left;">Youden’s J, equal to the risk difference</td>
+<td style="text-align: left;"><span class="math inline">\(a/r_1 - c/r_2\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:cohens-h</code></td>
+<td style="text-align: left;">Cohen’s h, difference of two proportions</td>
+<td style="text-align: left;"><span class="math inline">\(2\arcsin\sqrt{a/r_1} - 2\arcsin\sqrt{c/r_2}\)</span></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="measures-of-agreement" class="level4">
+<h4 class="anchored" data-anchor-id="measures-of-agreement">Measures of agreement</h4>
+<p>When the rows and the columns are two raters who say yes or no, <span class="math inline">\(a\)</span> and <span class="math inline">\(d\)</span> are the agreements. With <span class="math inline">\(h = (b + c)/2\)</span>:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">key</th>
+<th style="text-align: left;">name</th>
+<th style="text-align: left;">formula</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>:cohens-kappa</code></td>
+<td style="text-align: left;">Cohen’s κ</td>
+<td style="text-align: left;">see <a href="#agreement">Agreement</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:scotts-pi</code></td>
+<td style="text-align: left;">Scott’s π, one common distribution of both raters</td>
+<td style="text-align: left;"><span class="math inline">\((ad - h^2)/((a + h)(d + h))\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:gwets-ac1</code></td>
+<td style="text-align: left;">Gwet’s AC1, stable for rare categories</td>
+<td style="text-align: left;"><span class="math inline">\(\frac{a^2 + d^2 - 2h^2}{a^2 + d^2 + 2h^2 + 2h(a + d)}\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:bangdiwalas-b</code></td>
+<td style="text-align: left;">Bangdiwala’s B</td>
+<td style="text-align: left;"><span class="math inline">\((a^2 + d^2)/(r_1 c_1 + r_2 c_2)\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:holley-guilfords-g</code></td>
+<td style="text-align: left;">Holley and Guilford’s G</td>
+<td style="text-align: left;"><span class="math inline">\(((a + d) - (b + c))/n\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:huberts-gamma</code></td>
+<td style="text-align: left;">Hubert’s Γ</td>
+<td style="text-align: left;"><span class="math inline">\(G^2\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:F1</code></td>
+<td style="text-align: left;">F1 score, ignores <span class="math inline">\(d\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(2a/(2a + b + c)\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:mcnemars-chi2</code></td>
+<td style="text-align: left;">McNemar’s statistic of the disagreements</td>
+<td style="text-align: left;"><span class="math inline">\((b - c)^2/(b + c)\)</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(s/contingency<span class="dv">-2</span>x2-measures <span class="dv">30</span> <span class="dv">10</span> <span class="dv">5</span> <span class="dv">55</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:phi</span> <span class="fl">0.6847367880174607</span>,</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:chi2</span> <span class="fl">46.88644688644688</span>,</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:yules-y</span> <span class="fl">0.7034648345913732</span>,</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:cohens-kappa</span> <span class="fl">0.6808510638297872</span>,</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:youdens-j</span> <span class="fl">0.6666666666666666</span>,</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a> <span class="at">:mcnemars-chi2</span> <span class="fl">1.6666666666666667</span>,</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a> <span class="at">:bangdiwalas-b</span> <span class="fl">0.7405660377358491</span>,</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a> <span class="at">:OR</span> <span class="fl">33.0</span>,</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a> <span class="at">:F1</span> <span class="fl">0.8</span>,</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a> <span class="at">:gwets-ac1</span> <span class="fl">0.7176470588235294</span>,</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a> <span class="at">:yates</span> <span class="fl">44.001831501831504</span>,</span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a> <span class="at">:yules-q</span> <span class="fl">0.9411764705882353</span>,</span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a> <span class="at">:cramers-v</span> <span class="fl">0.6847367880174607</span>,</span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a> <span class="at">:PCC-adjusted</span> <span class="fl">0.7990018711022758</span>,</span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a> <span class="at">:holley-guilfords-g</span> <span class="fl">0.7</span>,</span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a> <span class="at">:huberts-gamma</span> <span class="fl">0.48999999999999994</span>,</span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a> <span class="at">:cohens-h</span> <span class="fl">1.5087095589360442</span>,</span>
+<span id="cb20-18"><a href="#cb20-18" aria-hidden="true" tabindex="-1"></a> <span class="at">:scotts-pi</span> <span class="fl">0.68</span>,</span>
+<span id="cb20-19"><a href="#cb20-19" aria-hidden="true" tabindex="-1"></a> <span class="at">:PCC</span> <span class="fl">0.5649796412371589</span>,</span>
+<span id="cb20-20"><a href="#cb20-20" aria-hidden="true" tabindex="-1"></a> <span class="at">:cochran-mantel-haenszel</span> <span class="fl">46.41758241758242</span>,</span>
+<span id="cb20-21"><a href="#cb20-21" aria-hidden="true" tabindex="-1"></a> <span class="at">:TCC</span> <span class="fl">0.8934641813612068</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-important callout-titled" title="Possible issue: Zero cells">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Possible issue: Zero cells
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>With <span class="math inline">\(b\)</span> or <span class="math inline">\(c\)</span> equal to 0 the odds ratio is infinite or <code>NaN</code>, and the measures which use it too. Add 0.5 to each cell in your own formula, or use a measure without the odds ratio:</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="at">:OR</span> (s/contingency<span class="dv">-2</span>x2-measures <span class="dv">5</span> <span class="dv">0</span> <span class="dv">3</span> <span class="dv">4</span>)) <span class="co">;; =&gt; ##Inf</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>(<span class="at">:yules-q</span> (s/contingency<span class="dv">-2</span>x2-measures <span class="dv">5</span> <span class="dv">0</span> <span class="dv">3</span> <span class="dv">4</span>)) <span class="co">;; =&gt; ##NaN</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>(<span class="at">:phi</span> (s/contingency<span class="dv">-2</span>x2-measures <span class="dv">5</span> <span class="dv">0</span> <span class="dv">3</span> <span class="dv">4</span>)) <span class="co">;; =&gt; 0.5976143046671968</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>(<span class="kw">/</span> (<span class="kw">*</span> <span class="fl">5.5</span> <span class="fl">4.5</span>) (<span class="kw">*</span> <span class="fl">0.5</span> <span class="fl">3.5</span>)) <span class="co">;; =&gt; 14.142857142857142</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(<span class="at">:OR</span> (s/contingency<span class="dv">-2</span>x2-measures [[<span class="dv">30</span> <span class="dv">10</span>] [<span class="dv">5</span> <span class="dv">55</span>]])) <span class="co">;; =&gt; 33.0</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>(<span class="at">:OR</span> (s/contingency<span class="dv">-2</span>x2-measures [<span class="dv">30</span> <span class="dv">10</span>] [<span class="dv">5</span> <span class="dv">55</span>])) <span class="co">;; =&gt; 33.0</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>(<span class="at">:OR</span> (s/contingency<span class="dv">-2</span>x2-measures {<span class="at">:a</span> <span class="dv">30</span>, <span class="at">:b</span> <span class="dv">10</span>, <span class="at">:c</span> <span class="dv">5</span>, <span class="at">:d</span> <span class="dv">55</span>})) <span class="co">;; =&gt; 33.0</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>(<span class="at">:RR</span> (s/contingency<span class="dv">-2</span>x2-measures-all [<span class="dv">30</span> <span class="dv">10</span> <span class="dv">5</span> <span class="dv">55</span>])) <span class="co">;; =&gt; 9.0</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>(<span class="at">:expected</span> (s/contingency<span class="dv">-2</span>x2-measures-all <span class="dv">30</span> <span class="dv">10</span> <span class="dv">5</span> <span class="dv">55</span>)) <span class="co">;; =&gt; {:a 14.0, :b 26.0, :c 21.0, :d 39.0}</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>(<span class="at">:p-values</span> (s/contingency<span class="dv">-2</span>x2-measures-all <span class="dv">30</span> <span class="dv">10</span> <span class="dv">5</span> <span class="dv">55</span>)) <span class="co">;; =&gt; {:chi2 7.522110660805656E-12, :yates 3.2806874426060583E-11, :cochran-mantel-haenszel 9.555422266556195E-12}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
 </section>
 <section id="association" class="level2">
 <h2 class="anchored" data-anchor-id="association">Association</h2>
@@ -368,6 +1689,144 @@ ul.task-list li input[type="checkbox"] {
 </ul>
 </div>
 </div>
+<p>These measures tell how far a table of any size is from independence. 0 means that one variable says nothing about the other.</p>
+<p>They start from the χ² statistic, which compares the counts <span class="math inline">\(O_{ij}\)</span> with the counts <span class="math inline">\(E_{ij}\)</span> expected for independent variables with the same totals <span class="math inline">\(r_i\)</span> and <span class="math inline">\(c_j\)</span>:</p>
+<p><span class="math display">\[E_{ij} = \frac{r_i c_j}{n}, \quad \chi^2 = \sum_{ij} \frac{(O_{ij} - E_{ij})^2}{E_{ij}}\]</span></p>
+<p>χ² grows with the number of observations <span class="math inline">\(n\)</span>, so each measure divides it by <span class="math inline">\(n\)</span>. For a table of <span class="math inline">\(k\)</span> rows and <span class="math inline">\(l\)</span> columns:</p>
+<ul>
+<li><code>cohens-w</code> - without an upper limit common for all the tables. It is the effect size of <code>power-analysis</code>:</li>
+</ul>
+<p><span class="math display">\[w = \sqrt{\frac{\chi^2}{n}}\]</span></p>
+<ul>
+<li><code>cramers-v</code> - between 0 and 1 for every table, the usual choice:</li>
+</ul>
+<p><span class="math display">\[V = \sqrt{\frac{\chi^2 / n}{\min(k - 1,\ l - 1)}}\]</span></p>
+<ul>
+<li><code>cramers-v-corrected</code> - with a correction for small samples, in which V is too large even for independent variables:</li>
+</ul>
+<p><span class="math display">\[\tilde{V} = \sqrt{\frac{\max\left(0,\ \frac{\chi^2}{n} - \frac{(k-1)(l-1)}{n-1}\right)}{\min(\tilde{k} - 1,\ \tilde{l} - 1)}}, \quad \tilde{k} = k - \frac{(k-1)^2}{n-1}, \quad \tilde{l} = l - \frac{(l-1)^2}{n-1}\]</span></p>
+<ul>
+<li><code>tschuprows-t</code> - equal to V for square tables, smaller for others:</li>
+</ul>
+<p><span class="math display">\[T = \sqrt{\frac{\chi^2 / n}{\sqrt{(k - 1)(l - 1)}}}\]</span></p>
+<ul>
+<li><code>cramers-c</code> - better known as Pearson’s contingency coefficient. Its largest value depends on the table: 0.707 for 2×2, 0.816 for 3×3, always below 1:</li>
+</ul>
+<p><span class="math display">\[C = \sqrt{\frac{\chi^2}{n + \chi^2}}\]</span></p>
+<ul>
+<li><code>mcc</code> - Matthews correlation coefficient for a square table of the <strong>same</strong> categories, e.g.&nbsp;true and predicted classes. It is signed: 1 for equal, negative for opposite labels. With <span class="math inline">\(a\)</span> observations on the diagonal:</li>
+</ul>
+<p><span class="math display">\[\text{MCC} = \frac{n a - \sum_i r_i c_i}{\sqrt{\left(n^2 - \sum_i r_i^2\right)\left(n^2 - \sum_i c_i^2\right)}}\]</span></p>
+<p>The calls, all return a double:</p>
+<ul>
+<li><code>(cohens-w group1 group2)</code>, <code>(cohens-w contingency-table)</code> - Cohen’s w.</li>
+<li><code>(cramers-v group1 group2)</code>, <code>(cramers-v contingency-table)</code> - Cramér’s V.</li>
+<li><code>(cramers-v-corrected group1 group2)</code>, <code>(cramers-v-corrected contingency-table)</code> - corrected V.</li>
+<li><code>(tschuprows-t group1 group2)</code>, <code>(tschuprows-t contingency-table)</code> - Tschuprow’s T.</li>
+<li><code>(cramers-c group1 group2)</code>, <code>(cramers-c contingency-table)</code> - contingency coefficient.</li>
+<li><code>(mcc group1 group2)</code>, <code>(mcc ct)</code> - Matthews correlation coefficient.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>group1</code>, <code>group2</code></td>
+<td style="text-align: left;">paired observations</td>
+<td style="text-align: left;">sequences of any values, of the same length</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>contingency-table</code>, <code>ct</code></td>
+<td style="text-align: left;">a table</td>
+<td style="text-align: left;">a map or rows of integer counts, at least two rows and two columns</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> association-measures</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"`cohens-w`"</span> s/cohens-w] [<span class="st">"`cramers-v`"</span> s/cramers-v] [<span class="st">"`cramers-v-corrected`"</span> s/cramers-v-corrected] [<span class="st">"`tschuprows-t`"</span> s/tschuprows-t] [<span class="st">"`cramers-c`"</span> s/cramers-c]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">measure</th>
+<th style="text-align: left;">cylinders and gears</th>
+<th style="text-align: left;">hair and eyes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>cohens-w</code></td>
+<td style="text-align: left;">0.751</td>
+<td style="text-align: left;">0.483</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>cramers-v</code></td>
+<td style="text-align: left;">0.531</td>
+<td style="text-align: left;">0.279</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>cramers-v-corrected</code></td>
+<td style="text-align: left;">0.482</td>
+<td style="text-align: left;">0.270</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>tschuprows-t</code></td>
+<td style="text-align: left;">0.531</td>
+<td style="text-align: left;">0.279</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>cramers-c</code></td>
+<td style="text-align: left;">0.600</td>
+<td style="text-align: left;">0.435</td>
+</tr>
+</tbody>
+</table>
+<p>The number of gears is related to the number of cylinders more strongly than the colour of eyes to the colour of hair. The order of the categories does not matter for any of them except <code>mcc</code>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>[(s/cramers-v [[<span class="dv">20</span> <span class="dv">5</span>] [<span class="dv">5</span> <span class="dv">20</span>]]) (s/cramers-v [[<span class="dv">5</span> <span class="dv">20</span>] [<span class="dv">20</span> <span class="dv">5</span>]])]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.6000000000000001</span> <span class="fl">0.6000000000000001</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>[(s/mcc [[<span class="dv">20</span> <span class="dv">5</span>] [<span class="dv">5</span> <span class="dv">20</span>]]) (s/mcc [[<span class="dv">5</span> <span class="dv">20</span>] [<span class="dv">20</span> <span class="dv">5</span>]])]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.6</span> -<span class="fl">0.6</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(s/cohens-w [[<span class="dv">30</span> <span class="dv">10</span>] [<span class="dv">5</span> <span class="dv">55</span>]]) <span class="co">;; =&gt; 0.6847367880174607</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>(s/cramers-v [[<span class="dv">30</span> <span class="dv">10</span>] [<span class="dv">5</span> <span class="dv">55</span>]]) <span class="co">;; =&gt; 0.6847367880174607</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>(s/cramers-v [<span class="at">:a</span> <span class="at">:a</span> <span class="at">:b</span> <span class="at">:b</span>] [<span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">1</span>]) <span class="co">;; =&gt; 0.5773502691896257</span></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>(s/cramers-v-corrected [[<span class="dv">3</span> <span class="dv">1</span>] [<span class="dv">1</span> <span class="dv">5</span>]]) <span class="co">;; =&gt; 0.5077524002897476</span></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>(s/tschuprows-t [[<span class="dv">10</span> <span class="dv">5</span> <span class="dv">2</span>] [<span class="dv">3</span> <span class="dv">12</span> <span class="dv">9</span>]]) <span class="co">;; =&gt; 0.4195978443306305</span></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>(s/cramers-c [[<span class="dv">10</span> <span class="dv">0</span>] [<span class="dv">0</span> <span class="dv">10</span>]]) <span class="co">;; =&gt; 0.7071067811865475</span></span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>(s/mcc [<span class="at">:yes</span> <span class="at">:no</span> <span class="at">:yes</span> <span class="at">:no</span>] [<span class="at">:yes</span> <span class="at">:no</span> <span class="at">:no</span> <span class="at">:no</span>]) <span class="co">;; =&gt; 0.5773502691896258</span></span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>(s/mcc [<span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span>] [<span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span>]) <span class="co">;; =&gt; ##NaN</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
 </section>
 <section id="entropy" class="level2">
 <h2 class="anchored" data-anchor-id="entropy">Entropy</h2>
@@ -389,6 +1848,131 @@ ul.task-list li input[type="checkbox"] {
 </ul>
 </div>
 </div>
+<p>Entropy measures how unpredictable a variable is. It answers the question about association in another way: how much does the uncertainty of one variable drop when the other is known?</p>
+<ul>
+<li><code>entropy</code> - 0 for a constant, the largest, <span class="math inline">\(\log K\)</span>, for <span class="math inline">\(K\)</span> equally frequent values. <span class="math inline">\(p_x\)</span> is the share of the value <span class="math inline">\(x\)</span>:</li>
+</ul>
+<p><span class="math display">\[H(X) = -\sum_x p_x \log p_x\]</span></p>
+<ul>
+<li><code>joint-entropy</code> - the entropy of pairs:</li>
+</ul>
+<p><span class="math display">\[H(X, Y) = -\sum_{x,y} p_{xy} \log p_{xy}\]</span></p>
+<ul>
+<li><code>mutual-information</code> - the information shared by both, 0 for independent variables:</li>
+</ul>
+<p><span class="math display">\[I(X; Y) = H(X) + H(Y) - H(X, Y)\]</span></p>
+<ul>
+<li><code>theils-u</code> - the mutual information as a share of an entropy, between 0 and 1. It has a direction: which part of the uncertainty of <span class="math inline">\(X\)</span> does <span class="math inline">\(Y\)</span> remove?</li>
+</ul>
+<p><span class="math display">\[U(X \mid Y) = \frac{I(X; Y)}{H(X)}, \quad U = \frac{2\, I(X; Y)}{H(X) + H(Y)}\]</span></p>
+<p>The calls, all return a double:</p>
+<ul>
+<li><code>(entropy xs)</code>, <code>(entropy xs log-base)</code> - entropy.</li>
+<li><code>(joint-entropy group1 group2)</code>, <code>(joint-entropy group1 group2 log-base)</code> - entropy of pairs.</li>
+<li><code>(mutual-information group1 group2)</code>, <code>(mutual-information group1 group2 log-base)</code> - shared information.</li>
+<li><code>(theils-u group1 group2)</code>, <code>(theils-u group1 group2 direction)</code> - shared information as a share.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>xs</code></td>
+<td style="text-align: left;">the observations</td>
+<td style="text-align: left;">a sequence of any values, or a map from a value to its count</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>group1</code>, <code>group2</code></td>
+<td style="text-align: left;">paired observations of <span class="math inline">\(X\)</span> and <span class="math inline">\(Y\)</span></td>
+<td style="text-align: left;">sequences of the same length, not a table</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>log-base</code></td>
+<td style="text-align: left;">the unit</td>
+<td style="text-align: left;">a number above 1; default <span class="math inline">\(e\)</span>, nats; 2, bits; 10, digits</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>direction</code></td>
+<td style="text-align: left;">whose uncertainty</td>
+<td style="text-align: left;"><code>:symmetric</code> (default) - the average of both; <code>:group1</code> - <span class="math inline">\(U(X \mid Y)\)</span>; <code>:group2</code> - <span class="math inline">\(U(Y \mid X)\)</span></td>
+</tr>
+</tbody>
+</table>
+<section id="a-coin" class="level4">
+<h4 class="anchored" data-anchor-id="a-coin">A coin</h4>
+<p>In bits, the entropy of a fair coin is 1, one yes or no question. A loaded coin is easier to predict:</p>
+<div class="clay-image">
+<p><img src="statistics.contingency_files/image3.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="the-direction" class="level4">
+<h4 class="anchored" data-anchor-id="the-direction">The direction</h4>
+<p>The month determines the season, the season only narrows the month to three:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> months </span>(<span class="kw">range</span> <span class="dv">1</span> <span class="dv">13</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> seasons </span>(<span class="kw">map</span> (<span class="kw">fn</span> [month] (<span class="kw">nth</span> [<span class="at">:winter</span> <span class="at">:spring</span> <span class="at">:summer</span> <span class="at">:autumn</span>] (<span class="kw">quot</span> (<span class="kw">mod</span> month <span class="dv">12</span>) <span class="dv">3</span>))) months))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [direction] [direction (m/approx (s/theils-u months seasons direction) <span class="dv">4</span>)]) [<span class="at">:group1</span> <span class="at">:group2</span> <span class="at">:symmetric</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>([<span class="at">:group1</span> <span class="fl">0.5579</span>] [<span class="at">:group2</span> <span class="fl">1.0</span>] [<span class="at">:symmetric</span> <span class="fl">0.7162</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>:group2</code> is 1, because the months tell everything about the seasons. The shared information is 2 bits, the choice of one of four seasons:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>(s/mutual-information months seasons <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fl">2.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Many categories">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Many categories
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A variable with a different value in each observation, such as an identifier, determines everything: <code>theils-u</code> in its direction is 1 without any real relation. Use variables with many observations per category.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(s/entropy [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span> <span class="at">:d</span>] <span class="dv">2</span>) <span class="co">;; =&gt; 2.0</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>(s/entropy {<span class="at">:a</span> <span class="dv">10</span>, <span class="at">:b</span> <span class="dv">10</span>}) <span class="co">;; =&gt; 0.6931471805599453</span></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>(s/entropy [<span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>] <span class="dv">10</span>) <span class="co">;; =&gt; 0.24421905028821556</span></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>(s/joint-entropy [<span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">1</span> <span class="dv">2</span>] <span class="dv">2</span>) <span class="co">;; =&gt; 2.0</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>(s/mutual-information [<span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">2</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">1</span> <span class="dv">2</span>]) <span class="co">;; =&gt; 0.0</span></span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>(s/mutual-information [<span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">2</span>] [<span class="at">:a</span> <span class="at">:a</span> <span class="at">:b</span> <span class="at">:b</span>]) <span class="co">;; =&gt; 0.6931471805599453</span></span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>(s/theils-u [<span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span> <span class="dv">2</span>] [<span class="at">:a</span> <span class="at">:a</span> <span class="at">:b</span> <span class="at">:b</span>]) <span class="co">;; =&gt; 1.0</span></span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>(s/theils-u [<span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] <span class="at">:group1</span>) <span class="co">;; =&gt; ##NaN</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
 </section>
 <section id="agreement" class="level2">
 <h2 class="anchored" data-anchor-id="agreement">Agreement</h2>
@@ -408,6 +1992,305 @@ ul.task-list li input[type="checkbox"] {
 </ul>
 </div>
 </div>
+<p>Two raters put the same items into the same categories: two doctors, two annotators of texts, a person and a program. The share of equal ratings is misleading, because a part of the agreement comes from chance. Kappa removes it: 1 is a full agreement, 0 the agreement of two random raters, negative is worse than random.</p>
+<p>With the observed agreement <span class="math inline">\(p_o\)</span> and the agreement <span class="math inline">\(p_e\)</span> expected from the frequencies of the categories:</p>
+<p><span class="math display">\[p_o = \frac{1}{n}\sum_i O_{ii}, \quad p_e = \frac{1}{n^2}\sum_i r_i c_i, \quad \kappa = \frac{p_o - p_e}{1 - p_e}\]</span></p>
+<p><code>weighted-kappa</code> is for <strong>ordered</strong> categories. A cell <span class="math inline">\((i, j)\)</span> counts with the weight <span class="math inline">\(w_{ij}\)</span>, so a small difference is a partial agreement:</p>
+<p><span class="math display">\[p_o = \frac{1}{n}\sum_{ij} w_{ij} O_{ij}, \quad p_e = \frac{1}{n^2}\sum_{ij} w_{ij} r_i c_j\]</span></p>
+<p><span class="math inline">\(R\)</span> is the largest category number. The ready weights are linear and quadratic:</p>
+<p><span class="math display">\[w_{ij} = 1 - \frac{|i - j|}{R}, \quad w_{ij} = 1 - \left(\frac{i - j}{R}\right)^2\]</span></p>
+<p>The calls, all return a double:</p>
+<ul>
+<li><code>(cohens-kappa group1 group2)</code>, <code>(cohens-kappa contingency-table)</code> - every disagreement counts the same.</li>
+<li><code>(weighted-kappa contingency-table)</code>, <code>(weighted-kappa contingency-table-or-group1 weights-or-group2)</code>, <code>(weighted-kappa group1 group2 weights)</code> - with weights. The second argument is a sequence of ratings or the weights.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>group1</code>, <code>group2</code></td>
+<td style="text-align: left;">the ratings of both raters</td>
+<td style="text-align: left;">sequences of the same length; for <code>weighted-kappa</code> sorted values are the order of the categories</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>contingency-table</code></td>
+<td style="text-align: left;">a table of the ratings</td>
+<td style="text-align: left;">a map or rows of counts, the same order of categories in rows and columns</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>weights</code></td>
+<td style="text-align: left;">the weights <span class="math inline">\(w_{ij}\)</span></td>
+<td style="text-align: left;"><code>:equal-spacing</code> (default) - linear; <code>:fleiss-cohen</code> - quadratic, large differences count much more; a function of <span class="math inline">\(R\)</span>, <span class="math inline">\(i\)</span>, <span class="math inline">\(j\)</span>; a map <code>[i j]</code> to a weight, 0 for a missing pair</td>
+</tr>
+</tbody>
+</table>
+<section id="small-and-large-disagreements" class="level4">
+<h4 class="anchored" data-anchor-id="small-and-large-disagreements">Small and large disagreements</h4>
+<p>Two pairs of raters graded 100 reports as bad, average or good. The first pair disagrees by one grade, the second confuses bad with good:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> close-raters </span>[[<span class="dv">30</span> <span class="dv">8</span> <span class="dv">0</span>] [<span class="dv">7</span> <span class="dv">30</span> <span class="dv">5</span>] [<span class="dv">0</span> <span class="dv">5</span> <span class="dv">15</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> distant-raters </span>[[<span class="dv">30</span> <span class="dv">0</span> <span class="dv">8</span>] [<span class="dv">5</span> <span class="dv">30</span> <span class="dv">0</span>] [<span class="dv">7</span> <span class="dv">5</span> <span class="dv">15</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> grades </span>[<span class="st">"bad"</span> <span class="st">"average"</span> <span class="st">"good"</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> graded-table </span>[rows]</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">into</span> {} (<span class="kw">for</span> [[grade1 row] (<span class="kw">map</span> <span class="kw">vector</span> grades rows) [grade2 n] (<span class="kw">map</span> <span class="kw">vector</span> grades row)] [[grade1 grade2] n])))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.contingency_files/image4.png" class="img-fluid"></p>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">measure</th>
+<th style="text-align: left;">disagree by one grade</th>
+<th style="text-align: left;">confuse bad with good</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>cohens-kappa</code></td>
+<td style="text-align: left;">0.609</td>
+<td style="text-align: left;">0.619</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>weighted-kappa</code></td>
+<td style="text-align: left;">0.683</td>
+<td style="text-align: left;">0.533</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>weighted-kappa</code>, <code>:fleiss-cohen</code></td>
+<td style="text-align: left;">0.770</td>
+<td style="text-align: left;">0.444</td>
+</tr>
+</tbody>
+</table>
+<p>Both pairs agree on 75 reports, so <code>cohens-kappa</code> hardly sees a difference. The weighted versions do.</p>
+</section>
+<section id="own-weights" class="level4">
+<h4 class="anchored" data-anchor-id="own-weights">Own weights</h4>
+<p>An error by one grade is half an agreement, and confusing average with good is acceptable:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> tolerant-weights </span>{[<span class="dv">0</span> <span class="dv">0</span>] <span class="fl">1.0</span> [<span class="dv">1</span> <span class="dv">1</span>] <span class="fl">1.0</span> [<span class="dv">2</span> <span class="dv">2</span>] <span class="fl">1.0</span> [<span class="dv">0</span> <span class="dv">1</span>] <span class="fl">0.5</span> [<span class="dv">1</span> <span class="dv">0</span>] <span class="fl">0.5</span> [<span class="dv">1</span> <span class="dv">2</span>] <span class="fl">1.0</span> [<span class="dv">2</span> <span class="dv">1</span>] <span class="fl">1.0</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>(s/weighted-kappa close-raters tolerant-weights)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.7575953458306401</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-important callout-titled" title="Possible issue: Rare categories">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Possible issue: Rare categories
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>When almost all the items belong to one category, chance alone gives a high agreement and kappa is low, even negative, for raters who agree on 90% of items. Gwet’s AC1 doesn’t have this effect. Report the share of equal ratings too:</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>(s/cohens-kappa [[<span class="dv">90</span> <span class="dv">5</span>] [<span class="dv">5</span> <span class="dv">0</span>]]) <span class="co">;; =&gt; -0.05263157894736848</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>(<span class="at">:gwets-ac1</span> (s/contingency<span class="dv">-2</span>x2-measures [[<span class="dv">90</span> <span class="dv">5</span>] [<span class="dv">5</span> <span class="dv">0</span>]])) <span class="co">;; =&gt; 0.8895027624309392</span></span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>(s/cohens-kappa [[<span class="dv">45</span> <span class="dv">5</span>] [<span class="dv">5</span> <span class="dv">45</span>]]) <span class="co">;; =&gt; 0.8</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>(s/cohens-kappa [[<span class="dv">20</span> <span class="dv">5</span>] [<span class="dv">10</span> <span class="dv">15</span>]]) <span class="co">;; =&gt; 0.3999999999999999</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>(s/cohens-kappa [<span class="at">:yes</span> <span class="at">:no</span> <span class="at">:yes</span> <span class="at">:no</span>] [<span class="at">:yes</span> <span class="at">:no</span> <span class="at">:no</span> <span class="at">:no</span>]) <span class="co">;; =&gt; 0.5</span></span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>(s/weighted-kappa [[<span class="dv">20</span> <span class="dv">5</span>] [<span class="dv">10</span> <span class="dv">15</span>]]) <span class="co">;; =&gt; 0.3999999999999999</span></span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>(s/weighted-kappa [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">3</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">2</span> <span class="dv">3</span>]) <span class="co">;; =&gt; 0.7142857142857143</span></span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>(s/weighted-kappa [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">3</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">2</span> <span class="dv">3</span>] <span class="at">:fleiss-cohen</span>) <span class="co">;; =&gt; 0.8</span></span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a>(s/weighted-kappa [[<span class="dv">20</span> <span class="dv">5</span>] [<span class="dv">10</span> <span class="dv">15</span>]] (<span class="kw">fn</span> [_R i j] (<span class="kw">if</span> (<span class="kw">=</span> i j) <span class="fl">1.0</span> <span class="fl">0.0</span>))) <span class="co">;; =&gt; 0.3999999999999999</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="comparison" class="level2">
+<h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
+<section id="from-independence-to-a-perfect-relation" class="level4">
+<h4 class="anchored" data-anchor-id="from-independence-to-a-perfect-relation">From independence to a perfect relation</h4>
+<p>Tables of 1600 observations change step by step from independent variables to a perfect relation, a square table of 4×4 and a wide one of 2×4. <span class="math inline">\(t\)</span> is the share of the perfect relation:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> square-table </span>[t]</span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [i (<span class="kw">range</span> <span class="dv">4</span>)] (<span class="kw">for</span> [j (<span class="kw">range</span> <span class="dv">4</span>)] (<span class="kw">long</span> (<span class="kw">+</span> (<span class="kw">*</span> <span class="dv">100</span> (<span class="kw">-</span> <span class="dv">10</span> t) <span class="fl">0.1</span>) (<span class="kw">if</span> (<span class="kw">=</span> i j) (<span class="kw">*</span> <span class="dv">40</span> t) <span class="dv">0</span>))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> wide-table </span>[t]</span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [i (<span class="kw">range</span> <span class="dv">2</span>)] (<span class="kw">for</span> [j (<span class="kw">range</span> <span class="dv">4</span>)] (<span class="kw">long</span> (<span class="kw">+</span> (<span class="kw">*</span> <span class="dv">200</span> (<span class="kw">-</span> <span class="dv">10</span> t) <span class="fl">0.1</span>) (<span class="kw">if</span> (<span class="kw">=</span> i (<span class="kw">quot</span> j <span class="dv">2</span>)) (<span class="kw">*</span> <span class="dv">40</span> t) <span class="dv">0</span>))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>[(square-table <span class="dv">0</span>) (square-table <span class="dv">5</span>) (square-table <span class="dv">10</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>[((<span class="dv">100</span> <span class="dv">100</span> <span class="dv">100</span> <span class="dv">100</span>)</span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a>  (<span class="dv">100</span> <span class="dv">100</span> <span class="dv">100</span> <span class="dv">100</span>)</span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a>  (<span class="dv">100</span> <span class="dv">100</span> <span class="dv">100</span> <span class="dv">100</span>)</span>
+<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>  (<span class="dv">100</span> <span class="dv">100</span> <span class="dv">100</span> <span class="dv">100</span>))</span>
+<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a> ((<span class="dv">250</span> <span class="dv">50</span> <span class="dv">50</span> <span class="dv">50</span>) (<span class="dv">50</span> <span class="dv">250</span> <span class="dv">50</span> <span class="dv">50</span>) (<span class="dv">50</span> <span class="dv">50</span> <span class="dv">250</span> <span class="dv">50</span>) (<span class="dv">50</span> <span class="dv">50</span> <span class="dv">50</span> <span class="dv">250</span>))</span>
+<span id="cb48-6"><a href="#cb48-6" aria-hidden="true" tabindex="-1"></a> ((<span class="dv">400</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span>) (<span class="dv">0</span> <span class="dv">400</span> <span class="dv">0</span> <span class="dv">0</span>) (<span class="dv">0</span> <span class="dv">0</span> <span class="dv">400</span> <span class="dv">0</span>) (<span class="dv">0</span> <span class="dv">0</span> <span class="dv">0</span> <span class="dv">400</span>))]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>[(wide-table <span class="dv">0</span>) (wide-table <span class="dv">5</span>) (wide-table <span class="dv">10</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>[((<span class="dv">200</span> <span class="dv">200</span> <span class="dv">200</span> <span class="dv">200</span>) (<span class="dv">200</span> <span class="dv">200</span> <span class="dv">200</span> <span class="dv">200</span>))</span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a> ((<span class="dv">300</span> <span class="dv">300</span> <span class="dv">100</span> <span class="dv">100</span>) (<span class="dv">100</span> <span class="dv">100</span> <span class="dv">300</span> <span class="dv">300</span>))</span>
+<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a> ((<span class="dv">400</span> <span class="dv">400</span> <span class="dv">0</span> <span class="dv">0</span>) (<span class="dv">0</span> <span class="dv">0</span> <span class="dv">400</span> <span class="dv">400</span>))]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> table-&gt;pairs </span>[rows]</span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">mapcat</span> (<span class="kw">fn</span> [[pair n]] (<span class="kw">repeat</span> n pair)) (s/rows-&gt;contingency-table rows)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> theils-u-of-table </span>[rows]</span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [pairs (table-&gt;pairs rows)] (s/theils-u (<span class="kw">map</span> <span class="kw">first</span> pairs) (<span class="kw">map</span> <span class="kw">second</span> pairs))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> association-curves </span>[table-of]</span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [[label f] [[<span class="st">"cohens-w"</span> s/cohens-w] [<span class="st">"cramers-v"</span> s/cramers-v] [<span class="st">"tschuprows-t"</span> s/tschuprows-t]</span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>                   [<span class="st">"cramers-c"</span> s/cramers-c] [<span class="st">"theils-u"</span> theils-u-of-table]]]</span>
+<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a>    [label (<span class="kw">for</span> [t (<span class="kw">range</span> <span class="dv">11</span>)] [(<span class="kw">/</span> t <span class="fl">10.0</span>) (f (table-of t))])]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.contingency_files/image5.png" class="img-fluid"></p>
+</div>
+<ul>
+<li><p>Cramér’s V grows from 0 to 1 in proportion to <span class="math inline">\(t\)</span> in both tables. In samples of this size the corrected version is almost the same.</p></li>
+<li><p>T equals V in the square table, where its line covers that of V, and does not reach 1 in the wide one.</p></li>
+<li><p>C stays below 1, w exceeds 1 in the square table.</p></li>
+<li><p>Theil’s U is small for weak relations. Its values can’t be compared with those of V.</p></li>
+</ul>
+</section>
+<section id="independent-variables-in-small-samples" class="level4">
+<h4 class="anchored" data-anchor-id="independent-variables-in-small-samples">Independent variables in small samples</h4>
+<p>Two independent variables with four equally likely values. The mean of 300 random samples for each size:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb54"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> mean-of-samples </span>[f n]</span>
+<span id="cb54-2"><a href="#cb54-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [rng (r/rng <span class="at">:mersenne</span> n)</span>
+<span id="cb54-3"><a href="#cb54-3" aria-hidden="true" tabindex="-1"></a>        sample (<span class="kw">fn</span> [] (<span class="kw">doall</span> (<span class="kw">repeatedly</span> n (<span class="kw">fn</span> [] (r/irandom rng <span class="dv">4</span>)))))]</span>
+<span id="cb54-4"><a href="#cb54-4" aria-hidden="true" tabindex="-1"></a>    (s/mean (<span class="kw">remove</span> m/nan? (<span class="kw">repeatedly</span> <span class="dv">300</span> (<span class="kw">fn</span> [] (f (sample) (sample))))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.contingency_files/image6.png" class="img-fluid"></p>
+</div>
+<p>With 40 observations V is about 0.27 without any relation. The corrected version is much closer to 0, so use it for small samples and tables with many cells.</p>
+</section>
+</section>
+<section id="use-cases" class="level2">
+<h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
+<section id="hair-and-eyes" class="level4">
+<h4 class="anchored" data-anchor-id="hair-and-eyes">Hair and eyes</h4>
+<p>Are the colours of hair and eyes related, and which combinations are unusual?</p>
+<ol type="1">
+<li>Draw the table. The largest cells only reflect the most frequent colours.</li>
+<li>Compute the counts expected for independent colours.</li>
+<li>Colour the cells by the Pearson residuals, the differences in units of their approximate standard deviation:</li>
+</ol>
+<p><span class="math display">\[e_{ij} = \frac{O_{ij} - E_{ij}}{\sqrt{E_{ij}}}\]</span></p>
+<ol start="4" type="1">
+<li>Measure the strength of the relation.</li>
+</ol>
+<p>Step 1 is the second chart of <a href="#tables">Tables</a>. Step 2:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb55"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> expected-colours</span></span>
+<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [{<span class="at">:keys</span> [rows cols n]} (s/contingency-table-&gt;marginals hair-eyes)]</span>
+<span id="cb55-3"><a href="#cb55-3" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">into</span> {} (<span class="kw">for</span> [[hair row-total] rows [eyes column-total] cols]</span>
+<span id="cb55-4"><a href="#cb55-4" aria-hidden="true" tabindex="-1"></a>               [[hair eyes] (<span class="kw">/</span> (<span class="kw">*</span> row-total column-total) n)]))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 3:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb56"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> colour-residuals</span></span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">into</span> {} (<span class="kw">for</span> [[cell expected] expected-colours]</span>
+<span id="cb56-3"><a href="#cb56-3" aria-hidden="true" tabindex="-1"></a>             [cell (<span class="kw">/</span> (<span class="kw">-</span> (hair-eyes cell) expected) (m/sqrt expected))])))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.contingency_files/image7.png" class="img-fluid"></p>
+</div>
+<p>Red cells have more students than expected, blue ones fewer. Blond hair goes with blue eyes and rarely with brown ones, black hair the other way round. χ² is the sum of the squared residuals:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb57"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>(s/sum (<span class="kw">map</span> m/sq (<span class="kw">vals</span> colour-residuals)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb58"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="fl">138.28984162600827</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 4. The relation is clear and far from perfect:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb59"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a>(s/cramers-v-corrected hair-eyes)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb60"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.27048315291231567</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="which-feature-tells-most-about-the-engine" class="level4">
+<h4 class="anchored" data-anchor-id="which-feature-tells-most-about-the-engine">Which feature tells most about the engine?</h4>
+<p>Guess the number of cylinders of a car from its other features:</p>
+<ol type="1">
+<li>Choose the categorical features. Cut the numeric weight into four groups of equal size by its quartiles.</li>
+<li>For each feature compute the share of the uncertainty of the cylinders which it removes.</li>
+<li>Sort them.</li>
+</ol>
+<p>Step 1:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb61"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> weight-quartiles </span>(s/quantiles (<span class="kw">map</span> <span class="at">:wt</span> cars) [<span class="fl">0.25</span> <span class="fl">0.5</span> <span class="fl">0.75</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb62"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> weight-group </span>(<span class="kw">map</span> (<span class="kw">fn</span> [{<span class="at">:keys</span> [wt]}] (<span class="kw">count</span> (<span class="kw">filter</span> (<span class="kw">fn</span> [q] (<span class="kw">&gt;</span> wt q)) weight-quartiles))) cars))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb63"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> features </span>{<span class="st">"gears"</span> (<span class="kw">map</span> <span class="at">:gear</span> cars) <span class="st">"carburettors"</span> (<span class="kw">map</span> <span class="at">:carb</span> cars) <span class="st">"transmission"</span> (<span class="kw">map</span> <span class="at">:am</span> cars)</span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a>               <span class="st">"engine shape"</span> (<span class="kw">map</span> <span class="at">:vs</span> cars) <span class="st">"weight group"</span> weight-group})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 2:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb64"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> explained </span>(update-vals features (<span class="kw">fn</span> [feature] (s/theils-u cylinders feature <span class="at">:group1</span>))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 3:</p>
+<div class="clay-image">
+<p><img src="statistics.contingency_files/image8.png" class="img-fluid"></p>
+</div>
+<p>The weight group tells most, more than half of the uncertainty. The type of transmission tells least.</p>
+</section>
 </section>
 <section id="reference" class="level2">
 <h2 class="anchored" data-anchor-id="reference">Reference</h2>
@@ -471,6 +2354,9 @@ ul.task-list li input[type="checkbox"] {
 <p>See also <a href="#ref-fastmath-stats--contingency_table"><code>contingency-table</code></a>, <a href="#ref-fastmath-stats--rows__GT_contingency_table"><code>rows-&gt;contingency-table</code></a>.</p>
 <p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L80" class="reference-source">source</a></p>
 </section>
+</section>
+<section id="tables-22-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="tables-22-1">Tables 2×2</h3>
 <section id="ref-fastmath-stats--contingency_2x2_measures" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--contingency_2x2_measures"><code>contingency-2x2-measures</code></h5>
 <div class="reference-arglists">

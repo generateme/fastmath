@@ -23,7 +23,25 @@ code-block-background: true
 
 # Time series {.unnumbered}
 
-This page will cover the dependence of a series on its own past: autocorrelation and partial autocorrelation. It is not written yet: it lists its functions with their reference.
+Values measured one after another often depend on the previous ones: a warm day follows a warm day. This page
+measures this dependence:
+
+
+* **Autocorrelation**: `acf` and `acf-ci`, the correlation of a series with its own past.
+* **Partial autocorrelation**: `pacf` and `pacf-ci`, the part of it not explained by the values in between.
+* **Autocorrelation of residuals**: `durbin-watson`, one number for a quick check of a model.
+* **Comparison**: the patterns of three kinds of random series.
+* **Use cases**: a model of the level of Lake Huron, and the period of a noisy signal.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.stats :as s]
+         '[fastmath.core :as m]
+         '[fastmath.random :as r])
+```
+:::
+
 
 
 ## Autocorrelation
@@ -32,10 +50,566 @@ This page will cover the dependence of a series on its own past: autocorrelation
 
 - [`acf`](#ref-fastmath-stats--acf)
 - [`acf-ci`](#ref-fastmath-stats--acf_ci)
+:::
+
+The autocorrelation at the lag $k$ is the correlation of the values with the values $k$ steps earlier. It shows how
+long the past matters, and reveals a trend or a period.
+
+With the mean $\bar{x}$ of the whole series of $n$ values:
+
+$$r_k = \frac{\sum_{i=1}^{n-k} (x_i - \bar{x})(x_{i+k} - \bar{x})}{\sum_{i=1}^{n} (x_i - \bar{x})^2}$$
+
+Even a series of independent values has autocorrelations different from 0 by chance. `acf-ci` adds the limits which
+they rarely cross:
+
+
+* `:ci`, one limit for every lag, valid when **all** the values are independent:
+
+$$c = \frac{z_{1-\alpha/2}}{\sqrt{n}}$$
+
+
+* `:cis`, Bartlett's limits, which grow with the lag. They answer the question "is there anything new at the lag
+  $k$, when the autocorrelations at the shorter lags are real?":
+
+$$c_k = \frac{z_{1-\alpha/2}}{\sqrt{n}} \sqrt{1 + 2 \sum_{j=1}^{k-1} r_j^2}$$
+
+The calls:
+
+
+* `(acf data)`, `(acf data lags)` - return a sequence of doubles, one per lag, 1.0 at the lag 0.
+* `(acf-ci data)`, `(acf-ci data lags)`, `(acf-ci data lags alpha)` - return a map.
+
+The returned map of `acf-ci`:
+
+
+* `:acf` - the autocorrelations, as from `acf`;
+* `:ci` - the limit $c$, a number;
+* `:cis` - the limits $c_k$, a sequence, 0.0 at the lag 0.
+
+Both limits are half-widths around 0: an autocorrelation $r_k$ is significant when $|r_k|$ is larger.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `data` | the series $x_i$ in the order of time, with equal steps | numbers, not all equal |
+| `lags` | which lags | the largest lag, all from 0 are returned; or a sequence of lags; default $n-1$; every lag below $n$ |
+| `alpha` | the probability of crossing the limit by chance | between 0 and 1, default 0.05 |
+
+The level of Lake Huron in 98 years:
+
+
+::: {.sourceClojure}
+```clojure
+(def huron (data/dataset :LakeHuron))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>year</th><th>level</th></tr></thead><tbody><tr><td>1875</td><td>580.380</td></tr><tr><td>1876</td><td>581.860</td></tr><tr><td>1877</td><td>580.970</td></tr><tr><td>1878</td><td>580.800</td></tr><tr><td>1879</td><td>579.790</td></tr><tr><td>1880</td><td>580.390</td></tr><tr><td>1881</td><td>580.420</td></tr><tr><td>1882</td><td>580.820</td></tr><tr><td>1883</td><td>581.400</td></tr><tr><td>1884</td><td>581.320</td></tr><tr><td>1885</td><td>581.440</td></tr><tr><td>1886</td><td>581.680</td></tr><tr><td>1887</td><td>581.170</td></tr><tr><td>1888</td><td>580.530</td></tr><tr><td>1889</td><td>580.010</td></tr><tr><td>1890</td><td>579.910</td></tr><tr><td>1891</td><td>579.140</td></tr><tr><td>1892</td><td>579.160</td></tr><tr><td>1893</td><td>579.550</td></tr><tr><td>1894</td><td>579.670</td></tr><tr><td>1895</td><td>578.440</td></tr><tr><td>1896</td><td>578.240</td></tr><tr><td>1897</td><td>579.100</td></tr><tr><td>1898</td><td>579.090</td></tr><tr><td>1899</td><td>579.350</td></tr><tr><td>1900</td><td>578.820</td></tr><tr><td>1901</td><td>579.320</td></tr><tr><td>1902</td><td>579.010</td></tr><tr><td>1903</td><td>579</td></tr><tr><td>1904</td><td>579.800</td></tr><tr><td>1905</td><td>579.830</td></tr><tr><td>1906</td><td>579.720</td></tr><tr><td>1907</td><td>579.890</td></tr><tr><td>1908</td><td>580.010</td></tr><tr><td>1909</td><td>579.370</td></tr><tr><td>1910</td><td>578.690</td></tr><tr><td>1911</td><td>578.190</td></tr><tr><td>1912</td><td>578.670</td></tr><tr><td>1913</td><td>579.550</td></tr><tr><td>1914</td><td>578.920</td></tr><tr><td>1915</td><td>578.090</td></tr><tr><td>1916</td><td>579.370</td></tr><tr><td>1917</td><td>580.130</td></tr><tr><td>1918</td><td>580.140</td></tr><tr><td>1919</td><td>579.510</td></tr><tr><td>1920</td><td>579.240</td></tr><tr><td>1921</td><td>578.660</td></tr><tr><td>1922</td><td>578.860</td></tr><tr><td>1923</td><td>578.050</td></tr><tr><td>1924</td><td>577.790</td></tr><tr><td>1925</td><td>576.750</td></tr><tr><td>1926</td><td>576.750</td></tr><tr><td>1927</td><td>577.820</td></tr><tr><td>1928</td><td>578.640</td></tr><tr><td>1929</td><td>580.580</td></tr><tr><td>1930</td><td>579.480</td></tr><tr><td>1931</td><td>577.380</td></tr><tr><td>1932</td><td>576.900</td></tr><tr><td>1933</td><td>576.940</td></tr><tr><td>1934</td><td>576.240</td></tr><tr><td>1935</td><td>576.840</td></tr><tr><td>1936</td><td>576.850</td></tr><tr><td>1937</td><td>576.900</td></tr><tr><td>1938</td><td>577.790</td></tr><tr><td>1939</td><td>578.180</td></tr><tr><td>1940</td><td>577.510</td></tr><tr><td>1941</td><td>577.230</td></tr><tr><td>1942</td><td>578.420</td></tr><tr><td>1943</td><td>579.610</td></tr><tr><td>1944</td><td>579.050</td></tr><tr><td>1945</td><td>579.260</td></tr><tr><td>1946</td><td>579.220</td></tr><tr><td>1947</td><td>579.380</td></tr><tr><td>1948</td><td>579.100</td></tr><tr><td>1949</td><td>577.950</td></tr><tr><td>1950</td><td>578.120</td></tr><tr><td>1951</td><td>579.750</td></tr><tr><td>1952</td><td>580.850</td></tr><tr><td>1953</td><td>580.410</td></tr><tr><td>1954</td><td>579.960</td></tr><tr><td>1955</td><td>579.610</td></tr><tr><td>1956</td><td>578.760</td></tr><tr><td>1957</td><td>578.180</td></tr><tr><td>1958</td><td>577.210</td></tr><tr><td>1959</td><td>577.130</td></tr><tr><td>1960</td><td>579.100</td></tr><tr><td>1961</td><td>578.250</td></tr><tr><td>1962</td><td>577.910</td></tr><tr><td>1963</td><td>576.890</td></tr><tr><td>1964</td><td>575.960</td></tr><tr><td>1965</td><td>576.800</td></tr><tr><td>1966</td><td>577.680</td></tr><tr><td>1967</td><td>578.380</td></tr><tr><td>1968</td><td>578.520</td></tr><tr><td>1969</td><td>579.740</td></tr><tr><td>1970</td><td>579.310</td></tr><tr><td>1971</td><td>579.890</td></tr><tr><td>1972</td><td>579.960</td></tr></tbody></table></div>
+```
+
+
+Data: Level of Lake Huron 1875-1972, R datasets package `LakeHuron` (Brockwell & Davis 1991); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/LakeHuron.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def level (map :level huron))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.time_series_files/image0.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def level-acf (s/acf-ci level 20))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(select-keys (s/acf-ci level 3) [:acf :ci :cis])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:acf (1.0 0.8319112103524533 0.609937103589568 0.45825060533828965),
+ :ci 0.19798626062138253,
+ :cis (0.0 0.19798626062138253 0.30570466844868066 0.3501726671633762)}
+
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.time_series_files/image1.png)
+:::
+
+
+A year is similar to the previous one, and the similarity fades over the years. The dashed lines are $\pm c_k$. The
+lags significant by these limits, and by the simpler limit $c$:
+
+
+::: {.sourceClojure}
+```clojure
+(defn significant-lags [limits]
+  (filter (fn [k] (> (abs (nth (:acf level-acf) k)) (nth limits k))) (range 1 21)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(significant-lags (:cis level-acf)) (significant-lags (repeat (:ci level-acf)))]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[(1 2 3) (1 2 3 4 5 6 7 8 9)]
+
+```
+:::
+
+
+The lags 4 to 9 can be an echo of the first three, so Bartlett's limits don't count them.
+
+::: {.callout-warning title="Many lags, some false alarms"}
+Each lag crosses the limit by chance with the probability `alpha`. Among 20 lags of independent values one is expected outside. Look for a pattern, not for a single lag.
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/acf [1 2 3 4 5]) ;; => (1.0 0.4 -0.1 -0.4 -0.4)
+(s/acf [1 2 3 4 5] 2) ;; => (1.0 0.4 -0.1)
+(s/acf [1 2 3 4 5] [1 3]) ;; => (0.4 -0.4)
+(s/acf [1 -1 1 -1] 2) ;; => (1.0 -0.75 0.5)
+(:ci (s/acf-ci [1 2 3 4 5])) ;; => 0.8765225405765815
+(:ci (s/acf-ci [1 2 3 4 5] 2 0.1)) ;; => 0.7356009045801145
+(:cis (s/acf-ci [1 2 3 4 5] [1 3])) ;; => (0.8765225405765815 1.0146481971333836)
+(s/acf [1 1 1] 1) ;; => (1.0 ##NaN)
+```
+:::
+
+
+:::
+
+
+## Partial autocorrelation
+
+::: {.callout-tip title="Defined functions"}
+
 - [`pacf`](#ref-fastmath-stats--pacf)
 - [`pacf-ci`](#ref-fastmath-stats--pacf_ci)
+:::
+
+When every value depends on the previous one, it also correlates with the one before that, because the dependence is
+passed on. The partial autocorrelation at the lag $k$ removes this effect: it is the correlation of $x_i$ and
+$x_{i-k}$ left after the values between them are accounted for. Its last significant lag suggests how many previous
+values an autoregressive model needs.
+
+It is the last coefficient $\varphi_{kk}$ of the best prediction from $k$ previous values:
+
+$$x_i - \bar{x} = \varphi_{k1} (x_{i-1} - \bar{x}) + \dots + \varphi_{kk} (x_{i-k} - \bar{x})$$
+
+computed from the autocorrelations by the Durbin-Levinson recursion:
+
+$$\varphi_{kk} = \frac{r_k - \sum_{j=1}^{k-1} \varphi_{k-1,j}\, r_{k-j}}{1 - \sum_{j=1}^{k-1} \varphi_{k-1,j}\, r_j}, \quad \varphi_{kj} = \varphi_{k-1,j} - \varphi_{kk}\, \varphi_{k-1,k-j}$$
+
+The calls:
+
+
+* `(pacf data)`, `(pacf data lags)` - return a sequence of doubles, one per lag from 0.
+* `(pacf-ci data)`, `(pacf-ci data lags)`, `(pacf-ci data lags alpha)` - return a map.
+
+The returned map of `pacf-ci`:
+
+
+* `:pacf` - the partial autocorrelations, as from `pacf`;
+* `:ci` - the limit for every lag, the same as `:ci` of `acf-ci`.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `data` | the series in the order of time, with equal steps | numbers, not all equal |
+| `lags` | the largest lag | an integer below the size of the series, default the size minus 1; not a sequence |
+| `alpha` | the probability of crossing the limit by chance | between 0 and 1, default 0.05 |
+
+
+::: {.sourceClojure}
+```clojure
+(def level-pacf (s/pacf-ci level 20))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.time_series_files/image2.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(take 4 (:pacf level-pacf))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(0.0 0.8319112103524533 -0.2667516276271317 0.13075413353793539)
+
+```
+:::
+
+
+Only the first two lags are clearly outside: two previous years are enough to describe the next one.
+
+::: {.callout-warning title="The lag 0"}
+`pacf` returns 0.0 at the lag 0, R omits this lag and `statsmodels` of Python returns 1.0.
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/pacf [1 3 2 5 4 6 5 8]) ;; => (0.0 0.24471830985915494 0.37451327550337454 -0.4157710618954562 -0.04458903734508356 -0.2438973286931835 -0.13290671993633346 -0.017623444264105097)
+(s/pacf [1 3 2 5 4 6 5 8] 2) ;; => (0.0 0.24471830985915494 0.37451327550337454)
+(:ci (s/pacf-ci [1 3 2 5 4 6 5 8])) ;; => 0.6929519121748389
+(:pacf (s/pacf-ci [1 3 2 5 4 6 5 8] 2)) ;; => (0.0 0.24471830985915494 0.37451327550337454)
+(:ci (s/pacf-ci [1 3 2 5 4 6 5 8] 2 0.01)) ;; => 0.9106931838592246
+```
+:::
+
+
+:::
+
+
+## Autocorrelation of residuals
+
+::: {.callout-tip title="Defined functions"}
+
 - [`durbin-watson`](#ref-fastmath-stats--durbin_watson)
 :::
+
+The errors of a good model are independent. `durbin-watson` compares each residual $e_i$ with the previous one:
+
+$$d = \frac{\sum_{i=2}^{n} (e_i - e_{i-1})^2}{\sum_{i=1}^{n} e_i^2}$$
+
+It is close to $2(1 - r_1)$: 2 means no autocorrelation at the lag 1, 0 a strong positive and 4 a strong negative
+one.
+
+The calls:
+
+
+* `(durbin-watson rs)` - returns a double.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `rs` | the residuals $e_i$ in the order of time | numbers with the mean 0, not all 0 |
+
+The residuals of a straight line through the level of the lake. Neighbouring years stay on the same side of the
+line, so the level is not a trend with independent errors:
+
+
+::: {.sourceClojure}
+```clojure
+(def years (map :year huron))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def trend-slope (/ (s/covariance years level) (s/variance years)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def trend-residuals (s/demean (map (fn [year value] (- value (* trend-slope year))) years level)))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.time_series_files/image3.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(s/durbin-watson trend-residuals) (* 2.0 (- 1.0 (second (s/acf trend-residuals 1))))]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.4394932292653495 0.47680733262096964]
+
+```
+:::
+
+
+::: {.callout-warning title="Residuals, not the data"}
+`durbin-watson` does not subtract the mean. For raw data far from 0 the result is near 0, whatever the order of the values.
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/durbin-watson [1 -1 1 -1 1 -1]) ;; => 3.3333333333333335
+(s/durbin-watson [1 1 1 -1 -1 -1]) ;; => 0.6666666666666666
+(s/durbin-watson [1 -1 -1 1 1 -1 -1 1]) ;; => 2.0
+(s/durbin-watson [101 99 101 99]) ;; => 2.9997000299970003E-4
+```
+:::
+
+
+:::
+
+
+## Comparison
+
+The two functions together identify the kind of a series. Four hundred values of each of the three basic kinds, with
+the random part $\varepsilon_i$:
+
+
+* white noise, independent values:
+
+$$x_i = \varepsilon_i$$
+
+
+* autoregressive, AR(1), a value remembers the previous **value**:
+
+$$x_i = 0.8\, x_{i-1} + \varepsilon_i$$
+
+
+* moving average, MA(1), a value remembers the previous **random part**:
+
+$$x_i = \varepsilon_i + 0.8\, \varepsilon_{i-1}$$
+
+
+::: {.sourceClojure}
+```clojure
+(def simulated
+  [["white noise" (take 400 (r/white-noise (r/rng :mersenne 3)))]
+   ["AR(1)" (take 400 (r/ar 0.8 {:rng (r/rng :mersenne 3)}))]
+   ["MA(1)" (take 400 (r/ma 0.8 {:rng (r/rng :mersenne 3)}))]])
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.time_series_files/image4.png)
+:::
+
+
+| series | `acf` | `pacf` |
+|:--|:--|:--|
+| white noise | a few lags outside by chance | a few lags outside by chance |
+| AR(p) | fades slowly | ends after the lag p |
+| MA(q) | ends after the lag q | fades, often with alternating signs |
+| trend | stays high for many lags | one large value at the lag 1 |
+| period | waves, high at multiples of the period | large values up to the period |
+
+
+## Use cases
+
+
+#### A model of the lake level
+
+Predict the level of Lake Huron from the previous years:
+
+1. Choose the number of previous years from `pacf`. It ends after the lag 2, so AR(2).
+2. Compute the coefficients from the autocorrelations. For AR(2) the Yule-Walker equations have the solution below.
+3. Compute the residuals.
+4. Check that nothing is left: the residuals should have no autocorrelation.
+
+$$\varphi_1 = \frac{r_1 (1 - r_2)}{1 - r_1^2}, \quad \varphi_2 = \frac{r_2 - r_1^2}{1 - r_1^2}$$
+
+Step 2:
+
+
+::: {.sourceClojure}
+```clojure
+(def ar-coefficients
+  (let [[_ r1 r2] (s/acf level 2)
+        d (- 1.0 (* r1 r1))]
+    [(/ (* r1 (- 1.0 r2)) d) (/ (- r2 (* r1 r1)) d)]))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+ar-coefficients
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[1.0538248797552272 -0.2667516276271317]
+
+```
+:::
+
+
+Step 3:
+
+
+::: {.sourceClojure}
+```clojure
+(def ar-residuals
+  (let [[phi1 phi2] ar-coefficients]
+    (map (fn [[x2 x1 x]] (- x (* phi1 x1) (* phi2 x2))) (partition 3 1 (s/demean level)))))
+```
+:::
+
+
+The standard deviation of the errors, in feet, is about half of that of the level itself:
+
+
+::: {.sourceClojure}
+```clojure
+[(s/stddev level) (s/stddev ar-residuals)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[1.3182985259707625 0.6777087999918286]
+
+```
+:::
+
+
+Step 4. The Durbin-Watson statistic is close to 2, and all the autocorrelations are inside the limits:
+
+
+::: {.sourceClojure}
+```clojure
+(s/durbin-watson ar-residuals)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+1.9446175246515225
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def ar-residuals-acf (s/acf-ci ar-residuals 20))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.time_series_files/image5.png)
+:::
+
+
+
+#### The period of a noisy signal
+
+Find the period of a sensor signal hidden in noise:
+
+1. Compute the autocorrelation. The noise is independent, so it disappears at every lag except 0, and the period
+   remains.
+2. Find the highest peak after the first negative value, here up to the lag 40.
+
+
+::: {.sourceClojure}
+```clojure
+(def noisy-wave
+  (map (fn [i e] (+ (m/sin (/ (* m/TWO_PI i) 24.0)) e))
+       (range 480) (r/->seq (r/distribution :normal {:sd 1.2 :rng (r/rng :mersenne 8)}) 480)))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.time_series_files/image6.png)
+:::
+
+
+Step 1:
+
+
+::: {.sourceClojure}
+```clojure
+(def wave-acf (s/acf-ci noisy-wave 80))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.time_series_files/image7.png)
+:::
+
+
+Step 2. One noisy autocorrelation can be the largest by chance, so take the mean of each one and its neighbours:
+
+
+::: {.sourceClojure}
+```clojure
+(let [smooth (map s/mean (partition 3 1 (:acf wave-acf)))
+      first-negative (count (take-while pos? smooth))
+      candidates (range first-negative 40)]
+  (inc (apply max-key (fn [i] (nth smooth i)) candidates)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+24
+
+```
+:::
+
+
+For long signals and several periods use the spectrum, see [Spectral analysis](signal.spectral.html).
 
 
 ## Reference
@@ -118,6 +692,8 @@ See also [`acf`](#ref-fastmath-stats--acf), [`pacf`](#ref-fastmath-stats--pacf),
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/autocorrelation.clj#L146){.reference-source}
 
 
+### Partial autocorrelation {.unnumbered}
+
 ##### `pacf` {#ref-fastmath-stats--pacf .reference-entry}
 
 ::: {.reference-arglists}
@@ -181,6 +757,8 @@ See also [`pacf`](#ref-fastmath-stats--pacf), [`acf`](#ref-fastmath-stats--acf),
 
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/autocorrelation.clj#L113){.reference-source}
 
+
+### Autocorrelation of residuals {.unnumbered}
 
 ##### `durbin-watson` {#ref-fastmath-stats--durbin_watson .reference-entry}
 

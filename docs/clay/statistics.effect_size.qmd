@@ -23,7 +23,75 @@ code-block-background: true
 
 # Effect size {.unnumbered}
 
-This page will cover the size of a difference or an association, with confidence intervals. It is not written yet: it lists its functions with their reference.
+A p-value tells whether an effect can be chance, an effect size tells **how large** it is. With enough data every
+tiny difference is significant, so report both. This page covers:
+
+
+* **Small, medium, large**: what the usual labels mean and where they come from.
+* **Pooled spread**: `pooled-stddev`, `pooled-variance` and `pooled-mad`, the common unit of several groups.
+* **Difference of means**: `cohens-d`, `hedges-g*`, `glass-delta`, and `cohens-d-ci` with an interval.
+* **Ratio of means**: `means-ratio`, how many times larger.
+* **Order of values**: `cliffs-delta`, `ameasure` and `wmw-odds`, how often a value of one group exceeds the other.
+* **Overlap**: `p-overlap` and Cohen's U, how much two distributions have in common.
+* **Variance explained by a variable**: `r2-determination`, `omega-sq`, `cohens-f` for pairs of numbers, and
+  `cohens-q` for two correlations.
+
+* **Variance explained by groups**: `anova-eta-sq` and its relatives, `rank-epsilon-sq` for ranks.
+* **Comparison**: the bias in small samples and the influence of an outlier.
+* **Use cases**: reports of a comparison of two groups and of an experiment with three.
+
+Effect sizes of tables of counts, such as Cramér's V and the odds ratio, are on the page
+[Contingency tables](statistics.contingency.html).
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.stats :as s]
+         '[fastmath.random :as r]
+         '[fastmath.kernel :as k])
+```
+:::
+
+
+
+## Small, medium, large
+
+Cohen proposed values for effects called small, medium and large. They are conventions, **not rules**, and he
+recommended them only when nothing better is known. Compare an effect with others from the same field first: a small
+effect of a cheap drug on a frequent illness can be important.
+
+| function | small | medium | large |
+|:--|:--|:--|:--|
+| `cohens-d`, `hedges-g` | 0.2 | 0.5 | 0.8 |
+| `cliffs-delta` | 0.147 | 0.33 | 0.474 |
+| `pearson-r` | 0.1 | 0.3 | 0.5 |
+| `cohens-q` | 0.1 | 0.3 | 0.5 |
+| `cohens-f`, `anova-cohens-f` | 0.1 | 0.25 | 0.4 |
+| `cohens-f2` in regression | 0.02 | 0.15 | 0.35 |
+| `anova-eta-sq` | 0.01 | 0.06 | 0.14 |
+| `cohens-w` | 0.1 | 0.3 | 0.5 |
+
+The thresholds of Cliff's δ are credited to Romano et al. (2006). Those of η² are the thresholds of f, converted and
+rounded:
+
+$$\eta^2 = \frac{f^2}{1 + f^2}$$
+
+
+::: {.sourceClojure}
+```clojure
+(map (fn [f] (/ (* f f) (inc (* f f)))) [0.1 0.25 0.4])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(0.009900990099009903 0.058823529411764705 0.13793103448275862)
+
+```
+:::
+
 
 
 ## Pooled spread
@@ -33,6 +101,87 @@ This page will cover the size of a difference or an association, with confidence
 - [`pooled-variance`](#ref-fastmath-stats--pooled_variance)
 - [`pooled-stddev`](#ref-fastmath-stats--pooled_stddev)
 - [`pooled-mad`](#ref-fastmath-stats--pooled_mad)
+:::
+
+Several groups with different centres can share one spread. The pooled spread estimates it from all the groups, each
+around its own centre. It is the unit of `cohens-d`.
+
+For $k$ groups of the sizes $n_j$ with the variances $s_j^2$, and $n = \sum_j n_j$:
+
+
+* `:unbiased` (default):
+
+$$s_p^2 = \frac{\sum_j (n_j - 1) s_j^2}{n - k}$$
+
+
+* `:biased`:
+
+$$s_p^2 = \frac{\sum_j (n_j - 1) s_j^2}{n}$$
+
+
+* `:avg`, each group counts the same:
+
+$$s_p^2 = \frac{1}{k} \sum_j s_j^2$$
+
+`pooled-stddev` is the root of `pooled-variance`. `pooled-mad` resists outliers: it subtracts the median of each
+group, takes the median absolute deviation of all these values together and multiplies it by a constant.
+
+The calls, all return a double:
+
+
+* `(pooled-variance groups)`, `(pooled-variance groups method)` - pooled variance.
+* `(pooled-stddev groups)`, `(pooled-stddev groups method)` - pooled standard deviation.
+* `(pooled-mad groups)`, `(pooled-mad groups const)` - pooled robust spread.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `groups` | the samples | a sequence of sequences of numbers |
+| `method` | how to combine the variances | `:unbiased` (default), `:biased`, `:avg` |
+| `const` | the scale of the MAD | a number, default 1.4826, which gives the standard deviation of normal data |
+
+The spread of all the values together is larger, because it includes the distance of the centres:
+
+
+::: {.sourceClojure}
+```clojure
+(def two-levels [[1 2 3] [11 12 13]])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(s/pooled-stddev two-levels) (s/stddev (flatten two-levels))]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[1.0 5.549774770204643]
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/pooled-variance [[1 2 3] [2 4 6 8]]) ;; => 4.4
+(s/pooled-variance [[1 2 3] [2 4 6 8]] :biased) ;; => 3.142857142857143
+(s/pooled-variance [[1 2 3] [2 4 6 8]] :avg) ;; => 3.8333333333333335
+(s/pooled-stddev [[1 2 3] [2 4 6 8]]) ;; => 2.0976176963403033
+(s/pooled-stddev [[1 2 3] [2 4 6 8]] :avg) ;; => 1.9578900207451218
+(s/pooled-mad [[1 2 3] [2 4 6 800]]) ;; => 1.4826022185056023
+(s/pooled-mad [[1 2 3] [2 4 6 800]] 1.0) ;; => 1.0
+```
+:::
+
+
 :::
 
 
@@ -47,18 +196,368 @@ This page will cover the size of a difference or an association, with confidence
 - [`hedges-g*`](#ref-fastmath-stats--hedges_g_STAR_)
 - [`glass-delta`](#ref-fastmath-stats--glass_delta)
 - [`cohens-d-ci`](#ref-fastmath-stats--cohens_d_ci)
+:::
+
+How many standard deviations lie between the means of two independent groups? The answer has no unit, so it can be
+compared between studies which measured different things. It is positive when the first group has the larger mean.
+
+
+* `cohens-d` divides by the pooled standard deviation $s_p$. `hedges-g` is the same with the `:unbiased` method:
+
+$$d = \frac{\bar{x}_1 - \bar{x}_2}{s_p}$$
+
+
+* `glass-delta` divides by the standard deviation of the second group, the control. Use it when the treatment can
+  change the spread too:
+
+$$\Delta = \frac{\bar{x}_1 - \bar{x}_2}{s_2}$$
+
+
+* `hedges-g*` corrects $d$, which is too large in small samples. With $\nu = n_1 + n_2 - 2$:
+
+$$g^* = d\, \frac{\Gamma(\nu/2)}{\sqrt{\nu/2}\ \Gamma((\nu-1)/2)}$$
+
+
+* `cohens-d-corrected` and `hedges-g-corrected` use the approximation of the correction (for the method `:biased`,
+  $\nu = n_1 + n_2$):
+
+$$d_{corr} = d \left(1 - \frac{3}{4\nu - 1}\right)$$
+
+`cohens-d-ci` adds a confidence interval, from the noncentral t distribution. It assumes normal data with equal
+variances.
+
+The calls. Each function also accepts one pair `[group1 group2]`:
+
+
+* `(cohens-d group1 group2)`, `(cohens-d group1 group2 method)`, `(cohens-d [group1 group2])` - return a double.
+* `(cohens-d-corrected group1 group2)`, `(cohens-d-corrected group1 group2 method)`,
+  `(cohens-d-corrected [group1 group2])` - return a double.
+
+* `(hedges-g group1 group2)`, `(hedges-g [group1 group2])` - return a double.
+* `(hedges-g-corrected group1 group2)`, `(hedges-g-corrected [group1 group2])` - return a double.
+* `(hedges-g* group1 group2)`, `(hedges-g* [group1 group2])` - return a double.
+* `(glass-delta group1 group2)`, `(glass-delta [group1 group2])` - return a double.
+* `(cohens-d-ci group1 group2)`, `(cohens-d-ci group1 group2 params)`, `(cohens-d-ci [group1 group2])` - return a
+  vector of the lower end, the upper end and $d$.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `group1`, `group2` | two independent samples, for `glass-delta` the second one is the control | numbers, at least two in each |
+| `method` | the pooled spread | `:unbiased` (default), `:biased`, `:avg`, see [Pooled spread](#pooled-spread) |
+| `:alpha` | 1 minus the level of the interval | between 0 and 1, default 0.05 |
+
+
+#### How d looks
+
+Two normal distributions with the standard deviation 1, shifted by $d$:
+
+
+::: {.sourceClojure}
+```clojure
+(def standard-density (fn [x] (r/pdf r/default-normal x)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn shifted-density [d] (fn [x] (standard-density (- x d))))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.effect_size_files/image0.png)
+:::
+
+
+Even a "large" effect of 0.8 leaves most of both distributions in common.
+
+
+#### Two transmissions
+
+The fuel consumption of 32 cars with automatic and manual transmission:
+
+
+::: {.sourceClojure}
+```clojure
+(def cars (data/dataset :mtcars))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>column-1</th><th>mpg</th><th>cyl</th><th>disp</th><th>hp</th><th>drat</th><th>wt</th><th>qsec</th><th>vs</th><th>am</th><th>gear</th><th>carb</th></tr></thead><tbody><tr><td>Mazda RX4</td><td>21</td><td>6</td><td>160</td><td>110</td><td>3.90000</td><td>2.62000</td><td>16.4600</td><td>0</td><td>1</td><td>4</td><td>4</td></tr><tr><td>Mazda RX4 Wag</td><td>21</td><td>6</td><td>160</td><td>110</td><td>3.90000</td><td>2.87500</td><td>17.0200</td><td>0</td><td>1</td><td>4</td><td>4</td></tr><tr><td>Datsun 710</td><td>22.8000</td><td>4</td><td>108</td><td>93</td><td>3.85000</td><td>2.32000</td><td>18.6100</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Hornet 4 Drive</td><td>21.4000</td><td>6</td><td>258</td><td>110</td><td>3.08000</td><td>3.21500</td><td>19.4400</td><td>1</td><td>0</td><td>3</td><td>1</td></tr><tr><td>Hornet Sportabout</td><td>18.7000</td><td>8</td><td>360</td><td>175</td><td>3.15000</td><td>3.44000</td><td>17.0200</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>Valiant</td><td>18.1000</td><td>6</td><td>225</td><td>105</td><td>2.76000</td><td>3.46000</td><td>20.2200</td><td>1</td><td>0</td><td>3</td><td>1</td></tr><tr><td>Duster 360</td><td>14.3000</td><td>8</td><td>360</td><td>245</td><td>3.21000</td><td>3.57000</td><td>15.8400</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Merc 240D</td><td>24.4000</td><td>4</td><td>146.700</td><td>62</td><td>3.69000</td><td>3.19000</td><td>20</td><td>1</td><td>0</td><td>4</td><td>2</td></tr><tr><td>Merc 230</td><td>22.8000</td><td>4</td><td>140.800</td><td>95</td><td>3.92000</td><td>3.15000</td><td>22.9000</td><td>1</td><td>0</td><td>4</td><td>2</td></tr><tr><td>Merc 280</td><td>19.2000</td><td>6</td><td>167.600</td><td>123</td><td>3.92000</td><td>3.44000</td><td>18.3000</td><td>1</td><td>0</td><td>4</td><td>4</td></tr><tr><td>Merc 280C</td><td>17.8000</td><td>6</td><td>167.600</td><td>123</td><td>3.92000</td><td>3.44000</td><td>18.9000</td><td>1</td><td>0</td><td>4</td><td>4</td></tr><tr><td>Merc 450SE</td><td>16.4000</td><td>8</td><td>275.800</td><td>180</td><td>3.07000</td><td>4.07000</td><td>17.4000</td><td>0</td><td>0</td><td>3</td><td>3</td></tr><tr><td>Merc 450SL</td><td>17.3000</td><td>8</td><td>275.800</td><td>180</td><td>3.07000</td><td>3.73000</td><td>17.6000</td><td>0</td><td>0</td><td>3</td><td>3</td></tr><tr><td>Merc 450SLC</td><td>15.2000</td><td>8</td><td>275.800</td><td>180</td><td>3.07000</td><td>3.78000</td><td>18</td><td>0</td><td>0</td><td>3</td><td>3</td></tr><tr><td>Cadillac Fleetwood</td><td>10.4000</td><td>8</td><td>472</td><td>205</td><td>2.93000</td><td>5.25000</td><td>17.9800</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Lincoln Continental</td><td>10.4000</td><td>8</td><td>460</td><td>215</td><td>3</td><td>5.42400</td><td>17.8200</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Chrysler Imperial</td><td>14.7000</td><td>8</td><td>440</td><td>230</td><td>3.23000</td><td>5.34500</td><td>17.4200</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Fiat 128</td><td>32.4000</td><td>4</td><td>78.7000</td><td>66</td><td>4.08000</td><td>2.20000</td><td>19.4700</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Honda Civic</td><td>30.4000</td><td>4</td><td>75.7000</td><td>52</td><td>4.93000</td><td>1.61500</td><td>18.5200</td><td>1</td><td>1</td><td>4</td><td>2</td></tr><tr><td>Toyota Corolla</td><td>33.9000</td><td>4</td><td>71.1000</td><td>65</td><td>4.22000</td><td>1.83500</td><td>19.9000</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Toyota Corona</td><td>21.5000</td><td>4</td><td>120.100</td><td>97</td><td>3.70000</td><td>2.46500</td><td>20.0100</td><td>1</td><td>0</td><td>3</td><td>1</td></tr><tr><td>Dodge Challenger</td><td>15.5000</td><td>8</td><td>318</td><td>150</td><td>2.76000</td><td>3.52000</td><td>16.8700</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>AMC Javelin</td><td>15.2000</td><td>8</td><td>304</td><td>150</td><td>3.15000</td><td>3.43500</td><td>17.3000</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>Camaro Z28</td><td>13.3000</td><td>8</td><td>350</td><td>245</td><td>3.73000</td><td>3.84000</td><td>15.4100</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Pontiac Firebird</td><td>19.2000</td><td>8</td><td>400</td><td>175</td><td>3.08000</td><td>3.84500</td><td>17.0500</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>Fiat X1-9</td><td>27.3000</td><td>4</td><td>79</td><td>66</td><td>4.08000</td><td>1.93500</td><td>18.9000</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Porsche 914-2</td><td>26</td><td>4</td><td>120.300</td><td>91</td><td>4.43000</td><td>2.14000</td><td>16.7000</td><td>0</td><td>1</td><td>5</td><td>2</td></tr><tr><td>Lotus Europa</td><td>30.4000</td><td>4</td><td>95.1000</td><td>113</td><td>3.77000</td><td>1.51300</td><td>16.9000</td><td>1</td><td>1</td><td>5</td><td>2</td></tr><tr><td>Ford Pantera L</td><td>15.8000</td><td>8</td><td>351</td><td>264</td><td>4.22000</td><td>3.17000</td><td>14.5000</td><td>0</td><td>1</td><td>5</td><td>4</td></tr><tr><td>Ferrari Dino</td><td>19.7000</td><td>6</td><td>145</td><td>175</td><td>3.62000</td><td>2.77000</td><td>15.5000</td><td>0</td><td>1</td><td>5</td><td>6</td></tr><tr><td>Maserati Bora</td><td>15</td><td>8</td><td>301</td><td>335</td><td>3.54000</td><td>3.57000</td><td>14.6000</td><td>0</td><td>1</td><td>5</td><td>8</td></tr><tr><td>Volvo 142E</td><td>21.4000</td><td>4</td><td>121</td><td>109</td><td>4.11000</td><td>2.78000</td><td>18.6000</td><td>1</td><td>1</td><td>4</td><td>2</td></tr></tbody></table></div>
+```
+
+
+Data: Motor Trend car road tests (1974), R datasets package `mtcars` (Henderson & Velleman 1981); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/mtcars.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def automatic (map :mpg (filter (fn [car] (zero? (:am car))) cars)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def manual (map :mpg (remove (fn [car] (zero? (:am car))) cars)))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.effect_size_files/image1.png)
+:::
+
+
+| function | value |
+|:--|:--|
+| `cohens-d` | 1.478 |
+| `cohens-d` with `:avg` | 1.411 |
+| `cohens-d-corrected` | 1.441 |
+| `hedges-g*` | 1.441 |
+| `glass-delta` | 1.890 |
+
+The manual cars go further by about 1.5 pooled standard deviations. Glass's Δ is larger, because the cars with
+automatic transmission vary less:
+
+
+::: {.sourceClojure}
+```clojure
+[(s/stddev manual) (s/stddev automatic)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[6.166503809353337 3.833966385561307]
+
+```
+:::
+
+
+The 95% interval of $d$ is wide, as usual for small samples:
+
+
+::: {.sourceClojure}
+```clojure
+(s/cohens-d-ci manual automatic)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.6705683857459455 2.2659732804475357 1.4779470958015888]
+
+```
+:::
+
+
+::: {.callout-warning title="Paired samples"}
+These functions assume independent groups. For two measurements of the same subjects divide the mean of the differences by their standard deviation.
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/cohens-d [2 4 6 8] [1 2 3 4]) ;; => 1.224744871391589
+(s/cohens-d [2 4 6 8] [1 2 3 4] :avg) ;; => 1.224744871391589
+(s/cohens-d [2 4 6 8] [1 2 3 4] :biased) ;; => 1.414213562373095
+(s/cohens-d [[1 2 3 4] [2 4 6 8]]) ;; => -1.224744871391589
+(s/hedges-g [2 4 6 8] [1 2 3 4]) ;; => 1.224744871391589
+(s/hedges-g-corrected [2 4 6 8] [1 2 3 4]) ;; => 1.064995540340512
+(s/hedges-g* [2 4 6 8] [1 2 3 4]) ;; => 1.063846081070487
+(s/glass-delta [2 4 6 8] [1 2 3 4]) ;; => 1.9364916731037085
+(s/cohens-d-ci [2 4 6 8] [1 2 3 4]) ;; => [-0.3574605838953849 2.7275797722255994 1.224744871391589]
+(s/cohens-d-ci [2 4 6 8] [1 2 3 4] {:alpha 0.32}) ;; => [0.39230727708727486 1.9576155671702107 1.224744871391589]
+(s/cohens-d [1 1] [2 2]) ;; => ##-Inf
+```
+:::
+
+
+:::
+
+
+## Ratio of means
+
+::: {.callout-tip title="Defined functions"}
+
 - [`means-ratio`](#ref-fastmath-stats--means_ratio)
 - [`means-ratio-corrected`](#ref-fastmath-stats--means_ratio_corrected)
 :::
 
+For positive quantities with a natural zero, such as time, mass or price, a ratio is easier to explain than a
+difference: "30% longer".
 
-## Ordinal and overlap
+$$R = \frac{\bar{x}_1}{\bar{x}_2}$$
+
+The corrected version removes a part of the bias in small samples:
+
+$$R_{corr} = R \exp\left(\frac12 \left(\frac{s_1^2}{n_1 \bar{x}_1^2} - \frac{s_2^2}{n_2 \bar{x}_2^2}\right)\right)$$
+
+The calls, all return a double:
+
+
+* `(means-ratio group1 group2)`, `(means-ratio [group1 group2])` - the ratio.
+* `(means-ratio group1 group2 adjusted?)` - corrected when `adjusted?` is true.
+* `(means-ratio-corrected group1 group2)`, `(means-ratio-corrected [group1 group2])` - the corrected ratio.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `group1`, `group2` | two independent samples | positive numbers |
+| `adjusted?` | correct for the size of the samples | `false` (default), `true` |
+
+Manual cars go 42% further on a gallon:
+
+
+::: {.sourceClojure}
+```clojure
+[(s/means-ratio manual automatic) (s/means-ratio-corrected manual automatic)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[1.4225102705765689 1.4241364370501972]
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/means-ratio [2 4 6] [1 2 3]) ;; => 2.0
+(s/means-ratio [2 4 6] [1 2 9] true) ;; => 0.8553453273074225
+(s/means-ratio-corrected [2 4 6] [1 2 9]) ;; => 0.8553453273074225
+```
+:::
+
+
+:::
+
+
+## Order of values
 
 ::: {.callout-tip title="Defined functions"}
 
 - [`cliffs-delta`](#ref-fastmath-stats--cliffs_delta)
 - [`ameasure`](#ref-fastmath-stats--ameasure)
 - [`wmw-odds`](#ref-fastmath-stats--wmw_odds)
+:::
+
+Take a random value of each group. How often is the first one larger? The answer uses only the order of the values,
+so it does not depend on the shape of the distributions or on outliers, and works for grades and ranks.
+
+
+* `ameasure`, Vargha and Delaney's $A$, the probability itself, ties count as a half. 0.5 means no tendency:
+
+$$A = P(X_1 > X_2) + \tfrac12 P(X_1 = X_2)$$
+
+
+* `cliffs-delta` - the same on a scale from -1 (all the values of the first group are smaller) to 1:
+
+$$\delta = P(X_1 > X_2) - P(X_1 < X_2) = 2A - 1$$
+
+
+* `wmw-odds` - the same as odds, from 0 to infinity, 1 means no tendency:
+
+$$\psi = \frac{A}{1 - A} = \frac{1 + \delta}{1 - \delta}$$
+
+The test for these effects is `mann-whitney-test` on the page
+[Tests of location and variance](statistics.tests_location.html).
+
+The calls, all return a double:
+
+
+* `(ameasure group1 group2)`, `(ameasure [group1 group2])` - the probability.
+* `(cliffs-delta group1 group2)`, `(cliffs-delta [group1 group2])` - the difference of probabilities.
+* `(wmw-odds group1 group2)`, `(wmw-odds [group1 group2])` - the odds.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `group1`, `group2` | two independent samples | numbers |
+
+
+::: {.sourceClojure}
+```clojure
+[(s/ameasure manual automatic) (s/cliffs-delta manual automatic) (s/wmw-odds manual automatic)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.8299595141700404 0.659919028340081 4.8809523809523805]
+
+```
+:::
+
+
+A random manual car goes further than a random automatic one with the probability 0.83.
+
+::: {.callout-warning title="No tendency is not the same distribution"}
+The values 0.5, 0 and 1 of these measures mean only that neither group tends to be larger. The distributions can still differ, for example in the spread.
+:::
+
+Two samples with the same centre and a different spread:
+
+
+::: {.sourceClojure}
+```clojure
+(s/cliffs-delta [4 5 6] [0 5 10])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.0
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/ameasure [3 4 5] [1 2 3]) ;; => 0.9444444444444444
+(s/cliffs-delta [3 4 5] [1 2 3]) ;; => 0.8888888888888888
+(s/cliffs-delta [[1 2 3] [3 4 5]]) ;; => -0.8888888888888888
+(s/wmw-odds [1 3] [1 2]) ;; => 1.6666666666666667
+(s/wmw-odds [3 4 5] [0 1 2]) ;; => ##Inf
+(s/ameasure [1 2 3] [1 2 3]) ;; => 0.5
+```
+:::
+
+
+:::
+
+
+## Overlap
+
+::: {.callout-tip title="Defined functions"}
+
 - [`p-overlap`](#ref-fastmath-stats--p_overlap)
 - [`cohens-u1-normal`](#ref-fastmath-stats--cohens_u1_normal)
 - [`cohens-u2-normal`](#ref-fastmath-stats--cohens_u2_normal)
@@ -68,8 +567,171 @@ This page will cover the size of a difference or an association, with confidence
 - [`cohens-u3`](#ref-fastmath-stats--cohens_u3)
 :::
 
+How much do two distributions have in common?
 
-## Explained variance
+`p-overlap` estimates both densities with a kernel and computes the area under the lower of them, 1 for identical
+samples, 0 for separate ones:
+
+$$\text{overlap} = \int \min\left(\hat{f}_1(x), \hat{f}_2(x)\right) dx$$
+
+Cohen's U are three ways to express the difference of two normal distributions with the same variance, from
+`cohens-d`. $\Phi$ is the distribution function of the normal distribution:
+
+
+* `cohens-u1-normal` - the share of the area of both distributions together which they do **not** share. 0 means
+  identical ones:
+
+$$U_1 = \frac{2\Phi(|d|/2) - 1}{\Phi(|d|/2)}$$
+
+
+* `cohens-u2-normal` - the share $p$ such that the upper $p$ of the higher group exceeds the lower $p$ of the other
+  one. From 0.5 for identical ones to 1:
+
+$$U_2 = \Phi(|d|/2)$$
+
+
+* `cohens-u3-normal` - the share of the second group below the mean of the first one. 0.5 for equal means, it
+  depends on the order of the groups:
+
+$$U_3 = \Phi(d)$$
+
+`cohens-u1`, `cohens-u2` and `cohens-u3` estimate them from the values, without the normal distribution. `cohens-u3`
+uses the median of the first group.
+
+The calls, all return a double:
+
+
+* `(p-overlap group1 group2)`, `(p-overlap group1 group2 params)`, `(p-overlap [group1 group2])` - the common area.
+* `(cohens-u1-normal group1 group2)`, `(cohens-u1-normal group1 group2 method)`, `(cohens-u1-normal d)` - normal
+  $U_1$.
+
+* `(cohens-u2-normal group1 group2)`, `(cohens-u2-normal group1 group2 method)`, `(cohens-u2-normal d)` - normal
+  $U_2$.
+
+* `(cohens-u3-normal group1 group2)`, `(cohens-u3-normal group1 group2 method)`, `(cohens-u3-normal d)` - normal
+  $U_3$.
+
+* `(cohens-u1 group1 group2)`, `(cohens-u1 [group1 group2])` - $U_1$ from the values.
+* `(cohens-u2 group1 group2)`, `(cohens-u2 [group1 group2])` - $U_2$ from the values.
+* `(cohens-u3 group1 group2)`, `(cohens-u3 group1 group2 estimation-strategy)`, `(cohens-u3 [group1 group2])` - $U_3$
+  from the values.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `group1`, `group2` | two independent samples | numbers |
+| `d` | Cohen's $d$ computed before | a number |
+| `method` | the method of `cohens-d` | `:unbiased` (default), `:biased`, `:avg` |
+| `estimation-strategy` | the definition of the median | `:legacy` (default) or `:r1` to `:r9`, see [Quantiles](statistics.location_spread.html#quantiles) |
+| `:kde` | the kernel of `p-overlap` | a keyword, default `:gaussian`, see [Kernel density](kernels.density.html) |
+| `:bandwidth` | the width of the kernel | a positive number; default chosen from each sample |
+| `:steps` | the number of intervals of the integration | a positive integer, default 500 |
+| `:min-iterations` | iterations of the integration in each interval | an integer, at least 2, default 3 |
+
+
+::: {.sourceClojure}
+```clojure
+(def manual-density (k/kernel-density :gaussian manual))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def automatic-density (k/kernel-density :gaussian automatic))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def lower-density (fn [x] (min (manual-density x) (automatic-density x))))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.effect_size_files/image2.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(s/p-overlap manual automatic)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.5247588325828233
+
+```
+:::
+
+
+About half of the area is common. The integration is numerical, so identical samples give almost 1.
+
+| measure | assuming normal distributions | from the values |
+|:--|:--|:--|
+| U1 | 0.701 | 0.700 |
+| U2 | 0.770 | 0.769 |
+| U3 | 0.930 | 0.895 |
+
+U3: about nine of ten automatic cars use more fuel than a typical manual one.
+
+::: {.clay-image}
+![](statistics.effect_size_files/image3.png)
+:::
+
+
+::: {.callout-important title="Possible issue: U1 and U2 of small samples"}
+
+Computed from the values, U1 and U2 do not reach 1 even for separate samples, with $n$ values in each group they are at most $(n-2)/(n-1)$ and $1 - 1/n$. They change in steps:
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/cohens-u2 [1 2 3 4] [11 12 13 14]) ;; => 0.75
+(s/cohens-u2 (range 100) (range 200 300)) ;; => 0.99
+(s/cohens-u1 (range 101) (range 200 301)) ;; => 0.99
+```
+:::
+
+
+:::
+
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/p-overlap [1 2 3 4] [1 2 3 4]) ;; => 0.9999999999812946
+(s/p-overlap [1 2 3 4] [3 4 5 6]) ;; => 0.5252192007111758
+(s/p-overlap [1 2 3 4] [3 4 5 6] {:kde :epanechnikov, :steps 1000}) ;; => 0.5000000002283707
+(s/p-overlap [1 2 3 4] [3 4 5 6] {:bandwidth 0.2, :min-iterations 5}) ;; => 0.4999999999907118
+(s/cohens-u1-normal 0.8) ;; => 0.4742648335969573
+(s/cohens-u2-normal 0.8) ;; => 0.6554217416103242
+(s/cohens-u3-normal 0.8) ;; => 0.7881446014166031
+(s/cohens-u3-normal -0.8) ;; => 0.2118553985833968
+(s/cohens-u3-normal [2 4 6 8] [1 2 3 4] :avg) ;; => 0.8896643190400765
+(s/cohens-u3 [2 4 6 8] [1 2 3 4]) ;; => 1.0
+(s/cohens-u3 [2 4 6 8] [1 2 3 4] :r1) ;; => 0.75
+```
+:::
+
+
+:::
+
+
+## Variance explained by a variable
 
 ::: {.callout-tip title="Defined functions"}
 
@@ -81,6 +743,158 @@ This page will cover the size of a difference or an association, with confidence
 - [`cohens-f2`](#ref-fastmath-stats--cohens_f2)
 - [`cohens-f`](#ref-fastmath-stats--cohens_f)
 - [`cohens-q`](#ref-fastmath-stats--cohens_q)
+:::
+
+Which part of the variance of one numeric variable is explained by a straight line in another one? 0 is nothing, 1 is
+everything.
+
+With the sum of squares explained by the line $SS_{reg}$, the total one $SS_{tot}$, and the mean squared residual
+$MS_{res} = SS_{res}/(n - 2)$:
+
+
+* `r2-determination` - the share in the sample, the square of Pearson's r. `eta-sq` is the same value computed by a
+  regression, `pearson-r` is `pearson-correlation`:
+
+$$R^2 = \frac{SS_{reg}}{SS_{tot}} = r^2$$
+
+
+* `omega-sq` and `epsilon-sq` - estimates of the share in the population, a bit smaller, because a line explains
+  something by chance even in random data:
+
+$$\omega^2 = \frac{SS_{reg} - p\, MS_{res}}{SS_{tot} + MS_{res}}, \quad \varepsilon^2 = \frac{SS_{reg} - MS_{res}}{SS_{tot}}$$
+
+
+* `cohens-f2` and its root `cohens-f` - the ratio of the explained and the unexplained variance, for $R^2$ or another
+  share $v$:
+
+$$f^2 = \frac{v}{1 - v}, \quad f = \sqrt{f^2}$$
+
+
+* `cohens-q` - the difference of two **correlations** after Fisher's transformation. A difference near 1 is harder to
+  get than the same difference near 0:
+
+$$q = \text{artanh}(r_1) - \text{artanh}(r_2)$$
+
+The calls, all return a double. The functions of two groups, except `cohens-q`, also accept one pair
+`[group1 group2]`:
+
+
+* `(pearson-r group1 group2)`, `(pearson-r [group1 group2])` - the correlation.
+* `(r2-determination group1 group2)`, `(r2-determination [group1 group2])` - $R^2$.
+* `(eta-sq group1 group2)`, `(eta-sq [group1 group2])` - $R^2$.
+* `(omega-sq group1 group2)`, `(omega-sq group1 group2 degrees-of-freedom)`, `(omega-sq [group1 group2])` -
+  $\omega^2$.
+
+* `(epsilon-sq group1 group2)`, `(epsilon-sq [group1 group2])` - $\varepsilon^2$.
+* `(cohens-f2 group1 group2)`, `(cohens-f2 group1 group2 type)`, `(cohens-f2 [group1 group2])` - $f^2$.
+* `(cohens-f group1 group2)`, `(cohens-f group1 group2 type)`, `(cohens-f [group1 group2])` - $f$.
+* `(cohens-q r1 r2)` - from two correlations.
+* `(cohens-q group1 group2a group2b)` - correlations of `group1` with the other two.
+* `(cohens-q group1a group2a group1b group2b)` - correlations of two separate pairs.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `group1` | the explained variable | numbers |
+| `group2` | the explaining variable | numbers, as many as in `group1` |
+| `degrees-of-freedom` | the number $p$ in $\omega^2$ | a number, default 1 |
+| `type` | the share $v$ | `:eta` (default) - $R^2$; `:omega` - $\omega^2$; `:epsilon` - $\varepsilon^2$; or a function of both groups |
+| `r1`, `r2` | correlations | numbers between -1 and 1 |
+| `group2a`, `group2b`, `group1a`, `group1b` | the variables of the compared correlations | numbers |
+
+The weight of a car explains about 75% of the variance of its fuel consumption:
+
+
+::: {.sourceClojure}
+```clojure
+(def mpg (map :mpg cars))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def weight (map :wt cars))
+```
+:::
+
+
+| function | value |
+|:--|:--|
+| `r2-determination` | 0.753 |
+| `omega-sq` | 0.739 |
+| `epsilon-sq` | 0.745 |
+| `cohens-f2` | 3.046 |
+| `cohens-f` | 1.745 |
+
+Does the weight describe the fuel consumption better than the time of a quarter mile? The correlations have opposite
+signs, so compare their absolute values:
+
+
+::: {.sourceClojure}
+```clojure
+(s/cohens-q (abs (s/pearson-r mpg weight)) (abs (s/pearson-r mpg (map :qsec cars))))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.8774358160028861
+
+```
+:::
+
+
+
+#### The same difference of correlations
+
+From 0.1 to 0.2 is a small step, from 0.89 to 0.99 a large one:
+
+
+::: {.sourceClojure}
+```clojure
+[(s/cohens-q 0.2 0.1) (s/cohens-q 0.99 0.89)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.10239720632300661 1.2247265412316097]
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/pearson-r [1 2 3 4] [1 3 2 4]) ;; => 0.8
+(s/r2-determination [1 2 3 4] [1 3 2 4]) ;; => 0.6400000000000001
+(s/eta-sq [1 2 3 4] [1 3 2 4]) ;; => 0.64
+(s/omega-sq [1 2 3 4] [1 3 2 4]) ;; => 0.38983050847457634
+(s/omega-sq [1 2 3 4 5 7] [1 3 2 4 6 5] 2) ;; => 0.5233929250665651
+(s/epsilon-sq [1 2 3 4] [1 3 2 4]) ;; => 0.46000000000000013
+(s/cohens-f2 [1 2 3 4] [1 3 2 4]) ;; => 1.777777777777778
+(s/cohens-f2 [1 2 3 4] [1 3 2 4] :omega) ;; => 0.6388888888888891
+(s/cohens-f [1 2 3 4] [1 3 2 4] :epsilon) ;; => 0.9229582069908975
+(s/cohens-q [1 2 3 4] [1 3 2 4] [2 1 3 4]) ;; => 0.0
+```
+:::
+
+
+:::
+
+
+## Variance explained by groups
+
+::: {.callout-tip title="Defined functions"}
+
 - [`anova-eta-sq`](#ref-fastmath-stats--anova_eta_sq)
 - [`anova-omega-sq`](#ref-fastmath-stats--anova_omega_sq)
 - [`anova-epsilon-sq`](#ref-fastmath-stats--anova_epsilon_sq)
@@ -90,6 +904,384 @@ This page will cover the size of a difference or an association, with confidence
 - [`rank-eta-sq`](#ref-fastmath-stats--rank_eta_sq)
 - [`rank-epsilon-sq`](#ref-fastmath-stats--rank_epsilon_sq)
 :::
+
+Which part of the variance of a numeric variable is explained by the division into two or more groups? These
+functions belong to the analysis of variance, see [Tests of location and variance](statistics.tests_location.html).
+
+The total sum of squares splits into the part between the groups and the part within them. For $k$ groups of $n_j$
+values with the means $\bar{x}_j$, and the mean $\bar{x}$ of all $n$ values:
+
+$$SS_{between} = \sum_j n_j (\bar{x}_j - \bar{x})^2, \quad SS_{within} = \sum_j \sum_i (x_{ij} - \bar{x}_j)^2, \quad MS_{within} = \frac{SS_{within}}{n - k}$$
+
+
+* `anova-eta-sq` - the share in the sample, larger than in the population:
+
+$$\eta^2 = \frac{SS_{between}}{SS_{between} + SS_{within}}$$
+
+
+* `anova-epsilon-sq` and `anova-omega-sq` - estimates of the share in the population. Negative results are replaced
+  by 0:
+
+$$\varepsilon^2 = \frac{SS_{between} - (k-1)\, MS_{within}}{SS_{between} + SS_{within}}, \quad \omega^2 = \frac{SS_{between} - (k-1)\, MS_{within}}{SS_{between} + SS_{within} + MS_{within}}$$
+
+
+* `anova-cohens-f2` and `anova-cohens-f` - the ratio of the explained and the unexplained variance and its root. $f$
+  is the effect size of ANOVA in `power-analysis`.
+
+* `anova-eta-sq-ci` - $\eta^2$ with a confidence interval, from the noncentral F distribution.
+* `rank-eta-sq` and `rank-epsilon-sq` - for ranks, from the statistic $H$ of `kruskal-test`:
+
+$$\eta^2_H = \max\left(0, \frac{H - k + 1}{n - k}\right), \quad \varepsilon^2_H = \frac{H}{n - 1}$$
+
+The calls:
+
+
+* `(anova-eta-sq xss)`, `(anova-omega-sq xss)`, `(anova-epsilon-sq xss)` - return a double.
+* `(anova-cohens-f2 xss)`, `(anova-cohens-f2 xss type)` - return a double.
+* `(anova-cohens-f xss)`, `(anova-cohens-f xss type)` - return a double.
+* `(anova-eta-sq-ci xss)`, `(anova-eta-sq-ci xss params)` - return a vector of the lower end, the upper end and
+  $\eta^2$.
+
+* `(rank-eta-sq xss)`, `(rank-epsilon-sq xss)` - return a double.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `xss` | the groups | a sequence of sequences of numbers, two or more |
+| `type` | the share used by $f^2$ | `:eta` (default), `:omega`, `:epsilon`, or a function of `xss` |
+| `:alpha` | 1 minus the level of the interval | between 0 and 1, default 0.05 |
+
+The weight of plants in three groups, a control and two treatments:
+
+
+::: {.sourceClojure}
+```clojure
+(def plants (data/dataset :PlantGrowth))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>weight</th><th>group</th></tr></thead><tbody><tr><td>4.17000</td><td>ctrl</td></tr><tr><td>5.58000</td><td>ctrl</td></tr><tr><td>5.18000</td><td>ctrl</td></tr><tr><td>6.11000</td><td>ctrl</td></tr><tr><td>4.50000</td><td>ctrl</td></tr><tr><td>4.61000</td><td>ctrl</td></tr><tr><td>5.17000</td><td>ctrl</td></tr><tr><td>4.53000</td><td>ctrl</td></tr><tr><td>5.33000</td><td>ctrl</td></tr><tr><td>5.14000</td><td>ctrl</td></tr><tr><td>4.81000</td><td>trt1</td></tr><tr><td>4.17000</td><td>trt1</td></tr><tr><td>4.41000</td><td>trt1</td></tr><tr><td>3.59000</td><td>trt1</td></tr><tr><td>5.87000</td><td>trt1</td></tr><tr><td>3.83000</td><td>trt1</td></tr><tr><td>6.03000</td><td>trt1</td></tr><tr><td>4.89000</td><td>trt1</td></tr><tr><td>4.32000</td><td>trt1</td></tr><tr><td>4.69000</td><td>trt1</td></tr><tr><td>6.31000</td><td>trt2</td></tr><tr><td>5.12000</td><td>trt2</td></tr><tr><td>5.54000</td><td>trt2</td></tr><tr><td>5.50000</td><td>trt2</td></tr><tr><td>5.37000</td><td>trt2</td></tr><tr><td>5.29000</td><td>trt2</td></tr><tr><td>4.92000</td><td>trt2</td></tr><tr><td>6.15000</td><td>trt2</td></tr><tr><td>5.80000</td><td>trt2</td></tr><tr><td>5.26000</td><td>trt2</td></tr></tbody></table></div>
+```
+
+
+Data: Yield of plants under a control and two treatments, R datasets package `PlantGrowth` (Dobson 1983); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/PlantGrowth.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def plant-groups (map (fn [group] (map :weight (filter (fn [row] (= group (:group row))) plants))) ["ctrl" "trt1" "trt2"]))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.effect_size_files/image4.png)
+:::
+
+
+| function | value |
+|:--|:--|
+| `anova-eta-sq` | 0.264 |
+| `anova-epsilon-sq` | 0.210 |
+| `anova-omega-sq` | 0.204 |
+| `rank-eta-sq` | 0.222 |
+| `rank-epsilon-sq` | 0.275 |
+| `anova-cohens-f` | 0.599 |
+
+The groups explain about a quarter of the variance of this sample, and about a fifth of that of the population. The
+interval is wide:
+
+
+::: {.sourceClojure}
+```clojure
+(s/anova-eta-sq-ci plant-groups)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.010992313121891096 0.4901749178141194 0.2641482968321197]
+
+```
+:::
+
+
+::: {.callout-warning title="`eta-sq` and `anova-eta-sq`"}
+Use the functions with `anova` for groups. `eta-sq`, `omega-sq`, `epsilon-sq`, `cohens-f2` and `cohens-f` of the section above fit a straight line to **pairs** of numbers. With two groups as the arguments they would pair unrelated values.
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/anova-eta-sq [[1 2 3] [2 3 4] [5 6 7]]) ;; => 0.8125
+(s/anova-omega-sq [[1 2 3] [2 3 4] [5 6 7]]) ;; => 0.7272727272727273
+(s/anova-epsilon-sq [[1 2 3] [2 3 4] [5 6 7]]) ;; => 0.75
+(s/anova-epsilon-sq [[1 2 3] [1 2 3]]) ;; => 0.0
+(s/anova-cohens-f2 [[1 2 3] [2 3 4] [5 6 7]]) ;; => 4.333333333333333
+(s/anova-cohens-f [[1 2 3] [2 3 4] [5 6 7]] :omega) ;; => 1.632993161855452
+(s/anova-eta-sq-ci [[1 2 3] [2 3 4] [5 6 7]] {:alpha 0.1}) ;; => [0.3719369234634308 0.910097548700426 0.8125]
+(s/rank-eta-sq [[1 2 3] [2 3 4] [5 6 7]]) ;; => 0.6760828625235406
+(s/rank-epsilon-sq [[1 2 3] [2 3 4] [5 6 7]]) ;; => 0.7570621468926554
+```
+:::
+
+
+:::
+
+
+## Comparison
+
+
+#### Small samples
+
+Four thousand pairs of normal samples whose means differ by 0.8 standard deviations. The mean value of each measure
+for groups of $n$ values:
+
+
+::: {.sourceClojure}
+```clojure
+(defn mean-effects [n]
+  (let [rng (r/rng :mersenne n)
+        sample (fn [shift] (doall (repeatedly n (fn [] (r/grandom rng shift 1.0)))))
+        pairs (doall (repeatedly 4000 (fn [] [(sample 0.8) (sample 0.0)])))]
+    {:cohens-d (s/mean (map s/cohens-d pairs)) :hedges-g* (s/mean (map s/hedges-g* pairs)) :glass-delta (s/mean (map s/glass-delta pairs))}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def effects-by-size (for [n [4 6 10 20 40]] [n (mean-effects n)]))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.effect_size_files/image5.png)
+:::
+
+
+Cohen's $d$ and Glass's Δ exaggerate the effect in small groups, the corrected $g^*$ stays near 0.8. From 20 values
+in a group the difference does not matter.
+
+
+#### An outlier
+
+Two groups of ten values, and the same with the largest value of the first group replaced by 60:
+
+
+::: {.sourceClojure}
+```clojure
+(def treated [21 22 22 23 24 24 25 26 27 28])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def untreated [18 19 20 20 21 21 22 23 23 24])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def treated-with-outlier (conj (vec (butlast treated)) 60))
+```
+:::
+
+
+| function | without the outlier | with the outlier |
+|:--|:--|:--|
+| `cohens-d` | 1.466 | 0.757 |
+| `glass-delta` | 1.621 | 3.295 |
+| `means-ratio` | 1.147 | 1.299 |
+| `cliffs-delta` | 0.700 | 0.700 |
+| `ameasure` | 0.850 | 0.850 |
+| `p-overlap` | 0.566 | 0.569 |
+| `cohens-u3` | 0.900 | 0.900 |
+
+The outlier increases the difference of the means and the pooled spread even more, so Cohen's $d$ drops by half,
+although one value of the treated group became larger. Glass's Δ uses the spread of the control only and doubles.
+The measures of order and U3 don't change.
+
+
+## Use cases
+
+
+#### Report a comparison of two groups
+
+How much further do cars with manual transmission go on a gallon?
+
+1. Compute the difference of the means in the original unit with its interval. It is the easiest to understand.
+2. Compute the standardised effect with its interval, for a comparison with other studies.
+3. Add a measure of order, which needs no assumptions.
+
+Step 1. The Welch test does not assume equal variances. Its interval is that of the difference:
+
+
+::: {.sourceClojure}
+```clojure
+(def transmission-test (s/t-test-two-samples manual automatic {:equal-variances? false}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(select-keys transmission-test [:estimate :confidence-interval :p-value])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:estimate 7.24493927125506,
+ :confidence-interval [3.2096841874699464 11.280194355040173],
+ :p-value 0.0013736383330710316}
+
+```
+:::
+
+
+Step 2:
+
+
+::: {.sourceClojure}
+```clojure
+(def transmission-d (s/cohens-d-ci manual automatic))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.effect_size_files/image6.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+transmission-d
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.6705683857459455 2.2659732804475357 1.4779470958015888]
+
+```
+:::
+
+
+Step 3:
+
+
+::: {.sourceClojure}
+```clojure
+(s/ameasure manual automatic)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.8299595141700404
+
+```
+:::
+
+
+The report: manual cars go further by 7.2 mpg (95% interval from 3.2 to 11.3), d = 1.48 (from 0.67 to 2.27), and in
+83% of random pairs the manual car goes further. This is not an effect of the transmission alone, because the manual
+cars of this data are also lighter:
+
+
+::: {.sourceClojure}
+```clojure
+(map (fn [transmission] (s/mean (map :wt (filter (fn [car] (== transmission (:am car))) cars)))) [0 1])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(3.768894736842105 2.411)
+
+```
+:::
+
+
+
+#### Which treatment made the difference?
+
+The groups explain about a quarter of the variance of the weight of plants. Which pairs differ, and by how much?
+
+1. Take all the pairs of groups.
+2. Compute the interval of $d$ for each.
+3. Compare them with 0.
+
+
+::: {.sourceClojure}
+```clojure
+(def group-pairs {"treatment 1 - control" [1 0] "treatment 2 - control" [2 0] "treatment 2 - treatment 1" [2 1]})
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def pair-effects (update-vals group-pairs (fn [pair] (s/cohens-d-ci (map (fn [i] (nth plant-groups i)) pair)))))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.effect_size_files/image7.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+pair-effects
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{"treatment 1 - control"
+ [-1.4190627279622856 0.3677171405346548 -0.5327478385432116],
+ "treatment 2 - control"
+ [0.01307163986481132 1.8722029754858749 0.9543629597120609],
+ "treatment 2 - treatment 1"
+ [0.3519987479675836 2.3104425354778346 1.3461569918326173]}
+
+```
+:::
+
+
+The largest effect is between the treatments, 1.35: one of them lowered and the other raised the weight. With ten
+plants in a group even this interval reaches from 0.35 to 2.31. Each interval stands for itself: for a joint
+conclusion about the three pairs use `tukey-hsd-test`.
 
 
 ## Reference
@@ -430,6 +1622,8 @@ See also [`cohens-d`](#ref-fastmath-stats--cohens_d), [`anova-eta-sq-ci`](#ref-f
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1188){.reference-source}
 
 
+### Ratio of means {.unnumbered}
+
 ##### `means-ratio` {#ref-fastmath-stats--means_ratio .reference-entry}
 
 ::: {.reference-arglists}
@@ -497,7 +1691,7 @@ See also [`means-ratio`](#ref-fastmath-stats--means_ratio) (for the simple, unco
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L340){.reference-source}
 
 
-### Ordinal and overlap {.unnumbered}
+### Order of values {.unnumbered}
 
 ##### `cliffs-delta` {#ref-fastmath-stats--cliffs_delta .reference-entry}
 
@@ -597,6 +1791,8 @@ See also [`cliffs-delta`](#ref-fastmath-stats--cliffs_delta), [`ameasure`](#ref-
 
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L418){.reference-source}
 
+
+### Overlap {.unnumbered}
 
 ##### `p-overlap` {#ref-fastmath-stats--p_overlap .reference-entry}
 
@@ -861,7 +2057,7 @@ See also [`cohens-u3-normal`](#ref-fastmath-stats--cohens_u3_normal) (the versio
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L718){.reference-source}
 
 
-### Explained variance {.unnumbered}
+### Variance explained by a variable {.unnumbered}
 
 ##### `pearson-r` {#ref-fastmath-stats--pearson_r .reference-entry}
 
@@ -1145,6 +2341,8 @@ Note: For comparing dependent correlations (3-arity case), standard statistical 
 
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1090){.reference-source}
 
+
+### Variance explained by groups {.unnumbered}
 
 ##### `anova-eta-sq` {#ref-fastmath-stats--anova_eta_sq .reference-entry}
 

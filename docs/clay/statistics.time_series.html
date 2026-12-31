@@ -23,6 +23,41 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
 </style>
 
 
@@ -74,6 +109,35 @@ ul.task-list li input[type="checkbox"] {
   }
 }</script>
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -251,14 +315,28 @@ ul.task-list li input[type="checkbox"] {
    
   <ul>
   <li><a href="#autocorrelation" id="toc-autocorrelation" class="nav-link active" data-scroll-target="#autocorrelation">Autocorrelation</a></li>
+  <li><a href="#partial-autocorrelation" id="toc-partial-autocorrelation" class="nav-link" data-scroll-target="#partial-autocorrelation">Partial autocorrelation</a></li>
+  <li><a href="#autocorrelation-of-residuals" id="toc-autocorrelation-of-residuals" class="nav-link" data-scroll-target="#autocorrelation-of-residuals">Autocorrelation of residuals</a></li>
+  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a></li>
+  <li><a href="#use-cases" id="toc-use-cases" class="nav-link" data-scroll-target="#use-cases">Use cases</a>
+  <ul>
+  <li><a href="#a-model-of-the-lake-level" id="toc-a-model-of-the-lake-level" class="nav-link" data-scroll-target="#a-model-of-the-lake-level">A model of the lake level</a></li>
+  <li><a href="#the-period-of-a-noisy-signal" id="toc-the-period-of-a-noisy-signal" class="nav-link" data-scroll-target="#the-period-of-a-noisy-signal">The period of a noisy signal</a></li>
+  </ul></li>
   <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
   <ul>
   <li><a href="#autocorrelation-1" id="toc-autocorrelation-1" class="nav-link" data-scroll-target="#autocorrelation-1">Autocorrelation</a>
   <ul>
   <li><a href="#ref-fastmath-stats--acf" id="toc-ref-fastmath-stats--acf" class="nav-link" data-scroll-target="#ref-fastmath-stats--acf"><code>acf</code></a></li>
   <li><a href="#ref-fastmath-stats--acf_ci" id="toc-ref-fastmath-stats--acf_ci" class="nav-link" data-scroll-target="#ref-fastmath-stats--acf_ci"><code>acf-ci</code></a></li>
+  </ul></li>
+  <li><a href="#partial-autocorrelation-1" id="toc-partial-autocorrelation-1" class="nav-link" data-scroll-target="#partial-autocorrelation-1">Partial autocorrelation</a>
+  <ul>
   <li><a href="#ref-fastmath-stats--pacf" id="toc-ref-fastmath-stats--pacf" class="nav-link" data-scroll-target="#ref-fastmath-stats--pacf"><code>pacf</code></a></li>
   <li><a href="#ref-fastmath-stats--pacf_ci" id="toc-ref-fastmath-stats--pacf_ci" class="nav-link" data-scroll-target="#ref-fastmath-stats--pacf_ci"><code>pacf-ci</code></a></li>
+  </ul></li>
+  <li><a href="#autocorrelation-of-residuals-1" id="toc-autocorrelation-of-residuals-1" class="nav-link" data-scroll-target="#autocorrelation-of-residuals-1">Autocorrelation of residuals</a>
+  <ul>
   <li><a href="#ref-fastmath-stats--durbin_watson" id="toc-ref-fastmath-stats--durbin_watson" class="nav-link" data-scroll-target="#ref-fastmath-stats--durbin_watson"><code>durbin-watson</code></a></li>
   </ul></li>
   </ul></li>
@@ -299,7 +377,19 @@ ul.task-list li input[type="checkbox"] {
 </style>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
 <script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
-<p>This page will cover the dependence of a series on its own past: autocorrelation and partial autocorrelation. It is not written yet: it lists its functions with their reference.</p>
+<p>Values measured one after another often depend on the previous ones: a warm day follows a warm day. This page measures this dependence:</p>
+<ul>
+<li><strong>Autocorrelation</strong>: <code>acf</code> and <code>acf-ci</code>, the correlation of a series with its own past.</li>
+<li><strong>Partial autocorrelation</strong>: <code>pacf</code> and <code>pacf-ci</code>, the part of it not explained by the values in between.</li>
+<li><strong>Autocorrelation of residuals</strong>: <code>durbin-watson</code>, one number for a quick check of a model.</li>
+<li><strong>Comparison</strong>: the patterns of three kinds of random series.</li>
+<li><strong>Use cases</strong>: a model of the level of Lake Huron, and the period of a noisy signal.</li>
+</ul>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.stats <span class="at">:as</span> s]</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>         '[fastmath.core <span class="at">:as</span> m]</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>         '[fastmath.random <span class="at">:as</span> r])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 <section id="autocorrelation" class="level2">
 <h2 class="anchored" data-anchor-id="autocorrelation">Autocorrelation</h2>
 <div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
@@ -315,12 +405,901 @@ ul.task-list li input[type="checkbox"] {
 <ul>
 <li><a href="#ref-fastmath-stats--acf"><code>acf</code></a></li>
 <li><a href="#ref-fastmath-stats--acf_ci"><code>acf-ci</code></a></li>
+</ul>
+</div>
+</div>
+<p>The autocorrelation at the lag <span class="math inline">\(k\)</span> is the correlation of the values with the values <span class="math inline">\(k\)</span> steps earlier. It shows how long the past matters, and reveals a trend or a period.</p>
+<p>With the mean <span class="math inline">\(\bar{x}\)</span> of the whole series of <span class="math inline">\(n\)</span> values:</p>
+<p><span class="math display">\[r_k = \frac{\sum_{i=1}^{n-k} (x_i - \bar{x})(x_{i+k} - \bar{x})}{\sum_{i=1}^{n} (x_i - \bar{x})^2}\]</span></p>
+<p>Even a series of independent values has autocorrelations different from 0 by chance. <code>acf-ci</code> adds the limits which they rarely cross:</p>
+<ul>
+<li><code>:ci</code>, one limit for every lag, valid when <strong>all</strong> the values are independent:</li>
+</ul>
+<p><span class="math display">\[c = \frac{z_{1-\alpha/2}}{\sqrt{n}}\]</span></p>
+<ul>
+<li><code>:cis</code>, Bartlett’s limits, which grow with the lag. They answer the question “is there anything new at the lag <span class="math inline">\(k\)</span>, when the autocorrelations at the shorter lags are real?”:</li>
+</ul>
+<p><span class="math display">\[c_k = \frac{z_{1-\alpha/2}}{\sqrt{n}} \sqrt{1 + 2 \sum_{j=1}^{k-1} r_j^2}\]</span></p>
+<p>The calls:</p>
+<ul>
+<li><code>(acf data)</code>, <code>(acf data lags)</code> - return a sequence of doubles, one per lag, 1.0 at the lag 0.</li>
+<li><code>(acf-ci data)</code>, <code>(acf-ci data lags)</code>, <code>(acf-ci data lags alpha)</code> - return a map.</li>
+</ul>
+<p>The returned map of <code>acf-ci</code>:</p>
+<ul>
+<li><code>:acf</code> - the autocorrelations, as from <code>acf</code>;</li>
+<li><code>:ci</code> - the limit <span class="math inline">\(c\)</span>, a number;</li>
+<li><code>:cis</code> - the limits <span class="math inline">\(c_k\)</span>, a sequence, 0.0 at the lag 0.</li>
+</ul>
+<p>Both limits are half-widths around 0: an autocorrelation <span class="math inline">\(r_k\)</span> is significant when <span class="math inline">\(|r_k|\)</span> is larger.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>data</code></td>
+<td style="text-align: left;">the series <span class="math inline">\(x_i\)</span> in the order of time, with equal steps</td>
+<td style="text-align: left;">numbers, not all equal</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>lags</code></td>
+<td style="text-align: left;">which lags</td>
+<td style="text-align: left;">the largest lag, all from 0 are returned; or a sequence of lags; default <span class="math inline">\(n-1\)</span>; every lag below <span class="math inline">\(n\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>alpha</code></td>
+<td style="text-align: left;">the probability of crossing the limit by chance</td>
+<td style="text-align: left;">between 0 and 1, default 0.05</td>
+</tr>
+</tbody>
+</table>
+<p>The level of Lake Huron in 98 years:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> huron </span>(data/dataset <span class="at">:LakeHuron</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="data-table">
+<div class="table-responsive">
+<table class="table table-hover clay-table caption-top">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">year</th>
+<th data-quarto-table-cell-role="th">level</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1875</td>
+<td>580.380</td>
+</tr>
+<tr class="even">
+<td>1876</td>
+<td>581.860</td>
+</tr>
+<tr class="odd">
+<td>1877</td>
+<td>580.970</td>
+</tr>
+<tr class="even">
+<td>1878</td>
+<td>580.800</td>
+</tr>
+<tr class="odd">
+<td>1879</td>
+<td>579.790</td>
+</tr>
+<tr class="even">
+<td>1880</td>
+<td>580.390</td>
+</tr>
+<tr class="odd">
+<td>1881</td>
+<td>580.420</td>
+</tr>
+<tr class="even">
+<td>1882</td>
+<td>580.820</td>
+</tr>
+<tr class="odd">
+<td>1883</td>
+<td>581.400</td>
+</tr>
+<tr class="even">
+<td>1884</td>
+<td>581.320</td>
+</tr>
+<tr class="odd">
+<td>1885</td>
+<td>581.440</td>
+</tr>
+<tr class="even">
+<td>1886</td>
+<td>581.680</td>
+</tr>
+<tr class="odd">
+<td>1887</td>
+<td>581.170</td>
+</tr>
+<tr class="even">
+<td>1888</td>
+<td>580.530</td>
+</tr>
+<tr class="odd">
+<td>1889</td>
+<td>580.010</td>
+</tr>
+<tr class="even">
+<td>1890</td>
+<td>579.910</td>
+</tr>
+<tr class="odd">
+<td>1891</td>
+<td>579.140</td>
+</tr>
+<tr class="even">
+<td>1892</td>
+<td>579.160</td>
+</tr>
+<tr class="odd">
+<td>1893</td>
+<td>579.550</td>
+</tr>
+<tr class="even">
+<td>1894</td>
+<td>579.670</td>
+</tr>
+<tr class="odd">
+<td>1895</td>
+<td>578.440</td>
+</tr>
+<tr class="even">
+<td>1896</td>
+<td>578.240</td>
+</tr>
+<tr class="odd">
+<td>1897</td>
+<td>579.100</td>
+</tr>
+<tr class="even">
+<td>1898</td>
+<td>579.090</td>
+</tr>
+<tr class="odd">
+<td>1899</td>
+<td>579.350</td>
+</tr>
+<tr class="even">
+<td>1900</td>
+<td>578.820</td>
+</tr>
+<tr class="odd">
+<td>1901</td>
+<td>579.320</td>
+</tr>
+<tr class="even">
+<td>1902</td>
+<td>579.010</td>
+</tr>
+<tr class="odd">
+<td>1903</td>
+<td>579</td>
+</tr>
+<tr class="even">
+<td>1904</td>
+<td>579.800</td>
+</tr>
+<tr class="odd">
+<td>1905</td>
+<td>579.830</td>
+</tr>
+<tr class="even">
+<td>1906</td>
+<td>579.720</td>
+</tr>
+<tr class="odd">
+<td>1907</td>
+<td>579.890</td>
+</tr>
+<tr class="even">
+<td>1908</td>
+<td>580.010</td>
+</tr>
+<tr class="odd">
+<td>1909</td>
+<td>579.370</td>
+</tr>
+<tr class="even">
+<td>1910</td>
+<td>578.690</td>
+</tr>
+<tr class="odd">
+<td>1911</td>
+<td>578.190</td>
+</tr>
+<tr class="even">
+<td>1912</td>
+<td>578.670</td>
+</tr>
+<tr class="odd">
+<td>1913</td>
+<td>579.550</td>
+</tr>
+<tr class="even">
+<td>1914</td>
+<td>578.920</td>
+</tr>
+<tr class="odd">
+<td>1915</td>
+<td>578.090</td>
+</tr>
+<tr class="even">
+<td>1916</td>
+<td>579.370</td>
+</tr>
+<tr class="odd">
+<td>1917</td>
+<td>580.130</td>
+</tr>
+<tr class="even">
+<td>1918</td>
+<td>580.140</td>
+</tr>
+<tr class="odd">
+<td>1919</td>
+<td>579.510</td>
+</tr>
+<tr class="even">
+<td>1920</td>
+<td>579.240</td>
+</tr>
+<tr class="odd">
+<td>1921</td>
+<td>578.660</td>
+</tr>
+<tr class="even">
+<td>1922</td>
+<td>578.860</td>
+</tr>
+<tr class="odd">
+<td>1923</td>
+<td>578.050</td>
+</tr>
+<tr class="even">
+<td>1924</td>
+<td>577.790</td>
+</tr>
+<tr class="odd">
+<td>1925</td>
+<td>576.750</td>
+</tr>
+<tr class="even">
+<td>1926</td>
+<td>576.750</td>
+</tr>
+<tr class="odd">
+<td>1927</td>
+<td>577.820</td>
+</tr>
+<tr class="even">
+<td>1928</td>
+<td>578.640</td>
+</tr>
+<tr class="odd">
+<td>1929</td>
+<td>580.580</td>
+</tr>
+<tr class="even">
+<td>1930</td>
+<td>579.480</td>
+</tr>
+<tr class="odd">
+<td>1931</td>
+<td>577.380</td>
+</tr>
+<tr class="even">
+<td>1932</td>
+<td>576.900</td>
+</tr>
+<tr class="odd">
+<td>1933</td>
+<td>576.940</td>
+</tr>
+<tr class="even">
+<td>1934</td>
+<td>576.240</td>
+</tr>
+<tr class="odd">
+<td>1935</td>
+<td>576.840</td>
+</tr>
+<tr class="even">
+<td>1936</td>
+<td>576.850</td>
+</tr>
+<tr class="odd">
+<td>1937</td>
+<td>576.900</td>
+</tr>
+<tr class="even">
+<td>1938</td>
+<td>577.790</td>
+</tr>
+<tr class="odd">
+<td>1939</td>
+<td>578.180</td>
+</tr>
+<tr class="even">
+<td>1940</td>
+<td>577.510</td>
+</tr>
+<tr class="odd">
+<td>1941</td>
+<td>577.230</td>
+</tr>
+<tr class="even">
+<td>1942</td>
+<td>578.420</td>
+</tr>
+<tr class="odd">
+<td>1943</td>
+<td>579.610</td>
+</tr>
+<tr class="even">
+<td>1944</td>
+<td>579.050</td>
+</tr>
+<tr class="odd">
+<td>1945</td>
+<td>579.260</td>
+</tr>
+<tr class="even">
+<td>1946</td>
+<td>579.220</td>
+</tr>
+<tr class="odd">
+<td>1947</td>
+<td>579.380</td>
+</tr>
+<tr class="even">
+<td>1948</td>
+<td>579.100</td>
+</tr>
+<tr class="odd">
+<td>1949</td>
+<td>577.950</td>
+</tr>
+<tr class="even">
+<td>1950</td>
+<td>578.120</td>
+</tr>
+<tr class="odd">
+<td>1951</td>
+<td>579.750</td>
+</tr>
+<tr class="even">
+<td>1952</td>
+<td>580.850</td>
+</tr>
+<tr class="odd">
+<td>1953</td>
+<td>580.410</td>
+</tr>
+<tr class="even">
+<td>1954</td>
+<td>579.960</td>
+</tr>
+<tr class="odd">
+<td>1955</td>
+<td>579.610</td>
+</tr>
+<tr class="even">
+<td>1956</td>
+<td>578.760</td>
+</tr>
+<tr class="odd">
+<td>1957</td>
+<td>578.180</td>
+</tr>
+<tr class="even">
+<td>1958</td>
+<td>577.210</td>
+</tr>
+<tr class="odd">
+<td>1959</td>
+<td>577.130</td>
+</tr>
+<tr class="even">
+<td>1960</td>
+<td>579.100</td>
+</tr>
+<tr class="odd">
+<td>1961</td>
+<td>578.250</td>
+</tr>
+<tr class="even">
+<td>1962</td>
+<td>577.910</td>
+</tr>
+<tr class="odd">
+<td>1963</td>
+<td>576.890</td>
+</tr>
+<tr class="even">
+<td>1964</td>
+<td>575.960</td>
+</tr>
+<tr class="odd">
+<td>1965</td>
+<td>576.800</td>
+</tr>
+<tr class="even">
+<td>1966</td>
+<td>577.680</td>
+</tr>
+<tr class="odd">
+<td>1967</td>
+<td>578.380</td>
+</tr>
+<tr class="even">
+<td>1968</td>
+<td>578.520</td>
+</tr>
+<tr class="odd">
+<td>1969</td>
+<td>579.740</td>
+</tr>
+<tr class="even">
+<td>1970</td>
+<td>579.310</td>
+</tr>
+<tr class="odd">
+<td>1971</td>
+<td>579.890</td>
+</tr>
+<tr class="even">
+<td>1972</td>
+<td>579.960</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Data: Level of Lake Huron 1875-1972, R datasets package <code>LakeHuron</code> (Brockwell &amp; Davis 1991); licence: Part of R (GPL-2 | GPL-3). <a href="clay/data/LakeHuron.csv">CSV</a>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> level </span>(<span class="kw">map</span> <span class="at">:level</span> huron))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.time_series_files/image0.png" class="img-fluid"></p>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> level-acf </span>(s/acf-ci level <span class="dv">20</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">select-keys</span> (s/acf-ci level <span class="dv">3</span>) [<span class="at">:acf</span> <span class="at">:ci</span> <span class="at">:cis</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:acf</span> (<span class="fl">1.0</span> <span class="fl">0.8319112103524533</span> <span class="fl">0.609937103589568</span> <span class="fl">0.45825060533828965</span>),</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:ci</span> <span class="fl">0.19798626062138253</span>,</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:cis</span> (<span class="fl">0.0</span> <span class="fl">0.19798626062138253</span> <span class="fl">0.30570466844868066</span> <span class="fl">0.3501726671633762</span>)}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.time_series_files/image1.png" class="img-fluid"></p>
+</div>
+<p>A year is similar to the previous one, and the similarity fades over the years. The dashed lines are <span class="math inline">\(\pm c_k\)</span>. The lags significant by these limits, and by the simpler limit <span class="math inline">\(c\)</span>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> significant-lags </span>[limits]</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">filter</span> (<span class="kw">fn</span> [k] (<span class="kw">&gt;</span> (abs (<span class="kw">nth</span> (<span class="at">:acf</span> level-acf) k)) (<span class="kw">nth</span> limits k))) (<span class="kw">range</span> <span class="dv">1</span> <span class="dv">21</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>[(significant-lags (<span class="at">:cis</span> level-acf)) (significant-lags (<span class="kw">repeat</span> (<span class="at">:ci</span> level-acf)))]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>[(<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>) (<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">8</span> <span class="dv">9</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The lags 4 to 9 can be an echo of the first three, so Bartlett’s limits don’t count them.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Many lags, some false alarms">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Many lags, some false alarms
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Each lag crosses the limit by chance with the probability <code>alpha</code>. Among 20 lags of independent values one is expected outside. Look for a pattern, not for a single lag.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(s/acf [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>]) <span class="co">;; =&gt; (1.0 0.4 -0.1 -0.4 -0.4)</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>(s/acf [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>] <span class="dv">2</span>) <span class="co">;; =&gt; (1.0 0.4 -0.1)</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>(s/acf [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>] [<span class="dv">1</span> <span class="dv">3</span>]) <span class="co">;; =&gt; (0.4 -0.4)</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>(s/acf [<span class="dv">1</span> -<span class="dv">1</span> <span class="dv">1</span> -<span class="dv">1</span>] <span class="dv">2</span>) <span class="co">;; =&gt; (1.0 -0.75 0.5)</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>(<span class="at">:ci</span> (s/acf-ci [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>])) <span class="co">;; =&gt; 0.8765225405765815</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>(<span class="at">:ci</span> (s/acf-ci [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>] <span class="dv">2</span> <span class="fl">0.1</span>)) <span class="co">;; =&gt; 0.7356009045801145</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>(<span class="at">:cis</span> (s/acf-ci [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>] [<span class="dv">1</span> <span class="dv">3</span>])) <span class="co">;; =&gt; (0.8765225405765815 1.0146481971333836)</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>(s/acf [<span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span>] <span class="dv">1</span>) <span class="co">;; =&gt; (1.0 ##NaN)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="partial-autocorrelation" class="level2">
+<h2 class="anchored" data-anchor-id="partial-autocorrelation">Partial autocorrelation</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
 <li><a href="#ref-fastmath-stats--pacf"><code>pacf</code></a></li>
 <li><a href="#ref-fastmath-stats--pacf_ci"><code>pacf-ci</code></a></li>
+</ul>
+</div>
+</div>
+<p>When every value depends on the previous one, it also correlates with the one before that, because the dependence is passed on. The partial autocorrelation at the lag <span class="math inline">\(k\)</span> removes this effect: it is the correlation of <span class="math inline">\(x_i\)</span> and <span class="math inline">\(x_{i-k}\)</span> left after the values between them are accounted for. Its last significant lag suggests how many previous values an autoregressive model needs.</p>
+<p>It is the last coefficient <span class="math inline">\(\varphi_{kk}\)</span> of the best prediction from <span class="math inline">\(k\)</span> previous values:</p>
+<p><span class="math display">\[x_i - \bar{x} = \varphi_{k1} (x_{i-1} - \bar{x}) + \dots + \varphi_{kk} (x_{i-k} - \bar{x})\]</span></p>
+<p>computed from the autocorrelations by the Durbin-Levinson recursion:</p>
+<p><span class="math display">\[\varphi_{kk} = \frac{r_k - \sum_{j=1}^{k-1} \varphi_{k-1,j}\, r_{k-j}}{1 - \sum_{j=1}^{k-1} \varphi_{k-1,j}\, r_j}, \quad \varphi_{kj} = \varphi_{k-1,j} - \varphi_{kk}\, \varphi_{k-1,k-j}\]</span></p>
+<p>The calls:</p>
+<ul>
+<li><code>(pacf data)</code>, <code>(pacf data lags)</code> - return a sequence of doubles, one per lag from 0.</li>
+<li><code>(pacf-ci data)</code>, <code>(pacf-ci data lags)</code>, <code>(pacf-ci data lags alpha)</code> - return a map.</li>
+</ul>
+<p>The returned map of <code>pacf-ci</code>:</p>
+<ul>
+<li><code>:pacf</code> - the partial autocorrelations, as from <code>pacf</code>;</li>
+<li><code>:ci</code> - the limit for every lag, the same as <code>:ci</code> of <code>acf-ci</code>.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>data</code></td>
+<td style="text-align: left;">the series in the order of time, with equal steps</td>
+<td style="text-align: left;">numbers, not all equal</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>lags</code></td>
+<td style="text-align: left;">the largest lag</td>
+<td style="text-align: left;">an integer below the size of the series, default the size minus 1; not a sequence</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>alpha</code></td>
+<td style="text-align: left;">the probability of crossing the limit by chance</td>
+<td style="text-align: left;">between 0 and 1, default 0.05</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> level-pacf </span>(s/pacf-ci level <span class="dv">20</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.time_series_files/image2.png" class="img-fluid"></p>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">take</span> <span class="dv">4</span> (<span class="at">:pacf</span> level-pacf))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">0.0</span> <span class="fl">0.8319112103524533</span> -<span class="fl">0.2667516276271317</span> <span class="fl">0.13075413353793539</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Only the first two lags are clearly outside: two previous years are enough to describe the next one.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="The lag 0">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>The lag 0
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><code>pacf</code> returns 0.0 at the lag 0, R omits this lag and <code>statsmodels</code> of Python returns 1.0.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(s/pacf [<span class="dv">1</span> <span class="dv">3</span> <span class="dv">2</span> <span class="dv">5</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">5</span> <span class="dv">8</span>]) <span class="co">;; =&gt; (0.0 0.24471830985915494 0.37451327550337454 -0.4157710618954562 -0.04458903734508356 -0.2438973286931835 -0.13290671993633346 -0.017623444264105097)</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>(s/pacf [<span class="dv">1</span> <span class="dv">3</span> <span class="dv">2</span> <span class="dv">5</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">5</span> <span class="dv">8</span>] <span class="dv">2</span>) <span class="co">;; =&gt; (0.0 0.24471830985915494 0.37451327550337454)</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>(<span class="at">:ci</span> (s/pacf-ci [<span class="dv">1</span> <span class="dv">3</span> <span class="dv">2</span> <span class="dv">5</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">5</span> <span class="dv">8</span>])) <span class="co">;; =&gt; 0.6929519121748389</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>(<span class="at">:pacf</span> (s/pacf-ci [<span class="dv">1</span> <span class="dv">3</span> <span class="dv">2</span> <span class="dv">5</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">5</span> <span class="dv">8</span>] <span class="dv">2</span>)) <span class="co">;; =&gt; (0.0 0.24471830985915494 0.37451327550337454)</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>(<span class="at">:ci</span> (s/pacf-ci [<span class="dv">1</span> <span class="dv">3</span> <span class="dv">2</span> <span class="dv">5</span> <span class="dv">4</span> <span class="dv">6</span> <span class="dv">5</span> <span class="dv">8</span>] <span class="dv">2</span> <span class="fl">0.01</span>)) <span class="co">;; =&gt; 0.9106931838592246</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="autocorrelation-of-residuals" class="level2">
+<h2 class="anchored" data-anchor-id="autocorrelation-of-residuals">Autocorrelation of residuals</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
 <li><a href="#ref-fastmath-stats--durbin_watson"><code>durbin-watson</code></a></li>
 </ul>
 </div>
 </div>
+<p>The errors of a good model are independent. <code>durbin-watson</code> compares each residual <span class="math inline">\(e_i\)</span> with the previous one:</p>
+<p><span class="math display">\[d = \frac{\sum_{i=2}^{n} (e_i - e_{i-1})^2}{\sum_{i=1}^{n} e_i^2}\]</span></p>
+<p>It is close to <span class="math inline">\(2(1 - r_1)\)</span>: 2 means no autocorrelation at the lag 1, 0 a strong positive and 4 a strong negative one.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(durbin-watson rs)</code> - returns a double.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>rs</code></td>
+<td style="text-align: left;">the residuals <span class="math inline">\(e_i\)</span> in the order of time</td>
+<td style="text-align: left;">numbers with the mean 0, not all 0</td>
+</tr>
+</tbody>
+</table>
+<p>The residuals of a straight line through the level of the lake. Neighbouring years stay on the same side of the line, so the level is not a trend with independent errors:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> years </span>(<span class="kw">map</span> <span class="at">:year</span> huron))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> trend-slope </span>(<span class="kw">/</span> (s/covariance years level) (s/variance years)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> trend-residuals </span>(s/demean (<span class="kw">map</span> (<span class="kw">fn</span> [year value] (<span class="kw">-</span> value (<span class="kw">*</span> trend-slope year))) years level)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.time_series_files/image3.png" class="img-fluid"></p>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>[(s/durbin-watson trend-residuals) (<span class="kw">*</span> <span class="fl">2.0</span> (<span class="kw">-</span> <span class="fl">1.0</span> (<span class="kw">second</span> (s/acf trend-residuals <span class="dv">1</span>))))]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.4394932292653495</span> <span class="fl">0.47680733262096964</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Residuals, not the data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Residuals, not the data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><code>durbin-watson</code> does not subtract the mean. For raw data far from 0 the result is near 0, whatever the order of the values.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(s/durbin-watson [<span class="dv">1</span> -<span class="dv">1</span> <span class="dv">1</span> -<span class="dv">1</span> <span class="dv">1</span> -<span class="dv">1</span>]) <span class="co">;; =&gt; 3.3333333333333335</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>(s/durbin-watson [<span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> -<span class="dv">1</span> -<span class="dv">1</span> -<span class="dv">1</span>]) <span class="co">;; =&gt; 0.6666666666666666</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>(s/durbin-watson [<span class="dv">1</span> -<span class="dv">1</span> -<span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> -<span class="dv">1</span> -<span class="dv">1</span> <span class="dv">1</span>]) <span class="co">;; =&gt; 2.0</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>(s/durbin-watson [<span class="dv">101</span> <span class="dv">99</span> <span class="dv">101</span> <span class="dv">99</span>]) <span class="co">;; =&gt; 2.9997000299970003E-4</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="comparison" class="level2">
+<h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
+<p>The two functions together identify the kind of a series. Four hundred values of each of the three basic kinds, with the random part <span class="math inline">\(\varepsilon_i\)</span>:</p>
+<ul>
+<li>white noise, independent values:</li>
+</ul>
+<p><span class="math display">\[x_i = \varepsilon_i\]</span></p>
+<ul>
+<li>autoregressive, AR(1), a value remembers the previous <strong>value</strong>:</li>
+</ul>
+<p><span class="math display">\[x_i = 0.8\, x_{i-1} + \varepsilon_i\]</span></p>
+<ul>
+<li>moving average, MA(1), a value remembers the previous <strong>random part</strong>:</li>
+</ul>
+<p><span class="math display">\[x_i = \varepsilon_i + 0.8\, \varepsilon_{i-1}\]</span></p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> simulated</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"white noise"</span> (<span class="kw">take</span> <span class="dv">400</span> (r/white-noise (r/rng <span class="at">:mersenne</span> <span class="dv">3</span>)))]</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"AR(1)"</span> (<span class="kw">take</span> <span class="dv">400</span> (r/ar <span class="fl">0.8</span> {<span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">3</span>)}))]</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"MA(1)"</span> (<span class="kw">take</span> <span class="dv">400</span> (r/ma <span class="fl">0.8</span> {<span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">3</span>)}))]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.time_series_files/image4.png" class="img-fluid"></p>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">series</th>
+<th style="text-align: left;"><code>acf</code></th>
+<th style="text-align: left;"><code>pacf</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">white noise</td>
+<td style="text-align: left;">a few lags outside by chance</td>
+<td style="text-align: left;">a few lags outside by chance</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">AR(p)</td>
+<td style="text-align: left;">fades slowly</td>
+<td style="text-align: left;">ends after the lag p</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MA(q)</td>
+<td style="text-align: left;">ends after the lag q</td>
+<td style="text-align: left;">fades, often with alternating signs</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">trend</td>
+<td style="text-align: left;">stays high for many lags</td>
+<td style="text-align: left;">one large value at the lag 1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">period</td>
+<td style="text-align: left;">waves, high at multiples of the period</td>
+<td style="text-align: left;">large values up to the period</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="use-cases" class="level2">
+<h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
+<section id="a-model-of-the-lake-level" class="level4">
+<h4 class="anchored" data-anchor-id="a-model-of-the-lake-level">A model of the lake level</h4>
+<p>Predict the level of Lake Huron from the previous years:</p>
+<ol type="1">
+<li>Choose the number of previous years from <code>pacf</code>. It ends after the lag 2, so AR(2).</li>
+<li>Compute the coefficients from the autocorrelations. For AR(2) the Yule-Walker equations have the solution below.</li>
+<li>Compute the residuals.</li>
+<li>Check that nothing is left: the residuals should have no autocorrelation.</li>
+</ol>
+<p><span class="math display">\[\varphi_1 = \frac{r_1 (1 - r_2)}{1 - r_1^2}, \quad \varphi_2 = \frac{r_2 - r_1^2}{1 - r_1^2}\]</span></p>
+<p>Step 2:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> ar-coefficients</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [[_ r1 r2] (s/acf level <span class="dv">2</span>)</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>        d (<span class="kw">-</span> <span class="fl">1.0</span> (<span class="kw">*</span> r1 r1))]</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>    [(<span class="kw">/</span> (<span class="kw">*</span> r1 (<span class="kw">-</span> <span class="fl">1.0</span> r2)) d) (<span class="kw">/</span> (<span class="kw">-</span> r2 (<span class="kw">*</span> r1 r1)) d)]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>ar-coefficients</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">1.0538248797552272</span> -<span class="fl">0.2667516276271317</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 3:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> ar-residuals</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [[phi1 phi2] ar-coefficients]</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">map</span> (<span class="kw">fn</span> [[x2 x1 x]] (<span class="kw">-</span> x (<span class="kw">*</span> phi1 x1) (<span class="kw">*</span> phi2 x2))) (<span class="kw">partition</span> <span class="dv">3</span> <span class="dv">1</span> (s/demean level)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The standard deviation of the errors, in feet, is about half of that of the level itself:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>[(s/stddev level) (s/stddev ar-residuals)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">1.3182985259707625</span> <span class="fl">0.6777087999918286</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 4. The Durbin-Watson statistic is close to 2, and all the autocorrelations are inside the limits:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(s/durbin-watson ar-residuals)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fl">1.9446175246515225</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> ar-residuals-acf </span>(s/acf-ci ar-residuals <span class="dv">20</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.time_series_files/image5.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="the-period-of-a-noisy-signal" class="level4">
+<h4 class="anchored" data-anchor-id="the-period-of-a-noisy-signal">The period of a noisy signal</h4>
+<p>Find the period of a sensor signal hidden in noise:</p>
+<ol type="1">
+<li>Compute the autocorrelation. The noise is independent, so it disappears at every lag except 0, and the period remains.</li>
+<li>Find the highest peak after the first negative value, here up to the lag 40.</li>
+</ol>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> noisy-wave</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">map</span> (<span class="kw">fn</span> [i <span class="kw">e</span>] (<span class="kw">+</span> (m/sin (<span class="kw">/</span> (<span class="kw">*</span> m/TWO_PI i) <span class="fl">24.0</span>)) <span class="kw">e</span>))</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>       (<span class="kw">range</span> <span class="dv">480</span>) (r/-&gt;seq (r/distribution <span class="at">:normal</span> {<span class="at">:sd</span> <span class="fl">1.2</span> <span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">8</span>)}) <span class="dv">480</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.time_series_files/image6.png" class="img-fluid"></p>
+</div>
+<p>Step 1:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> wave-acf </span>(s/acf-ci noisy-wave <span class="dv">80</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.time_series_files/image7.png" class="img-fluid"></p>
+</div>
+<p>Step 2. One noisy autocorrelation can be the largest by chance, so take the mean of each one and its neighbours:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">let</span> [smooth (<span class="kw">map</span> s/mean (<span class="kw">partition</span> <span class="dv">3</span> <span class="dv">1</span> (<span class="at">:acf</span> wave-acf)))</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>      first-negative (<span class="kw">count</span> (<span class="kw">take-while</span> <span class="kw">pos?</span> smooth))</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>      candidates (<span class="kw">range</span> first-negative <span class="dv">40</span>)]</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">inc</span> (<span class="kw">apply</span> <span class="kw">max-key</span> (<span class="kw">fn</span> [i] (<span class="kw">nth</span> smooth i)) candidates)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="dv">24</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>For long signals and several periods use the spectrum, see <a href="signal.spectral.html">Spectral analysis</a>.</p>
+</section>
 </section>
 <section id="reference" class="level2">
 <h2 class="anchored" data-anchor-id="reference">Reference</h2>
@@ -377,6 +1356,9 @@ ul.task-list li input[type="checkbox"] {
 <p>See also <a href="#ref-fastmath-stats--acf"><code>acf</code></a>, <a href="#ref-fastmath-stats--pacf"><code>pacf</code></a>, <a href="#ref-fastmath-stats--pacf_ci"><code>pacf-ci</code></a>.</p>
 <p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/autocorrelation.clj#L146" class="reference-source">source</a></p>
 </section>
+</section>
+<section id="partial-autocorrelation-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="partial-autocorrelation-1">Partial autocorrelation</h3>
 <section id="ref-fastmath-stats--pacf" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--pacf"><code>pacf</code></h5>
 <div class="reference-arglists">
@@ -417,6 +1399,9 @@ ul.task-list li input[type="checkbox"] {
 <p>See also <a href="#ref-fastmath-stats--pacf"><code>pacf</code></a>, <a href="#ref-fastmath-stats--acf"><code>acf</code></a>, <a href="#ref-fastmath-stats--acf_ci"><code>acf-ci</code></a>.</p>
 <p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/autocorrelation.clj#L113" class="reference-source">source</a></p>
 </section>
+</section>
+<section id="autocorrelation-of-residuals-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="autocorrelation-of-residuals-1">Autocorrelation of residuals</h3>
 <section id="ref-fastmath-stats--durbin_watson" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--durbin_watson"><code>durbin-watson</code></h5>
 <div class="reference-arglists">

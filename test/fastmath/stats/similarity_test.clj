@@ -125,3 +125,14 @@
     (t/is (m/delta-eq hellinger (sut/dissimilarity :hellinger x d {:bins bins})))
     (when (< 2 (count bins))
       (t/is (m/delta-eq chisq (:stat (sut/chisq-test x {:p d :bins bins})))))))
+
+(t/deftest array-samples-test
+  (let [xs [1 2 2 3 3 3] ys [2 3 3 4 4]
+        axs (double-array xs) ays (double-array ys)]
+    (t/is (= (map (juxt :samples :intervals :bins) (sut/histogram [xs ys] 4))
+             (map (juxt :samples :intervals :bins) (sut/histogram [axs ays] 4))))
+    (t/is (= (map :bins (sut/histogram [xs ys])) (map :bins (sut/histogram [axs ays]))))
+    (t/is (= (sut/dissimilarity :city-block xs ys {:bins 4}) (sut/dissimilarity :city-block axs ays {:bins 4})))
+    (t/is (= (sut/similarity :intersection xs ys {:bins 4}) (sut/similarity :intersection axs ays {:bins 4})))
+    (t/testing "one array is one sample"
+      (t/is (= (:bins (sut/histogram xs 4)) (:bins (sut/histogram axs 4)))))))
