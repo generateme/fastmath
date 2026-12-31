@@ -5087,13 +5087,13 @@ It is a snapshot taken when the namespace is loaded: a method added to [[distrib
     - `:stratified` - stratified sampling, one random draw per equal-width stratum.
     - `:antithetic` - antithetic sampling, pairing each draw `r` with its complement `1 - r` (for an odd `n` the last draw is unpaired).
     - `:r2`, `:sobol`, `:halton` - jittered one-dimensional low-discrepancy sequences (see [[jittered-sequence-generator]]), the first point of `:sobol` and `:halton` is the origin before the jitter is added.
-  - `rng` (optional, 4-argument form only): the generator which draws the uniforms when `source` is a distribution, checked by [[ensure-rng]]. When it is missing or `nil` a new unseeded generator is used - never [[default-rng]] and never the generator of the distribution - so pass a seeded generator to reproduce the result. It must be `nil` (or missing) when `source` is a random number generator, because the source is already the generator.
+  - `rng` (optional, 4-argument form only): the generator which draws the uniforms when `source` is a univariate distribution, checked by [[ensure-rng]], pass a seeded one to reproduce the result. When it is missing or `nil`, a sampling method uses a new unseeded generator - never [[default-rng]] and never the generator of the distribution - and plain sampling uses the generator of the distribution. It must be `nil` (or missing) when `source` is a random number generator, because the source is already the generator.
 
-  Without a sampling method a random number generator gives doubles from `[0,1)` (as repeated [[drandom]]) and a distribution gives its own variates, using the generator of the distribution. With a sampling method the uniforms are `u` from `[0,1)` for a random number generator, and `(icdf source u)` for a distribution. The uniform values can be exactly `0.0` (for the origin of `:sobol` and `:halton` or a zero draw), where an unbounded distribution has an infinite quantile.
+  Without a sampling method a random number generator gives doubles from `[0,1)` (as repeated [[drandom]]) and a distribution gives its own variates, using the generator of the distribution. With a sampling method, or with `rng`, the uniforms are `u` from `[0,1)` for a random number generator, and `(icdf source u)` for a distribution. The uniform values can be exactly `0.0` (for the origin of `:sobol` and `:halton` or a zero draw), where an unbounded distribution has an infinite quantile.
 
   Returns a lazy sequence of samples.
 
-  Throws `ex-info` (`:type :invalid-input`) when `n` is not an integer within the long range or `nil` (`:property :n`), when `sampling-method` is given without `n` (`:property :n`), when `sampling-method` is not one of the methods above (`:property :sampling-method`, `:expected` the list of the 7 methods), when a non-`nil` `rng` is given for a random number generator source (`:property :rng`), and `ex-info` with `{:rng value}` when `rng` is neither a generator nor `nil`.
+  Throws `ex-info` (`:type :invalid-input`) when `n` is not an integer within the long range or `nil` (`:property :n`), when `sampling-method` is given without `n` (`:property :n`), when `sampling-method` is not one of the methods above (`:property :sampling-method`, `:expected` the list of the 7 methods), when a non-`nil` `rng` is given for a random number generator source or a multivariate distribution, which has no quantile function (`:property :rng`), and `ex-info` with `{:rng value}` when `rng` is neither a generator nor `nil`.
 
   See also [[white-noise]], [[distribution?]], [[icdf]], [[ensure-rng]]."
   ([] (prot/->seq default-rng))
@@ -5111,8 +5111,14 @@ It is a snapshot taken when the namespace is loaded: a method added to [[distrib
      (when (and (not distribution-source?) (some? rng))
        (throw (invalid-input '->seq :rng rng "nil for a random number generator source"
                              "A random number generator source is already the generator, the rng argument must be nil")))
+     (when (and (some? rng) (satisfies? prot/MultivariateDistributionProto source))
+       (throw (invalid-input '->seq :rng rng "nil for a multivariate distribution"
+                             "A multivariate distribution draws from its own generator only, create it with a seeded :rng")))
      (cond
-       (not sampling-method) (->seq source n)
+       (and (not sampling-method) (or (nil? rng) (not distribution-source?))) (->seq source n)
+       (not sampling-method) (let [rng (ensure-rng rng)
+                                   draw (fn [] (icdf source (drandom rng)))]
+                               (if (nil? n) (repeatedly draw) (repeatedly (check-n n) draw)))
        (nil? n) (throw (invalid-input '->seq :n n "an integer >= 0 (a sampling method requires n)"
                                       (str "The sampling method " (pr-str sampling-method) " requires the number of samples n")))
        :else (if-let [sampling-fn (get spacings sampling-method)]

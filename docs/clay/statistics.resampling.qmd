@@ -83,7 +83,7 @@ The calls:
 | `input` | the data | numbers, or any other values, e.g. keywords or pairs; a map `{:data … :model …}` to draw from a model: a distribution of `fastmath.random` or a function without arguments |
 | `statistic` | computed for the data and for each sample | a function of a sample returning a number, default none |
 | `:samples`, `:size` | the number of the samples and the size of each | positive integers, default 500 and the size of the data |
-| `:rng` | the random generator | a generator of `fastmath.random`, give a seeded one to get the same samples again. A given `:model` uses its own generator, see the warning below |
+| `:rng` | the random generator | a generator of `fastmath.random`, give a seeded one to get the same samples again. It also draws from a distribution given as `:model`, without it the distribution uses its own generator |
 | `:smoothing` | makes new values, not only the observed ones | none (default); `:kde` - drawn from a density estimate; `:gaussian` - with normal noise of the size of the standard error of the mean |
 | `:kernel`, `:bandwidth` | for `:kde`, the density estimate | `:gaussian` (default) or another density kernel; a positive number, estimated by default |
 | `:method` | how to draw | independently (default); `:jackknife`, `:jackknife+` - the functions above; `:systematic`, `:stratified` and other methods of `fastmath.random/->seq`, for a model or `:kde` |
@@ -180,7 +180,7 @@ Data: Old Faithful geyser eruptions, R datasets package `faithful` (Hardle 1991;
   {"from the data" (one-sample eruption-times {})
    ":smoothing :kde" (one-sample eruption-times {:smoothing :kde})
    ":smoothing :kde, :bandwidth 0.1" (one-sample eruption-times {:smoothing :kde :bandwidth 0.1})
-   "from a normal model" (one-sample {:data eruption-times :model (r/distribution :normal {:mu (s/mean eruption-times) :sd (s/stddev eruption-times) :rng (r/rng :mersenne 2)})} {})})
+   "from a normal model" (one-sample {:data eruption-times :model (r/distribution :normal {:mu (s/mean eruption-times) :sd (s/stddev eruption-times)})} {})})
 ```
 :::
 
@@ -192,10 +192,6 @@ Data: Old Faithful geyser eruptions, R datasets package `faithful` (Hardle 1991;
 
 The first three keep both groups of eruptions. The normal model is wrong for these data: it loses the gap and makes
 eruptions which never happen. A model helps only when it is right.
-
-::: {.callout-warning title="A model has its own generator"}
-The option `:rng` does not reach a distribution given as `:model`. To get the same samples again give a seeded generator to the distribution, as in `(r/distribution :normal {:rng (r/rng :mersenne 2)})`.
-:::
 
 
 #### Several groups
@@ -1442,6 +1438,8 @@ Parameters:
 
     *   `:rng` (random number generator, optional): An instance of a random number
         generator (see `fastmath.random/rng`). A new `:jdk` RNG is used if not provided.
+        A distribution given as `:model` is sampled with it too; without `:rng` it uses its own generator.
+        Multivariate distributions have their own generator only, `:rng` throws for them.
 
     *   `:smoothing` (keyword, optional): Applies smoothing to the bootstrap process.
         *   `:kde`: Uses Kernel Density Estimation to smooth the empirical distribution
@@ -1641,7 +1639,7 @@ Returns a vector `[lower-bound, upper-bound, t0]`.
 See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and other confidence interval methods:
 [`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t), `quantiles`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L345){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L348){.reference-source}
 
 
 ##### `fastmath.stats.bootstrap/ci-basic` {#ref-fastmath-stats-bootstrap--ci_basic .reference-entry}
@@ -1689,7 +1687,7 @@ Returns a vector `[lower-bound, upper-bound, t0]`.
 See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and other confidence interval methods:
 [`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t), `quantiles`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L303){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L306){.reference-source}
 
 
 ##### `fastmath.stats.bootstrap/ci-normal` {#ref-fastmath-stats-bootstrap--ci_normal .reference-entry}
@@ -1731,7 +1729,7 @@ Returns a vector `[lower-bound, upper-bound, t0]`.
 See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and other confidence interval methods:
 [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L264){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L267){.reference-source}
 
 
 ##### `fastmath.stats.bootstrap/ci-t` {#ref-fastmath-stats-bootstrap--ci_t .reference-entry}
@@ -1767,7 +1765,7 @@ Returns a vector `[lower-bound, upper-bound, t0]`.
 See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and other confidence interval methods:
 [`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L600){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L603){.reference-source}
 
 
 ##### `fastmath.stats.bootstrap/ci-bc` {#ref-fastmath-stats-bootstrap--ci_bc .reference-entry}
@@ -1821,7 +1819,7 @@ Returns a vector `[lower-bound, upper-bound, t0]`.
 See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and other confidence interval methods:
 [`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t), `quantiles`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L427){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L430){.reference-source}
 
 
 ##### `fastmath.stats.bootstrap/ci-bca` {#ref-fastmath-stats-bootstrap--ci_bca .reference-entry}
@@ -1894,7 +1892,7 @@ Returns a vector `[lower-bound, upper-bound, t0]`.
 See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and other confidence interval methods:
 [`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t), [`jackknife`](#ref-fastmath-stats-bootstrap--jackknife), `quantiles`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L483){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L486){.reference-source}
 
 
 ##### `fastmath.stats.bootstrap/ci-studentized` {#ref-fastmath-stats-bootstrap--ci_studentized .reference-entry}
@@ -1944,7 +1942,7 @@ Returns a vector `[lower-bound, upper-bound, t0]`.
 See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and other confidence interval methods:
 [`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t), `stats/stddev`, `stats/quantiles`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L551){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L554){.reference-source}
 
 
 ##### `fastmath.stats.bootstrap/ci-mad-median` {#ref-fastmath-stats-bootstrap--ci_mad_median .reference-entry}
@@ -1971,7 +1969,7 @@ Returns a vector `[lower-bound, upper-bound, median]`.
 
 See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and the confidence intervals: [`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t), [`fastmath.stats/mad-extent`](statistics.shape_intervals.html#ref-fastmath-stats--mad_extent).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L384){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L387){.reference-source}
 
 
 ##### `percentile-bca-extent` {#ref-fastmath-stats--percentile_bca_extent .reference-entry}

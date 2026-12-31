@@ -4621,3 +4621,29 @@
         (t/is (== 0.0 (sut/pdf d 1)))
         (t/is (== 0.5 (sut/pdf d 2)))
         (t/is (== 0.0 (sut/pdf d 3)))))))
+
+(t/deftest seq-distribution-rng
+  (doseq [d [(sut/distribution :normal) (sut/distribution :poisson) (sut/distribution :categorical-distribution {:data [:a :b :b]})]
+          method [nil false :stratified]]
+    (let [s (fn [seed] (vec (sut/->seq d 20 method (sut/rng :mersenne seed))))]
+      (t/is (= (s 1) (s 1)))
+      ;; stratified draws of a few categories are the same for most seeds
+      (when-not method (t/is (not= (s 1) (s 2))))))
+  (t/testing "plain draws are the quantiles of the uniforms of the generator"
+    (let [d (sut/distribution :gamma {:shape 2 :scale 3})]
+      (t/is (= (map (partial sut/icdf d) (sut/->seq (sut/rng :mersenne 3) 10)) (sut/->seq d 10 nil (sut/rng :mersenne 3))))
+      (t/is (= (sut/->seq d 5 nil (sut/rng :mersenne 3)) (take 5 (sut/->seq d nil nil (sut/rng :mersenne 3)))) "infinite")))
+  (t/testing "without a generator the one of the distribution is used"
+    (let [d #(sut/distribution :normal {:rng (sut/rng :mersenne 1)})]
+      (t/is (= (sut/->seq (d) 5) (sut/->seq (d) 5 nil nil) (sut/->seq (d) 5 nil)))))
+  (t/testing "sizes"
+    (let [s (fn [n] (sut/->seq (sut/distribution :normal) n nil (sut/rng :jdk 1)))]
+      (t/is (= [0 0 1] (map (comp count s) [-1 0 1])))
+      (t/is (= :n (:property (ex-data-of #(s 1.5)))))))
+  (t/testing "wrong generators"
+    (t/is (= {:rng 5} (ex-data-of #(sut/->seq (sut/distribution :normal) 5 nil 5))))
+    (doseq [d [(sut/distribution :multi-normal {:means [0 0]}) (sut/distribution :dirichlet {:alpha [1 2]})
+               (sut/distribution :multinomial {:n 3 :ps [0.5 0.5]})]
+            method [nil :sobol]]
+      (t/is (= :rng (:property (ex-data-of #(sut/->seq d 5 method (sut/rng :jdk 1))))))
+      (t/is (= 5 (count (sut/->seq d 5)))))))

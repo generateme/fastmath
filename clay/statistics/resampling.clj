@@ -57,7 +57,7 @@
                    :values "numbers, or any other values, e.g. keywords or pairs; a map `{:data … :model …}` to draw from a model: a distribution of `fastmath.random` or a function without arguments"}
                   {:name "`statistic`" :meaning "computed for the data and for each sample" :values "a function of a sample returning a number, default none"}
                   {:name "`:samples`, `:size`" :meaning "the number of the samples and the size of each" :values "positive integers, default 500 and the size of the data"}
-                  {:name "`:rng`" :meaning "the random generator" :values "a generator of `fastmath.random`, give a seeded one to get the same samples again. A given `:model` uses its own generator, see the warning below"}
+                  {:name "`:rng`" :meaning "the random generator" :values "a generator of `fastmath.random`, give a seeded one to get the same samples again. It also draws from a distribution given as `:model`, without it the distribution uses its own generator"}
                   {:name "`:smoothing`" :meaning "makes new values, not only the observed ones"
                    :values "none (default); `:kde` - drawn from a density estimate; `:gaussian` - with normal noise of the size of the standard error of the mean"}
                   {:name "`:kernel`, `:bandwidth`" :meaning "for `:kde`, the density estimate" :values "`:gaussian` (default) or another density kernel; a positive number, estimated by default"}
@@ -99,7 +99,7 @@
   {"from the data" (one-sample eruption-times {})
    ":smoothing :kde" (one-sample eruption-times {:smoothing :kde})
    ":smoothing :kde, :bandwidth 0.1" (one-sample eruption-times {:smoothing :kde :bandwidth 0.1})
-   "from a normal model" (one-sample {:data eruption-times :model (r/distribution :normal {:mu (s/mean eruption-times) :sd (s/stddev eruption-times) :rng (r/rng :mersenne 2)})} {})})
+   "from a normal model" (one-sample {:data eruption-times :model (r/distribution :normal {:mu (s/mean eruption-times) :sd (s/stddev eruption-times)})} {})})
 
 (charts/arrange (for [[label values] kinds-of-samples]
                   (charts/histogram (s/histogram values 25 [0 7]) {:rug eruption-times :title label :x "eruption time (min)"}))
@@ -107,10 +107,6 @@
 
 ;; The first three keep both groups of eruptions. The normal model is wrong for these data: it loses the gap and makes
 ;; eruptions which never happen. A model helps only when it is right.
-
-(book/warning "A model has its own generator"
-              (str "The option `:rng` does not reach a distribution given as `:model`. To get the same samples again give a seeded generator "
-                   "to the distribution, as in `(r/distribution :normal {:rng (r/rng :mersenne 2)})`."))
 
 ;; #### Several groups
 

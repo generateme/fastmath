@@ -73,7 +73,8 @@
 ;;
 ;; `t-test-one-sample` compares it with Student's t distribution with $n - 1$ degrees of freedom, which accounts for
 ;; the standard deviation $s$ being estimated from the same data. `z-test-one-sample` compares the same number with the
-;; standard normal distribution, which is right only for large samples.
+;; standard normal distribution. This is right for large samples, and for every size when the standard deviation
+;; $\sigma$ of the population is known. Give it as `:sd`, it replaces $s$.
 ;;
 ;; The confidence interval holds all the $\mu_0$ which the test would not reject:
 ;;
@@ -84,7 +85,8 @@
 ;; * `(t-test-one-sample xs)`, `(t-test-one-sample xs m)` - the t-test, `m` is the map of options.
 ;; * `(z-test-one-sample xs)`, `(z-test-one-sample xs m)` - the z-test.
 
-(book/parameters [{:name "`xs`" :meaning "the sample" :values "numbers, at least two different ones"}
+(book/parameters [{:name "`xs`" :meaning "the sample" :values "numbers, at least two different ones; with `:sd` one value is enough"}
+                  {:name "`:sd`" :meaning "for `z-test-one-sample`, the known standard deviation of the population" :values "a positive number, estimated from `xs` by default"}
                   {:name "`:mu`, `:sides`, `:alpha`" :meaning "options" :values "see [What the tests share](#what-the-tests-share)"}])
 
 ;; The returned map:
@@ -94,7 +96,8 @@
 ;; * `:p-value` - the p-value;
 ;; * `:estimate` - the mean of the sample;
 ;; * `:confidence-interval` - the interval of the mean, one end is infinite for one side;
-;; * `:stderr` - the standard error $s/\sqrt n$;
+;; * `:stderr` - the standard error $s/\sqrt n$, or $\sigma/\sqrt n$;
+;; * `:sd` - the known standard deviation, only when given;
 ;; * `:n` - the size of the sample;
 ;; * `:mu`, `:alpha`, `:level`, `:sides`, `:test-type` - the options used, `:level` is 1 - `:alpha` and `:test-type` is
 ;;   `:sides` again.
@@ -152,18 +155,25 @@ drug-2-test
 
 ;; The t-test is right for every size, so use it by default.
 
-(book/warning "`z-test-one-sample` does not take a known standard deviation"
-              "Both z-tests estimate it from the sample. When it is known, compute the statistic yourself and call `p-value`.")
+;; #### A known standard deviation
 
-;; A machine fills bottles with the known standard deviation of 2 ml. Nine bottles hold 501.2 ml on average, the label
-;; says 500 ml:
+;; A machine fills bottles of 500 ml. From thousands of earlier measurements we know that its standard deviation is
+;; 2 ml, whatever the mean is. Four bottles of today (example data):
 
-(s/p-value (/ (- 501.2 500) (/ 2.0 (m/sqrt 9))))
+(def bottles [501.9 503.1 502.6 502.4])
+
+(select-keys (s/z-test-one-sample bottles {:mu 500 :sd 2}) [:estimate :z :p-value :confidence-interval])
+
+;; The machine fills too much (p = 0.012). Without `:sd` the z-test takes the spread of these four values, 0.5 ml, and
+;; pretends to be far more certain than it can be:
+
+(select-keys (s/z-test-one-sample bottles {:mu 500}) [:estimate :z :p-value :confidence-interval])
 
 (book/possible-issue "Constant data"
-                     "Equal values have no standard error, both tests throw:"
+                     "Equal values have no standard error, both tests throw. The z-test with `:sd` does not need it:"
                      (book/examples
-                      (try (s/t-test-one-sample [2 2 2]) (catch Exception e (ex-message e)))))
+                      (try (s/t-test-one-sample [2 2 2]) (catch Exception e (ex-message e)))
+                      (:p-value (s/z-test-one-sample [2 2 2] {:mu 1 :sd 1}))))
 
 (book/examples
  (:p-value (s/t-test-one-sample [5.1 4.9 5.6 5.4] {:mu 5}))
@@ -204,11 +214,12 @@ drug-2-test
 ;;
 ;; * `(t-test-two-samples xs ys)`, `(t-test-two-samples xs ys params)` - the t-test.
 ;; * `(z-test-two-samples xs ys)`, `(z-test-two-samples xs ys params)` - the same statistic with the normal
-;;   distribution, for large samples.
+;;   distribution, for large samples or known standard deviations.
 
 (book/parameters [{:name "`xs`, `ys`" :meaning "the samples" :values "numbers, at least two in each; the same length and order when paired"}
                   {:name "`:paired?`" :meaning "are the values at the same position a pair?" :values "`false` (default), `true`"}
                   {:name "`:equal-variances?`" :meaning "for independent samples, the common variance" :values "`false` (default) - Welch's test, `true` - Student's test"}
+                  {:name "`:sd`" :meaning "for `z-test-two-samples`, the known standard deviations" :values "a positive number for both populations, or a pair `[sd-xs sd-ys]`; when paired, a number for the differences. Estimated by default"}
                   {:name "`:mu`, `:sides`, `:alpha`" :meaning "options, about the difference `xs` minus `ys`" :values "see [What the tests share](#what-the-tests-share)"}])
 
 ;; The returned map has the keys of the [one-sample test](#mean-of-one-sample), with:
@@ -279,6 +290,8 @@ transmission-test
  (:p-value (s/t-test-two-samples [5 6 7 8] [1 2 4 5] {:mu 1}))
  (:confidence-interval (s/t-test-two-samples [5 6 7 8] [1 2 4 5] {:paired? true :alpha 0.1}))
  (select-keys (s/z-test-two-samples [5 6 7 8] [1 2 4 5]) [:z :p-value])
+ (select-keys (s/z-test-two-samples [5 6 7 8] [1 2 4 5] {:sd 2}) [:z :p-value])
+ (select-keys (s/z-test-two-samples [5 6 7 8] [1 2 4 5] {:sd [1 3]}) [:z :p-value])
  (try (s/t-test-two-samples [5 6 7] [1 2] {:paired? true}) (catch Exception e (ex-message e))))
 
 ;; ## Means of several groups

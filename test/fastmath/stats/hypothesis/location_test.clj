@@ -81,3 +81,44 @@
                          [0.7974689881 2.4763871751] 1.0e-6))
     (t/is (seq-delta-eq (:confidence-interval (sut/f-test norm-xs ph-y {:sides :one-sided-greater}))
                          [0.8743233506 ##Inf] 1.0e-6))))
+
+;; reference: the formulas in R, pnorm and qnorm, digits = 15
+(t/deftest z-test-known-sd-test
+  (let [xs [5.1 4.9 5.6 5.4] ys [4.2 4.8 5.0]
+        error (fn [f] (:option (try (f) nil (catch clojure.lang.ExceptionInfo e (ex-data e)))))]
+    (t/testing "one sample"
+      (let [{:keys [z stat p-value confidence-interval stderr sd]} (sut/z-test-one-sample xs {:mu 5 :sd 0.5})]
+        (t/is (m/delta-eq 1.0 z))
+        (t/is (= z stat))
+        (t/is (m/delta-eq 0.317310507862914 p-value))
+        (t/is (seq-delta-eq confidence-interval [4.76000900386499 5.73999099613501] 1.0e-13))
+        (t/is (= [0.25 0.5] [stderr sd])))
+      (t/is (m/delta-eq 0.158655253931457 (:p-value (sut/z-test-one-sample xs {:mu 5 :sd 0.5 :sides :greater}))))
+      (t/is (= (sut/z-test-one-sample xs) (sut/z-test-one-sample xs {:sd nil})))
+      (t/is (not (contains? (sut/z-test-one-sample xs) :sd))))
+    (t/testing "a single value and constant data"
+      (t/is (= 2.0 (:z (sut/z-test-one-sample [3] {:mu 1 :sd 1})) (:z (sut/z-test-one-sample [2 2 2 2] {:mu 1 :sd 1}))))
+      (t/is (thrown? clojure.lang.ExceptionInfo (sut/z-test-one-sample [2 2 2 2])))
+      (t/is (= 0.0 (:z (sut/z-test-one-sample [1.0e17] {:mu 1.0e17 :sd 1.0}))) "the spread is small against the mean"))
+    (t/testing "two samples"
+      (let [{:keys [z p-value confidence-interval stderr sd] :as res} (sut/z-test-two-samples xs ys {:mu 0.1 :sd [0.5 0.8]})]
+        (t/is (m/delta-eq 0.525198375219624 stderr))
+        (t/is (m/delta-eq 0.920287183164296 z))
+        (t/is (m/delta-eq 0.357422705000921 p-value))
+        (t/is (seq-delta-eq confidence-interval [-0.446036566836084 1.61270323350275] 1.0e-13))
+        (t/is (= [0.5 0.8] sd))
+        (t/is (not (contains? res :equal-variances?))))
+      (doseq [sd [0.5 [0.5 0.5]] equal-variances? [true false nil]]
+        (t/is (m/delta-eq 0.126630457947617 (:p-value (sut/z-test-two-samples xs ys {:sd sd :equal-variances? equal-variances?})))))
+      (t/is (= 2.0 (:z (sut/z-test-two-samples [3] [1] {:sd (m/sqrt 0.5)}))) "single values")
+      (t/is (thrown? clojure.lang.ExceptionInfo (sut/z-test-two-samples [3] [1])))
+      (t/is (thrown? clojure.lang.ExceptionInfo (sut/z-test-two-samples [] [1] {:sd 1}))))
+    (t/testing "paired: the standard deviation of the differences"
+      (t/is (= (:z (sut/z-test-one-sample (map - [5 6 8] [4 4 5]) {:sd 2}))
+               (:z (sut/z-test-two-samples [5 6 8] [4 4 5] {:paired? true :sd 2}))))
+      (t/is (= :sd (error #(sut/z-test-two-samples [5 6 8] [4 4 5] {:paired? true :sd [1 2]})))))
+    (t/testing "invalid values"
+      (doseq [sd [0 -1 ##NaN ##Inf "1" :a [1 1]]]
+        (t/is (= :sd (error #(sut/z-test-one-sample xs {:sd sd}))) (pr-str sd)))
+      (doseq [sd [0 -1 ##NaN ##Inf "1" [1] [1 2 3] [] [1 0] [1 nil]]]
+        (t/is (= :sd (error #(sut/z-test-two-samples xs ys {:sd sd}))) (pr-str sd))))))

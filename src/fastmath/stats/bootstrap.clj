@@ -168,6 +168,8 @@
               from a distribution (only relevant if a `:model` is used or built).
       *   `:rng` (random number generator, optional): An instance of a random number
           generator (see `fastmath.random/rng`). A new `:jdk` RNG is used if not provided.
+          A distribution given as `:model` is sampled with it too; without `:rng` it uses its own generator.
+          Multivariate distributions have their own generator only, `:rng` throws for them.
       *   `:smoothing` (keyword, optional): Applies smoothing to the bootstrap process.
           *   `:kde`: Uses Kernel Density Estimation to smooth the empirical distribution
               before sampling. Requires specifying `:kernel` (default `:gaussian`)
@@ -228,38 +230,39 @@
    (let [{:keys [rng ^long samples size method antithetic? dimensions include? multi?]
           :or {samples 500}
           :as params} (opts/drop-nil-options params)
-         {:keys [data model] :as input} (if (map? input) input {:data input})
-         params (assoc params :rng (or rng (r/rng :jdk)))
-         multi? (or multi? (= :multi dimensions))] ;; ensure we have rng before model creation
-     (if-not (or model (#{:jackknife :jackknife+} method))
-       (bootstrap (assoc input :model (if multi?
-                                        (map #(build-model % params) data)
-                                        (build-model data params))) statistic params)
-       (let [xsss (case method
-                    :jackknife (jackknife data)
-                    :jackknife+ (jackknife+ data)
-                    (let [data0 data
-                          rng (r/ensure-rng rng) ;; a model given without `:rng` has no rng yet
-                          data (if multi? data [data])
-                          models (if multi? model [model])
-                          sizes (if size (repeat (count data) size) (map count data))
-                          gen (fn [model size]
-                                (if (r/distribution? model)
-                                  (if antithetic?
-                                    (bootstrap-antithetic rng model method samples size)
-                                    (repeatedly samples #(r/->seq model size method rng)))
-                                  (repeatedly samples #(repeatedly size model))))]
-                      (as-> (map gen models sizes) xsss                        
-                        (if multi?
-                          (apply map vector xsss)
-                          (first xsss))
-                        (if include?
-                          (conj xsss data0)
-                          xsss))))
-             res (assoc input :samples xsss)]
-         (if statistic
-           (bootstrap-stats res statistic)
-           res))))))
+         {:keys [data] given-model :model :as input} (if (map? input) input {:data input})
+         multi? (or multi? (= :multi dimensions))
+         generator (r/ensure-rng (or rng (r/rng :jdk)))
+         params (assoc params :rng generator)
+         {:keys [model] :as input} (if (or given-model (#{:jackknife :jackknife+} method)) input
+                                       (assoc input :model (if multi?
+                                                             (map #(build-model % params) data)
+                                                             (build-model data params))))
+         ;; a model built here holds `generator` already, a given one keeps its own unless `:rng` is set
+         plain-rng (when given-model rng)
+         xsss (case method
+                :jackknife (jackknife data)
+                :jackknife+ (jackknife+ data)
+                (let [groups (if multi? data [data])
+                      models (if multi? model [model])
+                      sizes (if size (repeat (count groups) size) (map count groups))
+                      gen (fn [model size]
+                            (if (r/distribution? model)
+                              (if antithetic?
+                                (bootstrap-antithetic generator model method samples size)
+                                (repeatedly samples #(r/->seq model size method (if method generator plain-rng))))
+                              (repeatedly samples #(repeatedly size model))))]
+                  (as-> (map gen models sizes) xsss
+                    (if multi?
+                      (apply map vector xsss)
+                      (first xsss))
+                    (if include?
+                      (conj xsss data)
+                      xsss))))
+         res (assoc input :samples xsss)]
+     (if statistic
+       (bootstrap-stats res statistic)
+       res))))
 
 (defn ci-normal
   "Calculates a Normal (Gaussian) approximation bias-corrected confidence interval.

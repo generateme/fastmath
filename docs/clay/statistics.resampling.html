@@ -513,7 +513,7 @@ window.Quarto = {
 <tr class="even">
 <td style="text-align: left;"><code>:rng</code></td>
 <td style="text-align: left;">the random generator</td>
-<td style="text-align: left;">a generator of <code>fastmath.random</code>, give a seeded one to get the same samples again. A given <code>:model</code> uses its own generator, see the warning below</td>
+<td style="text-align: left;">a generator of <code>fastmath.random</code>, give a seeded one to get the same samples again. It also draws from a distribution given as <code>:model</code>, without it the distribution uses its own generator</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:smoothing</code></td>
@@ -1010,25 +1010,12 @@ window.Quarto = {
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  {<span class="st">"from the data"</span> (one-sample eruption-times {})</span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>   <span class="st">":smoothing :kde"</span> (one-sample eruption-times {<span class="at">:smoothing</span> <span class="at">:kde</span>})</span>
 <span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>   <span class="st">":smoothing :kde, :bandwidth 0.1"</span> (one-sample eruption-times {<span class="at">:smoothing</span> <span class="at">:kde</span> <span class="at">:bandwidth</span> <span class="fl">0.1</span>})</span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>   <span class="st">"from a normal model"</span> (one-sample {<span class="at">:data</span> eruption-times <span class="at">:model</span> (r/distribution <span class="at">:normal</span> {<span class="at">:mu</span> (s/mean eruption-times) <span class="at">:sd</span> (s/stddev eruption-times) <span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">2</span>)})} {})})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>   <span class="st">"from a normal model"</span> (one-sample {<span class="at">:data</span> eruption-times <span class="at">:model</span> (r/distribution <span class="at">:normal</span> {<span class="at">:mu</span> (s/mean eruption-times) <span class="at">:sd</span> (s/stddev eruption-times)})} {})})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="statistics.resampling_files/image0.png" class="img-fluid"></p>
 </div>
 <p>The first three keep both groups of eruptions. The normal model is wrong for these data: it loses the gap and makes eruptions which never happen. A model helps only when it is right.</p>
-<div class="callout callout-style-default callout-warning callout-titled" title="A model has its own generator">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span>A model has its own generator
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>The option <code>:rng</code> does not reach a distribution given as <code>:model</code>. To get the same samples again give a seeded generator to the distribution, as in <code>(r/distribution :normal {:rng (r/rng :mersenne 2)})</code>.</p>
-</div>
-</div>
 </section>
 <section id="several-groups" class="level4">
 <h4 class="anchored" data-anchor-id="several-groups">Several groups</h4>
@@ -3753,7 +3740,7 @@ window.Quarto = {
 <li><p><code>:jackknife+</code>: Performs positive jackknife resampling (duplicates each observation once; ignores <code>:samples</code>).</p></li>
 <li><p>Other keywords are passed to <code>fastmath.random/-&gt;seq</code> for sampling from a distribution (only relevant if a <code>:model</code> is used or built).</p></li>
 </ul></li>
-<li><p><code>:rng</code> (random number generator, optional): An instance of a random number generator (see <code>fastmath.random/rng</code>). A new <code>:jdk</code> RNG is used if not provided.</p></li>
+<li><p><code>:rng</code> (random number generator, optional): An instance of a random number generator (see <code>fastmath.random/rng</code>). A new <code>:jdk</code> RNG is used if not provided. A distribution given as <code>:model</code> is sampled with it too; without <code>:rng</code> it uses its own generator. Multivariate distributions have their own generator only, <code>:rng</code> throws for them.</p></li>
 <li><p><code>:smoothing</code> (keyword, optional): Applies smoothing to the bootstrap process.</p>
 <ul>
 <li><p><code>:kde</code>: Uses Kernel Density Estimation to smooth the empirical distribution before sampling. Requires specifying <code>:kernel</code> (default <code>:gaussian</code>) and optionally <code>:bandwidth</code> (auto-estimated by default).</p></li>
@@ -3874,7 +3861,7 @@ window.Quarto = {
 <li><code>t0</code> (double): The statistic calculated on the original data (from <code>boot-data</code>).</li>
 </ul>
 <p>See also <a href="#ref-fastmath-stats-bootstrap--bootstrap_stats"><code>bootstrap-stats</code></a> for input preparation and other confidence interval methods: <a href="#ref-fastmath-stats-bootstrap--ci_normal"><code>ci-normal</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_basic"><code>ci-basic</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_bc"><code>ci-bc</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_bca"><code>ci-bca</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_studentized"><code>ci-studentized</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_t"><code>ci-t</code></a>, <code>quantiles</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L345" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L348" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-bootstrap--ci_basic" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-bootstrap--ci_basic"><code>fastmath.stats.bootstrap/ci-basic</code></h5>
@@ -3903,7 +3890,7 @@ window.Quarto = {
 <li><code>t0</code> (double): The statistic calculated on the original data (from <code>boot-data</code>).</li>
 </ul>
 <p>See also <a href="#ref-fastmath-stats-bootstrap--bootstrap_stats"><code>bootstrap-stats</code></a> for input preparation and other confidence interval methods: <a href="#ref-fastmath-stats-bootstrap--ci_normal"><code>ci-normal</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_percentile"><code>ci-percentile</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_bc"><code>ci-bc</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_bca"><code>ci-bca</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_studentized"><code>ci-studentized</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_t"><code>ci-t</code></a>, <code>quantiles</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L303" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L306" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-bootstrap--ci_normal" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-bootstrap--ci_normal"><code>fastmath.stats.bootstrap/ci-normal</code></h5>
@@ -3929,7 +3916,7 @@ window.Quarto = {
 <li><code>t0</code> (double): The statistic calculated on the original data (from <code>boot-data</code>).</li>
 </ul>
 <p>See also <a href="#ref-fastmath-stats-bootstrap--bootstrap_stats"><code>bootstrap-stats</code></a> for input preparation and other confidence interval methods: <a href="#ref-fastmath-stats-bootstrap--ci_basic"><code>ci-basic</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_percentile"><code>ci-percentile</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_bc"><code>ci-bc</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_bca"><code>ci-bca</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_studentized"><code>ci-studentized</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_t"><code>ci-t</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L264" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L267" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-bootstrap--ci_t" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-bootstrap--ci_t"><code>fastmath.stats.bootstrap/ci-t</code></h5>
@@ -3956,7 +3943,7 @@ window.Quarto = {
 <li><code>t0</code> (double): The statistic calculated on the original data (from <code>boot-data</code>).</li>
 </ul>
 <p>See also <a href="#ref-fastmath-stats-bootstrap--bootstrap_stats"><code>bootstrap-stats</code></a> for input preparation and other confidence interval methods: <a href="#ref-fastmath-stats-bootstrap--ci_normal"><code>ci-normal</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_basic"><code>ci-basic</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_percentile"><code>ci-percentile</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_bc"><code>ci-bc</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_bca"><code>ci-bca</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_studentized"><code>ci-studentized</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L600" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L603" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-bootstrap--ci_bc" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-bootstrap--ci_bc"><code>fastmath.stats.bootstrap/ci-bc</code></h5>
@@ -3985,7 +3972,7 @@ window.Quarto = {
 <li><code>t0</code> (double): The statistic calculated on the original data (from <code>boot-data</code>).</li>
 </ul>
 <p>See also <a href="#ref-fastmath-stats-bootstrap--bootstrap_stats"><code>bootstrap-stats</code></a> for input preparation and other confidence interval methods: <a href="#ref-fastmath-stats-bootstrap--ci_normal"><code>ci-normal</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_basic"><code>ci-basic</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_percentile"><code>ci-percentile</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_bca"><code>ci-bca</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_studentized"><code>ci-studentized</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_t"><code>ci-t</code></a>, <code>quantiles</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L427" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L430" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-bootstrap--ci_bca" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-bootstrap--ci_bca"><code>fastmath.stats.bootstrap/ci-bca</code></h5>
@@ -4021,7 +4008,7 @@ window.Quarto = {
 <li><code>t0</code> (double): The statistic calculated on the original data (from <code>boot-data</code>).</li>
 </ul>
 <p>See also <a href="#ref-fastmath-stats-bootstrap--bootstrap_stats"><code>bootstrap-stats</code></a> for input preparation and other confidence interval methods: <a href="#ref-fastmath-stats-bootstrap--ci_normal"><code>ci-normal</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_basic"><code>ci-basic</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_percentile"><code>ci-percentile</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_bc"><code>ci-bc</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_studentized"><code>ci-studentized</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_t"><code>ci-t</code></a>, <a href="#ref-fastmath-stats-bootstrap--jackknife"><code>jackknife</code></a>, <code>quantiles</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L483" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L486" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-bootstrap--ci_studentized" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-bootstrap--ci_studentized"><code>fastmath.stats.bootstrap/ci-studentized</code></h5>
@@ -4051,7 +4038,7 @@ window.Quarto = {
 <li><code>t0</code> (double): The statistic calculated on the original data (from <code>boot-data</code>).</li>
 </ul>
 <p>See also <a href="#ref-fastmath-stats-bootstrap--bootstrap_stats"><code>bootstrap-stats</code></a> for input preparation and other confidence interval methods: <a href="#ref-fastmath-stats-bootstrap--ci_normal"><code>ci-normal</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_basic"><code>ci-basic</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_percentile"><code>ci-percentile</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_bc"><code>ci-bc</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_bca"><code>ci-bca</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_t"><code>ci-t</code></a>, <code>stats/stddev</code>, <code>stats/quantiles</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L551" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L554" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-bootstrap--ci_mad_median" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-bootstrap--ci_mad_median"><code>fastmath.stats.bootstrap/ci-mad-median</code></h5>
@@ -4071,7 +4058,7 @@ window.Quarto = {
 <li><code>median</code> (double): The median of <code>:ts</code>, the center of the band (unlike the other intervals it is not <code>:t0</code>).</li>
 </ul>
 <p>See also <a href="#ref-fastmath-stats-bootstrap--bootstrap_stats"><code>bootstrap-stats</code></a> for input preparation and the confidence intervals: <a href="#ref-fastmath-stats-bootstrap--ci_normal"><code>ci-normal</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_basic"><code>ci-basic</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_percentile"><code>ci-percentile</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_bc"><code>ci-bc</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_bca"><code>ci-bca</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_studentized"><code>ci-studentized</code></a>, <a href="#ref-fastmath-stats-bootstrap--ci_t"><code>ci-t</code></a>, <a href="statistics.shape_intervals.html#ref-fastmath-stats--mad_extent"><code>fastmath.stats/mad-extent</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L384" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L387" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--percentile_bca_extent" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--percentile_bca_extent"><code>percentile-bca-extent</code></h5>

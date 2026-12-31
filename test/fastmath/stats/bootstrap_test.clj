@@ -127,16 +127,30 @@
             (when-not (#{:r2 :sobol :halton} method)
               (t/is (not= a (boot-samples aircondit 12 {:method method})) "different seeds differ"))
             (t/is (every? #(= 8 (count %)) a))))
-        ;; without a method the model samples with its own rng, which :rng does not seed
-        (when method
-          (t/testing "explicit model without its own rng"
-            (let [input {:data aircondit :model model}
-                  a (boot-samples input 11 {:method method})]
-              (t/is (= a (boot-samples input 11 {:method method})) "equal seeded rngs")
-              (t/is (every? #(= 8 (count %)) a)))))
+        (t/testing "explicit model without its own rng"
+          (let [input {:data aircondit :model model}
+                a (boot-samples input 11 {:method method})]
+            (t/is (= a (boot-samples input 11 {:method method})) "equal seeded rngs")
+            (t/is (every? #(= 8 (count %)) a))))
         (t/testing "a model with its own rng does not break the reproducibility through :rng"
           (let [input #(hash-map :data aircondit :model (r/distribution :exponential {:mean 50.0 :rng (r/rng :mersenne 1)}))]
             (t/is (= (boot-samples (input) 11 {:method method}) (boot-samples (input) 11 {:method method})))))))))
+
+(t/deftest bootstrap-model-generator-test
+  (let [seeded #(r/distribution :exponential {:mean 50.0 :rng (r/rng :mersenne 1)})
+        samples (fn [input params] (mapv vec (:samples (sut/bootstrap input nil (assoc params :samples 3)))))]
+    (t/is (= (samples {:data aircondit :model (seeded)} {}) (samples {:data aircondit :model (seeded)} {}))
+          "without :rng a model keeps its own generator")
+    (t/is (not= (samples {:data aircondit :model (seeded)} {}) (samples {:data aircondit :model (seeded)} {:rng (r/rng :mersenne 1)})))
+    (t/testing "one model for each dimension"
+      (let [multi #(samples {:data [aircondit [1 2 3]] :model [(r/distribution :normal) (r/distribution :poisson)]}
+                            {:dimensions :multi :rng (r/rng :mersenne 5)})]
+        (t/is (= (multi) (multi)))
+        (t/is (= [12 3] (map count (first (multi)))))))
+    (t/testing "a multivariate model has its own generator only"
+      (let [model (r/distribution :multi-normal {:means [0 0]})]
+        (t/is (= 3 (count (samples {:data aircondit :model model} {}))))
+        (t/is (thrown? clojure.lang.ExceptionInfo (samples {:data aircondit :model model} {:rng (r/rng :mersenne 1)})))))))
 
 (t/deftest bootstrap-antithetic-without-rng-test
   (let [model (r/distribution :exponential {:mean (stats/mean aircondit)})]
