@@ -1,0 +1,3415 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Statistics – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./statistics.location_spread.html" rel="next">
+<link href="./index.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-390a396b3f73b84e2e3dca8825b9b0df.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./statistics.overview.html">Statistics</a></li><li class="breadcrumb-item"><a href="./statistics.overview.html">Statistics</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Statistics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.overview.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Statistics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.location_spread.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Location and spread</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.shape_intervals.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Shape, intervals and outliers</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.histograms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Histograms</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.transformations.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Transformations</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.correlation_distance.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Correlation and distance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.contingency.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Contingency tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.classification.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Classification</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.effect_size.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Effect size</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.tests_location.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Tests of location and variance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.tests_distribution.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Tests of distribution and counts</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.resampling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Resampling, power and multiple testing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.time_series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Time series</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">Kernels</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.density.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Kernel density estimation</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Utilities</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.grid.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Grids</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#summary-of-a-sample" id="toc-summary-of-a-sample" class="nav-link active" data-scroll-target="#summary-of-a-sample">Summary of a sample</a></li>
+  <li><a href="#conventions" id="toc-conventions" class="nav-link" data-scroll-target="#conventions">Conventions</a>
+  <ul>
+  <li><a href="#input" id="toc-input" class="nav-link" data-scroll-target="#input">Input</a></li>
+  <li><a href="#results" id="toc-results" class="nav-link" data-scroll-target="#results">Results</a></li>
+  <li><a href="#options" id="toc-options" class="nav-link" data-scroll-target="#options">Options</a></li>
+  <li><a href="#definitions-which-differ-from-other-software" id="toc-definitions-which-differ-from-other-software" class="nav-link" data-scroll-target="#definitions-which-differ-from-other-software">Definitions which differ from other software</a></li>
+  <li><a href="#missing-values" id="toc-missing-values" class="nav-link" data-scroll-target="#missing-values">Missing values</a></li>
+  </ul></li>
+  <li><a href="#p-value-and-sides" id="toc-p-value-and-sides" class="nav-link" data-scroll-target="#p-value-and-sides">P-value and sides</a>
+  <ul>
+  <li><a href="#the-same-statistic-three-questions" id="toc-the-same-statistic-three-questions" class="nav-link" data-scroll-target="#the-same-statistic-three-questions">The same statistic, three questions</a></li>
+  <li><a href="#a-discrete-statistic" id="toc-a-discrete-statistic" class="nav-link" data-scroll-target="#a-discrete-statistic">A discrete statistic</a></li>
+  <li><a href="#what-a-p-value-does-not-say" id="toc-what-a-p-value-does-not-say" class="nav-link" data-scroll-target="#what-a-p-value-does-not-say">What a p-value does not say</a></li>
+  </ul></li>
+  <li><a href="#choosing-a-function" id="toc-choosing-a-function" class="nav-link" data-scroll-target="#choosing-a-function">Choosing a function</a></li>
+  <li><a href="#use-cases" id="toc-use-cases" class="nav-link" data-scroll-target="#use-cases">Use cases</a>
+  <ul>
+  <li><a href="#a-first-look-at-a-new-variable" id="toc-a-first-look-at-a-new-variable" class="nav-link" data-scroll-target="#a-first-look-at-a-new-variable">A first look at a new variable</a></li>
+  <li><a href="#did-the-second-drug-add-more-sleep" id="toc-did-the-second-drug-add-more-sleep" class="nav-link" data-scroll-target="#did-the-second-drug-add-more-sleep">Did the second drug add more sleep?</a></li>
+  </ul></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#fastmath.stats" id="toc-fastmath.stats" class="nav-link" data-scroll-target="#fastmath.stats"><code>fastmath.stats</code></a></li>
+  <li><a href="#fastmath.stats.bins" id="toc-fastmath.stats.bins" class="nav-link" data-scroll-target="#fastmath.stats.bins"><code>fastmath.stats.bins</code></a></li>
+  <li><a href="#fastmath.stats.binary" id="toc-fastmath.stats.binary" class="nav-link" data-scroll-target="#fastmath.stats.binary"><code>fastmath.stats.binary</code></a></li>
+  <li><a href="#fastmath.stats.bootstrap" id="toc-fastmath.stats.bootstrap" class="nav-link" data-scroll-target="#fastmath.stats.bootstrap"><code>fastmath.stats.bootstrap</code></a></li>
+  <li><a href="#summary-of-a-sample-1" id="toc-summary-of-a-sample-1" class="nav-link" data-scroll-target="#summary-of-a-sample-1">Summary of a sample</a>
+  <ul>
+  <li><a href="#ref-fastmath-stats--stats_map" id="toc-ref-fastmath-stats--stats_map" class="nav-link" data-scroll-target="#ref-fastmath-stats--stats_map"><code>stats-map</code></a></li>
+  </ul></li>
+  <li><a href="#p-value-and-sides-1" id="toc-p-value-and-sides-1" class="nav-link" data-scroll-target="#p-value-and-sides-1">P-value and sides</a>
+  <ul>
+  <li><a href="#ref-fastmath-stats--p_value" id="toc-ref-fastmath-stats--p_value" class="nav-link" data-scroll-target="#ref-fastmath-stats--p_value"><code>p-value</code></a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./statistics.overview.html">Statistics</a></li><li class="breadcrumb-item"><a href="./statistics.overview.html">Statistics</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Statistics</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<p><code>fastmath.stats</code> describes samples, measures how variables depend on each other and tests hypotheses. Three namespaces extend it: <code>fastmath.stats.bins</code> (rules for the number of histogram bins), <code>fastmath.stats.binary</code> (measures of a binary classifier) and <code>fastmath.stats.bootstrap</code> (resampling). This page covers:</p>
+<ul>
+<li><strong>Summary of a sample</strong>: <code>stats-map</code>, 24 statistics of a sample in one call.</li>
+<li><strong>Conventions</strong>: what all the functions share: input, options, quantiles, missing values.</li>
+<li><strong>P-value and sides</strong>: <code>p-value</code>, how a test turns its statistic into a probability.</li>
+<li><strong>Choosing a function</strong>: a table from a question about the data to a function and its page.</li>
+<li><strong>Use cases</strong>: a first look at a new variable, and a test of a paired experiment step by step.</li>
+</ul>
+<p>The pages of this part:</p>
+<ul>
+<li><p><a href="statistics.location_spread.html">Location and spread</a>: means, quantiles, modes, variance and robust measures.</p></li>
+<li><p><a href="statistics.shape_intervals.html">Shape, intervals and outliers</a>: moments, skewness, kurtosis, intervals, fences.</p></li>
+<li><p><a href="statistics.histograms.html">Histograms</a>: counts per bin in one and two dimensions, the number of bins.</p></li>
+<li><p><a href="statistics.transformations.html">Transformations</a>: scaling, trimming, Box-Cox and Yeo-Johnson.</p></li>
+<li><p><a href="statistics.correlation_distance.html">Correlation and distance</a>: correlation, errors of a prediction, distances between distributions.</p></li>
+<li><p><a href="statistics.contingency.html">Contingency tables</a>: association and agreement of categorical variables.</p></li>
+<li><p><a href="statistics.classification.html">Classification</a>: confusion matrix, binary and multiclass measures, ROC and AUC.</p></li>
+<li><p><a href="statistics.effect_size.html">Effect size</a>: how large a difference is.</p></li>
+<li><p><a href="statistics.tests_location.html">Tests of location and variance</a>: t, ANOVA, rank and variance tests.</p></li>
+<li><p><a href="statistics.tests_distribution.html">Tests of distribution and counts</a>: normality, goodness of fit, counts.</p></li>
+<li><p><a href="statistics.resampling.html">Resampling, power and multiple testing</a>: bootstrap, permutation tests, sample size.</p></li>
+<li><p><a href="statistics.time_series.html">Time series</a>: autocorrelation.</p></li>
+</ul>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.stats <span class="at">:as</span> s]</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>         '[fastmath.core <span class="at">:as</span> m]</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>         '[fastmath.random <span class="at">:as</span> r])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="summary-of-a-sample" class="level2">
+<h2 class="anchored" data-anchor-id="summary-of-a-sample">Summary of a sample</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-stats--stats_map"><code>stats-map</code></a></li>
+</ul>
+</div>
+</div>
+<p><code>stats-map</code> gives a quick overview of a sample: how many values there are, where they lie, how far they spread, whether they are symmetric and which of them are outliers.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(stats-map vs)</code> - the statistics of <code>vs</code>; returns a map.</li>
+<li><code>(stats-map vs estimation-strategy)</code> - the same with another definition of the quartiles; returns a map.</li>
+</ul>
+<p>The returned map:</p>
+<ul>
+<li><code>:Size</code>, <code>:Total</code> - the number of the values and their sum;</li>
+<li><code>:Min</code>, <code>:Max</code>, <code>:Range</code> - the smallest and the largest value and their distance;</li>
+<li><code>:Mean</code>, <code>:Median</code>, <code>:Mode</code> - the average, the middle and the most frequent value;</li>
+<li><code>:SD</code>, <code>:Variance</code> - the sample standard deviation and variance (divided by <span class="math inline">\(n-1\)</span>);</li>
+<li><code>:SEM</code> - the standard error of the mean;</li>
+<li><code>:MAD</code> - the median absolute deviation;</li>
+<li><code>:Q1</code>, <code>:Q3</code>, <code>:IQR</code> - the quartiles and their distance;</li>
+<li><code>:LIF</code>, <code>:UIF</code> - the inner fences, 1.5 IQR below <code>:Q1</code> and above <code>:Q3</code>;</li>
+<li><code>:LOF</code>, <code>:UOF</code> - the outer fences, 3 IQR below <code>:Q1</code> and above <code>:Q3</code>;</li>
+<li><code>:LAV</code>, <code>:UAV</code> - the adjacent values, the smallest and the largest value inside the inner fences;</li>
+<li><code>:Outliers</code> - the values outside the inner fences;</li>
+<li><code>:Skewness</code>, <code>:Kurtosis</code> - the asymmetry and the weight of the tails, both 0 for a normal distribution.</li>
+</ul>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>vs</code></td>
+<td style="text-align: left;">the sample</td>
+<td style="text-align: left;">numbers, at least one value</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>estimation-strategy</code></td>
+<td style="text-align: left;">the definition of the quartiles, used also by the fences, adjacent values and outliers; <code>:Median</code> and <code>:MAD</code> do not change</td>
+<td style="text-align: left;"><code>:legacy</code> (default) or <code>:r1</code> to <code>:r9</code>, see <a href="statistics.location_spread.html#quantiles">Quantiles</a></td>
+</tr>
+</tbody>
+</table>
+<p>The fuel consumption of 32 cars, <code>mpg</code> (miles per US gallon, more is better), by the number of cylinders:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cars </span>(data/dataset <span class="at">:mtcars</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="data-table">
+<div class="table-responsive">
+<table class="table table-hover clay-table caption-top">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">column-1</th>
+<th data-quarto-table-cell-role="th">mpg</th>
+<th data-quarto-table-cell-role="th">cyl</th>
+<th data-quarto-table-cell-role="th">disp</th>
+<th data-quarto-table-cell-role="th">hp</th>
+<th data-quarto-table-cell-role="th">drat</th>
+<th data-quarto-table-cell-role="th">wt</th>
+<th data-quarto-table-cell-role="th">qsec</th>
+<th data-quarto-table-cell-role="th">vs</th>
+<th data-quarto-table-cell-role="th">am</th>
+<th data-quarto-table-cell-role="th">gear</th>
+<th data-quarto-table-cell-role="th">carb</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Mazda RX4</td>
+<td>21</td>
+<td>6</td>
+<td>160</td>
+<td>110</td>
+<td>3.90000</td>
+<td>2.62000</td>
+<td>16.4600</td>
+<td>0</td>
+<td>1</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Mazda RX4 Wag</td>
+<td>21</td>
+<td>6</td>
+<td>160</td>
+<td>110</td>
+<td>3.90000</td>
+<td>2.87500</td>
+<td>17.0200</td>
+<td>0</td>
+<td>1</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>Datsun 710</td>
+<td>22.8000</td>
+<td>4</td>
+<td>108</td>
+<td>93</td>
+<td>3.85000</td>
+<td>2.32000</td>
+<td>18.6100</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td>Hornet 4 Drive</td>
+<td>21.4000</td>
+<td>6</td>
+<td>258</td>
+<td>110</td>
+<td>3.08000</td>
+<td>3.21500</td>
+<td>19.4400</td>
+<td>1</td>
+<td>0</td>
+<td>3</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>Hornet Sportabout</td>
+<td>18.7000</td>
+<td>8</td>
+<td>360</td>
+<td>175</td>
+<td>3.15000</td>
+<td>3.44000</td>
+<td>17.0200</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Valiant</td>
+<td>18.1000</td>
+<td>6</td>
+<td>225</td>
+<td>105</td>
+<td>2.76000</td>
+<td>3.46000</td>
+<td>20.2200</td>
+<td>1</td>
+<td>0</td>
+<td>3</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>Duster 360</td>
+<td>14.3000</td>
+<td>8</td>
+<td>360</td>
+<td>245</td>
+<td>3.21000</td>
+<td>3.57000</td>
+<td>15.8400</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Merc 240D</td>
+<td>24.4000</td>
+<td>4</td>
+<td>146.700</td>
+<td>62</td>
+<td>3.69000</td>
+<td>3.19000</td>
+<td>20</td>
+<td>1</td>
+<td>0</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>Merc 230</td>
+<td>22.8000</td>
+<td>4</td>
+<td>140.800</td>
+<td>95</td>
+<td>3.92000</td>
+<td>3.15000</td>
+<td>22.9000</td>
+<td>1</td>
+<td>0</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Merc 280</td>
+<td>19.2000</td>
+<td>6</td>
+<td>167.600</td>
+<td>123</td>
+<td>3.92000</td>
+<td>3.44000</td>
+<td>18.3000</td>
+<td>1</td>
+<td>0</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>Merc 280C</td>
+<td>17.8000</td>
+<td>6</td>
+<td>167.600</td>
+<td>123</td>
+<td>3.92000</td>
+<td>3.44000</td>
+<td>18.9000</td>
+<td>1</td>
+<td>0</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Merc 450SE</td>
+<td>16.4000</td>
+<td>8</td>
+<td>275.800</td>
+<td>180</td>
+<td>3.07000</td>
+<td>4.07000</td>
+<td>17.4000</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>3</td>
+</tr>
+<tr class="odd">
+<td>Merc 450SL</td>
+<td>17.3000</td>
+<td>8</td>
+<td>275.800</td>
+<td>180</td>
+<td>3.07000</td>
+<td>3.73000</td>
+<td>17.6000</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>3</td>
+</tr>
+<tr class="even">
+<td>Merc 450SLC</td>
+<td>15.2000</td>
+<td>8</td>
+<td>275.800</td>
+<td>180</td>
+<td>3.07000</td>
+<td>3.78000</td>
+<td>18</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>3</td>
+</tr>
+<tr class="odd">
+<td>Cadillac Fleetwood</td>
+<td>10.4000</td>
+<td>8</td>
+<td>472</td>
+<td>205</td>
+<td>2.93000</td>
+<td>5.25000</td>
+<td>17.9800</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Lincoln Continental</td>
+<td>10.4000</td>
+<td>8</td>
+<td>460</td>
+<td>215</td>
+<td>3</td>
+<td>5.42400</td>
+<td>17.8200</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>Chrysler Imperial</td>
+<td>14.7000</td>
+<td>8</td>
+<td>440</td>
+<td>230</td>
+<td>3.23000</td>
+<td>5.34500</td>
+<td>17.4200</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Fiat 128</td>
+<td>32.4000</td>
+<td>4</td>
+<td>78.7000</td>
+<td>66</td>
+<td>4.08000</td>
+<td>2.20000</td>
+<td>19.4700</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>Honda Civic</td>
+<td>30.4000</td>
+<td>4</td>
+<td>75.7000</td>
+<td>52</td>
+<td>4.93000</td>
+<td>1.61500</td>
+<td>18.5200</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Toyota Corolla</td>
+<td>33.9000</td>
+<td>4</td>
+<td>71.1000</td>
+<td>65</td>
+<td>4.22000</td>
+<td>1.83500</td>
+<td>19.9000</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>Toyota Corona</td>
+<td>21.5000</td>
+<td>4</td>
+<td>120.100</td>
+<td>97</td>
+<td>3.70000</td>
+<td>2.46500</td>
+<td>20.0100</td>
+<td>1</td>
+<td>0</td>
+<td>3</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td>Dodge Challenger</td>
+<td>15.5000</td>
+<td>8</td>
+<td>318</td>
+<td>150</td>
+<td>2.76000</td>
+<td>3.52000</td>
+<td>16.8700</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>AMC Javelin</td>
+<td>15.2000</td>
+<td>8</td>
+<td>304</td>
+<td>150</td>
+<td>3.15000</td>
+<td>3.43500</td>
+<td>17.3000</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Camaro Z28</td>
+<td>13.3000</td>
+<td>8</td>
+<td>350</td>
+<td>245</td>
+<td>3.73000</td>
+<td>3.84000</td>
+<td>15.4100</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>Pontiac Firebird</td>
+<td>19.2000</td>
+<td>8</td>
+<td>400</td>
+<td>175</td>
+<td>3.08000</td>
+<td>3.84500</td>
+<td>17.0500</td>
+<td>0</td>
+<td>0</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Fiat X1-9</td>
+<td>27.3000</td>
+<td>4</td>
+<td>79</td>
+<td>66</td>
+<td>4.08000</td>
+<td>1.93500</td>
+<td>18.9000</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>Porsche 914-2</td>
+<td>26</td>
+<td>4</td>
+<td>120.300</td>
+<td>91</td>
+<td>4.43000</td>
+<td>2.14000</td>
+<td>16.7000</td>
+<td>0</td>
+<td>1</td>
+<td>5</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Lotus Europa</td>
+<td>30.4000</td>
+<td>4</td>
+<td>95.1000</td>
+<td>113</td>
+<td>3.77000</td>
+<td>1.51300</td>
+<td>16.9000</td>
+<td>1</td>
+<td>1</td>
+<td>5</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>Ford Pantera L</td>
+<td>15.8000</td>
+<td>8</td>
+<td>351</td>
+<td>264</td>
+<td>4.22000</td>
+<td>3.17000</td>
+<td>14.5000</td>
+<td>0</td>
+<td>1</td>
+<td>5</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Ferrari Dino</td>
+<td>19.7000</td>
+<td>6</td>
+<td>145</td>
+<td>175</td>
+<td>3.62000</td>
+<td>2.77000</td>
+<td>15.5000</td>
+<td>0</td>
+<td>1</td>
+<td>5</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>Maserati Bora</td>
+<td>15</td>
+<td>8</td>
+<td>301</td>
+<td>335</td>
+<td>3.54000</td>
+<td>3.57000</td>
+<td>14.6000</td>
+<td>0</td>
+<td>1</td>
+<td>5</td>
+<td>8</td>
+</tr>
+<tr class="even">
+<td>Volvo 142E</td>
+<td>21.4000</td>
+<td>4</td>
+<td>121</td>
+<td>109</td>
+<td>4.11000</td>
+<td>2.78000</td>
+<td>18.6000</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Data: Motor Trend car road tests (1974), R datasets package <code>mtcars</code> (Henderson &amp; Velleman 1981); licence: Part of R (GPL-2 | GPL-3). <a href="clay/data/mtcars.csv">CSV</a>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> mpg-by-cylinders </span>(<span class="kw">sort-by</span> <span class="kw">key</span> (update-vals (<span class="kw">group-by</span> <span class="at">:cyl</span> cars) (<span class="kw">fn</span> [rows] (<span class="kw">map</span> <span class="at">:mpg</span> rows)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.overview_files/image0.png" class="img-fluid"></p>
+</div>
+<p>A box spans the quartiles with the median inside, the whiskers end at the adjacent values, the red cross is the mean. The numbers behind the boxes, one <code>stats-map</code> per group:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> summaries </span>(<span class="kw">map</span> (<span class="kw">fn</span> [[cylinders mpg]] [cylinders (s/stats-map mpg)]) mpg-by-cylinders))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">statistic</th>
+<th style="text-align: left;">4 cylinders</th>
+<th style="text-align: left;">6 cylinders</th>
+<th style="text-align: left;">8 cylinders</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>:Size</code></td>
+<td style="text-align: left;">11</td>
+<td style="text-align: left;">7</td>
+<td style="text-align: left;">14</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:Min</code></td>
+<td style="text-align: left;">21.40</td>
+<td style="text-align: left;">17.80</td>
+<td style="text-align: left;">10.40</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:Max</code></td>
+<td style="text-align: left;">33.90</td>
+<td style="text-align: left;">21.40</td>
+<td style="text-align: left;">19.20</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:Range</code></td>
+<td style="text-align: left;">12.50</td>
+<td style="text-align: left;">3.60</td>
+<td style="text-align: left;">8.80</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:Mean</code></td>
+<td style="text-align: left;">26.66</td>
+<td style="text-align: left;">19.74</td>
+<td style="text-align: left;">15.10</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:Median</code></td>
+<td style="text-align: left;">26.00</td>
+<td style="text-align: left;">19.70</td>
+<td style="text-align: left;">15.20</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:SD</code></td>
+<td style="text-align: left;">4.51</td>
+<td style="text-align: left;">1.45</td>
+<td style="text-align: left;">2.56</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:SEM</code></td>
+<td style="text-align: left;">1.36</td>
+<td style="text-align: left;">0.55</td>
+<td style="text-align: left;">0.68</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:MAD</code></td>
+<td style="text-align: left;">4.40</td>
+<td style="text-align: left;">1.30</td>
+<td style="text-align: left;">1.05</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:Q1</code></td>
+<td style="text-align: left;">22.80</td>
+<td style="text-align: left;">18.10</td>
+<td style="text-align: left;">14.05</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:Q3</code></td>
+<td style="text-align: left;">30.40</td>
+<td style="text-align: left;">21.00</td>
+<td style="text-align: left;">16.63</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:IQR</code></td>
+<td style="text-align: left;">7.60</td>
+<td style="text-align: left;">2.90</td>
+<td style="text-align: left;">2.57</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:LIF</code></td>
+<td style="text-align: left;">11.40</td>
+<td style="text-align: left;">13.75</td>
+<td style="text-align: left;">10.19</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:UIF</code></td>
+<td style="text-align: left;">41.80</td>
+<td style="text-align: left;">25.35</td>
+<td style="text-align: left;">20.49</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:LAV</code></td>
+<td style="text-align: left;">21.40</td>
+<td style="text-align: left;">17.80</td>
+<td style="text-align: left;">10.40</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:UAV</code></td>
+<td style="text-align: left;">33.90</td>
+<td style="text-align: left;">21.40</td>
+<td style="text-align: left;">19.20</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:Outliers</code></td>
+<td style="text-align: left;">none</td>
+<td style="text-align: left;">none</td>
+<td style="text-align: left;">none</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:Skewness</code></td>
+<td style="text-align: left;">0.35</td>
+<td style="text-align: left;">-0.26</td>
+<td style="text-align: left;">-0.46</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:Kurtosis</code></td>
+<td style="text-align: left;">-1.43</td>
+<td style="text-align: left;">-1.83</td>
+<td style="text-align: left;">0.33</td>
+</tr>
+</tbody>
+</table>
+<p>Fewer cylinders go further: the smallest value of the 4-cylinder cars equals the largest one of the 6-cylinder cars. No car lies outside the inner fences.</p>
+<p>Another definition of the quartiles moves the fences. With <code>:r7</code>, the default of R and NumPy, three of the 8-cylinder cars are outliers:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> eight-cylinders </span>(<span class="kw">val</span> (<span class="kw">last</span> mpg-by-cylinders)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>[(<span class="at">:Outliers</span> (s/stats-map eight-cylinders)) (<span class="at">:Outliers</span> (s/stats-map eight-cylinders <span class="at">:r7</span>))]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>[() (<span class="fl">10.4</span> <span class="fl">10.4</span> <span class="fl">19.2</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>(<span class="at">:Mean</span> (s/stats-map [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>])) <span class="co">;; =&gt; 3.0</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>(<span class="at">:IQR</span> (s/stats-map [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>])) <span class="co">;; =&gt; 3.0</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>(<span class="at">:IQR</span> (s/stats-map [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>] <span class="at">:r7</span>)) <span class="co">;; =&gt; 2.0</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>(<span class="kw">select-keys</span> (s/stats-map [<span class="dv">7</span>]) [<span class="at">:Size</span> <span class="at">:SD</span> <span class="at">:Skewness</span>]) <span class="co">;; =&gt; {:Size 1, :SD 0.0, :Skewness ##NaN}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="conventions" class="level2">
+<h2 class="anchored" data-anchor-id="conventions">Conventions</h2>
+<section id="input" class="level4">
+<h4 class="anchored" data-anchor-id="input">Input</h4>
+<p>A sample is any sequence of numbers or a <code>double</code> array. An array is never changed. Grouped data are a sequence of samples:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(s/mean (<span class="kw">double-array</span> [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fl">2.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> s/mean [[<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">10</span> <span class="dv">20</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">2.0</span> <span class="fl">15.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="results" class="level4">
+<h4 class="anchored" data-anchor-id="results">Results</h4>
+<p>A single number is a <code>double</code>. An interval is a vector of the lower end, the upper end and the centre. A test or a histogram is a map, described on its page.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(s/ci [<span class="fl">4.1</span> <span class="fl">5.0</span> <span class="fl">5.2</span> <span class="fl">5.9</span> <span class="fl">6.3</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">4.242761201964646</span> <span class="fl">6.357238798035354</span> <span class="fl">5.3</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="options" class="level4">
+<h4 class="anchored" data-anchor-id="options">Options</h4>
+<p>Options are a map, or for one main option a plain argument. A <code>nil</code> option is a missing one. The significance level <code>alpha</code> lies strictly between 0 and 1, its default is 0.05, and any other value throws:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">=</span> (s/ci [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>]) (s/ci [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] <span class="va">nil</span>) (s/ci [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] <span class="fl">0.05</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="va">true</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span> (s/ci [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span>] <span class="dv">95</span>) (<span class="kw">catch</span> Exception <span class="kw">e</span> (ex-message <span class="kw">e</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="st">"Invalid option :alpha: 95, expected a number between 0 and 1"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Unknown keywords">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Unknown keywords
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Most functions ignore an unknown keyword and use their default, so a typing error gives a result without a message: <code>(s/skewness vs :bowly)</code> is the default <code>:G1</code>, not <code>:bowley</code>.</p>
+</div>
+</div>
+</section>
+<section id="definitions-which-differ-from-other-software" class="level4">
+<h4 class="anchored" data-anchor-id="definitions-which-differ-from-other-software">Definitions which differ from other software</h4>
+<p>The defaults follow common textbook definitions, not always those of R or Python:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">statistic</th>
+<th style="text-align: left;">fastmath</th>
+<th style="text-align: left;">R</th>
+<th style="text-align: left;">SciPy and NumPy</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">quantiles</td>
+<td style="text-align: left;">type 6, <code>:legacy</code></td>
+<td style="text-align: left;">type 7, here <code>:r7</code></td>
+<td style="text-align: left;">type 7, here <code>:r7</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">variance, standard deviation</td>
+<td style="text-align: left;">divided by <span class="math inline">\(n-1\)</span></td>
+<td style="text-align: left;">divided by <span class="math inline">\(n-1\)</span></td>
+<td style="text-align: left;">NumPy: divided by <span class="math inline">\(n\)</span>, here <code>population-variance</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">skewness, kurtosis</td>
+<td style="text-align: left;">corrected for bias, <code>:G1</code> and <code>:G2</code>; the kurtosis of a normal distribution is 0</td>
+<td style="text-align: left;">not in base R</td>
+<td style="text-align: left;">SciPy: not corrected, here <code>:g1</code> and <code>:g2</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">median absolute deviation</td>
+<td style="text-align: left;">not scaled</td>
+<td style="text-align: left;"><code>mad</code> is multiplied by 1.4826, here <code>(robust-stddev vs :mad)</code></td>
+<td style="text-align: left;">SciPy: not scaled</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="missing-values" class="level4">
+<h4 class="anchored" data-anchor-id="missing-values">Missing values</h4>
+<p>Remove <code>NaN</code> values first, because the functions treat them differently: <code>mean</code> returns <code>NaN</code>, <code>median</code> skips them, <code>trim</code> replaces them by the median.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> with-gap </span>[<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="at">##</span>NaN <span class="fl">4.0</span> <span class="fl">5.0</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>[(s/mean with-gap) (s/median with-gap) (s/trim with-gap <span class="fl">0.0</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>[<span class="at">##</span>NaN <span class="fl">3.0</span> (<span class="fl">1.0</span> <span class="fl">2.0</span> <span class="fl">3.0</span> <span class="fl">4.0</span> <span class="fl">5.0</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(s/mean (<span class="kw">remove</span> m/nan? with-gap))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fl">3.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>An empty sample has no statistics: some functions return <code>NaN</code>, others throw. Check the size first when it can be 0.</p>
+</section>
+</section>
+<section id="p-value-and-sides" class="level2">
+<h2 class="anchored" data-anchor-id="p-value-and-sides">P-value and sides</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-stats--p_value"><code>p-value</code></a></li>
+</ul>
+</div>
+</div>
+<p>A test asks whether the data contradict a <strong>null hypothesis</strong> <span class="math inline">\(H_0\)</span>, usually “there is no effect”. It computes a statistic <span class="math inline">\(t\)</span> whose distribution under <span class="math inline">\(H_0\)</span> is known. The <strong>p-value</strong> is the probability, when <span class="math inline">\(H_0\)</span> is true, of a statistic at least as extreme as the observed one. A small p-value means the data would be surprising under <span class="math inline">\(H_0\)</span>.</p>
+<p><code>p-value</code> computes it for any statistic and any distribution of <code>fastmath.random</code>. The tests of this part call it inside, so use it directly for your own statistic.</p>
+<p>What counts as extreme is the alternative hypothesis, the side. With the distribution function <span class="math inline">\(F(t) = P(T \le t)\)</span>:</p>
+<ul>
+<li>greater, the upper tail:</li>
+</ul>
+<p><span class="math display">\[p = P(T \ge t)\]</span></p>
+<ul>
+<li>less, the lower tail:</li>
+</ul>
+<p><span class="math display">\[p = P(T \le t) = F(t)\]</span></p>
+<ul>
+<li>two sides, both tails with the probability of the smaller one:</li>
+</ul>
+<p><span class="math display">\[p = \min\left(1,\ 2 \min\left(P(T \le t),\, P(T \ge t)\right)\right)\]</span></p>
+<p>For a discrete distribution both tails include the observed value.</p>
+<p>The calls:</p>
+<ul>
+<li><code>(p-value stat)</code> - two sides, the standard normal distribution; returns a double.</li>
+<li><code>(p-value distribution stat)</code> - two sides; returns a double.</li>
+<li><code>(p-value distribution stat sides)</code> - the chosen side; returns a double.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>distribution</code></td>
+<td style="text-align: left;">the distribution of the statistic under <span class="math inline">\(H_0\)</span></td>
+<td style="text-align: left;">a distribution of <code>fastmath.random</code>; default the standard normal</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>stat</code></td>
+<td style="text-align: left;">the observed statistic <span class="math inline">\(t\)</span></td>
+<td style="text-align: left;">a number</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>sides</code></td>
+<td style="text-align: left;">the alternative hypothesis</td>
+<td style="text-align: left;"><code>:two-sided</code> (default) or <code>:both</code> - different; <code>:greater</code>, <code>:right</code> or <code>:one-sided-greater</code> - larger than under <span class="math inline">\(H_0\)</span>; <code>:less</code>, <code>:left</code>, <code>:one-sided</code> or <code>:one-sided-less</code> - smaller than under <span class="math inline">\(H_0\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>All the tests have the option <code>:sides</code> with these names. An unknown name or <code>nil</code> means the default of the test.</p>
+<section id="the-same-statistic-three-questions" class="level4">
+<h4 class="anchored" data-anchor-id="the-same-statistic-three-questions">The same statistic, three questions</h4>
+<p>A statistic of 1.8 with Student’s t distribution of 9 degrees of freedom:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> t9 </span>(r/distribution <span class="at">:t</span> {<span class="at">:degrees-of-freedom</span> <span class="dv">9</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [sides] [sides (s/p-value t9 <span class="fl">1.8</span> sides)]) [<span class="at">:two-sided</span> <span class="at">:greater</span> <span class="at">:less</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>([<span class="at">:two-sided</span> <span class="fl">0.10539067158640866</span>]</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a> [<span class="at">:greater</span> <span class="fl">0.05269533579320433</span>]</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a> [<span class="at">:less</span> <span class="fl">0.9473046642067957</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.overview_files/image1.png" class="img-fluid"></p>
+</div>
+<p>The shaded area is the p-value. “Greater” passes the usual limit of 0.05 and “two sides” does not, so the side has to be chosen before looking at the data.</p>
+</section>
+<section id="a-discrete-statistic" class="level4">
+<h4 class="anchored" data-anchor-id="a-discrete-statistic">A discrete statistic</h4>
+<p>15 heads in 20 tosses of a coin. Under <span class="math inline">\(H_0\)</span>, a fair coin, the number of heads is binomial. Both tails include their end, 15 or more and 5 or fewer:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> fair-coin </span>(r/distribution <span class="at">:binomial</span> {<span class="at">:trials</span> <span class="dv">20</span> <span class="at">:p</span> <span class="fl">0.5</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(s/p-value fair-coin <span class="dv">15</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.04138946533203125</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.overview_files/image2.png" class="img-fluid"></p>
+</div>
+</section>
+<section id="what-a-p-value-does-not-say" class="level4">
+<h4 class="anchored" data-anchor-id="what-a-p-value-does-not-say">What a p-value does not say</h4>
+<p>The p-value is not the probability that <span class="math inline">\(H_0\)</span> is true, and not the size of an effect. When <span class="math inline">\(H_0\)</span> is true, every p-value between 0 and 1 is equally likely, so 5% of the tests give <span class="math inline">\(p &lt; 0.05\)</span> by chance. Two thousand experiments of 20 normal values, first with the mean 0 (no effect), then with the mean 0.5, each tested for the mean 0:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> simulated-p-values</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>  [mean seed]</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [rng (r/rng <span class="at">:mersenne</span> seed)]</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">repeatedly</span> <span class="dv">2000</span> (<span class="kw">fn</span> [] (<span class="at">:p-value</span> (s/t-test-one-sample (<span class="kw">repeatedly</span> <span class="dv">20</span> (<span class="kw">fn</span> [] (r/grandom rng mean <span class="fl">1.0</span>))) {<span class="at">:mu</span> <span class="fl">0.0</span>}))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> p-without-effect </span>(<span class="kw">doall</span> (simulated-p-values <span class="fl">0.0</span> <span class="dv">1</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> p-with-effect </span>(<span class="kw">doall</span> (simulated-p-values <span class="fl">0.5</span> <span class="dv">2</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.overview_files/image3.png" class="img-fluid"></p>
+</div>
+<p>The share of the p-values below 0.05, the leftmost bar of each chart:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [ps] (<span class="kw">/</span> (<span class="kw">count</span> (<span class="kw">filter</span> (<span class="kw">fn</span> [p] (<span class="kw">&lt;</span> p <span class="fl">0.05</span>)) ps)) <span class="fl">2000.0</span>)) [p-without-effect p-with-effect])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">0.0445</span> <span class="fl">0.566</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The first is close to 0.05, the rate of false alarms. The second is the power of the test: a real effect of this size is missed in more than 40% of the experiments. Sample sizes for a wanted power are on the page <a href="statistics.resampling.html">Resampling, power and multiple testing</a>.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(s/p-value <span class="fl">1.96</span>) <span class="co">;; =&gt; 0.049995790296440835</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>(s/p-value r/default-normal <span class="fl">1.96</span> <span class="at">:greater</span>) <span class="co">;; =&gt; 0.024997895148220418</span></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>(s/p-value r/default-normal -<span class="fl">1.96</span> <span class="at">:less</span>) <span class="co">;; =&gt; 0.024997895148220418</span></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>(s/p-value (r/distribution <span class="at">:chi-squared</span> {<span class="at">:degrees-of-freedom</span> <span class="dv">1</span>}) <span class="fl">3.84</span> <span class="at">:greater</span>) <span class="co">;; =&gt; 0.05004352124870437</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>(s/p-value (r/distribution <span class="at">:binomial</span> {<span class="at">:trials</span> <span class="dv">20</span>, <span class="at">:p</span> <span class="fl">0.5</span>}) <span class="dv">15</span> <span class="at">:greater</span>) <span class="co">;; =&gt; 0.020694732666015625</span></span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>(s/p-value r/default-normal <span class="fl">0.0</span>) <span class="co">;; =&gt; 1.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="choosing-a-function" class="level2">
+<h2 class="anchored" data-anchor-id="choosing-a-function">Choosing a function</h2>
+<p>Describe:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">question</th>
+<th style="text-align: left;">data</th>
+<th style="text-align: left;">functions</th>
+<th style="text-align: left;">page</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">What is a typical value?</td>
+<td style="text-align: left;">numbers</td>
+<td style="text-align: left;"><code>mean</code>, <code>median</code>, <code>mode</code></td>
+<td style="text-align: left;"><a href="statistics.location_spread.html">Location and spread</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">What is the average rate, ratio or speed?</td>
+<td style="text-align: left;">positive numbers</td>
+<td style="text-align: left;"><code>geomean</code>, <code>harmean</code></td>
+<td style="text-align: left;"><a href="statistics.location_spread.html">Location and spread</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">How far do the values spread?</td>
+<td style="text-align: left;">numbers</td>
+<td style="text-align: left;"><code>stddev</code>, <code>iqr</code>, <code>robust-stddev</code></td>
+<td style="text-align: left;"><a href="statistics.location_spread.html">Location and spread</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Is the distribution symmetric, are the tails heavy?</td>
+<td style="text-align: left;">numbers</td>
+<td style="text-align: left;"><code>skewness</code>, <code>kurtosis</code></td>
+<td style="text-align: left;"><a href="statistics.shape_intervals.html">Shape, intervals and outliers</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Which values are unusual?</td>
+<td style="text-align: left;">numbers</td>
+<td style="text-align: left;"><code>outliers</code>, <code>inner-fence-extent</code></td>
+<td style="text-align: left;"><a href="statistics.shape_intervals.html">Shape, intervals and outliers</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">How precise is the mean?</td>
+<td style="text-align: left;">numbers</td>
+<td style="text-align: left;"><code>ci</code>, <code>sem</code></td>
+<td style="text-align: left;"><a href="statistics.shape_intervals.html">Shape, intervals and outliers</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">What does the distribution look like?</td>
+<td style="text-align: left;">numbers or points</td>
+<td style="text-align: left;"><code>histogram</code>, <code>histogram2d</code></td>
+<td style="text-align: left;"><a href="statistics.histograms.html">Histograms</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">How to make variables comparable or less skewed?</td>
+<td style="text-align: left;">numbers</td>
+<td style="text-align: left;"><code>standardize</code>, <code>box-cox-transformation</code></td>
+<td style="text-align: left;"><a href="statistics.transformations.html">Transformations</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Do two variables change together?</td>
+<td style="text-align: left;">pairs of numbers</td>
+<td style="text-align: left;"><code>correlation</code>, <code>spearman-correlation</code></td>
+<td style="text-align: left;"><a href="statistics.correlation_distance.html">Correlation and distance</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">How far are the predictions from the data?</td>
+<td style="text-align: left;">pairs of numbers</td>
+<td style="text-align: left;"><code>rmse</code>, <code>mae</code>, <code>r2</code></td>
+<td style="text-align: left;"><a href="statistics.correlation_distance.html">Correlation and distance</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Are two categorical variables related?</td>
+<td style="text-align: left;">table of counts</td>
+<td style="text-align: left;"><code>cramers-v</code>, <code>mutual-information</code></td>
+<td style="text-align: left;"><a href="statistics.contingency.html">Contingency tables</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Do two raters agree?</td>
+<td style="text-align: left;">pairs of categories</td>
+<td style="text-align: left;"><code>cohens-kappa</code></td>
+<td style="text-align: left;"><a href="statistics.contingency.html">Contingency tables</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">How good is a classifier?</td>
+<td style="text-align: left;">labels and predictions</td>
+<td style="text-align: left;"><code>binary-measures</code>, <code>auc-roc</code></td>
+<td style="text-align: left;"><a href="statistics.classification.html">Classification</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">How large is a difference?</td>
+<td style="text-align: left;">two samples or more</td>
+<td style="text-align: left;"><code>cohens-d</code>, <code>cliffs-delta</code>, <code>anova-eta-sq</code></td>
+<td style="text-align: left;"><a href="statistics.effect_size.html">Effect size</a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Does a series depend on its past?</td>
+<td style="text-align: left;">numbers in time order</td>
+<td style="text-align: left;"><code>acf</code>, <code>pacf</code></td>
+<td style="text-align: left;"><a href="statistics.time_series.html">Time series</a></td>
+</tr>
+</tbody>
+</table>
+<p>Test:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 32%">
+<col style="width: 17%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">question</th>
+<th style="text-align: left;">samples</th>
+<th style="text-align: left;">test</th>
+<th style="text-align: left;">when the values are far from normal</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Is the mean equal to a given value?</td>
+<td style="text-align: left;">one</td>
+<td style="text-align: left;"><code>t-test-one-sample</code></td>
+<td style="text-align: left;"><code>wilcoxon-test</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Do two groups differ?</td>
+<td style="text-align: left;">two independent</td>
+<td style="text-align: left;"><code>t-test-two-samples</code></td>
+<td style="text-align: left;"><code>mann-whitney-test</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Did a change have an effect on the same subjects?</td>
+<td style="text-align: left;">two paired</td>
+<td style="text-align: left;"><code>t-test-two-samples</code> with <code>:paired?</code></td>
+<td style="text-align: left;"><code>wilcoxon-test</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Does any of the groups differ?</td>
+<td style="text-align: left;">three or more independent</td>
+<td style="text-align: left;"><code>one-way-anova-test</code></td>
+<td style="text-align: left;"><code>kruskal-test</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Which of the groups differ?</td>
+<td style="text-align: left;">three or more independent</td>
+<td style="text-align: left;"><code>tukey-hsd-test</code></td>
+<td style="text-align: left;"><code>mann-whitney-test</code> for the pairs, then <code>adjust-p-values</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Does any of the conditions differ for the same subjects?</td>
+<td style="text-align: left;">three or more matched</td>
+<td style="text-align: left;">not available</td>
+<td style="text-align: left;"><code>friedman-test</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Are the variances equal?</td>
+<td style="text-align: left;">two or more</td>
+<td style="text-align: left;"><code>f-test</code> (two groups)</td>
+<td style="text-align: left;"><code>brown-forsythe-test</code>, <code>fligner-killeen-test</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Does the data follow a normal distribution?</td>
+<td style="text-align: left;">one</td>
+<td style="text-align: left;"><code>shapiro-wilk-test</code>, <code>normality-test</code></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Does the data follow a given distribution?</td>
+<td style="text-align: left;">one</td>
+<td style="text-align: left;"><code>ad-test-one-sample</code>, <code>ks-test-one-sample</code></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Do two samples have the same distribution?</td>
+<td style="text-align: left;">two</td>
+<td style="text-align: left;"><code>ks-test-two-samples</code></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Is a proportion equal to a given value?</td>
+<td style="text-align: left;">counts</td>
+<td style="text-align: left;"><code>binomial-test</code></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Do the counts follow given proportions, are two categorical variables independent?</td>
+<td style="text-align: left;">counts</td>
+<td style="text-align: left;"><code>chisq-test</code></td>
+<td style="text-align: left;"><code>fisher-exact-test</code> for a small 2×2 table</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Did the answers of the same subjects change?</td>
+<td style="text-align: left;">2×2 table of pairs</td>
+<td style="text-align: left;"><code>mcnemar-test</code></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Is a correlation different from 0?</td>
+<td style="text-align: left;">pairs of numbers</td>
+<td style="text-align: left;"><code>correlation-test</code></td>
+<td style="text-align: left;"><code>correlation-test</code> with <code>:method :spearman</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Any other statistic of two groups or more</td>
+<td style="text-align: left;">two or more</td>
+<td style="text-align: left;"><code>permutation-test</code></td>
+<td style="text-align: left;"><code>permutation-test</code></td>
+</tr>
+</tbody>
+</table>
+<p>The tests of means, ranks and variances are on the page <a href="statistics.tests_location.html">Tests of location and variance</a>, those of distributions, counts and proportions on <a href="statistics.tests_distribution.html">Tests of distribution and counts</a>, <code>correlation-test</code> on <a href="statistics.correlation_distance.html">Correlation and distance</a>, <code>permutation-test</code> and <code>adjust-p-values</code> on <a href="statistics.resampling.html">Resampling, power and multiple testing</a>.</p>
+</section>
+<section id="use-cases" class="level2">
+<h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
+<section id="a-first-look-at-a-new-variable" class="level4">
+<h4 class="anchored" data-anchor-id="a-first-look-at-a-new-variable">A first look at a new variable</h4>
+<p>Describe the concentration of zinc in 155 soil samples from the banks of the river Meuse:</p>
+<ol type="1">
+<li>Compute the summary and compare the mean with the median.</li>
+<li>Draw the histogram.</li>
+<li>Choose the statistics which fit the shape.</li>
+</ol>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> meuse </span>(data/dataset <span class="at">:meuse</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="data-table">
+<div class="table-responsive">
+<table class="table table-hover clay-table caption-top">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">x</th>
+<th data-quarto-table-cell-role="th">y</th>
+<th data-quarto-table-cell-role="th">cadmium</th>
+<th data-quarto-table-cell-role="th">copper</th>
+<th data-quarto-table-cell-role="th">lead</th>
+<th data-quarto-table-cell-role="th">zinc</th>
+<th data-quarto-table-cell-role="th">elev</th>
+<th data-quarto-table-cell-role="th">dist</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>181072</td>
+<td>333611</td>
+<td>11.7000</td>
+<td>85</td>
+<td>299</td>
+<td>1022</td>
+<td>7.90900</td>
+<td>0.00135803</td>
+</tr>
+<tr class="even">
+<td>181025</td>
+<td>333558</td>
+<td>8.60000</td>
+<td>81</td>
+<td>277</td>
+<td>1141</td>
+<td>6.98300</td>
+<td>0.0122243</td>
+</tr>
+<tr class="odd">
+<td>181165</td>
+<td>333537</td>
+<td>6.50000</td>
+<td>68</td>
+<td>199</td>
+<td>640</td>
+<td>7.80000</td>
+<td>0.103029</td>
+</tr>
+<tr class="even">
+<td>181298</td>
+<td>333484</td>
+<td>2.60000</td>
+<td>81</td>
+<td>116</td>
+<td>257</td>
+<td>7.65500</td>
+<td>0.190094</td>
+</tr>
+<tr class="odd">
+<td>181307</td>
+<td>333330</td>
+<td>2.80000</td>
+<td>48</td>
+<td>117</td>
+<td>269</td>
+<td>7.48000</td>
+<td>0.277090</td>
+</tr>
+<tr class="even">
+<td>181390</td>
+<td>333260</td>
+<td>3</td>
+<td>61</td>
+<td>137</td>
+<td>281</td>
+<td>7.79100</td>
+<td>0.364067</td>
+</tr>
+<tr class="odd">
+<td>181165</td>
+<td>333370</td>
+<td>3.20000</td>
+<td>31</td>
+<td>132</td>
+<td>346</td>
+<td>8.21700</td>
+<td>0.190094</td>
+</tr>
+<tr class="even">
+<td>181027</td>
+<td>333363</td>
+<td>2.80000</td>
+<td>29</td>
+<td>150</td>
+<td>406</td>
+<td>8.49000</td>
+<td>0.0921516</td>
+</tr>
+<tr class="odd">
+<td>181060</td>
+<td>333231</td>
+<td>2.40000</td>
+<td>37</td>
+<td>133</td>
+<td>347</td>
+<td>8.66800</td>
+<td>0.184614</td>
+</tr>
+<tr class="even">
+<td>181232</td>
+<td>333168</td>
+<td>1.60000</td>
+<td>24</td>
+<td>80</td>
+<td>183</td>
+<td>9.04900</td>
+<td>0.309702</td>
+</tr>
+<tr class="odd">
+<td>181191</td>
+<td>333115</td>
+<td>1.40000</td>
+<td>25</td>
+<td>86</td>
+<td>189</td>
+<td>9.01500</td>
+<td>0.315116</td>
+</tr>
+<tr class="even">
+<td>181032</td>
+<td>333031</td>
+<td>1.80000</td>
+<td>25</td>
+<td>97</td>
+<td>251</td>
+<td>9.07300</td>
+<td>0.228123</td>
+</tr>
+<tr class="odd">
+<td>180874</td>
+<td>333339</td>
+<td>11.2000</td>
+<td>93</td>
+<td>285</td>
+<td>1096</td>
+<td>7.32000</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>180969</td>
+<td>333252</td>
+<td>2.50000</td>
+<td>31</td>
+<td>183</td>
+<td>504</td>
+<td>8.81500</td>
+<td>0.113932</td>
+</tr>
+<tr class="odd">
+<td>181011</td>
+<td>333161</td>
+<td>2</td>
+<td>27</td>
+<td>130</td>
+<td>326</td>
+<td>8.93700</td>
+<td>0.168336</td>
+</tr>
+<tr class="even">
+<td>180830</td>
+<td>333246</td>
+<td>9.50000</td>
+<td>86</td>
+<td>240</td>
+<td>1032</td>
+<td>7.70200</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>180763</td>
+<td>333104</td>
+<td>7</td>
+<td>74</td>
+<td>133</td>
+<td>606</td>
+<td>7.16000</td>
+<td>0.0122243</td>
+</tr>
+<tr class="even">
+<td>180694</td>
+<td>332972</td>
+<td>7.10000</td>
+<td>69</td>
+<td>148</td>
+<td>711</td>
+<td>7.10000</td>
+<td>0.0122243</td>
+</tr>
+<tr class="odd">
+<td>180625</td>
+<td>332847</td>
+<td>8.70000</td>
+<td>69</td>
+<td>207</td>
+<td>735</td>
+<td>7.02000</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>180555</td>
+<td>332707</td>
+<td>12.9000</td>
+<td>95</td>
+<td>284</td>
+<td>1052</td>
+<td>6.86000</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>180642</td>
+<td>332708</td>
+<td>5.50000</td>
+<td>53</td>
+<td>194</td>
+<td>673</td>
+<td>8.90800</td>
+<td>0.0703468</td>
+</tr>
+<tr class="even">
+<td>180704</td>
+<td>332717</td>
+<td>2.80000</td>
+<td>35</td>
+<td>123</td>
+<td>402</td>
+<td>8.99000</td>
+<td>0.0975136</td>
+</tr>
+<tr class="odd">
+<td>180704</td>
+<td>332664</td>
+<td>2.90000</td>
+<td>35</td>
+<td>110</td>
+<td>343</td>
+<td>8.83000</td>
+<td>0.113932</td>
+</tr>
+<tr class="even">
+<td>181153</td>
+<td>332925</td>
+<td>1.70000</td>
+<td>24</td>
+<td>85</td>
+<td>218</td>
+<td>9.02000</td>
+<td>0.342321</td>
+</tr>
+<tr class="odd">
+<td>181147</td>
+<td>332823</td>
+<td>1.40000</td>
+<td>26</td>
+<td>75</td>
+<td>200</td>
+<td>8.97600</td>
+<td>0.385804</td>
+</tr>
+<tr class="even">
+<td>181167</td>
+<td>332778</td>
+<td>1.50000</td>
+<td>22</td>
+<td>76</td>
+<td>194</td>
+<td>8.97300</td>
+<td>0.429289</td>
+</tr>
+<tr class="odd">
+<td>181008</td>
+<td>332777</td>
+<td>1.30000</td>
+<td>27</td>
+<td>73</td>
+<td>207</td>
+<td>8.50700</td>
+<td>0.315116</td>
+</tr>
+<tr class="even">
+<td>180973</td>
+<td>332687</td>
+<td>1.30000</td>
+<td>24</td>
+<td>67</td>
+<td>180</td>
+<td>8.74300</td>
+<td>0.320574</td>
+</tr>
+<tr class="odd">
+<td>180916</td>
+<td>332753</td>
+<td>1.80000</td>
+<td>22</td>
+<td>87</td>
+<td>240</td>
+<td>8.97300</td>
+<td>0.249863</td>
+</tr>
+<tr class="even">
+<td>181352</td>
+<td>332946</td>
+<td>1.50000</td>
+<td>21</td>
+<td>65</td>
+<td>180</td>
+<td>9.04300</td>
+<td>0.489064</td>
+</tr>
+<tr class="odd">
+<td>181133</td>
+<td>332570</td>
+<td>1.30000</td>
+<td>29</td>
+<td>78</td>
+<td>208</td>
+<td>8.68800</td>
+<td>0.472778</td>
+</tr>
+<tr class="even">
+<td>180878</td>
+<td>332489</td>
+<td>1.30000</td>
+<td>21</td>
+<td>64</td>
+<td>198</td>
+<td>8.72700</td>
+<td>0.287957</td>
+</tr>
+<tr class="odd">
+<td>180829</td>
+<td>332450</td>
+<td>2.10000</td>
+<td>27</td>
+<td>77</td>
+<td>250</td>
+<td>8.32800</td>
+<td>0.271622</td>
+</tr>
+<tr class="even">
+<td>180954</td>
+<td>332399</td>
+<td>1.20000</td>
+<td>26</td>
+<td>80</td>
+<td>192</td>
+<td>7.97100</td>
+<td>0.385807</td>
+</tr>
+<tr class="odd">
+<td>180956</td>
+<td>332318</td>
+<td>1.60000</td>
+<td>27</td>
+<td>82</td>
+<td>213</td>
+<td>7.80900</td>
+<td>0.418417</td>
+</tr>
+<tr class="even">
+<td>180710</td>
+<td>332330</td>
+<td>3</td>
+<td>32</td>
+<td>97</td>
+<td>321</td>
+<td>6.98600</td>
+<td>0.244474</td>
+</tr>
+<tr class="odd">
+<td>180632</td>
+<td>332445</td>
+<td>5.80000</td>
+<td>50</td>
+<td>166</td>
+<td>569</td>
+<td>7.75600</td>
+<td>0.135709</td>
+</tr>
+<tr class="even">
+<td>180530</td>
+<td>332538</td>
+<td>7.90000</td>
+<td>67</td>
+<td>217</td>
+<td>833</td>
+<td>7.78400</td>
+<td>0.0484965</td>
+</tr>
+<tr class="odd">
+<td>180478</td>
+<td>332578</td>
+<td>8.10000</td>
+<td>77</td>
+<td>219</td>
+<td>906</td>
+<td>7</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>180383</td>
+<td>332476</td>
+<td>14.1000</td>
+<td>108</td>
+<td>405</td>
+<td>1454</td>
+<td>6.92000</td>
+<td>0.00135803</td>
+</tr>
+<tr class="odd">
+<td>180494</td>
+<td>332330</td>
+<td>2.40000</td>
+<td>32</td>
+<td>102</td>
+<td>298</td>
+<td>7.51600</td>
+<td>0.135709</td>
+</tr>
+<tr class="even">
+<td>180561</td>
+<td>332193</td>
+<td>1.20000</td>
+<td>21</td>
+<td>48</td>
+<td>167</td>
+<td>8.18000</td>
+<td>0.266220</td>
+</tr>
+<tr class="odd">
+<td>180451</td>
+<td>332175</td>
+<td>1.70000</td>
+<td>22</td>
+<td>65</td>
+<td>176</td>
+<td>8.69400</td>
+<td>0.211843</td>
+</tr>
+<tr class="even">
+<td>180410</td>
+<td>332031</td>
+<td>1.30000</td>
+<td>21</td>
+<td>62</td>
+<td>258</td>
+<td>9.28000</td>
+<td>0.320572</td>
+</tr>
+<tr class="odd">
+<td>180355</td>
+<td>332299</td>
+<td>4.20000</td>
+<td>51</td>
+<td>281</td>
+<td>746</td>
+<td>7.94000</td>
+<td>0.0812220</td>
+</tr>
+<tr class="even">
+<td>180292</td>
+<td>332157</td>
+<td>4.30000</td>
+<td>50</td>
+<td>294</td>
+<td>746</td>
+<td>6.36000</td>
+<td>0.190086</td>
+</tr>
+<tr class="odd">
+<td>180283</td>
+<td>332014</td>
+<td>3.10000</td>
+<td>38</td>
+<td>211</td>
+<td>464</td>
+<td>7.78000</td>
+<td>0.287941</td>
+</tr>
+<tr class="even">
+<td>180282</td>
+<td>331861</td>
+<td>1.70000</td>
+<td>26</td>
+<td>135</td>
+<td>365</td>
+<td>8.18000</td>
+<td>0.423826</td>
+</tr>
+<tr class="odd">
+<td>180270</td>
+<td>331707</td>
+<td>1.70000</td>
+<td>24</td>
+<td>112</td>
+<td>282</td>
+<td>9.42000</td>
+<td>0.554289</td>
+</tr>
+<tr class="even">
+<td>180199</td>
+<td>331591</td>
+<td>2.10000</td>
+<td>32</td>
+<td>162</td>
+<td>375</td>
+<td>8.86700</td>
+<td>0.603225</td>
+</tr>
+<tr class="odd">
+<td>180135</td>
+<td>331552</td>
+<td>1.70000</td>
+<td>24</td>
+<td>94</td>
+<td>222</td>
+<td>8.29200</td>
+<td>0.614071</td>
+</tr>
+<tr class="even">
+<td>180237</td>
+<td>332351</td>
+<td>8.20000</td>
+<td>47</td>
+<td>191</td>
+<td>812</td>
+<td>8.06000</td>
+<td>0.00135803</td>
+</tr>
+<tr class="odd">
+<td>180103</td>
+<td>332297</td>
+<td>17</td>
+<td>128</td>
+<td>405</td>
+<td>1548</td>
+<td>7.98000</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>179973</td>
+<td>332255</td>
+<td>12</td>
+<td>117</td>
+<td>654</td>
+<td>1839</td>
+<td>7.90000</td>
+<td>0.00543210</td>
+</tr>
+<tr class="odd">
+<td>179826</td>
+<td>332217</td>
+<td>9.40000</td>
+<td>104</td>
+<td>482</td>
+<td>1528</td>
+<td>7.74000</td>
+<td>0.00543210</td>
+</tr>
+<tr class="even">
+<td>179687</td>
+<td>332161</td>
+<td>8.20000</td>
+<td>76</td>
+<td>276</td>
+<td>933</td>
+<td>7.55200</td>
+<td>0.00543210</td>
+</tr>
+<tr class="odd">
+<td>179792</td>
+<td>332035</td>
+<td>2.60000</td>
+<td>36</td>
+<td>180</td>
+<td>432</td>
+<td>7.76000</td>
+<td>0.146578</td>
+</tr>
+<tr class="even">
+<td>179902</td>
+<td>332113</td>
+<td>3.50000</td>
+<td>34</td>
+<td>207</td>
+<td>550</td>
+<td>6.74000</td>
+<td>0.135684</td>
+</tr>
+<tr class="odd">
+<td>180100</td>
+<td>332213</td>
+<td>10.9000</td>
+<td>90</td>
+<td>541</td>
+<td>1571</td>
+<td>6.68000</td>
+<td>0.0703333</td>
+</tr>
+<tr class="even">
+<td>179604</td>
+<td>332059</td>
+<td>7.30000</td>
+<td>80</td>
+<td>310</td>
+<td>1190</td>
+<td>7.40000</td>
+<td>0.0484831</td>
+</tr>
+<tr class="odd">
+<td>179526</td>
+<td>331936</td>
+<td>9.40000</td>
+<td>78</td>
+<td>210</td>
+<td>907</td>
+<td>7.44000</td>
+<td>0.00543210</td>
+</tr>
+<tr class="even">
+<td>179495</td>
+<td>331770</td>
+<td>8.30000</td>
+<td>77</td>
+<td>158</td>
+<td>761</td>
+<td>7.36000</td>
+<td>0.00543210</td>
+</tr>
+<tr class="odd">
+<td>179489</td>
+<td>331633</td>
+<td>7</td>
+<td>65</td>
+<td>141</td>
+<td>659</td>
+<td>7.20000</td>
+<td>0.0316663</td>
+</tr>
+<tr class="even">
+<td>179414</td>
+<td>331494</td>
+<td>6.80000</td>
+<td>66</td>
+<td>144</td>
+<td>643</td>
+<td>7.22000</td>
+<td>0.0122243</td>
+</tr>
+<tr class="odd">
+<td>179334</td>
+<td>331366</td>
+<td>7.40000</td>
+<td>72</td>
+<td>181</td>
+<td>801</td>
+<td>7.36000</td>
+<td>0.0122243</td>
+</tr>
+<tr class="even">
+<td>179255</td>
+<td>331264</td>
+<td>6.60000</td>
+<td>75</td>
+<td>173</td>
+<td>784</td>
+<td>5.18000</td>
+<td>0.0373395</td>
+</tr>
+<tr class="odd">
+<td>179470</td>
+<td>331125</td>
+<td>7.80000</td>
+<td>75</td>
+<td>399</td>
+<td>1060</td>
+<td>5.80000</td>
+<td>0.211846</td>
+</tr>
+<tr class="even">
+<td>179692</td>
+<td>330933</td>
+<td>0.700000</td>
+<td>22</td>
+<td>45</td>
+<td>119</td>
+<td>7.64000</td>
+<td>0.451037</td>
+</tr>
+<tr class="odd">
+<td>179852</td>
+<td>330801</td>
+<td>3.40000</td>
+<td>55</td>
+<td>325</td>
+<td>778</td>
+<td>6.32000</td>
+<td>0.575877</td>
+</tr>
+<tr class="even">
+<td>179140</td>
+<td>330955</td>
+<td>3.90000</td>
+<td>47</td>
+<td>268</td>
+<td>703</td>
+<td>5.76000</td>
+<td>0.0756869</td>
+</tr>
+<tr class="odd">
+<td>179128</td>
+<td>330867</td>
+<td>3.50000</td>
+<td>46</td>
+<td>252</td>
+<td>676</td>
+<td>6.48000</td>
+<td>0.124810</td>
+</tr>
+<tr class="even">
+<td>179065</td>
+<td>330864</td>
+<td>4.70000</td>
+<td>55</td>
+<td>315</td>
+<td>793</td>
+<td>6.48000</td>
+<td>0.103024</td>
+</tr>
+<tr class="odd">
+<td>179007</td>
+<td>330727</td>
+<td>3.90000</td>
+<td>49</td>
+<td>260</td>
+<td>685</td>
+<td>6.32000</td>
+<td>0.157469</td>
+</tr>
+<tr class="even">
+<td>179110</td>
+<td>330758</td>
+<td>3.10000</td>
+<td>39</td>
+<td>237</td>
+<td>593</td>
+<td>6.32000</td>
+<td>0.200976</td>
+</tr>
+<tr class="odd">
+<td>179032</td>
+<td>330645</td>
+<td>2.90000</td>
+<td>45</td>
+<td>228</td>
+<td>549</td>
+<td>6.16000</td>
+<td>0.200976</td>
+</tr>
+<tr class="even">
+<td>179095</td>
+<td>330636</td>
+<td>3.90000</td>
+<td>48</td>
+<td>241</td>
+<td>680</td>
+<td>6.56000</td>
+<td>0.266220</td>
+</tr>
+<tr class="odd">
+<td>179058</td>
+<td>330510</td>
+<td>2.70000</td>
+<td>36</td>
+<td>201</td>
+<td>539</td>
+<td>6.90000</td>
+<td>0.298835</td>
+</tr>
+<tr class="even">
+<td>178810</td>
+<td>330666</td>
+<td>2.50000</td>
+<td>36</td>
+<td>204</td>
+<td>560</td>
+<td>7.54000</td>
+<td>0.0812247</td>
+</tr>
+<tr class="odd">
+<td>178912</td>
+<td>330779</td>
+<td>5.60000</td>
+<td>68</td>
+<td>429</td>
+<td>1136</td>
+<td>6.42000</td>
+<td>0.0703550</td>
+</tr>
+<tr class="even">
+<td>178981</td>
+<td>330924</td>
+<td>9.40000</td>
+<td>88</td>
+<td>462</td>
+<td>1383</td>
+<td>6.28000</td>
+<td>0.0122243</td>
+</tr>
+<tr class="odd">
+<td>179076</td>
+<td>331005</td>
+<td>10.8000</td>
+<td>85</td>
+<td>333</td>
+<td>1161</td>
+<td>6.34000</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>180151</td>
+<td>330353</td>
+<td>18.1000</td>
+<td>76</td>
+<td>464</td>
+<td>1672</td>
+<td>7.30700</td>
+<td>0.0537723</td>
+</tr>
+<tr class="odd">
+<td>179211</td>
+<td>331175</td>
+<td>6.30000</td>
+<td>63</td>
+<td>159</td>
+<td>765</td>
+<td>5.70000</td>
+<td>0.0593662</td>
+</tr>
+<tr class="even">
+<td>181118</td>
+<td>333214</td>
+<td>2.10000</td>
+<td>32</td>
+<td>116</td>
+<td>279</td>
+<td>7.72000</td>
+<td>0.211843</td>
+</tr>
+<tr class="odd">
+<td>179474</td>
+<td>331304</td>
+<td>1.80000</td>
+<td>25</td>
+<td>81</td>
+<td>241</td>
+<td>7.93200</td>
+<td>0.124810</td>
+</tr>
+<tr class="even">
+<td>179559</td>
+<td>331423</td>
+<td>2.20000</td>
+<td>27</td>
+<td>131</td>
+<td>317</td>
+<td>7.82000</td>
+<td>0.124810</td>
+</tr>
+<tr class="odd">
+<td>179022</td>
+<td>330873</td>
+<td>2.80000</td>
+<td>36</td>
+<td>216</td>
+<td>545</td>
+<td>8.57500</td>
+<td>0.0921516</td>
+</tr>
+<tr class="even">
+<td>178953</td>
+<td>330742</td>
+<td>2.40000</td>
+<td>41</td>
+<td>145</td>
+<td>505</td>
+<td>8.53600</td>
+<td>0.113941</td>
+</tr>
+<tr class="odd">
+<td>178875</td>
+<td>330516</td>
+<td>2.60000</td>
+<td>33</td>
+<td>163</td>
+<td>420</td>
+<td>8.50400</td>
+<td>0.179216</td>
+</tr>
+<tr class="even">
+<td>178803</td>
+<td>330349</td>
+<td>1.80000</td>
+<td>27</td>
+<td>129</td>
+<td>332</td>
+<td>8.65900</td>
+<td>0.233596</td>
+</tr>
+<tr class="odd">
+<td>179029</td>
+<td>330394</td>
+<td>2</td>
+<td>38</td>
+<td>148</td>
+<td>400</td>
+<td>7.63300</td>
+<td>0.336861</td>
+</tr>
+<tr class="even">
+<td>178605</td>
+<td>330406</td>
+<td>2.70000</td>
+<td>37</td>
+<td>214</td>
+<td>553</td>
+<td>8.53800</td>
+<td>0.0703550</td>
+</tr>
+<tr class="odd">
+<td>178701</td>
+<td>330557</td>
+<td>2.70000</td>
+<td>34</td>
+<td>226</td>
+<td>577</td>
+<td>7.68000</td>
+<td>0.0593662</td>
+</tr>
+<tr class="even">
+<td>179547</td>
+<td>330245</td>
+<td>0.900000</td>
+<td>19</td>
+<td>54</td>
+<td>155</td>
+<td>7.56400</td>
+<td>0.255341</td>
+</tr>
+<tr class="odd">
+<td>179301</td>
+<td>330179</td>
+<td>0.900000</td>
+<td>22</td>
+<td>70</td>
+<td>224</td>
+<td>7.76000</td>
+<td>0.364067</td>
+</tr>
+<tr class="even">
+<td>179405</td>
+<td>330567</td>
+<td>0.400000</td>
+<td>26</td>
+<td>73</td>
+<td>180</td>
+<td>7.65300</td>
+<td>0.429295</td>
+</tr>
+<tr class="odd">
+<td>179462</td>
+<td>330766</td>
+<td>0.800000</td>
+<td>25</td>
+<td>87</td>
+<td>226</td>
+<td>7.95100</td>
+<td>0.380328</td>
+</tr>
+<tr class="even">
+<td>179293</td>
+<td>330797</td>
+<td>0.400000</td>
+<td>22</td>
+<td>76</td>
+<td>186</td>
+<td>8.17600</td>
+<td>0.249874</td>
+</tr>
+<tr class="odd">
+<td>179180</td>
+<td>330710</td>
+<td>0.400000</td>
+<td>24</td>
+<td>81</td>
+<td>198</td>
+<td>8.46800</td>
+<td>0.266212</td>
+</tr>
+<tr class="even">
+<td>179206</td>
+<td>330398</td>
+<td>0.400000</td>
+<td>18</td>
+<td>68</td>
+<td>187</td>
+<td>8.41000</td>
+<td>0.451037</td>
+</tr>
+<tr class="odd">
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Data: Heavy metals in the topsoil of the Meuse flood plain, R sp package <code>meuse</code> (Rikken &amp; Van Rijn 1993; Burrough &amp; McDonnell 1998); licence: GPL-2 | GPL-3 (sp). <a href="clay/data/meuse.csv">CSV</a>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc </span>(<span class="kw">map</span> <span class="at">:zinc</span> meuse))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 1. The mean is far above the median, and the skewness is positive:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc-summary </span>(s/stats-map zinc))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">select-keys</span> zinc-summary [<span class="at">:Size</span> <span class="at">:Min</span> <span class="at">:Max</span> <span class="at">:Mean</span> <span class="at">:Median</span> <span class="at">:Skewness</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:Size</span> <span class="dv">155</span>,</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:Min</span> <span class="fl">113.0</span>,</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:Max</span> <span class="fl">1839.0</span>,</span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:Mean</span> <span class="fl">469.71612903225804</span>,</span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:Median</span> <span class="fl">326.0</span>,</span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a> <span class="at">:Skewness</span> <span class="fl">1.4864620347342794</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 2:</p>
+<div class="clay-image">
+<p><img src="statistics.overview_files/image4.png" class="img-fluid"></p>
+</div>
+<p>Step 3. The histogram has one peak at low values and a long tail to the right. The median and the quartiles describe such a sample better than the mean and the standard deviation:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">select-keys</span> zinc-summary [<span class="at">:Q1</span> <span class="at">:Median</span> <span class="at">:Q3</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:Q1</span> <span class="fl">198.0</span>, <span class="at">:Median</span> <span class="fl">326.0</span>, <span class="at">:Q3</span> <span class="fl">676.0</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A logarithm makes the values almost symmetric, more on the page <a href="statistics.transformations.html">Transformations</a>:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>(s/skewness (<span class="kw">map</span> m/log zinc))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.3290748312439893</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="did-the-second-drug-add-more-sleep" class="level4">
+<h4 class="anchored" data-anchor-id="did-the-second-drug-add-more-sleep">Did the second drug add more sleep?</h4>
+<p>Ten patients took two drugs, one after the other, and the extra hours of sleep were measured for each:</p>
+<ol type="1">
+<li>State the hypotheses. <span class="math inline">\(H_0\)</span>: the mean difference of the two drugs is 0. Alternative: it is different from 0.</li>
+<li>Take the differences, because the same patients took both drugs.</li>
+<li>Compute the statistic and its distribution under <span class="math inline">\(H_0\)</span>.</li>
+<li>Compute the p-value and draw it.</li>
+<li>State the conclusion with the size of the difference and its interval.</li>
+</ol>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sleep </span>(data/dataset <span class="at">:sleep</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="data-table">
+<div class="table-responsive">
+<table class="table table-hover clay-table caption-top">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">extra</th>
+<th data-quarto-table-cell-role="th">group</th>
+<th data-quarto-table-cell-role="th">ID</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0.700000</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td>-1.60000</td>
+<td>1</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>-0.200000</td>
+<td>1</td>
+<td>3</td>
+</tr>
+<tr class="even">
+<td>-1.20000</td>
+<td>1</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>-0.100000</td>
+<td>1</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>3.40000</td>
+<td>1</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>3.70000</td>
+<td>1</td>
+<td>7</td>
+</tr>
+<tr class="even">
+<td>0.800000</td>
+<td>1</td>
+<td>8</td>
+</tr>
+<tr class="odd">
+<td>0</td>
+<td>1</td>
+<td>9</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>1</td>
+<td>10</td>
+</tr>
+<tr class="odd">
+<td>1.90000</td>
+<td>2</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td>0.800000</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>1.10000</td>
+<td>2</td>
+<td>3</td>
+</tr>
+<tr class="even">
+<td>0.100000</td>
+<td>2</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>-0.100000</td>
+<td>2</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>4.40000</td>
+<td>2</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>5.50000</td>
+<td>2</td>
+<td>7</td>
+</tr>
+<tr class="even">
+<td>1.60000</td>
+<td>2</td>
+<td>8</td>
+</tr>
+<tr class="odd">
+<td>4.60000</td>
+<td>2</td>
+<td>9</td>
+</tr>
+<tr class="even">
+<td>3.40000</td>
+<td>2</td>
+<td>10</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Data: Extra sleep of ten patients under two drugs, R datasets package <code>sleep</code> (Cushny &amp; Peebles 1905; Student 1908); licence: Part of R (GPL-2 | GPL-3). <a href="clay/data/sleep.csv">CSV</a>.</p>
+<p>Step 2. The rows of both groups are in the same order of patients:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> extra-sleep </span>(<span class="kw">map</span> (<span class="kw">fn</span> [drug] (<span class="kw">map</span> <span class="at">:extra</span> (<span class="kw">filter</span> (<span class="kw">fn</span> [row] (<span class="kw">==</span> drug (<span class="at">:group</span> row))) sleep))) [<span class="dv">1</span> <span class="dv">2</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.overview_files/image5.png" class="img-fluid"></p>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> differences </span>(<span class="kw">apply</span> <span class="kw">map</span> <span class="kw">-</span> (<span class="kw">reverse</span> extra-sleep)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 3. The mean difference divided by its standard error follows, for normal differences, Student’s t distribution with <span class="math inline">\(n - 1 = 9\)</span> degrees of freedom:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> t-statistic </span>(<span class="kw">/</span> (s/mean differences) (s/sem differences)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>t-statistic</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="fl">4.062127683382037</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 4:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>(s/p-value t9 t-statistic)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.0028328901973842663</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.overview_files/image6.png" class="img-fluid"></p>
+</div>
+<p><code>t-test-one-sample</code> does steps 3 and 4 in one call:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">select-keys</span> (s/t-test-one-sample differences {<span class="at">:mu</span> <span class="fl">0.0</span>}) [<span class="at">:t</span> <span class="at">:df</span> <span class="at">:p-value</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb54"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:t</span> <span class="fl">4.062127683382037</span>, <span class="at">:df</span> <span class="dv">9</span>, <span class="at">:p-value</span> <span class="fl">0.0028328901973842663</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 5. The mean difference and its 95% confidence interval:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb55"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>(s/ci differences)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb56"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.7001142367230043</span> <span class="fl">2.4598857632769957</span> <span class="fl">1.58</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Drug 2 added about 1.6 hours more than drug 1, with the interval from 0.7 to 2.5 hours, and a difference this large would be rare without an effect (p = 0.003).</p>
+</section>
+</section>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="fastmath.stats" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="fastmath.stats"><code>fastmath.stats</code></h3>
+<p>Namespace provides a comprehensive collection of functions for performing statistical analysis in Clojure. It focuses on providing efficient implementations for common statistical tasks, leveraging fastmath’s underlying numerical capabilities.</p>
+<p>This namespace covers a wide range of statistical methods, including:</p>
+<ul>
+<li><p><strong>Descriptive Statistics</strong>: Measures of central tendency (mean, median, mode, expectile), dispersion (variance, standard deviation, MAD, SEM), and shape (skewness, kurtosis, L-moments).</p></li>
+<li><p><strong>Quantiles and Percentiles</strong>: Functions for calculating percentiles, quantiles, and the median, including weighted versions and various estimation strategies.</p></li>
+<li><p><strong>Intervals and Extents</strong>: Methods for defining ranges within data, such as span, IQR, standard deviation/MAD/SEM extents, percentile/quantile intervals, prediction intervals (PI, HPDI), and fence boundaries for outlier detection.</p></li>
+<li><p><strong>Outlier Detection</strong>: Functions for identifying data points outside conventional fence boundaries.</p></li>
+<li><p><strong>Data Transformation</strong>: Utilities for scaling, centering, trimming, winsorizing, and applying power transformations (Box-Cox, Yeo-Johnson) to data.</p></li>
+<li><p><strong>Correlation and Covariance</strong>: Measures of the linear and monotonic relationship between two or more variables (Pearson, Spearman, Kendall), and functions for generating covariance and correlation matrices.</p></li>
+<li><p><strong>Distance and Similarity Metrics</strong>: Functions for quantifying differences or likeness between data sequences or distributions, including error metrics (MAE, MSE, RMSE), L-p norms, and various distribution dissimilarity/similarity measures.</p></li>
+<li><p><strong>Contingency Tables</strong>: Functions for creating, analyzing, and deriving measures of association and agreement (Cramer’s V, Cohen’s Kappa) from contingency tables, including specialized functions for 2x2 tables.</p></li>
+<li><p><strong>Binary Classification Metrics</strong>: Functions for generating confusion matrices and calculating a wide array of performance metrics (Accuracy, Precision, Recall, F1, MCC, etc.).</p></li>
+<li><p><strong>Effect Size</strong>: Measures quantifying the magnitude of statistical effects, including difference-based (Cohen’s d, Hedges’ g, Glass’s delta), ratio-based, ordinal/non-parametric (Cliff’s Delta, Vargha-Delaney A), and overlap-based (Cohen’s U, p-overlap), as well as measures related to explained variance (Eta-squared, Omega-squared, Cohen’s f²).</p></li>
+<li><p><strong>Statistical Tests</strong>: Functions for performing hypothesis tests, including:</p>
+<ul>
+<li>Normality and Shape tests (Skewness, Kurtosis, D’Agostino-Pearson K², Jarque-Bera, Bonett-Seier, Shapiro-Wilk).</li>
+<li>Binomial tests and confidence intervals, exact Fisher and McNemar tests of 2x2 tables.</li>
+<li>Location tests (one-sample and two-sample T/Z tests, paired/unpaired; Mann-Whitney and Wilcoxon rank tests).</li>
+<li>Correlation tests (Pearson, Spearman, Kendall).</li>
+<li>Variance tests (F-test, Levene’s, Brown-Forsythe, Fligner-Killeen).</li>
+<li>Goodness-of-Fit and Independence tests (Power Divergence family including Chi-squared, G-test; AD/KS/CvM tests and their statistics).</li>
+<li>ANOVA and Rank Sum tests (One-way and Welch ANOVA, Tukey HSD, Kruskal-Wallis, Friedman).</li>
+<li>Permutation tests, adjustment of p-values for multiple tests and power analysis.</li>
+<li>Autocorrelation tests (Durbin-Watson).</li>
+</ul></li>
+<li><p><strong>Time Series Analysis</strong>: Functions for analyzing the dependence structure of time series data, such as Autocorrelation (ACF) and Partial Autocorrelation (PACF).</p></li>
+<li><p><strong>Histograms</strong>: Functions for computing 1d and 2d (grid-based) histograms and estimating optimal binning strategies.</p></li>
+</ul>
+<p>Options: a <code>nil</code> option is a missing one and takes its default. The significance level <code>alpha</code>, an option or an argument, lies between 0 and 1 (both excluded) and defaults to <code>0.05</code>; other values throw <code>ex-info</code>.</p>
+<p>This namespace aims to provide a robust set of statistical tools for data analysis and modeling within the Clojure ecosystem.</p>
+</section>
+<section id="fastmath.stats.bins" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="fastmath.stats.bins"><code>fastmath.stats.bins</code></h3>
+<p>Estimators of the number of histogram bins (1d) and of the cell area or size (2d) of a sample.</p>
+</section>
+<section id="fastmath.stats.binary" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="fastmath.stats.binary"><code>fastmath.stats.binary</code></h3>
+<p>Binary measures functions</p>
+</section>
+<section id="fastmath.stats.bootstrap" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="fastmath.stats.bootstrap"><code>fastmath.stats.bootstrap</code></h3>
+<p>Bootstrap methods and confidence intervals</p>
+</section>
+<section id="summary-of-a-sample-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="summary-of-a-sample-1">Summary of a sample</h3>
+<section id="ref-fastmath-stats--stats_map" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--stats_map"><code>stats-map</code></h5>
+<div class="reference-arglists">
+<p><code>(stats-map vs)</code><br>
+<code>(stats-map vs estimation-strategy)</code></p>
+</div>
+<p>Calculates a comprehensive set of descriptive statistics for <code>vs</code> and returns them as a map, giving a quick overview of the data’s central tendency, dispersion, shape, and potential outliers.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>vs</code> (sequence of numbers): Input data.</li>
+<li><code>estimation-strategy</code> (keyword): Quantile estimation method used for the quartiles and the statistics derived from them (<code>:IQR</code>, fences, adjacent values, outliers), one of the keys of <a href="statistics.location_spread.html#ref-fastmath-stats--estimation_strategies_list"><code>estimation-strategies-list</code></a>. Defaults to <code>:legacy</code>. It does not affect <code>:Median</code> and <code>:MAD</code>.</li>
+</ul>
+<p>Returns a map with the following keys:</p>
+<ul>
+<li><code>:Size</code>: number of data points, <code>count</code>.</li>
+<li><code>:Min</code>: minimum value, see <a href="statistics.location_spread.html#ref-fastmath-stats--minimum"><code>minimum</code></a>.</li>
+<li><code>:Max</code>: maximum value, see <a href="statistics.location_spread.html#ref-fastmath-stats--maximum"><code>maximum</code></a>.</li>
+<li><code>:Range</code>: <code>Max - Min</code>.</li>
+<li><code>:Mean</code>: arithmetic average, see <a href="statistics.location_spread.html#ref-fastmath-stats--mean"><code>mean</code></a>.</li>
+<li><code>:Median</code>: middle value, see <a href="statistics.location_spread.html#ref-fastmath-stats--median"><code>median</code></a>.</li>
+<li><code>:Mode</code>: most frequent value, see <a href="statistics.location_spread.html#ref-fastmath-stats--mode"><code>mode</code></a> (default method).</li>
+<li><code>:Q1</code>: first quartile (25th percentile), see <a href="statistics.location_spread.html#ref-fastmath-stats--percentile"><code>percentile</code></a>.</li>
+<li><code>:Q3</code>: third quartile (75th percentile), see <a href="statistics.location_spread.html#ref-fastmath-stats--percentile"><code>percentile</code></a>.</li>
+<li><code>:Total</code>: sum of all values, see <a href="statistics.location_spread.html#ref-fastmath-stats--sum"><code>sum</code></a>.</li>
+<li><code>:SD</code>: sample standard deviation, see <a href="statistics.location_spread.html#ref-fastmath-stats--stddev"><code>stddev</code></a>.</li>
+<li><code>:Variance</code>: sample variance, <code>SD^2</code>, see <a href="statistics.location_spread.html#ref-fastmath-stats--variance"><code>variance</code></a>.</li>
+<li><code>:MAD</code>: median absolute deviation, see <a href="statistics.location_spread.html#ref-fastmath-stats--median_absolute_deviation"><code>median-absolute-deviation</code></a>.</li>
+<li><code>:SEM</code>: standard error of the mean, see <a href="statistics.location_spread.html#ref-fastmath-stats--sem"><code>sem</code></a>.</li>
+<li><code>:LAV</code>: lower adjacent value, the smallest value within the lower inner fence, see <a href="statistics.shape_intervals.html#ref-fastmath-stats--adjacent_values"><code>adjacent-values</code></a>.</li>
+<li><code>:UAV</code>: upper adjacent value, the largest value within the upper inner fence, see <a href="statistics.shape_intervals.html#ref-fastmath-stats--adjacent_values"><code>adjacent-values</code></a>.</li>
+<li><code>:IQR</code>: interquartile range, <code>Q3 - Q1</code>.</li>
+<li><code>:LOF</code>: lower outer fence, <code>Q1 - 3*IQR</code>, see <a href="statistics.shape_intervals.html#ref-fastmath-stats--outer_fence_extent"><code>outer-fence-extent</code></a>.</li>
+<li><code>:UOF</code>: upper outer fence, <code>Q3 + 3*IQR</code>, see <a href="statistics.shape_intervals.html#ref-fastmath-stats--outer_fence_extent"><code>outer-fence-extent</code></a>.</li>
+<li><code>:LIF</code>: lower inner fence, <code>Q1 - 1.5*IQR</code>, see <a href="statistics.shape_intervals.html#ref-fastmath-stats--inner_fence_extent"><code>inner-fence-extent</code></a>.</li>
+<li><code>:UIF</code>: upper inner fence, <code>Q3 + 1.5*IQR</code>, see <a href="statistics.shape_intervals.html#ref-fastmath-stats--inner_fence_extent"><code>inner-fence-extent</code></a>.</li>
+<li><code>:Outliers</code>: sequence of data points falling outside the inner fences, see <a href="statistics.shape_intervals.html#ref-fastmath-stats--outliers"><code>outliers</code></a>.</li>
+<li><code>:Kurtosis</code>: measure of tailedness/peakedness, see <a href="statistics.shape_intervals.html#ref-fastmath-stats--kurtosis"><code>kurtosis</code></a> (default <code>:G2</code> type).</li>
+<li><code>:Skewness</code>: measure of asymmetry, see <a href="statistics.shape_intervals.html#ref-fastmath-stats--skewness"><code>skewness</code></a> (default <code>:G1</code> type).</li>
+</ul>
+<p>See also <a href="statistics.shape_intervals.html#ref-fastmath-stats--extent"><code>extent</code></a>, <a href="statistics.shape_intervals.html#ref-fastmath-stats--percentile_extent"><code>percentile-extent</code></a>, <a href="statistics.shape_intervals.html#ref-fastmath-stats--adjacent_values"><code>adjacent-values</code></a>, <a href="statistics.shape_intervals.html#ref-fastmath-stats--inner_fence_extent"><code>inner-fence-extent</code></a>, <a href="statistics.shape_intervals.html#ref-fastmath-stats--outer_fence_extent"><code>outer-fence-extent</code></a>, <a href="statistics.shape_intervals.html#ref-fastmath-stats--outliers"><code>outliers</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1897" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="p-value-and-sides-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="p-value-and-sides-1">P-value and sides</h3>
+<section id="ref-fastmath-stats--p_value" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--p_value"><code>p-value</code></h5>
+<div class="reference-arglists">
+<p><code>(p-value stat)</code><br>
+<code>(p-value distribution stat)</code><br>
+<code>(p-value distribution stat sides)</code></p>
+</div>
+<p>Calculates the p-value for a given test statistic based on a reference probability distribution.</p>
+<p>The p-value represents the probability of observing a test statistic as extreme as, or more extreme than, the provided <code>stat</code>, assuming the null hypothesis is true (where the null hypothesis implies <code>stat</code> follows the given <code>distribution</code>).</p>
+<p>Parameters:</p>
+<ul>
+<li><p><code>distribution</code> (distribution object, optional): The probability distribution object (from <code>fastmath.random</code>) that the test statistic follows under the null hypothesis. Defaults to the standard normal distribution (<code>fastmath.random/default-normal</code>) if omitted.</p></li>
+<li><p><code>stat</code> (double): The observed value of the test statistic.</p></li>
+<li><p><code>sides</code> (keyword, optional): Specifies the type of alternative hypothesis and how ‘extremeness’ is defined. Defaults to <code>:two-sided</code>.</p>
+<ul>
+<li><p><code>:two-sided</code> or <code>:both</code>: Alternative hypothesis is that the true parameter is different from the null value (tests for extremeness in either tail). Calculates <code>2 * min(CDF(stat), CCDF(stat))</code> (adjusted for discrete).</p></li>
+<li><p><code>:one-sided-greater</code>, <code>:greater</code> or <code>:right</code>: Alternative hypothesis is that the true parameter is greater than the null value (tests for extremeness in the right tail). Calculates <code>CCDF(stat)</code> (adjusted for discrete).</p></li>
+<li><p><code>:one-sided-less</code>, <code>:less</code>, <code>:left</code>, or <code>:one-sided</code>: Alternative hypothesis is that the true parameter is less than the null value (tests for extremeness in the left tail). Calculates <code>CDF(stat)</code>.</p></li>
+</ul></li>
+</ul>
+<p>All the tests accept the same names of sides. An unknown name or <code>nil</code> selects the default of the given test.</p>
+<p>Note: For discrete distributions, a continuity correction (<code>stat - 1</code> for CCDF calculations) is applied when calculating right-tail or two-tail probabilities involving the upper tail. This ensures the probability mass <em>at</em> the statistic value is correctly accounted for.</p>
+<p>Returns the calculated p-value (a double between 0.0 and 1.0).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/common.clj#L29" class="reference-source">source</a></p>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/statistics/overview.clj">clay/statistics/overview.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./index.html" class="pagination-link" aria-label="Preface">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Preface</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./statistics.location_spread.html" class="pagination-link" aria-label="Location and spread">
+        <span class="nav-page-text">Location and spread</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

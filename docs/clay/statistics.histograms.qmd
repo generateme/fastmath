@@ -1,0 +1,1706 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Histograms {.unnumbered}
+
+A histogram divides the range of a sample into bins and counts the values in each. It shows the shape of a
+distribution: peaks, gaps, tails and rounding. This page covers:
+
+
+* **Histogram**: `histogram`, counts and probabilities per bin, for one sample or for groups with common bins.
+* **Number of bins**: `estimate-bins`, nine rules, from a formula of the sample size to cross-validation.
+* **Bin rules**: the same rules as separate functions of `fastmath.stats.bins`.
+* **Two dimensions**: `histogram2d` and `estimate-grid-size`, counts of points per cell of a grid.
+* **Cell areas**: the rules of the cell size, `fastmath.stats.bins`.
+* **Comparison**: the error of each rule for four known densities.
+* **Use cases**: the two kinds of eruptions of a geyser, and the density of a histogram.
+
+A smooth alternative is the [kernel density](kernels.density.html).
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.stats :as s]
+         '[fastmath.core :as m]
+         '[fastmath.stats.bins :as bins]
+         '[fastmath.random :as r])
+```
+:::
+
+
+
+## Histogram
+
+::: {.callout-tip title="Defined functions"}
+
+- [`histogram`](#ref-fastmath-stats--histogram)
+:::
+
+`histogram` counts the values per bin. By default it takes the whole range of the sample and chooses the number of
+equal bins itself.
+
+A bin contains its lower edge and not the upper one. Only the last bin contains both. With the edges $e_0 < e_1 <
+\dots < e_m$ the count of the bin $j$ is
+
+$$n_j = \#\{i : e_{j-1} \le x_i < e_j\}$$
+
+and its probability is $n_j / n$. To compare bins of different width, or a histogram with a density, divide the
+probability by the width:
+
+$$\hat{f}_j = \frac{n_j}{n\,(e_j - e_{j-1})}$$
+
+The calls:
+
+
+* `(histogram vs)` - bins chosen by the rule of Freedman and Diaconis; returns a map.
+* `(histogram vs bins-or-estimate-method)` - a given number, rule, or edges; returns a map.
+* `(histogram vs bins-or-estimate-method [mn mx])`, `(histogram vs bins-or-estimate-method mn mx)` - bins over a
+  given range; return a map.
+
+For a sequence of samples every form returns a sequence of maps with the same edges.
+
+The returned map:
+
+
+* `:size`, `:step` - the number of the bins and their mean width;
+* `:samples` - the number of the counted values;
+* `:min`, `:max` - the ends of the range;
+* `:intervals` - the edges;
+* `:bins` - pairs of the lower edge and the count;
+* `:bins-maps` - a map per bin: `:min`, `:max`, `:mid`, `:step` (the edges, the middle and the width), `:count`,
+  `:probability`, and `:avg`, the mean of the values in the bin (`NaN` when it is empty);
+
+* `:frequencies` - a map from `:avg` to the count.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `vs` | the sample, or a sequence of samples | numbers, at least one |
+| `bins-or-estimate-method` | the bins | a positive integer - the number of equal bins; a keyword of [Number of bins](#number-of-bins) (default `:freedman-diaconis`); a sequence of numbers - the edges |
+| `mn`, `mx` | the range | numbers, default the smallest and the largest value; values outside are not counted; ignored when the edges are given |
+
+The waiting time between the eruptions of the geyser Old Faithful, in minutes:
+
+
+::: {.sourceClojure}
+```clojure
+(def geyser (data/dataset :faithful))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>eruptions</th><th>waiting</th></tr></thead><tbody><tr><td>3.60000</td><td>79</td></tr><tr><td>1.80000</td><td>54</td></tr><tr><td>3.33300</td><td>74</td></tr><tr><td>2.28300</td><td>62</td></tr><tr><td>4.53300</td><td>85</td></tr><tr><td>2.88300</td><td>55</td></tr><tr><td>4.70000</td><td>88</td></tr><tr><td>3.60000</td><td>85</td></tr><tr><td>1.95000</td><td>51</td></tr><tr><td>4.35000</td><td>85</td></tr><tr><td>1.83300</td><td>54</td></tr><tr><td>3.91700</td><td>84</td></tr><tr><td>4.20000</td><td>78</td></tr><tr><td>1.75000</td><td>47</td></tr><tr><td>4.70000</td><td>83</td></tr><tr><td>2.16700</td><td>52</td></tr><tr><td>1.75000</td><td>62</td></tr><tr><td>4.80000</td><td>84</td></tr><tr><td>1.60000</td><td>52</td></tr><tr><td>4.25000</td><td>79</td></tr><tr><td>1.80000</td><td>51</td></tr><tr><td>1.75000</td><td>47</td></tr><tr><td>3.45000</td><td>78</td></tr><tr><td>3.06700</td><td>69</td></tr><tr><td>4.53300</td><td>74</td></tr><tr><td>3.60000</td><td>83</td></tr><tr><td>1.96700</td><td>55</td></tr><tr><td>4.08300</td><td>76</td></tr><tr><td>3.85000</td><td>78</td></tr><tr><td>4.43300</td><td>79</td></tr><tr><td>4.30000</td><td>73</td></tr><tr><td>4.46700</td><td>77</td></tr><tr><td>3.36700</td><td>66</td></tr><tr><td>4.03300</td><td>80</td></tr><tr><td>3.83300</td><td>74</td></tr><tr><td>2.01700</td><td>52</td></tr><tr><td>1.86700</td><td>48</td></tr><tr><td>4.83300</td><td>80</td></tr><tr><td>1.83300</td><td>59</td></tr><tr><td>4.78300</td><td>90</td></tr><tr><td>4.35000</td><td>80</td></tr><tr><td>1.88300</td><td>58</td></tr><tr><td>4.56700</td><td>84</td></tr><tr><td>1.75000</td><td>58</td></tr><tr><td>4.53300</td><td>73</td></tr><tr><td>3.31700</td><td>83</td></tr><tr><td>3.83300</td><td>64</td></tr><tr><td>2.10000</td><td>53</td></tr><tr><td>4.63300</td><td>82</td></tr><tr><td>2</td><td>59</td></tr><tr><td>4.80000</td><td>75</td></tr><tr><td>4.71600</td><td>90</td></tr><tr><td>1.83300</td><td>54</td></tr><tr><td>4.83300</td><td>80</td></tr><tr><td>1.73300</td><td>54</td></tr><tr><td>4.88300</td><td>83</td></tr><tr><td>3.71700</td><td>71</td></tr><tr><td>1.66700</td><td>64</td></tr><tr><td>4.56700</td><td>77</td></tr><tr><td>4.31700</td><td>81</td></tr><tr><td>2.23300</td><td>59</td></tr><tr><td>4.50000</td><td>84</td></tr><tr><td>1.75000</td><td>48</td></tr><tr><td>4.80000</td><td>82</td></tr><tr><td>1.81700</td><td>60</td></tr><tr><td>4.40000</td><td>92</td></tr><tr><td>4.16700</td><td>78</td></tr><tr><td>4.70000</td><td>78</td></tr><tr><td>2.06700</td><td>65</td></tr><tr><td>4.70000</td><td>73</td></tr><tr><td>4.03300</td><td>82</td></tr><tr><td>1.96700</td><td>56</td></tr><tr><td>4.50000</td><td>79</td></tr><tr><td>4</td><td>71</td></tr><tr><td>1.98300</td><td>62</td></tr><tr><td>5.06700</td><td>76</td></tr><tr><td>2.01700</td><td>60</td></tr><tr><td>4.56700</td><td>78</td></tr><tr><td>3.88300</td><td>76</td></tr><tr><td>3.60000</td><td>83</td></tr><tr><td>4.13300</td><td>75</td></tr><tr><td>4.33300</td><td>82</td></tr><tr><td>4.10000</td><td>70</td></tr><tr><td>2.63300</td><td>65</td></tr><tr><td>4.06700</td><td>73</td></tr><tr><td>4.93300</td><td>88</td></tr><tr><td>3.95000</td><td>76</td></tr><tr><td>4.51700</td><td>80</td></tr><tr><td>2.16700</td><td>48</td></tr><tr><td>4</td><td>86</td></tr><tr><td>2.20000</td><td>60</td></tr><tr><td>4.33300</td><td>90</td></tr><tr><td>1.86700</td><td>50</td></tr><tr><td>4.81700</td><td>78</td></tr><tr><td>1.83300</td><td>63</td></tr><tr><td>4.30000</td><td>72</td></tr><tr><td>4.66700</td><td>84</td></tr><tr><td>3.75000</td><td>75</td></tr><tr><td>1.86700</td><td>51</td></tr><tr><td>4.90000</td><td>82</td></tr><tr><td>...</td><td>...</td></tr></tbody></table></div>
+```
+
+
+Data: Old Faithful geyser eruptions, R datasets package `faithful` (Hardle 1991; Azzalini & Bowman 1990); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/faithful.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def waiting (map :waiting geyser))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def waiting-histogram (s/histogram waiting))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.histograms_files/image0.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(select-keys waiting-histogram [:size :step :samples :min :max])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:size 8, :step 6.625, :samples 272, :min 43.0, :max 96.0}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(first (:bins-maps waiting-histogram))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:min 43.0,
+ :max 49.625,
+ :count 21,
+ :step 6.625,
+ :mid 46.3125,
+ :avg 46.904761904761905,
+ :probability 0.07720588235294118}
+
+```
+:::
+
+
+
+#### Edges
+
+The value 2 is the lower edge of the second bin, the value 3 closes the last one:
+
+
+::: {.sourceClojure}
+```clojure
+(:bins (s/histogram [1 2 2 3] [1 2 3]))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+([1.0 1] [2.0 3])
+
+```
+:::
+
+
+Edges may be unequal. Counts are then misleading, because a wide bin collects more values, so draw the density. The
+zinc concentration in soil samples with narrow bins for the frequent small values:
+
+
+::: {.sourceClojure}
+```clojure
+(def meuse (data/dataset :meuse))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>x</th><th>y</th><th>cadmium</th><th>copper</th><th>lead</th><th>zinc</th><th>elev</th><th>dist</th></tr></thead><tbody><tr><td>181072</td><td>333611</td><td>11.7000</td><td>85</td><td>299</td><td>1022</td><td>7.90900</td><td>0.00135803</td></tr><tr><td>181025</td><td>333558</td><td>8.60000</td><td>81</td><td>277</td><td>1141</td><td>6.98300</td><td>0.0122243</td></tr><tr><td>181165</td><td>333537</td><td>6.50000</td><td>68</td><td>199</td><td>640</td><td>7.80000</td><td>0.103029</td></tr><tr><td>181298</td><td>333484</td><td>2.60000</td><td>81</td><td>116</td><td>257</td><td>7.65500</td><td>0.190094</td></tr><tr><td>181307</td><td>333330</td><td>2.80000</td><td>48</td><td>117</td><td>269</td><td>7.48000</td><td>0.277090</td></tr><tr><td>181390</td><td>333260</td><td>3</td><td>61</td><td>137</td><td>281</td><td>7.79100</td><td>0.364067</td></tr><tr><td>181165</td><td>333370</td><td>3.20000</td><td>31</td><td>132</td><td>346</td><td>8.21700</td><td>0.190094</td></tr><tr><td>181027</td><td>333363</td><td>2.80000</td><td>29</td><td>150</td><td>406</td><td>8.49000</td><td>0.0921516</td></tr><tr><td>181060</td><td>333231</td><td>2.40000</td><td>37</td><td>133</td><td>347</td><td>8.66800</td><td>0.184614</td></tr><tr><td>181232</td><td>333168</td><td>1.60000</td><td>24</td><td>80</td><td>183</td><td>9.04900</td><td>0.309702</td></tr><tr><td>181191</td><td>333115</td><td>1.40000</td><td>25</td><td>86</td><td>189</td><td>9.01500</td><td>0.315116</td></tr><tr><td>181032</td><td>333031</td><td>1.80000</td><td>25</td><td>97</td><td>251</td><td>9.07300</td><td>0.228123</td></tr><tr><td>180874</td><td>333339</td><td>11.2000</td><td>93</td><td>285</td><td>1096</td><td>7.32000</td><td>0</td></tr><tr><td>180969</td><td>333252</td><td>2.50000</td><td>31</td><td>183</td><td>504</td><td>8.81500</td><td>0.113932</td></tr><tr><td>181011</td><td>333161</td><td>2</td><td>27</td><td>130</td><td>326</td><td>8.93700</td><td>0.168336</td></tr><tr><td>180830</td><td>333246</td><td>9.50000</td><td>86</td><td>240</td><td>1032</td><td>7.70200</td><td>0</td></tr><tr><td>180763</td><td>333104</td><td>7</td><td>74</td><td>133</td><td>606</td><td>7.16000</td><td>0.0122243</td></tr><tr><td>180694</td><td>332972</td><td>7.10000</td><td>69</td><td>148</td><td>711</td><td>7.10000</td><td>0.0122243</td></tr><tr><td>180625</td><td>332847</td><td>8.70000</td><td>69</td><td>207</td><td>735</td><td>7.02000</td><td>0</td></tr><tr><td>180555</td><td>332707</td><td>12.9000</td><td>95</td><td>284</td><td>1052</td><td>6.86000</td><td>0</td></tr><tr><td>180642</td><td>332708</td><td>5.50000</td><td>53</td><td>194</td><td>673</td><td>8.90800</td><td>0.0703468</td></tr><tr><td>180704</td><td>332717</td><td>2.80000</td><td>35</td><td>123</td><td>402</td><td>8.99000</td><td>0.0975136</td></tr><tr><td>180704</td><td>332664</td><td>2.90000</td><td>35</td><td>110</td><td>343</td><td>8.83000</td><td>0.113932</td></tr><tr><td>181153</td><td>332925</td><td>1.70000</td><td>24</td><td>85</td><td>218</td><td>9.02000</td><td>0.342321</td></tr><tr><td>181147</td><td>332823</td><td>1.40000</td><td>26</td><td>75</td><td>200</td><td>8.97600</td><td>0.385804</td></tr><tr><td>181167</td><td>332778</td><td>1.50000</td><td>22</td><td>76</td><td>194</td><td>8.97300</td><td>0.429289</td></tr><tr><td>181008</td><td>332777</td><td>1.30000</td><td>27</td><td>73</td><td>207</td><td>8.50700</td><td>0.315116</td></tr><tr><td>180973</td><td>332687</td><td>1.30000</td><td>24</td><td>67</td><td>180</td><td>8.74300</td><td>0.320574</td></tr><tr><td>180916</td><td>332753</td><td>1.80000</td><td>22</td><td>87</td><td>240</td><td>8.97300</td><td>0.249863</td></tr><tr><td>181352</td><td>332946</td><td>1.50000</td><td>21</td><td>65</td><td>180</td><td>9.04300</td><td>0.489064</td></tr><tr><td>181133</td><td>332570</td><td>1.30000</td><td>29</td><td>78</td><td>208</td><td>8.68800</td><td>0.472778</td></tr><tr><td>180878</td><td>332489</td><td>1.30000</td><td>21</td><td>64</td><td>198</td><td>8.72700</td><td>0.287957</td></tr><tr><td>180829</td><td>332450</td><td>2.10000</td><td>27</td><td>77</td><td>250</td><td>8.32800</td><td>0.271622</td></tr><tr><td>180954</td><td>332399</td><td>1.20000</td><td>26</td><td>80</td><td>192</td><td>7.97100</td><td>0.385807</td></tr><tr><td>180956</td><td>332318</td><td>1.60000</td><td>27</td><td>82</td><td>213</td><td>7.80900</td><td>0.418417</td></tr><tr><td>180710</td><td>332330</td><td>3</td><td>32</td><td>97</td><td>321</td><td>6.98600</td><td>0.244474</td></tr><tr><td>180632</td><td>332445</td><td>5.80000</td><td>50</td><td>166</td><td>569</td><td>7.75600</td><td>0.135709</td></tr><tr><td>180530</td><td>332538</td><td>7.90000</td><td>67</td><td>217</td><td>833</td><td>7.78400</td><td>0.0484965</td></tr><tr><td>180478</td><td>332578</td><td>8.10000</td><td>77</td><td>219</td><td>906</td><td>7</td><td>0</td></tr><tr><td>180383</td><td>332476</td><td>14.1000</td><td>108</td><td>405</td><td>1454</td><td>6.92000</td><td>0.00135803</td></tr><tr><td>180494</td><td>332330</td><td>2.40000</td><td>32</td><td>102</td><td>298</td><td>7.51600</td><td>0.135709</td></tr><tr><td>180561</td><td>332193</td><td>1.20000</td><td>21</td><td>48</td><td>167</td><td>8.18000</td><td>0.266220</td></tr><tr><td>180451</td><td>332175</td><td>1.70000</td><td>22</td><td>65</td><td>176</td><td>8.69400</td><td>0.211843</td></tr><tr><td>180410</td><td>332031</td><td>1.30000</td><td>21</td><td>62</td><td>258</td><td>9.28000</td><td>0.320572</td></tr><tr><td>180355</td><td>332299</td><td>4.20000</td><td>51</td><td>281</td><td>746</td><td>7.94000</td><td>0.0812220</td></tr><tr><td>180292</td><td>332157</td><td>4.30000</td><td>50</td><td>294</td><td>746</td><td>6.36000</td><td>0.190086</td></tr><tr><td>180283</td><td>332014</td><td>3.10000</td><td>38</td><td>211</td><td>464</td><td>7.78000</td><td>0.287941</td></tr><tr><td>180282</td><td>331861</td><td>1.70000</td><td>26</td><td>135</td><td>365</td><td>8.18000</td><td>0.423826</td></tr><tr><td>180270</td><td>331707</td><td>1.70000</td><td>24</td><td>112</td><td>282</td><td>9.42000</td><td>0.554289</td></tr><tr><td>180199</td><td>331591</td><td>2.10000</td><td>32</td><td>162</td><td>375</td><td>8.86700</td><td>0.603225</td></tr><tr><td>180135</td><td>331552</td><td>1.70000</td><td>24</td><td>94</td><td>222</td><td>8.29200</td><td>0.614071</td></tr><tr><td>180237</td><td>332351</td><td>8.20000</td><td>47</td><td>191</td><td>812</td><td>8.06000</td><td>0.00135803</td></tr><tr><td>180103</td><td>332297</td><td>17</td><td>128</td><td>405</td><td>1548</td><td>7.98000</td><td>0</td></tr><tr><td>179973</td><td>332255</td><td>12</td><td>117</td><td>654</td><td>1839</td><td>7.90000</td><td>0.00543210</td></tr><tr><td>179826</td><td>332217</td><td>9.40000</td><td>104</td><td>482</td><td>1528</td><td>7.74000</td><td>0.00543210</td></tr><tr><td>179687</td><td>332161</td><td>8.20000</td><td>76</td><td>276</td><td>933</td><td>7.55200</td><td>0.00543210</td></tr><tr><td>179792</td><td>332035</td><td>2.60000</td><td>36</td><td>180</td><td>432</td><td>7.76000</td><td>0.146578</td></tr><tr><td>179902</td><td>332113</td><td>3.50000</td><td>34</td><td>207</td><td>550</td><td>6.74000</td><td>0.135684</td></tr><tr><td>180100</td><td>332213</td><td>10.9000</td><td>90</td><td>541</td><td>1571</td><td>6.68000</td><td>0.0703333</td></tr><tr><td>179604</td><td>332059</td><td>7.30000</td><td>80</td><td>310</td><td>1190</td><td>7.40000</td><td>0.0484831</td></tr><tr><td>179526</td><td>331936</td><td>9.40000</td><td>78</td><td>210</td><td>907</td><td>7.44000</td><td>0.00543210</td></tr><tr><td>179495</td><td>331770</td><td>8.30000</td><td>77</td><td>158</td><td>761</td><td>7.36000</td><td>0.00543210</td></tr><tr><td>179489</td><td>331633</td><td>7</td><td>65</td><td>141</td><td>659</td><td>7.20000</td><td>0.0316663</td></tr><tr><td>179414</td><td>331494</td><td>6.80000</td><td>66</td><td>144</td><td>643</td><td>7.22000</td><td>0.0122243</td></tr><tr><td>179334</td><td>331366</td><td>7.40000</td><td>72</td><td>181</td><td>801</td><td>7.36000</td><td>0.0122243</td></tr><tr><td>179255</td><td>331264</td><td>6.60000</td><td>75</td><td>173</td><td>784</td><td>5.18000</td><td>0.0373395</td></tr><tr><td>179470</td><td>331125</td><td>7.80000</td><td>75</td><td>399</td><td>1060</td><td>5.80000</td><td>0.211846</td></tr><tr><td>179692</td><td>330933</td><td>0.700000</td><td>22</td><td>45</td><td>119</td><td>7.64000</td><td>0.451037</td></tr><tr><td>179852</td><td>330801</td><td>3.40000</td><td>55</td><td>325</td><td>778</td><td>6.32000</td><td>0.575877</td></tr><tr><td>179140</td><td>330955</td><td>3.90000</td><td>47</td><td>268</td><td>703</td><td>5.76000</td><td>0.0756869</td></tr><tr><td>179128</td><td>330867</td><td>3.50000</td><td>46</td><td>252</td><td>676</td><td>6.48000</td><td>0.124810</td></tr><tr><td>179065</td><td>330864</td><td>4.70000</td><td>55</td><td>315</td><td>793</td><td>6.48000</td><td>0.103024</td></tr><tr><td>179007</td><td>330727</td><td>3.90000</td><td>49</td><td>260</td><td>685</td><td>6.32000</td><td>0.157469</td></tr><tr><td>179110</td><td>330758</td><td>3.10000</td><td>39</td><td>237</td><td>593</td><td>6.32000</td><td>0.200976</td></tr><tr><td>179032</td><td>330645</td><td>2.90000</td><td>45</td><td>228</td><td>549</td><td>6.16000</td><td>0.200976</td></tr><tr><td>179095</td><td>330636</td><td>3.90000</td><td>48</td><td>241</td><td>680</td><td>6.56000</td><td>0.266220</td></tr><tr><td>179058</td><td>330510</td><td>2.70000</td><td>36</td><td>201</td><td>539</td><td>6.90000</td><td>0.298835</td></tr><tr><td>178810</td><td>330666</td><td>2.50000</td><td>36</td><td>204</td><td>560</td><td>7.54000</td><td>0.0812247</td></tr><tr><td>178912</td><td>330779</td><td>5.60000</td><td>68</td><td>429</td><td>1136</td><td>6.42000</td><td>0.0703550</td></tr><tr><td>178981</td><td>330924</td><td>9.40000</td><td>88</td><td>462</td><td>1383</td><td>6.28000</td><td>0.0122243</td></tr><tr><td>179076</td><td>331005</td><td>10.8000</td><td>85</td><td>333</td><td>1161</td><td>6.34000</td><td>0</td></tr><tr><td>180151</td><td>330353</td><td>18.1000</td><td>76</td><td>464</td><td>1672</td><td>7.30700</td><td>0.0537723</td></tr><tr><td>179211</td><td>331175</td><td>6.30000</td><td>63</td><td>159</td><td>765</td><td>5.70000</td><td>0.0593662</td></tr><tr><td>181118</td><td>333214</td><td>2.10000</td><td>32</td><td>116</td><td>279</td><td>7.72000</td><td>0.211843</td></tr><tr><td>179474</td><td>331304</td><td>1.80000</td><td>25</td><td>81</td><td>241</td><td>7.93200</td><td>0.124810</td></tr><tr><td>179559</td><td>331423</td><td>2.20000</td><td>27</td><td>131</td><td>317</td><td>7.82000</td><td>0.124810</td></tr><tr><td>179022</td><td>330873</td><td>2.80000</td><td>36</td><td>216</td><td>545</td><td>8.57500</td><td>0.0921516</td></tr><tr><td>178953</td><td>330742</td><td>2.40000</td><td>41</td><td>145</td><td>505</td><td>8.53600</td><td>0.113941</td></tr><tr><td>178875</td><td>330516</td><td>2.60000</td><td>33</td><td>163</td><td>420</td><td>8.50400</td><td>0.179216</td></tr><tr><td>178803</td><td>330349</td><td>1.80000</td><td>27</td><td>129</td><td>332</td><td>8.65900</td><td>0.233596</td></tr><tr><td>179029</td><td>330394</td><td>2</td><td>38</td><td>148</td><td>400</td><td>7.63300</td><td>0.336861</td></tr><tr><td>178605</td><td>330406</td><td>2.70000</td><td>37</td><td>214</td><td>553</td><td>8.53800</td><td>0.0703550</td></tr><tr><td>178701</td><td>330557</td><td>2.70000</td><td>34</td><td>226</td><td>577</td><td>7.68000</td><td>0.0593662</td></tr><tr><td>179547</td><td>330245</td><td>0.900000</td><td>19</td><td>54</td><td>155</td><td>7.56400</td><td>0.255341</td></tr><tr><td>179301</td><td>330179</td><td>0.900000</td><td>22</td><td>70</td><td>224</td><td>7.76000</td><td>0.364067</td></tr><tr><td>179405</td><td>330567</td><td>0.400000</td><td>26</td><td>73</td><td>180</td><td>7.65300</td><td>0.429295</td></tr><tr><td>179462</td><td>330766</td><td>0.800000</td><td>25</td><td>87</td><td>226</td><td>7.95100</td><td>0.380328</td></tr><tr><td>179293</td><td>330797</td><td>0.400000</td><td>22</td><td>76</td><td>186</td><td>8.17600</td><td>0.249874</td></tr><tr><td>179180</td><td>330710</td><td>0.400000</td><td>24</td><td>81</td><td>198</td><td>8.46800</td><td>0.266212</td></tr><tr><td>179206</td><td>330398</td><td>0.400000</td><td>18</td><td>68</td><td>187</td><td>8.41000</td><td>0.451037</td></tr><tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr></tbody></table></div>
+```
+
+
+Data: Heavy metals in the topsoil of the Meuse flood plain, R sp package `meuse` (Rikken & Van Rijn 1993; Burrough & McDonnell 1998); licence: GPL-2 | GPL-3 (sp). [CSV](clay/data/meuse.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def zinc (map :zinc meuse))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def zinc-histogram (s/histogram zinc [100 200 300 400 600 800 1200 2000]))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.histograms_files/image1.png)
+:::
+
+
+
+#### A range
+
+Only the values from 40 to 70 minutes, in 6 bins. `:samples` counts the values inside:
+
+
+::: {.sourceClojure}
+```clojure
+(select-keys (s/histogram waiting 6 40 70) [:samples :bins])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:samples 107,
+ :bins ([40.0 1] [45.0 20] [50.0 32] [55.0 24] [60.0 17] [65.0 13])}
+
+```
+:::
+
+
+
+#### Groups
+
+Samples given together get the same bins, so their histograms can be compared:
+
+
+::: {.sourceClojure}
+```clojure
+(def iris (data/dataset :iris))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>sepal_length</th><th>sepal_width</th><th>petal_length</th><th>petal_width</th><th>species</th></tr></thead><tbody><tr><td>5.10000</td><td>3.50000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.70000</td><td>3.20000</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.10000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.60000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.90000</td><td>1.70000</td><td>0.400000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.40000</td><td>1.40000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5</td><td>3.40000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.40000</td><td>2.90000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.70000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3.40000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3</td><td>1.40000</td><td>0.100000</td><td>setosa</td></tr><tr><td>4.30000</td><td>3</td><td>1.10000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5.80000</td><td>4</td><td>1.20000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.70000</td><td>4.40000</td><td>1.50000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.90000</td><td>1.30000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.50000</td><td>1.40000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.70000</td><td>3.80000</td><td>1.70000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.80000</td><td>1.50000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.40000</td><td>1.70000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.70000</td><td>1.50000</td><td>0.400000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.60000</td><td>1</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.30000</td><td>1.70000</td><td>0.500000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3.40000</td><td>1.90000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.40000</td><td>1.60000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.20000</td><td>3.50000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.20000</td><td>3.40000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.70000</td><td>3.20000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3.10000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.40000</td><td>1.50000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.20000</td><td>4.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5.50000</td><td>4.20000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5</td><td>3.20000</td><td>1.20000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.50000</td><td>3.50000</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>4.40000</td><td>3</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.40000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.50000</td><td>1.30000</td><td>0.300000</td><td>setosa</td></tr><tr><td>4.50000</td><td>2.30000</td><td>1.30000</td><td>0.300000</td><td>setosa</td></tr><tr><td>4.40000</td><td>3.20000</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.50000</td><td>1.60000</td><td>0.600000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.80000</td><td>1.90000</td><td>0.400000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3</td><td>1.40000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.80000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.20000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.30000</td><td>3.70000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.30000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>7</td><td>3.20000</td><td>4.70000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>6.40000</td><td>3.20000</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6.90000</td><td>3.10000</td><td>4.90000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.30000</td><td>4</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.50000</td><td>2.80000</td><td>4.60000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.80000</td><td>4.50000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.30000</td><td>3.30000</td><td>4.70000</td><td>1.60000</td><td>versicolor</td></tr><tr><td>4.90000</td><td>2.40000</td><td>3.30000</td><td>1</td><td>versicolor</td></tr><tr><td>6.60000</td><td>2.90000</td><td>4.60000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.20000</td><td>2.70000</td><td>3.90000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5</td><td>2</td><td>3.50000</td><td>1</td><td>versicolor</td></tr><tr><td>5.90000</td><td>3</td><td>4.20000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6</td><td>2.20000</td><td>4</td><td>1</td><td>versicolor</td></tr><tr><td>6.10000</td><td>2.90000</td><td>4.70000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>2.90000</td><td>3.60000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.70000</td><td>3.10000</td><td>4.40000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>3</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.80000</td><td>2.70000</td><td>4.10000</td><td>1</td><td>versicolor</td></tr><tr><td>6.20000</td><td>2.20000</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>2.50000</td><td>3.90000</td><td>1.10000</td><td>versicolor</td></tr><tr><td>5.90000</td><td>3.20000</td><td>4.80000</td><td>1.80000</td><td>versicolor</td></tr><tr><td>6.10000</td><td>2.80000</td><td>4</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.30000</td><td>2.50000</td><td>4.90000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6.10000</td><td>2.80000</td><td>4.70000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>6.40000</td><td>2.90000</td><td>4.30000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.60000</td><td>3</td><td>4.40000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>6.80000</td><td>2.80000</td><td>4.80000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>6.70000</td><td>3</td><td>5</td><td>1.70000</td><td>versicolor</td></tr><tr><td>6</td><td>2.90000</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.60000</td><td>3.50000</td><td>1</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.40000</td><td>3.80000</td><td>1.10000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.40000</td><td>3.70000</td><td>1</td><td>versicolor</td></tr><tr><td>5.80000</td><td>2.70000</td><td>3.90000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>6</td><td>2.70000</td><td>5.10000</td><td>1.60000</td><td>versicolor</td></tr><tr><td>5.40000</td><td>3</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6</td><td>3.40000</td><td>4.50000</td><td>1.60000</td><td>versicolor</td></tr><tr><td>6.70000</td><td>3.10000</td><td>4.70000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6.30000</td><td>2.30000</td><td>4.40000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>3</td><td>4.10000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.50000</td><td>4</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.60000</td><td>4.40000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>6.10000</td><td>3</td><td>4.60000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5.80000</td><td>2.60000</td><td>4</td><td>1.20000</td><td>versicolor</td></tr><tr><td>5</td><td>2.30000</td><td>3.30000</td><td>1</td><td>versicolor</td></tr><tr><td>5.60000</td><td>2.70000</td><td>4.20000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>3</td><td>4.20000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.90000</td><td>4.20000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.20000</td><td>2.90000</td><td>4.30000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.10000</td><td>2.50000</td><td>3</td><td>1.10000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.80000</td><td>4.10000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr></tbody></table></div>
+```
+
+
+Data: Edgar Anderson's iris measurements, R datasets package `iris` (Anderson 1935; Fisher 1936); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/iris.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def petal-lengths (update-vals (group-by :species iris) (fn [rows] (map :petal_length rows))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def petal-histograms (map vector (keys petal-lengths) (s/histogram (vals petal-lengths) 8)))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.histograms_files/image2.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(:bins (s/histogram [1 2 2 3 4] 3)) ;; => ([1.0 1] [2.0 2] [3.0 2])
+(:bins (s/histogram [1 2 2 3 4] :sturges)) ;; => ([1.0 1] [1.75 2] [2.5 1] [3.25 1])
+(:bins (s/histogram [1 2 3 9] 3 [0 6])) ;; => ([0.0 1] [2.0 2] [4.0 0])
+(:intervals (s/histogram [1 2 2 3 4] 3)) ;; => (1.0 2.0 3.0 4.0)
+(:frequencies (s/histogram [1 2 2 3 4] 3)) ;; => {1.0 1, 2.0 2, 3.5 2}
+(map :bins (s/histogram [[1 2 3] [2 5 9]] 4)) ;; => (([1.0 2] [3.0 1] [5.0 0] [7.0 0]) ([1.0 1] [3.0 0] [5.0 1] [7.0 1]))
+(:bins (s/histogram [2 2 2])) ;; => ([2.0 3])
+```
+:::
+
+
+:::
+
+
+## Number of bins
+
+::: {.callout-tip title="Defined functions"}
+
+- [`estimate-bins`](#ref-fastmath-stats--estimate_bins)
+:::
+
+Too few bins hide the shape, too many show noise. `estimate-bins` returns the number of bins a rule suggests. The
+same keywords are accepted by `histogram`.
+
+Rules which use only the sample size $n$:
+
+
+* `:sqrt`, the square root, simple and common in spreadsheets:
+
+$$\lceil \sqrt{n} \rceil$$
+
+
+* `:sturges`, for small and nearly normal samples, too few bins for large ones:
+
+$$\lceil \log_2 n \rceil + 1$$
+
+
+* `:rice`, more bins than Sturges for large samples:
+
+$$\lceil 2 \sqrt[3]{n} \rceil$$
+
+
+* `:terrell-scott`, the smallest number of bins which can be right for a smooth density:
+
+$$\lceil \sqrt[3]{2n} \rceil$$
+
+Rules which use the values. The last two give the width $h$ of a bin, and the number is the range divided by $h$:
+
+
+* `:doane`, Sturges with more bins for a skewed sample, $g_1$ is the skewness and $\sigma_{g_1}$ its standard error:
+
+$$\left\lceil 1 + \log_2 n + \log_2\left(1 + \frac{|g_1|}{\sigma_{g_1}}\right) \right\rceil, \quad \sigma_{g_1} = \sqrt{\frac{6(n-2)}{(n+1)(n+3)}}$$
+
+
+* `:scott`, the best width for normal data:
+
+$$h = \frac{3.5\, s}{\sqrt[3]{n}}$$
+
+
+* `:freedman-diaconis` (default), the same idea with the interquartile range, so outliers do not matter:
+
+$$h = \frac{2\, \text{IQR}}{\sqrt[3]{n}}$$
+
+Rules which try many numbers of bins and take the one with the lowest estimated error. They follow the shape, also
+with several peaks:
+
+
+* `:cross-validation`, the leave-one-out estimate of the squared error, $p_j$ is the probability of the bin $j$:
+
+$$\min_h \frac{2 - (n+1) \sum_j p_j^2}{h}$$
+
+
+* `:shimazaki-shinomoto`, from the mean $\bar{k}$ and the variance $v$ of the counts per bin:
+
+$$\min_h \frac{2 \bar{k} - v}{h^2}$$
+
+The calls:
+
+
+* `(estimate-bins vs)` - the rule of Freedman and Diaconis; returns a long.
+* `(estimate-bins vs bins-or-estimate-method)` - the given rule; returns a long.
+* `(estimate-bins vs bins-or-estimate-method opts)` - with options of the last two rules; returns a long.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `vs` | the sample | numbers |
+| `bins-or-estimate-method` | the rule | a keyword above, never more bins than values; an integer is returned as it is; `nil` means the default; another keyword throws |
+| `:candidates` | `:cross-validation`, `:shimazaki-shinomoto`: how many numbers of bins to try | a positive integer, default 200 |
+| `:shifts` | the same rules: average the error over so many positions of the first edge, for a steadier result | a positive integer, default 1 (no averaging) |
+
+The rules for the velocities of 82 galaxies, a small sample with several groups:
+
+
+::: {.sourceClojure}
+```clojure
+(def galaxies (data/dataset :galaxies))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>velocity</th></tr></thead><tbody><tr><td>9172</td></tr><tr><td>9350</td></tr><tr><td>9483</td></tr><tr><td>9558</td></tr><tr><td>9775</td></tr><tr><td>10227</td></tr><tr><td>10406</td></tr><tr><td>16084</td></tr><tr><td>16170</td></tr><tr><td>18419</td></tr><tr><td>18552</td></tr><tr><td>18600</td></tr><tr><td>18927</td></tr><tr><td>19052</td></tr><tr><td>19070</td></tr><tr><td>19330</td></tr><tr><td>19343</td></tr><tr><td>19349</td></tr><tr><td>19440</td></tr><tr><td>19473</td></tr><tr><td>19529</td></tr><tr><td>19541</td></tr><tr><td>19547</td></tr><tr><td>19663</td></tr><tr><td>19846</td></tr><tr><td>19856</td></tr><tr><td>19863</td></tr><tr><td>19914</td></tr><tr><td>19918</td></tr><tr><td>19973</td></tr><tr><td>19989</td></tr><tr><td>20166</td></tr><tr><td>20175</td></tr><tr><td>20179</td></tr><tr><td>20196</td></tr><tr><td>20215</td></tr><tr><td>20221</td></tr><tr><td>20415</td></tr><tr><td>20629</td></tr><tr><td>20795</td></tr><tr><td>20821</td></tr><tr><td>20846</td></tr><tr><td>20875</td></tr><tr><td>20986</td></tr><tr><td>21137</td></tr><tr><td>21492</td></tr><tr><td>21701</td></tr><tr><td>21814</td></tr><tr><td>21921</td></tr><tr><td>21960</td></tr><tr><td>22185</td></tr><tr><td>22209</td></tr><tr><td>22242</td></tr><tr><td>22249</td></tr><tr><td>22314</td></tr><tr><td>22374</td></tr><tr><td>22495</td></tr><tr><td>22746</td></tr><tr><td>22747</td></tr><tr><td>22888</td></tr><tr><td>22914</td></tr><tr><td>23206</td></tr><tr><td>23241</td></tr><tr><td>23263</td></tr><tr><td>23484</td></tr><tr><td>23538</td></tr><tr><td>23542</td></tr><tr><td>23666</td></tr><tr><td>23706</td></tr><tr><td>23711</td></tr><tr><td>24129</td></tr><tr><td>24285</td></tr><tr><td>24289</td></tr><tr><td>24366</td></tr><tr><td>24717</td></tr><tr><td>24990</td></tr><tr><td>25633</td></tr><tr><td>26690</td></tr><tr><td>26995</td></tr><tr><td>32065</td></tr><tr><td>32789</td></tr><tr><td>34279</td></tr></tbody></table></div>
+```
+
+
+Data: Velocities of 82 galaxies in the Corona Borealis region, R MASS package `galaxies` (Roeder 1990; Postman, Huchra & Geller 1986); licence: GPL-2 | GPL-3 (MASS). [CSV](clay/data/galaxies.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def velocities (map (fn [row] (/ (:velocity row) 1000.0)) galaxies))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def rules [:terrell-scott :scott :sturges :doane :rice :sqrt :freedman-diaconis :shimazaki-shinomoto :cross-validation])
+```
+:::
+
+
+| rule | 82 galaxies | 272 waiting times |
+|:--|:--|:--|
+| `:terrell-scott` | 6 | 9 |
+| `:scott` | 7 | 8 |
+| `:sturges` | 8 | 10 |
+| `:doane` | 9 | 12 |
+| `:rice` | 9 | 13 |
+| `:sqrt` | 10 | 17 |
+| `:freedman-diaconis` | 15 | 8 |
+| `:shimazaki-shinomoto` | 20 | 21 |
+| `:cross-validation` | 20 | 21 |
+
+::: {.clay-image}
+![](statistics.histograms_files/image3.png)
+:::
+
+
+Six bins hide the gaps between the groups of galaxies near 10, 20 and 33 thousand km/s, more bins show them.
+
+
+#### Rounded values
+
+For rounded values the error of the last two rules keeps falling once the bins are narrower than the rounding, so
+their number of bins is limited to the range divided by twice the smallest distance of two values.
+
+Five thousand normal values, rounded to one decimal:
+
+
+::: {.sourceClojure}
+```clojure
+(def rounded (let [rng (r/rng :mersenne 111)] (vec (repeatedly 5000 (fn [] (m/approx (r/grandom rng) 1))))))
+```
+:::
+
+
+::: {.callout-important title="Possible issue: false gaps in rounded data"}
+
+A bin which is not a multiple of the rounding step holds a different number of possible values than its neighbour. The rule of Freedman and Diaconis gives 50 bins, 0.15 wide, for values rounded to 0.1, and the histogram shows gaps which are not in the data. Edges in the middle between the possible values, a multiple of the step apart, remove them:
+
+::: {.clay-image}
+![](statistics.histograms_files/image4.png)
+:::
+
+
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/estimate-bins (range 100)) ;; => 5
+(s/estimate-bins (range 100) :sturges) ;; => 8
+(s/estimate-bins (range 100) 7) ;; => 7
+(s/estimate-bins (map (fn [x] (* x x)) (range 100)) :doane) ;; => 10
+(s/estimate-bins (map (fn [x] (* x x)) (range 100)) :cross-validation {:candidates 50, :shifts 5}) ;; => 12
+(s/estimate-bins [3 3 3]) ;; => 1
+```
+:::
+
+
+:::
+
+
+## Bin rules
+
+::: {.callout-tip title="Defined functions"}
+::: {layout-ncol=3}
+::: {}
+**Sample size**
+
+
+- [`bins/sqrt`](#ref-fastmath-stats-bins--sqrt)
+- [`bins/sturges`](#ref-fastmath-stats-bins--sturges)
+- [`bins/rice`](#ref-fastmath-stats-bins--rice)
+- [`bins/terrell-scott`](#ref-fastmath-stats-bins--terrell_scott)
+:::
+
+::: {}
+**Values**
+
+
+- [`bins/doane`](#ref-fastmath-stats-bins--doane)
+- [`bins/scott`](#ref-fastmath-stats-bins--scott)
+- [`bins/freedman-diaconis`](#ref-fastmath-stats-bins--freedman_diaconis)
+:::
+
+::: {}
+**Search**
+
+
+- [`bins/cross-validation-bins`](#ref-fastmath-stats-bins--cross_validation_bins)
+- [`bins/shimazaki-shinomoto-bins`](#ref-fastmath-stats-bins--shimazaki_shinomoto_bins)
+:::
+:::
+:::
+
+`fastmath.stats.bins` holds the rules of [Number of bins](#number-of-bins) as functions. Use them when only the
+sample size is known, or to avoid the cost of conversion for data in an array. The formulas are the same. Unlike
+`estimate-bins`, they do not limit the result to the number of values.
+
+The calls:
+
+
+* `(bins/sqrt n)`, `(bins/sturges n)`, `(bins/rice n)`, `(bins/terrell-scott n)` - from the sample size; return a
+  long.
+
+* `(bins/doane avs n)`, `(bins/scott avs n)`, `(bins/freedman-diaconis avs n)` - from the values; return a long.
+* `(bins/cross-validation-bins avs)`, `(bins/cross-validation-bins avs opts)` - the search; return a long.
+* `(bins/shimazaki-shinomoto-bins avs)`, `(bins/shimazaki-shinomoto-bins avs opts)` - the search; return a long.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `n` | the sample size | an integer; below 1 gives 1 |
+| `avs` | the values | a `double` array of `n` elements; other sequences throw |
+| `opts` | a map | `:candidates` and `:shifts`, see [Number of bins](#number-of-bins) |
+
+The rules based on the sample size grow at different rates:
+
+::: {.clay-image}
+![](statistics.histograms_files/image5.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def waiting-array (double-array waiting))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(bins/scott waiting-array 272) (s/estimate-bins waiting :scott)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[8 8]
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(bins/sqrt 1000) ;; => 32
+(bins/sturges 1000) ;; => 11
+(bins/rice 1000) ;; => 20
+(bins/terrell-scott 1000) ;; => 13
+(bins/doane (double-array [1 2 3 4 50]) 5) ;; => 6
+(bins/scott (double-array [1 2 3 4 50]) 5) ;; => 2
+(bins/freedman-diaconis (double-array [1 2 3 4 50]) 5) ;; => 2
+(bins/cross-validation-bins (double-array [1 2 3 4 50])) ;; => 5
+(bins/shimazaki-shinomoto-bins (double-array [1 2 3 4 50]) {:shifts 3}) ;; => 5
+```
+:::
+
+
+:::
+
+
+## Two dimensions
+
+::: {.callout-tip title="Defined functions"}
+
+- [`histogram2d`](#ref-fastmath-stats--histogram2d)
+- [`estimate-grid-size`](#ref-fastmath-stats--estimate_grid_size)
+:::
+
+`histogram2d` counts points per cell of a [grid](utilities.grid.html) covering the plane. It shows the density of
+many points, where a scatter plot turns into one dark area. `estimate-grid-size` suggests the size of the cells.
+
+The calls:
+
+
+* `(histogram2d vs)` - square cells of an estimated size; returns a map.
+* `(histogram2d vs size-or-estimate-method)` - a given size or rule; returns a map.
+* `(histogram2d vs size-or-estimate-method opts)` - another shape of cells, offset, options of the rule; returns a
+  map.
+
+* `(estimate-grid-size vs)`, `(estimate-grid-size vs estimate-method)`, `(estimate-grid-size vs estimate-method
+  opts)` - the size of a cell; return a double.
+
+The returned map has only the occupied cells:
+
+
+* `:size`, `:step` - the number of the occupied cells and the size of a cell;
+* `:samples` - the number of the points;
+* `:min`, `:max` - the corners of the rectangle around the points;
+* `:grid` - the grid object, for `fastmath.grid/corners` and other functions of cells;
+* `:bins` - pairs of the cell coordinates and the count;
+* `:frequencies` - the same pairs as a map;
+* `:bins-maps` - a map per cell: `:cell` (the coordinates), `:mid` (the centre), `:avg` (the mean of its points),
+  `:count`, `:probability`.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `vs` | the points | pairs `[x y]`; an empty sequence gives an empty histogram |
+| `size-or-estimate-method` | the size of a cell | a positive number, or a rule as `estimate-method`; default `:scott-correlated` |
+| `estimate-method` | the rule of the cell area, converted to the size of the chosen shape | `:scott-correlated` (default) - normal data with correlated axes; `:scott` - normal data without correlation; `:freedman-diaconis` - as `:scott` with interquartile ranges; `:cross-validation`, `:shimazaki-shinomoto` - the search for the lowest estimated error |
+| `:grid` | the shape of the cells | `:square` (default), `:pointy-hex`, `:flat-hex` and others, see [Grids](utilities.grid.html) |
+| `:sv` | the offset of the grid | `[sx sy]`, default `[0.0 0.0]` |
+| `:candidates`, `:shifts` | options of the search | positive integers, default 200 and 1 |
+
+Cells have the same size along both axes, so scale the variables first when their units differ. The duration of an
+eruption and the following waiting time, both standardised:
+
+
+::: {.sourceClojure}
+```clojure
+(def eruptions (map vector (s/standardize (map :eruptions geyser)) (s/standardize waiting)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def eruption-size (s/estimate-grid-size eruptions :cross-validation {:grid :pointy-hex}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def eruption-histogram (s/histogram2d eruptions eruption-size {:grid :pointy-hex}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(select-keys eruption-histogram [:size :step :samples :min :max])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:size 54,
+ :step 0.3698403008215524,
+ :samples 272,
+ :min [-1.6539606078279299 -2.052012696343025],
+ :max [1.4125263013270841 1.846486912312886]}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def default-histogram (s/histogram2d eruptions))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn count-at
+  "The count of the cell containing the point `[x y]`."
+  [{:keys [frequencies] g :grid} [x y]]
+  (get frequencies (grid/coords->cell g x y) 0))
+```
+:::
+
+
+The function `count-at` above reads the count of the cell under a point, which draws the histograms:
+
+::: {.clay-image}
+![](statistics.histograms_files/image6.png)
+:::
+
+
+The rules for the same points. The normal rules see one wide cloud, the search sees two narrow ones and suggests
+smaller cells:
+
+| rule | size of a square |
+|:--|:--|
+| `:scott-correlated` | 0.462 |
+| `:scott` | 0.863 |
+| `:freedman-diaconis` | 1.209 |
+| `:cross-validation` | 0.322 |
+| `:shimazaki-shinomoto` | 0.308 |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(:bins (s/histogram2d [[0 0] [0.2 0.3] [1.5 1.5]] 1.0)) ;; => ([#vec2 [0.0, 0.0] 2] [#vec2 [1.0, 1.0] 1])
+(:bins (s/histogram2d [[0 0] [0.2 0.3] [1.5 1.5]] 1.0 {:sv [0.25 0.25]})) ;; => ([#vec2 [-1.0, -1.0] 1] [#vec2 [-1.0, 0.0] 1] [#vec2 [1.0, 1.0] 1])
+(map :mid (:bins-maps (s/histogram2d [[0 0] [0.2 0.3] [1.5 1.5]] 1.0))) ;; => (#vec2 [0.5, 0.5] #vec2 [1.5, 1.5])
+(:samples (s/histogram2d [])) ;; => 0
+(s/estimate-grid-size [[0 0] [1 2] [2 1] [3 3]]) ;; => 2.180823871184286
+(s/estimate-grid-size [[0 0] [1 2] [2 1] [3 3]] :scott {:grid :flat-hex}) ;; => 3.4374931281439345
+(s/estimate-grid-size [[1 1]]) ;; => 1.0
+```
+:::
+
+
+:::
+
+A single point has no spread, the size is then 1.0.
+
+
+## Cell areas
+
+::: {.callout-tip title="Defined functions"}
+::: {layout-ncol=2}
+::: {}
+**Formulas**
+
+
+- [`bins/scott-correlated`](#ref-fastmath-stats-bins--scott_correlated)
+- [`bins/scott-2d`](#ref-fastmath-stats-bins--scott_2d)
+- [`bins/freedman-diaconis-2d`](#ref-fastmath-stats-bins--freedman_diaconis_2d)
+:::
+
+::: {}
+**Search**
+
+
+- [`bins/cross-validation-2d`](#ref-fastmath-stats-bins--cross_validation_2d)
+- [`bins/shimazaki-shinomoto-2d`](#ref-fastmath-stats-bins--shimazaki_shinomoto_2d)
+:::
+:::
+:::
+
+The rules behind `estimate-grid-size` return the area of a cell instead of its size. Use them for cells you draw
+yourself, e.g. rectangles.
+
+For $n$ points with the standard deviations $s_x$, $s_y$ and the correlation $\rho$:
+
+
+* `scott-2d`, the best rectangle for uncorrelated normal data:
+
+$$A = \frac{\sqrt{48 \pi}\, s_x s_y}{\sqrt{n}}$$
+
+
+* `freedman-diaconis-2d`, the same with $s$ replaced by $\text{IQR} / 1.349$;
+
+
+* `scott-correlated`, the best cell of equal sides for correlated normal data:
+
+$$A = \sqrt{\frac{96 \pi\, s_x s_y (1 - \rho^2)^{3/2}}{n \left(1/s_x^2 + 1/s_y^2\right)}}$$
+
+
+* `cross-validation-2d` and `shimazaki-shinomoto-2d` minimise the errors shown in [Number of bins](#number-of-bins)
+  with the area $A$ in place of the width $h$.
+
+The calls:
+
+
+* `(bins/scott-correlated xs ys)`, `(bins/scott-2d xs ys)`, `(bins/freedman-diaconis-2d xs ys)` - the area; return a
+  double.
+
+* `(bins/cross-validation-2d xs ys type)`, `(bins/cross-validation-2d xs ys type opts)` - the area by the search;
+  return a double.
+
+* `(bins/shimazaki-shinomoto-2d xs ys type)`, `(bins/shimazaki-shinomoto-2d xs ys type opts)` - the area by the
+  search; return a double.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `xs`, `ys` | the coordinates of the points | two `double` arrays of the same length; fewer than two points give 0.0 or `NaN` |
+| `type` | the shape of the cells | a keyword of [Grids](utilities.grid.html), e.g. `:square` |
+| `opts` | a map | `:sv` - the offset of the grid; `:candidates`, `:shifts` - see [Number of bins](#number-of-bins) |
+
+The correlation makes the cells smaller. A square with the area of `scott-correlated` has the size returned by
+`estimate-grid-size`:
+
+
+::: {.sourceClojure}
+```clojure
+(def eruption-xs (double-array (map first eruptions)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def eruption-ys (double-array (map second eruptions)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(bins/scott-2d eruption-xs eruption-ys) (bins/scott-correlated eruption-xs eruption-ys)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.7445795481845239 0.21304061906051783]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(m/sqrt (bins/scott-correlated eruption-xs eruption-ys)) (s/estimate-grid-size eruptions)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.46156323408663935 0.46156323408663935]
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(bins/scott-2d (double-array [0 1 2 3]) (double-array [0 2 1 3])) ;; => 10.233267079464884
+(bins/scott-correlated (double-array [0 1 2 3]) (double-array [0 2 1 3])) ;; => 4.755992757127214
+(bins/freedman-diaconis-2d (double-array [0 1 2 3]) (double-array [0 2 1 3])) ;; => 21.087334026079407
+(bins/cross-validation-2d eruption-xs eruption-ys :square) ;; => 0.10379573329681069
+(bins/shimazaki-shinomoto-2d eruption-xs eruption-ys :square {:shifts 2}) ;; => 0.09094941372108127
+```
+:::
+
+
+:::
+
+
+## Comparison
+
+The question is which rule gives the histogram closest to the true density. Four densities $f$ are known, and 50
+samples of 500 values are drawn from each:
+
+
+::: {.sourceClojure}
+```clojure
+(def known-densities
+  [["normal" [[1.0 0.0 1.0]]]
+   ["two peaks" [[0.5 -2.5 0.6] [0.5 2.5 0.6]]]
+   ["narrow and wide" [[0.7 0.0 1.5] [0.3 3.0 0.15]]]
+   ["heavy tails" [[0.9 0.0 0.8] [0.1 0.0 5.0]]]])
+```
+:::
+
+
+Each density is a mixture of normal distributions, a list of the weight, the mean and the standard deviation of its
+parts:
+
+
+::: {.sourceClojure}
+```clojure
+(defn normal-mixture [parts]
+  (r/distribution :mixture {:weights (map first parts)
+                            :distrs (map (fn [[_ mean sd]] (r/distribution :normal {:mu mean :sd sd})) parts)
+                            :rng (r/rng :mersenne 91)}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def mixtures (for [[label parts] known-densities] [label (normal-mixture parts)]))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.histograms_files/image7.png)
+:::
+
+
+The error is the integrated squared error of the histogram density $\hat{f}$:
+
+$$\text{ISE} = \int \left(\hat{f}(x) - f(x)\right)^2 dx = \sum_j \frac{p_j^2}{h_j} - 2 \sum_j \frac{p_j}{h_j} \int_{e_{j-1}}^{e_j} f(x)\, dx + \int f(x)^2 dx$$
+
+
+::: {.sourceClojure}
+```clojure
+(defn squared-error [mixture sample rule]
+  (+ (calc/integrate (fn [x] (let [y (r/pdf mixture x)] (* y y))) ##-Inf ##Inf)
+     (reduce + (map (fn [{:keys [min max step probability]}]
+                      (/ (- (* probability probability)
+                            (* 2.0 probability (- (r/cdf mixture max) (r/cdf mixture min))))
+                         step))
+                    (:bins-maps (s/histogram sample rule))))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def mixture-samples (vec (for [[label mixture] mixtures] [label mixture (vec (repeatedly 50 (fn [] (vec (r/->seq mixture 500)))))])))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def density-errors
+  (vec (for [rule rules]
+         [(str rule) (apply array-map
+                            (mapcat (fn [[label mixture samples]]
+                                      [label (s/mean (map (fn [sample] (squared-error mixture sample rule)) samples))])
+                                    mixture-samples))])))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.histograms_files/image8.png)
+:::
+
+
+For the normal density the rules differ little. `:scott` and `:freedman-diaconis` take the distance of two peaks
+for the spread of the data, so their bins are too wide there, but both do well with heavy tails. The rules based on
+the sample size do not see the shape at all. `:cross-validation` and `:shimazaki-shinomoto` pay a little for the
+normal density and are never far from the best rule. Here they always choose the same bins.
+
+
+## Use cases
+
+
+#### Two kinds of eruptions
+
+Separate the short from the long waiting times of the geyser:
+
+1. Build a histogram fine enough to show both peaks.
+2. Find the emptiest bin between them.
+3. Split the sample there and describe both parts.
+
+Step 1:
+
+
+::: {.sourceClojure}
+```clojure
+(def fine-histogram (s/histogram waiting :rice))
+```
+:::
+
+
+Step 2. The peaks are near 55 and 80 minutes:
+
+
+::: {.sourceClojure}
+```clojure
+(def valley (apply min-key :count (filter (fn [bin] (< 55 (:mid bin) 80)) (:bins-maps fine-histogram))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+valley
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:min 63.38461538461539,
+ :max 67.46153846153847,
+ :count 10,
+ :step 4.07692307692308,
+ :mid 65.42307692307693,
+ :avg 65.0,
+ :probability 0.03676470588235294}
+
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.histograms_files/image9.png)
+:::
+
+
+Step 3, the share, the mean and the standard deviation of each part:
+
+
+::: {.sourceClojure}
+```clojure
+(for [part [(filter (fn [x] (< x (:mid valley))) waiting) (remove (fn [x] (< x (:mid valley))) waiting)]]
+  {:share (/ (count part) 272.0) :mean (s/mean part) :stddev (s/stddev part)})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+({:share 0.35661764705882354,
+  :mean 54.391752577319586,
+  :stddev 5.613519211523581}
+ {:share 0.6433823529411765,
+  :mean 80.04571428571428,
+  :stddev 5.867127538249201})
+
+```
+:::
+
+
+
+#### A histogram as a density
+
+Estimate the probability of waiting between 60 and 70 minutes from the binned data only:
+
+1. Compute the density of every bin.
+2. Compare it with a kernel density.
+3. Add the parts of the bins inside the interval and compare with the sample.
+
+Step 1:
+
+
+::: {.sourceClojure}
+```clojure
+(def bin-densities (map (fn [{:keys [min max probability step]}] [min max (/ probability step)]) (:bins-maps fine-histogram)))
+```
+:::
+
+
+Step 2:
+
+
+::: {.sourceClojure}
+```clojure
+(def waiting-density (k/kernel-density :gaussian waiting))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.histograms_files/image10.png)
+:::
+
+
+Step 3:
+
+
+::: {.sourceClojure}
+```clojure
+(reduce + (map (fn [[lower upper density]] (* density (max 0.0 (- (min upper 70.0) (max lower 60.0))))) bin-densities))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.10391231964483907
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(/ (count (filter (fn [x] (<= 60 x 70)) waiting)) 272.0)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.11029411764705882
+
+```
+:::
+
+
+The binned data know the counts, not the positions inside the bins, so the two values differ a little.
+
+
+## Reference
+
+### Histogram {.unnumbered}
+
+##### `histogram` {#ref-fastmath-stats--histogram .reference-entry}
+
+::: {.reference-arglists}
+`(histogram vs)`  
+`(histogram vs bins-or-estimate-method)`  
+`(histogram vs bins-or-estimate-method [mn mx])`  
+`(histogram vs bins-or-estimate-method mn mx)`  
+:::
+
+Builds a histogram of `vs`, partitioning the data into equal-width bins and counting the samples in each.
+
+`vs` can also be a sequence of sequences, in which case a shared set of bin boundaries is derived across all of them (from their combined extent and the largest estimated bin count), and a histogram is computed for each inner sequence using those boundaries, letting the results be compared directly.
+
+Parameters:
+
+
+- `vs` (sequence of numbers, or sequence of sequences of numbers): Input data.
+- `bins-or-estimate-method` (keyword, long or sequence): Number of bins, or bin-count estimation method, see [`estimate-bins`](#ref-fastmath-stats--estimate_bins) (default `:freedman-diaconis`). Alternatively, a sequence of numbers to use directly as explicit bin boundaries (intervals).
+- `mn`, `mx` (doubles, or a 2-element vector `[mn mx]`): Optional bounds. When provided, data is filtered to keep only values in `[mn,mx]` before binning, and this range is used instead of the data extent. Ignored when `bins-or-estimate-method` is a sequence of boundaries, since its own extent is used instead.
+
+Returns a map (or, when `vs` is a sequence of sequences, a sequence of such maps, one per inner sequence, sharing the same `:intervals`) with the following keys:
+
+
+- `:size`: number of bins.
+- `:step`: average distance between bins.
+- `:samples`: number of samples actually used (after filtering to `[mn,mx]`).
+- `:min`, `:max`: lower and upper bounds used for binning.
+- `:bins`: sequence of pairs `[bin-lower-bound bin-count]`.
+- `:bins-maps`: sequence of maps, one per bin, with keys `:min` (lower bound), `:max` (upper bound), `:mid` (middle value), `:step` (actual bin width), `:count` (number of elements), `:avg` (average value of the elements in the bin), and `:probability` (fraction of samples in the bin).
+- `:intervals`: the bin boundaries used to build the histogram.
+- `:frequencies`: a map from each bin's `:avg` to its `:count`.
+
+If the difference between `mn` and `mx` is `0`, the number of bins is set to `1`.
+
+See also [`estimate-bins`](#ref-fastmath-stats--estimate_bins).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2190){.reference-source}
+
+
+### Number of bins {.unnumbered}
+
+##### `estimate-bins` {#ref-fastmath-stats--estimate_bins .reference-entry}
+
+::: {.reference-arglists}
+`(estimate-bins vs)`  
+`(estimate-bins vs bins-or-estimate-method)`  
+`(estimate-bins vs bins-or-estimate-method opts)`  
+:::
+
+Estimates a suitable number of bins for a histogram of `vs`.
+
+Several standard rules of thumb are available, balancing resolution against noise: some rely only on sample size, while others also take the spread or shape of the data into account.
+
+Parameters:
+
+
+- `vs` (sequence of numbers): Input data.
+- `bins-or-estimate-method` (keyword or long): Estimation method to use, or an explicit bin count. Defaults to `:freedman-diaconis`. One of:
+  - `:sqrt`: `ceil(sqrt(n))`, depends only on sample size, the simplest of the estimators.
+  - `:sturges`: `ceil(log2(n)) + 1`, assumes roughly normal data, tends to undersmooth for large or non-normal samples.
+  - `:rice`: `ceil(2 * cbrt(n))`, depends only on sample size.
+  - `:terrell-scott`: `ceil(cbrt(2 * n))`, depends only on sample size, an asymptotically minimal-risk rule related to `:rice`.
+  - `:doane`: a refinement of Sturges' rule that accounts for the sample skewness (see [`skewness`](statistics.shape_intervals.html#ref-fastmath-stats--skewness)), better suited for non-normal data.
+  - `:scott`: bin width `3.5 * stddev / cbrt(n)`, assumes roughly normal data.
+  - `:freedman-diaconis` (default): bin width `2 * IQR / cbrt(n)` (see [`iqr`](statistics.location_spread.html#ref-fastmath-stats--iqr)), robust to outliers.
+  - `:cross-validation`: the bin count minimizing the leave-one-out cross-validation estimate of the integrated squared error (Rudemo 1982, `stone` in numpy), adapts to the shape of the data, see [`fastmath.stats.bins/cross-validation-bins`](#ref-fastmath-stats-bins--cross_validation_bins).
+  - `:shimazaki-shinomoto`: the bin count minimizing the cost of Shimazaki and Shinomoto (2007), adapts to the shape of the data, see [`fastmath.stats.bins/shimazaki-shinomoto-bins`](#ref-fastmath-stats-bins--shimazaki_shinomoto_bins).
+  - a `long`: used directly as the number of bins, bypassing estimation.
+- `opts` (map, optional): options of `:cross-validation` and `:shimazaki-shinomoto`, `:candidates` (the number of candidate bin counts, default `200`) and `:shifts` (the number of bin origins the cost is averaged over, default `1`).
+
+The data-driven methods (`:cross-validation`, `:shimazaki-shinomoto`) pass over the data once per candidate and vary more from sample to sample than the rules of thumb. For discretized data their bin count is limited to the range divided by twice the smallest gap between values.
+
+Returns the estimated number of bins as a long, never higher than the number of samples in `vs` when a method is used. An explicit bin count is returned unchanged.
+
+See also [`histogram`](#ref-fastmath-stats--histogram).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2055){.reference-source}
+
+
+### Bin rules {.unnumbered}
+
+##### `bins/sqrt` {#ref-fastmath-stats-bins--sqrt .reference-entry}
+
+::: {.reference-arglists}
+`(bins/sqrt n)`  
+:::
+
+Estimates the number of histogram bins for a sample of size `n` using the square-root choice.
+
+Formula: `ceil(sqrt(n))`. Depends only on sample size; the simplest of the
+bin-count estimators, used as the default by several spreadsheet and
+plotting tools.
+
+Parameters:
+
+
+- `n` (`long`): The sample size.
+
+Returns the estimated number of bins as a positive `long` (at least `1`,
+including when `n < 1`).
+
+See also [`sturges`](#ref-fastmath-stats-bins--sturges), [`rice`](#ref-fastmath-stats-bins--rice), [`terrell-scott`](#ref-fastmath-stats-bins--terrell_scott), [`doane`](#ref-fastmath-stats-bins--doane), [`scott`](#ref-fastmath-stats-bins--scott),
+[`freedman-diaconis`](#ref-fastmath-stats-bins--freedman_diaconis).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bins.clj#L75){.reference-source}
+
+
+##### `bins/sturges` {#ref-fastmath-stats-bins--sturges .reference-entry}
+
+::: {.reference-arglists}
+`(bins/sturges n)`  
+:::
+
+Estimates the number of histogram bins for a sample of size `n` using Sturges' rule.
+
+Formula: `ceil(log2(n)) + 1`. Assumes roughly normal data; tends to
+under-smooth (recommend too few bins) for large or non-normal samples.
+
+Parameters:
+
+
+- `n` (`long`): The sample size.
+
+Returns the estimated number of bins as a positive `long` (at least `1`,
+including when `n < 1`, since `log2` of a non-positive `n` is not finite).
+
+See also [`rice`](#ref-fastmath-stats-bins--rice), [`doane`](#ref-fastmath-stats-bins--doane), [`scott`](#ref-fastmath-stats-bins--scott), [`freedman-diaconis`](#ref-fastmath-stats-bins--freedman_diaconis).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bins.clj#L39){.reference-source}
+
+
+##### `bins/rice` {#ref-fastmath-stats-bins--rice .reference-entry}
+
+::: {.reference-arglists}
+`(bins/rice n)`  
+:::
+
+Estimates the number of histogram bins for a sample of size `n` using the Rice rule.
+
+Formula: `ceil(2 * cbrt(n))`. Depends only on sample size (no distributional
+assumption), generally recommending more bins than [`sturges`](#ref-fastmath-stats-bins--sturges).
+
+Parameters:
+
+
+- `n` (`long`): The sample size.
+
+Returns the estimated number of bins as a positive `long` (at least `1`).
+
+See also [`sturges`](#ref-fastmath-stats-bins--sturges), [`doane`](#ref-fastmath-stats-bins--doane), [`scott`](#ref-fastmath-stats-bins--scott), [`freedman-diaconis`](#ref-fastmath-stats-bins--freedman_diaconis), [`sqrt`](#ref-fastmath-stats-bins--sqrt),
+[`terrell-scott`](#ref-fastmath-stats-bins--terrell_scott).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bins.clj#L58){.reference-source}
+
+
+##### `bins/terrell-scott` {#ref-fastmath-stats-bins--terrell_scott .reference-entry}
+
+::: {.reference-arglists}
+`(bins/terrell-scott n)`  
+:::
+
+Estimates the number of histogram bins for a sample of size `n` using the Terrell-Scott rule.
+
+Formula: `ceil(cbrt(2 * n))`. Depends only on sample size; an
+asymptotically minimal-risk rule (Terrell & Scott, 1985) related to
+[`rice`](#ref-fastmath-stats-bins--rice)'s formula but with the factor of `2` inside, rather than outside,
+the cube root.
+
+Parameters:
+
+
+- `n` (`long`): The sample size.
+
+Returns the estimated number of bins as a positive `long` (at least `1`,
+including when `n < 1`).
+
+See also [`sturges`](#ref-fastmath-stats-bins--sturges), [`rice`](#ref-fastmath-stats-bins--rice), [`sqrt`](#ref-fastmath-stats-bins--sqrt), [`doane`](#ref-fastmath-stats-bins--doane), [`scott`](#ref-fastmath-stats-bins--scott),
+[`freedman-diaconis`](#ref-fastmath-stats-bins--freedman_diaconis).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bins.clj#L96){.reference-source}
+
+
+##### `bins/doane` {#ref-fastmath-stats-bins--doane .reference-entry}
+
+::: {.reference-arglists}
+`(bins/doane avs n)`  
+:::
+
+Estimates the number of histogram bins for `avs` using Doane's rule.
+
+A refinement of [`sturges`](#ref-fastmath-stats-bins--sturges) that accounts for the sample skewness, giving
+better results than Sturges' rule for non-normal (skewed) data. `avs` must
+be the same data `n` was counted from.
+
+Formula: `1 + log2(n) + log2(1 + |g1|/sigma_g1)`, where `g1` is the sample
+skewness and `sigma_g1 = sqrt(6*(n-2)/((n+1)*(n+3)))` is its estimated
+standard error.
+
+Parameters:
+
+
+- `avs` (`double` array): The data.
+- `n` (`long`): The sample size, `(count avs)`.
+
+Returns the estimated number of bins as a positive `long` (at least `1`;
+always `1` when `n < 3`, since skewness is undefined below 3 points).
+
+See also [`sturges`](#ref-fastmath-stats-bins--sturges), [`rice`](#ref-fastmath-stats-bins--rice), [`scott`](#ref-fastmath-stats-bins--scott), [`freedman-diaconis`](#ref-fastmath-stats-bins--freedman_diaconis).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bins.clj#L118){.reference-source}
+
+
+##### `bins/scott` {#ref-fastmath-stats-bins--scott .reference-entry}
+
+::: {.reference-arglists}
+`(bins/scott avs n)`  
+:::
+
+Estimates the number of histogram bins for `avs` using Scott's rule.
+
+Bin width: `3.5 * stddev / cbrt(n)`, then bin count is the data range
+divided by that width, rounded up. Assumes roughly normal data.
+
+If the estimated bin width is (near) zero (e.g. `avs` has near-zero
+variance), falls back to a more robust width estimate -- see
+`scott-fd-helper` for the exact fallback chain and its terminal case
+(returns `1` when even that is degenerate).
+
+Parameters:
+
+
+- `avs` (`double` array): The data.
+- `n` (`long`): The sample size, `(count avs)`. Must match `(count avs)`;
+  `avs` must be non-empty when `n >= 1`.
+
+Returns the estimated number of bins as a positive `long` (at least `1`,
+including when `n < 1`, since there is then no data to derive a range from).
+
+See also [`sturges`](#ref-fastmath-stats-bins--sturges), [`rice`](#ref-fastmath-stats-bins--rice), [`doane`](#ref-fastmath-stats-bins--doane), [`freedman-diaconis`](#ref-fastmath-stats-bins--freedman_diaconis).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bins.clj#L147){.reference-source}
+
+
+##### `bins/freedman-diaconis` {#ref-fastmath-stats-bins--freedman_diaconis .reference-entry}
+
+::: {.reference-arglists}
+`(bins/freedman-diaconis avs n)`  
+:::
+
+Estimates the number of histogram bins for `avs` using the Freedman-Diaconis rule.
+
+Bin width: `2 * IQR / cbrt(n)`, then bin count is the data range divided by
+that width, rounded up. Robust to outliers (uses the interquartile range
+rather than standard deviation).
+
+If the estimated bin width is (near) zero (e.g. `avs` has near-zero IQR),
+falls back to a more robust width estimate -- see `scott-fd-helper` for
+the exact fallback chain and its terminal case (returns `1` when even that
+is degenerate).
+
+Parameters:
+
+
+- `avs` (`double` array): The data.
+- `n` (`long`): The sample size, `(count avs)`. Must match `(count avs)`;
+  `avs` must be non-empty when `n >= 1`.
+
+Returns the estimated number of bins as a positive `long` (at least `1`,
+including when `n < 1`, since there is then no data to derive a range from).
+
+See also [`sturges`](#ref-fastmath-stats-bins--sturges), [`rice`](#ref-fastmath-stats-bins--rice), [`doane`](#ref-fastmath-stats-bins--doane), [`scott`](#ref-fastmath-stats-bins--scott).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bins.clj#L178){.reference-source}
+
+
+##### `bins/cross-validation-bins` {#ref-fastmath-stats-bins--cross_validation_bins .reference-entry}
+
+::: {.reference-arglists}
+`(bins/cross-validation-bins avs)`  
+`(bins/cross-validation-bins avs opts)`  
+:::
+
+Estimates the number of histogram bins for `avs` by leave-one-out cross-validation (Rudemo 1982; `stone` in numpy).
+
+For `N` equal bins over the range of the data (width `h`), the estimated integrated squared error of the histogram is, up to a constant, `(2 - (n+1) * sum(p_k^2)) / h`, where `p_k` is the fraction of the data in the bin `k`. The bin count with the lowest cost is returned. Unlike the normal-reference rules ([`scott`](#ref-fastmath-stats-bins--scott), [`freedman-diaconis`](#ref-fastmath-stats-bins--freedman_diaconis)) it adapts to the shape of the data (more bins for multimodal data), at the price of more variability and a pass over the data for every candidate.
+
+Candidates are about `:candidates` bin counts, evenly spaced on the log scale between a quarter and twenty times the [`freedman-diaconis`](#ref-fastmath-stats-bins--freedman_diaconis) count, and not more than `n`. For discretized data (rounded values) the cost decreases without limit once the bins are narrower than the gap between values, so the bin count is limited to the range divided by twice the smallest gap (as in the reference implementation of Shimazaki and Shinomoto). Ties go to the lower bin count.
+
+Parameters:
+
+
+- `avs` (`double` array): the data.
+- `opts` (map, optional):
+  - `:candidates` - the number of candidate bin counts, default: `200`
+  - `:shifts` - the number of bin origins the cost is averaged over (shifted by a fraction of the bin width, a smoother cost), default: `1` (no averaging)
+
+Returns the estimated number of bins as a positive `long`, `1` for less than 2 values or zero range. Throws `ex-info` when `:candidates` or `:shifts` is not an integer at least 1.
+
+See also [`shimazaki-shinomoto-bins`](#ref-fastmath-stats-bins--shimazaki_shinomoto_bins), [`cross-validation-2d`](#ref-fastmath-stats-bins--cross_validation_2d), [`freedman-diaconis`](#ref-fastmath-stats-bins--freedman_diaconis).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bins.clj#L432){.reference-source}
+
+
+##### `bins/shimazaki-shinomoto-bins` {#ref-fastmath-stats-bins--shimazaki_shinomoto_bins .reference-entry}
+
+::: {.reference-arglists}
+`(bins/shimazaki-shinomoto-bins avs)`  
+`(bins/shimazaki-shinomoto-bins avs opts)`  
+:::
+
+Estimates the number of histogram bins for `avs` with the method of Shimazaki and Shinomoto (Neural Computation 19, 2007).
+
+For `N` equal bins over the range of the data (width `h`), the cost `(2 * mean - variance) / h^2` of the bin counts (the biased variance, empty bins included) estimates the integrated squared error of the histogram up to a constant. The bin count with the lowest cost is returned. Like [`cross-validation-bins`](#ref-fastmath-stats-bins--cross_validation_bins) it adapts to the shape of the data; both usually agree.
+
+Candidates, the limit for discretized data and the options are as in [`cross-validation-bins`](#ref-fastmath-stats-bins--cross_validation_bins).
+
+Parameters:
+
+
+- `avs` (`double` array): the data.
+- `opts` (map, optional): `:candidates` (default `200`) and `:shifts` (default `1`), see [`cross-validation-bins`](#ref-fastmath-stats-bins--cross_validation_bins).
+
+Returns the estimated number of bins as a positive `long`, `1` for less than 2 values or zero range.
+
+See also [`cross-validation-bins`](#ref-fastmath-stats-bins--cross_validation_bins), [`shimazaki-shinomoto-2d`](#ref-fastmath-stats-bins--shimazaki_shinomoto_2d).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bins.clj#L452){.reference-source}
+
+
+### Two dimensions {.unnumbered}
+
+##### `histogram2d` {#ref-fastmath-stats--histogram2d .reference-entry}
+
+::: {.reference-arglists}
+`(histogram2d vs)`  
+`(histogram2d vs size-or-estimate-method)`  
+`(histogram2d vs size-or-estimate-method opts)`  
+:::
+
+Builds a 2d histogram of 2d points `vs`, binning them onto a `fastmath.grid` tessellation.
+
+Unlike [`histogram`](#ref-fastmath-stats--histogram), only occupied cells are returned (sparse) — a non-square, non-rectangular tessellation of a bounding box can otherwise include far more empty edge cells than a square binning would. Only a single sequence of points is supported (no [`histogram`](#ref-fastmath-stats--histogram)-style sequence-of-sequences overload).
+
+Parameters:
+
+
+- `vs` (sequence of 2d points): each point a `[x y]` pair (or any 2-element indexable, e.g. `Vec2`).
+- `size-or-estimate-method` (double or keyword, default `:scott-correlated`, `nil` means the default): explicit [`fastmath.grid/grid`](utilities.grid.html#ref-fastmath-grid--grid) `size` (bin width, i.e. anchor-to-anchor spacing), or a bin-size estimation method keyword, see [`estimate-grid-size`](#ref-fastmath-stats--estimate_grid_size).
+- `opts` (map, optional):
+  - `:grid` - the cell type (keyword), one of [`fastmath.grid/cell-names`](utilities.grid.html#ref-fastmath-grid--cell_names), default: `:square`
+  - `:sv` - the grid translating vector `[sx sy]`, see [`fastmath.grid/grid`](utilities.grid.html#ref-fastmath-grid--grid), default: `[0.0 0.0]`
+  - `:candidates`, `:shifts` - options of the data-driven estimation methods, see [`estimate-grid-size`](#ref-fastmath-stats--estimate_grid_size)
+
+The size is estimated on the same grid (cell type and offset) the histogram is built on.
+
+Returns a map, adapted key-by-key from [`histogram`](#ref-fastmath-stats--histogram)'s 1d result (some 1d keys have no 2d equivalent and are replaced or dropped — see each key below):
+
+
+- `:size`: number of *occupied* bins (not all cells in the bounding region).
+- `:step`: the grid's resolved `size`.
+- `:samples`: number of input points (`(count vs)`).
+- `:min`, `:max`: the 2d bounding box of `vs`, as `[x y]` pairs. `nil` when `vs` is empty.
+- `:bins`: sequence of `[cell-coords count]` pairs (cell-coords is a `[q r]` `Vec2`, from [`fastmath.grid/coords->cell`](utilities.grid.html#ref-fastmath-grid--coords__GT_cell)) — the 2d analogue of 1d `[bin-lower-bound count]`.
+- `:bins-maps`: sequence of maps, one per occupied cell, with keys `:cell` (`[q r]`), `:mid` (the cell's geometric center, [`fastmath.grid/cell->mid`](utilities.grid.html#ref-fastmath-grid--cell__GT_mid)), `:avg` (centroid of the *actual points* landing in that cell — distinct from `:mid`), `:count`, `:probability` (fraction of samples in the bin). No `:min`/`:max`/`:step` (no per-bin interval bounds in 2d) and no `:corners` (derivable from `:grid` + `:cell` via [`fastmath.grid/corners`](utilities.grid.html#ref-fastmath-grid--corners)).
+- `:grid`: the constructed grid object (satisfies `fastmath.protocols/GridProto`; not the cell type keyword of the `:grid` option) — lets callers call [`fastmath.grid/corners`](utilities.grid.html#ref-fastmath-grid--corners)/[`fastmath.grid/cell->anchor`](utilities.grid.html#ref-fastmath-grid--cell__GT_anchor)/etc. on any returned cell without reconstructing the grid. Replaces 1d `:intervals`, which has no 2d equivalent.
+- `:frequencies`: a map from each occupied cell's coords to its count (repurposed from 1d's avg-value-keyed map, which would have duplicated `:bins` in 2d).
+
+Empty `vs` returns a well-formed, empty result (`:size` `0`, `:samples` `0`, `:min`/`:max` `nil`, `:bins`/`:bins-maps` `()`, `:frequencies` `{}`) rather than throwing.
+
+Throws `ex-info` (from [`fastmath.grid/grid`](utilities.grid.html#ref-fastmath-grid--grid)) when an explicit `size` is not a positive finite number or `:grid` is not one of [`fastmath.grid/cell-names`](utilities.grid.html#ref-fastmath-grid--cell_names), also for empty `vs`; an estimated size is always valid.
+
+See also [`histogram`](#ref-fastmath-stats--histogram), [`estimate-grid-size`](#ref-fastmath-stats--estimate_grid_size), [`fastmath.grid/grid`](utilities.grid.html#ref-fastmath-grid--grid).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2238){.reference-source}
+
+
+##### `estimate-grid-size` {#ref-fastmath-stats--estimate_grid_size .reference-entry}
+
+::: {.reference-arglists}
+`(estimate-grid-size vs)`  
+`(estimate-grid-size vs estimate-method)`  
+`(estimate-grid-size vs estimate-method opts)`  
+:::
+
+Estimates a suitable `fastmath.grid` `size` for a 2d histogram ([`histogram2d`](#ref-fastmath-stats--histogram2d)) of 2d points `vs`.
+
+Every method estimates a cell area (in `fastmath.stats.bins`), converted into the `size` of the cell type `:grid` via [`fastmath.grid/area->size`](utilities.grid.html#ref-fastmath-grid--area__GT_size), so the estimated area is consistent across cell types.
+
+Parameters:
+
+
+- `vs` (sequence of 2d points): each point a `[x y]` pair (or any 2-element indexable, e.g. `Vec2`).
+- `estimate-method` (keyword, default `:scott-correlated`, `nil` means the default):
+  - `:scott-correlated`: the normal-reference rule for cells of one shape and size, taking the correlation of the axes into account ([`fastmath.stats.bins/scott-correlated`](#ref-fastmath-stats-bins--scott_correlated)); cheap, smaller cells than `:scott` for correlated data.
+  - `:scott`: the multivariate normal-reference rule (Scott 1992), the area of the best rectangle for uncorrelated normal data ([`fastmath.stats.bins/scott-2d`](#ref-fastmath-stats-bins--scott_2d)).
+  - `:freedman-diaconis`: `:scott` with the standard deviations replaced by `IQR / 1.349` ([`fastmath.stats.bins/freedman-diaconis-2d`](#ref-fastmath-stats-bins--freedman_diaconis_2d)); robust to outliers and heavy tails, coarse for multimodal data.
+  - `:cross-validation`: the cell size minimizing the leave-one-out cross-validation estimate of the integrated squared error, counted on the grid of [`histogram2d`](#ref-fastmath-stats--histogram2d) ([`fastmath.stats.bins/cross-validation-2d`](#ref-fastmath-stats-bins--cross_validation_2d)).
+  - `:shimazaki-shinomoto`: the cell size minimizing the cost of Shimazaki and Shinomoto (2007), counted on the grid of [`histogram2d`](#ref-fastmath-stats--histogram2d) ([`fastmath.stats.bins/shimazaki-shinomoto-2d`](#ref-fastmath-stats-bins--shimazaki_shinomoto_2d)).
+- `opts` (map, optional):
+  - `:grid` - the cell type, one of [`fastmath.grid/cell-names`](utilities.grid.html#ref-fastmath-grid--cell_names), default: `:square`
+  - `:sv` - the grid offset (translating vector) of [`histogram2d`](#ref-fastmath-stats--histogram2d), default: `[0.0 0.0]` (used by the data-driven methods)
+  - `:candidates` - the number of candidate cell sizes, default: `200` (data-driven methods)
+  - `:shifts` - the number of grid offsets the cost is averaged over, default: `1` (data-driven methods)
+
+The rules of thumb (`:scott-correlated`, `:scott`, `:freedman-diaconis`) assume roughly normal data and give coarse cells for multimodal or curved data. The data-driven methods adapt to the shape of the data, pass over the data once per candidate and vary more from sample to sample; for discretized data their cell area is at least four times the product of the smallest gaps between values along the axes.
+
+Points on a line have no 2d density, the size is then the 1d bin width along the line: for any line with `:scott-correlated` (the 1d Scott width), for a line parallel to an axis with every method (the 1d Freedman-Diaconis width with `:freedman-diaconis`, the 1d Scott width otherwise).
+
+Returns the estimated `size` as a `double`. Falls back to `1.0` when the area cannot be estimated (`vs` has fewer than 2 points or is constant), rather than propagating `0.0`/`NaN`/`Infinity` into [`fastmath.grid/grid`](utilities.grid.html#ref-fastmath-grid--grid). Throws `ex-info` when `:candidates` or `:shifts` is not an integer at least 1.
+
+See also [`histogram2d`](#ref-fastmath-stats--histogram2d), [`estimate-bins`](#ref-fastmath-stats--estimate_bins), [`fastmath.grid/area->size`](utilities.grid.html#ref-fastmath-grid--area__GT_size).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2098){.reference-source}
+
+
+### Cell areas {.unnumbered}
+
+##### `bins/scott-correlated` {#ref-fastmath-stats-bins--scott_correlated .reference-entry}
+
+::: {.reference-arglists}
+`(bins/scott-correlated xs ys)`  
+:::
+
+Estimates a 2d histogram bin area for `xs`/`ys` using the normal-reference rule for cells of one shape and size, taking the correlation of the axes into account.
+
+For bivariate normal data with standard deviations `sx`, `sy` and correlation `rho`, the cell area minimizing the asymptotic mean integrated squared error is `sqrt(12 / (n * (R_x + R_y)))`, where `R_x = 1 / (8*pi * sx^3 * sy * (1-rho^2)^(3/2))` (and `R_y` alike) are the integrated squared partial derivatives of the density, so the area is `sqrt(96*pi * sx * sy * (1-rho^2)^(3/2) / (n * (1/sx^2 + 1/sy^2)))`. Correlated data gets smaller cells than with [`scott-2d`](#ref-fastmath-stats-bins--scott_2d); for uncorrelated data with equal spreads both rules give the same area. Strongly correlated data gets very small cells: the area goes to zero as `rho` goes to `±1`.
+
+Grid cells (`fastmath.grid`) have one size and shape, so this rule (the best area for such cells) fits them better than [`scott-2d`](#ref-fastmath-stats-bins--scott_2d) (the area of the best rectangle) when the spreads of the axes differ.
+
+Points on a line (exactly one constant axis, or axes correlated up to rounding, `1 - rho^2` below about `1e-12`) have no 2d density: the area is then the square of the 1d [`scott`](#ref-fastmath-stats-bins--scott) bin width along the line, `(3.5 * s * n^(-1/3))^2`, where `s^2 = sx^2 + sy^2` is the variance along the line.
+
+Parameters:
+
+
+- `xs`, `ys` (`double` arrays): the two coordinate axes of the data, same length.
+
+Returns the estimated bin area as a `double`, `##NaN` for less than 2 points or two constant axes (left to the caller).
+
+See also [`scott-2d`](#ref-fastmath-stats-bins--scott_2d), [`freedman-diaconis-2d`](#ref-fastmath-stats-bins--freedman_diaconis_2d).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bins.clj#L270){.reference-source}
+
+
+##### `bins/scott-2d` {#ref-fastmath-stats-bins--scott_2d .reference-entry}
+
+::: {.reference-arglists}
+`(bins/scott-2d xs ys)`  
+:::
+
+Estimates a 2d histogram bin area for `xs`/`ys` using the multivariate normal-reference rule (Scott, D.W. *Multivariate Density Estimation: Theory, Practice, and Visualization*, 1992, p.82), the 2-dimensional generalization of [`scott`](#ref-fastmath-stats-bins--scott).
+
+Computed per axis: `b_x = c * stddev(xs) * n^(-1/4)`, `b_y = c * stddev(ys) * n^(-1/4)`, with `c = (48*pi)^(1/4)` (about `3.504`, the exact constant for 2 dimensions, the 1d [`scott`](#ref-fastmath-stats-bins--scott) uses the rounded `3.5`), then combined into the bin area `b_x * b_y`. This is the area of the best rectangular bin for bivariate normal data without correlation. Callers (e.g. `fastmath.stats/estimate-grid-size`) convert the returned area into a cell size for their grid (e.g. via `fastmath.grid/area->size`).
+
+Points on a line parallel to an axis (exactly one axis with zero variance) have no 2d density: the area is then the square of the 1d [`scott`](#ref-fastmath-stats-bins--scott) bin width of the other axis, `(3.5 * stddev * n^(-1/3))^2`.
+
+This is the histogram form of Scott's rule; it is unrelated to the Scott's/Silverman's rule (exponent `-1/(d+4)`) used for kernel density estimation bandwidth.
+
+Parameters:
+
+
+- `xs`, `ys` (`double` arrays): the two coordinate axes of the data, same length.
+
+Returns the estimated bin area as a `double`. Less than 2 points or two constant axes give `0.0` or `##NaN` rather than an exception; interpreting it (e.g. falling back to a usable default) is left to the caller.
+
+See also [`scott`](#ref-fastmath-stats-bins--scott), [`scott-correlated`](#ref-fastmath-stats-bins--scott_correlated), [`freedman-diaconis-2d`](#ref-fastmath-stats-bins--freedman_diaconis_2d).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bins.clj#L221){.reference-source}
+
+
+##### `bins/freedman-diaconis-2d` {#ref-fastmath-stats-bins--freedman_diaconis_2d .reference-entry}
+
+::: {.reference-arglists}
+`(bins/freedman-diaconis-2d xs ys)`  
+:::
+
+Estimates a 2d histogram bin area for `xs`/`ys` using the 2d Freedman-Diaconis rule: [`scott-2d`](#ref-fastmath-stats-bins--scott_2d) with each standard deviation replaced by the robust estimate `IQR / 1.349`.
+
+Robust to outliers and heavy tails, which inflate the standard deviation. For multimodal data the interquartile range overstates the spread of each mode, so the bins are coarser than with [`scott-2d`](#ref-fastmath-stats-bins--scott_2d).
+
+When exactly one axis has zero IQR (points on a line parallel to an axis, or an axis dominated by one value), the area is the square of the 1d [`freedman-diaconis`](#ref-fastmath-stats-bins--freedman_diaconis) bin width of the other axis, `(2 * IQR * n^(-1/3))^2`.
+
+Parameters:
+
+
+- `xs`, `ys` (`double` arrays): the two coordinate axes of the data, same length.
+
+Returns the estimated bin area as a `double`. Less than 2 points or zero IQR on both axes give `0.0` or `##NaN`, left to the caller.
+
+See also [`scott-2d`](#ref-fastmath-stats-bins--scott_2d), [`scott-correlated`](#ref-fastmath-stats-bins--scott_correlated), [`freedman-diaconis`](#ref-fastmath-stats-bins--freedman_diaconis).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bins.clj#L299){.reference-source}
+
+
+##### `bins/cross-validation-2d` {#ref-fastmath-stats-bins--cross_validation_2d .reference-entry}
+
+::: {.reference-arglists}
+`(bins/cross-validation-2d xs ys type)`  
+`(bins/cross-validation-2d xs ys type opts)`  
+:::
+
+Estimates a 2d histogram cell area for `xs`/`ys` by leave-one-out cross-validation (Rudemo 1982), for cells of the grid `type` (`fastmath.grid`).
+
+For cells of area `A`, the estimated integrated squared error of the histogram is, up to a constant, `(2 - (n+1) * sum(p_k^2)) / A`, where `p_k` is the fraction of the points in the cell `k`. The cell size with the lowest cost is chosen, counting the points on the same grid as `fastmath.stats/histogram2d` (cell type `type`, offset `:sv`). Unlike the normal-reference rules ([`scott-2d`](#ref-fastmath-stats-bins--scott_2d), [`scott-correlated`](#ref-fastmath-stats-bins--scott_correlated), [`freedman-diaconis-2d`](#ref-fastmath-stats-bins--freedman_diaconis_2d)) it adapts to the shape of the data (smaller cells for multimodal or curved data), at the price of more variability and a pass over the data for every candidate.
+
+Candidates are `:candidates` cell sizes, evenly spaced on the log scale between a twentieth and four times the size of the [`freedman-diaconis-2d`](#ref-fastmath-stats-bins--freedman_diaconis_2d) area (the [`scott-2d`](#ref-fastmath-stats-bins--scott_2d) area when that one is not usable). For discretized data (rounded values) the cost decreases without limit once the cells are smaller than the gaps between values, so the cell area is at least `4 * gap_x * gap_y` (the smallest positive gaps along the axes). Ties go to the larger cell.
+
+Parameters:
+
+
+- `xs`, `ys` (`double` arrays): the two coordinate axes of the data, same length.
+- `type` (keyword): the cell type, one of `fastmath.grid/cell-names`.
+- `opts` (map, optional):
+  - `:sv` - the grid offset (translating vector), default: `[0.0 0.0]`
+  - `:candidates` - the number of candidate cell sizes, default: `200`
+  - `:shifts` - the number of grid offsets the cost is averaged over (shifted along the diagonal by a fraction of the size, a smoother cost), default: `1` (no averaging)
+
+Points on a line parallel to an axis (one constant axis) leave no cells to compare: the area is then the square of the 1d [`scott`](#ref-fastmath-stats-bins--scott) bin width along the line, as in [`scott-correlated`](#ref-fastmath-stats-bins--scott_correlated). Other lines, and data with a far outlier, are searched as any other data.
+
+Throws `ex-info` when `:candidates` or `:shifts` is not an integer at least 1.
+
+Returns the estimated cell area as a `double`, `##NaN` for less than 2 points or two constant axes.
+
+See also [`shimazaki-shinomoto-2d`](#ref-fastmath-stats-bins--shimazaki_shinomoto_2d), [`cross-validation-bins`](#ref-fastmath-stats-bins--cross_validation_bins).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bins.clj#L587){.reference-source}
+
+
+##### `bins/shimazaki-shinomoto-2d` {#ref-fastmath-stats-bins--shimazaki_shinomoto_2d .reference-entry}
+
+::: {.reference-arglists}
+`(bins/shimazaki-shinomoto-2d xs ys type)`  
+`(bins/shimazaki-shinomoto-2d xs ys type opts)`  
+:::
+
+Estimates a 2d histogram cell area for `xs`/`ys` with the method of Shimazaki and Shinomoto (Neural Computation 19, 2007), for cells of the grid `type` (`fastmath.grid`).
+
+For cells of area `A`, the cost `(2 * mean - variance) / A^2` of the cell counts (the biased variance) estimates the integrated squared error of the histogram up to a constant. The counts include the empty cells in the index range of the occupied cells (all cells of the rows and columns of the grid that contain points). Like [`cross-validation-2d`](#ref-fastmath-stats-bins--cross_validation_2d) it adapts to the shape of the data; both usually agree.
+
+Candidates, the limit for discretized data, points on a line parallel to an axis and the options are as in [`cross-validation-2d`](#ref-fastmath-stats-bins--cross_validation_2d).
+
+Parameters:
+
+
+- `xs`, `ys` (`double` arrays): the two coordinate axes of the data, same length.
+- `type` (keyword): the cell type, one of `fastmath.grid/cell-names`.
+- `opts` (map, optional): `:sv`, `:candidates` and `:shifts`, see [`cross-validation-2d`](#ref-fastmath-stats-bins--cross_validation_2d).
+
+Returns the estimated cell area as a `double`, `##NaN` for less than 2 points or two constant axes.
+
+See also [`cross-validation-2d`](#ref-fastmath-stats-bins--cross_validation_2d), [`shimazaki-shinomoto-bins`](#ref-fastmath-stats-bins--shimazaki_shinomoto_bins).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bins.clj#L613){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/statistics/histograms.clj">clay/statistics/histograms.clj</a></small></small></pre></div>
+```

@@ -1,0 +1,1413 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Effect size {.unnumbered}
+
+This page will cover the size of a difference or an association, with confidence intervals. It is not written yet: it lists its functions with their reference.
+
+
+## Pooled spread
+
+::: {.callout-tip title="Defined functions"}
+
+- [`pooled-variance`](#ref-fastmath-stats--pooled_variance)
+- [`pooled-stddev`](#ref-fastmath-stats--pooled_stddev)
+- [`pooled-mad`](#ref-fastmath-stats--pooled_mad)
+:::
+
+
+## Difference of means
+
+::: {.callout-tip title="Defined functions"}
+
+- [`cohens-d`](#ref-fastmath-stats--cohens_d)
+- [`cohens-d-corrected`](#ref-fastmath-stats--cohens_d_corrected)
+- [`hedges-g`](#ref-fastmath-stats--hedges_g)
+- [`hedges-g-corrected`](#ref-fastmath-stats--hedges_g_corrected)
+- [`hedges-g*`](#ref-fastmath-stats--hedges_g_STAR_)
+- [`glass-delta`](#ref-fastmath-stats--glass_delta)
+- [`cohens-d-ci`](#ref-fastmath-stats--cohens_d_ci)
+- [`means-ratio`](#ref-fastmath-stats--means_ratio)
+- [`means-ratio-corrected`](#ref-fastmath-stats--means_ratio_corrected)
+:::
+
+
+## Ordinal and overlap
+
+::: {.callout-tip title="Defined functions"}
+
+- [`cliffs-delta`](#ref-fastmath-stats--cliffs_delta)
+- [`ameasure`](#ref-fastmath-stats--ameasure)
+- [`wmw-odds`](#ref-fastmath-stats--wmw_odds)
+- [`p-overlap`](#ref-fastmath-stats--p_overlap)
+- [`cohens-u1-normal`](#ref-fastmath-stats--cohens_u1_normal)
+- [`cohens-u2-normal`](#ref-fastmath-stats--cohens_u2_normal)
+- [`cohens-u3-normal`](#ref-fastmath-stats--cohens_u3_normal)
+- [`cohens-u1`](#ref-fastmath-stats--cohens_u1)
+- [`cohens-u2`](#ref-fastmath-stats--cohens_u2)
+- [`cohens-u3`](#ref-fastmath-stats--cohens_u3)
+:::
+
+
+## Explained variance
+
+::: {.callout-tip title="Defined functions"}
+
+- [`pearson-r`](#ref-fastmath-stats--pearson_r)
+- [`r2-determination`](#ref-fastmath-stats--r2_determination)
+- [`eta-sq`](#ref-fastmath-stats--eta_sq)
+- [`omega-sq`](#ref-fastmath-stats--omega_sq)
+- [`epsilon-sq`](#ref-fastmath-stats--epsilon_sq)
+- [`cohens-f2`](#ref-fastmath-stats--cohens_f2)
+- [`cohens-f`](#ref-fastmath-stats--cohens_f)
+- [`cohens-q`](#ref-fastmath-stats--cohens_q)
+- [`anova-eta-sq`](#ref-fastmath-stats--anova_eta_sq)
+- [`anova-omega-sq`](#ref-fastmath-stats--anova_omega_sq)
+- [`anova-epsilon-sq`](#ref-fastmath-stats--anova_epsilon_sq)
+- [`anova-cohens-f2`](#ref-fastmath-stats--anova_cohens_f2)
+- [`anova-cohens-f`](#ref-fastmath-stats--anova_cohens_f)
+- [`anova-eta-sq-ci`](#ref-fastmath-stats--anova_eta_sq_ci)
+- [`rank-eta-sq`](#ref-fastmath-stats--rank_eta_sq)
+- [`rank-epsilon-sq`](#ref-fastmath-stats--rank_epsilon_sq)
+:::
+
+
+## Reference
+
+### Pooled spread {.unnumbered}
+
+##### `pooled-variance` {#ref-fastmath-stats--pooled_variance .reference-entry}
+
+::: {.reference-arglists}
+`(pooled-variance groups)`  
+`(pooled-variance groups method)`  
+:::
+
+Calculates the pooled variance of several samples, a weighted combination of their individual variances, used when the samples are assumed to share a common (unknown) variance.
+
+Parameters:
+
+
+- `groups` (sequence of sequences of numbers): The independent samples to pool.
+- `method` (keyword): Pooling method. Defaults to `:unbiased`. One of:
+  - `:unbiased` (default): each group's variance is weighted by its degrees of freedom `n_i - 1`, then the weighted sum is divided by the total degrees of freedom `sum(n_i) - k`, where `k` is the number of groups. This is the classic unbiased pooled-variance estimator.
+  - `:biased`: same weighted sum of variances as `:unbiased`, but divided by the total sample size `sum(n_i)` instead of the total degrees of freedom.
+  - `:avg`: plain, unweighted average of the individual group variances, each group contributing equally regardless of its size.
+
+Returns the pooled variance as a double.
+
+See also [`pooled-stddev`](#ref-fastmath-stats--pooled_stddev), [`variance`](statistics.location_spread.html#ref-fastmath-stats--variance), [`cohens-d`](#ref-fastmath-stats--cohens_d).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L31){.reference-source}
+
+
+##### `pooled-stddev` {#ref-fastmath-stats--pooled_stddev .reference-entry}
+
+::: {.reference-arglists}
+`(pooled-stddev groups)`  
+`(pooled-stddev groups method)`  
+:::
+
+Calculates the pooled standard deviation of several samples, the square root of [`pooled-variance`](#ref-fastmath-stats--pooled_variance).
+
+Parameters:
+
+
+- `groups` (sequence of sequences of numbers): The independent samples to pool.
+- `method` (keyword): Pooling method, see [`pooled-variance`](#ref-fastmath-stats--pooled_variance) for details. Defaults to `:unbiased`.
+
+Returns the pooled standard deviation as a double.
+
+See also [`pooled-variance`](#ref-fastmath-stats--pooled_variance), [`stddev`](statistics.location_spread.html#ref-fastmath-stats--stddev), [`cohens-d`](#ref-fastmath-stats--cohens_d).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L56){.reference-source}
+
+
+##### `pooled-mad` {#ref-fastmath-stats--pooled_mad .reference-entry}
+
+::: {.reference-arglists}
+`(pooled-mad groups)`  
+`(pooled-mad groups const)`  
+:::
+
+Calculates a pooled, robust measure of scale across several samples, based on the median absolute deviation (MAD) of their pooled residuals.
+
+Each group is first centered by subtracting its own median, and all the centered groups are then concatenated into a single pooled sample of residuals, whose MAD is computed and scaled by `const`.
+
+Parameters:
+
+
+- `groups` (sequence of sequences of numbers): The independent samples to pool.
+- `const` (double): Scaling constant applied to the MAD of the pooled residuals. Defaults to `1.4826022185056023`, the constant that makes MAD a consistent estimator of the standard deviation for normally distributed data, see [`median-absolute-deviation`](statistics.location_spread.html#ref-fastmath-stats--median_absolute_deviation).
+
+Returns the pooled MAD as a double.
+
+See also [`median-absolute-deviation`](statistics.location_spread.html#ref-fastmath-stats--median_absolute_deviation), [`pooled-variance`](#ref-fastmath-stats--pooled_variance), [`pooled-stddev`](#ref-fastmath-stats--pooled_stddev).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L70){.reference-source}
+
+
+### Difference of means {.unnumbered}
+
+##### `cohens-d` {#ref-fastmath-stats--cohens_d .reference-entry}
+
+::: {.reference-arglists}
+`(cohens-d [group1 group2])`  
+`(cohens-d group1 group2)`  
+`(cohens-d group1 group2 method)`  
+:::
+
+Calculate Cohen's d effect size between two groups.
+
+Cohen's d is a standardized measure used to quantify the magnitude of the
+difference between the means of two independent groups. It expresses the mean
+difference in terms of standard deviation units.
+
+The most common formula for Cohen's d is:
+
+    d = (mean(group1) - mean(group2)) / pooled_stddev
+
+where `pooled_stddev` is the pooled standard deviation of the two groups,
+calculated under the assumption of equal variances.
+
+Parameters:
+
+
+- `group1` (seq of numbers): The first independent sample.
+- `group2` (seq of numbers): The second independent sample.
+- `method` (optional keyword): Specifies the method for calculating the pooled standard deviation,
+  affecting the denominator of the formula. Possible values are `:unbiased` (default),
+  `:biased`, or `:avg`. See [`pooled-stddev`](#ref-fastmath-stats--pooled_stddev) for details on these methods.
+
+Returns the calculated Cohen's d effect size as a double.
+
+Interpretation guidelines (approximate for normal distributions):
+
+- |d| = 0.2: small effect
+- |d| = 0.5: medium effect
+- |d| = 0.8: large effect
+
+Assumptions:
+
+- The two samples are independent.
+- Data within each group are approximately normally distributed.
+- The choice of `:method` implies assumptions about equal variances (default `:unbiased` and `:biased` assume equal variances, while `:avg` does not but might be less standard).
+
+See also [`hedges-g`](#ref-fastmath-stats--hedges_g) (a version bias-corrected for small sample sizes),
+[`glass-delta`](#ref-fastmath-stats--glass_delta) (an alternative effect size measure using the control group standard deviation),
+[`pooled-stddev`](#ref-fastmath-stats--pooled_stddev).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L91){.reference-source}
+
+
+##### `cohens-d-corrected` {#ref-fastmath-stats--cohens_d_corrected .reference-entry}
+
+::: {.reference-arglists}
+`(cohens-d-corrected [group1 group2])`  
+`(cohens-d-corrected group1 group2)`  
+`(cohens-d-corrected group1 group2 method)`  
+:::
+
+Calculates Cohen's d effect size corrected for bias in small sample sizes.
+
+This function applies a correction factor (derived from the gamma function) to
+Cohen's d ([`cohens-d`](#ref-fastmath-stats--cohens_d)) to provide a less biased estimate of the population
+effect size when sample sizes are small. This corrected measure is sometimes
+referred to as Hedges' g, though this function specifically implements the
+correction applied to Cohen's d.
+
+The correction factor is `(1 - 3 / (4 * df - 1))` where `df` is the degrees of
+freedom used in the standard Cohen's d calculation.
+
+Parameters:
+
+
+- `group1` (seq of numbers): The first independent sample.
+- `group2` (seq of numbers): The second independent sample.
+- `method` (optional keyword): Specifies the method for calculating the pooled
+  standard deviation, affecting the denominator of the formula (passed to
+  [`cohens-d`](#ref-fastmath-stats--cohens_d)). Possible values are `:unbiased` (default), `:biased`, or `:avg`.
+  See [`pooled-stddev`](#ref-fastmath-stats--pooled_stddev) for details on these methods.
+
+Returns the calculated bias-corrected Cohen's d effect size as a double.
+
+Note: While this function is named `cohens-d-corrected`, Hedges' g (calculated
+by [`hedges-g-corrected`](#ref-fastmath-stats--hedges_g_corrected)) also applies a similar small-sample bias correction.
+Differences might exist based on the specific correction formula or degree of
+freedom definition used. This function uses `(count group1) + (count group2) - 2`
+as the degrees of freedom for the correction by default (when `:unbiased` method
+is used for `cohens-d`).
+
+See also [`cohens-d`](#ref-fastmath-stats--cohens_d), [`hedges-g`](#ref-fastmath-stats--hedges_g), [`hedges-g-corrected`](#ref-fastmath-stats--hedges_g_corrected).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L140){.reference-source}
+
+
+##### `hedges-g` {#ref-fastmath-stats--hedges_g .reference-entry}
+
+::: {.reference-arglists}
+`(hedges-g [group1 group2])`  
+`(hedges-g group1 group2)`  
+:::
+
+Calculates Hedges's g effect size for comparing the means of two independent groups.
+
+Hedges's g is a standardized measure quantifying the magnitude of the difference
+between the means of two independent groups. It is similar to Cohen's d but
+uses the *unbiased* pooled standard deviation in the denominator.
+
+This implementation calculates g using the unbiased pooled standard deviation as the denominator.
+
+Parameters:
+
+
+- `group1`, `group2` (sequences): The two independent samples directly as arguments.
+
+Returns the calculated Hedges's g effect size as a double.
+
+Note: This specific function uses the unbiased pooled standard deviation but does
+*not* apply the small-sample bias correction factor (often denoted as J)
+sometimes associated with Hedges's g. For a bias-corrected version, see [`hedges-g-corrected`](#ref-fastmath-stats--hedges_g_corrected).
+This function is equivalent to calling `(cohens-d group1 group2 :unbiased)`.
+
+See also [`cohens-d`](#ref-fastmath-stats--cohens_d), [`hedges-g-corrected`](#ref-fastmath-stats--hedges_g_corrected), [`glass-delta`](#ref-fastmath-stats--glass_delta), [`pooled-stddev`](#ref-fastmath-stats--pooled_stddev).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L181){.reference-source}
+
+
+##### `hedges-g-corrected` {#ref-fastmath-stats--hedges_g_corrected .reference-entry}
+
+::: {.reference-arglists}
+`(hedges-g-corrected [group1 group2])`  
+`(hedges-g-corrected group1 group2)`  
+:::
+
+Calculates a small-sample bias-corrected effect size for comparing the means
+of two independent groups, often referred to as a form of Hedges's g.
+
+This function calculates Cohen's d ([`cohens-d`](#ref-fastmath-stats--cohens_d)) using the *unbiased*
+pooled standard deviation (equivalent to [`hedges-g`](#ref-fastmath-stats--hedges_g)), and then applies
+a specific correction factor designed to reduce the bias in the effect size
+estimate for small sample sizes.
+
+The correction factor applied is `(1 - 3 / (4 * df - 1))`, where `df` is the
+degrees of freedom for the unbiased pooled variance calculation (`n1 + n2 - 2`).
+This corresponds to calling [`cohens-d-corrected`](#ref-fastmath-stats--cohens_d_corrected) with the `:unbiased` method
+for pooled standard deviation.
+
+Parameters:
+
+
+- `group1` (seq of numbers): The first independent sample.
+- `group2` (seq of numbers): The second independent sample.
+
+Returns the calculated bias-corrected effect size as a double.
+
+Note: This function applies *a* correction factor. For the more
+standard Hedges's g bias correction using the exact gamma function
+based correction factor, see [`hedges-g*`](#ref-fastmath-stats--hedges_g_STAR_).
+
+See also [`cohens-d`](#ref-fastmath-stats--cohens_d), [`cohens-d-corrected`](#ref-fastmath-stats--cohens_d_corrected), [`hedges-g`](#ref-fastmath-stats--hedges_g), [`hedges-g*`](#ref-fastmath-stats--hedges_g_STAR_),
+[`pooled-stddev`](#ref-fastmath-stats--pooled_stddev).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L206){.reference-source}
+
+
+##### `hedges-g*` {#ref-fastmath-stats--hedges_g_STAR_ .reference-entry}
+
+::: {.reference-arglists}
+`(hedges-g* [group1 group2])`  
+`(hedges-g* group1 group2)`  
+:::
+
+Calculates a less biased estimate of Hedges's g effect size for comparing the means of two independent groups, using the exact J bias correction.
+
+Hedges's g is a standardized measure of the difference between two means. For small sample sizes, the standard Hedges's g (and Cohen's d) can overestimate the true population effect size. This function applies a specific correction factor, often denoted as J, to mitigate this bias.
+
+The calculation involves:
+1. Calculating the standard Hedges's g (equivalent to [`hedges-g`](#ref-fastmath-stats--hedges_g), which uses the unbiased pooled standard deviation).
+2. Calculating the J correction factor based on the degrees of freedom (`n1 + n2 - 2`) using the gamma function.
+3. Multiplying the standard Hedges's g by the J factor.
+
+The J factor is calculated as `(Gamma(df/2) / (sqrt(df/2) * Gamma((df-1)/2)))`.
+
+Parameters:
+
+
+- `group1` (seq of numbers): The first independent sample.
+- `group2` (seq of numbers): The second independent sample.
+
+Returns the calculated bias-corrected Hedges's g effect size as a double.
+
+This version of Hedges's g is generally preferred over the standard version or Cohen's d when working with small sample sizes, as it provides a more accurate estimate of the population effect size.
+
+Assumptions:
+
+- The two samples are independent.
+- Data within each group are approximately normally distributed.
+- Equal variances are assumed for calculating the pooled standard deviation.
+
+See also [`cohens-d`](#ref-fastmath-stats--cohens_d), [`hedges-g`](#ref-fastmath-stats--hedges_g) (uncorrected), [`hedges-g-corrected`](#ref-fastmath-stats--hedges_g_corrected) (another correction method).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L237){.reference-source}
+
+
+##### `glass-delta` {#ref-fastmath-stats--glass_delta .reference-entry}
+
+::: {.reference-arglists}
+`(glass-delta [group1 group2])`  
+`(glass-delta group1 group2)`  
+:::
+
+Calculates Glass's delta (Δ), an effect size measure for the difference
+between two group means, using the standard deviation of the control group.
+
+Glass's delta is used to quantify the magnitude of the difference between an
+experimental group and a control group, specifically when the control group's
+standard deviation is considered a better estimate of the population
+standard deviation than a pooled variance.
+
+Parameters:
+
+
+- `group1` (seq of numbers): The experimental group.
+- `group2` (seq of numbers): The control group.
+
+Returns the calculated Glass's delta as a double.
+
+This measure is less common than [`cohens-d`](#ref-fastmath-stats--cohens_d) or [`hedges-g`](#ref-fastmath-stats--hedges_g) but is preferred
+when the intervention is expected to affect the variance or when group2 (the control)
+is clearly the baseline against which variability should be assessed.
+
+See also [`cohens-d`](#ref-fastmath-stats--cohens_d), [`hedges-g`](#ref-fastmath-stats--hedges_g).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L273){.reference-source}
+
+
+##### `cohens-d-ci` {#ref-fastmath-stats--cohens_d_ci .reference-entry}
+
+::: {.reference-arglists}
+`(cohens-d-ci [group1 group2])`  
+`(cohens-d-ci group1 group2)`  
+`(cohens-d-ci group1 group2 params)`  
+:::
+
+Calculates the confidence interval of Cohen's d for two independent groups, together with d itself.
+
+Uses the noncentral t distribution. It assumes normal data with equal variances.
+
+Parameters:
+
+
+- `group1`, `group2` (sequences of numbers): The groups, also as one pair `[group1 group2]`.
+- `params` (map, optional):
+  - `:alpha` (double, default `0.05`): Significance level. Throws `ex-info` unless it is between 0 and 1.
+
+Returns a vector `[lower-bound upper-bound d]`, `d` is the value of [`cohens-d`](#ref-fastmath-stats--cohens_d). The bounds are `NaN` when `d` is not finite.
+
+See also [`cohens-d`](#ref-fastmath-stats--cohens_d), [`anova-eta-sq-ci`](#ref-fastmath-stats--anova_eta_sq_ci), [`t-test-two-samples`](statistics.tests_location.html#ref-fastmath-stats--t_test_two_samples), [`power-analysis`](statistics.resampling.html#ref-fastmath-stats--power_analysis).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1188){.reference-source}
+
+
+##### `means-ratio` {#ref-fastmath-stats--means_ratio .reference-entry}
+
+::: {.reference-arglists}
+`(means-ratio [group1 group2])`  
+`(means-ratio group1 group2)`  
+`(means-ratio group1 group2 adjusted?)`  
+:::
+
+Calculates the ratio of the mean of `group1` to the mean of `group2`.
+
+This is a measure of effect size in the 'Ratio Family', comparing the central tendency
+of two groups multiplicatively.
+
+Parameters:
+
+
+- `group1` (seq of numbers): The first independent sample. The mean of this group is the numerator.
+- `group2` (seq of numbers): The second independent sample. The mean of this group is the denominator.
+- `adjusted?` (boolean, optional): If `true`, applies a small-sample bias correction to the ratio.
+  Defaults to `false`.
+
+Returns the calculated ratio of means as a double.
+
+A value greater than 1 indicates that `group1` has a larger mean than `group2`.
+A value less than 1 indicates `group1` has a smaller mean.
+A value close to 1 indicates similar means.
+
+The `adjusted?` version attempts to provide a less biased estimate of the population
+mean ratio, particularly for small sample sizes, by incorporating variances into the calculation
+(based on Bickel and Doksum, see also [`means-ratio-corrected`](#ref-fastmath-stats--means_ratio_corrected)).
+
+See also [`means-ratio-corrected`](#ref-fastmath-stats--means_ratio_corrected) (which is equivalent to calling this with `adjusted?` set to `true`).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L299){.reference-source}
+
+
+##### `means-ratio-corrected` {#ref-fastmath-stats--means_ratio_corrected .reference-entry}
+
+::: {.reference-arglists}
+`(means-ratio-corrected [group1 group2])`  
+`(means-ratio-corrected group1 group2)`  
+:::
+
+Calculates a bias-corrected ratio of the mean of `group1` to the mean of `group2`.
+
+This function applies a correction (based on Bickel and Doksum) to the simple
+ratio `mean(group1) / mean(group2)` to reduce bias, particularly for small
+sample sizes.
+
+It is equivalent to calling `(means-ratio group1 group2 true)`.
+
+Parameters:
+
+
+- `group1` (seq of numbers): The first independent sample. The mean of this group
+  is the numerator.
+
+- `group2` (seq of numbers): The second independent sample. The mean of this group
+  is the denominator.
+
+Returns the calculated bias-corrected ratio of means as a double.
+
+See also [`means-ratio`](#ref-fastmath-stats--means_ratio) (for the simple, uncorrected ratio).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L340){.reference-source}
+
+
+### Ordinal and overlap {.unnumbered}
+
+##### `cliffs-delta` {#ref-fastmath-stats--cliffs_delta .reference-entry}
+
+::: {.reference-arglists}
+`(cliffs-delta [group1 group2])`  
+`(cliffs-delta group1 group2)`  
+:::
+
+Calculates Cliff's Delta (δ), a non-parametric effect size measure for assessing the difference between two groups of ordinal or continuous data.
+
+Cliff's Delta quantifies the degree of overlap between two distributions. It represents the probability that a randomly chosen value from the first group is greater than a randomly chosen value from the second group, minus the reverse probability.
+
+Parameters:
+
+
+- `group1` (seq of numbers): The first sample.
+- `group2` (seq of numbers): The second sample.
+
+Returns the calculated Cliff's Delta value as a double.
+
+Interpretation:
+
+
+- A value of +1 indicates complete separation where every value in `group1` is greater than every value in `group2`.
+- A value of -1 indicates complete separation where every value in `group2` is greater than every value in `group1`.
+- A value of 0 indicates complete overlap between the distributions.
+- Values between -1 and 1 indicate varying degrees of overlap. Commonly quoted thresholds, credited to Romano et al. (2006), are: |δ| < 0.147 (negligible), 0.147 ≤ |δ| < 0.33 (small), 0.33 ≤ |δ| < 0.474 (medium), |δ| ≥ 0.474 (large).
+
+Cliff's Delta is a robust measure, suitable for ordinal data or when assumptions of parametric tests (like normality or equal variances) are violated. It is closely related to the [`wmw-odds`](#ref-fastmath-stats--wmw_odds) (Wilcoxon-Mann-Whitney odds) and the [`ameasure`](#ref-fastmath-stats--ameasure) (Vargha-Delaney A).
+
+See also [`wmw-odds`](#ref-fastmath-stats--wmw_odds), [`ameasure`](#ref-fastmath-stats--ameasure), [`cohens-d`](#ref-fastmath-stats--cohens_d), [`glass-delta`](#ref-fastmath-stats--glass_delta).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L363){.reference-source}
+
+
+##### `ameasure` {#ref-fastmath-stats--ameasure .reference-entry}
+
+::: {.reference-arglists}
+`(ameasure [group1 group2])`  
+`(ameasure group1 group2)`  
+:::
+
+Calculates the Vargha-Delaney A measure for two independent samples.
+
+A non-parametric effect size measure quantifying the probability that a randomly chosen value from the first sample (`group1`) is greater than a randomly chosen value from the second sample (`group2`).
+
+Parameters:
+
+
+- `group1`: The first independent sample.
+- `group2`: The second independent sample.
+
+Returns the calculated A measure (a double) in the range [0, 1].
+A value of 0.5 indicates stochastic equality (distributions are overlapping). Values > 0.5 mean `group1` tends to be larger; values < 0.5 mean `group2` tends to be larger.
+
+Related to [`cliffs-delta`](#ref-fastmath-stats--cliffs_delta) and the Wilcoxon-Mann-Whitney U test statistic.
+
+See also [`cliffs-delta`](#ref-fastmath-stats--cliffs_delta), [`wmw-odds`](#ref-fastmath-stats--wmw_odds).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L394){.reference-source}
+
+
+##### `wmw-odds` {#ref-fastmath-stats--wmw_odds .reference-entry}
+
+::: {.reference-arglists}
+`(wmw-odds [group1 group2])`  
+`(wmw-odds group1 group2)`  
+:::
+
+Calculates the Wilcoxon-Mann-Whitney odds (often denoted as ψ) for two independent samples.
+
+This non-parametric effect size measure quantifies the odds that a randomly chosen
+observation from the first group (`group1`) is greater than a randomly chosen
+observation from the second group (`group2`).
+
+The statistic is directly related to [`cliffs-delta`](#ref-fastmath-stats--cliffs_delta) (δ): ψ = (1 + δ) / (1 - δ).
+
+Parameters:
+
+
+- `group1` (seq of numbers): The first independent sample.
+- `group2` (seq of numbers): The second independent sample.
+
+Returns the calculated WMW odds as a double.
+
+Interpretation:
+
+
+- A value greater than 1 indicates that values from `group1` tend to be larger than values from `group2`.
+- A value less than 1 indicates that values from `group1` tend to be smaller than values from `group2`.
+- A value of 1 indicates stochastic equality between the distributions (50/50 odds).
+
+This measure is robust to violations of normality and is suitable for ordinal data.
+It is closely related to Cliff's Delta (δ) and the Mann-Whitney U test statistic.
+
+See also [`cliffs-delta`](#ref-fastmath-stats--cliffs_delta), [`ameasure`](#ref-fastmath-stats--ameasure).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L418){.reference-source}
+
+
+##### `p-overlap` {#ref-fastmath-stats--p_overlap .reference-entry}
+
+::: {.reference-arglists}
+`(p-overlap [group1 group2])`  
+`(p-overlap group1 group2)`  
+`(p-overlap group1 group2 params)`  
+:::
+
+Calculates the overlapping index between the estimated distributions of two samples using Kernel Density Estimation (KDE).
+
+This function estimates the probability density function (PDF) for `group1` and `group2` using KDE and then calculates the area of overlap between the two estimated PDFs. The area of overlap is the integral of the minimum of the two density functions.
+
+Parameters:
+
+
+- `group1` (seq of numbers): The first sample.
+- `group2` (seq of numbers): The second sample.
+- `opts` (map, optional): Options map for KDE and integration:
+  - `:kde` (keyword, default `:gaussian`): The kernel function to use for KDE. See [`fastmath.kernel/kernel-density`](kernels.density.html#ref-fastmath-kernel--kernel_density) for the kernels.
+  - `:bandwidth` (double, optional): The bandwidth for KDE. If omitted, it is automatically estimated.
+  - `:min-iterations` (long, default 3): Minimum number of iterations for Romberg integration.
+  - `:steps` (long, default 500): Number of steps (subintervals) for numerical integration over the relevant range.
+
+Returns the calculated overlapping index as a double, representing the area of overlap between the two estimated distributions. A value closer to 1 indicates greater overlap, while a value closer to 0 indicates less overlap.
+
+This measure quantifies the degree to which two distributions share common values and can be seen as a measure of similarity.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L457){.reference-source}
+
+
+##### `cohens-u1-normal` {#ref-fastmath-stats--cohens_u1_normal .reference-entry}
+
+::: {.reference-arglists}
+`(cohens-u1-normal group1 group2)`  
+`(cohens-u1-normal group1 group2 method)`  
+`(cohens-u1-normal d)`  
+:::
+
+Calculates Cohen's U1, a measure of non-overlap between two distributions assumed to be normal with equal variances.
+
+Cohen's U1 is the proportion of the combined area of both distributions that is not shared.
+A U1 of 0 means complete overlap (distributions are identical), values close to 1 mean almost no overlap.
+
+This measure is calculated directly from Cohen's d statistic ([`cohens-d`](#ref-fastmath-stats--cohens_d)) assuming
+normal distributions and equal variances.
+
+Parameters:
+
+
+- `group1` (seq of numbers): The first sample.
+- `group2` (seq of numbers): The second sample.
+- `method` (optional keyword): Specifies the method for calculating the pooled standard deviation
+  used in the underlying [`cohens-d`](#ref-fastmath-stats--cohens_d) calculation. Possible values are `:unbiased` (default),
+  `:biased`, or `:avg`. See [`pooled-stddev`](#ref-fastmath-stats--pooled_stddev) for details.
+
+- `d` (double): A pre-calculated Cohen's d value. If provided, `group1`, `group2`, and `method` are ignored.
+
+Returns the calculated Cohen's U1 as a double [0, 1].
+
+Assumptions:
+
+- Both samples are drawn from normally distributed populations.
+- The populations have equal variances (homoscedasticity).
+
+See also [`cohens-d`](#ref-fastmath-stats--cohens_d), [`cohens-u2-normal`](#ref-fastmath-stats--cohens_u2_normal), [`cohens-u3-normal`](#ref-fastmath-stats--cohens_u3_normal), [`p-overlap`](#ref-fastmath-stats--p_overlap) (a non-parametric overlap measure).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L495){.reference-source}
+
+
+##### `cohens-u2-normal` {#ref-fastmath-stats--cohens_u2_normal .reference-entry}
+
+::: {.reference-arglists}
+`(cohens-u2-normal group1 group2)`  
+`(cohens-u2-normal group1 group2 method)`  
+`(cohens-u2-normal d)`  
+:::
+
+Calculates Cohen's U2, a measure of overlap between two distributions assumed to be normal with equal variances.
+
+Cohen's U2 quantifies the proportion of scores in the lower-scoring group that are below the point located halfway between the means of the two groups (or equivalently, the proportion of scores in the higher-scoring group that are above this halfway point). This measure is calculated from Cohen's d statistic ([`cohens-d`](#ref-fastmath-stats--cohens_d)) using the standard normal cumulative distribution function ($\Phi$): $\Phi(0.5 |d|)$.
+
+Parameters:
+
+
+- `group1` (seq of numbers): The first sample.
+- `group2` (seq of numbers): The second sample.
+- `method` (optional keyword): Specifies the method for calculating the pooled standard deviation used in the underlying [`cohens-d`](#ref-fastmath-stats--cohens_d) calculation. Possible values are `:unbiased` (default), `:biased`, or `:avg`. See [`pooled-stddev`](#ref-fastmath-stats--pooled_stddev) for details.
+- `d` (double): A pre-calculated Cohen's d value. If provided, `group1`, `group2`, and `method` are ignored.
+
+Returns the calculated Cohen's U2 as a double. The value is in the range [0.5, 1.0]: 0.5 indicates complete overlap, values closer to 1 indicate less overlap.
+
+Assumptions:
+
+- Both samples are drawn from normally distributed populations.
+- The populations have equal variances (homoscedasticity).
+
+See also [`cohens-d`](#ref-fastmath-stats--cohens_d), [`cohens-u1-normal`](#ref-fastmath-stats--cohens_u1_normal), [`cohens-u3-normal`](#ref-fastmath-stats--cohens_u3_normal), [`p-overlap`](#ref-fastmath-stats--p_overlap) (a non-parametric overlap measure).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L526){.reference-source}
+
+
+##### `cohens-u3-normal` {#ref-fastmath-stats--cohens_u3_normal .reference-entry}
+
+::: {.reference-arglists}
+`(cohens-u3-normal group1 group2)`  
+`(cohens-u3-normal group1 group2 method)`  
+`(cohens-u3-normal d)`  
+:::
+
+Calculates Cohen's U3, a measure of overlap between two distributions assumed to be normal with equal variances.
+
+Cohen's U3 quantifies the proportion of scores in the lower-scoring group that fall
+below the mean of the higher-scoring group. It is calculated from Cohen's d statistic
+([`cohens-d`](#ref-fastmath-stats--cohens_d)) using the standard normal cumulative distribution function ($\Phi$):
+`U3 = Φ(d)`.
+
+The measure is asymmetric: `U3(group1, group2)` is not necessarily equal to
+`U3(group2, group1)`. The interpretation depends on which group is considered
+the 'higher-scoring' one based on the sign of d. By convention, the result
+often represents the proportion of the *first* group (`group1`) that is below the
+mean of the *second* group (`group2`) if d is negative, or the proportion of the
+*second* group (`group2`) that is below the mean of the *first* group (`group1`) if d is positive.
+
+Parameters:
+
+
+- `group1` (seq of numbers): The first sample.
+- `group2` (seq of numbers): The second sample.
+- `method` (optional keyword): Specifies the method for calculating the pooled standard deviation
+  used in the underlying [`cohens-d`](#ref-fastmath-stats--cohens_d) calculation. Possible values are `:unbiased` (default),
+  `:biased`, or `:avg`. See [`pooled-stddev`](#ref-fastmath-stats--pooled_stddev) for details.
+
+- `d` (double): A pre-calculated Cohen's d value. If provided, `group1`, `group2`, and `method` are ignored.
+
+Returns the calculated Cohen's U3 as a double [0.0, 1.0].
+A value close to 0.5 suggests significant overlap. Values closer to 0 or 1 suggest
+less overlap (greater separation between the means).
+
+Assumptions:
+
+- Both samples are drawn from normally distributed populations.
+- The populations have equal variances (homoscedasticity).
+
+See also [`cohens-d`](#ref-fastmath-stats--cohens_d), [`cohens-u1-normal`](#ref-fastmath-stats--cohens_u1_normal), [`cohens-u2-normal`](#ref-fastmath-stats--cohens_u2_normal), [`p-overlap`](#ref-fastmath-stats--p_overlap) (a non-parametric overlap measure).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L549){.reference-source}
+
+
+##### `cohens-u1` {#ref-fastmath-stats--cohens_u1 .reference-entry}
+
+::: {.reference-arglists}
+`(cohens-u1 [group1 group2])`  
+`(cohens-u1 group1 group2)`  
+:::
+
+Calculates a non-parametric measure of difference or separation between two samples.
+
+This function computes a value derived from [`cohens-u2`](#ref-fastmath-stats--cohens_u2), which internally
+quantifies a minimal difference between corresponding quantiles of the two
+empirical distributions.
+
+Parameters:
+
+
+- `group1` (seq of numbers): The first sample.
+- `group2` (seq of numbers): The second sample.
+
+Returns the calculated measure as a double, in the range [0, 1] (since
+[`cohens-u2`](#ref-fastmath-stats--cohens_u2) itself is restricted to [0.5, 1]).
+
+Interpretation:
+
+
+- A value of 0 indicates maximum overlap (the two distributions are identical).
+- Higher values indicate a greater separation. The highest value is reached by fully separated samples
+  and is a bit lower than 1, e.g. `(n-2)/(n-1)` for two samples of size `n`.
+
+This measure is symmetric, meaning the order of `group1` and `group2` does not
+affect the result. It is a non-parametric measure applicable to any data samples.
+
+See also [`cohens-u2`](#ref-fastmath-stats--cohens_u2) (the measure this calculation is based on),
+[`cohens-u3`](#ref-fastmath-stats--cohens_u3) (related non-parametric measure), [`cohens-u1-normal`](#ref-fastmath-stats--cohens_u1_normal)
+(the version applicable to normal data).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L686){.reference-source}
+
+
+##### `cohens-u2` {#ref-fastmath-stats--cohens_u2 .reference-entry}
+
+::: {.reference-arglists}
+`(cohens-u2 [group1 group2])`  
+`(cohens-u2 group1 group2)`  
+:::
+
+Calculates a measure of overlap between two samples, referred to as Cohen's U2.
+
+This function quantifies the degree to which the distributions of `group1` and `group2` overlap. It is the proportion of one group that exceeds the same proportion of the other group. A value of 0.5 indicates complete overlap (distributions are identical), higher values indicate less overlap.
+
+The measure is symmetric, meaning `(cohens-u2 group1 group2)` is equal to `(cohens-u2 group2 group1)`.
+
+This is a non-parametric measure, suitable for any data samples, and does not assume normality, unlike [`cohens-u2-normal`](#ref-fastmath-stats--cohens_u2_normal).
+
+Parameters:
+
+
+- `group1`, `group2` (sequences): The two samples directly as arguments.
+
+Returns the calculated Cohen's U2 value as a double. The value ranges from 0.5 to 1. The highest value is reached by fully separated samples and is a bit lower than 1, e.g. `1 - 1/n` for two samples of size `n`.
+
+Implementation note: the underlying objective (a function of the two samples'
+empirical, step-function quantiles) is piecewise-constant with jumps only at
+each sample's empirical cumulative-probability breakpoints, so it is generally
+non-unimodal. The true global minimum is found by an exact search over that
+finite breakpoint set, rather than by a continuous bracketing optimizer (which
+can converge to a non-global local minimum on this kind of objective).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L598){.reference-source}
+
+
+##### `cohens-u3` {#ref-fastmath-stats--cohens_u3 .reference-entry}
+
+::: {.reference-arglists}
+`(cohens-u3 [group1 group2])`  
+`(cohens-u3 group1 group2)`  
+`(cohens-u3 group1 group2 estimation-strategy)`  
+:::
+
+Calculates Cohen's U3 for two samples.
+
+In this implementation, Cohen's U3 is defined as the proportion of values
+in the second sample (`group2`) that are less than the median of the first
+sample (`group1`).
+
+Parameters:
+
+
+- `group1` (seq of numbers): The first sample. The median of this sample is used as the threshold.
+- `group2` (seq of numbers): The second sample. Values from this sample are counted if they fall below the median of `group1`.
+- `estimation-strategy` (optional keyword): The strategy used to estimate the median of `group1`.
+  Defaults to `:legacy`. See [`median`](statistics.location_spread.html#ref-fastmath-stats--median) or [`quantile`](statistics.location_spread.html#ref-fastmath-stats--quantile) for available strategies
+  (e.g., `:r1` through `:r9`).
+
+Returns the calculated proportion as a double between 0.0 and 1.0.
+
+Interpretation:
+
+
+- A value close to 0 means most values in `group2` are greater than or equal to the median of `group1`.
+- A value close to 0.5 means approximately half the values in `group2` are below the median of `group1`.
+- A value close to 1 means most values in `group2` are less than the median of `group1`.
+
+Note: This measure is **not symmetric**. `(cohens-u3 group1 group2)` is generally
+not equal to `(cohens-u3 group2 group1)`.
+
+This is a non-parametric measure, suitable for any data samples, and does not
+assume normality, unlike [`cohens-u3-normal`](#ref-fastmath-stats--cohens_u3_normal).
+
+See also [`cohens-u3-normal`](#ref-fastmath-stats--cohens_u3_normal) (the version applicable to normal data), [`cohens-u2`](#ref-fastmath-stats--cohens_u2)
+(a related symmetric non-parametric measure), [`median`](statistics.location_spread.html#ref-fastmath-stats--median), [`quantile`](statistics.location_spread.html#ref-fastmath-stats--quantile).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L718){.reference-source}
+
+
+### Explained variance {.unnumbered}
+
+##### `pearson-r` {#ref-fastmath-stats--pearson_r .reference-entry}
+
+::: {.reference-arglists}
+`(pearson-r [group1 group2])`  
+`(pearson-r group1 group2)`  
+:::
+
+Calculates the Pearson `r` correlation coefficient between two sequences.
+
+This function is an alias for [`pearson-correlation`](statistics.correlation_distance.html#ref-fastmath-stats--pearson_correlation).
+
+See [`pearson-correlation`](statistics.correlation_distance.html#ref-fastmath-stats--pearson_correlation) for detailed documentation, parameters, and usage examples.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L757){.reference-source}
+
+
+##### `r2-determination` {#ref-fastmath-stats--r2_determination .reference-entry}
+
+::: {.reference-arglists}
+`(r2-determination [group1 group2])`  
+`(r2-determination group1 group2)`  
+:::
+
+Calculates the Coefficient of Determination ($R^2$) between two sequences.
+
+This function computes the square of the Pearson product-moment correlation
+coefficient ([`pearson-correlation`](statistics.correlation_distance.html#ref-fastmath-stats--pearson_correlation)) between `group1` and `group2`.
+
+$R^2$ measures the proportion of the variance in one variable that is predictable
+from the other variable in a linear relationship. For a simple linear regression
+with one independent variable, this value is equivalent to the $R^2$ calculated
+from the Residual Sum of Squares (RSS) and Total Sum of Squares (TSS).
+
+Parameters:
+
+
+- `group1` (seq of numbers): The first sequence.
+- `group2` (seq of numbers): The second sequence.
+
+Both sequences must have the same length.
+
+Returns the calculated $R^2$ value (a double between 0.0 and 1.0) as a double.
+Returns `NaN` if the Pearson correlation cannot be calculated (e.g., one sequence is constant).
+
+See also [`r2`](statistics.correlation_distance.html#ref-fastmath-stats--r2) (for general $R^2$ and adjusted $R^2$), [`pearson-correlation`](statistics.correlation_distance.html#ref-fastmath-stats--pearson_correlation).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L767){.reference-source}
+
+
+##### `eta-sq` {#ref-fastmath-stats--eta_sq .reference-entry}
+
+::: {.reference-arglists}
+`(eta-sq [group1 group2])`  
+`(eta-sq group1 group2)`  
+:::
+
+Calculates a measure of association between two sequences, named `eta-sq` (Eta-squared).
+
+*Note*: The current implementation calculates the R-squared coefficient of determination from a simple linear regression where the first input sequence (`group1`) is treated as the dependent variable and the second (`group2`) as the independent variable. In this context, it quantifies the proportion of the variance in `group1` that is linearly predictable from `group2`.
+
+Parameters:
+
+
+- `group1` (seq of numbers): The first sequence (treated as dependent variable).
+- `group2` (seq of numbers): The second sequence (treated as independent variable).
+
+Returns the calculated R-squared value as a double [0.0, 1.0].
+
+Interpretation:
+
+
+- 0.0 indicates that `group2` explains none of the variance in `group1` linearly.
+- 1.0 indicates that `group2` linearly explains all the variance in `group1`.
+
+While Eta-squared ($\eta^2$) is commonly used in ANOVA to quantify the proportion of variance in a dependent variable explained by group membership, this function's calculation method differs from the standard ANOVA $\eta^2$ unless `group2` explicitly represents numeric codes for two groups.
+
+See also [`r2-determination`](#ref-fastmath-stats--r2_determination) (which is equivalent to this function), [`pearson-correlation`](statistics.correlation_distance.html#ref-fastmath-stats--pearson_correlation), [`omega-sq`](#ref-fastmath-stats--omega_sq), [`epsilon-sq`](#ref-fastmath-stats--epsilon_sq), [`one-way-anova-test`](statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L800){.reference-source}
+
+
+##### `omega-sq` {#ref-fastmath-stats--omega_sq .reference-entry}
+
+::: {.reference-arglists}
+`(omega-sq [group1 group2])`  
+`(omega-sq group1 group2)`  
+`(omega-sq group1 group2 degrees-of-freedom)`  
+:::
+
+Calculates Omega squared (ω²), an effect size measure for the simple linear regression of `group1` on `group2`.
+
+Omega squared estimates the proportion of variance in the dependent variable (`group1`) that is accounted for by the independent variable (`group2`) in the population. It is considered a less biased alternative to [`r2-determination`](#ref-fastmath-stats--r2_determination).
+
+Parameters:
+
+
+- `group1` (seq of numbers): The dependent variable.
+- `group2` (seq of numbers): The independent variable. Must have the same length as `group1`.
+- `degrees-of-freedom` (double, optional): The degrees of freedom for the regression model. Defaults to 1.0, which is standard for simple linear regression and used in the 2-arity version. Providing a different value allows calculating ω² for cases with multiple predictors if the sums of squares are computed for the overall model.
+
+Returns the calculated Omega squared value as a double. The value typically ranges from 0.0 to 1.0.
+
+Interpretation:
+
+
+- 0.0 indicates that `group2` explains none of the variance in `group1` in the population.
+- 1.0 indicates that `group2` perfectly explains the variance in `group1` in the population.
+
+Note: While often presented in the context of ANOVA, this implementation applies the formula to the sums of squares obtained from a simple linear regression between the two sequences. The 3-arity version allows specifying a custom degrees of freedom for regression, which might be relevant for calculating overall $\omega^2$ in multiple regression contexts (where `degrees-of-freedom` would be the number of predictors).
+
+See also [`eta-sq`](#ref-fastmath-stats--eta_sq) (Eta-squared, often based on $R^2$), [`epsilon-sq`](#ref-fastmath-stats--epsilon_sq) (another adjusted R²-like measure), [`r2-determination`](#ref-fastmath-stats--r2_determination) (R-squared).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L824){.reference-source}
+
+
+##### `epsilon-sq` {#ref-fastmath-stats--epsilon_sq .reference-entry}
+
+::: {.reference-arglists}
+`(epsilon-sq [group1 group2])`  
+`(epsilon-sq group1 group2)`  
+:::
+
+Calculates Epsilon squared (ε²), an effect size measure for the simple linear regression of `group1` on `group2`.
+
+Epsilon squared estimates the proportion of variance in the dependent variable (`group1`)
+that is accounted for by the independent variable (`group2`) in the population. It is
+considered a less biased alternative to the sample R-squared ([`r2-determination`](#ref-fastmath-stats--r2_determination)).
+
+The calculation is based on the sums of squares from the simple linear regression of
+`group1` on `group2`.
+
+Parameters:
+
+
+- `group1` (seq of numbers): The dependent variable.
+- `group2` (seq of numbers): The independent variable. Must have the same length as `group1`.
+
+Returns the calculated Epsilon squared value as a double. The value typically ranges
+from 0.0 to 1.0.
+
+Interpretation:
+
+
+- 0.0 indicates that `group2` explains none of the variance in `group1` in the population.
+- 1.0 indicates that `group2` perfectly explains the variance in `group1` in the population.
+
+Note: While often presented in the context of ANOVA, this implementation applies the
+formula to the sums of squares obtained from a simple linear regression between the
+two sequences.
+
+See also [`eta-sq`](#ref-fastmath-stats--eta_sq) (Eta-squared, often based on $R^2$), [`omega-sq`](#ref-fastmath-stats--omega_sq) (another adjusted
+R²-like measure), [`r2-determination`](#ref-fastmath-stats--r2_determination) (R-squared).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L857){.reference-source}
+
+
+##### `cohens-f2` {#ref-fastmath-stats--cohens_f2 .reference-entry}
+
+::: {.reference-arglists}
+`(cohens-f2 [group1 group2])`  
+`(cohens-f2 group1 group2)`  
+`(cohens-f2 group1 group2 type)`  
+:::
+
+Calculates Cohen's f², a measure of effect size often used in ANOVA or regression.
+
+Cohen's f² quantifies the magnitude of the effect of an independent variable or set
+of predictors on a dependent variable, expressed as the ratio of the variance
+explained by the effect to the unexplained variance.
+
+This function allows calculating f² using different measures for the 'Proportion of Variance Explained',
+specified by the `type` parameter:
+
+
+- `:eta` (default): Uses [`eta-sq`](#ref-fastmath-stats--eta_sq) (Eta-squared), which in this implementation is
+  equivalent to the sample $R^2$ from a linear regression of `group1` on `group2`.
+  This is a measure of the proportion of variance explained in the sample.
+
+- `:omega`: Uses [`omega-sq`](#ref-fastmath-stats--omega_sq) (Omega-squared), a less biased estimate of the
+  proportion of variance explained in the population.
+
+- `:epsilon`: Uses [`epsilon-sq`](#ref-fastmath-stats--epsilon_sq) (Epsilon-squared), another less biased estimate
+  of the proportion of variance explained in the population, similar to adjusted $R^2$.
+
+- Any function: A function accepting `group1` and `group2` and returning a double representing the proportion of variance explained.
+
+Parameters:
+
+
+- `group1` (seq of numbers): The dependent variable.
+- `group2` (seq of numbers): The independent variable (or predictor). Must have the same length as `group1`.
+- `type` (keyword, optional): Specifies the measure of 'Proportion of Variance Explained' to use (`:eta`, `:omega`, `:epsilon` or any function). Defaults to `:eta`.
+
+Returns the calculated Cohen's f² effect size as a double. Values range from 0 upwards.
+
+Interpretation Guidelines (approximate, often used for F-tests in ANOVA/regression):
+
+- $f^2 = 0.02$: small effect
+- $f^2 = 0.15$: medium effect
+- $f^2 = 0.35$: large effect
+
+See also [`cohens-f`](#ref-fastmath-stats--cohens_f), [`eta-sq`](#ref-fastmath-stats--eta_sq), [`omega-sq`](#ref-fastmath-stats--omega_sq), [`epsilon-sq`](#ref-fastmath-stats--epsilon_sq).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L892){.reference-source}
+
+
+##### `cohens-f` {#ref-fastmath-stats--cohens_f .reference-entry}
+
+::: {.reference-arglists}
+`(cohens-f [group1 group2])`  
+`(cohens-f group1 group2)`  
+`(cohens-f group1 group2 type)`  
+:::
+
+Calculates Cohen's f, a measure of effect size derived as the square root of Cohen's f² ([`cohens-f2`](#ref-fastmath-stats--cohens_f2)).
+
+Cohen's f is a standardized measure quantifying the magnitude of an effect,
+often used in the context of ANOVA or regression. It is the square root of
+the ratio of the variance explained by the effect to the unexplained variance.
+
+Parameters:
+
+
+- `group1` (seq of numbers): The dependent variable.
+- `group2` (seq of numbers): The independent variable (or predictor). Must have the same length as `group1`.
+- `type` (keyword, optional): Specifies the measure of 'Proportion of Variance Explained'
+  used in the underlying [`cohens-f2`](#ref-fastmath-stats--cohens_f2) calculation. Defaults to `:eta`.
+
+  - `:eta` (default): Uses Eta-squared (sample R²), a measure of variance explained in the sample.
+  - `:omega`: Uses Omega-squared, a less biased estimate of variance explained in the population.
+  - `:epsilon`: Uses Epsilon-squared, another less biased estimate of variance explained in the population.
+  - Any function: A function accepting `group1` and `group2` and returning a double representing the proportion of variance explained.
+
+Returns the calculated Cohen's f effect size as a double. Values range from 0 upwards.
+
+Interpretation:
+
+
+- Values are positive. Larger values indicate a stronger effect (more variance in `group1` explained by `group2`).
+- Cohen's guidelines for interpreting the magnitude of f² (and by extension, f) are:
+  - $f = 0.10$ (approx. $f^2 = 0.01$): small effect
+  - $f = 0.25$ (approx. $f^2 = 0.0625$): medium effect
+  - $f = 0.40$ (approx. $f^2 = 0.16$): large effect
+  (Note: Guidelines are often quoted for f², interpret f as $\sqrt{f^2}$)
+
+See also [`cohens-f2`](#ref-fastmath-stats--cohens_f2), [`eta-sq`](#ref-fastmath-stats--eta_sq), [`omega-sq`](#ref-fastmath-stats--omega_sq), [`epsilon-sq`](#ref-fastmath-stats--epsilon_sq).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L936){.reference-source}
+
+
+##### `cohens-q` {#ref-fastmath-stats--cohens_q .reference-entry}
+
+::: {.reference-arglists}
+`(cohens-q r1 r2)`  
+`(cohens-q group1 group2a group2b)`  
+`(cohens-q group1a group2a group1b group2b)`  
+:::
+
+Compares two correlation coefficients by calculating the difference between their Fisher z-transformations.
+
+The Fisher z-transformation (`atanh`) of a correlation coefficient `r` helps normalize the sampling distribution of correlation coefficients. The difference between two z'-transformed correlations is often used as a test statistic.
+
+The function supports comparing correlations in different scenarios via its arities:
+
+
+- `(cohens-q r1 r2)`: Calculates the difference between the Fisher z-transformations of two correlation values `r1` and `r2` provided directly. This is typically used when comparing two *independent* correlation coefficients (e.g., correlations from two separate studies). Returns `atanh(r1) - atanh(r2)`.
+  - `r1`, `r2` (double): Correlation coefficient values (-1.0 to 1.0).
+
+
+- `(cohens-q group1 group2a group2b)`: Calculates the difference between the correlation of `group1` with `group2a` and the correlation of `group1` with `group2b`. This is commonly used for comparing *dependent* correlations (where `group1` is a common variable). Calculates `atanh(pearson-correlation(group1, group2a)) - atanh(pearson-correlation(group1, group2b))`.
+  - `group1`, `group2a`, `group2b` (sequences): Data sequences from which Pearson correlations are computed.
+
+
+- `(cohens-q group1a group2a group1b group2b)`: Calculates the difference between the correlation of `group1a` with `group2a` and the correlation of `group1b` with `group2b`. This is typically used for comparing two *independent* correlations obtained from two distinct pairs of variables (all four sequences are independent). Calculates `atanh(pearson-correlation(group1a, group2a)) - atanh(pearson-correlation(group1b, group2b))`.
+  - `group1a`, `group2a`, `group1b`, `group2b` (sequences): Data sequences from which Pearson correlations are computed.
+
+Returns the difference between the Fisher z-transformed correlation values as a double.
+
+Note: For comparing dependent correlations (3-arity case), standard statistical tests (e.g., Steiger's test) are more complex than a simple difference of z-transforms and involve the correlation between `group2a` and `group2b`. This function provides the basic difference value.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1090){.reference-source}
+
+
+##### `anova-eta-sq` {#ref-fastmath-stats--anova_eta_sq .reference-entry}
+
+::: {.reference-arglists}
+`(anova-eta-sq xss)`  
+:::
+
+Calculates Eta-squared (η²), the correlation ratio effect size for a one-way ANOVA design.
+
+Eta-squared is the classical correlation ratio: the proportion of the total variance in the (numeric) dependent variable that is accounted for by group membership (the categorical independent variable). Unlike [`eta-sq`](#ref-fastmath-stats--eta_sq) (which fits a straight-line regression between two numeric sequences), this function treats `xss` as a genuine grouping of observations, exactly as used by [`one-way-anova-test`](statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test) and [`kruskal-test`](statistics.tests_location.html#ref-fastmath-stats--kruskal_test), so it correctly captures non-linear (arbitrary group-mean) relationships between the grouping variable and the outcome.
+
+Parameters:
+
+
+- `xss` (sequence of sequences): A collection where each element is a sequence representing a group of observations.
+
+Returns the calculated Eta-squared value as a double, always within `[0.0, 1.0]`.
+
+Interpretation:
+
+
+- `0.0` indicates that group membership explains none of the variance in the outcome.
+- `1.0` indicates that group membership explains all of the variance in the outcome (all within-group variance is zero).
+
+Eta-squared is a sample-based estimate and tends to overestimate the population effect size, especially with small samples or many groups; [`anova-omega-sq`](#ref-fastmath-stats--anova_omega_sq) and [`anova-epsilon-sq`](#ref-fastmath-stats--anova_epsilon_sq) provide less biased alternatives.
+
+See also [`anova-omega-sq`](#ref-fastmath-stats--anova_omega_sq), [`anova-epsilon-sq`](#ref-fastmath-stats--anova_epsilon_sq), [`anova-cohens-f2`](#ref-fastmath-stats--anova_cohens_f2), [`anova-cohens-f`](#ref-fastmath-stats--anova_cohens_f), [`one-way-anova-test`](statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test), [`rank-eta-sq`](#ref-fastmath-stats--rank_eta_sq) (rank-based analogue), [`eta-sq`](#ref-fastmath-stats--eta_sq) (pairwise regression-based measure with a similar name but different design).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L970){.reference-source}
+
+
+##### `anova-omega-sq` {#ref-fastmath-stats--anova_omega_sq .reference-entry}
+
+::: {.reference-arglists}
+`(anova-omega-sq xss)`  
+:::
+
+Calculates Omega-squared (ω²), a less biased effect size for a one-way ANOVA design.
+
+Omega-squared estimates the proportion of variance in the (numeric) dependent variable that is accounted for by group membership (the categorical independent variable) in the population, correcting for the upward bias of [`anova-eta-sq`](#ref-fastmath-stats--anova_eta_sq). It plays the same role for genuinely grouped (categorical) data as [`omega-sq`](#ref-fastmath-stats--omega_sq) does for a pair of numeric sequences related by simple linear regression.
+
+Parameters:
+
+
+- `xss` (sequence of sequences): A collection where each element is a sequence representing a group of observations, as used in [`one-way-anova-test`](statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test).
+
+Returns the calculated Omega-squared value as a double, within `[0.0, 1.0]`. Following common convention (e.g. R's `effectsize` package), a theoretically-possible negative estimate (which can occur when the true effect is close to zero) is clamped to `0.0`.
+
+See also [`anova-eta-sq`](#ref-fastmath-stats--anova_eta_sq), [`anova-epsilon-sq`](#ref-fastmath-stats--anova_epsilon_sq), [`anova-cohens-f2`](#ref-fastmath-stats--anova_cohens_f2), [`anova-cohens-f`](#ref-fastmath-stats--anova_cohens_f), [`one-way-anova-test`](statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test), [`omega-sq`](#ref-fastmath-stats--omega_sq) (pairwise regression-based measure with a similar name but different design).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L993){.reference-source}
+
+
+##### `anova-epsilon-sq` {#ref-fastmath-stats--anova_epsilon_sq .reference-entry}
+
+::: {.reference-arglists}
+`(anova-epsilon-sq xss)`  
+:::
+
+Calculates Epsilon-squared (ε²), a less biased effect size for a one-way ANOVA design.
+
+Epsilon-squared estimates the proportion of variance in the (numeric) dependent variable that is accounted for by group membership (the categorical independent variable) in the population, correcting for the upward bias of [`anova-eta-sq`](#ref-fastmath-stats--anova_eta_sq). It plays the same role for genuinely grouped (categorical) data as [`epsilon-sq`](#ref-fastmath-stats--epsilon_sq) does for a pair of numeric sequences related by simple linear regression.
+
+Parameters:
+
+
+- `xss` (sequence of sequences): A collection where each element is a sequence representing a group of observations, as used in [`one-way-anova-test`](statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test).
+
+Returns the calculated Epsilon-squared value as a double, within `[0.0, 1.0]`. Following common convention (e.g. R's `effectsize` package), a theoretically-possible negative estimate (which can occur when the true effect is close to zero) is clamped to `0.0`.
+
+See also [`anova-eta-sq`](#ref-fastmath-stats--anova_eta_sq), [`anova-omega-sq`](#ref-fastmath-stats--anova_omega_sq), [`anova-cohens-f2`](#ref-fastmath-stats--anova_cohens_f2), [`anova-cohens-f`](#ref-fastmath-stats--anova_cohens_f), [`one-way-anova-test`](statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test), [`epsilon-sq`](#ref-fastmath-stats--epsilon_sq) (pairwise regression-based measure with a similar name but different design), [`rank-epsilon-sq`](#ref-fastmath-stats--rank_epsilon_sq) (rank-based analogue).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1010){.reference-source}
+
+
+##### `anova-cohens-f2` {#ref-fastmath-stats--anova_cohens_f2 .reference-entry}
+
+::: {.reference-arglists}
+`(anova-cohens-f2 xss)`  
+`(anova-cohens-f2 xss type)`  
+:::
+
+Calculates Cohen's f², a measure of effect size for a one-way ANOVA design.
+
+Cohen's f² quantifies the magnitude of the effect of group membership on the (numeric) dependent variable, expressed as the ratio of the variance explained by the effect to the unexplained variance. It is the multi-group, categorical-predictor counterpart of [`cohens-f2`](#ref-fastmath-stats--cohens_f2).
+
+This function allows calculating f² using different measures for the 'Proportion of Variance Explained', specified by the `type` parameter:
+
+
+- `:eta` (default): Uses [`anova-eta-sq`](#ref-fastmath-stats--anova_eta_sq) (Eta-squared / correlation ratio), a measure of the proportion of variance explained in the sample.
+- `:omega`: Uses [`anova-omega-sq`](#ref-fastmath-stats--anova_omega_sq) (Omega-squared), a less biased estimate of the proportion of variance explained in the population.
+- `:epsilon`: Uses [`anova-epsilon-sq`](#ref-fastmath-stats--anova_epsilon_sq) (Epsilon-squared), another less biased estimate of the proportion of variance explained in the population.
+- Any function: A function accepting `xss` and returning a double representing the proportion of variance explained.
+
+Parameters:
+
+
+- `xss` (sequence of sequences): A collection where each element is a sequence representing a group of observations, as used in [`one-way-anova-test`](statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test).
+- `type` (keyword or function, optional): Specifies the measure of 'Proportion of Variance Explained' to use (`:eta`, `:omega`, `:epsilon` or any function). Defaults to `:eta`.
+
+Returns the calculated Cohen's f² effect size as a double. Values range from `0.0` upwards.
+
+Interpretation Guidelines (approximate, often used for F-tests in ANOVA):
+
+- $f^2 = 0.02$: small effect
+- $f^2 = 0.15$: medium effect
+- $f^2 = 0.35$: large effect
+
+See also [`anova-cohens-f`](#ref-fastmath-stats--anova_cohens_f), [`anova-eta-sq`](#ref-fastmath-stats--anova_eta_sq), [`anova-omega-sq`](#ref-fastmath-stats--anova_omega_sq), [`anova-epsilon-sq`](#ref-fastmath-stats--anova_epsilon_sq), [`cohens-f2`](#ref-fastmath-stats--cohens_f2).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1027){.reference-source}
+
+
+##### `anova-cohens-f` {#ref-fastmath-stats--anova_cohens_f .reference-entry}
+
+::: {.reference-arglists}
+`(anova-cohens-f xss)`  
+`(anova-cohens-f xss type)`  
+:::
+
+Calculates Cohen's f, a measure of effect size derived as the square root of Cohen's f² ([`anova-cohens-f2`](#ref-fastmath-stats--anova_cohens_f2)) for a one-way ANOVA design.
+
+Cohen's f is a standardized measure quantifying the magnitude of the effect of group membership on the (numeric) dependent variable. It is the multi-group, categorical-predictor counterpart of [`cohens-f`](#ref-fastmath-stats--cohens_f).
+
+Parameters:
+
+
+- `xss` (sequence of sequences): A collection where each element is a sequence representing a group of observations, as used in [`one-way-anova-test`](statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test).
+- `type` (keyword or function, optional): Specifies the measure of 'Proportion of Variance Explained' used in the underlying [`anova-cohens-f2`](#ref-fastmath-stats--anova_cohens_f2) calculation. Defaults to `:eta`.
+  - `:eta` (default): Uses Eta-squared (correlation ratio), a measure of variance explained in the sample.
+  - `:omega`: Uses Omega-squared, a less biased estimate of variance explained in the population.
+  - `:epsilon`: Uses Epsilon-squared, another less biased estimate of variance explained in the population.
+  - Any function: A function accepting `xss` and returning a double representing the proportion of variance explained.
+
+Returns the calculated Cohen's f effect size as a double. Values range from `0.0` upwards.
+
+Interpretation:
+
+
+- Cohen's guidelines for interpreting the magnitude of f² (and by extension, f) are:
+  - $f = 0.10$ (approx. $f^2 = 0.01$): small effect
+  - $f = 0.25$ (approx. $f^2 = 0.0625$): medium effect
+  - $f = 0.40$ (approx. $f^2 = 0.16$): large effect
+  (Note: Guidelines are often quoted for f², interpret f as $\sqrt{f^2}$)
+
+See also [`anova-cohens-f2`](#ref-fastmath-stats--anova_cohens_f2), [`anova-eta-sq`](#ref-fastmath-stats--anova_eta_sq), [`anova-omega-sq`](#ref-fastmath-stats--anova_omega_sq), [`anova-epsilon-sq`](#ref-fastmath-stats--anova_epsilon_sq), [`cohens-f`](#ref-fastmath-stats--cohens_f).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1062){.reference-source}
+
+
+##### `anova-eta-sq-ci` {#ref-fastmath-stats--anova_eta_sq_ci .reference-entry}
+
+::: {.reference-arglists}
+`(anova-eta-sq-ci xss)`  
+`(anova-eta-sq-ci xss params)`  
+:::
+
+Calculates the confidence interval of eta-squared for one-way ANOVA, together with eta-squared itself.
+
+Uses the noncentral F distribution. It assumes normal data with equal variances.
+
+Parameters:
+
+
+- `xss` (sequence of sequences): The groups.
+- `params` (map, optional):
+  - `:alpha` (double, default `0.05`): Significance level of the two-sided interval. The interval with `:alpha` 0.1 excludes 0 exactly when [`one-way-anova-test`](statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test) is significant at 0.05. Throws `ex-info` unless it is between 0 and 1.
+
+Returns a vector `[lower-bound upper-bound eta-sq]`, `eta-sq` is the value of [`anova-eta-sq`](#ref-fastmath-stats--anova_eta_sq). The bounds are cut at 0. They are `NaN` when the F statistic is not finite.
+
+See also [`anova-eta-sq`](#ref-fastmath-stats--anova_eta_sq), [`cohens-d-ci`](#ref-fastmath-stats--cohens_d_ci), [`one-way-anova-test`](statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1217){.reference-source}
+
+
+##### `rank-eta-sq` {#ref-fastmath-stats--rank_eta_sq .reference-entry}
+
+::: {.reference-arglists}
+`(rank-eta-sq xss)`  
+:::
+
+Calculates the Rank Eta-squared (η²), an effect size measure for the Kruskal-Wallis H-test.
+
+Rank Eta-squared is a non-parametric measure quantifying the proportion of the
+total variability (based on ranks) in the dependent variable that is associated
+with group membership (the independent variable). It is analogous to Eta-squared
+in one-way ANOVA but used for the rank-based Kruskal-Wallis test.
+
+The statistic is calculated based on the Kruskal-Wallis H statistic, the number
+of groups (`k`), and the total number of observations (`n`).
+
+Parameters:
+
+
+- `xss` (sequence of sequences): A collection where each element is a sequence
+  representing a group of observations, as used in [`kruskal-test`](statistics.tests_location.html#ref-fastmath-stats--kruskal_test).
+
+Returns the calculated Rank Eta-squared value as a double, ranging from 0 to 1.
+
+Interpretation:
+
+- A value of 0 indicates no difference in the distributions across groups (all variability is within groups).
+- A value closer to 1 indicates that a large proportion of the variability is
+  due to differences between group ranks.
+
+Rank Eta-squared is a useful supplement to the Kruskal-Wallis test, providing a
+measure of the magnitude of the group effect that is not sensitive to assumptions
+about the data distribution shape (beyond having similar shapes for valid
+interpretation of the Kruskal-Wallis test itself).
+
+See also [`kruskal-test`](statistics.tests_location.html#ref-fastmath-stats--kruskal_test), [`rank-epsilon-sq`](#ref-fastmath-stats--rank_epsilon_sq) (another rank-based effect size).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1118){.reference-source}
+
+
+##### `rank-epsilon-sq` {#ref-fastmath-stats--rank_epsilon_sq .reference-entry}
+
+::: {.reference-arglists}
+`(rank-epsilon-sq xss)`  
+:::
+
+Calculates Rank Epsilon-squared (ε²), a measure of effect size for the Kruskal-Wallis H-test.
+
+Rank Epsilon-squared is a non-parametric measure quantifying the proportion of the
+total variability (based on ranks) in the dependent variable that is associated
+with group membership (the independent variable). It is analogous to Eta-squared
+or Epsilon-squared in one-way ANOVA but used for the rank-based Kruskal-Wallis test.
+
+This function calculates Epsilon-squared based on the Kruskal-Wallis H statistic (`H`)
+and the total number of observations (`n`) across all groups.
+
+Parameters:
+
+
+- `xss` (sequence of sequences): A collection where each element is a sequence
+  representing a group of observations, as used in [`kruskal-test`](statistics.tests_location.html#ref-fastmath-stats--kruskal_test).
+
+Returns the calculated Rank Epsilon-squared value as a double, ranging from 0 to 1.
+
+Interpretation:
+
+
+- A value of 0 indicates no difference in the distributions across groups.
+- A value closer to 1 indicates that a large proportion of the variability is
+  due to differences between group ranks.
+
+Rank Epsilon-squared is a useful supplement to the Kruskal-Wallis test, providing a
+measure of the magnitude of the group effect that is not sensitive to assumptions
+about the data distribution shape (beyond having similar shapes for valid
+interpretation of the Kruskal-Wallis test itself).
+
+See also [`kruskal-test`](statistics.tests_location.html#ref-fastmath-stats--kruskal_test), [`rank-eta-sq`](#ref-fastmath-stats--rank_eta_sq) (another rank-based effect size).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1152){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/statistics/effect_size.clj">clay/statistics/effect_size.clj</a></small></small></pre></div>
+```

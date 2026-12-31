@@ -435,6 +435,30 @@
                4.410622 8.149898 11.373292 -7.1747 3.417676 12.670954 -8.840221 -3.873605
                3.541493 -0.302805 -0.282437 -8.060906])
 
+(t/deftest pi-keys-test
+  (let [xs (range 1 101)]
+    (t/testing "keys are the exact percentages"
+      (t/are [size ks] (= ks (keys (sut/pi xs size)))
+        0.05 [47.5 52.5]
+        0.1 [45.0 55.0]
+        0.683 [15.85 84.15]
+        0.9 [5.0 95.0]
+        0.95 [2.5 97.5]
+        0.9999999 [5.0e-6 99.999995]
+        1.0 [0.0 100.0]))
+    (t/testing "values are the ends of `pi-extent`"
+      (doseq [size [0.05 0.5 0.9 0.95 1.0]]
+        (t/is (= (butlast (sut/pi-extent xs size)) (vals (sut/pi xs size))))))
+    (t/testing "zero size, both bounds are the median"
+      (t/is (= {50.0 50.5} (sut/pi xs 0.0))))))
+
+(t/deftest precomputed-mean-is-not-a-center-test
+  (doseq [f [sut/variance sut/population-variance sut/stddev sut/population-stddev]]
+    (t/is (m/delta-eq (f [1 2 3 10]) (f [1 2 3 10] 100.0)))))
+
+(t/deftest hogg-skewness-of-symmetric-data-test
+  (t/is (m/delta-eq 1.0 (sut/skewness (range 1 11) :hogg))))
+
 (t/deftest percentile-bca-bc-extent-test
   (t/testing "percentile-bc-extent (accel=0.0, no skewness dependency): default (:legacy/type-6)
 and :r7 (type-7) estimation strategies"

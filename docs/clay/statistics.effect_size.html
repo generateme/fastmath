@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Effect size – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./statistics.tests_location.html" rel="next">
+<link href="./statistics.classification.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-390a396b3f73b84e2e3dca8825b9b0df.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./statistics.overview.html">Statistics</a></li><li class="breadcrumb-item"><a href="./statistics.effect_size.html">Effect size</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Statistics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Statistics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.location_spread.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Location and spread</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.shape_intervals.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Shape, intervals and outliers</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.histograms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Histograms</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.transformations.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Transformations</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.correlation_distance.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Correlation and distance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.contingency.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Contingency tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.classification.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Classification</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.effect_size.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Effect size</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.tests_location.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Tests of location and variance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.tests_distribution.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Tests of distribution and counts</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.resampling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Resampling, power and multiple testing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.time_series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Time series</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">Kernels</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.density.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Kernel density estimation</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Utilities</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.grid.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Grids</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#pooled-spread" id="toc-pooled-spread" class="nav-link active" data-scroll-target="#pooled-spread">Pooled spread</a></li>
+  <li><a href="#difference-of-means" id="toc-difference-of-means" class="nav-link" data-scroll-target="#difference-of-means">Difference of means</a></li>
+  <li><a href="#ordinal-and-overlap" id="toc-ordinal-and-overlap" class="nav-link" data-scroll-target="#ordinal-and-overlap">Ordinal and overlap</a></li>
+  <li><a href="#explained-variance" id="toc-explained-variance" class="nav-link" data-scroll-target="#explained-variance">Explained variance</a></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#pooled-spread-1" id="toc-pooled-spread-1" class="nav-link" data-scroll-target="#pooled-spread-1">Pooled spread</a>
+  <ul>
+  <li><a href="#ref-fastmath-stats--pooled_variance" id="toc-ref-fastmath-stats--pooled_variance" class="nav-link" data-scroll-target="#ref-fastmath-stats--pooled_variance"><code>pooled-variance</code></a></li>
+  <li><a href="#ref-fastmath-stats--pooled_stddev" id="toc-ref-fastmath-stats--pooled_stddev" class="nav-link" data-scroll-target="#ref-fastmath-stats--pooled_stddev"><code>pooled-stddev</code></a></li>
+  <li><a href="#ref-fastmath-stats--pooled_mad" id="toc-ref-fastmath-stats--pooled_mad" class="nav-link" data-scroll-target="#ref-fastmath-stats--pooled_mad"><code>pooled-mad</code></a></li>
+  </ul></li>
+  <li><a href="#difference-of-means-1" id="toc-difference-of-means-1" class="nav-link" data-scroll-target="#difference-of-means-1">Difference of means</a>
+  <ul>
+  <li><a href="#ref-fastmath-stats--cohens_d" id="toc-ref-fastmath-stats--cohens_d" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a></li>
+  <li><a href="#ref-fastmath-stats--cohens_d_corrected" id="toc-ref-fastmath-stats--cohens_d_corrected" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_d_corrected"><code>cohens-d-corrected</code></a></li>
+  <li><a href="#ref-fastmath-stats--hedges_g" id="toc-ref-fastmath-stats--hedges_g" class="nav-link" data-scroll-target="#ref-fastmath-stats--hedges_g"><code>hedges-g</code></a></li>
+  <li><a href="#ref-fastmath-stats--hedges_g_corrected" id="toc-ref-fastmath-stats--hedges_g_corrected" class="nav-link" data-scroll-target="#ref-fastmath-stats--hedges_g_corrected"><code>hedges-g-corrected</code></a></li>
+  <li><a href="#ref-fastmath-stats--hedges_g_STAR_" id="toc-ref-fastmath-stats--hedges_g_STAR_" class="nav-link" data-scroll-target="#ref-fastmath-stats--hedges_g_STAR_"><code>hedges-g*</code></a></li>
+  <li><a href="#ref-fastmath-stats--glass_delta" id="toc-ref-fastmath-stats--glass_delta" class="nav-link" data-scroll-target="#ref-fastmath-stats--glass_delta"><code>glass-delta</code></a></li>
+  <li><a href="#ref-fastmath-stats--cohens_d_ci" id="toc-ref-fastmath-stats--cohens_d_ci" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_d_ci"><code>cohens-d-ci</code></a></li>
+  <li><a href="#ref-fastmath-stats--means_ratio" id="toc-ref-fastmath-stats--means_ratio" class="nav-link" data-scroll-target="#ref-fastmath-stats--means_ratio"><code>means-ratio</code></a></li>
+  <li><a href="#ref-fastmath-stats--means_ratio_corrected" id="toc-ref-fastmath-stats--means_ratio_corrected" class="nav-link" data-scroll-target="#ref-fastmath-stats--means_ratio_corrected"><code>means-ratio-corrected</code></a></li>
+  </ul></li>
+  <li><a href="#ordinal-and-overlap-1" id="toc-ordinal-and-overlap-1" class="nav-link" data-scroll-target="#ordinal-and-overlap-1">Ordinal and overlap</a>
+  <ul>
+  <li><a href="#ref-fastmath-stats--cliffs_delta" id="toc-ref-fastmath-stats--cliffs_delta" class="nav-link" data-scroll-target="#ref-fastmath-stats--cliffs_delta"><code>cliffs-delta</code></a></li>
+  <li><a href="#ref-fastmath-stats--ameasure" id="toc-ref-fastmath-stats--ameasure" class="nav-link" data-scroll-target="#ref-fastmath-stats--ameasure"><code>ameasure</code></a></li>
+  <li><a href="#ref-fastmath-stats--wmw_odds" id="toc-ref-fastmath-stats--wmw_odds" class="nav-link" data-scroll-target="#ref-fastmath-stats--wmw_odds"><code>wmw-odds</code></a></li>
+  <li><a href="#ref-fastmath-stats--p_overlap" id="toc-ref-fastmath-stats--p_overlap" class="nav-link" data-scroll-target="#ref-fastmath-stats--p_overlap"><code>p-overlap</code></a></li>
+  <li><a href="#ref-fastmath-stats--cohens_u1_normal" id="toc-ref-fastmath-stats--cohens_u1_normal" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_u1_normal"><code>cohens-u1-normal</code></a></li>
+  <li><a href="#ref-fastmath-stats--cohens_u2_normal" id="toc-ref-fastmath-stats--cohens_u2_normal" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_u2_normal"><code>cohens-u2-normal</code></a></li>
+  <li><a href="#ref-fastmath-stats--cohens_u3_normal" id="toc-ref-fastmath-stats--cohens_u3_normal" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_u3_normal"><code>cohens-u3-normal</code></a></li>
+  <li><a href="#ref-fastmath-stats--cohens_u1" id="toc-ref-fastmath-stats--cohens_u1" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_u1"><code>cohens-u1</code></a></li>
+  <li><a href="#ref-fastmath-stats--cohens_u2" id="toc-ref-fastmath-stats--cohens_u2" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_u2"><code>cohens-u2</code></a></li>
+  <li><a href="#ref-fastmath-stats--cohens_u3" id="toc-ref-fastmath-stats--cohens_u3" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_u3"><code>cohens-u3</code></a></li>
+  </ul></li>
+  <li><a href="#explained-variance-1" id="toc-explained-variance-1" class="nav-link" data-scroll-target="#explained-variance-1">Explained variance</a>
+  <ul>
+  <li><a href="#ref-fastmath-stats--pearson_r" id="toc-ref-fastmath-stats--pearson_r" class="nav-link" data-scroll-target="#ref-fastmath-stats--pearson_r"><code>pearson-r</code></a></li>
+  <li><a href="#ref-fastmath-stats--r2_determination" id="toc-ref-fastmath-stats--r2_determination" class="nav-link" data-scroll-target="#ref-fastmath-stats--r2_determination"><code>r2-determination</code></a></li>
+  <li><a href="#ref-fastmath-stats--eta_sq" id="toc-ref-fastmath-stats--eta_sq" class="nav-link" data-scroll-target="#ref-fastmath-stats--eta_sq"><code>eta-sq</code></a></li>
+  <li><a href="#ref-fastmath-stats--omega_sq" id="toc-ref-fastmath-stats--omega_sq" class="nav-link" data-scroll-target="#ref-fastmath-stats--omega_sq"><code>omega-sq</code></a></li>
+  <li><a href="#ref-fastmath-stats--epsilon_sq" id="toc-ref-fastmath-stats--epsilon_sq" class="nav-link" data-scroll-target="#ref-fastmath-stats--epsilon_sq"><code>epsilon-sq</code></a></li>
+  <li><a href="#ref-fastmath-stats--cohens_f2" id="toc-ref-fastmath-stats--cohens_f2" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_f2"><code>cohens-f2</code></a></li>
+  <li><a href="#ref-fastmath-stats--cohens_f" id="toc-ref-fastmath-stats--cohens_f" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_f"><code>cohens-f</code></a></li>
+  <li><a href="#ref-fastmath-stats--cohens_q" id="toc-ref-fastmath-stats--cohens_q" class="nav-link" data-scroll-target="#ref-fastmath-stats--cohens_q"><code>cohens-q</code></a></li>
+  <li><a href="#ref-fastmath-stats--anova_eta_sq" id="toc-ref-fastmath-stats--anova_eta_sq" class="nav-link" data-scroll-target="#ref-fastmath-stats--anova_eta_sq"><code>anova-eta-sq</code></a></li>
+  <li><a href="#ref-fastmath-stats--anova_omega_sq" id="toc-ref-fastmath-stats--anova_omega_sq" class="nav-link" data-scroll-target="#ref-fastmath-stats--anova_omega_sq"><code>anova-omega-sq</code></a></li>
+  <li><a href="#ref-fastmath-stats--anova_epsilon_sq" id="toc-ref-fastmath-stats--anova_epsilon_sq" class="nav-link" data-scroll-target="#ref-fastmath-stats--anova_epsilon_sq"><code>anova-epsilon-sq</code></a></li>
+  <li><a href="#ref-fastmath-stats--anova_cohens_f2" id="toc-ref-fastmath-stats--anova_cohens_f2" class="nav-link" data-scroll-target="#ref-fastmath-stats--anova_cohens_f2"><code>anova-cohens-f2</code></a></li>
+  <li><a href="#ref-fastmath-stats--anova_cohens_f" id="toc-ref-fastmath-stats--anova_cohens_f" class="nav-link" data-scroll-target="#ref-fastmath-stats--anova_cohens_f"><code>anova-cohens-f</code></a></li>
+  <li><a href="#ref-fastmath-stats--anova_eta_sq_ci" id="toc-ref-fastmath-stats--anova_eta_sq_ci" class="nav-link" data-scroll-target="#ref-fastmath-stats--anova_eta_sq_ci"><code>anova-eta-sq-ci</code></a></li>
+  <li><a href="#ref-fastmath-stats--rank_eta_sq" id="toc-ref-fastmath-stats--rank_eta_sq" class="nav-link" data-scroll-target="#ref-fastmath-stats--rank_eta_sq"><code>rank-eta-sq</code></a></li>
+  <li><a href="#ref-fastmath-stats--rank_epsilon_sq" id="toc-ref-fastmath-stats--rank_epsilon_sq" class="nav-link" data-scroll-target="#ref-fastmath-stats--rank_epsilon_sq"><code>rank-epsilon-sq</code></a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./statistics.overview.html">Statistics</a></li><li class="breadcrumb-item"><a href="./statistics.effect_size.html">Effect size</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Effect size</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<p>This page will cover the size of a difference or an association, with confidence intervals. It is not written yet: it lists its functions with their reference.</p>
+<section id="pooled-spread" class="level2">
+<h2 class="anchored" data-anchor-id="pooled-spread">Pooled spread</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-stats--pooled_variance"><code>pooled-variance</code></a></li>
+<li><a href="#ref-fastmath-stats--pooled_stddev"><code>pooled-stddev</code></a></li>
+<li><a href="#ref-fastmath-stats--pooled_mad"><code>pooled-mad</code></a></li>
+</ul>
+</div>
+</div>
+</section>
+<section id="difference-of-means" class="level2">
+<h2 class="anchored" data-anchor-id="difference-of-means">Difference of means</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a></li>
+<li><a href="#ref-fastmath-stats--cohens_d_corrected"><code>cohens-d-corrected</code></a></li>
+<li><a href="#ref-fastmath-stats--hedges_g"><code>hedges-g</code></a></li>
+<li><a href="#ref-fastmath-stats--hedges_g_corrected"><code>hedges-g-corrected</code></a></li>
+<li><a href="#ref-fastmath-stats--hedges_g_STAR_"><code>hedges-g*</code></a></li>
+<li><a href="#ref-fastmath-stats--glass_delta"><code>glass-delta</code></a></li>
+<li><a href="#ref-fastmath-stats--cohens_d_ci"><code>cohens-d-ci</code></a></li>
+<li><a href="#ref-fastmath-stats--means_ratio"><code>means-ratio</code></a></li>
+<li><a href="#ref-fastmath-stats--means_ratio_corrected"><code>means-ratio-corrected</code></a></li>
+</ul>
+</div>
+</div>
+</section>
+<section id="ordinal-and-overlap" class="level2">
+<h2 class="anchored" data-anchor-id="ordinal-and-overlap">Ordinal and overlap</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-stats--cliffs_delta"><code>cliffs-delta</code></a></li>
+<li><a href="#ref-fastmath-stats--ameasure"><code>ameasure</code></a></li>
+<li><a href="#ref-fastmath-stats--wmw_odds"><code>wmw-odds</code></a></li>
+<li><a href="#ref-fastmath-stats--p_overlap"><code>p-overlap</code></a></li>
+<li><a href="#ref-fastmath-stats--cohens_u1_normal"><code>cohens-u1-normal</code></a></li>
+<li><a href="#ref-fastmath-stats--cohens_u2_normal"><code>cohens-u2-normal</code></a></li>
+<li><a href="#ref-fastmath-stats--cohens_u3_normal"><code>cohens-u3-normal</code></a></li>
+<li><a href="#ref-fastmath-stats--cohens_u1"><code>cohens-u1</code></a></li>
+<li><a href="#ref-fastmath-stats--cohens_u2"><code>cohens-u2</code></a></li>
+<li><a href="#ref-fastmath-stats--cohens_u3"><code>cohens-u3</code></a></li>
+</ul>
+</div>
+</div>
+</section>
+<section id="explained-variance" class="level2">
+<h2 class="anchored" data-anchor-id="explained-variance">Explained variance</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-stats--pearson_r"><code>pearson-r</code></a></li>
+<li><a href="#ref-fastmath-stats--r2_determination"><code>r2-determination</code></a></li>
+<li><a href="#ref-fastmath-stats--eta_sq"><code>eta-sq</code></a></li>
+<li><a href="#ref-fastmath-stats--omega_sq"><code>omega-sq</code></a></li>
+<li><a href="#ref-fastmath-stats--epsilon_sq"><code>epsilon-sq</code></a></li>
+<li><a href="#ref-fastmath-stats--cohens_f2"><code>cohens-f2</code></a></li>
+<li><a href="#ref-fastmath-stats--cohens_f"><code>cohens-f</code></a></li>
+<li><a href="#ref-fastmath-stats--cohens_q"><code>cohens-q</code></a></li>
+<li><a href="#ref-fastmath-stats--anova_eta_sq"><code>anova-eta-sq</code></a></li>
+<li><a href="#ref-fastmath-stats--anova_omega_sq"><code>anova-omega-sq</code></a></li>
+<li><a href="#ref-fastmath-stats--anova_epsilon_sq"><code>anova-epsilon-sq</code></a></li>
+<li><a href="#ref-fastmath-stats--anova_cohens_f2"><code>anova-cohens-f2</code></a></li>
+<li><a href="#ref-fastmath-stats--anova_cohens_f"><code>anova-cohens-f</code></a></li>
+<li><a href="#ref-fastmath-stats--anova_eta_sq_ci"><code>anova-eta-sq-ci</code></a></li>
+<li><a href="#ref-fastmath-stats--rank_eta_sq"><code>rank-eta-sq</code></a></li>
+<li><a href="#ref-fastmath-stats--rank_epsilon_sq"><code>rank-epsilon-sq</code></a></li>
+</ul>
+</div>
+</div>
+</section>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="pooled-spread-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="pooled-spread-1">Pooled spread</h3>
+<section id="ref-fastmath-stats--pooled_variance" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--pooled_variance"><code>pooled-variance</code></h5>
+<div class="reference-arglists">
+<p><code>(pooled-variance groups)</code><br>
+<code>(pooled-variance groups method)</code></p>
+</div>
+<p>Calculates the pooled variance of several samples, a weighted combination of their individual variances, used when the samples are assumed to share a common (unknown) variance.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>groups</code> (sequence of sequences of numbers): The independent samples to pool.</li>
+<li><code>method</code> (keyword): Pooling method. Defaults to <code>:unbiased</code>. One of:
+<ul>
+<li><code>:unbiased</code> (default): each group’s variance is weighted by its degrees of freedom <code>n_i - 1</code>, then the weighted sum is divided by the total degrees of freedom <code>sum(n_i) - k</code>, where <code>k</code> is the number of groups. This is the classic unbiased pooled-variance estimator.</li>
+<li><code>:biased</code>: same weighted sum of variances as <code>:unbiased</code>, but divided by the total sample size <code>sum(n_i)</code> instead of the total degrees of freedom.</li>
+<li><code>:avg</code>: plain, unweighted average of the individual group variances, each group contributing equally regardless of its size.</li>
+</ul></li>
+</ul>
+<p>Returns the pooled variance as a double.</p>
+<p>See also <a href="#ref-fastmath-stats--pooled_stddev"><code>pooled-stddev</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--variance"><code>variance</code></a>, <a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L31" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--pooled_stddev" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--pooled_stddev"><code>pooled-stddev</code></h5>
+<div class="reference-arglists">
+<p><code>(pooled-stddev groups)</code><br>
+<code>(pooled-stddev groups method)</code></p>
+</div>
+<p>Calculates the pooled standard deviation of several samples, the square root of <a href="#ref-fastmath-stats--pooled_variance"><code>pooled-variance</code></a>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>groups</code> (sequence of sequences of numbers): The independent samples to pool.</li>
+<li><code>method</code> (keyword): Pooling method, see <a href="#ref-fastmath-stats--pooled_variance"><code>pooled-variance</code></a> for details. Defaults to <code>:unbiased</code>.</li>
+</ul>
+<p>Returns the pooled standard deviation as a double.</p>
+<p>See also <a href="#ref-fastmath-stats--pooled_variance"><code>pooled-variance</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--stddev"><code>stddev</code></a>, <a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L56" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--pooled_mad" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--pooled_mad"><code>pooled-mad</code></h5>
+<div class="reference-arglists">
+<p><code>(pooled-mad groups)</code><br>
+<code>(pooled-mad groups const)</code></p>
+</div>
+<p>Calculates a pooled, robust measure of scale across several samples, based on the median absolute deviation (MAD) of their pooled residuals.</p>
+<p>Each group is first centered by subtracting its own median, and all the centered groups are then concatenated into a single pooled sample of residuals, whose MAD is computed and scaled by <code>const</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>groups</code> (sequence of sequences of numbers): The independent samples to pool.</li>
+<li><code>const</code> (double): Scaling constant applied to the MAD of the pooled residuals. Defaults to <code>1.4826022185056023</code>, the constant that makes MAD a consistent estimator of the standard deviation for normally distributed data, see <a href="statistics.location_spread.html#ref-fastmath-stats--median_absolute_deviation"><code>median-absolute-deviation</code></a>.</li>
+</ul>
+<p>Returns the pooled MAD as a double.</p>
+<p>See also <a href="statistics.location_spread.html#ref-fastmath-stats--median_absolute_deviation"><code>median-absolute-deviation</code></a>, <a href="#ref-fastmath-stats--pooled_variance"><code>pooled-variance</code></a>, <a href="#ref-fastmath-stats--pooled_stddev"><code>pooled-stddev</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L70" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="difference-of-means-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="difference-of-means-1">Difference of means</h3>
+<section id="ref-fastmath-stats--cohens_d" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--cohens_d"><code>cohens-d</code></h5>
+<div class="reference-arglists">
+<p><code>(cohens-d [group1 group2])</code><br>
+<code>(cohens-d group1 group2)</code><br>
+<code>(cohens-d group1 group2 method)</code></p>
+</div>
+<p>Calculate Cohen’s d effect size between two groups.</p>
+<p>Cohen’s d is a standardized measure used to quantify the magnitude of the difference between the means of two independent groups. It expresses the mean difference in terms of standard deviation units.</p>
+<p>The most common formula for Cohen’s d is:</p>
+<pre><code>d = (mean(group1) - mean(group2)) / pooled_stddev</code></pre>
+<p>where <code>pooled_stddev</code> is the pooled standard deviation of the two groups, calculated under the assumption of equal variances.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code> (seq of numbers): The first independent sample.</li>
+<li><code>group2</code> (seq of numbers): The second independent sample.</li>
+<li><code>method</code> (optional keyword): Specifies the method for calculating the pooled standard deviation, affecting the denominator of the formula. Possible values are <code>:unbiased</code> (default), <code>:biased</code>, or <code>:avg</code>. See <a href="#ref-fastmath-stats--pooled_stddev"><code>pooled-stddev</code></a> for details on these methods.</li>
+</ul>
+<p>Returns the calculated Cohen’s d effect size as a double.</p>
+<p>Interpretation guidelines (approximate for normal distributions):</p>
+<ul>
+<li>|d| = 0.2: small effect</li>
+<li>|d| = 0.5: medium effect</li>
+<li>|d| = 0.8: large effect</li>
+</ul>
+<p>Assumptions:</p>
+<ul>
+<li>The two samples are independent.</li>
+<li>Data within each group are approximately normally distributed.</li>
+<li>The choice of <code>:method</code> implies assumptions about equal variances (default <code>:unbiased</code> and <code>:biased</code> assume equal variances, while <code>:avg</code> does not but might be less standard).</li>
+</ul>
+<p>See also <a href="#ref-fastmath-stats--hedges_g"><code>hedges-g</code></a> (a version bias-corrected for small sample sizes), <a href="#ref-fastmath-stats--glass_delta"><code>glass-delta</code></a> (an alternative effect size measure using the control group standard deviation), <a href="#ref-fastmath-stats--pooled_stddev"><code>pooled-stddev</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L91" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--cohens_d_corrected" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--cohens_d_corrected"><code>cohens-d-corrected</code></h5>
+<div class="reference-arglists">
+<p><code>(cohens-d-corrected [group1 group2])</code><br>
+<code>(cohens-d-corrected group1 group2)</code><br>
+<code>(cohens-d-corrected group1 group2 method)</code></p>
+</div>
+<p>Calculates Cohen’s d effect size corrected for bias in small sample sizes.</p>
+<p>This function applies a correction factor (derived from the gamma function) to Cohen’s d (<a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>) to provide a less biased estimate of the population effect size when sample sizes are small. This corrected measure is sometimes referred to as Hedges’ g, though this function specifically implements the correction applied to Cohen’s d.</p>
+<p>The correction factor is <code>(1 - 3 / (4 * df - 1))</code> where <code>df</code> is the degrees of freedom used in the standard Cohen’s d calculation.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code> (seq of numbers): The first independent sample.</li>
+<li><code>group2</code> (seq of numbers): The second independent sample.</li>
+<li><code>method</code> (optional keyword): Specifies the method for calculating the pooled standard deviation, affecting the denominator of the formula (passed to <a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>). Possible values are <code>:unbiased</code> (default), <code>:biased</code>, or <code>:avg</code>. See <a href="#ref-fastmath-stats--pooled_stddev"><code>pooled-stddev</code></a> for details on these methods.</li>
+</ul>
+<p>Returns the calculated bias-corrected Cohen’s d effect size as a double.</p>
+<p>Note: While this function is named <code>cohens-d-corrected</code>, Hedges’ g (calculated by <a href="#ref-fastmath-stats--hedges_g_corrected"><code>hedges-g-corrected</code></a>) also applies a similar small-sample bias correction. Differences might exist based on the specific correction formula or degree of freedom definition used. This function uses <code>(count group1) + (count group2) - 2</code> as the degrees of freedom for the correction by default (when <code>:unbiased</code> method is used for <code>cohens-d</code>).</p>
+<p>See also <a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>, <a href="#ref-fastmath-stats--hedges_g"><code>hedges-g</code></a>, <a href="#ref-fastmath-stats--hedges_g_corrected"><code>hedges-g-corrected</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L140" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--hedges_g" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--hedges_g"><code>hedges-g</code></h5>
+<div class="reference-arglists">
+<p><code>(hedges-g [group1 group2])</code><br>
+<code>(hedges-g group1 group2)</code></p>
+</div>
+<p>Calculates Hedges’s g effect size for comparing the means of two independent groups.</p>
+<p>Hedges’s g is a standardized measure quantifying the magnitude of the difference between the means of two independent groups. It is similar to Cohen’s d but uses the <em>unbiased</em> pooled standard deviation in the denominator.</p>
+<p>This implementation calculates g using the unbiased pooled standard deviation as the denominator.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code>, <code>group2</code> (sequences): The two independent samples directly as arguments.</li>
+</ul>
+<p>Returns the calculated Hedges’s g effect size as a double.</p>
+<p>Note: This specific function uses the unbiased pooled standard deviation but does <em>not</em> apply the small-sample bias correction factor (often denoted as J) sometimes associated with Hedges’s g. For a bias-corrected version, see <a href="#ref-fastmath-stats--hedges_g_corrected"><code>hedges-g-corrected</code></a>. This function is equivalent to calling <code>(cohens-d group1 group2 :unbiased)</code>.</p>
+<p>See also <a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>, <a href="#ref-fastmath-stats--hedges_g_corrected"><code>hedges-g-corrected</code></a>, <a href="#ref-fastmath-stats--glass_delta"><code>glass-delta</code></a>, <a href="#ref-fastmath-stats--pooled_stddev"><code>pooled-stddev</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L181" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--hedges_g_corrected" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--hedges_g_corrected"><code>hedges-g-corrected</code></h5>
+<div class="reference-arglists">
+<p><code>(hedges-g-corrected [group1 group2])</code><br>
+<code>(hedges-g-corrected group1 group2)</code></p>
+</div>
+<p>Calculates a small-sample bias-corrected effect size for comparing the means of two independent groups, often referred to as a form of Hedges’s g.</p>
+<p>This function calculates Cohen’s d (<a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>) using the <em>unbiased</em> pooled standard deviation (equivalent to <a href="#ref-fastmath-stats--hedges_g"><code>hedges-g</code></a>), and then applies a specific correction factor designed to reduce the bias in the effect size estimate for small sample sizes.</p>
+<p>The correction factor applied is <code>(1 - 3 / (4 * df - 1))</code>, where <code>df</code> is the degrees of freedom for the unbiased pooled variance calculation (<code>n1 + n2 - 2</code>). This corresponds to calling <a href="#ref-fastmath-stats--cohens_d_corrected"><code>cohens-d-corrected</code></a> with the <code>:unbiased</code> method for pooled standard deviation.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code> (seq of numbers): The first independent sample.</li>
+<li><code>group2</code> (seq of numbers): The second independent sample.</li>
+</ul>
+<p>Returns the calculated bias-corrected effect size as a double.</p>
+<p>Note: This function applies <em>a</em> correction factor. For the more standard Hedges’s g bias correction using the exact gamma function based correction factor, see <a href="#ref-fastmath-stats--hedges_g_STAR_"><code>hedges-g*</code></a>.</p>
+<p>See also <a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>, <a href="#ref-fastmath-stats--cohens_d_corrected"><code>cohens-d-corrected</code></a>, <a href="#ref-fastmath-stats--hedges_g"><code>hedges-g</code></a>, <a href="#ref-fastmath-stats--hedges_g_STAR_"><code>hedges-g*</code></a>, <a href="#ref-fastmath-stats--pooled_stddev"><code>pooled-stddev</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L206" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--hedges_g_STAR_" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--hedges_g_STAR_"><code>hedges-g*</code></h5>
+<div class="reference-arglists">
+<p><code>(hedges-g* [group1 group2])</code><br>
+<code>(hedges-g* group1 group2)</code></p>
+</div>
+<p>Calculates a less biased estimate of Hedges’s g effect size for comparing the means of two independent groups, using the exact J bias correction.</p>
+<p>Hedges’s g is a standardized measure of the difference between two means. For small sample sizes, the standard Hedges’s g (and Cohen’s d) can overestimate the true population effect size. This function applies a specific correction factor, often denoted as J, to mitigate this bias.</p>
+<p>The calculation involves: 1. Calculating the standard Hedges’s g (equivalent to <a href="#ref-fastmath-stats--hedges_g"><code>hedges-g</code></a>, which uses the unbiased pooled standard deviation). 2. Calculating the J correction factor based on the degrees of freedom (<code>n1 + n2 - 2</code>) using the gamma function. 3. Multiplying the standard Hedges’s g by the J factor.</p>
+<p>The J factor is calculated as <code>(Gamma(df/2) / (sqrt(df/2) * Gamma((df-1)/2)))</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code> (seq of numbers): The first independent sample.</li>
+<li><code>group2</code> (seq of numbers): The second independent sample.</li>
+</ul>
+<p>Returns the calculated bias-corrected Hedges’s g effect size as a double.</p>
+<p>This version of Hedges’s g is generally preferred over the standard version or Cohen’s d when working with small sample sizes, as it provides a more accurate estimate of the population effect size.</p>
+<p>Assumptions:</p>
+<ul>
+<li>The two samples are independent.</li>
+<li>Data within each group are approximately normally distributed.</li>
+<li>Equal variances are assumed for calculating the pooled standard deviation.</li>
+</ul>
+<p>See also <a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>, <a href="#ref-fastmath-stats--hedges_g"><code>hedges-g</code></a> (uncorrected), <a href="#ref-fastmath-stats--hedges_g_corrected"><code>hedges-g-corrected</code></a> (another correction method).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L237" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--glass_delta" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--glass_delta"><code>glass-delta</code></h5>
+<div class="reference-arglists">
+<p><code>(glass-delta [group1 group2])</code><br>
+<code>(glass-delta group1 group2)</code></p>
+</div>
+<p>Calculates Glass’s delta (Δ), an effect size measure for the difference between two group means, using the standard deviation of the control group.</p>
+<p>Glass’s delta is used to quantify the magnitude of the difference between an experimental group and a control group, specifically when the control group’s standard deviation is considered a better estimate of the population standard deviation than a pooled variance.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code> (seq of numbers): The experimental group.</li>
+<li><code>group2</code> (seq of numbers): The control group.</li>
+</ul>
+<p>Returns the calculated Glass’s delta as a double.</p>
+<p>This measure is less common than <a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a> or <a href="#ref-fastmath-stats--hedges_g"><code>hedges-g</code></a> but is preferred when the intervention is expected to affect the variance or when group2 (the control) is clearly the baseline against which variability should be assessed.</p>
+<p>See also <a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>, <a href="#ref-fastmath-stats--hedges_g"><code>hedges-g</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L273" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--cohens_d_ci" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--cohens_d_ci"><code>cohens-d-ci</code></h5>
+<div class="reference-arglists">
+<p><code>(cohens-d-ci [group1 group2])</code><br>
+<code>(cohens-d-ci group1 group2)</code><br>
+<code>(cohens-d-ci group1 group2 params)</code></p>
+</div>
+<p>Calculates the confidence interval of Cohen’s d for two independent groups, together with d itself.</p>
+<p>Uses the noncentral t distribution. It assumes normal data with equal variances.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code>, <code>group2</code> (sequences of numbers): The groups, also as one pair <code>[group1 group2]</code>.</li>
+<li><code>params</code> (map, optional):
+<ul>
+<li><code>:alpha</code> (double, default <code>0.05</code>): Significance level. Throws <code>ex-info</code> unless it is between 0 and 1.</li>
+</ul></li>
+</ul>
+<p>Returns a vector <code>[lower-bound upper-bound d]</code>, <code>d</code> is the value of <a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>. The bounds are <code>NaN</code> when <code>d</code> is not finite.</p>
+<p>See also <a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>, <a href="#ref-fastmath-stats--anova_eta_sq_ci"><code>anova-eta-sq-ci</code></a>, <a href="statistics.tests_location.html#ref-fastmath-stats--t_test_two_samples"><code>t-test-two-samples</code></a>, <a href="statistics.resampling.html#ref-fastmath-stats--power_analysis"><code>power-analysis</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1188" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--means_ratio" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--means_ratio"><code>means-ratio</code></h5>
+<div class="reference-arglists">
+<p><code>(means-ratio [group1 group2])</code><br>
+<code>(means-ratio group1 group2)</code><br>
+<code>(means-ratio group1 group2 adjusted?)</code></p>
+</div>
+<p>Calculates the ratio of the mean of <code>group1</code> to the mean of <code>group2</code>.</p>
+<p>This is a measure of effect size in the ‘Ratio Family’, comparing the central tendency of two groups multiplicatively.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code> (seq of numbers): The first independent sample. The mean of this group is the numerator.</li>
+<li><code>group2</code> (seq of numbers): The second independent sample. The mean of this group is the denominator.</li>
+<li><code>adjusted?</code> (boolean, optional): If <code>true</code>, applies a small-sample bias correction to the ratio. Defaults to <code>false</code>.</li>
+</ul>
+<p>Returns the calculated ratio of means as a double.</p>
+<p>A value greater than 1 indicates that <code>group1</code> has a larger mean than <code>group2</code>. A value less than 1 indicates <code>group1</code> has a smaller mean. A value close to 1 indicates similar means.</p>
+<p>The <code>adjusted?</code> version attempts to provide a less biased estimate of the population mean ratio, particularly for small sample sizes, by incorporating variances into the calculation (based on Bickel and Doksum, see also <a href="#ref-fastmath-stats--means_ratio_corrected"><code>means-ratio-corrected</code></a>).</p>
+<p>See also <a href="#ref-fastmath-stats--means_ratio_corrected"><code>means-ratio-corrected</code></a> (which is equivalent to calling this with <code>adjusted?</code> set to <code>true</code>).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L299" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--means_ratio_corrected" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--means_ratio_corrected"><code>means-ratio-corrected</code></h5>
+<div class="reference-arglists">
+<p><code>(means-ratio-corrected [group1 group2])</code><br>
+<code>(means-ratio-corrected group1 group2)</code></p>
+</div>
+<p>Calculates a bias-corrected ratio of the mean of <code>group1</code> to the mean of <code>group2</code>.</p>
+<p>This function applies a correction (based on Bickel and Doksum) to the simple ratio <code>mean(group1) / mean(group2)</code> to reduce bias, particularly for small sample sizes.</p>
+<p>It is equivalent to calling <code>(means-ratio group1 group2 true)</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><p><code>group1</code> (seq of numbers): The first independent sample. The mean of this group is the numerator.</p></li>
+<li><p><code>group2</code> (seq of numbers): The second independent sample. The mean of this group is the denominator.</p></li>
+</ul>
+<p>Returns the calculated bias-corrected ratio of means as a double.</p>
+<p>See also <a href="#ref-fastmath-stats--means_ratio"><code>means-ratio</code></a> (for the simple, uncorrected ratio).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L340" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="ordinal-and-overlap-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="ordinal-and-overlap-1">Ordinal and overlap</h3>
+<section id="ref-fastmath-stats--cliffs_delta" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--cliffs_delta"><code>cliffs-delta</code></h5>
+<div class="reference-arglists">
+<p><code>(cliffs-delta [group1 group2])</code><br>
+<code>(cliffs-delta group1 group2)</code></p>
+</div>
+<p>Calculates Cliff’s Delta (δ), a non-parametric effect size measure for assessing the difference between two groups of ordinal or continuous data.</p>
+<p>Cliff’s Delta quantifies the degree of overlap between two distributions. It represents the probability that a randomly chosen value from the first group is greater than a randomly chosen value from the second group, minus the reverse probability.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code> (seq of numbers): The first sample.</li>
+<li><code>group2</code> (seq of numbers): The second sample.</li>
+</ul>
+<p>Returns the calculated Cliff’s Delta value as a double.</p>
+<p>Interpretation:</p>
+<ul>
+<li>A value of +1 indicates complete separation where every value in <code>group1</code> is greater than every value in <code>group2</code>.</li>
+<li>A value of -1 indicates complete separation where every value in <code>group2</code> is greater than every value in <code>group1</code>.</li>
+<li>A value of 0 indicates complete overlap between the distributions.</li>
+<li>Values between -1 and 1 indicate varying degrees of overlap. Commonly quoted thresholds, credited to Romano et al.&nbsp;(2006), are: |δ| &lt; 0.147 (negligible), 0.147 ≤ |δ| &lt; 0.33 (small), 0.33 ≤ |δ| &lt; 0.474 (medium), |δ| ≥ 0.474 (large).</li>
+</ul>
+<p>Cliff’s Delta is a robust measure, suitable for ordinal data or when assumptions of parametric tests (like normality or equal variances) are violated. It is closely related to the <a href="#ref-fastmath-stats--wmw_odds"><code>wmw-odds</code></a> (Wilcoxon-Mann-Whitney odds) and the <a href="#ref-fastmath-stats--ameasure"><code>ameasure</code></a> (Vargha-Delaney A).</p>
+<p>See also <a href="#ref-fastmath-stats--wmw_odds"><code>wmw-odds</code></a>, <a href="#ref-fastmath-stats--ameasure"><code>ameasure</code></a>, <a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>, <a href="#ref-fastmath-stats--glass_delta"><code>glass-delta</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L363" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--ameasure" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--ameasure"><code>ameasure</code></h5>
+<div class="reference-arglists">
+<p><code>(ameasure [group1 group2])</code><br>
+<code>(ameasure group1 group2)</code></p>
+</div>
+<p>Calculates the Vargha-Delaney A measure for two independent samples.</p>
+<p>A non-parametric effect size measure quantifying the probability that a randomly chosen value from the first sample (<code>group1</code>) is greater than a randomly chosen value from the second sample (<code>group2</code>).</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code>: The first independent sample.</li>
+<li><code>group2</code>: The second independent sample.</li>
+</ul>
+<p>Returns the calculated A measure (a double) in the range [0, 1]. A value of 0.5 indicates stochastic equality (distributions are overlapping). Values &gt; 0.5 mean <code>group1</code> tends to be larger; values &lt; 0.5 mean <code>group2</code> tends to be larger.</p>
+<p>Related to <a href="#ref-fastmath-stats--cliffs_delta"><code>cliffs-delta</code></a> and the Wilcoxon-Mann-Whitney U test statistic.</p>
+<p>See also <a href="#ref-fastmath-stats--cliffs_delta"><code>cliffs-delta</code></a>, <a href="#ref-fastmath-stats--wmw_odds"><code>wmw-odds</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L394" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--wmw_odds" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--wmw_odds"><code>wmw-odds</code></h5>
+<div class="reference-arglists">
+<p><code>(wmw-odds [group1 group2])</code><br>
+<code>(wmw-odds group1 group2)</code></p>
+</div>
+<p>Calculates the Wilcoxon-Mann-Whitney odds (often denoted as ψ) for two independent samples.</p>
+<p>This non-parametric effect size measure quantifies the odds that a randomly chosen observation from the first group (<code>group1</code>) is greater than a randomly chosen observation from the second group (<code>group2</code>).</p>
+<p>The statistic is directly related to <a href="#ref-fastmath-stats--cliffs_delta"><code>cliffs-delta</code></a> (δ): ψ = (1 + δ) / (1 - δ).</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code> (seq of numbers): The first independent sample.</li>
+<li><code>group2</code> (seq of numbers): The second independent sample.</li>
+</ul>
+<p>Returns the calculated WMW odds as a double.</p>
+<p>Interpretation:</p>
+<ul>
+<li>A value greater than 1 indicates that values from <code>group1</code> tend to be larger than values from <code>group2</code>.</li>
+<li>A value less than 1 indicates that values from <code>group1</code> tend to be smaller than values from <code>group2</code>.</li>
+<li>A value of 1 indicates stochastic equality between the distributions (50/50 odds).</li>
+</ul>
+<p>This measure is robust to violations of normality and is suitable for ordinal data. It is closely related to Cliff’s Delta (δ) and the Mann-Whitney U test statistic.</p>
+<p>See also <a href="#ref-fastmath-stats--cliffs_delta"><code>cliffs-delta</code></a>, <a href="#ref-fastmath-stats--ameasure"><code>ameasure</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L418" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--p_overlap" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--p_overlap"><code>p-overlap</code></h5>
+<div class="reference-arglists">
+<p><code>(p-overlap [group1 group2])</code><br>
+<code>(p-overlap group1 group2)</code><br>
+<code>(p-overlap group1 group2 params)</code></p>
+</div>
+<p>Calculates the overlapping index between the estimated distributions of two samples using Kernel Density Estimation (KDE).</p>
+<p>This function estimates the probability density function (PDF) for <code>group1</code> and <code>group2</code> using KDE and then calculates the area of overlap between the two estimated PDFs. The area of overlap is the integral of the minimum of the two density functions.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code> (seq of numbers): The first sample.</li>
+<li><code>group2</code> (seq of numbers): The second sample.</li>
+<li><code>opts</code> (map, optional): Options map for KDE and integration:
+<ul>
+<li><code>:kde</code> (keyword, default <code>:gaussian</code>): The kernel function to use for KDE. See <a href="kernels.density.html#ref-fastmath-kernel--kernel_density"><code>fastmath.kernel/kernel-density</code></a> for the kernels.</li>
+<li><code>:bandwidth</code> (double, optional): The bandwidth for KDE. If omitted, it is automatically estimated.</li>
+<li><code>:min-iterations</code> (long, default 3): Minimum number of iterations for Romberg integration.</li>
+<li><code>:steps</code> (long, default 500): Number of steps (subintervals) for numerical integration over the relevant range.</li>
+</ul></li>
+</ul>
+<p>Returns the calculated overlapping index as a double, representing the area of overlap between the two estimated distributions. A value closer to 1 indicates greater overlap, while a value closer to 0 indicates less overlap.</p>
+<p>This measure quantifies the degree to which two distributions share common values and can be seen as a measure of similarity.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L457" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--cohens_u1_normal" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--cohens_u1_normal"><code>cohens-u1-normal</code></h5>
+<div class="reference-arglists">
+<p><code>(cohens-u1-normal group1 group2)</code><br>
+<code>(cohens-u1-normal group1 group2 method)</code><br>
+<code>(cohens-u1-normal d)</code></p>
+</div>
+<p>Calculates Cohen’s U1, a measure of non-overlap between two distributions assumed to be normal with equal variances.</p>
+<p>Cohen’s U1 is the proportion of the combined area of both distributions that is not shared. A U1 of 0 means complete overlap (distributions are identical), values close to 1 mean almost no overlap.</p>
+<p>This measure is calculated directly from Cohen’s d statistic (<a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>) assuming normal distributions and equal variances.</p>
+<p>Parameters:</p>
+<ul>
+<li><p><code>group1</code> (seq of numbers): The first sample.</p></li>
+<li><p><code>group2</code> (seq of numbers): The second sample.</p></li>
+<li><p><code>method</code> (optional keyword): Specifies the method for calculating the pooled standard deviation used in the underlying <a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a> calculation. Possible values are <code>:unbiased</code> (default), <code>:biased</code>, or <code>:avg</code>. See <a href="#ref-fastmath-stats--pooled_stddev"><code>pooled-stddev</code></a> for details.</p></li>
+<li><p><code>d</code> (double): A pre-calculated Cohen’s d value. If provided, <code>group1</code>, <code>group2</code>, and <code>method</code> are ignored.</p></li>
+</ul>
+<p>Returns the calculated Cohen’s U1 as a double [0, 1].</p>
+<p>Assumptions:</p>
+<ul>
+<li>Both samples are drawn from normally distributed populations.</li>
+<li>The populations have equal variances (homoscedasticity).</li>
+</ul>
+<p>See also <a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>, <a href="#ref-fastmath-stats--cohens_u2_normal"><code>cohens-u2-normal</code></a>, <a href="#ref-fastmath-stats--cohens_u3_normal"><code>cohens-u3-normal</code></a>, <a href="#ref-fastmath-stats--p_overlap"><code>p-overlap</code></a> (a non-parametric overlap measure).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L495" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--cohens_u2_normal" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--cohens_u2_normal"><code>cohens-u2-normal</code></h5>
+<div class="reference-arglists">
+<p><code>(cohens-u2-normal group1 group2)</code><br>
+<code>(cohens-u2-normal group1 group2 method)</code><br>
+<code>(cohens-u2-normal d)</code></p>
+</div>
+<p>Calculates Cohen’s U2, a measure of overlap between two distributions assumed to be normal with equal variances.</p>
+<p>Cohen’s U2 quantifies the proportion of scores in the lower-scoring group that are below the point located halfway between the means of the two groups (or equivalently, the proportion of scores in the higher-scoring group that are above this halfway point). This measure is calculated from Cohen’s d statistic (<a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>) using the standard normal cumulative distribution function (<span class="math inline">\(\Phi\)</span>): <span class="math inline">\(\Phi(0.5 |d|)\)</span>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code> (seq of numbers): The first sample.</li>
+<li><code>group2</code> (seq of numbers): The second sample.</li>
+<li><code>method</code> (optional keyword): Specifies the method for calculating the pooled standard deviation used in the underlying <a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a> calculation. Possible values are <code>:unbiased</code> (default), <code>:biased</code>, or <code>:avg</code>. See <a href="#ref-fastmath-stats--pooled_stddev"><code>pooled-stddev</code></a> for details.</li>
+<li><code>d</code> (double): A pre-calculated Cohen’s d value. If provided, <code>group1</code>, <code>group2</code>, and <code>method</code> are ignored.</li>
+</ul>
+<p>Returns the calculated Cohen’s U2 as a double. The value is in the range [0.5, 1.0]: 0.5 indicates complete overlap, values closer to 1 indicate less overlap.</p>
+<p>Assumptions:</p>
+<ul>
+<li>Both samples are drawn from normally distributed populations.</li>
+<li>The populations have equal variances (homoscedasticity).</li>
+</ul>
+<p>See also <a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>, <a href="#ref-fastmath-stats--cohens_u1_normal"><code>cohens-u1-normal</code></a>, <a href="#ref-fastmath-stats--cohens_u3_normal"><code>cohens-u3-normal</code></a>, <a href="#ref-fastmath-stats--p_overlap"><code>p-overlap</code></a> (a non-parametric overlap measure).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L526" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--cohens_u3_normal" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--cohens_u3_normal"><code>cohens-u3-normal</code></h5>
+<div class="reference-arglists">
+<p><code>(cohens-u3-normal group1 group2)</code><br>
+<code>(cohens-u3-normal group1 group2 method)</code><br>
+<code>(cohens-u3-normal d)</code></p>
+</div>
+<p>Calculates Cohen’s U3, a measure of overlap between two distributions assumed to be normal with equal variances.</p>
+<p>Cohen’s U3 quantifies the proportion of scores in the lower-scoring group that fall below the mean of the higher-scoring group. It is calculated from Cohen’s d statistic (<a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>) using the standard normal cumulative distribution function (<span class="math inline">\(\Phi\)</span>): <code>U3 = Φ(d)</code>.</p>
+<p>The measure is asymmetric: <code>U3(group1, group2)</code> is not necessarily equal to <code>U3(group2, group1)</code>. The interpretation depends on which group is considered the ‘higher-scoring’ one based on the sign of d.&nbsp;By convention, the result often represents the proportion of the <em>first</em> group (<code>group1</code>) that is below the mean of the <em>second</em> group (<code>group2</code>) if d is negative, or the proportion of the <em>second</em> group (<code>group2</code>) that is below the mean of the <em>first</em> group (<code>group1</code>) if d is positive.</p>
+<p>Parameters:</p>
+<ul>
+<li><p><code>group1</code> (seq of numbers): The first sample.</p></li>
+<li><p><code>group2</code> (seq of numbers): The second sample.</p></li>
+<li><p><code>method</code> (optional keyword): Specifies the method for calculating the pooled standard deviation used in the underlying <a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a> calculation. Possible values are <code>:unbiased</code> (default), <code>:biased</code>, or <code>:avg</code>. See <a href="#ref-fastmath-stats--pooled_stddev"><code>pooled-stddev</code></a> for details.</p></li>
+<li><p><code>d</code> (double): A pre-calculated Cohen’s d value. If provided, <code>group1</code>, <code>group2</code>, and <code>method</code> are ignored.</p></li>
+</ul>
+<p>Returns the calculated Cohen’s U3 as a double [0.0, 1.0]. A value close to 0.5 suggests significant overlap. Values closer to 0 or 1 suggest less overlap (greater separation between the means).</p>
+<p>Assumptions:</p>
+<ul>
+<li>Both samples are drawn from normally distributed populations.</li>
+<li>The populations have equal variances (homoscedasticity).</li>
+</ul>
+<p>See also <a href="#ref-fastmath-stats--cohens_d"><code>cohens-d</code></a>, <a href="#ref-fastmath-stats--cohens_u1_normal"><code>cohens-u1-normal</code></a>, <a href="#ref-fastmath-stats--cohens_u2_normal"><code>cohens-u2-normal</code></a>, <a href="#ref-fastmath-stats--p_overlap"><code>p-overlap</code></a> (a non-parametric overlap measure).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L549" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--cohens_u1" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--cohens_u1"><code>cohens-u1</code></h5>
+<div class="reference-arglists">
+<p><code>(cohens-u1 [group1 group2])</code><br>
+<code>(cohens-u1 group1 group2)</code></p>
+</div>
+<p>Calculates a non-parametric measure of difference or separation between two samples.</p>
+<p>This function computes a value derived from <a href="#ref-fastmath-stats--cohens_u2"><code>cohens-u2</code></a>, which internally quantifies a minimal difference between corresponding quantiles of the two empirical distributions.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code> (seq of numbers): The first sample.</li>
+<li><code>group2</code> (seq of numbers): The second sample.</li>
+</ul>
+<p>Returns the calculated measure as a double, in the range [0, 1] (since <a href="#ref-fastmath-stats--cohens_u2"><code>cohens-u2</code></a> itself is restricted to [0.5, 1]).</p>
+<p>Interpretation:</p>
+<ul>
+<li>A value of 0 indicates maximum overlap (the two distributions are identical).</li>
+<li>Higher values indicate a greater separation. The highest value is reached by fully separated samples and is a bit lower than 1, e.g.&nbsp;<code>(n-2)/(n-1)</code> for two samples of size <code>n</code>.</li>
+</ul>
+<p>This measure is symmetric, meaning the order of <code>group1</code> and <code>group2</code> does not affect the result. It is a non-parametric measure applicable to any data samples.</p>
+<p>See also <a href="#ref-fastmath-stats--cohens_u2"><code>cohens-u2</code></a> (the measure this calculation is based on), <a href="#ref-fastmath-stats--cohens_u3"><code>cohens-u3</code></a> (related non-parametric measure), <a href="#ref-fastmath-stats--cohens_u1_normal"><code>cohens-u1-normal</code></a> (the version applicable to normal data).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L686" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--cohens_u2" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--cohens_u2"><code>cohens-u2</code></h5>
+<div class="reference-arglists">
+<p><code>(cohens-u2 [group1 group2])</code><br>
+<code>(cohens-u2 group1 group2)</code></p>
+</div>
+<p>Calculates a measure of overlap between two samples, referred to as Cohen’s U2.</p>
+<p>This function quantifies the degree to which the distributions of <code>group1</code> and <code>group2</code> overlap. It is the proportion of one group that exceeds the same proportion of the other group. A value of 0.5 indicates complete overlap (distributions are identical), higher values indicate less overlap.</p>
+<p>The measure is symmetric, meaning <code>(cohens-u2 group1 group2)</code> is equal to <code>(cohens-u2 group2 group1)</code>.</p>
+<p>This is a non-parametric measure, suitable for any data samples, and does not assume normality, unlike <a href="#ref-fastmath-stats--cohens_u2_normal"><code>cohens-u2-normal</code></a>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code>, <code>group2</code> (sequences): The two samples directly as arguments.</li>
+</ul>
+<p>Returns the calculated Cohen’s U2 value as a double. The value ranges from 0.5 to 1. The highest value is reached by fully separated samples and is a bit lower than 1, e.g.&nbsp;<code>1 - 1/n</code> for two samples of size <code>n</code>.</p>
+<p>Implementation note: the underlying objective (a function of the two samples’ empirical, step-function quantiles) is piecewise-constant with jumps only at each sample’s empirical cumulative-probability breakpoints, so it is generally non-unimodal. The true global minimum is found by an exact search over that finite breakpoint set, rather than by a continuous bracketing optimizer (which can converge to a non-global local minimum on this kind of objective).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L598" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--cohens_u3" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--cohens_u3"><code>cohens-u3</code></h5>
+<div class="reference-arglists">
+<p><code>(cohens-u3 [group1 group2])</code><br>
+<code>(cohens-u3 group1 group2)</code><br>
+<code>(cohens-u3 group1 group2 estimation-strategy)</code></p>
+</div>
+<p>Calculates Cohen’s U3 for two samples.</p>
+<p>In this implementation, Cohen’s U3 is defined as the proportion of values in the second sample (<code>group2</code>) that are less than the median of the first sample (<code>group1</code>).</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code> (seq of numbers): The first sample. The median of this sample is used as the threshold.</li>
+<li><code>group2</code> (seq of numbers): The second sample. Values from this sample are counted if they fall below the median of <code>group1</code>.</li>
+<li><code>estimation-strategy</code> (optional keyword): The strategy used to estimate the median of <code>group1</code>. Defaults to <code>:legacy</code>. See <a href="statistics.location_spread.html#ref-fastmath-stats--median"><code>median</code></a> or <a href="statistics.location_spread.html#ref-fastmath-stats--quantile"><code>quantile</code></a> for available strategies (e.g., <code>:r1</code> through <code>:r9</code>).</li>
+</ul>
+<p>Returns the calculated proportion as a double between 0.0 and 1.0.</p>
+<p>Interpretation:</p>
+<ul>
+<li>A value close to 0 means most values in <code>group2</code> are greater than or equal to the median of <code>group1</code>.</li>
+<li>A value close to 0.5 means approximately half the values in <code>group2</code> are below the median of <code>group1</code>.</li>
+<li>A value close to 1 means most values in <code>group2</code> are less than the median of <code>group1</code>.</li>
+</ul>
+<p>Note: This measure is <strong>not symmetric</strong>. <code>(cohens-u3 group1 group2)</code> is generally not equal to <code>(cohens-u3 group2 group1)</code>.</p>
+<p>This is a non-parametric measure, suitable for any data samples, and does not assume normality, unlike <a href="#ref-fastmath-stats--cohens_u3_normal"><code>cohens-u3-normal</code></a>.</p>
+<p>See also <a href="#ref-fastmath-stats--cohens_u3_normal"><code>cohens-u3-normal</code></a> (the version applicable to normal data), <a href="#ref-fastmath-stats--cohens_u2"><code>cohens-u2</code></a> (a related symmetric non-parametric measure), <a href="statistics.location_spread.html#ref-fastmath-stats--median"><code>median</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--quantile"><code>quantile</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L718" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="explained-variance-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="explained-variance-1">Explained variance</h3>
+<section id="ref-fastmath-stats--pearson_r" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--pearson_r"><code>pearson-r</code></h5>
+<div class="reference-arglists">
+<p><code>(pearson-r [group1 group2])</code><br>
+<code>(pearson-r group1 group2)</code></p>
+</div>
+<p>Calculates the Pearson <code>r</code> correlation coefficient between two sequences.</p>
+<p>This function is an alias for <a href="statistics.correlation_distance.html#ref-fastmath-stats--pearson_correlation"><code>pearson-correlation</code></a>.</p>
+<p>See <a href="statistics.correlation_distance.html#ref-fastmath-stats--pearson_correlation"><code>pearson-correlation</code></a> for detailed documentation, parameters, and usage examples.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L757" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--r2_determination" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--r2_determination"><code>r2-determination</code></h5>
+<div class="reference-arglists">
+<p><code>(r2-determination [group1 group2])</code><br>
+<code>(r2-determination group1 group2)</code></p>
+</div>
+<p>Calculates the Coefficient of Determination (<span class="math inline">\(R^2\)</span>) between two sequences.</p>
+<p>This function computes the square of the Pearson product-moment correlation coefficient (<a href="statistics.correlation_distance.html#ref-fastmath-stats--pearson_correlation"><code>pearson-correlation</code></a>) between <code>group1</code> and <code>group2</code>.</p>
+<p><span class="math inline">\(R^2\)</span> measures the proportion of the variance in one variable that is predictable from the other variable in a linear relationship. For a simple linear regression with one independent variable, this value is equivalent to the <span class="math inline">\(R^2\)</span> calculated from the Residual Sum of Squares (RSS) and Total Sum of Squares (TSS).</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code> (seq of numbers): The first sequence.</li>
+<li><code>group2</code> (seq of numbers): The second sequence.</li>
+</ul>
+<p>Both sequences must have the same length.</p>
+<p>Returns the calculated <span class="math inline">\(R^2\)</span> value (a double between 0.0 and 1.0) as a double. Returns <code>NaN</code> if the Pearson correlation cannot be calculated (e.g., one sequence is constant).</p>
+<p>See also <a href="statistics.correlation_distance.html#ref-fastmath-stats--r2"><code>r2</code></a> (for general <span class="math inline">\(R^2\)</span> and adjusted <span class="math inline">\(R^2\)</span>), <a href="statistics.correlation_distance.html#ref-fastmath-stats--pearson_correlation"><code>pearson-correlation</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L767" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--eta_sq" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--eta_sq"><code>eta-sq</code></h5>
+<div class="reference-arglists">
+<p><code>(eta-sq [group1 group2])</code><br>
+<code>(eta-sq group1 group2)</code></p>
+</div>
+<p>Calculates a measure of association between two sequences, named <code>eta-sq</code> (Eta-squared).</p>
+<p><em>Note</em>: The current implementation calculates the R-squared coefficient of determination from a simple linear regression where the first input sequence (<code>group1</code>) is treated as the dependent variable and the second (<code>group2</code>) as the independent variable. In this context, it quantifies the proportion of the variance in <code>group1</code> that is linearly predictable from <code>group2</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code> (seq of numbers): The first sequence (treated as dependent variable).</li>
+<li><code>group2</code> (seq of numbers): The second sequence (treated as independent variable).</li>
+</ul>
+<p>Returns the calculated R-squared value as a double [0.0, 1.0].</p>
+<p>Interpretation:</p>
+<ul>
+<li>0.0 indicates that <code>group2</code> explains none of the variance in <code>group1</code> linearly.</li>
+<li>1.0 indicates that <code>group2</code> linearly explains all the variance in <code>group1</code>.</li>
+</ul>
+<p>While Eta-squared (<span class="math inline">\(\eta^2\)</span>) is commonly used in ANOVA to quantify the proportion of variance in a dependent variable explained by group membership, this function’s calculation method differs from the standard ANOVA <span class="math inline">\(\eta^2\)</span> unless <code>group2</code> explicitly represents numeric codes for two groups.</p>
+<p>See also <a href="#ref-fastmath-stats--r2_determination"><code>r2-determination</code></a> (which is equivalent to this function), <a href="statistics.correlation_distance.html#ref-fastmath-stats--pearson_correlation"><code>pearson-correlation</code></a>, <a href="#ref-fastmath-stats--omega_sq"><code>omega-sq</code></a>, <a href="#ref-fastmath-stats--epsilon_sq"><code>epsilon-sq</code></a>, <a href="statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test"><code>one-way-anova-test</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L800" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--omega_sq" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--omega_sq"><code>omega-sq</code></h5>
+<div class="reference-arglists">
+<p><code>(omega-sq [group1 group2])</code><br>
+<code>(omega-sq group1 group2)</code><br>
+<code>(omega-sq group1 group2 degrees-of-freedom)</code></p>
+</div>
+<p>Calculates Omega squared (ω²), an effect size measure for the simple linear regression of <code>group1</code> on <code>group2</code>.</p>
+<p>Omega squared estimates the proportion of variance in the dependent variable (<code>group1</code>) that is accounted for by the independent variable (<code>group2</code>) in the population. It is considered a less biased alternative to <a href="#ref-fastmath-stats--r2_determination"><code>r2-determination</code></a>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code> (seq of numbers): The dependent variable.</li>
+<li><code>group2</code> (seq of numbers): The independent variable. Must have the same length as <code>group1</code>.</li>
+<li><code>degrees-of-freedom</code> (double, optional): The degrees of freedom for the regression model. Defaults to 1.0, which is standard for simple linear regression and used in the 2-arity version. Providing a different value allows calculating ω² for cases with multiple predictors if the sums of squares are computed for the overall model.</li>
+</ul>
+<p>Returns the calculated Omega squared value as a double. The value typically ranges from 0.0 to 1.0.</p>
+<p>Interpretation:</p>
+<ul>
+<li>0.0 indicates that <code>group2</code> explains none of the variance in <code>group1</code> in the population.</li>
+<li>1.0 indicates that <code>group2</code> perfectly explains the variance in <code>group1</code> in the population.</li>
+</ul>
+<p>Note: While often presented in the context of ANOVA, this implementation applies the formula to the sums of squares obtained from a simple linear regression between the two sequences. The 3-arity version allows specifying a custom degrees of freedom for regression, which might be relevant for calculating overall <span class="math inline">\(\omega^2\)</span> in multiple regression contexts (where <code>degrees-of-freedom</code> would be the number of predictors).</p>
+<p>See also <a href="#ref-fastmath-stats--eta_sq"><code>eta-sq</code></a> (Eta-squared, often based on <span class="math inline">\(R^2\)</span>), <a href="#ref-fastmath-stats--epsilon_sq"><code>epsilon-sq</code></a> (another adjusted R²-like measure), <a href="#ref-fastmath-stats--r2_determination"><code>r2-determination</code></a> (R-squared).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L824" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--epsilon_sq" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--epsilon_sq"><code>epsilon-sq</code></h5>
+<div class="reference-arglists">
+<p><code>(epsilon-sq [group1 group2])</code><br>
+<code>(epsilon-sq group1 group2)</code></p>
+</div>
+<p>Calculates Epsilon squared (ε²), an effect size measure for the simple linear regression of <code>group1</code> on <code>group2</code>.</p>
+<p>Epsilon squared estimates the proportion of variance in the dependent variable (<code>group1</code>) that is accounted for by the independent variable (<code>group2</code>) in the population. It is considered a less biased alternative to the sample R-squared (<a href="#ref-fastmath-stats--r2_determination"><code>r2-determination</code></a>).</p>
+<p>The calculation is based on the sums of squares from the simple linear regression of <code>group1</code> on <code>group2</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code> (seq of numbers): The dependent variable.</li>
+<li><code>group2</code> (seq of numbers): The independent variable. Must have the same length as <code>group1</code>.</li>
+</ul>
+<p>Returns the calculated Epsilon squared value as a double. The value typically ranges from 0.0 to 1.0.</p>
+<p>Interpretation:</p>
+<ul>
+<li>0.0 indicates that <code>group2</code> explains none of the variance in <code>group1</code> in the population.</li>
+<li>1.0 indicates that <code>group2</code> perfectly explains the variance in <code>group1</code> in the population.</li>
+</ul>
+<p>Note: While often presented in the context of ANOVA, this implementation applies the formula to the sums of squares obtained from a simple linear regression between the two sequences.</p>
+<p>See also <a href="#ref-fastmath-stats--eta_sq"><code>eta-sq</code></a> (Eta-squared, often based on <span class="math inline">\(R^2\)</span>), <a href="#ref-fastmath-stats--omega_sq"><code>omega-sq</code></a> (another adjusted R²-like measure), <a href="#ref-fastmath-stats--r2_determination"><code>r2-determination</code></a> (R-squared).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L857" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--cohens_f2" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--cohens_f2"><code>cohens-f2</code></h5>
+<div class="reference-arglists">
+<p><code>(cohens-f2 [group1 group2])</code><br>
+<code>(cohens-f2 group1 group2)</code><br>
+<code>(cohens-f2 group1 group2 type)</code></p>
+</div>
+<p>Calculates Cohen’s f², a measure of effect size often used in ANOVA or regression.</p>
+<p>Cohen’s f² quantifies the magnitude of the effect of an independent variable or set of predictors on a dependent variable, expressed as the ratio of the variance explained by the effect to the unexplained variance.</p>
+<p>This function allows calculating f² using different measures for the ‘Proportion of Variance Explained’, specified by the <code>type</code> parameter:</p>
+<ul>
+<li><p><code>:eta</code> (default): Uses <a href="#ref-fastmath-stats--eta_sq"><code>eta-sq</code></a> (Eta-squared), which in this implementation is equivalent to the sample <span class="math inline">\(R^2\)</span> from a linear regression of <code>group1</code> on <code>group2</code>. This is a measure of the proportion of variance explained in the sample.</p></li>
+<li><p><code>:omega</code>: Uses <a href="#ref-fastmath-stats--omega_sq"><code>omega-sq</code></a> (Omega-squared), a less biased estimate of the proportion of variance explained in the population.</p></li>
+<li><p><code>:epsilon</code>: Uses <a href="#ref-fastmath-stats--epsilon_sq"><code>epsilon-sq</code></a> (Epsilon-squared), another less biased estimate of the proportion of variance explained in the population, similar to adjusted <span class="math inline">\(R^2\)</span>.</p></li>
+<li><p>Any function: A function accepting <code>group1</code> and <code>group2</code> and returning a double representing the proportion of variance explained.</p></li>
+</ul>
+<p>Parameters:</p>
+<ul>
+<li><code>group1</code> (seq of numbers): The dependent variable.</li>
+<li><code>group2</code> (seq of numbers): The independent variable (or predictor). Must have the same length as <code>group1</code>.</li>
+<li><code>type</code> (keyword, optional): Specifies the measure of ‘Proportion of Variance Explained’ to use (<code>:eta</code>, <code>:omega</code>, <code>:epsilon</code> or any function). Defaults to <code>:eta</code>.</li>
+</ul>
+<p>Returns the calculated Cohen’s f² effect size as a double. Values range from 0 upwards.</p>
+<p>Interpretation Guidelines (approximate, often used for F-tests in ANOVA/regression):</p>
+<ul>
+<li><span class="math inline">\(f^2 = 0.02\)</span>: small effect</li>
+<li><span class="math inline">\(f^2 = 0.15\)</span>: medium effect</li>
+<li><span class="math inline">\(f^2 = 0.35\)</span>: large effect</li>
+</ul>
+<p>See also <a href="#ref-fastmath-stats--cohens_f"><code>cohens-f</code></a>, <a href="#ref-fastmath-stats--eta_sq"><code>eta-sq</code></a>, <a href="#ref-fastmath-stats--omega_sq"><code>omega-sq</code></a>, <a href="#ref-fastmath-stats--epsilon_sq"><code>epsilon-sq</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L892" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--cohens_f" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--cohens_f"><code>cohens-f</code></h5>
+<div class="reference-arglists">
+<p><code>(cohens-f [group1 group2])</code><br>
+<code>(cohens-f group1 group2)</code><br>
+<code>(cohens-f group1 group2 type)</code></p>
+</div>
+<p>Calculates Cohen’s f, a measure of effect size derived as the square root of Cohen’s f² (<a href="#ref-fastmath-stats--cohens_f2"><code>cohens-f2</code></a>).</p>
+<p>Cohen’s f is a standardized measure quantifying the magnitude of an effect, often used in the context of ANOVA or regression. It is the square root of the ratio of the variance explained by the effect to the unexplained variance.</p>
+<p>Parameters:</p>
+<ul>
+<li><p><code>group1</code> (seq of numbers): The dependent variable.</p></li>
+<li><p><code>group2</code> (seq of numbers): The independent variable (or predictor). Must have the same length as <code>group1</code>.</p></li>
+<li><p><code>type</code> (keyword, optional): Specifies the measure of ‘Proportion of Variance Explained’ used in the underlying <a href="#ref-fastmath-stats--cohens_f2"><code>cohens-f2</code></a> calculation. Defaults to <code>:eta</code>.</p>
+<ul>
+<li><code>:eta</code> (default): Uses Eta-squared (sample R²), a measure of variance explained in the sample.</li>
+<li><code>:omega</code>: Uses Omega-squared, a less biased estimate of variance explained in the population.</li>
+<li><code>:epsilon</code>: Uses Epsilon-squared, another less biased estimate of variance explained in the population.</li>
+<li>Any function: A function accepting <code>group1</code> and <code>group2</code> and returning a double representing the proportion of variance explained.</li>
+</ul></li>
+</ul>
+<p>Returns the calculated Cohen’s f effect size as a double. Values range from 0 upwards.</p>
+<p>Interpretation:</p>
+<ul>
+<li>Values are positive. Larger values indicate a stronger effect (more variance in <code>group1</code> explained by <code>group2</code>).</li>
+<li>Cohen’s guidelines for interpreting the magnitude of f² (and by extension, f) are:
+<ul>
+<li><span class="math inline">\(f = 0.10\)</span> (approx. <span class="math inline">\(f^2 = 0.01\)</span>): small effect</li>
+<li><span class="math inline">\(f = 0.25\)</span> (approx. <span class="math inline">\(f^2 = 0.0625\)</span>): medium effect</li>
+<li><span class="math inline">\(f = 0.40\)</span> (approx. <span class="math inline">\(f^2 = 0.16\)</span>): large effect (Note: Guidelines are often quoted for f², interpret f as <span class="math inline">\(\sqrt{f^2}\)</span>)</li>
+</ul></li>
+</ul>
+<p>See also <a href="#ref-fastmath-stats--cohens_f2"><code>cohens-f2</code></a>, <a href="#ref-fastmath-stats--eta_sq"><code>eta-sq</code></a>, <a href="#ref-fastmath-stats--omega_sq"><code>omega-sq</code></a>, <a href="#ref-fastmath-stats--epsilon_sq"><code>epsilon-sq</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L936" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--cohens_q" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--cohens_q"><code>cohens-q</code></h5>
+<div class="reference-arglists">
+<p><code>(cohens-q r1 r2)</code><br>
+<code>(cohens-q group1 group2a group2b)</code><br>
+<code>(cohens-q group1a group2a group1b group2b)</code></p>
+</div>
+<p>Compares two correlation coefficients by calculating the difference between their Fisher z-transformations.</p>
+<p>The Fisher z-transformation (<code>atanh</code>) of a correlation coefficient <code>r</code> helps normalize the sampling distribution of correlation coefficients. The difference between two z’-transformed correlations is often used as a test statistic.</p>
+<p>The function supports comparing correlations in different scenarios via its arities:</p>
+<ul>
+<li><code>(cohens-q r1 r2)</code>: Calculates the difference between the Fisher z-transformations of two correlation values <code>r1</code> and <code>r2</code> provided directly. This is typically used when comparing two <em>independent</em> correlation coefficients (e.g., correlations from two separate studies). Returns <code>atanh(r1) - atanh(r2)</code>.
+<ul>
+<li><code>r1</code>, <code>r2</code> (double): Correlation coefficient values (-1.0 to 1.0).</li>
+</ul></li>
+<li><code>(cohens-q group1 group2a group2b)</code>: Calculates the difference between the correlation of <code>group1</code> with <code>group2a</code> and the correlation of <code>group1</code> with <code>group2b</code>. This is commonly used for comparing <em>dependent</em> correlations (where <code>group1</code> is a common variable). Calculates <code>atanh(pearson-correlation(group1, group2a)) - atanh(pearson-correlation(group1, group2b))</code>.
+<ul>
+<li><code>group1</code>, <code>group2a</code>, <code>group2b</code> (sequences): Data sequences from which Pearson correlations are computed.</li>
+</ul></li>
+<li><code>(cohens-q group1a group2a group1b group2b)</code>: Calculates the difference between the correlation of <code>group1a</code> with <code>group2a</code> and the correlation of <code>group1b</code> with <code>group2b</code>. This is typically used for comparing two <em>independent</em> correlations obtained from two distinct pairs of variables (all four sequences are independent). Calculates <code>atanh(pearson-correlation(group1a, group2a)) - atanh(pearson-correlation(group1b, group2b))</code>.
+<ul>
+<li><code>group1a</code>, <code>group2a</code>, <code>group1b</code>, <code>group2b</code> (sequences): Data sequences from which Pearson correlations are computed.</li>
+</ul></li>
+</ul>
+<p>Returns the difference between the Fisher z-transformed correlation values as a double.</p>
+<p>Note: For comparing dependent correlations (3-arity case), standard statistical tests (e.g., Steiger’s test) are more complex than a simple difference of z-transforms and involve the correlation between <code>group2a</code> and <code>group2b</code>. This function provides the basic difference value.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1090" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--anova_eta_sq" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--anova_eta_sq"><code>anova-eta-sq</code></h5>
+<div class="reference-arglists">
+<p><code>(anova-eta-sq xss)</code></p>
+</div>
+<p>Calculates Eta-squared (η²), the correlation ratio effect size for a one-way ANOVA design.</p>
+<p>Eta-squared is the classical correlation ratio: the proportion of the total variance in the (numeric) dependent variable that is accounted for by group membership (the categorical independent variable). Unlike <a href="#ref-fastmath-stats--eta_sq"><code>eta-sq</code></a> (which fits a straight-line regression between two numeric sequences), this function treats <code>xss</code> as a genuine grouping of observations, exactly as used by <a href="statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test"><code>one-way-anova-test</code></a> and <a href="statistics.tests_location.html#ref-fastmath-stats--kruskal_test"><code>kruskal-test</code></a>, so it correctly captures non-linear (arbitrary group-mean) relationships between the grouping variable and the outcome.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xss</code> (sequence of sequences): A collection where each element is a sequence representing a group of observations.</li>
+</ul>
+<p>Returns the calculated Eta-squared value as a double, always within <code>[0.0, 1.0]</code>.</p>
+<p>Interpretation:</p>
+<ul>
+<li><code>0.0</code> indicates that group membership explains none of the variance in the outcome.</li>
+<li><code>1.0</code> indicates that group membership explains all of the variance in the outcome (all within-group variance is zero).</li>
+</ul>
+<p>Eta-squared is a sample-based estimate and tends to overestimate the population effect size, especially with small samples or many groups; <a href="#ref-fastmath-stats--anova_omega_sq"><code>anova-omega-sq</code></a> and <a href="#ref-fastmath-stats--anova_epsilon_sq"><code>anova-epsilon-sq</code></a> provide less biased alternatives.</p>
+<p>See also <a href="#ref-fastmath-stats--anova_omega_sq"><code>anova-omega-sq</code></a>, <a href="#ref-fastmath-stats--anova_epsilon_sq"><code>anova-epsilon-sq</code></a>, <a href="#ref-fastmath-stats--anova_cohens_f2"><code>anova-cohens-f2</code></a>, <a href="#ref-fastmath-stats--anova_cohens_f"><code>anova-cohens-f</code></a>, <a href="statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test"><code>one-way-anova-test</code></a>, <a href="#ref-fastmath-stats--rank_eta_sq"><code>rank-eta-sq</code></a> (rank-based analogue), <a href="#ref-fastmath-stats--eta_sq"><code>eta-sq</code></a> (pairwise regression-based measure with a similar name but different design).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L970" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--anova_omega_sq" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--anova_omega_sq"><code>anova-omega-sq</code></h5>
+<div class="reference-arglists">
+<p><code>(anova-omega-sq xss)</code></p>
+</div>
+<p>Calculates Omega-squared (ω²), a less biased effect size for a one-way ANOVA design.</p>
+<p>Omega-squared estimates the proportion of variance in the (numeric) dependent variable that is accounted for by group membership (the categorical independent variable) in the population, correcting for the upward bias of <a href="#ref-fastmath-stats--anova_eta_sq"><code>anova-eta-sq</code></a>. It plays the same role for genuinely grouped (categorical) data as <a href="#ref-fastmath-stats--omega_sq"><code>omega-sq</code></a> does for a pair of numeric sequences related by simple linear regression.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xss</code> (sequence of sequences): A collection where each element is a sequence representing a group of observations, as used in <a href="statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test"><code>one-way-anova-test</code></a>.</li>
+</ul>
+<p>Returns the calculated Omega-squared value as a double, within <code>[0.0, 1.0]</code>. Following common convention (e.g.&nbsp;R’s <code>effectsize</code> package), a theoretically-possible negative estimate (which can occur when the true effect is close to zero) is clamped to <code>0.0</code>.</p>
+<p>See also <a href="#ref-fastmath-stats--anova_eta_sq"><code>anova-eta-sq</code></a>, <a href="#ref-fastmath-stats--anova_epsilon_sq"><code>anova-epsilon-sq</code></a>, <a href="#ref-fastmath-stats--anova_cohens_f2"><code>anova-cohens-f2</code></a>, <a href="#ref-fastmath-stats--anova_cohens_f"><code>anova-cohens-f</code></a>, <a href="statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test"><code>one-way-anova-test</code></a>, <a href="#ref-fastmath-stats--omega_sq"><code>omega-sq</code></a> (pairwise regression-based measure with a similar name but different design).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L993" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--anova_epsilon_sq" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--anova_epsilon_sq"><code>anova-epsilon-sq</code></h5>
+<div class="reference-arglists">
+<p><code>(anova-epsilon-sq xss)</code></p>
+</div>
+<p>Calculates Epsilon-squared (ε²), a less biased effect size for a one-way ANOVA design.</p>
+<p>Epsilon-squared estimates the proportion of variance in the (numeric) dependent variable that is accounted for by group membership (the categorical independent variable) in the population, correcting for the upward bias of <a href="#ref-fastmath-stats--anova_eta_sq"><code>anova-eta-sq</code></a>. It plays the same role for genuinely grouped (categorical) data as <a href="#ref-fastmath-stats--epsilon_sq"><code>epsilon-sq</code></a> does for a pair of numeric sequences related by simple linear regression.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xss</code> (sequence of sequences): A collection where each element is a sequence representing a group of observations, as used in <a href="statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test"><code>one-way-anova-test</code></a>.</li>
+</ul>
+<p>Returns the calculated Epsilon-squared value as a double, within <code>[0.0, 1.0]</code>. Following common convention (e.g.&nbsp;R’s <code>effectsize</code> package), a theoretically-possible negative estimate (which can occur when the true effect is close to zero) is clamped to <code>0.0</code>.</p>
+<p>See also <a href="#ref-fastmath-stats--anova_eta_sq"><code>anova-eta-sq</code></a>, <a href="#ref-fastmath-stats--anova_omega_sq"><code>anova-omega-sq</code></a>, <a href="#ref-fastmath-stats--anova_cohens_f2"><code>anova-cohens-f2</code></a>, <a href="#ref-fastmath-stats--anova_cohens_f"><code>anova-cohens-f</code></a>, <a href="statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test"><code>one-way-anova-test</code></a>, <a href="#ref-fastmath-stats--epsilon_sq"><code>epsilon-sq</code></a> (pairwise regression-based measure with a similar name but different design), <a href="#ref-fastmath-stats--rank_epsilon_sq"><code>rank-epsilon-sq</code></a> (rank-based analogue).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1010" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--anova_cohens_f2" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--anova_cohens_f2"><code>anova-cohens-f2</code></h5>
+<div class="reference-arglists">
+<p><code>(anova-cohens-f2 xss)</code><br>
+<code>(anova-cohens-f2 xss type)</code></p>
+</div>
+<p>Calculates Cohen’s f², a measure of effect size for a one-way ANOVA design.</p>
+<p>Cohen’s f² quantifies the magnitude of the effect of group membership on the (numeric) dependent variable, expressed as the ratio of the variance explained by the effect to the unexplained variance. It is the multi-group, categorical-predictor counterpart of <a href="#ref-fastmath-stats--cohens_f2"><code>cohens-f2</code></a>.</p>
+<p>This function allows calculating f² using different measures for the ‘Proportion of Variance Explained’, specified by the <code>type</code> parameter:</p>
+<ul>
+<li><code>:eta</code> (default): Uses <a href="#ref-fastmath-stats--anova_eta_sq"><code>anova-eta-sq</code></a> (Eta-squared / correlation ratio), a measure of the proportion of variance explained in the sample.</li>
+<li><code>:omega</code>: Uses <a href="#ref-fastmath-stats--anova_omega_sq"><code>anova-omega-sq</code></a> (Omega-squared), a less biased estimate of the proportion of variance explained in the population.</li>
+<li><code>:epsilon</code>: Uses <a href="#ref-fastmath-stats--anova_epsilon_sq"><code>anova-epsilon-sq</code></a> (Epsilon-squared), another less biased estimate of the proportion of variance explained in the population.</li>
+<li>Any function: A function accepting <code>xss</code> and returning a double representing the proportion of variance explained.</li>
+</ul>
+<p>Parameters:</p>
+<ul>
+<li><code>xss</code> (sequence of sequences): A collection where each element is a sequence representing a group of observations, as used in <a href="statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test"><code>one-way-anova-test</code></a>.</li>
+<li><code>type</code> (keyword or function, optional): Specifies the measure of ‘Proportion of Variance Explained’ to use (<code>:eta</code>, <code>:omega</code>, <code>:epsilon</code> or any function). Defaults to <code>:eta</code>.</li>
+</ul>
+<p>Returns the calculated Cohen’s f² effect size as a double. Values range from <code>0.0</code> upwards.</p>
+<p>Interpretation Guidelines (approximate, often used for F-tests in ANOVA):</p>
+<ul>
+<li><span class="math inline">\(f^2 = 0.02\)</span>: small effect</li>
+<li><span class="math inline">\(f^2 = 0.15\)</span>: medium effect</li>
+<li><span class="math inline">\(f^2 = 0.35\)</span>: large effect</li>
+</ul>
+<p>See also <a href="#ref-fastmath-stats--anova_cohens_f"><code>anova-cohens-f</code></a>, <a href="#ref-fastmath-stats--anova_eta_sq"><code>anova-eta-sq</code></a>, <a href="#ref-fastmath-stats--anova_omega_sq"><code>anova-omega-sq</code></a>, <a href="#ref-fastmath-stats--anova_epsilon_sq"><code>anova-epsilon-sq</code></a>, <a href="#ref-fastmath-stats--cohens_f2"><code>cohens-f2</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1027" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--anova_cohens_f" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--anova_cohens_f"><code>anova-cohens-f</code></h5>
+<div class="reference-arglists">
+<p><code>(anova-cohens-f xss)</code><br>
+<code>(anova-cohens-f xss type)</code></p>
+</div>
+<p>Calculates Cohen’s f, a measure of effect size derived as the square root of Cohen’s f² (<a href="#ref-fastmath-stats--anova_cohens_f2"><code>anova-cohens-f2</code></a>) for a one-way ANOVA design.</p>
+<p>Cohen’s f is a standardized measure quantifying the magnitude of the effect of group membership on the (numeric) dependent variable. It is the multi-group, categorical-predictor counterpart of <a href="#ref-fastmath-stats--cohens_f"><code>cohens-f</code></a>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xss</code> (sequence of sequences): A collection where each element is a sequence representing a group of observations, as used in <a href="statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test"><code>one-way-anova-test</code></a>.</li>
+<li><code>type</code> (keyword or function, optional): Specifies the measure of ‘Proportion of Variance Explained’ used in the underlying <a href="#ref-fastmath-stats--anova_cohens_f2"><code>anova-cohens-f2</code></a> calculation. Defaults to <code>:eta</code>.
+<ul>
+<li><code>:eta</code> (default): Uses Eta-squared (correlation ratio), a measure of variance explained in the sample.</li>
+<li><code>:omega</code>: Uses Omega-squared, a less biased estimate of variance explained in the population.</li>
+<li><code>:epsilon</code>: Uses Epsilon-squared, another less biased estimate of variance explained in the population.</li>
+<li>Any function: A function accepting <code>xss</code> and returning a double representing the proportion of variance explained.</li>
+</ul></li>
+</ul>
+<p>Returns the calculated Cohen’s f effect size as a double. Values range from <code>0.0</code> upwards.</p>
+<p>Interpretation:</p>
+<ul>
+<li>Cohen’s guidelines for interpreting the magnitude of f² (and by extension, f) are:
+<ul>
+<li><span class="math inline">\(f = 0.10\)</span> (approx. <span class="math inline">\(f^2 = 0.01\)</span>): small effect</li>
+<li><span class="math inline">\(f = 0.25\)</span> (approx. <span class="math inline">\(f^2 = 0.0625\)</span>): medium effect</li>
+<li><span class="math inline">\(f = 0.40\)</span> (approx. <span class="math inline">\(f^2 = 0.16\)</span>): large effect (Note: Guidelines are often quoted for f², interpret f as <span class="math inline">\(\sqrt{f^2}\)</span>)</li>
+</ul></li>
+</ul>
+<p>See also <a href="#ref-fastmath-stats--anova_cohens_f2"><code>anova-cohens-f2</code></a>, <a href="#ref-fastmath-stats--anova_eta_sq"><code>anova-eta-sq</code></a>, <a href="#ref-fastmath-stats--anova_omega_sq"><code>anova-omega-sq</code></a>, <a href="#ref-fastmath-stats--anova_epsilon_sq"><code>anova-epsilon-sq</code></a>, <a href="#ref-fastmath-stats--cohens_f"><code>cohens-f</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1062" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--anova_eta_sq_ci" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--anova_eta_sq_ci"><code>anova-eta-sq-ci</code></h5>
+<div class="reference-arglists">
+<p><code>(anova-eta-sq-ci xss)</code><br>
+<code>(anova-eta-sq-ci xss params)</code></p>
+</div>
+<p>Calculates the confidence interval of eta-squared for one-way ANOVA, together with eta-squared itself.</p>
+<p>Uses the noncentral F distribution. It assumes normal data with equal variances.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xss</code> (sequence of sequences): The groups.</li>
+<li><code>params</code> (map, optional):
+<ul>
+<li><code>:alpha</code> (double, default <code>0.05</code>): Significance level of the two-sided interval. The interval with <code>:alpha</code> 0.1 excludes 0 exactly when <a href="statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test"><code>one-way-anova-test</code></a> is significant at 0.05. Throws <code>ex-info</code> unless it is between 0 and 1.</li>
+</ul></li>
+</ul>
+<p>Returns a vector <code>[lower-bound upper-bound eta-sq]</code>, <code>eta-sq</code> is the value of <a href="#ref-fastmath-stats--anova_eta_sq"><code>anova-eta-sq</code></a>. The bounds are cut at 0. They are <code>NaN</code> when the F statistic is not finite.</p>
+<p>See also <a href="#ref-fastmath-stats--anova_eta_sq"><code>anova-eta-sq</code></a>, <a href="#ref-fastmath-stats--cohens_d_ci"><code>cohens-d-ci</code></a>, <a href="statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test"><code>one-way-anova-test</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1217" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--rank_eta_sq" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--rank_eta_sq"><code>rank-eta-sq</code></h5>
+<div class="reference-arglists">
+<p><code>(rank-eta-sq xss)</code></p>
+</div>
+<p>Calculates the Rank Eta-squared (η²), an effect size measure for the Kruskal-Wallis H-test.</p>
+<p>Rank Eta-squared is a non-parametric measure quantifying the proportion of the total variability (based on ranks) in the dependent variable that is associated with group membership (the independent variable). It is analogous to Eta-squared in one-way ANOVA but used for the rank-based Kruskal-Wallis test.</p>
+<p>The statistic is calculated based on the Kruskal-Wallis H statistic, the number of groups (<code>k</code>), and the total number of observations (<code>n</code>).</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xss</code> (sequence of sequences): A collection where each element is a sequence representing a group of observations, as used in <a href="statistics.tests_location.html#ref-fastmath-stats--kruskal_test"><code>kruskal-test</code></a>.</li>
+</ul>
+<p>Returns the calculated Rank Eta-squared value as a double, ranging from 0 to 1.</p>
+<p>Interpretation:</p>
+<ul>
+<li>A value of 0 indicates no difference in the distributions across groups (all variability is within groups).</li>
+<li>A value closer to 1 indicates that a large proportion of the variability is due to differences between group ranks.</li>
+</ul>
+<p>Rank Eta-squared is a useful supplement to the Kruskal-Wallis test, providing a measure of the magnitude of the group effect that is not sensitive to assumptions about the data distribution shape (beyond having similar shapes for valid interpretation of the Kruskal-Wallis test itself).</p>
+<p>See also <a href="statistics.tests_location.html#ref-fastmath-stats--kruskal_test"><code>kruskal-test</code></a>, <a href="#ref-fastmath-stats--rank_epsilon_sq"><code>rank-epsilon-sq</code></a> (another rank-based effect size).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1118" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--rank_epsilon_sq" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--rank_epsilon_sq"><code>rank-epsilon-sq</code></h5>
+<div class="reference-arglists">
+<p><code>(rank-epsilon-sq xss)</code></p>
+</div>
+<p>Calculates Rank Epsilon-squared (ε²), a measure of effect size for the Kruskal-Wallis H-test.</p>
+<p>Rank Epsilon-squared is a non-parametric measure quantifying the proportion of the total variability (based on ranks) in the dependent variable that is associated with group membership (the independent variable). It is analogous to Eta-squared or Epsilon-squared in one-way ANOVA but used for the rank-based Kruskal-Wallis test.</p>
+<p>This function calculates Epsilon-squared based on the Kruskal-Wallis H statistic (<code>H</code>) and the total number of observations (<code>n</code>) across all groups.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xss</code> (sequence of sequences): A collection where each element is a sequence representing a group of observations, as used in <a href="statistics.tests_location.html#ref-fastmath-stats--kruskal_test"><code>kruskal-test</code></a>.</li>
+</ul>
+<p>Returns the calculated Rank Epsilon-squared value as a double, ranging from 0 to 1.</p>
+<p>Interpretation:</p>
+<ul>
+<li>A value of 0 indicates no difference in the distributions across groups.</li>
+<li>A value closer to 1 indicates that a large proportion of the variability is due to differences between group ranks.</li>
+</ul>
+<p>Rank Epsilon-squared is a useful supplement to the Kruskal-Wallis test, providing a measure of the magnitude of the group effect that is not sensitive to assumptions about the data distribution shape (beyond having similar shapes for valid interpretation of the Kruskal-Wallis test itself).</p>
+<p>See also <a href="statistics.tests_location.html#ref-fastmath-stats--kruskal_test"><code>kruskal-test</code></a>, <a href="#ref-fastmath-stats--rank_eta_sq"><code>rank-eta-sq</code></a> (another rank-based effect size).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/effect_size.clj#L1152" class="reference-source">source</a></p>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/statistics/effect_size.clj">clay/statistics/effect_size.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./statistics.classification.html" class="pagination-link" aria-label="Classification">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Classification</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./statistics.tests_location.html" class="pagination-link" aria-label="Tests of location and variance">
+        <span class="nav-page-text">Tests of location and variance</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

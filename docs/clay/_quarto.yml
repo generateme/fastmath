@@ -11,10 +11,12 @@ project: {type: book}
 book:
   chapters:
   - index.qmd
-  - part: Transforms
-    chapters: [transform.overview.qmd, transform.fourier.qmd, transform.wavelets.qmd, transform.cwt.qmd]
-  - part: Signal
-    chapters: [signal.overview.qmd, signal.generation.qmd, signal.polyblep.qmd, signal.spectral.qmd, signal.filters.qmd, signal.effects.qmd, signal.padding.qmd]
+  - part: Statistics
+    chapters: [statistics.overview.qmd, statistics.location_spread.qmd, statistics.shape_intervals.qmd, statistics.histograms.qmd, statistics.transformations.qmd, statistics.correlation_distance.qmd, statistics.contingency.qmd, statistics.classification.qmd, statistics.effect_size.qmd, statistics.tests_location.qmd, statistics.tests_distribution.qmd, statistics.resampling.qmd, statistics.time_series.qmd]
+  - part: Kernels
+    chapters: [kernels.density.qmd]
+  - part: Utilities
+    chapters: [utilities.grid.qmd]
   favicon: clay/resources/favicon.png
   title: Fastmath documentation
   sidebar: {collapse-level: 1}

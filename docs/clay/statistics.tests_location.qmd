@@ -1,0 +1,723 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Tests of location and variance {.unnumbered}
+
+This page will cover tests which compare means, ranks and variances of samples. It is not written yet: it lists its functions with their reference.
+
+
+## Means
+
+::: {.callout-tip title="Defined functions"}
+
+- [`t-test-one-sample`](#ref-fastmath-stats--t_test_one_sample)
+- [`t-test-two-samples`](#ref-fastmath-stats--t_test_two_samples)
+- [`z-test-one-sample`](#ref-fastmath-stats--z_test_one_sample)
+- [`z-test-two-samples`](#ref-fastmath-stats--z_test_two_samples)
+- [`one-way-anova-test`](#ref-fastmath-stats--one_way_anova_test)
+- [`tukey-hsd-test`](#ref-fastmath-stats--tukey_hsd_test)
+:::
+
+
+## Ranks
+
+::: {.callout-tip title="Defined functions"}
+
+- [`mann-whitney-test`](#ref-fastmath-stats--mann_whitney_test)
+- [`wilcoxon-test`](#ref-fastmath-stats--wilcoxon_test)
+- [`kruskal-test`](#ref-fastmath-stats--kruskal_test)
+- [`friedman-test`](#ref-fastmath-stats--friedman_test)
+:::
+
+
+## Variances
+
+::: {.callout-tip title="Defined functions"}
+
+- [`f-test`](#ref-fastmath-stats--f_test)
+- [`levene-test`](#ref-fastmath-stats--levene_test)
+- [`brown-forsythe-test`](#ref-fastmath-stats--brown_forsythe_test)
+- [`fligner-killeen-test`](#ref-fastmath-stats--fligner_killeen_test)
+:::
+
+
+## Reference
+
+Deprecated functions, each entry names its replacement:
+
+::: {.callout-tip title="Defined functions"}
+
+- [`ttest-one-sample`](#ref-fastmath-stats--ttest_one_sample)
+- [`ttest-two-samples`](#ref-fastmath-stats--ttest_two_samples)
+:::
+
+### Means {.unnumbered}
+
+##### `t-test-one-sample` {#ref-fastmath-stats--t_test_one_sample .reference-entry}
+
+::: {.reference-arglists}
+`(t-test-one-sample xs)`  
+`(t-test-one-sample xs m)`  
+:::
+
+Performs a one-sample Student's t-test to compare the sample mean against a hypothesized population mean.
+
+This test assesses the null hypothesis that the true population mean is equal to `mu`.
+It is suitable when the population standard deviation is unknown and is estimated
+from the sample.
+
+Parameters:
+
+
+- `xs` (seq of numbers): The sample data.
+- `params` (map, optional): Options map:
+  - `:alpha` (double, default `0.05`): Significance level for the confidence interval. Throws `ex-info` unless it is between 0 and 1.
+  - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis.
+    - `:two-sided` (default): The true mean is not equal to `mu`.
+    - `:one-sided-greater`: The true mean is greater than `mu`.
+    - `:one-sided-less`: The true mean is less than `mu`.
+  - `:mu` (double, default `0.0`): The hypothesized population mean under the null hypothesis.
+
+Returns a map containing:
+
+
+- `:t`: The calculated t-statistic.
+- `:stat`: Alias for `:t`.
+- `:df`: Degrees of freedom (`n-1`).
+- `:p-value`: The p-value associated with the t-statistic and `:sides`.
+- `:confidence-interval`: Confidence interval for the true population mean.
+- `:estimate`: The calculated sample mean.
+- `:n`: The sample size.
+- `:mu`: The hypothesized population mean used in the test.
+- `:stderr`: The standard error of the mean (calculated from the sample).
+- `:alpha`: Significance level used.
+- `:sides`: Alternative hypothesis side used.
+- `:test-type`: Alias for `:sides`.
+
+Assumptions:
+
+
+- The data are independent observations.
+- The data are drawn from a population that is approximately normally distributed.
+  (The t-test is relatively robust to moderate violations, especially with larger sample sizes).
+
+See also [`z-test-one-sample`](#ref-fastmath-stats--z_test_one_sample) for large samples or known population standard deviation.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/location.clj#L48){.reference-source}
+
+
+##### `t-test-two-samples` {#ref-fastmath-stats--t_test_two_samples .reference-entry}
+
+::: {.reference-arglists}
+`(t-test-two-samples xs ys)`  
+`(t-test-two-samples xs ys params)`  
+:::
+
+Performs a two-sample Student's t-test to compare the means of two samples.
+
+This function can perform:
+
+
+- An **unpaired t-test** (assuming independent samples) using either:
+  - **Welch's t-test** (default: `:equal-variances? false`): Does not assume equal population variances. Uses the Satterthwaite approximation for degrees of freedom. Recommended unless variances are known to be equal.
+  - **Student's t-test** (`:equal-variances? true`): Assumes equal population variances and uses a pooled variance estimate.
+- A **paired t-test** (`:paired? true`): Assumes observations in `xs` and `ys` are paired (e.g., before/after measurements on the same subjects). This performs a one-sample t-test on the differences between paired observations.
+
+The test assesses the null hypothesis that the true difference between the population
+means (or the mean of the differences for paired test) is equal to `mu`.
+
+Parameters:
+
+
+- `xs` (seq of numbers): The first sample.
+- `ys` (seq of numbers): The second sample.
+- `params` (map, optional): Options map:
+  - `:alpha` (double, default `0.05`): Significance level for the confidence interval. Throws `ex-info` unless it is between 0 and 1.
+  - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis.
+    - `:two-sided` (default): The true difference in means is not equal to `mu`.
+    - `:one-sided-greater`: The true difference (`mean(xs) - mean(ys)` or `mean(diff)`) is greater than `mu`.
+    - `:one-sided-less`: The true difference (`mean(xs) - mean(ys)` or `mean(diff)`) is less than `mu`.
+  - `:mu` (double, default `0.0`): The hypothesized difference in means under the null hypothesis.
+  - `:paired?` (boolean, default `false`): If `true`, performs a paired t-test (requires `xs` and `ys` to have the same length). If `false`, performs an unpaired test.
+  - `:equal-variances?` (boolean, default `false`): Used only when `paired?` is `false`. If `true`, assumes equal population variances (Student's). If `false`, does not assume equal variances (Welch's).
+
+Returns a map containing:
+
+
+- `:t`: The calculated t-statistic.
+- `:stat`: Alias for `:t`.
+- `:df`: Degrees of freedom used for the t-distribution.
+- `:p-value`: The p-value associated with the t-statistic and `:sides`.
+- `:confidence-interval`: Confidence interval for the true difference in means.
+- `:estimate`: The observed difference between sample means, `:mu` is not subtracted (`mean(xs) - mean(ys)` or `mean(differences)`).
+- `:n`: Sample sizes as `[count xs, count ys]` (or `count diffs` if paired).
+- `:nx`: Sample size of `xs` (if unpaired).
+- `:ny`: Sample size of `ys` (if unpaired).
+- `:estimated-mu`: Observed sample means as `[mean xs, mean ys]` (if unpaired).
+- `:mu`: The hypothesized difference under the null hypothesis.
+- `:stderr`: The standard error of the difference between the means (or of the mean difference if paired).
+- `:alpha`: Significance level used.
+- `:sides`: Alternative hypothesis side used.
+- `:test-type`: Alias for `:sides`.
+- `:paired?`: Boolean indicating if a paired test was performed.
+- `:equal-variances?`: Boolean indicating the variance assumption used (if unpaired).
+
+Assumptions:
+
+- Independence of observations (within and between groups for unpaired).
+- Normality of the underlying populations (or of the differences for paired). The t-test is relatively robust to violations of normality, especially with larger sample sizes.
+- Equal variances (only if `:equal-variances? true`).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/location.clj#L190){.reference-source}
+
+
+##### `z-test-one-sample` {#ref-fastmath-stats--z_test_one_sample .reference-entry}
+
+::: {.reference-arglists}
+`(z-test-one-sample xs)`  
+`(z-test-one-sample xs m)`  
+:::
+
+Performs a one-sample Z-test to compare the sample mean against a hypothesized population mean.
+
+This test assesses the null hypothesis that the true population mean is equal to `mu`.
+It typically assumes either a known population standard deviation or relies on a
+large sample size (e.g., n > 30) where the sample standard deviation provides a
+reliable estimate. This implementation uses the sample standard deviation to calculate
+the standard error.
+
+Parameters:
+
+
+- `xs` (seq of numbers): The sample data.
+- `params` (map, optional): Options map:
+  - `:alpha` (double, default `0.05`): Significance level for the confidence interval. Throws `ex-info` unless it is between 0 and 1.
+  - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis.
+    - `:two-sided` (default): The true mean is not equal to `mu`.
+    - `:one-sided-greater`: The true mean is greater than `mu`.
+    - `:one-sided-less`: The true mean is less than `mu`.
+  - `:mu` (double, default `0.0`): The hypothesized population mean under the null hypothesis.
+
+Returns a map containing:
+
+
+- `:z`: The calculated Z-statistic.
+- `:stat`: Alias for `:z`.
+- `:p-value`: The p-value associated with the Z-statistic and the specified `:sides`.
+- `:confidence-interval`: Confidence interval for the true population mean.
+- `:estimate`: The calculated sample mean.
+- `:n`: The sample size.
+- `:mu`: The hypothesized population mean used in the test.
+- `:stderr`: The standard error of the mean (calculated using sample standard deviation).
+- `:alpha`: Significance level used.
+- `:sides`: Alternative hypothesis side used.
+- `:test-type`: Alias for `:sides`.
+
+See also [`t-test-one-sample`](#ref-fastmath-stats--t_test_one_sample) for smaller samples or when the population standard deviation is unknown.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/location.clj#L99){.reference-source}
+
+
+##### `z-test-two-samples` {#ref-fastmath-stats--z_test_two_samples .reference-entry}
+
+::: {.reference-arglists}
+`(z-test-two-samples xs ys)`  
+`(z-test-two-samples xs ys params)`  
+:::
+
+Performs a two-sample Z-test to compare the means of two independent or paired samples.
+
+This test assesses the null hypothesis that the difference between the population
+means is equal to `mu` (default 0). It typically assumes known population variances
+or relies on large sample sizes where sample variances provide good estimates.
+This implementation calculates the standard error using the provided sample variances.
+
+Parameters:
+
+
+- `xs` (seq of numbers): The first sample.
+- `ys` (seq of numbers): The second sample.
+- `params` (map, optional): Options map:
+  - `:alpha` (double, default `0.05`): Significance level for the confidence interval. Throws `ex-info` unless it is between 0 and 1.
+  - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis.
+    - `:two-sided` (default): The true difference in means is not equal to `mu`.
+    - `:one-sided-greater`: The true difference in means (`mean(xs) - mean(ys)`) is greater than `mu`.
+    - `:one-sided-less`: The true difference in means (`mean(xs) - mean(ys)`) is less than `mu`.
+  - `:mu` (double, default `0.0`): The hypothesized difference in means under the null hypothesis.
+  - `:paired?` (boolean, default `false`): If `true`, performs a paired Z-test by applying [`z-test-one-sample`](#ref-fastmath-stats--z_test_one_sample) to the differences between paired observations in `xs` and `ys` (requires `xs` and `ys` to have the same length). If `false`, performs a two-sample test assuming independence.
+  - `:equal-variances?` (boolean, default `false`): Used only when `paired?` is `false`. If `true`, assumes population variances are equal and calculates a pooled standard error. If `false`, calculates the standard error without assuming equal variances (Welch's approach adapted for Z-test). This affects the standard error calculation but the standard normal distribution is still used for inference.
+
+Returns a map containing:
+
+
+- `:z`: The calculated Z-statistic.
+- `:stat`: Alias for `:z`.
+- `:p-value`: The p-value associated with the Z-statistic and the specified `:sides`.
+- `:confidence-interval`: Confidence interval for the true difference in means.
+- `:estimate`: The observed difference between sample means, `:mu` is not subtracted (`mean(xs) - mean(ys)`).
+- `:n`: Sample sizes as `[count xs, count ys]`.
+- `:nx`: Sample size of `xs`.
+- `:ny`: Sample size of `ys`.
+- `:estimated-mu`: The observed sample means as `[mean xs, mean ys]`.
+- `:mu`: The hypothesized difference under the null hypothesis.
+- `:stderr`: The standard error of the difference between the means.
+- `:alpha`: Significance level used.
+- `:sides`: Alternative hypothesis side used.
+- `:test-type`: Alias for `:sides`.
+- `:paired?`: Boolean indicating if a paired test was performed.
+- `:equal-variances?`: Boolean indicating the assumption used for standard error calculation (if unpaired).
+
+See also [`t-test-two-samples`](#ref-fastmath-stats--t_test_two_samples) for smaller samples or when population variances are unknown.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/location.clj#L263){.reference-source}
+
+
+##### `one-way-anova-test` {#ref-fastmath-stats--one_way_anova_test .reference-entry}
+
+::: {.reference-arglists}
+`(one-way-anova-test xss)`  
+`(one-way-anova-test xss params)`  
+:::
+
+Performs a one-way analysis of variance (ANOVA) test.
+
+ANOVA tests the null hypothesis that the means of two or more independent groups
+are equal. It assumes that the data within each group are normally distributed
+and have equal variances.
+
+Parameters:
+
+
+- `xss` (sequence of sequences): A collection where each element is a sequence
+  representing a group of observations.
+
+- `params` (map, optional): Options map with the following key:
+  - `:sides` (keyword, default `:one-sided-greater`): Alternative hypothesis side for the F-test.
+    Possible values: `:one-sided-greater`, `:one-sided-less`, `:two-sided`.
+
+  - `:equal-variances?` (boolean, default `true`): When `false`, Welch's test is performed. It does not assume equal variances and needs at least two different values in each group (the result is `NaN` otherwise).
+
+Returns a map containing:
+
+
+- `:F`: The F-statistic for the test.
+- `:stat`: Alias for `:F`.
+- `:p-value`: The p-value for the test.
+- `:df`: Degrees of freedom for the F-statistic ([DFt, DFe]).
+- `:n`: Sequence of sample sizes for each group.
+- `:SSt`: Sum of squares between groups (treatment).
+- `:SSe`: Sum of squares within groups (error).
+- `:DFt`: Degrees of freedom between groups.
+- `:DFe`: Degrees of freedom within groups.
+- `:MSt`: Mean square between groups.
+- `:MSe`: Mean square within groups.
+- `:sides`: Test side used.
+- `:equal-variances?`: The variance assumption used.
+
+Welch's test returns no sums and means of squares (`:SSt`, `:SSe`, `:MSt`, `:MSe`) and its `:DFe` is a fraction.
+
+See also [`tukey-hsd-test`](#ref-fastmath-stats--tukey_hsd_test), [`anova-eta-sq-ci`](statistics.effect_size.html#ref-fastmath-stats--anova_eta_sq_ci), [`kruskal-test`](#ref-fastmath-stats--kruskal_test).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/anova.clj#L62){.reference-source}
+
+
+##### `tukey-hsd-test` {#ref-fastmath-stats--tukey_hsd_test .reference-entry}
+
+::: {.reference-arglists}
+`(tukey-hsd-test xss)`  
+`(tukey-hsd-test xss params)`  
+:::
+
+Performs Tukey's honestly significant difference test, all the pairwise comparisons of group means after ANOVA.
+
+The p-values and the intervals are adjusted for the number of comparisons. Unequal group sizes are allowed (Tukey-Kramer). The assumptions are those of [`one-way-anova-test`](#ref-fastmath-stats--one_way_anova_test): normal data and equal variances.
+
+Parameters:
+
+
+- `xss` (sequence of sequences): The groups.
+- `params` (map, optional):
+  - `:alpha` (double, default `0.05`): Family-wise significance level of the confidence intervals. Throws `ex-info` unless it is between 0 and 1.
+
+Returns a sequence of maps, one for each pair of groups, containing:
+
+
+- `:groups`: Indices `[i j]` of the compared groups, `i > j`.
+- `:estimate`: The difference between the mean of the group `i` and the mean of the group `j`.
+- `:confidence-interval`: Simultaneous confidence interval of the difference.
+- `:stat`: The studentized range statistic, `|estimate| / stderr`.
+- `:p-value`: The adjusted p-value.
+- `:stderr`: The standard error used by the studentized range.
+- `:df`: Degrees of freedom of the error.
+- `:alpha`, `:level`: Options used.
+
+Returns an empty sequence for one group.
+
+See also [`one-way-anova-test`](#ref-fastmath-stats--one_way_anova_test), [`adjust-p-values`](statistics.resampling.html#ref-fastmath-stats--adjust_p_values).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/multiple_comparisons.clj#L15){.reference-source}
+
+
+### Ranks {.unnumbered}
+
+##### `mann-whitney-test` {#ref-fastmath-stats--mann_whitney_test .reference-entry}
+
+::: {.reference-arglists}
+`(mann-whitney-test xs ys)`  
+`(mann-whitney-test xs ys params)`  
+:::
+
+Performs the Mann-Whitney U test (Wilcoxon rank sum test) for two independent samples.
+
+The null hypothesis is that values of `xs` are as often above as below the values of `ys` shifted by `mu`. It is a non-parametric alternative to the two-sample t-test: it uses only the order of the values.
+
+Parameters:
+
+
+- `xs`, `ys` (sequences of numbers): The samples, not empty.
+- `params` (map, optional):
+  - `:sides` (keyword, default `:two-sided`): The alternative hypothesis: `:two-sided`, `:one-sided-greater` (values of `xs` tend to be larger) or `:one-sided-less`. See [`p-value`](statistics.overview.html#ref-fastmath-stats--p_value) for other names.
+  - `:mu` (double, default `0.0`): Shift between the samples under the null hypothesis.
+  - `:method` (keyword): `:exact` or `:approximate` (normal approximation). By default the exact distribution is used when both samples have less than 50 values. Tied values always select `:approximate`. The time of the exact distribution grows quickly: 0.4 s for two samples of 300 values, over 10 s for 800.
+  - `:correct?` (boolean, default `true`): Continuity correction of the normal approximation.
+  - `:alpha` (double, default `0.05`): Significance level of the confidence interval. Throws `ex-info` unless it is between 0 and 1.
+
+Returns a map containing:
+
+
+- `:U`, `:stat`: Number of pairs with the value of `xs` above the value of `ys` (plus `mu`), ties count as a half.
+- `:z`: Standardized statistic of the normal approximation.
+- `:p-value`: The p-value.
+- `:estimate`: Hodges-Lehmann estimate of the shift, the median of all the differences between a value of `xs` and a value of `ys`. It is not the difference of the medians.
+- `:confidence-interval`: Confidence interval of the shift, its ends are differences too. The level of the exact interval is at least `1 - alpha`, unless the samples are too small to reach it; the interval is then the whole range of the differences.
+- `:nx`, `:ny`: Sizes of the samples.
+- `:method`: The method used.
+- `:mu`, `:correct?`, `:alpha`, `:level`, `:sides`: Options used.
+
+Empty samples and samples with `NaN` give `NaN`. When all the values are equal, the two-sided p-value is `NaN` and the one-sided ones are `1.0`, as in R.
+
+See also [`wilcoxon-test`](#ref-fastmath-stats--wilcoxon_test) (paired samples), [`t-test-two-samples`](#ref-fastmath-stats--t_test_two_samples), [`kruskal-test`](#ref-fastmath-stats--kruskal_test) (more samples), [`ameasure`](statistics.effect_size.html#ref-fastmath-stats--ameasure) (probability of a larger value).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/rank.clj#L118){.reference-source}
+
+
+##### `wilcoxon-test` {#ref-fastmath-stats--wilcoxon_test .reference-entry}
+
+::: {.reference-arglists}
+`(wilcoxon-test xs)`  
+`(wilcoxon-test xs ys-or-params)`  
+`(wilcoxon-test xs ys params)`  
+:::
+
+Performs the Wilcoxon signed rank test for one sample or for paired samples.
+
+The null hypothesis is that the values (or the differences between the paired values) are symmetric around `mu`. It is a non-parametric alternative to the one-sample and the paired t-test.
+
+Parameters:
+
+
+- `xs` (sequence of numbers): The sample.
+- `ys` (sequence of numbers, optional): The second sample, paired with `xs`. The differences between `xs` and `ys` are tested. Throws `ex-info` for samples of different sizes.
+- `params` (map, optional):
+  - `:sides` (keyword, default `:two-sided`): The alternative hypothesis: `:two-sided`, `:one-sided-greater` (the values tend to be larger than `mu`) or `:one-sided-less`. See [`p-value`](statistics.overview.html#ref-fastmath-stats--p_value) for other names.
+  - `:mu` (double, default `0.0`): Center of the symmetry under the null hypothesis.
+  - `:method` (keyword): `:exact` or `:approximate` (normal approximation). By default the exact distribution is used for less than 50 values. Values equal to `mu` and ties always select `:approximate`.
+  - `:correct?` (boolean, default `true`): Continuity correction of the normal approximation.
+  - `:alpha` (double, default `0.05`): Significance level of the confidence interval. Throws `ex-info` unless it is between 0 and 1.
+
+Returns a map containing:
+
+
+- `:W`, `:stat`: Sum of the ranks of the values above `mu`, the ranks being those of the distances from `mu`.
+- `:z`: Standardized statistic of the normal approximation.
+- `:p-value`: The p-value.
+- `:estimate`: Hodges-Lehmann estimate of the center (pseudomedian), the median of the averages of all the pairs of values.
+- `:confidence-interval`: Confidence interval of the center, its ends are such averages too. The level of the exact interval is at least `1 - alpha`, unless the sample is too small to reach it; the interval is then the whole range of the averages.
+- `:n`: Number of values used. Values equal to `mu` are dropped, as in R.
+- `:method`: The method used.
+- `:mu`, `:correct?`, `:alpha`, `:level`, `:sides`: Options used.
+
+Data without values different from `mu` and data with `NaN` give `NaN`.
+
+See also [`mann-whitney-test`](#ref-fastmath-stats--mann_whitney_test) (independent samples), [`t-test-one-sample`](#ref-fastmath-stats--t_test_one_sample), [`friedman-test`](#ref-fastmath-stats--friedman_test) (more samples).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/rank.clj#L175){.reference-source}
+
+
+##### `kruskal-test` {#ref-fastmath-stats--kruskal_test .reference-entry}
+
+::: {.reference-arglists}
+`(kruskal-test xss)`  
+`(kruskal-test xss params)`  
+:::
+
+Performs the Kruskal-Wallis H-test (rank sum test) for independent samples.
+
+The Kruskal-Wallis test is a non-parametric alternative to one-way ANOVA.
+It determines whether there is a statistically significant difference between the distributions of two or more independent groups. It does not assume normality but requires that distributions have a similar shape for the test to be valid.
+
+Parameters:
+
+
+- `data-groups` (vector of sequences): A collection where each element is a sequence 
+  representing a group of observations.
+
+- a map containing `:sides` key with values of: `:right` (default), `:left` or `:both`
+
+Returns a map containing:
+
+
+- `:stat`: The Kruskal-Wallis H statistic.
+- `:n`: Total number of observations across all groups.
+- `:df`: Degrees of freedom (number of groups - 1).
+- `:k`: Number of groups.
+- `:sides`: Test side
+- `:p-value`: The p-value for the test (null hypothesis: all groups have the same distribution).
+
+The statistic and the p-value are `NaN` for data with `NaN`, for equal values and without values.
+
+See also [`friedman-test`](#ref-fastmath-stats--friedman_test) (dependent samples), [`mann-whitney-test`](#ref-fastmath-stats--mann_whitney_test) (two samples), [`one-way-anova-test`](#ref-fastmath-stats--one_way_anova_test).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/rank.clj#L13){.reference-source}
+
+
+##### `friedman-test` {#ref-fastmath-stats--friedman_test .reference-entry}
+
+::: {.reference-arglists}
+`(friedman-test xss)`  
+`(friedman-test xss params)`  
+:::
+
+Performs the Friedman rank sum test for dependent samples (repeated measures).
+
+The null hypothesis is that the treatments do not differ. The values are ranked within each block (subject), so the test is a non-parametric alternative to the repeated measures ANOVA.
+
+Parameters:
+
+
+- `xss` (sequence of sequences): One sequence for each treatment, with the values of the same blocks in the same order. Throws `ex-info` for sequences of different sizes.
+- a map containing `:sides` key with values of: `:right` (default), `:left` or `:both`
+
+Returns a map containing:
+
+
+- `:stat`: The Friedman statistic, corrected for ties.
+- `:p-value`: The p-value, from the chi-squared approximation of the null distribution.
+- `:df`: Degrees of freedom (number of treatments - 1).
+- `:n`: Number of blocks.
+- `:k`: Number of treatments.
+- `:sides`: Test side.
+
+The approximation is poor for a few blocks. Values equal in every block give `NaN`.
+
+See also [`kruskal-test`](#ref-fastmath-stats--kruskal_test) (independent samples), [`wilcoxon-test`](#ref-fastmath-stats--wilcoxon_test) (two treatments), [`permutation-test`](statistics.resampling.html#ref-fastmath-stats--permutation_test).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/rank.clj#L236){.reference-source}
+
+
+### Variances {.unnumbered}
+
+##### `f-test` {#ref-fastmath-stats--f_test .reference-entry}
+
+::: {.reference-arglists}
+`(f-test xs ys)`  
+`(f-test xs ys params)`  
+:::
+
+Performs an F-test to compare the variances of two independent samples.
+
+The test assesses the null hypothesis that the variances of the populations
+from which `xs` and `ys` are drawn are equal.
+
+Assumes independence of samples. The test is sensitive to departures from
+the assumption that both populations are normally distributed.
+
+Parameters:
+
+
+- `xs` (seq of numbers): The first sample.
+- `ys` (seq of numbers): The second sample.
+- `params` (map, optional): Options map:
+  - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis
+    regarding the ratio of variances (Var(xs) / Var(ys)).
+
+    - `:two-sided` (default): Variances are not equal (ratio != 1).
+    - `:one-sided-greater`: Variance of `xs` is greater than variance of `ys` (ratio > 1).
+    - `:one-sided-less`: Variance of `xs` is less than variance of `ys` (ratio < 1).
+  - `:alpha` (double, default `0.05`): Significance level for the confidence interval. Throws `ex-info` unless it is between 0 and 1.
+
+Returns a map containing:
+
+
+- `:F`: The calculated F-statistic (ratio of sample variances: Var(xs) / Var(ys)).
+- `:stat`: Alias for `:F`.
+- `:estimate`: Alias for `:F`, representing the estimated ratio of variances.
+- `:df`: Degrees of freedom as `[numerator-df, denominator-df]`, corresponding to `[(count xs)-1, (count ys)-1]`.
+- `:n`: Sample sizes as `[count xs, count ys]`.
+- `:nx`: Sample size of `xs`.
+- `:ny`: Sample size of `ys`.
+- `:sides`: The alternative hypothesis side used (`:two-sided`, `:one-sided-greater`, or `:one-sided-less`).
+- `:test-type`: Alias for `:sides`.
+- `:alpha`: Significance level used.
+- `:level`: Confidence level (`1 - alpha`).
+- `:p-value`: The p-value associated with the F-statistic and the specified `:sides`.
+- `:confidence-interval`: A confidence interval for the true ratio of the population variances (Var(xs) / Var(ys)).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/variance.clj#L13){.reference-source}
+
+
+##### `levene-test` {#ref-fastmath-stats--levene_test .reference-entry}
+
+::: {.reference-arglists}
+`(levene-test xss)`  
+`(levene-test xss params)`  
+:::
+
+Performs Levene's test for homogeneity of variances across two or more groups.
+
+Levene's test assesses the null hypothesis that the variances of the groups are equal.
+It calculates an ANOVA on the absolute deviations of the data points from their group
+center (mean by default).
+
+Parameters:
+
+
+- `xss` (sequence of sequences): A collection where each element is a sequence representing a group of observations.
+- `params` (map, optional): Options map with the following keys:
+  - `:sides` (keyword, default `:one-sided-greater`): Alternative hypothesis side for the F-test.
+    Possible values: `:one-sided-greater`, `:one-sided-less`, `:two-sided`.
+
+  - `:statistic` (fn, default [`mean`](statistics.location_spread.html#ref-fastmath-stats--mean)): Function to calculate the center of each group (e.g., [`mean`](statistics.location_spread.html#ref-fastmath-stats--mean), [`median`](statistics.location_spread.html#ref-fastmath-stats--median)). Using [`median`](statistics.location_spread.html#ref-fastmath-stats--median) results in the Brown-Forsythe test.
+  - `:scorediff` (fn, default `abs`): Function applied to the difference between each data point and its group center (e.g., `abs`, `sq`).
+
+Returns a map containing:
+
+
+- `:W`: The Levene test statistic (which is an F-statistic).
+- `:stat`: Alias for `:W`.
+- `:p-value`: The p-value for the test.
+- `:df`: Degrees of freedom for the F-statistic ([DFt, DFe]).
+- `:n`: Sequence of sample sizes for each group.
+- `:SSt`: Sum of squares between groups (treatment).
+- `:SSe`: Sum of squares within groups (error).
+- `:DFt`: Degrees of freedom between groups.
+- `:DFe`: Degrees of freedom within groups.
+- `:MSt`: Mean square between groups.
+- `:MSe`: Mean square within groups.
+- `:sides`: Test side used.
+
+See also [`brown-forsythe-test`](#ref-fastmath-stats--brown_forsythe_test).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/variance.clj#L77){.reference-source}
+
+
+##### `brown-forsythe-test` {#ref-fastmath-stats--brown_forsythe_test .reference-entry}
+
+::: {.reference-arglists}
+`(brown-forsythe-test xss)`  
+`(brown-forsythe-test xss params)`  
+:::
+
+Brown-Forsythe test for homogeneity of variances.
+
+This test is a modification of Levene's test, using the median instead of the mean
+for calculating the spread within each group. This makes the test more robust
+against non-normally distributed data.
+
+Calls [`levene-test`](#ref-fastmath-stats--levene_test) with `:statistic` set to [`median`](statistics.location_spread.html#ref-fastmath-stats--median). Accepts the same parameters
+as [`levene-test`](#ref-fastmath-stats--levene_test), except for `:statistic`.
+
+Parameters:
+
+- `xss` (sequence of sequences): A collection of data groups.
+- `params` (map, optional): Options map (see [`levene-test`](#ref-fastmath-stats--levene_test)).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/variance.clj#L120){.reference-source}
+
+
+##### `fligner-killeen-test` {#ref-fastmath-stats--fligner_killeen_test .reference-entry}
+
+::: {.reference-arglists}
+`(fligner-killeen-test xss)`  
+`(fligner-killeen-test xss params)`  
+:::
+
+Performs the Fligner-Killeen test for homogeneity of variances across two or more groups.
+
+The Fligner-Killeen test is a non-parametric test that assesses the null hypothesis
+that the variances of the groups are equal. It is robust against departures from normality.
+The test is based on ranks of the absolute deviations from the group medians.
+
+Parameters:
+
+
+- `xss` (sequence of sequences): A collection where each element is a sequence representing a group of observations.
+- `params` (map, optional): Options map with the following key:
+  - `:sides` (keyword, default `:one-sided-greater`): Alternative hypothesis side for the Chi-squared test.
+    Possible values: `:one-sided-greater`, `:one-sided-less`, `:two-sided`.
+
+Returns a map containing:
+
+
+- `:chi2`: The Fligner-Killeen test statistic (Chi-squared value).
+- `:stat`: Alias for `:chi2`.
+- `:p-value`: The p-value for the test.
+- `:df`: Degrees of freedom for the test (number of groups - 1).
+- `:n`: Sequence of sample sizes for each group.
+- `:SSt`: Sum of squares between groups (treatment) based on transformed ranks.
+- `:SSe`: Sum of squares within groups (error) based on transformed ranks.
+- `:DFt`: Degrees of freedom between groups.
+- `:DFe`: Degrees of freedom within groups.
+- `:MSt`: Mean square between groups.
+- `:MSe`: Mean square within groups.
+- `:sides`: Test side used.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/variance.clj#L136){.reference-source}
+
+
+### Deprecated {.unnumbered}
+
+##### `ttest-one-sample` ^deprecated^ {#ref-fastmath-stats--ttest_one_sample .reference-entry}
+
+*Deprecated: Use [[t-test-one-sample]]*
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/location.clj#L97){.reference-source}
+
+
+##### `ttest-two-samples` ^deprecated^ {#ref-fastmath-stats--ttest_two_samples .reference-entry}
+
+*Deprecated: Use [[t-test-two-samples]]*
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/location.clj#L261){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/statistics/tests_location.clj">clay/statistics/tests_location.clj</a></small></small></pre></div>
+```

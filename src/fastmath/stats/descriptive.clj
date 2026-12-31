@@ -535,7 +535,7 @@
   Parameters:
 
   - `vs` (sequence of numbers): Input data.
-  - `mu` (double, optional): Precomputed mean of `vs`. When omitted, the mean is computed from `vs`.
+  - `mu` (double, optional): Precomputed mean of `vs`. When omitted, the mean is computed from `vs`. It is not another centre: the result is always the spread around the mean, also for a different `mu`. Use [[moment]] with `:center` for another centre.
 
   Returns the population variance as a double.
 
@@ -573,7 +573,7 @@
   Parameters:
 
   - `vs` (sequence of numbers): Input data.
-  - `mu` (double, optional): Precomputed mean of `vs`. When omitted, the mean is computed from `vs`.
+  - `mu` (double, optional): Precomputed mean of `vs`. When omitted, the mean is computed from `vs`. It is not another centre: the result is always the spread around the mean, also for a different `mu`. Use [[moment]] with `:center` for another centre.
 
   Returns the sample variance as a double.
 
@@ -611,7 +611,7 @@
   Parameters:
 
   - `vs` (sequence of numbers): Input data.
-  - `mu` (double, optional): Precomputed mean of `vs`. When omitted, the mean is computed from `vs`.
+  - `mu` (double, optional): Precomputed mean of `vs`. When omitted, the mean is computed from `vs`. It is not another centre: the result is always the spread around the mean, also for a different `mu`. Use [[moment]] with `:center` for another centre.
 
   Returns the population standard deviation as a double.
 
@@ -645,7 +645,7 @@
   Parameters:
 
   - `vs` (sequence of numbers): Input data.
-  - `mu` (double, optional): Precomputed mean of `vs`. When omitted, the mean is computed from `vs`.
+  - `mu` (double, optional): Precomputed mean of `vs`. When omitted, the mean is computed from `vs`. It is not another centre: the result is always the spread around the mean, also for a different `mu`. Use [[moment]] with `:center` for another centre.
 
   Returns the sample standard deviation as a double.
 
@@ -899,7 +899,7 @@
   - `size` (double): Target probability content of the interval, in range `[0,1]`. Defaults to `0.5`.
   - `estimation-strategy` (keyword): Quantile estimation method, one of the keys of [[estimation-strategies-list]]. Defaults to `:legacy`.
 
-  Returns a map of two entries, keyed by the lower and upper bound percentage mapping to the corresponding quantile values.
+  Returns a map of two entries, keyed by the lower and upper bound percentage (rounded to 10 decimal places) mapping to the corresponding quantile values. For `size` `0` both bounds are the median and the map has one entry.
 
   See also [[pi-extent]] (vector form including the median), [[hpdi-extent]], [[quantile]]."
   ([vs] (pi vs 0.5))
@@ -909,8 +909,8 @@
          avs (m/seq->double-array vs)
          q1 (quantile avs a estimation-strategy)
          q2 (quantile avs (m/- 1.0 a) estimation-strategy)]
-     {(m/* a 100.0) q1
-      (m/* (m/- 1.0 a) 100.0) q2})))
+     (array-map (m/approx (m/* a 100.0) 10) q1
+                (m/approx (m/* (m/- 1.0 a) 100.0) 10) q2))))
 
 (defn pi-extent
   "Calculates the Percentile Interval (PI) of `vs` together with its median.
@@ -1718,10 +1718,10 @@
     - `:mode`: Pearson's first skewness coefficient, `(mean - mode) / stddev`. The sequence form `[:mode method opts]` sets the mode estimation `method` and its `opts`, see [[mode]].
     - `:median`: Pearson's second skewness coefficient, `3 * (mean - median) / stddev`.
     - `:bowley`: Bowley's coefficient (robust), also known as the Yule-Bowley coefficient, based on quartiles `Q1`, `Q2`, `Q3`: `(Q3 + Q1 - 2*Q2) / (Q3 - Q1)`.
-    - `:hogg`: Hogg's robust measure, based on the ratio of differences between trimmed means.
+    - `:hogg`: Hogg's robust measure, the ratio of the distances of the means of the upper and the lower 5% from the mean of the middle half. Expected value `1`, not `0`, for symmetric distributions.
     - `:l-skewness`: L-skewness (τ₃), the ratio of the third L-moment (λ₃) to the second L-moment (λ₂, L-scale), a robust measure of asymmetry. Calculated directly using [[l-moment]] with `:ratio?` set to `true`. Expected value `0` for symmetric distributions.
 
-  Positive values generally indicate a distribution skewed to the right (a longer tail on the right), negative values indicate a distribution skewed to the left (a longer tail on the left), and values near `0` suggest relative symmetry.
+  Positive values generally indicate a distribution skewed to the right (a longer tail on the right), negative values indicate a distribution skewed to the left (a longer tail on the left), and values near `0` suggest relative symmetry. For `:hogg` the limit is `1` instead of `0`.
 
   Returns the calculated skewness as a double.
 

@@ -1,0 +1,1085 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Statistics {.unnumbered}
+
+`fastmath.stats` describes samples, measures how variables depend on each other and tests hypotheses. Three
+namespaces extend it: `fastmath.stats.bins` (rules for the number of histogram bins), `fastmath.stats.binary`
+(measures of a binary classifier) and `fastmath.stats.bootstrap` (resampling). This page covers:
+
+
+* **Summary of a sample**: `stats-map`, 24 statistics of a sample in one call.
+* **Conventions**: what all the functions share: input, options, quantiles, missing values.
+* **P-value and sides**: `p-value`, how a test turns its statistic into a probability.
+* **Choosing a function**: a table from a question about the data to a function and its page.
+* **Use cases**: a first look at a new variable, and a test of a paired experiment step by step.
+
+The pages of this part:
+
+
+* [Location and spread](statistics.location_spread.html): means, quantiles, modes, variance and robust measures.
+* [Shape, intervals and outliers](statistics.shape_intervals.html): moments, skewness, kurtosis, intervals, fences.
+* [Histograms](statistics.histograms.html): counts per bin in one and two dimensions, the number of bins.
+* [Transformations](statistics.transformations.html): scaling, trimming, Box-Cox and Yeo-Johnson.
+* [Correlation and distance](statistics.correlation_distance.html): correlation, errors of a prediction, distances
+  between distributions.
+
+* [Contingency tables](statistics.contingency.html): association and agreement of categorical variables.
+* [Classification](statistics.classification.html): confusion matrix, binary and multiclass measures, ROC and AUC.
+* [Effect size](statistics.effect_size.html): how large a difference is.
+* [Tests of location and variance](statistics.tests_location.html): t, ANOVA, rank and variance tests.
+* [Tests of distribution and counts](statistics.tests_distribution.html): normality, goodness of fit, counts.
+* [Resampling, power and multiple testing](statistics.resampling.html): bootstrap, permutation tests, sample size.
+* [Time series](statistics.time_series.html): autocorrelation.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.stats :as s]
+         '[fastmath.core :as m]
+         '[fastmath.random :as r])
+```
+:::
+
+
+
+## Summary of a sample
+
+::: {.callout-tip title="Defined functions"}
+
+- [`stats-map`](#ref-fastmath-stats--stats_map)
+:::
+
+`stats-map` gives a quick overview of a sample: how many values there are, where they lie, how far they spread,
+whether they are symmetric and which of them are outliers.
+
+The calls:
+
+
+* `(stats-map vs)` - the statistics of `vs`; returns a map.
+* `(stats-map vs estimation-strategy)` - the same with another definition of the quartiles; returns a map.
+
+The returned map:
+
+
+* `:Size`, `:Total` - the number of the values and their sum;
+* `:Min`, `:Max`, `:Range` - the smallest and the largest value and their distance;
+* `:Mean`, `:Median`, `:Mode` - the average, the middle and the most frequent value;
+* `:SD`, `:Variance` - the sample standard deviation and variance (divided by $n-1$);
+* `:SEM` - the standard error of the mean;
+* `:MAD` - the median absolute deviation;
+* `:Q1`, `:Q3`, `:IQR` - the quartiles and their distance;
+* `:LIF`, `:UIF` - the inner fences, 1.5 IQR below `:Q1` and above `:Q3`;
+* `:LOF`, `:UOF` - the outer fences, 3 IQR below `:Q1` and above `:Q3`;
+* `:LAV`, `:UAV` - the adjacent values, the smallest and the largest value inside the inner fences;
+* `:Outliers` - the values outside the inner fences;
+* `:Skewness`, `:Kurtosis` - the asymmetry and the weight of the tails, both 0 for a normal distribution.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `vs` | the sample | numbers, at least one value |
+| `estimation-strategy` | the definition of the quartiles, used also by the fences, adjacent values and outliers; `:Median` and `:MAD` do not change | `:legacy` (default) or `:r1` to `:r9`, see [Quantiles](statistics.location_spread.html#quantiles) |
+
+The fuel consumption of 32 cars, `mpg` (miles per US gallon, more is better), by the number of cylinders:
+
+
+::: {.sourceClojure}
+```clojure
+(def cars (data/dataset :mtcars))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>column-1</th><th>mpg</th><th>cyl</th><th>disp</th><th>hp</th><th>drat</th><th>wt</th><th>qsec</th><th>vs</th><th>am</th><th>gear</th><th>carb</th></tr></thead><tbody><tr><td>Mazda RX4</td><td>21</td><td>6</td><td>160</td><td>110</td><td>3.90000</td><td>2.62000</td><td>16.4600</td><td>0</td><td>1</td><td>4</td><td>4</td></tr><tr><td>Mazda RX4 Wag</td><td>21</td><td>6</td><td>160</td><td>110</td><td>3.90000</td><td>2.87500</td><td>17.0200</td><td>0</td><td>1</td><td>4</td><td>4</td></tr><tr><td>Datsun 710</td><td>22.8000</td><td>4</td><td>108</td><td>93</td><td>3.85000</td><td>2.32000</td><td>18.6100</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Hornet 4 Drive</td><td>21.4000</td><td>6</td><td>258</td><td>110</td><td>3.08000</td><td>3.21500</td><td>19.4400</td><td>1</td><td>0</td><td>3</td><td>1</td></tr><tr><td>Hornet Sportabout</td><td>18.7000</td><td>8</td><td>360</td><td>175</td><td>3.15000</td><td>3.44000</td><td>17.0200</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>Valiant</td><td>18.1000</td><td>6</td><td>225</td><td>105</td><td>2.76000</td><td>3.46000</td><td>20.2200</td><td>1</td><td>0</td><td>3</td><td>1</td></tr><tr><td>Duster 360</td><td>14.3000</td><td>8</td><td>360</td><td>245</td><td>3.21000</td><td>3.57000</td><td>15.8400</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Merc 240D</td><td>24.4000</td><td>4</td><td>146.700</td><td>62</td><td>3.69000</td><td>3.19000</td><td>20</td><td>1</td><td>0</td><td>4</td><td>2</td></tr><tr><td>Merc 230</td><td>22.8000</td><td>4</td><td>140.800</td><td>95</td><td>3.92000</td><td>3.15000</td><td>22.9000</td><td>1</td><td>0</td><td>4</td><td>2</td></tr><tr><td>Merc 280</td><td>19.2000</td><td>6</td><td>167.600</td><td>123</td><td>3.92000</td><td>3.44000</td><td>18.3000</td><td>1</td><td>0</td><td>4</td><td>4</td></tr><tr><td>Merc 280C</td><td>17.8000</td><td>6</td><td>167.600</td><td>123</td><td>3.92000</td><td>3.44000</td><td>18.9000</td><td>1</td><td>0</td><td>4</td><td>4</td></tr><tr><td>Merc 450SE</td><td>16.4000</td><td>8</td><td>275.800</td><td>180</td><td>3.07000</td><td>4.07000</td><td>17.4000</td><td>0</td><td>0</td><td>3</td><td>3</td></tr><tr><td>Merc 450SL</td><td>17.3000</td><td>8</td><td>275.800</td><td>180</td><td>3.07000</td><td>3.73000</td><td>17.6000</td><td>0</td><td>0</td><td>3</td><td>3</td></tr><tr><td>Merc 450SLC</td><td>15.2000</td><td>8</td><td>275.800</td><td>180</td><td>3.07000</td><td>3.78000</td><td>18</td><td>0</td><td>0</td><td>3</td><td>3</td></tr><tr><td>Cadillac Fleetwood</td><td>10.4000</td><td>8</td><td>472</td><td>205</td><td>2.93000</td><td>5.25000</td><td>17.9800</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Lincoln Continental</td><td>10.4000</td><td>8</td><td>460</td><td>215</td><td>3</td><td>5.42400</td><td>17.8200</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Chrysler Imperial</td><td>14.7000</td><td>8</td><td>440</td><td>230</td><td>3.23000</td><td>5.34500</td><td>17.4200</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Fiat 128</td><td>32.4000</td><td>4</td><td>78.7000</td><td>66</td><td>4.08000</td><td>2.20000</td><td>19.4700</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Honda Civic</td><td>30.4000</td><td>4</td><td>75.7000</td><td>52</td><td>4.93000</td><td>1.61500</td><td>18.5200</td><td>1</td><td>1</td><td>4</td><td>2</td></tr><tr><td>Toyota Corolla</td><td>33.9000</td><td>4</td><td>71.1000</td><td>65</td><td>4.22000</td><td>1.83500</td><td>19.9000</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Toyota Corona</td><td>21.5000</td><td>4</td><td>120.100</td><td>97</td><td>3.70000</td><td>2.46500</td><td>20.0100</td><td>1</td><td>0</td><td>3</td><td>1</td></tr><tr><td>Dodge Challenger</td><td>15.5000</td><td>8</td><td>318</td><td>150</td><td>2.76000</td><td>3.52000</td><td>16.8700</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>AMC Javelin</td><td>15.2000</td><td>8</td><td>304</td><td>150</td><td>3.15000</td><td>3.43500</td><td>17.3000</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>Camaro Z28</td><td>13.3000</td><td>8</td><td>350</td><td>245</td><td>3.73000</td><td>3.84000</td><td>15.4100</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Pontiac Firebird</td><td>19.2000</td><td>8</td><td>400</td><td>175</td><td>3.08000</td><td>3.84500</td><td>17.0500</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>Fiat X1-9</td><td>27.3000</td><td>4</td><td>79</td><td>66</td><td>4.08000</td><td>1.93500</td><td>18.9000</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Porsche 914-2</td><td>26</td><td>4</td><td>120.300</td><td>91</td><td>4.43000</td><td>2.14000</td><td>16.7000</td><td>0</td><td>1</td><td>5</td><td>2</td></tr><tr><td>Lotus Europa</td><td>30.4000</td><td>4</td><td>95.1000</td><td>113</td><td>3.77000</td><td>1.51300</td><td>16.9000</td><td>1</td><td>1</td><td>5</td><td>2</td></tr><tr><td>Ford Pantera L</td><td>15.8000</td><td>8</td><td>351</td><td>264</td><td>4.22000</td><td>3.17000</td><td>14.5000</td><td>0</td><td>1</td><td>5</td><td>4</td></tr><tr><td>Ferrari Dino</td><td>19.7000</td><td>6</td><td>145</td><td>175</td><td>3.62000</td><td>2.77000</td><td>15.5000</td><td>0</td><td>1</td><td>5</td><td>6</td></tr><tr><td>Maserati Bora</td><td>15</td><td>8</td><td>301</td><td>335</td><td>3.54000</td><td>3.57000</td><td>14.6000</td><td>0</td><td>1</td><td>5</td><td>8</td></tr><tr><td>Volvo 142E</td><td>21.4000</td><td>4</td><td>121</td><td>109</td><td>4.11000</td><td>2.78000</td><td>18.6000</td><td>1</td><td>1</td><td>4</td><td>2</td></tr></tbody></table></div>
+```
+
+
+Data: Motor Trend car road tests (1974), R datasets package `mtcars` (Henderson & Velleman 1981); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/mtcars.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def mpg-by-cylinders (sort-by key (update-vals (group-by :cyl cars) (fn [rows] (map :mpg rows)))))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.overview_files/image0.png)
+:::
+
+
+A box spans the quartiles with the median inside, the whiskers end at the adjacent values, the red cross is the mean.
+The numbers behind the boxes, one `stats-map` per group:
+
+
+::: {.sourceClojure}
+```clojure
+(def summaries (map (fn [[cylinders mpg]] [cylinders (s/stats-map mpg)]) mpg-by-cylinders))
+```
+:::
+
+
+| statistic | 4 cylinders | 6 cylinders | 8 cylinders |
+|:--|:--|:--|:--|
+| `:Size` | 11 | 7 | 14 |
+| `:Min` | 21.40 | 17.80 | 10.40 |
+| `:Max` | 33.90 | 21.40 | 19.20 |
+| `:Range` | 12.50 | 3.60 | 8.80 |
+| `:Mean` | 26.66 | 19.74 | 15.10 |
+| `:Median` | 26.00 | 19.70 | 15.20 |
+| `:SD` | 4.51 | 1.45 | 2.56 |
+| `:SEM` | 1.36 | 0.55 | 0.68 |
+| `:MAD` | 4.40 | 1.30 | 1.05 |
+| `:Q1` | 22.80 | 18.10 | 14.05 |
+| `:Q3` | 30.40 | 21.00 | 16.63 |
+| `:IQR` | 7.60 | 2.90 | 2.57 |
+| `:LIF` | 11.40 | 13.75 | 10.19 |
+| `:UIF` | 41.80 | 25.35 | 20.49 |
+| `:LAV` | 21.40 | 17.80 | 10.40 |
+| `:UAV` | 33.90 | 21.40 | 19.20 |
+| `:Outliers` | none | none | none |
+| `:Skewness` | 0.35 | -0.26 | -0.46 |
+| `:Kurtosis` | -1.43 | -1.83 | 0.33 |
+
+Fewer cylinders go further: the smallest value of the 4-cylinder cars equals the largest one of the 6-cylinder cars.
+No car lies outside the inner fences.
+
+Another definition of the quartiles moves the fences. With `:r7`, the default of R and NumPy, three of the
+8-cylinder cars are outliers:
+
+
+::: {.sourceClojure}
+```clojure
+(def eight-cylinders (val (last mpg-by-cylinders)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(:Outliers (s/stats-map eight-cylinders)) (:Outliers (s/stats-map eight-cylinders :r7))]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[() (10.4 10.4 19.2)]
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(:Mean (s/stats-map [1 2 3 4 5])) ;; => 3.0
+(:IQR (s/stats-map [1 2 3 4 5])) ;; => 3.0
+(:IQR (s/stats-map [1 2 3 4 5] :r7)) ;; => 2.0
+(select-keys (s/stats-map [7]) [:Size :SD :Skewness]) ;; => {:Size 1, :SD 0.0, :Skewness ##NaN}
+```
+:::
+
+
+:::
+
+
+## Conventions
+
+
+#### Input
+
+A sample is any sequence of numbers or a `double` array. An array is never changed. Grouped data are a sequence of
+samples:
+
+
+::: {.sourceClojure}
+```clojure
+(s/mean (double-array [1 2 3]))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+2.0
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(map s/mean [[1 2 3] [10 20]])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(2.0 15.0)
+
+```
+:::
+
+
+
+#### Results
+
+A single number is a `double`. An interval is a vector of the lower end, the upper end and the centre. A test or a
+histogram is a map, described on its page.
+
+
+::: {.sourceClojure}
+```clojure
+(s/ci [4.1 5.0 5.2 5.9 6.3])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[4.242761201964646 6.357238798035354 5.3]
+
+```
+:::
+
+
+
+#### Options
+
+Options are a map, or for one main option a plain argument. A `nil` option is a missing one. The significance level
+`alpha` lies strictly between 0 and 1, its default is 0.05, and any other value throws:
+
+
+::: {.sourceClojure}
+```clojure
+(= (s/ci [1 2 3 4]) (s/ci [1 2 3 4] nil) (s/ci [1 2 3 4] 0.05))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(try (s/ci [1 2 3 4] 95) (catch Exception e (ex-message e)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+"Invalid option :alpha: 95, expected a number between 0 and 1"
+
+```
+:::
+
+
+::: {.callout-warning title="Unknown keywords"}
+Most functions ignore an unknown keyword and use their default, so a typing error gives a result without a message: `(s/skewness vs :bowly)` is the default `:G1`, not `:bowley`.
+:::
+
+
+#### Definitions which differ from other software
+
+The defaults follow common textbook definitions, not always those of R or Python:
+
+| statistic | fastmath | R | SciPy and NumPy |
+|:--|:--|:--|:--|
+| quantiles | type 6, `:legacy` | type 7, here `:r7` | type 7, here `:r7` |
+| variance, standard deviation | divided by $n-1$ | divided by $n-1$ | NumPy: divided by $n$, here `population-variance` |
+| skewness, kurtosis | corrected for bias, `:G1` and `:G2`; the kurtosis of a normal distribution is 0 | not in base R | SciPy: not corrected, here `:g1` and `:g2` |
+| median absolute deviation | not scaled | `mad` is multiplied by 1.4826, here `(robust-stddev vs :mad)` | SciPy: not scaled |
+
+
+#### Missing values
+
+Remove `NaN` values first, because the functions treat them differently: `mean` returns `NaN`, `median` skips them,
+`trim` replaces them by the median.
+
+
+::: {.sourceClojure}
+```clojure
+(def with-gap [1.0 2.0 ##NaN 4.0 5.0])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[(s/mean with-gap) (s/median with-gap) (s/trim with-gap 0.0)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[##NaN 3.0 (1.0 2.0 3.0 4.0 5.0)]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(s/mean (remove m/nan? with-gap))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+3.0
+
+```
+:::
+
+
+An empty sample has no statistics: some functions return `NaN`, others throw. Check the size first when it can be 0.
+
+
+## P-value and sides
+
+::: {.callout-tip title="Defined functions"}
+
+- [`p-value`](#ref-fastmath-stats--p_value)
+:::
+
+A test asks whether the data contradict a **null hypothesis** $H_0$, usually "there is no effect". It computes a
+statistic $t$ whose distribution under $H_0$ is known. The **p-value** is the probability, when $H_0$ is true, of a
+statistic at least as extreme as the observed one. A small p-value means the data would be surprising under $H_0$.
+
+`p-value` computes it for any statistic and any distribution of `fastmath.random`. The tests of this part call it
+inside, so use it directly for your own statistic.
+
+What counts as extreme is the alternative hypothesis, the side. With the distribution function $F(t) = P(T \le t)$:
+
+
+* greater, the upper tail:
+
+$$p = P(T \ge t)$$
+
+
+* less, the lower tail:
+
+$$p = P(T \le t) = F(t)$$
+
+
+* two sides, both tails with the probability of the smaller one:
+
+$$p = \min\left(1,\ 2 \min\left(P(T \le t),\, P(T \ge t)\right)\right)$$
+
+For a discrete distribution both tails include the observed value.
+
+The calls:
+
+
+* `(p-value stat)` - two sides, the standard normal distribution; returns a double.
+* `(p-value distribution stat)` - two sides; returns a double.
+* `(p-value distribution stat sides)` - the chosen side; returns a double.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `distribution` | the distribution of the statistic under $H_0$ | a distribution of `fastmath.random`; default the standard normal |
+| `stat` | the observed statistic $t$ | a number |
+| `sides` | the alternative hypothesis | `:two-sided` (default) or `:both` - different; `:greater`, `:right` or `:one-sided-greater` - larger than under $H_0$; `:less`, `:left`, `:one-sided` or `:one-sided-less` - smaller than under $H_0$ |
+
+All the tests have the option `:sides` with these names. An unknown name or `nil` means the default of the test.
+
+
+#### The same statistic, three questions
+
+A statistic of 1.8 with Student's t distribution of 9 degrees of freedom:
+
+
+::: {.sourceClojure}
+```clojure
+(def t9 (r/distribution :t {:degrees-of-freedom 9}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(map (fn [sides] [sides (s/p-value t9 1.8 sides)]) [:two-sided :greater :less])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+([:two-sided 0.10539067158640866]
+ [:greater 0.05269533579320433]
+ [:less 0.9473046642067957])
+
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.overview_files/image1.png)
+:::
+
+
+The shaded area is the p-value. "Greater" passes the usual limit of 0.05 and "two sides" does not, so the side has to
+be chosen before looking at the data.
+
+
+#### A discrete statistic
+
+15 heads in 20 tosses of a coin. Under $H_0$, a fair coin, the number of heads is binomial. Both tails include their
+end, 15 or more and 5 or fewer:
+
+
+::: {.sourceClojure}
+```clojure
+(def fair-coin (r/distribution :binomial {:trials 20 :p 0.5}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(s/p-value fair-coin 15)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.04138946533203125
+
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.overview_files/image2.png)
+:::
+
+
+
+#### What a p-value does not say
+
+The p-value is not the probability that $H_0$ is true, and not the size of an effect. When $H_0$ is true, every
+p-value between 0 and 1 is equally likely, so 5% of the tests give $p < 0.05$ by chance. Two thousand experiments
+of 20 normal values, first with the mean 0 (no effect), then with the mean 0.5, each tested for the mean 0:
+
+
+::: {.sourceClojure}
+```clojure
+(defn simulated-p-values
+  [mean seed]
+  (let [rng (r/rng :mersenne seed)]
+    (repeatedly 2000 (fn [] (:p-value (s/t-test-one-sample (repeatedly 20 (fn [] (r/grandom rng mean 1.0))) {:mu 0.0}))))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def p-without-effect (doall (simulated-p-values 0.0 1)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def p-with-effect (doall (simulated-p-values 0.5 2)))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.overview_files/image3.png)
+:::
+
+
+The share of the p-values below 0.05, the leftmost bar of each chart:
+
+
+::: {.sourceClojure}
+```clojure
+(map (fn [ps] (/ (count (filter (fn [p] (< p 0.05)) ps)) 2000.0)) [p-without-effect p-with-effect])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+(0.0445 0.566)
+
+```
+:::
+
+
+The first is close to 0.05, the rate of false alarms. The second is the power of the test: a real effect of this size
+is missed in more than 40% of the experiments. Sample sizes for a wanted power are on the page
+[Resampling, power and multiple testing](statistics.resampling.html).
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/p-value 1.96) ;; => 0.049995790296440835
+(s/p-value r/default-normal 1.96 :greater) ;; => 0.024997895148220418
+(s/p-value r/default-normal -1.96 :less) ;; => 0.024997895148220418
+(s/p-value (r/distribution :chi-squared {:degrees-of-freedom 1}) 3.84 :greater) ;; => 0.05004352124870437
+(s/p-value (r/distribution :binomial {:trials 20, :p 0.5}) 15 :greater) ;; => 0.020694732666015625
+(s/p-value r/default-normal 0.0) ;; => 1.0
+```
+:::
+
+
+:::
+
+
+## Choosing a function
+
+Describe:
+
+| question | data | functions | page |
+|:----------------------|:-----------|:----------------------|:-----------------|
+| What is a typical value? | numbers | `mean`, `median`, `mode` | [Location and spread](statistics.location_spread.html) |
+| What is the average rate, ratio or speed? | positive numbers | `geomean`, `harmean` | [Location and spread](statistics.location_spread.html) |
+| How far do the values spread? | numbers | `stddev`, `iqr`, `robust-stddev` | [Location and spread](statistics.location_spread.html) |
+| Is the distribution symmetric, are the tails heavy? | numbers | `skewness`, `kurtosis` | [Shape, intervals and outliers](statistics.shape_intervals.html) |
+| Which values are unusual? | numbers | `outliers`, `inner-fence-extent` | [Shape, intervals and outliers](statistics.shape_intervals.html) |
+| How precise is the mean? | numbers | `ci`, `sem` | [Shape, intervals and outliers](statistics.shape_intervals.html) |
+| What does the distribution look like? | numbers or points | `histogram`, `histogram2d` | [Histograms](statistics.histograms.html) |
+| How to make variables comparable or less skewed? | numbers | `standardize`, `box-cox-transformation` | [Transformations](statistics.transformations.html) |
+| Do two variables change together? | pairs of numbers | `correlation`, `spearman-correlation` | [Correlation and distance](statistics.correlation_distance.html) |
+| How far are the predictions from the data? | pairs of numbers | `rmse`, `mae`, `r2` | [Correlation and distance](statistics.correlation_distance.html) |
+| Are two categorical variables related? | table of counts | `cramers-v`, `mutual-information` | [Contingency tables](statistics.contingency.html) |
+| Do two raters agree? | pairs of categories | `cohens-kappa` | [Contingency tables](statistics.contingency.html) |
+| How good is a classifier? | labels and predictions | `binary-measures`, `auc-roc` | [Classification](statistics.classification.html) |
+| How large is a difference? | two samples or more | `cohens-d`, `cliffs-delta`, `anova-eta-sq` | [Effect size](statistics.effect_size.html) |
+| Does a series depend on its past? | numbers in time order | `acf`, `pacf` | [Time series](statistics.time_series.html) |
+
+Test:
+
+| question | samples | test | when the values are far from normal |
+|:------------------------|:------------|:------------------|:------------------|
+| Is the mean equal to a given value? | one | `t-test-one-sample` | `wilcoxon-test` |
+| Do two groups differ? | two independent | `t-test-two-samples` | `mann-whitney-test` |
+| Did a change have an effect on the same subjects? | two paired | `t-test-two-samples` with `:paired?` | `wilcoxon-test` |
+| Does any of the groups differ? | three or more independent | `one-way-anova-test` | `kruskal-test` |
+| Which of the groups differ? | three or more independent | `tukey-hsd-test` | `mann-whitney-test` for the pairs, then `adjust-p-values` |
+| Does any of the conditions differ for the same subjects? | three or more matched | not available | `friedman-test` |
+| Are the variances equal? | two or more | `f-test` (two groups) | `brown-forsythe-test`, `fligner-killeen-test` |
+| Does the data follow a normal distribution? | one | `shapiro-wilk-test`, `normality-test` |  |
+| Does the data follow a given distribution? | one | `ad-test-one-sample`, `ks-test-one-sample` |  |
+| Do two samples have the same distribution? | two | `ks-test-two-samples` |  |
+| Is a proportion equal to a given value? | counts | `binomial-test` |  |
+| Do the counts follow given proportions, are two categorical variables independent? | counts | `chisq-test` | `fisher-exact-test` for a small 2×2 table |
+| Did the answers of the same subjects change? | 2×2 table of pairs | `mcnemar-test` |  |
+| Is a correlation different from 0? | pairs of numbers | `correlation-test` | `correlation-test` with `:method :spearman` |
+| Any other statistic of two groups or more | two or more | `permutation-test` | `permutation-test` |
+
+The tests of means, ranks and variances are on the page [Tests of location and
+variance](statistics.tests_location.html), those of distributions, counts and proportions on
+[Tests of distribution and counts](statistics.tests_distribution.html), `correlation-test` on
+[Correlation and distance](statistics.correlation_distance.html), `permutation-test` and `adjust-p-values` on
+[Resampling, power and multiple testing](statistics.resampling.html).
+
+
+## Use cases
+
+
+#### A first look at a new variable
+
+Describe the concentration of zinc in 155 soil samples from the banks of the river Meuse:
+
+1. Compute the summary and compare the mean with the median.
+2. Draw the histogram.
+3. Choose the statistics which fit the shape.
+
+
+::: {.sourceClojure}
+```clojure
+(def meuse (data/dataset :meuse))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>x</th><th>y</th><th>cadmium</th><th>copper</th><th>lead</th><th>zinc</th><th>elev</th><th>dist</th></tr></thead><tbody><tr><td>181072</td><td>333611</td><td>11.7000</td><td>85</td><td>299</td><td>1022</td><td>7.90900</td><td>0.00135803</td></tr><tr><td>181025</td><td>333558</td><td>8.60000</td><td>81</td><td>277</td><td>1141</td><td>6.98300</td><td>0.0122243</td></tr><tr><td>181165</td><td>333537</td><td>6.50000</td><td>68</td><td>199</td><td>640</td><td>7.80000</td><td>0.103029</td></tr><tr><td>181298</td><td>333484</td><td>2.60000</td><td>81</td><td>116</td><td>257</td><td>7.65500</td><td>0.190094</td></tr><tr><td>181307</td><td>333330</td><td>2.80000</td><td>48</td><td>117</td><td>269</td><td>7.48000</td><td>0.277090</td></tr><tr><td>181390</td><td>333260</td><td>3</td><td>61</td><td>137</td><td>281</td><td>7.79100</td><td>0.364067</td></tr><tr><td>181165</td><td>333370</td><td>3.20000</td><td>31</td><td>132</td><td>346</td><td>8.21700</td><td>0.190094</td></tr><tr><td>181027</td><td>333363</td><td>2.80000</td><td>29</td><td>150</td><td>406</td><td>8.49000</td><td>0.0921516</td></tr><tr><td>181060</td><td>333231</td><td>2.40000</td><td>37</td><td>133</td><td>347</td><td>8.66800</td><td>0.184614</td></tr><tr><td>181232</td><td>333168</td><td>1.60000</td><td>24</td><td>80</td><td>183</td><td>9.04900</td><td>0.309702</td></tr><tr><td>181191</td><td>333115</td><td>1.40000</td><td>25</td><td>86</td><td>189</td><td>9.01500</td><td>0.315116</td></tr><tr><td>181032</td><td>333031</td><td>1.80000</td><td>25</td><td>97</td><td>251</td><td>9.07300</td><td>0.228123</td></tr><tr><td>180874</td><td>333339</td><td>11.2000</td><td>93</td><td>285</td><td>1096</td><td>7.32000</td><td>0</td></tr><tr><td>180969</td><td>333252</td><td>2.50000</td><td>31</td><td>183</td><td>504</td><td>8.81500</td><td>0.113932</td></tr><tr><td>181011</td><td>333161</td><td>2</td><td>27</td><td>130</td><td>326</td><td>8.93700</td><td>0.168336</td></tr><tr><td>180830</td><td>333246</td><td>9.50000</td><td>86</td><td>240</td><td>1032</td><td>7.70200</td><td>0</td></tr><tr><td>180763</td><td>333104</td><td>7</td><td>74</td><td>133</td><td>606</td><td>7.16000</td><td>0.0122243</td></tr><tr><td>180694</td><td>332972</td><td>7.10000</td><td>69</td><td>148</td><td>711</td><td>7.10000</td><td>0.0122243</td></tr><tr><td>180625</td><td>332847</td><td>8.70000</td><td>69</td><td>207</td><td>735</td><td>7.02000</td><td>0</td></tr><tr><td>180555</td><td>332707</td><td>12.9000</td><td>95</td><td>284</td><td>1052</td><td>6.86000</td><td>0</td></tr><tr><td>180642</td><td>332708</td><td>5.50000</td><td>53</td><td>194</td><td>673</td><td>8.90800</td><td>0.0703468</td></tr><tr><td>180704</td><td>332717</td><td>2.80000</td><td>35</td><td>123</td><td>402</td><td>8.99000</td><td>0.0975136</td></tr><tr><td>180704</td><td>332664</td><td>2.90000</td><td>35</td><td>110</td><td>343</td><td>8.83000</td><td>0.113932</td></tr><tr><td>181153</td><td>332925</td><td>1.70000</td><td>24</td><td>85</td><td>218</td><td>9.02000</td><td>0.342321</td></tr><tr><td>181147</td><td>332823</td><td>1.40000</td><td>26</td><td>75</td><td>200</td><td>8.97600</td><td>0.385804</td></tr><tr><td>181167</td><td>332778</td><td>1.50000</td><td>22</td><td>76</td><td>194</td><td>8.97300</td><td>0.429289</td></tr><tr><td>181008</td><td>332777</td><td>1.30000</td><td>27</td><td>73</td><td>207</td><td>8.50700</td><td>0.315116</td></tr><tr><td>180973</td><td>332687</td><td>1.30000</td><td>24</td><td>67</td><td>180</td><td>8.74300</td><td>0.320574</td></tr><tr><td>180916</td><td>332753</td><td>1.80000</td><td>22</td><td>87</td><td>240</td><td>8.97300</td><td>0.249863</td></tr><tr><td>181352</td><td>332946</td><td>1.50000</td><td>21</td><td>65</td><td>180</td><td>9.04300</td><td>0.489064</td></tr><tr><td>181133</td><td>332570</td><td>1.30000</td><td>29</td><td>78</td><td>208</td><td>8.68800</td><td>0.472778</td></tr><tr><td>180878</td><td>332489</td><td>1.30000</td><td>21</td><td>64</td><td>198</td><td>8.72700</td><td>0.287957</td></tr><tr><td>180829</td><td>332450</td><td>2.10000</td><td>27</td><td>77</td><td>250</td><td>8.32800</td><td>0.271622</td></tr><tr><td>180954</td><td>332399</td><td>1.20000</td><td>26</td><td>80</td><td>192</td><td>7.97100</td><td>0.385807</td></tr><tr><td>180956</td><td>332318</td><td>1.60000</td><td>27</td><td>82</td><td>213</td><td>7.80900</td><td>0.418417</td></tr><tr><td>180710</td><td>332330</td><td>3</td><td>32</td><td>97</td><td>321</td><td>6.98600</td><td>0.244474</td></tr><tr><td>180632</td><td>332445</td><td>5.80000</td><td>50</td><td>166</td><td>569</td><td>7.75600</td><td>0.135709</td></tr><tr><td>180530</td><td>332538</td><td>7.90000</td><td>67</td><td>217</td><td>833</td><td>7.78400</td><td>0.0484965</td></tr><tr><td>180478</td><td>332578</td><td>8.10000</td><td>77</td><td>219</td><td>906</td><td>7</td><td>0</td></tr><tr><td>180383</td><td>332476</td><td>14.1000</td><td>108</td><td>405</td><td>1454</td><td>6.92000</td><td>0.00135803</td></tr><tr><td>180494</td><td>332330</td><td>2.40000</td><td>32</td><td>102</td><td>298</td><td>7.51600</td><td>0.135709</td></tr><tr><td>180561</td><td>332193</td><td>1.20000</td><td>21</td><td>48</td><td>167</td><td>8.18000</td><td>0.266220</td></tr><tr><td>180451</td><td>332175</td><td>1.70000</td><td>22</td><td>65</td><td>176</td><td>8.69400</td><td>0.211843</td></tr><tr><td>180410</td><td>332031</td><td>1.30000</td><td>21</td><td>62</td><td>258</td><td>9.28000</td><td>0.320572</td></tr><tr><td>180355</td><td>332299</td><td>4.20000</td><td>51</td><td>281</td><td>746</td><td>7.94000</td><td>0.0812220</td></tr><tr><td>180292</td><td>332157</td><td>4.30000</td><td>50</td><td>294</td><td>746</td><td>6.36000</td><td>0.190086</td></tr><tr><td>180283</td><td>332014</td><td>3.10000</td><td>38</td><td>211</td><td>464</td><td>7.78000</td><td>0.287941</td></tr><tr><td>180282</td><td>331861</td><td>1.70000</td><td>26</td><td>135</td><td>365</td><td>8.18000</td><td>0.423826</td></tr><tr><td>180270</td><td>331707</td><td>1.70000</td><td>24</td><td>112</td><td>282</td><td>9.42000</td><td>0.554289</td></tr><tr><td>180199</td><td>331591</td><td>2.10000</td><td>32</td><td>162</td><td>375</td><td>8.86700</td><td>0.603225</td></tr><tr><td>180135</td><td>331552</td><td>1.70000</td><td>24</td><td>94</td><td>222</td><td>8.29200</td><td>0.614071</td></tr><tr><td>180237</td><td>332351</td><td>8.20000</td><td>47</td><td>191</td><td>812</td><td>8.06000</td><td>0.00135803</td></tr><tr><td>180103</td><td>332297</td><td>17</td><td>128</td><td>405</td><td>1548</td><td>7.98000</td><td>0</td></tr><tr><td>179973</td><td>332255</td><td>12</td><td>117</td><td>654</td><td>1839</td><td>7.90000</td><td>0.00543210</td></tr><tr><td>179826</td><td>332217</td><td>9.40000</td><td>104</td><td>482</td><td>1528</td><td>7.74000</td><td>0.00543210</td></tr><tr><td>179687</td><td>332161</td><td>8.20000</td><td>76</td><td>276</td><td>933</td><td>7.55200</td><td>0.00543210</td></tr><tr><td>179792</td><td>332035</td><td>2.60000</td><td>36</td><td>180</td><td>432</td><td>7.76000</td><td>0.146578</td></tr><tr><td>179902</td><td>332113</td><td>3.50000</td><td>34</td><td>207</td><td>550</td><td>6.74000</td><td>0.135684</td></tr><tr><td>180100</td><td>332213</td><td>10.9000</td><td>90</td><td>541</td><td>1571</td><td>6.68000</td><td>0.0703333</td></tr><tr><td>179604</td><td>332059</td><td>7.30000</td><td>80</td><td>310</td><td>1190</td><td>7.40000</td><td>0.0484831</td></tr><tr><td>179526</td><td>331936</td><td>9.40000</td><td>78</td><td>210</td><td>907</td><td>7.44000</td><td>0.00543210</td></tr><tr><td>179495</td><td>331770</td><td>8.30000</td><td>77</td><td>158</td><td>761</td><td>7.36000</td><td>0.00543210</td></tr><tr><td>179489</td><td>331633</td><td>7</td><td>65</td><td>141</td><td>659</td><td>7.20000</td><td>0.0316663</td></tr><tr><td>179414</td><td>331494</td><td>6.80000</td><td>66</td><td>144</td><td>643</td><td>7.22000</td><td>0.0122243</td></tr><tr><td>179334</td><td>331366</td><td>7.40000</td><td>72</td><td>181</td><td>801</td><td>7.36000</td><td>0.0122243</td></tr><tr><td>179255</td><td>331264</td><td>6.60000</td><td>75</td><td>173</td><td>784</td><td>5.18000</td><td>0.0373395</td></tr><tr><td>179470</td><td>331125</td><td>7.80000</td><td>75</td><td>399</td><td>1060</td><td>5.80000</td><td>0.211846</td></tr><tr><td>179692</td><td>330933</td><td>0.700000</td><td>22</td><td>45</td><td>119</td><td>7.64000</td><td>0.451037</td></tr><tr><td>179852</td><td>330801</td><td>3.40000</td><td>55</td><td>325</td><td>778</td><td>6.32000</td><td>0.575877</td></tr><tr><td>179140</td><td>330955</td><td>3.90000</td><td>47</td><td>268</td><td>703</td><td>5.76000</td><td>0.0756869</td></tr><tr><td>179128</td><td>330867</td><td>3.50000</td><td>46</td><td>252</td><td>676</td><td>6.48000</td><td>0.124810</td></tr><tr><td>179065</td><td>330864</td><td>4.70000</td><td>55</td><td>315</td><td>793</td><td>6.48000</td><td>0.103024</td></tr><tr><td>179007</td><td>330727</td><td>3.90000</td><td>49</td><td>260</td><td>685</td><td>6.32000</td><td>0.157469</td></tr><tr><td>179110</td><td>330758</td><td>3.10000</td><td>39</td><td>237</td><td>593</td><td>6.32000</td><td>0.200976</td></tr><tr><td>179032</td><td>330645</td><td>2.90000</td><td>45</td><td>228</td><td>549</td><td>6.16000</td><td>0.200976</td></tr><tr><td>179095</td><td>330636</td><td>3.90000</td><td>48</td><td>241</td><td>680</td><td>6.56000</td><td>0.266220</td></tr><tr><td>179058</td><td>330510</td><td>2.70000</td><td>36</td><td>201</td><td>539</td><td>6.90000</td><td>0.298835</td></tr><tr><td>178810</td><td>330666</td><td>2.50000</td><td>36</td><td>204</td><td>560</td><td>7.54000</td><td>0.0812247</td></tr><tr><td>178912</td><td>330779</td><td>5.60000</td><td>68</td><td>429</td><td>1136</td><td>6.42000</td><td>0.0703550</td></tr><tr><td>178981</td><td>330924</td><td>9.40000</td><td>88</td><td>462</td><td>1383</td><td>6.28000</td><td>0.0122243</td></tr><tr><td>179076</td><td>331005</td><td>10.8000</td><td>85</td><td>333</td><td>1161</td><td>6.34000</td><td>0</td></tr><tr><td>180151</td><td>330353</td><td>18.1000</td><td>76</td><td>464</td><td>1672</td><td>7.30700</td><td>0.0537723</td></tr><tr><td>179211</td><td>331175</td><td>6.30000</td><td>63</td><td>159</td><td>765</td><td>5.70000</td><td>0.0593662</td></tr><tr><td>181118</td><td>333214</td><td>2.10000</td><td>32</td><td>116</td><td>279</td><td>7.72000</td><td>0.211843</td></tr><tr><td>179474</td><td>331304</td><td>1.80000</td><td>25</td><td>81</td><td>241</td><td>7.93200</td><td>0.124810</td></tr><tr><td>179559</td><td>331423</td><td>2.20000</td><td>27</td><td>131</td><td>317</td><td>7.82000</td><td>0.124810</td></tr><tr><td>179022</td><td>330873</td><td>2.80000</td><td>36</td><td>216</td><td>545</td><td>8.57500</td><td>0.0921516</td></tr><tr><td>178953</td><td>330742</td><td>2.40000</td><td>41</td><td>145</td><td>505</td><td>8.53600</td><td>0.113941</td></tr><tr><td>178875</td><td>330516</td><td>2.60000</td><td>33</td><td>163</td><td>420</td><td>8.50400</td><td>0.179216</td></tr><tr><td>178803</td><td>330349</td><td>1.80000</td><td>27</td><td>129</td><td>332</td><td>8.65900</td><td>0.233596</td></tr><tr><td>179029</td><td>330394</td><td>2</td><td>38</td><td>148</td><td>400</td><td>7.63300</td><td>0.336861</td></tr><tr><td>178605</td><td>330406</td><td>2.70000</td><td>37</td><td>214</td><td>553</td><td>8.53800</td><td>0.0703550</td></tr><tr><td>178701</td><td>330557</td><td>2.70000</td><td>34</td><td>226</td><td>577</td><td>7.68000</td><td>0.0593662</td></tr><tr><td>179547</td><td>330245</td><td>0.900000</td><td>19</td><td>54</td><td>155</td><td>7.56400</td><td>0.255341</td></tr><tr><td>179301</td><td>330179</td><td>0.900000</td><td>22</td><td>70</td><td>224</td><td>7.76000</td><td>0.364067</td></tr><tr><td>179405</td><td>330567</td><td>0.400000</td><td>26</td><td>73</td><td>180</td><td>7.65300</td><td>0.429295</td></tr><tr><td>179462</td><td>330766</td><td>0.800000</td><td>25</td><td>87</td><td>226</td><td>7.95100</td><td>0.380328</td></tr><tr><td>179293</td><td>330797</td><td>0.400000</td><td>22</td><td>76</td><td>186</td><td>8.17600</td><td>0.249874</td></tr><tr><td>179180</td><td>330710</td><td>0.400000</td><td>24</td><td>81</td><td>198</td><td>8.46800</td><td>0.266212</td></tr><tr><td>179206</td><td>330398</td><td>0.400000</td><td>18</td><td>68</td><td>187</td><td>8.41000</td><td>0.451037</td></tr><tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr></tbody></table></div>
+```
+
+
+Data: Heavy metals in the topsoil of the Meuse flood plain, R sp package `meuse` (Rikken & Van Rijn 1993; Burrough & McDonnell 1998); licence: GPL-2 | GPL-3 (sp). [CSV](clay/data/meuse.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def zinc (map :zinc meuse))
+```
+:::
+
+
+Step 1. The mean is far above the median, and the skewness is positive:
+
+
+::: {.sourceClojure}
+```clojure
+(def zinc-summary (s/stats-map zinc))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(select-keys zinc-summary [:Size :Min :Max :Mean :Median :Skewness])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:Size 155,
+ :Min 113.0,
+ :Max 1839.0,
+ :Mean 469.71612903225804,
+ :Median 326.0,
+ :Skewness 1.4864620347342794}
+
+```
+:::
+
+
+Step 2:
+
+::: {.clay-image}
+![](statistics.overview_files/image4.png)
+:::
+
+
+Step 3. The histogram has one peak at low values and a long tail to the right. The median and the quartiles describe
+such a sample better than the mean and the standard deviation:
+
+
+::: {.sourceClojure}
+```clojure
+(select-keys zinc-summary [:Q1 :Median :Q3])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:Q1 198.0, :Median 326.0, :Q3 676.0}
+
+```
+:::
+
+
+A logarithm makes the values almost symmetric, more on the page [Transformations](statistics.transformations.html):
+
+
+::: {.sourceClojure}
+```clojure
+(s/skewness (map m/log zinc))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.3290748312439893
+
+```
+:::
+
+
+
+#### Did the second drug add more sleep?
+
+Ten patients took two drugs, one after the other, and the extra hours of sleep were measured for each:
+
+1. State the hypotheses. $H_0$: the mean difference of the two drugs is 0. Alternative: it is different from 0.
+2. Take the differences, because the same patients took both drugs.
+3. Compute the statistic and its distribution under $H_0$.
+4. Compute the p-value and draw it.
+5. State the conclusion with the size of the difference and its interval.
+
+
+::: {.sourceClojure}
+```clojure
+(def sleep (data/dataset :sleep))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>extra</th><th>group</th><th>ID</th></tr></thead><tbody><tr><td>0.700000</td><td>1</td><td>1</td></tr><tr><td>-1.60000</td><td>1</td><td>2</td></tr><tr><td>-0.200000</td><td>1</td><td>3</td></tr><tr><td>-1.20000</td><td>1</td><td>4</td></tr><tr><td>-0.100000</td><td>1</td><td>5</td></tr><tr><td>3.40000</td><td>1</td><td>6</td></tr><tr><td>3.70000</td><td>1</td><td>7</td></tr><tr><td>0.800000</td><td>1</td><td>8</td></tr><tr><td>0</td><td>1</td><td>9</td></tr><tr><td>2</td><td>1</td><td>10</td></tr><tr><td>1.90000</td><td>2</td><td>1</td></tr><tr><td>0.800000</td><td>2</td><td>2</td></tr><tr><td>1.10000</td><td>2</td><td>3</td></tr><tr><td>0.100000</td><td>2</td><td>4</td></tr><tr><td>-0.100000</td><td>2</td><td>5</td></tr><tr><td>4.40000</td><td>2</td><td>6</td></tr><tr><td>5.50000</td><td>2</td><td>7</td></tr><tr><td>1.60000</td><td>2</td><td>8</td></tr><tr><td>4.60000</td><td>2</td><td>9</td></tr><tr><td>3.40000</td><td>2</td><td>10</td></tr></tbody></table></div>
+```
+
+
+Data: Extra sleep of ten patients under two drugs, R datasets package `sleep` (Cushny & Peebles 1905; Student 1908); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/sleep.csv).
+
+Step 2. The rows of both groups are in the same order of patients:
+
+
+::: {.sourceClojure}
+```clojure
+(def extra-sleep (map (fn [drug] (map :extra (filter (fn [row] (== drug (:group row))) sleep))) [1 2]))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.overview_files/image5.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def differences (apply map - (reverse extra-sleep)))
+```
+:::
+
+
+Step 3. The mean difference divided by its standard error follows, for normal differences, Student's t distribution
+with $n - 1 = 9$ degrees of freedom:
+
+
+::: {.sourceClojure}
+```clojure
+(def t-statistic (/ (s/mean differences) (s/sem differences)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+t-statistic
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+4.062127683382037
+
+```
+:::
+
+
+Step 4:
+
+
+::: {.sourceClojure}
+```clojure
+(s/p-value t9 t-statistic)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.0028328901973842663
+
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.overview_files/image6.png)
+:::
+
+
+`t-test-one-sample` does steps 3 and 4 in one call:
+
+
+::: {.sourceClojure}
+```clojure
+(select-keys (s/t-test-one-sample differences {:mu 0.0}) [:t :df :p-value])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:t 4.062127683382037, :df 9, :p-value 0.0028328901973842663}
+
+```
+:::
+
+
+Step 5. The mean difference and its 95% confidence interval:
+
+
+::: {.sourceClojure}
+```clojure
+(s/ci differences)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.7001142367230043 2.4598857632769957 1.58]
+
+```
+:::
+
+
+Drug 2 added about 1.6 hours more than drug 1, with the interval from 0.7 to 2.5 hours, and a difference this large
+would be rare without an effect (p = 0.003).
+
+
+## Reference
+
+### `fastmath.stats` {.unnumbered}
+
+Namespace provides a comprehensive collection of functions for
+performing statistical analysis in Clojure. It focuses on providing efficient
+implementations for common statistical tasks, leveraging fastmath's underlying
+numerical capabilities.
+
+This namespace covers a wide range of statistical methods, including:
+
+
+*   **Descriptive Statistics**: Measures of central tendency (mean, median, mode, expectile),
+    dispersion (variance, standard deviation, MAD, SEM), and shape (skewness, kurtosis, L-moments).
+
+*   **Quantiles and Percentiles**: Functions for calculating percentiles, quantiles, and the median,
+    including weighted versions and various estimation strategies.
+
+*   **Intervals and Extents**: Methods for defining ranges within data, such as span, IQR,
+    standard deviation/MAD/SEM extents, percentile/quantile intervals, prediction intervals (PI, HPDI),
+    and fence boundaries for outlier detection.
+
+*   **Outlier Detection**: Functions for identifying data points outside conventional fence boundaries.
+*   **Data Transformation**: Utilities for scaling, centering, trimming, winsorizing,
+    and applying power transformations (Box-Cox, Yeo-Johnson) to data.
+
+*   **Correlation and Covariance**: Measures of the linear and monotonic relationship
+    between two or more variables (Pearson, Spearman, Kendall), and functions for
+    generating covariance and correlation matrices.
+
+*   **Distance and Similarity Metrics**: Functions for quantifying differences or
+    likeness between data sequences or distributions, including error metrics (MAE, MSE, RMSE),
+    L-p norms, and various distribution dissimilarity/similarity measures.
+
+*   **Contingency Tables**: Functions for creating, analyzing, and deriving measures
+    of association and agreement (Cramer's V, Cohen's Kappa) from contingency tables,
+    including specialized functions for 2x2 tables.
+
+*   **Binary Classification Metrics**: Functions for generating confusion matrices
+    and calculating a wide array of performance metrics (Accuracy, Precision, Recall, F1, MCC, etc.).
+
+*   **Effect Size**: Measures quantifying the magnitude of statistical effects,
+    including difference-based (Cohen's d, Hedges' g, Glass's delta), ratio-based,
+    ordinal/non-parametric (Cliff's Delta, Vargha-Delaney A), and overlap-based (Cohen's U, p-overlap),
+    as well as measures related to explained variance (Eta-squared, Omega-squared, Cohen's f²).
+
+*   **Statistical Tests**: Functions for performing hypothesis tests, including:
+    -   Normality and Shape tests (Skewness, Kurtosis, D'Agostino-Pearson K², Jarque-Bera, Bonett-Seier, Shapiro-Wilk).
+    -   Binomial tests and confidence intervals, exact Fisher and McNemar tests of 2x2 tables.
+    -   Location tests (one-sample and two-sample T/Z tests, paired/unpaired; Mann-Whitney and Wilcoxon rank tests).
+    -   Correlation tests (Pearson, Spearman, Kendall).
+    -   Variance tests (F-test, Levene's, Brown-Forsythe, Fligner-Killeen).
+    -   Goodness-of-Fit and Independence tests (Power Divergence family including Chi-squared, G-test; AD/KS/CvM tests and their statistics).
+    -   ANOVA and Rank Sum tests (One-way and Welch ANOVA, Tukey HSD, Kruskal-Wallis, Friedman).
+    -   Permutation tests, adjustment of p-values for multiple tests and power analysis.
+    -   Autocorrelation tests (Durbin-Watson).
+*   **Time Series Analysis**: Functions for analyzing the dependence structure of
+    time series data, such as Autocorrelation (ACF) and Partial Autocorrelation (PACF).
+
+*   **Histograms**: Functions for computing 1d and 2d (grid-based) histograms and estimating optimal binning strategies.
+
+Options: a `nil` option is a missing one and takes its default. The significance level `alpha`, an option or an argument, lies between 0 and 1 (both excluded) and defaults to `0.05`; other values throw `ex-info`.
+
+This namespace aims to provide a robust set of statistical tools for data analysis
+and modeling within the Clojure ecosystem.
+
+### `fastmath.stats.bins` {.unnumbered}
+
+Estimators of the number of histogram bins (1d) and of the cell area or size (2d) of a sample.
+
+### `fastmath.stats.binary` {.unnumbered}
+
+Binary measures functions
+
+### `fastmath.stats.bootstrap` {.unnumbered}
+
+Bootstrap methods and confidence intervals
+
+### Summary of a sample {.unnumbered}
+
+##### `stats-map` {#ref-fastmath-stats--stats_map .reference-entry}
+
+::: {.reference-arglists}
+`(stats-map vs)`  
+`(stats-map vs estimation-strategy)`  
+:::
+
+Calculates a comprehensive set of descriptive statistics for `vs` and returns them as a map, giving a quick overview of the data's central tendency, dispersion, shape, and potential outliers.
+
+Parameters:
+
+
+- `vs` (sequence of numbers): Input data.
+- `estimation-strategy` (keyword): Quantile estimation method used for the quartiles and the statistics derived from them (`:IQR`, fences, adjacent values, outliers), one of the keys of [`estimation-strategies-list`](statistics.location_spread.html#ref-fastmath-stats--estimation_strategies_list). Defaults to `:legacy`. It does not affect `:Median` and `:MAD`.
+
+Returns a map with the following keys:
+
+
+- `:Size`: number of data points, `count`.
+- `:Min`: minimum value, see [`minimum`](statistics.location_spread.html#ref-fastmath-stats--minimum).
+- `:Max`: maximum value, see [`maximum`](statistics.location_spread.html#ref-fastmath-stats--maximum).
+- `:Range`: `Max - Min`.
+- `:Mean`: arithmetic average, see [`mean`](statistics.location_spread.html#ref-fastmath-stats--mean).
+- `:Median`: middle value, see [`median`](statistics.location_spread.html#ref-fastmath-stats--median).
+- `:Mode`: most frequent value, see [`mode`](statistics.location_spread.html#ref-fastmath-stats--mode) (default method).
+- `:Q1`: first quartile (25th percentile), see [`percentile`](statistics.location_spread.html#ref-fastmath-stats--percentile).
+- `:Q3`: third quartile (75th percentile), see [`percentile`](statistics.location_spread.html#ref-fastmath-stats--percentile).
+- `:Total`: sum of all values, see [`sum`](statistics.location_spread.html#ref-fastmath-stats--sum).
+- `:SD`: sample standard deviation, see [`stddev`](statistics.location_spread.html#ref-fastmath-stats--stddev).
+- `:Variance`: sample variance, `SD^2`, see [`variance`](statistics.location_spread.html#ref-fastmath-stats--variance).
+- `:MAD`: median absolute deviation, see [`median-absolute-deviation`](statistics.location_spread.html#ref-fastmath-stats--median_absolute_deviation).
+- `:SEM`: standard error of the mean, see [`sem`](statistics.location_spread.html#ref-fastmath-stats--sem).
+- `:LAV`: lower adjacent value, the smallest value within the lower inner fence, see [`adjacent-values`](statistics.shape_intervals.html#ref-fastmath-stats--adjacent_values).
+- `:UAV`: upper adjacent value, the largest value within the upper inner fence, see [`adjacent-values`](statistics.shape_intervals.html#ref-fastmath-stats--adjacent_values).
+- `:IQR`: interquartile range, `Q3 - Q1`.
+- `:LOF`: lower outer fence, `Q1 - 3*IQR`, see [`outer-fence-extent`](statistics.shape_intervals.html#ref-fastmath-stats--outer_fence_extent).
+- `:UOF`: upper outer fence, `Q3 + 3*IQR`, see [`outer-fence-extent`](statistics.shape_intervals.html#ref-fastmath-stats--outer_fence_extent).
+- `:LIF`: lower inner fence, `Q1 - 1.5*IQR`, see [`inner-fence-extent`](statistics.shape_intervals.html#ref-fastmath-stats--inner_fence_extent).
+- `:UIF`: upper inner fence, `Q3 + 1.5*IQR`, see [`inner-fence-extent`](statistics.shape_intervals.html#ref-fastmath-stats--inner_fence_extent).
+- `:Outliers`: sequence of data points falling outside the inner fences, see [`outliers`](statistics.shape_intervals.html#ref-fastmath-stats--outliers).
+- `:Kurtosis`: measure of tailedness/peakedness, see [`kurtosis`](statistics.shape_intervals.html#ref-fastmath-stats--kurtosis) (default `:G2` type).
+- `:Skewness`: measure of asymmetry, see [`skewness`](statistics.shape_intervals.html#ref-fastmath-stats--skewness) (default `:G1` type).
+
+See also [`extent`](statistics.shape_intervals.html#ref-fastmath-stats--extent), [`percentile-extent`](statistics.shape_intervals.html#ref-fastmath-stats--percentile_extent), [`adjacent-values`](statistics.shape_intervals.html#ref-fastmath-stats--adjacent_values), [`inner-fence-extent`](statistics.shape_intervals.html#ref-fastmath-stats--inner_fence_extent), [`outer-fence-extent`](statistics.shape_intervals.html#ref-fastmath-stats--outer_fence_extent), [`outliers`](statistics.shape_intervals.html#ref-fastmath-stats--outliers).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1897){.reference-source}
+
+
+### P-value and sides {.unnumbered}
+
+##### `p-value` {#ref-fastmath-stats--p_value .reference-entry}
+
+::: {.reference-arglists}
+`(p-value stat)`  
+`(p-value distribution stat)`  
+`(p-value distribution stat sides)`  
+:::
+
+Calculates the p-value for a given test statistic based on a reference probability distribution.
+
+The p-value represents the probability of observing a test statistic as extreme as,
+or more extreme than, the provided `stat`, assuming the null hypothesis is true
+(where the null hypothesis implies `stat` follows the given `distribution`).
+
+Parameters:
+
+
+- `distribution` (distribution object, optional): The probability distribution object
+  (from `fastmath.random`) that the test statistic follows under the null
+  hypothesis. Defaults to the standard normal distribution (`fastmath.random/default-normal`)
+  if omitted.
+
+- `stat` (double): The observed value of the test statistic.
+- `sides` (keyword, optional): Specifies the type of alternative hypothesis and
+  how 'extremeness' is defined. Defaults to `:two-sided`.
+
+  - `:two-sided` or `:both`: Alternative hypothesis is that the true parameter is
+    different from the null value (tests for extremeness in either tail).
+    Calculates `2 * min(CDF(stat), CCDF(stat))` (adjusted for discrete).
+
+  - `:one-sided-greater`, `:greater` or `:right`: Alternative hypothesis is that the true
+    parameter is greater than the null value (tests for extremeness in the right tail).
+    Calculates `CCDF(stat)` (adjusted for discrete).
+
+  - `:one-sided-less`, `:less`, `:left`, or `:one-sided`: Alternative hypothesis is that the true
+    parameter is less than the null value (tests for extremeness in the left tail).
+    Calculates `CDF(stat)`.
+
+All the tests accept the same names of sides. An unknown name or `nil` selects the default of the given test.
+
+Note: For discrete distributions, a continuity correction (`stat - 1` for CCDF calculations)
+is applied when calculating right-tail or two-tail probabilities involving the
+upper tail. This ensures the probability mass *at* the statistic value is correctly
+accounted for.
+
+Returns the calculated p-value (a double between 0.0 and 1.0).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/common.clj#L29){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/statistics/overview.clj">clay/statistics/overview.clj</a></small></small></pre></div>
+```

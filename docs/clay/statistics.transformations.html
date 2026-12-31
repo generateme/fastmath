@@ -1,0 +1,4473 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Transformations – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./statistics.correlation_distance.html" rel="next">
+<link href="./statistics.histograms.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-390a396b3f73b84e2e3dca8825b9b0df.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./statistics.overview.html">Statistics</a></li><li class="breadcrumb-item"><a href="./statistics.transformations.html">Transformations</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Statistics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Statistics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.location_spread.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Location and spread</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.shape_intervals.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Shape, intervals and outliers</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.histograms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Histograms</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.transformations.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Transformations</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.correlation_distance.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Correlation and distance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.contingency.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Contingency tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.classification.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Classification</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.effect_size.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Effect size</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.tests_location.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Tests of location and variance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.tests_distribution.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Tests of distribution and counts</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.resampling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Resampling, power and multiple testing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.time_series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Time series</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">Kernels</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.density.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Kernel density estimation</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Utilities</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.grid.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Grids</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#scaling" id="toc-scaling" class="nav-link active" data-scroll-target="#scaling">Scaling</a></li>
+  <li><a href="#trimming-and-winsorizing" id="toc-trimming-and-winsorizing" class="nav-link" data-scroll-target="#trimming-and-winsorizing">Trimming and winsorizing</a>
+  <ul>
+  <li><a href="#one-side" id="toc-one-side" class="nav-link" data-scroll-target="#one-side">One side</a></li>
+  </ul></li>
+  <li><a href="#box-cox-transformation" id="toc-box-cox-transformation" class="nav-link" data-scroll-target="#box-cox-transformation">Box-Cox transformation</a>
+  <ul>
+  <li><a href="#the-shape-of-the-power" id="toc-the-shape-of-the-power" class="nav-link" data-scroll-target="#the-shape-of-the-power">The shape of the power</a></li>
+  <li><a href="#the-best-λ" id="toc-the-best-λ" class="nav-link" data-scroll-target="#the-best-λ">The best λ</a></li>
+  <li><a href="#back-to-the-original-unit" id="toc-back-to-the-original-unit" class="nav-link" data-scroll-target="#back-to-the-original-unit">Back to the original unit</a></li>
+  <li><a href="#zeros-and-negative-values" id="toc-zeros-and-negative-values" class="nav-link" data-scroll-target="#zeros-and-negative-values">Zeros and negative values</a></li>
+  </ul></li>
+  <li><a href="#yeo-johnson-transformation" id="toc-yeo-johnson-transformation" class="nav-link" data-scroll-target="#yeo-johnson-transformation">Yeo-Johnson transformation</a>
+  <ul>
+  <li><a href="#profits-and-losses" id="toc-profits-and-losses" class="nav-link" data-scroll-target="#profits-and-losses">Profits and losses</a></li>
+  </ul></li>
+  <li><a href="#comparison" id="toc-comparison" class="nav-link" data-scroll-target="#comparison">Comparison</a></li>
+  <li><a href="#use-cases" id="toc-use-cases" class="nav-link" data-scroll-target="#use-cases">Use cases</a>
+  <ul>
+  <li><a href="#the-most-similar-wine" id="toc-the-most-similar-wine" class="nav-link" data-scroll-target="#the-most-similar-wine">The most similar wine</a></li>
+  <li><a href="#a-typical-concentration-with-its-interval" id="toc-a-typical-concentration-with-its-interval" class="nav-link" data-scroll-target="#a-typical-concentration-with-its-interval">A typical concentration with its interval</a></li>
+  </ul></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#scaling-1" id="toc-scaling-1" class="nav-link" data-scroll-target="#scaling-1">Scaling</a>
+  <ul>
+  <li><a href="#ref-fastmath-stats--standardize" id="toc-ref-fastmath-stats--standardize" class="nav-link" data-scroll-target="#ref-fastmath-stats--standardize"><code>standardize</code></a></li>
+  <li><a href="#ref-fastmath-stats--robust_standardize" id="toc-ref-fastmath-stats--robust_standardize" class="nav-link" data-scroll-target="#ref-fastmath-stats--robust_standardize"><code>robust-standardize</code></a></li>
+  <li><a href="#ref-fastmath-stats--demean" id="toc-ref-fastmath-stats--demean" class="nav-link" data-scroll-target="#ref-fastmath-stats--demean"><code>demean</code></a></li>
+  <li><a href="#ref-fastmath-stats--rescale" id="toc-ref-fastmath-stats--rescale" class="nav-link" data-scroll-target="#ref-fastmath-stats--rescale"><code>rescale</code></a></li>
+  </ul></li>
+  <li><a href="#trimming-and-winsorizing-1" id="toc-trimming-and-winsorizing-1" class="nav-link" data-scroll-target="#trimming-and-winsorizing-1">Trimming and winsorizing</a>
+  <ul>
+  <li><a href="#ref-fastmath-stats--trim" id="toc-ref-fastmath-stats--trim" class="nav-link" data-scroll-target="#ref-fastmath-stats--trim"><code>trim</code></a></li>
+  <li><a href="#ref-fastmath-stats--trim_lower" id="toc-ref-fastmath-stats--trim_lower" class="nav-link" data-scroll-target="#ref-fastmath-stats--trim_lower"><code>trim-lower</code></a></li>
+  <li><a href="#ref-fastmath-stats--trim_upper" id="toc-ref-fastmath-stats--trim_upper" class="nav-link" data-scroll-target="#ref-fastmath-stats--trim_upper"><code>trim-upper</code></a></li>
+  <li><a href="#ref-fastmath-stats--winsor" id="toc-ref-fastmath-stats--winsor" class="nav-link" data-scroll-target="#ref-fastmath-stats--winsor"><code>winsor</code></a></li>
+  </ul></li>
+  <li><a href="#box-cox-transformation-1" id="toc-box-cox-transformation-1" class="nav-link" data-scroll-target="#box-cox-transformation-1">Box-Cox transformation</a>
+  <ul>
+  <li><a href="#ref-fastmath-stats--box_cox_transformation" id="toc-ref-fastmath-stats--box_cox_transformation" class="nav-link" data-scroll-target="#ref-fastmath-stats--box_cox_transformation"><code>box-cox-transformation</code></a></li>
+  <li><a href="#ref-fastmath-stats--box_cox_infer_lambda" id="toc-ref-fastmath-stats--box_cox_infer_lambda" class="nav-link" data-scroll-target="#ref-fastmath-stats--box_cox_infer_lambda"><code>box-cox-infer-lambda</code></a></li>
+  </ul></li>
+  <li><a href="#yeo-johnson-transformation-1" id="toc-yeo-johnson-transformation-1" class="nav-link" data-scroll-target="#yeo-johnson-transformation-1">Yeo-Johnson transformation</a>
+  <ul>
+  <li><a href="#ref-fastmath-stats--yeo_johnson_transformation" id="toc-ref-fastmath-stats--yeo_johnson_transformation" class="nav-link" data-scroll-target="#ref-fastmath-stats--yeo_johnson_transformation"><code>yeo-johnson-transformation</code></a></li>
+  <li><a href="#ref-fastmath-stats--yeo_johnson_infer_lambda" id="toc-ref-fastmath-stats--yeo_johnson_infer_lambda" class="nav-link" data-scroll-target="#ref-fastmath-stats--yeo_johnson_infer_lambda"><code>yeo-johnson-infer-lambda</code></a></li>
+  </ul></li>
+  <li><a href="#deprecated" id="toc-deprecated" class="nav-link" data-scroll-target="#deprecated">Deprecated</a>
+  <ul>
+  <li><a href="#ref-fastmath-stats--power_transformation" id="toc-ref-fastmath-stats--power_transformation" class="nav-link" data-scroll-target="#ref-fastmath-stats--power_transformation"><code>power-transformation</code> <sup>deprecated</sup></a></li>
+  <li><a href="#ref-fastmath-stats--modified_power_transformation" id="toc-ref-fastmath-stats--modified_power_transformation" class="nav-link" data-scroll-target="#ref-fastmath-stats--modified_power_transformation"><code>modified-power-transformation</code> <sup>deprecated</sup></a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./statistics.overview.html">Statistics</a></li><li class="breadcrumb-item"><a href="./statistics.transformations.html">Transformations</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Transformations</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<p>A transformation prepares a sample for a method: it makes variables comparable, limits extreme values, or makes a skewed distribution nearly normal. This page covers:</p>
+<ul>
+<li><p><strong>Scaling</strong>: <code>standardize</code>, <code>robust-standardize</code>, <code>demean</code>, <code>rescale</code>, a common centre and unit.</p></li>
+<li><p><strong>Trimming and winsorizing</strong>: <code>trim</code>, <code>trim-lower</code>, <code>trim-upper</code>, <code>winsor</code>, remove or limit the extreme values.</p></li>
+<li><p><strong>Box-Cox transformation</strong>: <code>box-cox-transformation</code> and <code>box-cox-infer-lambda</code>, powers and the logarithm for positive data.</p></li>
+<li><p><strong>Yeo-Johnson transformation</strong>: <code>yeo-johnson-transformation</code> and <code>yeo-johnson-infer-lambda</code>, the same for data of any sign.</p></li>
+<li><p><strong>Comparison</strong>: the transformations of one skewed sample against the normal distribution.</p></li>
+<li><p><strong>Use cases</strong>: a distance between wines measured in different units, and an interval for a typical concentration.</p></li>
+</ul>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.stats <span class="at">:as</span> s]</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>         '[fastmath.core <span class="at">:as</span> m])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="scaling" class="level2">
+<h2 class="anchored" data-anchor-id="scaling">Scaling</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-stats--standardize"><code>standardize</code></a></li>
+<li><a href="#ref-fastmath-stats--robust_standardize"><code>robust-standardize</code></a></li>
+<li><a href="#ref-fastmath-stats--demean"><code>demean</code></a></li>
+<li><a href="#ref-fastmath-stats--rescale"><code>rescale</code></a></li>
+</ul>
+</div>
+</div>
+<p>Scaling changes the centre and the unit, not the shape. Use it before a method which adds or compares variables: distances, clustering, regression with a penalty.</p>
+<ul>
+<li><code>standardize</code> gives the mean 0 and the standard deviation 1. The results, called z-scores, count standard deviations from the mean:</li>
+</ul>
+<p><span class="math display">\[z_i = \frac{x_i - \bar{x}}{s}\]</span></p>
+<ul>
+<li><code>robust-standardize</code> uses the median and the median absolute deviation, or the distance of two quantiles, so outliers do not change the scale of the other values:</li>
+</ul>
+<p><span class="math display">\[z_i = \frac{x_i - \text{median}(x)}{\text{MAD}}, \quad z_i = \frac{x_i - \text{median}(x)}{Q(1-q) - Q(q)}\]</span></p>
+<ul>
+<li><code>demean</code> only subtracts the mean.</li>
+<li><code>rescale</code> maps the range of the sample to <span class="math inline">\([a, b]\)</span>:</li>
+</ul>
+<p><span class="math display">\[y_i = a + (b - a)\, \frac{x_i - \min x}{\max x - \min x}\]</span></p>
+<p>The calls, all return a sequence:</p>
+<ul>
+<li><code>(standardize vs)</code> - z-scores.</li>
+<li><code>(robust-standardize vs)</code>, <code>(robust-standardize vs q)</code> - robust z-scores by MAD or by quantiles.</li>
+<li><code>(demean vs)</code> - distances from the mean.</li>
+<li><code>(rescale vs)</code>, <code>(rescale vs low high)</code> - values between 0 and 1, or <code>low</code> and <code>high</code>.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>vs</code></td>
+<td style="text-align: left;">the sample</td>
+<td style="text-align: left;">numbers</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>q</code></td>
+<td style="text-align: left;">the lower quantile of the scale</td>
+<td style="text-align: left;">between 0 and 0.5; 0.25 is the interquartile range</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>low</code>, <code>high</code></td>
+<td style="text-align: left;">the new range <span class="math inline">\([a, b]\)</span></td>
+<td style="text-align: left;">numbers, default 0 and 1; <code>low</code> may be larger, which reverses the order</td>
+</tr>
+</tbody>
+</table>
+<p>Seven values, the last of them an outlier, scaled in five ways:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> with-outlier </span>[<span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span> <span class="dv">40</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> scaled </span>[[<span class="st">"standardize"</span> (s/standardize with-outlier)]</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>             [<span class="st">"robust-standardize"</span> (s/robust-standardize with-outlier)]</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>             [<span class="st">"robust-standardize, q = 0.25"</span> (s/robust-standardize with-outlier <span class="fl">0.25</span>)]</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>             [<span class="st">"demean"</span> (s/demean with-outlier)]</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>             [<span class="st">"rescale"</span> (s/rescale with-outlier)]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">function</th>
+<th style="text-align: left;">2</th>
+<th style="text-align: left;">3</th>
+<th style="text-align: left;">4</th>
+<th style="text-align: left;">5</th>
+<th style="text-align: left;">6</th>
+<th style="text-align: left;">7</th>
+<th style="text-align: left;">40</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>standardize</code></td>
+<td style="text-align: left;">-0.56</td>
+<td style="text-align: left;">-0.49</td>
+<td style="text-align: left;">-0.41</td>
+<td style="text-align: left;">-0.34</td>
+<td style="text-align: left;">-0.26</td>
+<td style="text-align: left;">-0.19</td>
+<td style="text-align: left;">2.25</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>robust-standardize</code></td>
+<td style="text-align: left;">-1.50</td>
+<td style="text-align: left;">-1.00</td>
+<td style="text-align: left;">-0.50</td>
+<td style="text-align: left;">0.00</td>
+<td style="text-align: left;">0.50</td>
+<td style="text-align: left;">1.00</td>
+<td style="text-align: left;">17.50</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>robust-standardize, q = 0.25</code></td>
+<td style="text-align: left;">-0.75</td>
+<td style="text-align: left;">-0.50</td>
+<td style="text-align: left;">-0.25</td>
+<td style="text-align: left;">0.00</td>
+<td style="text-align: left;">0.25</td>
+<td style="text-align: left;">0.50</td>
+<td style="text-align: left;">8.75</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>demean</code></td>
+<td style="text-align: left;">-7.57</td>
+<td style="text-align: left;">-6.57</td>
+<td style="text-align: left;">-5.57</td>
+<td style="text-align: left;">-4.57</td>
+<td style="text-align: left;">-3.57</td>
+<td style="text-align: left;">-2.57</td>
+<td style="text-align: left;">30.43</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>rescale</code></td>
+<td style="text-align: left;">0.00</td>
+<td style="text-align: left;">0.03</td>
+<td style="text-align: left;">0.05</td>
+<td style="text-align: left;">0.08</td>
+<td style="text-align: left;">0.11</td>
+<td style="text-align: left;">0.13</td>
+<td style="text-align: left;">1.00</td>
+</tr>
+</tbody>
+</table>
+<p><code>standardize</code> and <code>rescale</code> squeeze the first six values together, because the outlier determines the scale. After <code>robust-standardize</code> they keep their distances, and the outlier stands out: its robust z-score is 17.5, the ordinary one only 2.25.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="No spread, no scale">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>No spread, no scale
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Equal values have the standard deviation 0, so <code>standardize</code> returns <code>NaN</code>. <code>robust-standardize</code> does it also when more than half of the values are equal, because MAD is then 0. <code>rescale</code> returns <code>low</code>.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(s/standardize [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>]) <span class="co">;; =&gt; (-1.0 0.0 1.0)</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>(s/robust-standardize [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">100</span>]) <span class="co">;; =&gt; (-2.0 -1.0 0.0 1.0 97.0)</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>(s/demean [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">6</span>]) <span class="co">;; =&gt; (-2.0 -1.0 3.0)</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>(s/rescale [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">5</span>]) <span class="co">;; =&gt; (0.0 0.25 1.0)</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>(s/rescale [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">5</span>] -<span class="dv">1</span> <span class="dv">1</span>) <span class="co">;; =&gt; (-1.0 -0.5 1.0)</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>(s/rescale [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">5</span>] <span class="dv">1</span> <span class="dv">0</span>) <span class="co">;; =&gt; (1.0 0.75 0.0)</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>(s/robust-standardize [<span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">2</span>]) <span class="co">;; =&gt; (##NaN ##NaN ##NaN ##Inf)</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>(s/rescale [<span class="dv">2</span> <span class="dv">2</span>]) <span class="co">;; =&gt; (0.0 0.0)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+<section id="trimming-and-winsorizing" class="level2">
+<h2 class="anchored" data-anchor-id="trimming-and-winsorizing">Trimming and winsorizing</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-stats--trim"><code>trim</code></a></li>
+<li><a href="#ref-fastmath-stats--trim_lower"><code>trim-lower</code></a></li>
+<li><a href="#ref-fastmath-stats--trim_upper"><code>trim-upper</code></a></li>
+<li><a href="#ref-fastmath-stats--winsor"><code>winsor</code></a></li>
+</ul>
+</div>
+</div>
+<p>Both limit the influence of the extreme values on a mean or a variance. <code>trim</code> removes them, <code>winsor</code> replaces them by the nearest allowed value and keeps the size of the sample. The mean of a trimmed sample, the trimmed mean, lies between the mean and the median in its behaviour.</p>
+<p>The limits are the quantiles <span class="math inline">\(Q(q)\)</span> and <span class="math inline">\(Q(1-q)\)</span>. Trimming keeps <span class="math inline">\(x_i\)</span> when</p>
+<p><span class="math display">\[Q(q) \le x_i \le Q(1-q)\]</span></p>
+<p>and winsorizing gives</p>
+<p><span class="math display">\[y_i = \min\left(\max\left(x_i, Q(q)\right), Q(1-q)\right)\]</span></p>
+<p>The calls, all return a sequence:</p>
+<ul>
+<li><p><code>(trim vs)</code>, <code>(trim vs quantile)</code>, <code>(trim vs quantile estimation-strategy)</code> - remove the share <span class="math inline">\(q\)</span> on both sides.</p></li>
+<li><p><code>(trim vs low high nan)</code> - keep the values between two given limits.</p></li>
+<li><p><code>(trim-lower vs)</code>, <code>(trim-lower vs quantile)</code>, <code>(trim-lower vs quantile estimation-strategy)</code> - remove the smallest values only.</p></li>
+<li><p><code>(trim-upper vs)</code>, <code>(trim-upper vs quantile)</code>, <code>(trim-upper vs quantile estimation-strategy)</code> - remove the largest values only.</p></li>
+<li><p><code>(winsor vs)</code>, <code>(winsor vs quantile)</code>, <code>(winsor vs quantile estimation-strategy)</code> - limit both sides.</p></li>
+<li><p><code>(winsor vs low high nan)</code> - limit to two given values.</p></li>
+</ul>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>vs</code></td>
+<td style="text-align: left;">the sample</td>
+<td style="text-align: left;">numbers; <code>NaN</code> is replaced by the median, or by <code>nan</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>quantile</code></td>
+<td style="text-align: left;">the share <span class="math inline">\(q\)</span> of the values on each side</td>
+<td style="text-align: left;">between 0 and 0.5, default 0.2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>estimation-strategy</code></td>
+<td style="text-align: left;">the definition of the quantiles</td>
+<td style="text-align: left;"><code>:legacy</code> (default) or <code>:r1</code> to <code>:r9</code>, see <a href="statistics.location_spread.html#quantiles">Quantiles</a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>low</code>, <code>high</code></td>
+<td style="text-align: left;">the limits instead of quantiles</td>
+<td style="text-align: left;">numbers, in any order</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>nan</code></td>
+<td style="text-align: left;">the replacement of <code>NaN</code>, when the limits are given</td>
+<td style="text-align: left;">a number</td>
+</tr>
+</tbody>
+</table>
+<p>The residual sugar of 4898 white wines has a long right tail, with one wine far away:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> wines </span>(data/dataset <span class="at">:winequality</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="data-table">
+<div class="table-responsive">
+<table class="table table-hover clay-table caption-top">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">fixed acidity</th>
+<th data-quarto-table-cell-role="th">volatile acidity</th>
+<th data-quarto-table-cell-role="th">citric acid</th>
+<th data-quarto-table-cell-role="th">residual sugar</th>
+<th data-quarto-table-cell-role="th">chlorides</th>
+<th data-quarto-table-cell-role="th">free sulfur dioxide</th>
+<th data-quarto-table-cell-role="th">total sulfur dioxide</th>
+<th data-quarto-table-cell-role="th">density</th>
+<th data-quarto-table-cell-role="th">pH</th>
+<th data-quarto-table-cell-role="th">sulphates</th>
+<th data-quarto-table-cell-role="th">alcohol</th>
+<th data-quarto-table-cell-role="th">quality</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>7</td>
+<td>0.270000</td>
+<td>0.360000</td>
+<td>20.7000</td>
+<td>0.0450000</td>
+<td>45</td>
+<td>170</td>
+<td>1.00100</td>
+<td>3</td>
+<td>0.450000</td>
+<td>8.80000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>6.30000</td>
+<td>0.300000</td>
+<td>0.340000</td>
+<td>1.60000</td>
+<td>0.0490000</td>
+<td>14</td>
+<td>132</td>
+<td>0.994000</td>
+<td>3.30000</td>
+<td>0.490000</td>
+<td>9.50000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>8.10000</td>
+<td>0.280000</td>
+<td>0.400000</td>
+<td>6.90000</td>
+<td>0.0500000</td>
+<td>30</td>
+<td>97</td>
+<td>0.995100</td>
+<td>3.26000</td>
+<td>0.440000</td>
+<td>10.1000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>7.20000</td>
+<td>0.230000</td>
+<td>0.320000</td>
+<td>8.50000</td>
+<td>0.0580000</td>
+<td>47</td>
+<td>186</td>
+<td>0.995600</td>
+<td>3.19000</td>
+<td>0.400000</td>
+<td>9.90000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>7.20000</td>
+<td>0.230000</td>
+<td>0.320000</td>
+<td>8.50000</td>
+<td>0.0580000</td>
+<td>47</td>
+<td>186</td>
+<td>0.995600</td>
+<td>3.19000</td>
+<td>0.400000</td>
+<td>9.90000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>8.10000</td>
+<td>0.280000</td>
+<td>0.400000</td>
+<td>6.90000</td>
+<td>0.0500000</td>
+<td>30</td>
+<td>97</td>
+<td>0.995100</td>
+<td>3.26000</td>
+<td>0.440000</td>
+<td>10.1000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>6.20000</td>
+<td>0.320000</td>
+<td>0.160000</td>
+<td>7</td>
+<td>0.0450000</td>
+<td>30</td>
+<td>136</td>
+<td>0.994900</td>
+<td>3.18000</td>
+<td>0.470000</td>
+<td>9.60000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>7</td>
+<td>0.270000</td>
+<td>0.360000</td>
+<td>20.7000</td>
+<td>0.0450000</td>
+<td>45</td>
+<td>170</td>
+<td>1.00100</td>
+<td>3</td>
+<td>0.450000</td>
+<td>8.80000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>6.30000</td>
+<td>0.300000</td>
+<td>0.340000</td>
+<td>1.60000</td>
+<td>0.0490000</td>
+<td>14</td>
+<td>132</td>
+<td>0.994000</td>
+<td>3.30000</td>
+<td>0.490000</td>
+<td>9.50000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>8.10000</td>
+<td>0.220000</td>
+<td>0.430000</td>
+<td>1.50000</td>
+<td>0.0440000</td>
+<td>28</td>
+<td>129</td>
+<td>0.993800</td>
+<td>3.22000</td>
+<td>0.450000</td>
+<td>11</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>8.10000</td>
+<td>0.270000</td>
+<td>0.410000</td>
+<td>1.45000</td>
+<td>0.0330000</td>
+<td>11</td>
+<td>63</td>
+<td>0.990800</td>
+<td>2.99000</td>
+<td>0.560000</td>
+<td>12</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>8.60000</td>
+<td>0.230000</td>
+<td>0.400000</td>
+<td>4.20000</td>
+<td>0.0350000</td>
+<td>17</td>
+<td>109</td>
+<td>0.994700</td>
+<td>3.14000</td>
+<td>0.530000</td>
+<td>9.70000</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>7.90000</td>
+<td>0.180000</td>
+<td>0.370000</td>
+<td>1.20000</td>
+<td>0.0400000</td>
+<td>16</td>
+<td>75</td>
+<td>0.992000</td>
+<td>3.18000</td>
+<td>0.630000</td>
+<td>10.8000</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>6.60000</td>
+<td>0.160000</td>
+<td>0.400000</td>
+<td>1.50000</td>
+<td>0.0440000</td>
+<td>48</td>
+<td>143</td>
+<td>0.991200</td>
+<td>3.54000</td>
+<td>0.520000</td>
+<td>12.4000</td>
+<td>7</td>
+</tr>
+<tr class="odd">
+<td>8.30000</td>
+<td>0.420000</td>
+<td>0.620000</td>
+<td>19.2500</td>
+<td>0.0400000</td>
+<td>41</td>
+<td>172</td>
+<td>1.00020</td>
+<td>2.98000</td>
+<td>0.670000</td>
+<td>9.70000</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>6.60000</td>
+<td>0.170000</td>
+<td>0.380000</td>
+<td>1.50000</td>
+<td>0.0320000</td>
+<td>28</td>
+<td>112</td>
+<td>0.991400</td>
+<td>3.25000</td>
+<td>0.550000</td>
+<td>11.4000</td>
+<td>7</td>
+</tr>
+<tr class="odd">
+<td>6.30000</td>
+<td>0.480000</td>
+<td>0.0400000</td>
+<td>1.10000</td>
+<td>0.0460000</td>
+<td>30</td>
+<td>99</td>
+<td>0.992800</td>
+<td>3.24000</td>
+<td>0.360000</td>
+<td>9.60000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>6.20000</td>
+<td>0.660000</td>
+<td>0.480000</td>
+<td>1.20000</td>
+<td>0.0290000</td>
+<td>29</td>
+<td>75</td>
+<td>0.989200</td>
+<td>3.33000</td>
+<td>0.390000</td>
+<td>12.8000</td>
+<td>8</td>
+</tr>
+<tr class="odd">
+<td>7.40000</td>
+<td>0.340000</td>
+<td>0.420000</td>
+<td>1.10000</td>
+<td>0.0330000</td>
+<td>17</td>
+<td>171</td>
+<td>0.991700</td>
+<td>3.12000</td>
+<td>0.530000</td>
+<td>11.3000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>6.50000</td>
+<td>0.310000</td>
+<td>0.140000</td>
+<td>7.50000</td>
+<td>0.0440000</td>
+<td>34</td>
+<td>133</td>
+<td>0.995500</td>
+<td>3.22000</td>
+<td>0.500000</td>
+<td>9.50000</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>6.20000</td>
+<td>0.660000</td>
+<td>0.480000</td>
+<td>1.20000</td>
+<td>0.0290000</td>
+<td>29</td>
+<td>75</td>
+<td>0.989200</td>
+<td>3.33000</td>
+<td>0.390000</td>
+<td>12.8000</td>
+<td>8</td>
+</tr>
+<tr class="even">
+<td>6.40000</td>
+<td>0.310000</td>
+<td>0.380000</td>
+<td>2.90000</td>
+<td>0.0380000</td>
+<td>19</td>
+<td>102</td>
+<td>0.991200</td>
+<td>3.17000</td>
+<td>0.350000</td>
+<td>11</td>
+<td>7</td>
+</tr>
+<tr class="odd">
+<td>6.80000</td>
+<td>0.260000</td>
+<td>0.420000</td>
+<td>1.70000</td>
+<td>0.0490000</td>
+<td>41</td>
+<td>122</td>
+<td>0.993000</td>
+<td>3.47000</td>
+<td>0.480000</td>
+<td>10.5000</td>
+<td>8</td>
+</tr>
+<tr class="even">
+<td>7.60000</td>
+<td>0.670000</td>
+<td>0.140000</td>
+<td>1.50000</td>
+<td>0.0740000</td>
+<td>25</td>
+<td>168</td>
+<td>0.993700</td>
+<td>3.05000</td>
+<td>0.510000</td>
+<td>9.30000</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>6.60000</td>
+<td>0.270000</td>
+<td>0.410000</td>
+<td>1.30000</td>
+<td>0.0520000</td>
+<td>16</td>
+<td>142</td>
+<td>0.995100</td>
+<td>3.42000</td>
+<td>0.470000</td>
+<td>10</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>7</td>
+<td>0.250000</td>
+<td>0.320000</td>
+<td>9</td>
+<td>0.0460000</td>
+<td>56</td>
+<td>245</td>
+<td>0.995500</td>
+<td>3.25000</td>
+<td>0.500000</td>
+<td>10.4000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>6.90000</td>
+<td>0.240000</td>
+<td>0.350000</td>
+<td>1</td>
+<td>0.0520000</td>
+<td>35</td>
+<td>146</td>
+<td>0.993000</td>
+<td>3.45000</td>
+<td>0.440000</td>
+<td>10</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>7</td>
+<td>0.280000</td>
+<td>0.390000</td>
+<td>8.70000</td>
+<td>0.0510000</td>
+<td>32</td>
+<td>141</td>
+<td>0.996100</td>
+<td>3.38000</td>
+<td>0.530000</td>
+<td>10.5000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>7.40000</td>
+<td>0.270000</td>
+<td>0.480000</td>
+<td>1.10000</td>
+<td>0.0470000</td>
+<td>17</td>
+<td>132</td>
+<td>0.991400</td>
+<td>3.19000</td>
+<td>0.490000</td>
+<td>11.6000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>7.20000</td>
+<td>0.320000</td>
+<td>0.360000</td>
+<td>2</td>
+<td>0.0330000</td>
+<td>37</td>
+<td>114</td>
+<td>0.990600</td>
+<td>3.10000</td>
+<td>0.710000</td>
+<td>12.3000</td>
+<td>7</td>
+</tr>
+<tr class="odd">
+<td>8.50000</td>
+<td>0.240000</td>
+<td>0.390000</td>
+<td>10.4000</td>
+<td>0.0440000</td>
+<td>20</td>
+<td>142</td>
+<td>0.997400</td>
+<td>3.20000</td>
+<td>0.530000</td>
+<td>10</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>8.30000</td>
+<td>0.140000</td>
+<td>0.340000</td>
+<td>1.10000</td>
+<td>0.0420000</td>
+<td>7</td>
+<td>47</td>
+<td>0.993400</td>
+<td>3.47000</td>
+<td>0.400000</td>
+<td>10.2000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>7.40000</td>
+<td>0.250000</td>
+<td>0.360000</td>
+<td>2.05000</td>
+<td>0.0500000</td>
+<td>31</td>
+<td>100</td>
+<td>0.992000</td>
+<td>3.19000</td>
+<td>0.440000</td>
+<td>10.8000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>6.20000</td>
+<td>0.120000</td>
+<td>0.340000</td>
+<td>1.50000</td>
+<td>0.0450000</td>
+<td>43</td>
+<td>117</td>
+<td>0.993900</td>
+<td>3.42000</td>
+<td>0.510000</td>
+<td>9</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>5.80000</td>
+<td>0.270000</td>
+<td>0.200000</td>
+<td>14.9500</td>
+<td>0.0440000</td>
+<td>22</td>
+<td>179</td>
+<td>0.996200</td>
+<td>3.37000</td>
+<td>0.370000</td>
+<td>10.2000</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>7.30000</td>
+<td>0.280000</td>
+<td>0.430000</td>
+<td>1.70000</td>
+<td>0.0800000</td>
+<td>21</td>
+<td>123</td>
+<td>0.990500</td>
+<td>3.19000</td>
+<td>0.420000</td>
+<td>12.8000</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>6.50000</td>
+<td>0.390000</td>
+<td>0.230000</td>
+<td>5.40000</td>
+<td>0.0510000</td>
+<td>25</td>
+<td>149</td>
+<td>0.993400</td>
+<td>3.24000</td>
+<td>0.350000</td>
+<td>10</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>7</td>
+<td>0.330000</td>
+<td>0.320000</td>
+<td>1.20000</td>
+<td>0.0530000</td>
+<td>38</td>
+<td>138</td>
+<td>0.990600</td>
+<td>3.13000</td>
+<td>0.280000</td>
+<td>11.2000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>7.30000</td>
+<td>0.240000</td>
+<td>0.390000</td>
+<td>17.9500</td>
+<td>0.0570000</td>
+<td>45</td>
+<td>149</td>
+<td>0.999900</td>
+<td>3.21000</td>
+<td>0.360000</td>
+<td>8.60000</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>7.30000</td>
+<td>0.240000</td>
+<td>0.390000</td>
+<td>17.9500</td>
+<td>0.0570000</td>
+<td>45</td>
+<td>149</td>
+<td>0.999900</td>
+<td>3.21000</td>
+<td>0.360000</td>
+<td>8.60000</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>6.70000</td>
+<td>0.230000</td>
+<td>0.390000</td>
+<td>2.50000</td>
+<td>0.172000</td>
+<td>63</td>
+<td>158</td>
+<td>0.993700</td>
+<td>3.11000</td>
+<td>0.360000</td>
+<td>9.40000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>6.70000</td>
+<td>0.240000</td>
+<td>0.390000</td>
+<td>2.90000</td>
+<td>0.173000</td>
+<td>63</td>
+<td>157</td>
+<td>0.993700</td>
+<td>3.10000</td>
+<td>0.340000</td>
+<td>9.40000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>0.310000</td>
+<td>0.260000</td>
+<td>7.40000</td>
+<td>0.0690000</td>
+<td>28</td>
+<td>160</td>
+<td>0.995400</td>
+<td>3.13000</td>
+<td>0.460000</td>
+<td>9.80000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>6.60000</td>
+<td>0.240000</td>
+<td>0.270000</td>
+<td>1.40000</td>
+<td>0.0570000</td>
+<td>33</td>
+<td>152</td>
+<td>0.993400</td>
+<td>3.22000</td>
+<td>0.560000</td>
+<td>9.50000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>6.70000</td>
+<td>0.230000</td>
+<td>0.260000</td>
+<td>1.40000</td>
+<td>0.0600000</td>
+<td>33</td>
+<td>154</td>
+<td>0.993400</td>
+<td>3.24000</td>
+<td>0.560000</td>
+<td>9.50000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>7.40000</td>
+<td>0.180000</td>
+<td>0.310000</td>
+<td>1.40000</td>
+<td>0.0580000</td>
+<td>38</td>
+<td>167</td>
+<td>0.993100</td>
+<td>3.16000</td>
+<td>0.530000</td>
+<td>10</td>
+<td>7</td>
+</tr>
+<tr class="odd">
+<td>6.20000</td>
+<td>0.450000</td>
+<td>0.260000</td>
+<td>4.40000</td>
+<td>0.0630000</td>
+<td>63</td>
+<td>206</td>
+<td>0.994000</td>
+<td>3.27000</td>
+<td>0.520000</td>
+<td>9.80000</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>6.20000</td>
+<td>0.460000</td>
+<td>0.250000</td>
+<td>4.40000</td>
+<td>0.0660000</td>
+<td>62</td>
+<td>207</td>
+<td>0.993900</td>
+<td>3.25000</td>
+<td>0.520000</td>
+<td>9.80000</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>0.310000</td>
+<td>0.260000</td>
+<td>7.40000</td>
+<td>0.0690000</td>
+<td>28</td>
+<td>160</td>
+<td>0.995400</td>
+<td>3.13000</td>
+<td>0.460000</td>
+<td>9.80000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>6.90000</td>
+<td>0.190000</td>
+<td>0.350000</td>
+<td>5</td>
+<td>0.0670000</td>
+<td>32</td>
+<td>150</td>
+<td>0.995000</td>
+<td>3.36000</td>
+<td>0.480000</td>
+<td>9.80000</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>7.20000</td>
+<td>0.190000</td>
+<td>0.310000</td>
+<td>1.60000</td>
+<td>0.0620000</td>
+<td>31</td>
+<td>173</td>
+<td>0.991700</td>
+<td>3.35000</td>
+<td>0.440000</td>
+<td>11.7000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>6.60000</td>
+<td>0.250000</td>
+<td>0.290000</td>
+<td>1.10000</td>
+<td>0.0680000</td>
+<td>39</td>
+<td>124</td>
+<td>0.991400</td>
+<td>3.34000</td>
+<td>0.580000</td>
+<td>11</td>
+<td>7</td>
+</tr>
+<tr class="odd">
+<td>6.20000</td>
+<td>0.160000</td>
+<td>0.330000</td>
+<td>1.10000</td>
+<td>0.0570000</td>
+<td>21</td>
+<td>82</td>
+<td>0.991000</td>
+<td>3.32000</td>
+<td>0.460000</td>
+<td>10.9000</td>
+<td>7</td>
+</tr>
+<tr class="even">
+<td>6.40000</td>
+<td>0.180000</td>
+<td>0.350000</td>
+<td>1</td>
+<td>0.0450000</td>
+<td>39</td>
+<td>108</td>
+<td>0.991100</td>
+<td>3.31000</td>
+<td>0.350000</td>
+<td>10.9000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>6.80000</td>
+<td>0.200000</td>
+<td>0.590000</td>
+<td>0.900000</td>
+<td>0.147000</td>
+<td>38</td>
+<td>132</td>
+<td>0.993000</td>
+<td>3.05000</td>
+<td>0.380000</td>
+<td>9.10000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>6.90000</td>
+<td>0.250000</td>
+<td>0.350000</td>
+<td>1.30000</td>
+<td>0.0390000</td>
+<td>29</td>
+<td>191</td>
+<td>0.990800</td>
+<td>3.13000</td>
+<td>0.520000</td>
+<td>11</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>7.20000</td>
+<td>0.210000</td>
+<td>0.340000</td>
+<td>11.9000</td>
+<td>0.0430000</td>
+<td>37</td>
+<td>213</td>
+<td>0.996200</td>
+<td>3.09000</td>
+<td>0.500000</td>
+<td>9.60000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>0.190000</td>
+<td>0.260000</td>
+<td>12.4000</td>
+<td>0.0480000</td>
+<td>50</td>
+<td>147</td>
+<td>0.997200</td>
+<td>3.30000</td>
+<td>0.360000</td>
+<td>8.90000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>6.60000</td>
+<td>0.380000</td>
+<td>0.150000</td>
+<td>4.60000</td>
+<td>0.0440000</td>
+<td>25</td>
+<td>78</td>
+<td>0.993100</td>
+<td>3.11000</td>
+<td>0.380000</td>
+<td>10.2000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>7.40000</td>
+<td>0.200000</td>
+<td>0.360000</td>
+<td>1.20000</td>
+<td>0.0380000</td>
+<td>44</td>
+<td>111</td>
+<td>0.992600</td>
+<td>3.36000</td>
+<td>0.340000</td>
+<td>9.90000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>6.80000</td>
+<td>0.220000</td>
+<td>0.240000</td>
+<td>4.90000</td>
+<td>0.0920000</td>
+<td>30</td>
+<td>123</td>
+<td>0.995100</td>
+<td>3.03000</td>
+<td>0.460000</td>
+<td>8.60000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>0.190000</td>
+<td>0.260000</td>
+<td>12.4000</td>
+<td>0.0480000</td>
+<td>50</td>
+<td>147</td>
+<td>0.997200</td>
+<td>3.30000</td>
+<td>0.360000</td>
+<td>8.90000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>0.470000</td>
+<td>0.0700000</td>
+<td>1.10000</td>
+<td>0.0350000</td>
+<td>17</td>
+<td>151</td>
+<td>0.991000</td>
+<td>3.02000</td>
+<td>0.340000</td>
+<td>10.5000</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>6.60000</td>
+<td>0.380000</td>
+<td>0.150000</td>
+<td>4.60000</td>
+<td>0.0440000</td>
+<td>25</td>
+<td>78</td>
+<td>0.993100</td>
+<td>3.11000</td>
+<td>0.380000</td>
+<td>10.2000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>7.20000</td>
+<td>0.240000</td>
+<td>0.270000</td>
+<td>1.40000</td>
+<td>0.0380000</td>
+<td>31</td>
+<td>122</td>
+<td>0.992700</td>
+<td>3.15000</td>
+<td>0.460000</td>
+<td>10.3000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>6.20000</td>
+<td>0.350000</td>
+<td>0.0300000</td>
+<td>1.20000</td>
+<td>0.0640000</td>
+<td>29</td>
+<td>120</td>
+<td>0.993400</td>
+<td>3.22000</td>
+<td>0.540000</td>
+<td>9.10000</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>6.40000</td>
+<td>0.260000</td>
+<td>0.240000</td>
+<td>6.40000</td>
+<td>0.0400000</td>
+<td>27</td>
+<td>124</td>
+<td>0.990300</td>
+<td>3.22000</td>
+<td>0.490000</td>
+<td>12.6000</td>
+<td>7</td>
+</tr>
+<tr class="even">
+<td>6.70000</td>
+<td>0.250000</td>
+<td>0.130000</td>
+<td>1.20000</td>
+<td>0.0410000</td>
+<td>81</td>
+<td>174</td>
+<td>0.992000</td>
+<td>3.14000</td>
+<td>0.420000</td>
+<td>9.80000</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>6.70000</td>
+<td>0.230000</td>
+<td>0.310000</td>
+<td>2.10000</td>
+<td>0.0460000</td>
+<td>30</td>
+<td>96</td>
+<td>0.992600</td>
+<td>3.33000</td>
+<td>0.640000</td>
+<td>10.7000</td>
+<td>8</td>
+</tr>
+<tr class="even">
+<td>7.40000</td>
+<td>0.240000</td>
+<td>0.290000</td>
+<td>10.1000</td>
+<td>0.0500000</td>
+<td>21</td>
+<td>105</td>
+<td>0.996200</td>
+<td>3.13000</td>
+<td>0.350000</td>
+<td>9.50000</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>6.20000</td>
+<td>0.270000</td>
+<td>0.430000</td>
+<td>7.80000</td>
+<td>0.0560000</td>
+<td>48</td>
+<td>244</td>
+<td>0.995600</td>
+<td>3.10000</td>
+<td>0.510000</td>
+<td>9</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>6.80000</td>
+<td>0.300000</td>
+<td>0.230000</td>
+<td>4.60000</td>
+<td>0.0610000</td>
+<td>50.5000</td>
+<td>238.500</td>
+<td>0.995800</td>
+<td>3.32000</td>
+<td>0.600000</td>
+<td>9.50000</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>0.270000</td>
+<td>0.280000</td>
+<td>4.80000</td>
+<td>0.0630000</td>
+<td>31</td>
+<td>201</td>
+<td>0.996400</td>
+<td>3.69000</td>
+<td>0.710000</td>
+<td>10</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>8.60000</td>
+<td>0.230000</td>
+<td>0.460000</td>
+<td>1</td>
+<td>0.0540000</td>
+<td>9</td>
+<td>72</td>
+<td>0.994100</td>
+<td>2.95000</td>
+<td>0.490000</td>
+<td>9.10000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>6.70000</td>
+<td>0.230000</td>
+<td>0.310000</td>
+<td>2.10000</td>
+<td>0.0460000</td>
+<td>30</td>
+<td>96</td>
+<td>0.992600</td>
+<td>3.33000</td>
+<td>0.640000</td>
+<td>10.7000</td>
+<td>8</td>
+</tr>
+<tr class="even">
+<td>7.40000</td>
+<td>0.240000</td>
+<td>0.290000</td>
+<td>10.1000</td>
+<td>0.0500000</td>
+<td>21</td>
+<td>105</td>
+<td>0.996200</td>
+<td>3.13000</td>
+<td>0.350000</td>
+<td>9.50000</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>7.10000</td>
+<td>0.180000</td>
+<td>0.360000</td>
+<td>1.40000</td>
+<td>0.0430000</td>
+<td>31</td>
+<td>87</td>
+<td>0.989800</td>
+<td>3.26000</td>
+<td>0.370000</td>
+<td>12.7000</td>
+<td>7</td>
+</tr>
+<tr class="even">
+<td>7</td>
+<td>0.320000</td>
+<td>0.340000</td>
+<td>1.30000</td>
+<td>0.0420000</td>
+<td>20</td>
+<td>69</td>
+<td>0.991200</td>
+<td>3.31000</td>
+<td>0.650000</td>
+<td>12</td>
+<td>7</td>
+</tr>
+<tr class="odd">
+<td>7.40000</td>
+<td>0.180000</td>
+<td>0.300000</td>
+<td>8.80000</td>
+<td>0.0640000</td>
+<td>26</td>
+<td>103</td>
+<td>0.996100</td>
+<td>2.94000</td>
+<td>0.560000</td>
+<td>9.30000</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>6.70000</td>
+<td>0.540000</td>
+<td>0.280000</td>
+<td>5.40000</td>
+<td>0.0600000</td>
+<td>21</td>
+<td>105</td>
+<td>0.994900</td>
+<td>3.27000</td>
+<td>0.370000</td>
+<td>9</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>6.80000</td>
+<td>0.220000</td>
+<td>0.310000</td>
+<td>1.40000</td>
+<td>0.0530000</td>
+<td>34</td>
+<td>114</td>
+<td>0.992900</td>
+<td>3.39000</td>
+<td>0.770000</td>
+<td>10.6000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>7.10000</td>
+<td>0.200000</td>
+<td>0.340000</td>
+<td>16</td>
+<td>0.0500000</td>
+<td>51</td>
+<td>166</td>
+<td>0.998500</td>
+<td>3.21000</td>
+<td>0.600000</td>
+<td>9.20000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>7.10000</td>
+<td>0.340000</td>
+<td>0.200000</td>
+<td>6.10000</td>
+<td>0.0630000</td>
+<td>47</td>
+<td>164</td>
+<td>0.994600</td>
+<td>3.17000</td>
+<td>0.420000</td>
+<td>10</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>7.30000</td>
+<td>0.220000</td>
+<td>0.300000</td>
+<td>8.20000</td>
+<td>0.0470000</td>
+<td>42</td>
+<td>207</td>
+<td>0.996600</td>
+<td>3.33000</td>
+<td>0.460000</td>
+<td>9.50000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>7.10000</td>
+<td>0.430000</td>
+<td>0.610000</td>
+<td>11.8000</td>
+<td>0.0450000</td>
+<td>54</td>
+<td>155</td>
+<td>0.997400</td>
+<td>3.11000</td>
+<td>0.450000</td>
+<td>8.70000</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>7.10000</td>
+<td>0.440000</td>
+<td>0.620000</td>
+<td>11.8000</td>
+<td>0.0440000</td>
+<td>52</td>
+<td>152</td>
+<td>0.997500</td>
+<td>3.12000</td>
+<td>0.460000</td>
+<td>8.70000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>7.20000</td>
+<td>0.390000</td>
+<td>0.630000</td>
+<td>11</td>
+<td>0.0440000</td>
+<td>55</td>
+<td>156</td>
+<td>0.997400</td>
+<td>3.09000</td>
+<td>0.440000</td>
+<td>8.70000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>6.80000</td>
+<td>0.250000</td>
+<td>0.310000</td>
+<td>13.3000</td>
+<td>0.0500000</td>
+<td>69</td>
+<td>202</td>
+<td>0.997200</td>
+<td>3.22000</td>
+<td>0.480000</td>
+<td>9.70000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>7.10000</td>
+<td>0.430000</td>
+<td>0.610000</td>
+<td>11.8000</td>
+<td>0.0450000</td>
+<td>54</td>
+<td>155</td>
+<td>0.997400</td>
+<td>3.11000</td>
+<td>0.450000</td>
+<td>8.70000</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>7.10000</td>
+<td>0.440000</td>
+<td>0.620000</td>
+<td>11.8000</td>
+<td>0.0440000</td>
+<td>52</td>
+<td>152</td>
+<td>0.997500</td>
+<td>3.12000</td>
+<td>0.460000</td>
+<td>8.70000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>7.20000</td>
+<td>0.390000</td>
+<td>0.630000</td>
+<td>11</td>
+<td>0.0440000</td>
+<td>55</td>
+<td>156</td>
+<td>0.997400</td>
+<td>3.09000</td>
+<td>0.440000</td>
+<td>8.70000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>6.10000</td>
+<td>0.270000</td>
+<td>0.430000</td>
+<td>7.50000</td>
+<td>0.0490000</td>
+<td>65</td>
+<td>243</td>
+<td>0.995700</td>
+<td>3.12000</td>
+<td>0.470000</td>
+<td>9</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>6.90000</td>
+<td>0.240000</td>
+<td>0.330000</td>
+<td>1.70000</td>
+<td>0.0350000</td>
+<td>47</td>
+<td>136</td>
+<td>0.990000</td>
+<td>3.26000</td>
+<td>0.400000</td>
+<td>12.6000</td>
+<td>7</td>
+</tr>
+<tr class="even">
+<td>6.90000</td>
+<td>0.210000</td>
+<td>0.330000</td>
+<td>1.80000</td>
+<td>0.0340000</td>
+<td>48</td>
+<td>136</td>
+<td>0.989900</td>
+<td>3.25000</td>
+<td>0.410000</td>
+<td>12.6000</td>
+<td>7</td>
+</tr>
+<tr class="odd">
+<td>7.50000</td>
+<td>0.170000</td>
+<td>0.320000</td>
+<td>1.70000</td>
+<td>0.0400000</td>
+<td>51</td>
+<td>148</td>
+<td>0.991600</td>
+<td>3.21000</td>
+<td>0.440000</td>
+<td>11.5000</td>
+<td>7</td>
+</tr>
+<tr class="even">
+<td>7.10000</td>
+<td>0.260000</td>
+<td>0.290000</td>
+<td>12.4000</td>
+<td>0.0440000</td>
+<td>62</td>
+<td>240</td>
+<td>0.996900</td>
+<td>3.04000</td>
+<td>0.420000</td>
+<td>9.20000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>0.340000</td>
+<td>0.660000</td>
+<td>15.9000</td>
+<td>0.0460000</td>
+<td>26</td>
+<td>164</td>
+<td>0.997900</td>
+<td>3.14000</td>
+<td>0.500000</td>
+<td>8.80000</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>8.60000</td>
+<td>0.265000</td>
+<td>0.360000</td>
+<td>1.20000</td>
+<td>0.0340000</td>
+<td>15</td>
+<td>80</td>
+<td>0.991300</td>
+<td>2.95000</td>
+<td>0.360000</td>
+<td>11.4000</td>
+<td>7</td>
+</tr>
+<tr class="odd">
+<td>9.80000</td>
+<td>0.360000</td>
+<td>0.460000</td>
+<td>10.5000</td>
+<td>0.0380000</td>
+<td>4</td>
+<td>83</td>
+<td>0.995600</td>
+<td>2.89000</td>
+<td>0.300000</td>
+<td>10.1000</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>0.340000</td>
+<td>0.660000</td>
+<td>15.9000</td>
+<td>0.0460000</td>
+<td>26</td>
+<td>164</td>
+<td>0.997900</td>
+<td>3.14000</td>
+<td>0.500000</td>
+<td>8.80000</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Data: Wine quality, white vinho verde, UCI Machine Learning Repository, Wine Quality (Cortez et al.&nbsp;2009); licence: CC BY 4.0. <a href="clay/data/winequality-white.csv">CSV</a>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sugar </span>(<span class="kw">map</span> (<span class="kw">keyword</span> <span class="st">"residual sugar"</span>) wines))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> limited-sugar </span>[[<span class="st">"original"</span> sugar] [<span class="st">"trim"</span> (s/trim sugar <span class="fl">0.05</span>)] [<span class="st">"winsor"</span> (s/winsor sugar <span class="fl">0.05</span>)]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.transformations_files/image0.png" class="img-fluid"></p>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">sample</th>
+<th style="text-align: left;">size</th>
+<th style="text-align: left;">minimum</th>
+<th style="text-align: left;">maximum</th>
+<th style="text-align: left;">mean</th>
+<th style="text-align: left;">standard deviation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">original</td>
+<td style="text-align: left;">4898</td>
+<td style="text-align: left;">0.6</td>
+<td style="text-align: left;">65.8</td>
+<td style="text-align: left;">6.391</td>
+<td style="text-align: left;">5.072</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">trim</td>
+<td style="text-align: left;">4487</td>
+<td style="text-align: left;">1.1</td>
+<td style="text-align: left;">15.7</td>
+<td style="text-align: left;">5.975</td>
+<td style="text-align: left;">4.330</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">winsor</td>
+<td style="text-align: left;">4898</td>
+<td style="text-align: left;">1.1</td>
+<td style="text-align: left;">15.7</td>
+<td style="text-align: left;">6.281</td>
+<td style="text-align: left;">4.748</td>
+</tr>
+</tbody>
+</table>
+<p>Both have the same limits. <code>trim</code> drops the values outside, <code>winsor</code> moves them to the limits, so its spread is larger.</p>
+<section id="one-side" class="level4">
+<h4 class="anchored" data-anchor-id="one-side">One side</h4>
+<p><code>trim-upper</code> removes only the largest values, here the top 5%:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>[(<span class="kw">count</span> (s/trim-upper sugar <span class="fl">0.05</span>)) (s/maximum (s/trim-upper sugar <span class="fl">0.05</span>)) (s/minimum (s/trim-upper sugar <span class="fl">0.05</span>))]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>[<span class="dv">4658</span> <span class="fl">15.7</span> <span class="fl">0.6</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(s/trim (<span class="kw">range</span> <span class="dv">1</span> <span class="dv">11</span>)) <span class="co">;; =&gt; (3.0 4.0 5.0 6.0 7.0 8.0)</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>(s/trim (<span class="kw">range</span> <span class="dv">1</span> <span class="dv">11</span>) <span class="fl">0.1</span>) <span class="co">;; =&gt; (2.0 3.0 4.0 5.0 6.0 7.0 8.0 9.0)</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>(s/trim (<span class="kw">range</span> <span class="dv">1</span> <span class="dv">11</span>) <span class="fl">0.1</span> <span class="at">:r7</span>) <span class="co">;; =&gt; (2.0 3.0 4.0 5.0 6.0 7.0 8.0 9.0)</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>(s/trim [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>] <span class="dv">2</span> <span class="dv">4</span> <span class="fl">0.0</span>) <span class="co">;; =&gt; (2.0 3.0 4.0)</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>(s/trim-lower (<span class="kw">range</span> <span class="dv">1</span> <span class="dv">11</span>)) <span class="co">;; =&gt; (3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0)</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>(s/trim-upper (<span class="kw">range</span> <span class="dv">1</span> <span class="dv">11</span>)) <span class="co">;; =&gt; (1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0)</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>(s/winsor (<span class="kw">range</span> <span class="dv">1</span> <span class="dv">11</span>)) <span class="co">;; =&gt; (2.2 2.2 3.0 4.0 5.0 6.0 7.0 8.0 8.8 8.8)</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>(s/winsor (<span class="kw">range</span> <span class="dv">1</span> <span class="dv">11</span>) <span class="fl">0.1</span> <span class="at">:r1</span>) <span class="co">;; =&gt; (1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0 9.0 9.0)</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>(s/winsor [<span class="dv">1</span> <span class="dv">2</span> <span class="at">##</span>NaN <span class="dv">4</span> <span class="dv">5</span>] <span class="dv">2</span> <span class="dv">4</span> <span class="fl">0.0</span>) <span class="co">;; =&gt; (2.0 2.0 0.0 4.0 4.0)</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>(s/trim [<span class="dv">1</span> <span class="dv">2</span> <span class="at">##</span>NaN <span class="dv">4</span> <span class="dv">5</span>] <span class="fl">0.0</span>) <span class="co">;; =&gt; (1.0 2.0 3.0 4.0 5.0)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="box-cox-transformation" class="level2">
+<h2 class="anchored" data-anchor-id="box-cox-transformation">Box-Cox transformation</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-stats--box_cox_transformation"><code>box-cox-transformation</code></a></li>
+<li><a href="#ref-fastmath-stats--box_cox_infer_lambda"><code>box-cox-infer-lambda</code></a></li>
+</ul>
+</div>
+</div>
+<p>The Box-Cox transformation makes a skewed positive variable nearly normal, with a similar variance for small and large values. Many methods assume this, among them t-tests, ANOVA and linear regression. The parameter <span class="math inline">\(\lambda\)</span> chooses the shape: 1 only shifts the data, 0.5 is a square root, 0 the logarithm, <span class="math inline">\(-1\)</span> the reciprocal.</p>
+<p><span class="math display">\[y_i = \begin{cases} \dfrac{(x_i + \alpha)^\lambda - 1}{\lambda} &amp; \lambda \ne 0 \\ \ln(x_i + \alpha) &amp; \lambda = 0 \end{cases}\]</span></p>
+<p>The shift <span class="math inline">\(\alpha\)</span> moves data with zeros or negative values above 0.</p>
+<p><code>box-cox-infer-lambda</code> finds the <span class="math inline">\(\lambda\)</span> which makes the result most similar to a normal sample. It maximises the log-likelihood, where <span class="math inline">\(s^2(\lambda)\)</span> is the variance of the transformed values:</p>
+<p><span class="math display">\[\ell(\lambda) = -\frac{n}{2} \ln s^2(\lambda) + (\lambda - 1) \sum_i \ln(x_i + \alpha)\]</span></p>
+<p>Two variants:</p>
+<ul>
+<li><code>:scaled?</code> divides by a power of the geometric mean <span class="math inline">\(G\)</span> of the data. The results have the unit of the data for every <span class="math inline">\(\lambda\)</span>, so errors of models with different <span class="math inline">\(\lambda\)</span> can be compared:</li>
+</ul>
+<p><span class="math display">\[y_i = \frac{(x_i + \alpha)^\lambda - 1}{\lambda\, G^{\lambda - 1}}, \quad y_i = G \ln(x_i + \alpha) \text{ for } \lambda = 0\]</span></p>
+<ul>
+<li><code>:negative?</code> accepts negative values (Bickel and Doksum), for <span class="math inline">\(\lambda &gt; 0\)</span>:</li>
+</ul>
+<p><span class="math display">\[y_i = \frac{\text{sgn}(x_i + \alpha)\, |x_i + \alpha|^\lambda - 1}{\lambda}\]</span></p>
+<p>The calls:</p>
+<ul>
+<li><p><code>(box-cox-transformation xs)</code> - with the inferred <span class="math inline">\(\lambda\)</span>; returns a sequence.</p></li>
+<li><p><code>(box-cox-transformation xs lambda)</code>, <code>(box-cox-transformation xs lambda params)</code> - with a given <span class="math inline">\(\lambda\)</span> and options; return a sequence.</p></li>
+<li><p><code>(box-cox-infer-lambda xs)</code>, <code>(box-cox-infer-lambda xs lambda-range)</code>, <code>(box-cox-infer-lambda xs lambda-range params)</code> - the best <span class="math inline">\(\lambda\)</span>; return a double.</p></li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>xs</code></td>
+<td style="text-align: left;">the data <span class="math inline">\(x_i\)</span></td>
+<td style="text-align: left;">positive numbers (after the shift by <code>:alpha</code>); a negative one gives <code>NaN</code>; a zero or equal values throw when <span class="math inline">\(\lambda\)</span> is inferred</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>lambda</code></td>
+<td style="text-align: left;"><span class="math inline">\(\lambda\)</span></td>
+<td style="text-align: left;">a number; <code>nil</code> (default) - inferred between -3 and 3; <code>[min max]</code> - inferred in this range</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>lambda-range</code></td>
+<td style="text-align: left;">where to look for <span class="math inline">\(\lambda\)</span></td>
+<td style="text-align: left;"><code>[min max]</code>, default <code>[-3.0 3.0]</code>, also for <code>nil</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:alpha</code></td>
+<td style="text-align: left;">the shift <span class="math inline">\(\alpha\)</span></td>
+<td style="text-align: left;">a number, default 0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:scaled?</code></td>
+<td style="text-align: left;">divide by a power of <span class="math inline">\(G\)</span></td>
+<td style="text-align: left;"><code>false</code> (default); <code>true</code> - <span class="math inline">\(G\)</span> is the geometric mean of the shifted data; a number - this <span class="math inline">\(G\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:negative?</code></td>
+<td style="text-align: left;">accept negative values</td>
+<td style="text-align: left;"><code>false</code> (default), <code>true</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:inverse?</code></td>
+<td style="text-align: left;">transform back</td>
+<td style="text-align: left;"><code>false</code> (default); <code>true</code> - needs the number <span class="math inline">\(\lambda\)</span>, and the number <span class="math inline">\(G\)</span> in <code>:scaled?</code> when the data were scaled</td>
+</tr>
+</tbody>
+</table>
+<section id="the-shape-of-the-power" class="level4">
+<h4 class="anchored" data-anchor-id="the-shape-of-the-power">The shape of the power</h4>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> lambdas </span>[-<span class="dv">1</span> <span class="dv">0</span> <span class="fl">0.5</span> <span class="dv">1</span> <span class="dv">2</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.transformations_files/image1.png" class="img-fluid"></p>
+</div>
+<p>All the curves pass through <span class="math inline">\((1, 0)\)</span> with the slope 1. A <span class="math inline">\(\lambda\)</span> below 1 compresses large values, above 1 it stretches them.</p>
+</section>
+<section id="the-best-λ" class="level4">
+<h4 class="anchored" data-anchor-id="the-best-λ">The best λ</h4>
+<p>The concentration of zinc in 155 soil samples:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> meuse </span>(data/dataset <span class="at">:meuse</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="data-table">
+<div class="table-responsive">
+<table class="table table-hover clay-table caption-top">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">x</th>
+<th data-quarto-table-cell-role="th">y</th>
+<th data-quarto-table-cell-role="th">cadmium</th>
+<th data-quarto-table-cell-role="th">copper</th>
+<th data-quarto-table-cell-role="th">lead</th>
+<th data-quarto-table-cell-role="th">zinc</th>
+<th data-quarto-table-cell-role="th">elev</th>
+<th data-quarto-table-cell-role="th">dist</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>181072</td>
+<td>333611</td>
+<td>11.7000</td>
+<td>85</td>
+<td>299</td>
+<td>1022</td>
+<td>7.90900</td>
+<td>0.00135803</td>
+</tr>
+<tr class="even">
+<td>181025</td>
+<td>333558</td>
+<td>8.60000</td>
+<td>81</td>
+<td>277</td>
+<td>1141</td>
+<td>6.98300</td>
+<td>0.0122243</td>
+</tr>
+<tr class="odd">
+<td>181165</td>
+<td>333537</td>
+<td>6.50000</td>
+<td>68</td>
+<td>199</td>
+<td>640</td>
+<td>7.80000</td>
+<td>0.103029</td>
+</tr>
+<tr class="even">
+<td>181298</td>
+<td>333484</td>
+<td>2.60000</td>
+<td>81</td>
+<td>116</td>
+<td>257</td>
+<td>7.65500</td>
+<td>0.190094</td>
+</tr>
+<tr class="odd">
+<td>181307</td>
+<td>333330</td>
+<td>2.80000</td>
+<td>48</td>
+<td>117</td>
+<td>269</td>
+<td>7.48000</td>
+<td>0.277090</td>
+</tr>
+<tr class="even">
+<td>181390</td>
+<td>333260</td>
+<td>3</td>
+<td>61</td>
+<td>137</td>
+<td>281</td>
+<td>7.79100</td>
+<td>0.364067</td>
+</tr>
+<tr class="odd">
+<td>181165</td>
+<td>333370</td>
+<td>3.20000</td>
+<td>31</td>
+<td>132</td>
+<td>346</td>
+<td>8.21700</td>
+<td>0.190094</td>
+</tr>
+<tr class="even">
+<td>181027</td>
+<td>333363</td>
+<td>2.80000</td>
+<td>29</td>
+<td>150</td>
+<td>406</td>
+<td>8.49000</td>
+<td>0.0921516</td>
+</tr>
+<tr class="odd">
+<td>181060</td>
+<td>333231</td>
+<td>2.40000</td>
+<td>37</td>
+<td>133</td>
+<td>347</td>
+<td>8.66800</td>
+<td>0.184614</td>
+</tr>
+<tr class="even">
+<td>181232</td>
+<td>333168</td>
+<td>1.60000</td>
+<td>24</td>
+<td>80</td>
+<td>183</td>
+<td>9.04900</td>
+<td>0.309702</td>
+</tr>
+<tr class="odd">
+<td>181191</td>
+<td>333115</td>
+<td>1.40000</td>
+<td>25</td>
+<td>86</td>
+<td>189</td>
+<td>9.01500</td>
+<td>0.315116</td>
+</tr>
+<tr class="even">
+<td>181032</td>
+<td>333031</td>
+<td>1.80000</td>
+<td>25</td>
+<td>97</td>
+<td>251</td>
+<td>9.07300</td>
+<td>0.228123</td>
+</tr>
+<tr class="odd">
+<td>180874</td>
+<td>333339</td>
+<td>11.2000</td>
+<td>93</td>
+<td>285</td>
+<td>1096</td>
+<td>7.32000</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>180969</td>
+<td>333252</td>
+<td>2.50000</td>
+<td>31</td>
+<td>183</td>
+<td>504</td>
+<td>8.81500</td>
+<td>0.113932</td>
+</tr>
+<tr class="odd">
+<td>181011</td>
+<td>333161</td>
+<td>2</td>
+<td>27</td>
+<td>130</td>
+<td>326</td>
+<td>8.93700</td>
+<td>0.168336</td>
+</tr>
+<tr class="even">
+<td>180830</td>
+<td>333246</td>
+<td>9.50000</td>
+<td>86</td>
+<td>240</td>
+<td>1032</td>
+<td>7.70200</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>180763</td>
+<td>333104</td>
+<td>7</td>
+<td>74</td>
+<td>133</td>
+<td>606</td>
+<td>7.16000</td>
+<td>0.0122243</td>
+</tr>
+<tr class="even">
+<td>180694</td>
+<td>332972</td>
+<td>7.10000</td>
+<td>69</td>
+<td>148</td>
+<td>711</td>
+<td>7.10000</td>
+<td>0.0122243</td>
+</tr>
+<tr class="odd">
+<td>180625</td>
+<td>332847</td>
+<td>8.70000</td>
+<td>69</td>
+<td>207</td>
+<td>735</td>
+<td>7.02000</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>180555</td>
+<td>332707</td>
+<td>12.9000</td>
+<td>95</td>
+<td>284</td>
+<td>1052</td>
+<td>6.86000</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>180642</td>
+<td>332708</td>
+<td>5.50000</td>
+<td>53</td>
+<td>194</td>
+<td>673</td>
+<td>8.90800</td>
+<td>0.0703468</td>
+</tr>
+<tr class="even">
+<td>180704</td>
+<td>332717</td>
+<td>2.80000</td>
+<td>35</td>
+<td>123</td>
+<td>402</td>
+<td>8.99000</td>
+<td>0.0975136</td>
+</tr>
+<tr class="odd">
+<td>180704</td>
+<td>332664</td>
+<td>2.90000</td>
+<td>35</td>
+<td>110</td>
+<td>343</td>
+<td>8.83000</td>
+<td>0.113932</td>
+</tr>
+<tr class="even">
+<td>181153</td>
+<td>332925</td>
+<td>1.70000</td>
+<td>24</td>
+<td>85</td>
+<td>218</td>
+<td>9.02000</td>
+<td>0.342321</td>
+</tr>
+<tr class="odd">
+<td>181147</td>
+<td>332823</td>
+<td>1.40000</td>
+<td>26</td>
+<td>75</td>
+<td>200</td>
+<td>8.97600</td>
+<td>0.385804</td>
+</tr>
+<tr class="even">
+<td>181167</td>
+<td>332778</td>
+<td>1.50000</td>
+<td>22</td>
+<td>76</td>
+<td>194</td>
+<td>8.97300</td>
+<td>0.429289</td>
+</tr>
+<tr class="odd">
+<td>181008</td>
+<td>332777</td>
+<td>1.30000</td>
+<td>27</td>
+<td>73</td>
+<td>207</td>
+<td>8.50700</td>
+<td>0.315116</td>
+</tr>
+<tr class="even">
+<td>180973</td>
+<td>332687</td>
+<td>1.30000</td>
+<td>24</td>
+<td>67</td>
+<td>180</td>
+<td>8.74300</td>
+<td>0.320574</td>
+</tr>
+<tr class="odd">
+<td>180916</td>
+<td>332753</td>
+<td>1.80000</td>
+<td>22</td>
+<td>87</td>
+<td>240</td>
+<td>8.97300</td>
+<td>0.249863</td>
+</tr>
+<tr class="even">
+<td>181352</td>
+<td>332946</td>
+<td>1.50000</td>
+<td>21</td>
+<td>65</td>
+<td>180</td>
+<td>9.04300</td>
+<td>0.489064</td>
+</tr>
+<tr class="odd">
+<td>181133</td>
+<td>332570</td>
+<td>1.30000</td>
+<td>29</td>
+<td>78</td>
+<td>208</td>
+<td>8.68800</td>
+<td>0.472778</td>
+</tr>
+<tr class="even">
+<td>180878</td>
+<td>332489</td>
+<td>1.30000</td>
+<td>21</td>
+<td>64</td>
+<td>198</td>
+<td>8.72700</td>
+<td>0.287957</td>
+</tr>
+<tr class="odd">
+<td>180829</td>
+<td>332450</td>
+<td>2.10000</td>
+<td>27</td>
+<td>77</td>
+<td>250</td>
+<td>8.32800</td>
+<td>0.271622</td>
+</tr>
+<tr class="even">
+<td>180954</td>
+<td>332399</td>
+<td>1.20000</td>
+<td>26</td>
+<td>80</td>
+<td>192</td>
+<td>7.97100</td>
+<td>0.385807</td>
+</tr>
+<tr class="odd">
+<td>180956</td>
+<td>332318</td>
+<td>1.60000</td>
+<td>27</td>
+<td>82</td>
+<td>213</td>
+<td>7.80900</td>
+<td>0.418417</td>
+</tr>
+<tr class="even">
+<td>180710</td>
+<td>332330</td>
+<td>3</td>
+<td>32</td>
+<td>97</td>
+<td>321</td>
+<td>6.98600</td>
+<td>0.244474</td>
+</tr>
+<tr class="odd">
+<td>180632</td>
+<td>332445</td>
+<td>5.80000</td>
+<td>50</td>
+<td>166</td>
+<td>569</td>
+<td>7.75600</td>
+<td>0.135709</td>
+</tr>
+<tr class="even">
+<td>180530</td>
+<td>332538</td>
+<td>7.90000</td>
+<td>67</td>
+<td>217</td>
+<td>833</td>
+<td>7.78400</td>
+<td>0.0484965</td>
+</tr>
+<tr class="odd">
+<td>180478</td>
+<td>332578</td>
+<td>8.10000</td>
+<td>77</td>
+<td>219</td>
+<td>906</td>
+<td>7</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>180383</td>
+<td>332476</td>
+<td>14.1000</td>
+<td>108</td>
+<td>405</td>
+<td>1454</td>
+<td>6.92000</td>
+<td>0.00135803</td>
+</tr>
+<tr class="odd">
+<td>180494</td>
+<td>332330</td>
+<td>2.40000</td>
+<td>32</td>
+<td>102</td>
+<td>298</td>
+<td>7.51600</td>
+<td>0.135709</td>
+</tr>
+<tr class="even">
+<td>180561</td>
+<td>332193</td>
+<td>1.20000</td>
+<td>21</td>
+<td>48</td>
+<td>167</td>
+<td>8.18000</td>
+<td>0.266220</td>
+</tr>
+<tr class="odd">
+<td>180451</td>
+<td>332175</td>
+<td>1.70000</td>
+<td>22</td>
+<td>65</td>
+<td>176</td>
+<td>8.69400</td>
+<td>0.211843</td>
+</tr>
+<tr class="even">
+<td>180410</td>
+<td>332031</td>
+<td>1.30000</td>
+<td>21</td>
+<td>62</td>
+<td>258</td>
+<td>9.28000</td>
+<td>0.320572</td>
+</tr>
+<tr class="odd">
+<td>180355</td>
+<td>332299</td>
+<td>4.20000</td>
+<td>51</td>
+<td>281</td>
+<td>746</td>
+<td>7.94000</td>
+<td>0.0812220</td>
+</tr>
+<tr class="even">
+<td>180292</td>
+<td>332157</td>
+<td>4.30000</td>
+<td>50</td>
+<td>294</td>
+<td>746</td>
+<td>6.36000</td>
+<td>0.190086</td>
+</tr>
+<tr class="odd">
+<td>180283</td>
+<td>332014</td>
+<td>3.10000</td>
+<td>38</td>
+<td>211</td>
+<td>464</td>
+<td>7.78000</td>
+<td>0.287941</td>
+</tr>
+<tr class="even">
+<td>180282</td>
+<td>331861</td>
+<td>1.70000</td>
+<td>26</td>
+<td>135</td>
+<td>365</td>
+<td>8.18000</td>
+<td>0.423826</td>
+</tr>
+<tr class="odd">
+<td>180270</td>
+<td>331707</td>
+<td>1.70000</td>
+<td>24</td>
+<td>112</td>
+<td>282</td>
+<td>9.42000</td>
+<td>0.554289</td>
+</tr>
+<tr class="even">
+<td>180199</td>
+<td>331591</td>
+<td>2.10000</td>
+<td>32</td>
+<td>162</td>
+<td>375</td>
+<td>8.86700</td>
+<td>0.603225</td>
+</tr>
+<tr class="odd">
+<td>180135</td>
+<td>331552</td>
+<td>1.70000</td>
+<td>24</td>
+<td>94</td>
+<td>222</td>
+<td>8.29200</td>
+<td>0.614071</td>
+</tr>
+<tr class="even">
+<td>180237</td>
+<td>332351</td>
+<td>8.20000</td>
+<td>47</td>
+<td>191</td>
+<td>812</td>
+<td>8.06000</td>
+<td>0.00135803</td>
+</tr>
+<tr class="odd">
+<td>180103</td>
+<td>332297</td>
+<td>17</td>
+<td>128</td>
+<td>405</td>
+<td>1548</td>
+<td>7.98000</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>179973</td>
+<td>332255</td>
+<td>12</td>
+<td>117</td>
+<td>654</td>
+<td>1839</td>
+<td>7.90000</td>
+<td>0.00543210</td>
+</tr>
+<tr class="odd">
+<td>179826</td>
+<td>332217</td>
+<td>9.40000</td>
+<td>104</td>
+<td>482</td>
+<td>1528</td>
+<td>7.74000</td>
+<td>0.00543210</td>
+</tr>
+<tr class="even">
+<td>179687</td>
+<td>332161</td>
+<td>8.20000</td>
+<td>76</td>
+<td>276</td>
+<td>933</td>
+<td>7.55200</td>
+<td>0.00543210</td>
+</tr>
+<tr class="odd">
+<td>179792</td>
+<td>332035</td>
+<td>2.60000</td>
+<td>36</td>
+<td>180</td>
+<td>432</td>
+<td>7.76000</td>
+<td>0.146578</td>
+</tr>
+<tr class="even">
+<td>179902</td>
+<td>332113</td>
+<td>3.50000</td>
+<td>34</td>
+<td>207</td>
+<td>550</td>
+<td>6.74000</td>
+<td>0.135684</td>
+</tr>
+<tr class="odd">
+<td>180100</td>
+<td>332213</td>
+<td>10.9000</td>
+<td>90</td>
+<td>541</td>
+<td>1571</td>
+<td>6.68000</td>
+<td>0.0703333</td>
+</tr>
+<tr class="even">
+<td>179604</td>
+<td>332059</td>
+<td>7.30000</td>
+<td>80</td>
+<td>310</td>
+<td>1190</td>
+<td>7.40000</td>
+<td>0.0484831</td>
+</tr>
+<tr class="odd">
+<td>179526</td>
+<td>331936</td>
+<td>9.40000</td>
+<td>78</td>
+<td>210</td>
+<td>907</td>
+<td>7.44000</td>
+<td>0.00543210</td>
+</tr>
+<tr class="even">
+<td>179495</td>
+<td>331770</td>
+<td>8.30000</td>
+<td>77</td>
+<td>158</td>
+<td>761</td>
+<td>7.36000</td>
+<td>0.00543210</td>
+</tr>
+<tr class="odd">
+<td>179489</td>
+<td>331633</td>
+<td>7</td>
+<td>65</td>
+<td>141</td>
+<td>659</td>
+<td>7.20000</td>
+<td>0.0316663</td>
+</tr>
+<tr class="even">
+<td>179414</td>
+<td>331494</td>
+<td>6.80000</td>
+<td>66</td>
+<td>144</td>
+<td>643</td>
+<td>7.22000</td>
+<td>0.0122243</td>
+</tr>
+<tr class="odd">
+<td>179334</td>
+<td>331366</td>
+<td>7.40000</td>
+<td>72</td>
+<td>181</td>
+<td>801</td>
+<td>7.36000</td>
+<td>0.0122243</td>
+</tr>
+<tr class="even">
+<td>179255</td>
+<td>331264</td>
+<td>6.60000</td>
+<td>75</td>
+<td>173</td>
+<td>784</td>
+<td>5.18000</td>
+<td>0.0373395</td>
+</tr>
+<tr class="odd">
+<td>179470</td>
+<td>331125</td>
+<td>7.80000</td>
+<td>75</td>
+<td>399</td>
+<td>1060</td>
+<td>5.80000</td>
+<td>0.211846</td>
+</tr>
+<tr class="even">
+<td>179692</td>
+<td>330933</td>
+<td>0.700000</td>
+<td>22</td>
+<td>45</td>
+<td>119</td>
+<td>7.64000</td>
+<td>0.451037</td>
+</tr>
+<tr class="odd">
+<td>179852</td>
+<td>330801</td>
+<td>3.40000</td>
+<td>55</td>
+<td>325</td>
+<td>778</td>
+<td>6.32000</td>
+<td>0.575877</td>
+</tr>
+<tr class="even">
+<td>179140</td>
+<td>330955</td>
+<td>3.90000</td>
+<td>47</td>
+<td>268</td>
+<td>703</td>
+<td>5.76000</td>
+<td>0.0756869</td>
+</tr>
+<tr class="odd">
+<td>179128</td>
+<td>330867</td>
+<td>3.50000</td>
+<td>46</td>
+<td>252</td>
+<td>676</td>
+<td>6.48000</td>
+<td>0.124810</td>
+</tr>
+<tr class="even">
+<td>179065</td>
+<td>330864</td>
+<td>4.70000</td>
+<td>55</td>
+<td>315</td>
+<td>793</td>
+<td>6.48000</td>
+<td>0.103024</td>
+</tr>
+<tr class="odd">
+<td>179007</td>
+<td>330727</td>
+<td>3.90000</td>
+<td>49</td>
+<td>260</td>
+<td>685</td>
+<td>6.32000</td>
+<td>0.157469</td>
+</tr>
+<tr class="even">
+<td>179110</td>
+<td>330758</td>
+<td>3.10000</td>
+<td>39</td>
+<td>237</td>
+<td>593</td>
+<td>6.32000</td>
+<td>0.200976</td>
+</tr>
+<tr class="odd">
+<td>179032</td>
+<td>330645</td>
+<td>2.90000</td>
+<td>45</td>
+<td>228</td>
+<td>549</td>
+<td>6.16000</td>
+<td>0.200976</td>
+</tr>
+<tr class="even">
+<td>179095</td>
+<td>330636</td>
+<td>3.90000</td>
+<td>48</td>
+<td>241</td>
+<td>680</td>
+<td>6.56000</td>
+<td>0.266220</td>
+</tr>
+<tr class="odd">
+<td>179058</td>
+<td>330510</td>
+<td>2.70000</td>
+<td>36</td>
+<td>201</td>
+<td>539</td>
+<td>6.90000</td>
+<td>0.298835</td>
+</tr>
+<tr class="even">
+<td>178810</td>
+<td>330666</td>
+<td>2.50000</td>
+<td>36</td>
+<td>204</td>
+<td>560</td>
+<td>7.54000</td>
+<td>0.0812247</td>
+</tr>
+<tr class="odd">
+<td>178912</td>
+<td>330779</td>
+<td>5.60000</td>
+<td>68</td>
+<td>429</td>
+<td>1136</td>
+<td>6.42000</td>
+<td>0.0703550</td>
+</tr>
+<tr class="even">
+<td>178981</td>
+<td>330924</td>
+<td>9.40000</td>
+<td>88</td>
+<td>462</td>
+<td>1383</td>
+<td>6.28000</td>
+<td>0.0122243</td>
+</tr>
+<tr class="odd">
+<td>179076</td>
+<td>331005</td>
+<td>10.8000</td>
+<td>85</td>
+<td>333</td>
+<td>1161</td>
+<td>6.34000</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>180151</td>
+<td>330353</td>
+<td>18.1000</td>
+<td>76</td>
+<td>464</td>
+<td>1672</td>
+<td>7.30700</td>
+<td>0.0537723</td>
+</tr>
+<tr class="odd">
+<td>179211</td>
+<td>331175</td>
+<td>6.30000</td>
+<td>63</td>
+<td>159</td>
+<td>765</td>
+<td>5.70000</td>
+<td>0.0593662</td>
+</tr>
+<tr class="even">
+<td>181118</td>
+<td>333214</td>
+<td>2.10000</td>
+<td>32</td>
+<td>116</td>
+<td>279</td>
+<td>7.72000</td>
+<td>0.211843</td>
+</tr>
+<tr class="odd">
+<td>179474</td>
+<td>331304</td>
+<td>1.80000</td>
+<td>25</td>
+<td>81</td>
+<td>241</td>
+<td>7.93200</td>
+<td>0.124810</td>
+</tr>
+<tr class="even">
+<td>179559</td>
+<td>331423</td>
+<td>2.20000</td>
+<td>27</td>
+<td>131</td>
+<td>317</td>
+<td>7.82000</td>
+<td>0.124810</td>
+</tr>
+<tr class="odd">
+<td>179022</td>
+<td>330873</td>
+<td>2.80000</td>
+<td>36</td>
+<td>216</td>
+<td>545</td>
+<td>8.57500</td>
+<td>0.0921516</td>
+</tr>
+<tr class="even">
+<td>178953</td>
+<td>330742</td>
+<td>2.40000</td>
+<td>41</td>
+<td>145</td>
+<td>505</td>
+<td>8.53600</td>
+<td>0.113941</td>
+</tr>
+<tr class="odd">
+<td>178875</td>
+<td>330516</td>
+<td>2.60000</td>
+<td>33</td>
+<td>163</td>
+<td>420</td>
+<td>8.50400</td>
+<td>0.179216</td>
+</tr>
+<tr class="even">
+<td>178803</td>
+<td>330349</td>
+<td>1.80000</td>
+<td>27</td>
+<td>129</td>
+<td>332</td>
+<td>8.65900</td>
+<td>0.233596</td>
+</tr>
+<tr class="odd">
+<td>179029</td>
+<td>330394</td>
+<td>2</td>
+<td>38</td>
+<td>148</td>
+<td>400</td>
+<td>7.63300</td>
+<td>0.336861</td>
+</tr>
+<tr class="even">
+<td>178605</td>
+<td>330406</td>
+<td>2.70000</td>
+<td>37</td>
+<td>214</td>
+<td>553</td>
+<td>8.53800</td>
+<td>0.0703550</td>
+</tr>
+<tr class="odd">
+<td>178701</td>
+<td>330557</td>
+<td>2.70000</td>
+<td>34</td>
+<td>226</td>
+<td>577</td>
+<td>7.68000</td>
+<td>0.0593662</td>
+</tr>
+<tr class="even">
+<td>179547</td>
+<td>330245</td>
+<td>0.900000</td>
+<td>19</td>
+<td>54</td>
+<td>155</td>
+<td>7.56400</td>
+<td>0.255341</td>
+</tr>
+<tr class="odd">
+<td>179301</td>
+<td>330179</td>
+<td>0.900000</td>
+<td>22</td>
+<td>70</td>
+<td>224</td>
+<td>7.76000</td>
+<td>0.364067</td>
+</tr>
+<tr class="even">
+<td>179405</td>
+<td>330567</td>
+<td>0.400000</td>
+<td>26</td>
+<td>73</td>
+<td>180</td>
+<td>7.65300</td>
+<td>0.429295</td>
+</tr>
+<tr class="odd">
+<td>179462</td>
+<td>330766</td>
+<td>0.800000</td>
+<td>25</td>
+<td>87</td>
+<td>226</td>
+<td>7.95100</td>
+<td>0.380328</td>
+</tr>
+<tr class="even">
+<td>179293</td>
+<td>330797</td>
+<td>0.400000</td>
+<td>22</td>
+<td>76</td>
+<td>186</td>
+<td>8.17600</td>
+<td>0.249874</td>
+</tr>
+<tr class="odd">
+<td>179180</td>
+<td>330710</td>
+<td>0.400000</td>
+<td>24</td>
+<td>81</td>
+<td>198</td>
+<td>8.46800</td>
+<td>0.266212</td>
+</tr>
+<tr class="even">
+<td>179206</td>
+<td>330398</td>
+<td>0.400000</td>
+<td>18</td>
+<td>68</td>
+<td>187</td>
+<td>8.41000</td>
+<td>0.451037</td>
+</tr>
+<tr class="odd">
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Data: Heavy metals in the topsoil of the Meuse flood plain, R sp package <code>meuse</code> (Rikken &amp; Van Rijn 1993; Burrough &amp; McDonnell 1998); licence: GPL-2 | GPL-3 (sp). <a href="clay/data/meuse.csv">CSV</a>.</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc </span>(<span class="kw">map</span> <span class="at">:zinc</span> meuse))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc-lambda </span>(s/box-cox-infer-lambda zinc))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>zinc-lambda</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>-<span class="fl">0.272775991052099</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The log-likelihood computed from the formula has its maximum there:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> log-likelihood </span>[lambda]</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">+</span> (<span class="kw">*</span> -<span class="fl">0.5</span> (<span class="kw">count</span> zinc) (m/log (s/variance (s/box-cox-transformation zinc lambda))))</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>     (<span class="kw">*</span> (<span class="kw">-</span> lambda <span class="fl">1.0</span>) (s/sum (<span class="kw">map</span> m/log zinc)))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.transformations_files/image2.png" class="img-fluid"></p>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc-transformed </span>(s/box-cox-transformation zinc))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.transformations_files/image3.png" class="img-fluid"></p>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>[(s/skewness zinc) (s/skewness zinc-transformed)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">1.4864620347342794</span> <span class="fl">0.0786423290461868</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A simple value near the best one is easier to explain. Here it is <span class="math inline">\(\lambda = 0\)</span>, the logarithm.</p>
+</section>
+<section id="back-to-the-original-unit" class="level4">
+<h4 class="anchored" data-anchor-id="back-to-the-original-unit">Back to the original unit</h4>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">take</span> <span class="dv">3</span> zinc)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">1022.0</span> <span class="fl">1141.0</span> <span class="fl">640.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">take</span> <span class="dv">3</span> (s/box-cox-transformation zinc-transformed zinc-lambda {<span class="at">:inverse</span>? <span class="va">true</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">1022.0000000000002</span> <span class="fl">1141.0</span> <span class="fl">640.0000000000005</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The scaled variant keeps the unit. Its inverse needs the geometric mean of the original data:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc-scaled </span>(s/box-cox-transformation zinc <span class="fl">0.5</span> {<span class="at">:scaled</span>? <span class="va">true</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">take</span> <span class="dv">3</span> (s/box-cox-transformation zinc-scaled <span class="fl">0.5</span> {<span class="at">:inverse</span>? <span class="va">true</span> <span class="at">:scaled</span>? (s/geomean zinc)}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">1021.9999999999998</span> <span class="fl">1140.9999999999998</span> <span class="fl">640.0000000000001</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="zeros-and-negative-values" class="level4">
+<h4 class="anchored" data-anchor-id="zeros-and-negative-values">Zeros and negative values</h4>
+<p>Without an option a negative value has no transformation. A shift moves all the values above 0, <code>:negative?</code> keeps the sign:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(s/box-cox-transformation [-<span class="dv">1</span> <span class="dv">2</span> <span class="dv">4</span>] <span class="fl">0.5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(<span class="at">##</span>NaN <span class="fl">0.8284271247461903</span> <span class="fl">2.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(s/box-cox-transformation [-<span class="dv">1</span> <span class="dv">2</span> <span class="dv">4</span>] <span class="fl">0.5</span> {<span class="at">:alpha</span> <span class="dv">2</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">0.0</span> <span class="fl">2.0</span> <span class="fl">2.8989794855663558</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(s/box-cox-transformation [-<span class="dv">1</span> <span class="dv">2</span> <span class="dv">4</span>] <span class="fl">0.5</span> {<span class="at">:negative</span>? <span class="va">true</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>(-<span class="fl">4.0</span> <span class="fl">0.8284271247461903</span> <span class="fl">2.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-important callout-titled" title="Possible issue: `:negative?` near λ = 0">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Possible issue: <code>:negative?</code> near λ = 0
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>With <code>:negative?</code> a negative value grows without limit when λ approaches 0, and jumps to a finite value at 0. For data of both signs the Yeo-Johnson transformation is a better choice:</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(s/box-cox-transformation [-<span class="dv">1</span> <span class="dv">2</span>] <span class="fl">0.001</span> {<span class="at">:negative</span>? <span class="va">true</span>}) <span class="co">;; =&gt; (-2000.0 0.6933874625807412)</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>(s/box-cox-transformation [-<span class="dv">1</span> <span class="dv">2</span>] <span class="fl">0.0</span> {<span class="at">:negative</span>? <span class="va">true</span>}) <span class="co">;; =&gt; (-0.6931471805599453 1.0986122886681098)</span></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>(s/yeo-johnson-transformation [-<span class="dv">1</span> <span class="dv">2</span>] <span class="fl">0.001</span>) <span class="co">;; =&gt; (-1.4993638679148626 1.0992159842040383)</span></span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>(s/yeo-johnson-transformation [-<span class="dv">1</span> <span class="dv">2</span>] <span class="fl">0.0</span>) <span class="co">;; =&gt; (-1.5 1.0986122886681098)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(s/box-cox-transformation [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">4</span>] <span class="dv">1</span>) <span class="co">;; =&gt; (0.0 1.0 3.0)</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>(s/box-cox-transformation [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">4</span>] <span class="dv">0</span>) <span class="co">;; =&gt; (0.0 0.6931471805599453 1.3862943611198906)</span></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>(s/box-cox-transformation [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">4</span>] <span class="fl">0.5</span> {<span class="at">:scaled</span>? <span class="va">true</span>}) <span class="co">;; =&gt; (0.0 1.1715728752538102 2.82842712474619)</span></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>(s/box-cox-transformation [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">4</span> <span class="dv">9</span>] [<span class="fl">0.2</span> <span class="fl">1.0</span>]) <span class="co">;; =&gt; (0.0 0.7434917749851755 1.597539553864471 2.759227869576799)</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>(s/box-cox-infer-lambda [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">4</span> <span class="dv">9</span>]) <span class="co">;; =&gt; -0.07524712229666862</span></span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>(s/box-cox-infer-lambda [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">4</span> <span class="dv">9</span>] [<span class="fl">0.2</span> <span class="fl">1.0</span>]) <span class="co">;; =&gt; 0.2</span></span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>(s/box-cox-infer-lambda [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">4</span> <span class="dv">9</span>] <span class="va">nil</span> {<span class="at">:alpha</span> <span class="dv">1</span>}) <span class="co">;; =&gt; -0.34252256843262063</span></span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>(s/box-cox-infer-lambda [-<span class="dv">1</span> <span class="dv">2</span> <span class="dv">4</span> <span class="dv">9</span>]) <span class="co">;; =&gt; ##NaN</span></span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a>(s/box-cox-infer-lambda [-<span class="dv">1</span> <span class="dv">2</span> <span class="dv">4</span> <span class="dv">9</span>] <span class="va">nil</span> {<span class="at">:negative</span>? <span class="va">true</span>}) <span class="co">;; =&gt; 1.0024022119511584</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="yeo-johnson-transformation" class="level2">
+<h2 class="anchored" data-anchor-id="yeo-johnson-transformation">Yeo-Johnson transformation</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-stats--yeo_johnson_transformation"><code>yeo-johnson-transformation</code></a></li>
+<li><a href="#ref-fastmath-stats--yeo_johnson_infer_lambda"><code>yeo-johnson-infer-lambda</code></a></li>
+</ul>
+</div>
+</div>
+<p>The Yeo-Johnson transformation has the purpose of Box-Cox and accepts any values: zeros, negative numbers, differences, profits and losses. Zero stays zero and the order of the values is kept. For positive values it is the Box-Cox transformation of <span class="math inline">\(x + 1\)</span>. For negative ones it uses the power <span class="math inline">\(2 - \lambda\)</span> of their mirror image:</p>
+<p><span class="math display">\[y_i = \begin{cases}
+\dfrac{(x_i + 1)^\lambda - 1}{\lambda} &amp; x_i \ge 0,\ \lambda \ne 0 \\
+\ln(x_i + 1) &amp; x_i \ge 0,\ \lambda = 0 \\
+-\dfrac{(1 - x_i)^{2 - \lambda} - 1}{2 - \lambda} &amp; x_i &lt; 0,\ \lambda \ne 2 \\
+-\ln(1 - x_i) &amp; x_i &lt; 0,\ \lambda = 2
+\end{cases}\]</span></p>
+<p>With a shift <span class="math inline">\(\alpha\)</span>, <span class="math inline">\(x_i + \alpha\)</span> replaces <span class="math inline">\(x_i\)</span>. The best <span class="math inline">\(\lambda\)</span> maximises</p>
+<p><span class="math display">\[\ell(\lambda) = -\frac{n}{2} \ln s^2(\lambda) + (\lambda - 1) \sum_i \text{sgn}(x_i) \ln(|x_i| + 1)\]</span></p>
+<p>The calls:</p>
+<ul>
+<li><p><code>(yeo-johnson-transformation xs)</code> - with the inferred <span class="math inline">\(\lambda\)</span>; returns a sequence.</p></li>
+<li><p><code>(yeo-johnson-transformation xs lambda)</code>, <code>(yeo-johnson-transformation xs lambda params)</code> - with a given <span class="math inline">\(\lambda\)</span> and options; return a sequence.</p></li>
+<li><p><code>(yeo-johnson-infer-lambda xs)</code>, <code>(yeo-johnson-infer-lambda xs lambda-range)</code>, <code>(yeo-johnson-infer-lambda xs lambda-range params)</code> - the best <span class="math inline">\(\lambda\)</span>; return a double.</p></li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>xs</code></td>
+<td style="text-align: left;">the data <span class="math inline">\(x_i\)</span></td>
+<td style="text-align: left;">any numbers</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>lambda</code></td>
+<td style="text-align: left;"><span class="math inline">\(\lambda\)</span>, 1 changes nothing</td>
+<td style="text-align: left;">a number; <code>nil</code> (default) - inferred between -3 and 3; <code>[min max]</code> - inferred in this range</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>lambda-range</code></td>
+<td style="text-align: left;">where to look for <span class="math inline">\(\lambda\)</span></td>
+<td style="text-align: left;"><code>[min max]</code>, default <code>[-3.0 3.0]</code>, also for <code>nil</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:alpha</code></td>
+<td style="text-align: left;">the shift <span class="math inline">\(\alpha\)</span></td>
+<td style="text-align: left;">a number, default 0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:inverse?</code></td>
+<td style="text-align: left;">transform back</td>
+<td style="text-align: left;"><code>false</code> (default); <code>true</code> - needs the number <span class="math inline">\(\lambda\)</span></td>
+</tr>
+</tbody>
+</table>
+<div class="clay-image">
+<p><img src="statistics.transformations_files/image4.png" class="img-fluid"></p>
+</div>
+<p>The curves pass through 0 without a break. A <span class="math inline">\(\lambda\)</span> below 1 compresses the right tail and stretches the left one, above 1 it is the opposite.</p>
+<section id="profits-and-losses" class="level4">
+<h4 class="anchored" data-anchor-id="profits-and-losses">Profits and losses</h4>
+<p>Two hundred results of a gamble which usually loses a little and sometimes wins a lot. Box-Cox can’t be used because of the losses:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> results </span>(<span class="kw">mapv</span> (<span class="kw">fn</span> [x] (<span class="kw">-</span> x <span class="fl">1.5</span>)) (r/-&gt;seq (r/distribution <span class="at">:gamma</span> {<span class="at">:shape</span> <span class="fl">1.5</span> <span class="at">:scale</span> <span class="fl">1.5</span> <span class="at">:rng</span> (r/rng <span class="at">:mersenne</span> <span class="dv">101</span>)}) <span class="dv">200</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> results-lambda </span>(s/yeo-johnson-infer-lambda results))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> results-transformed </span>(s/yeo-johnson-transformation results results-lambda))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>results-lambda</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.23031603851175933</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.transformations_files/image5.png" class="img-fluid"></p>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>[(s/skewness results) (s/skewness results-transformed)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">2.091971721329767</span> <span class="fl">0.08132906963358119</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Examples">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Examples
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>(s/yeo-johnson-transformation [-<span class="dv">2</span> <span class="dv">0</span> <span class="dv">2</span>] <span class="dv">0</span>) <span class="co">;; =&gt; (-4.0 0.0 1.0986122886681098)</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>(s/yeo-johnson-transformation [-<span class="dv">2</span> <span class="dv">0</span> <span class="dv">2</span>] <span class="dv">1</span>) <span class="co">;; =&gt; (-2.0 0.0 2.0)</span></span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>(s/yeo-johnson-transformation [-<span class="dv">2</span> <span class="dv">0</span> <span class="dv">2</span>] <span class="dv">2</span>) <span class="co">;; =&gt; (-1.0986122886681098 0.0 4.0)</span></span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>(s/yeo-johnson-transformation [-<span class="dv">2</span> <span class="dv">0</span> <span class="dv">2</span>] <span class="fl">0.5</span> {<span class="at">:alpha</span> <span class="dv">1</span>}) <span class="co">;; =&gt; (-1.2189514164974602 0.8284271247461903 2.0)</span></span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>(s/yeo-johnson-transformation [-<span class="fl">1.5</span> <span class="fl">0.0</span> <span class="fl">3.0</span>] <span class="dv">2</span> {<span class="at">:inverse</span>? <span class="va">true</span>}) <span class="co">;; =&gt; (-3.4816890703380654 0.0 1.6457513110645907)</span></span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>(s/yeo-johnson-transformation [-<span class="dv">2</span> <span class="dv">0</span> <span class="dv">2</span> <span class="dv">9</span>] [<span class="dv">0</span> <span class="fl">0.5</span>]) <span class="co">;; =&gt; (-2.797434948471088 0.0 1.4641016151377544 4.324555320336759)</span></span>
+<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a>(s/yeo-johnson-infer-lambda [-<span class="dv">2</span> <span class="dv">0</span> <span class="dv">2</span> <span class="dv">9</span>]) <span class="co">;; =&gt; 0.5070230257162469</span></span>
+<span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a>(s/yeo-johnson-infer-lambda [-<span class="dv">2</span> <span class="dv">0</span> <span class="dv">2</span> <span class="dv">9</span>] [<span class="dv">0</span> <span class="fl">0.5</span>]) <span class="co">;; =&gt; 0.5</span></span>
+<span id="cb43-9"><a href="#cb43-9" aria-hidden="true" tabindex="-1"></a>(s/yeo-johnson-infer-lambda [-<span class="dv">2</span> <span class="dv">0</span> <span class="dv">2</span> <span class="dv">9</span>] <span class="va">nil</span> {<span class="at">:alpha</span> <span class="dv">2</span>}) <span class="co">;; =&gt; 0.11591326451615389</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="comparison" class="level2">
+<h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
+<p>Which transformation makes the zinc concentration look normal? A quantile-quantile plot shows it: the points of a normal sample stay near the line, inside the band which holds 95% of them. All the samples are standardised first, so they share the line:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc-versions</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>  [[<span class="st">"original"</span> zinc]</span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"winsor, 5%"</span> (s/winsor zinc <span class="fl">0.05</span>)]</span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"square root (λ = 0.5)"</span> (s/box-cox-transformation zinc <span class="fl">0.5</span>)]</span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"logarithm (λ = 0)"</span> (s/box-cox-transformation zinc <span class="dv">0</span>)]</span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"Box-Cox, inferred λ"</span> (s/box-cox-transformation zinc)]</span>
+<span id="cb44-7"><a href="#cb44-7" aria-hidden="true" tabindex="-1"></a>   [<span class="st">"Yeo-Johnson, inferred λ"</span> (s/yeo-johnson-transformation zinc)]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.transformations_files/image6.png" class="img-fluid"></p>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">version</th>
+<th style="text-align: left;">skewness</th>
+<th style="text-align: left;">excess kurtosis</th>
+<th style="text-align: left;">Shapiro-Wilk W</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">original</td>
+<td style="text-align: left;">1.486</td>
+<td style="text-align: left;">1.990</td>
+<td style="text-align: left;">0.8281</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">winsor, 5%</td>
+<td style="text-align: left;">1.011</td>
+<td style="text-align: left;">-0.050</td>
+<td style="text-align: left;">0.8514</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">square root (λ = 0.5)</td>
+<td style="text-align: left;">0.855</td>
+<td style="text-align: left;">-0.057</td>
+<td style="text-align: left;">0.9084</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">logarithm (λ = 0)</td>
+<td style="text-align: left;">0.329</td>
+<td style="text-align: left;">-1.009</td>
+<td style="text-align: left;">0.9509</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Box-Cox, inferred λ</td>
+<td style="text-align: left;">0.079</td>
+<td style="text-align: left;">-1.175</td>
+<td style="text-align: left;">0.9575</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Yeo-Johnson, inferred λ</td>
+<td style="text-align: left;">0.079</td>
+<td style="text-align: left;">-1.176</td>
+<td style="text-align: left;">0.9574</td>
+</tr>
+</tbody>
+</table>
+<p>W is 1 for a perfectly normal sample. The power transformations remove the skewness, winsorizing only cuts the tail. None of them gives a normal sample: the points still bend, because the distribution is flat, with a negative kurtosis, which no power can change.</p>
+</section>
+<section id="use-cases" class="level2">
+<h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
+<section id="the-most-similar-wine" class="level4">
+<h4 class="anchored" data-anchor-id="the-most-similar-wine">The most similar wine</h4>
+<p>Find the wine most similar to the first one by its sugar, alcohol and pH:</p>
+<ol type="1">
+<li>Take the three columns.</li>
+<li>Standardise each, so that a difference of one unit means the same in all.</li>
+<li>Compute the distances from the first wine and take the nearest one with other values.</li>
+</ol>
+<p>Step 1:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> wine-columns </span>[(<span class="kw">keyword</span> <span class="st">"residual sugar"</span>) <span class="at">:alcohol</span> <span class="at">:pH</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> raw-columns </span>(<span class="kw">map</span> (<span class="kw">fn</span> [column] (<span class="kw">map</span> column wines)) wine-columns))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The standard deviations differ by a factor of more than 30, so the raw distance would depend almost only on the sugar:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> s/stddev raw-columns)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">5.072057784014863</span> <span class="fl">1.2306205677573079</span> <span class="fl">0.15100059961506782</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 2:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> standardized-wines </span>(<span class="kw">apply</span> <span class="kw">mapv</span> <span class="kw">vector</span> (<span class="kw">map</span> s/standardize raw-columns)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 3:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> nearest-wine </span>[rows]</span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [target (<span class="kw">first</span> rows)</span>
+<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a>        distance (<span class="kw">fn</span> [row] (<span class="kw">reduce</span> <span class="kw">+</span> (<span class="kw">map</span> (<span class="kw">fn</span> [a b] (<span class="kw">*</span> (<span class="kw">-</span> a b) (<span class="kw">-</span> a b))) row target)))]</span>
+<span id="cb50-4"><a href="#cb50-4" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">-&gt;&gt;</span> (map-indexed <span class="kw">vector</span> rows)</span>
+<span id="cb50-5"><a href="#cb50-5" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">remove</span> (<span class="kw">fn</span> [[_ row]] (<span class="kw">zero?</span> (distance row))))</span>
+<span id="cb50-6"><a href="#cb50-6" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">apply</span> <span class="kw">min-key</span> (<span class="kw">fn</span> [[_ row]] (distance row)))</span>
+<span id="cb50-7"><a href="#cb50-7" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">first</span>))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [i] (<span class="kw">select-keys</span> (<span class="kw">nth</span> wines i) wine-columns))</span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>     [<span class="dv">0</span> (nearest-wine (<span class="kw">apply</span> <span class="kw">mapv</span> <span class="kw">vector</span> raw-columns)) (nearest-wine standardized-wines)])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>({<span class="at">:residual</span> sugar <span class="fl">20.7</span>, <span class="at">:alcohol</span> <span class="fl">8.8</span>, <span class="at">:pH</span> <span class="fl">3.0</span>}</span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a> {<span class="at">:residual</span> sugar <span class="fl">20.8</span>, <span class="at">:alcohol</span> <span class="fl">9.0</span>, <span class="at">:pH</span> <span class="fl">3.11</span>}</span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a> {<span class="at">:residual</span> sugar <span class="fl">20.15</span>, <span class="at">:alcohol</span> <span class="fl">8.5</span>, <span class="at">:pH</span> <span class="fl">3.01</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The first row is the wine itself. The second, the nearest by the raw values, has almost the same sugar and another pH. The third, the nearest by the standardised values, is similar in all three.</p>
+</section>
+<section id="a-typical-concentration-with-its-interval" class="level4">
+<h4 class="anchored" data-anchor-id="a-typical-concentration-with-its-interval">A typical concentration with its interval</h4>
+<p>Report the typical zinc concentration in the soil with a 95% interval. The sample is skewed, so the usual interval of the mean describes the few high values too:</p>
+<ol type="1">
+<li>Take the logarithms, <code>box-cox-transformation</code> with <span class="math inline">\(\lambda = 0\)</span>.</li>
+<li>Compute the confidence interval of the mean on this scale.</li>
+<li>Transform the interval back.</li>
+</ol>
+<p>Steps 1 and 2:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> log-interval </span>(s/ci (s/box-cox-transformation zinc <span class="dv">0</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Step 3. The centre is the geometric mean:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb54"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc-interval </span>(<span class="kw">vec</span> (s/box-cox-transformation log-interval <span class="dv">0</span> {<span class="at">:inverse</span>? <span class="va">true</span>})))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb55"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>[zinc-interval (s/geomean zinc)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb56"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>[[<span class="fl">320.93267361760996</span> <span class="fl">403.55804967478304</span> <span class="fl">359.88187484511695</span>]</span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a> <span class="fl">359.88187484511695</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="clay-image">
+<p><img src="statistics.transformations_files/image7.png" class="img-fluid"></p>
+</div>
+<p>The geometric mean, about 360 ppm, is closer to the median of 326 ppm, while the mean of 470 ppm is pulled up by the tail.</p>
+</section>
+</section>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<p>Deprecated functions, each entry names its replacement:</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-stats--power_transformation"><code>power-transformation</code></a></li>
+<li><a href="#ref-fastmath-stats--modified_power_transformation"><code>modified-power-transformation</code></a></li>
+</ul>
+</div>
+</div>
+<section id="scaling-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="scaling-1">Scaling</h3>
+<section id="ref-fastmath-stats--standardize" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--standardize"><code>standardize</code></h5>
+<div class="reference-arglists">
+<p><code>(standardize vs)</code></p>
+</div>
+<p>Standardizes <code>vs</code> (z-scores) so that the result has a mean of <code>0</code> and a standard deviation of <code>1</code>.</p>
+<p>Each value <code>x</code> in <code>vs</code> is transformed to <code>(x - mean) / stddev</code>, using the sample mean and sample standard deviation of <code>vs</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>vs</code> (sequence of numbers): Input data.</li>
+</ul>
+<p>Returns a lazy sequence of standardized values, of the same length as <code>vs</code>.</p>
+<p>Not robust to outliers; use <a href="#ref-fastmath-stats--robust_standardize"><code>robust-standardize</code></a> for a median/MAD-based alternative.</p>
+<p>See also <a href="#ref-fastmath-stats--robust_standardize"><code>robust-standardize</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--mean"><code>mean</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--stddev"><code>stddev</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1975" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--robust_standardize" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--robust_standardize"><code>robust-standardize</code></h5>
+<div class="reference-arglists">
+<p><code>(robust-standardize vs)</code><br>
+<code>(robust-standardize vs q)</code></p>
+</div>
+<p>Standardizes <code>vs</code> using robust, outlier-resistant statistics instead of mean and standard deviation.</p>
+<p>Each value <code>x</code> in <code>vs</code> is transformed to <code>(x - median) / scale</code>. By default <code>scale</code> is the median absolute deviation (MAD, see <a href="statistics.location_spread.html#ref-fastmath-stats--median_absolute_deviation"><code>median-absolute-deviation</code></a>), giving a result centered at <code>0</code> with <code>MAD = 1</code>. This is a robust counterpart of <a href="#ref-fastmath-stats--standardize"><code>standardize</code></a>, less sensitive to outliers.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>vs</code> (sequence of numbers): Input data.</li>
+<li><code>q</code> (double, optional): When provided, <code>scale</code> is instead the quantile difference <code>Q(1-q) - Q(q)</code>, in range <code>(0,0.5)</code>. For example, <code>0.25</code> uses the interquartile range (IQR) as the scale.</li>
+</ul>
+<p>Returns a lazy sequence of standardized values, of the same length as <code>vs</code>.</p>
+<p>See also <a href="#ref-fastmath-stats--standardize"><code>standardize</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--median"><code>median</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--median_absolute_deviation"><code>median-absolute-deviation</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--iqr"><code>iqr</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--quantiles"><code>quantiles</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1992" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--demean" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--demean"><code>demean</code></h5>
+<div class="reference-arglists">
+<p><code>(demean vs)</code></p>
+</div>
+<p>Subtracts the mean of <code>vs</code> from each of its values, centering the data around <code>0</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>vs</code> (sequence of numbers): Input data.</li>
+</ul>
+<p>Returns a lazy sequence of the same length as <code>vs</code>, with mean <code>0</code>.</p>
+<p>See also <a href="#ref-fastmath-stats--standardize"><code>standardize</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--mean"><code>mean</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2015" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--rescale" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--rescale"><code>rescale</code></h5>
+<div class="reference-arglists">
+<p><code>(rescale vs)</code><br>
+<code>(rescale vs low high)</code></p>
+</div>
+<p>Linearly rescales <code>vs</code> from its observed range to a target range, <code>[0,1]</code> by default.</p>
+<p>Each value is mapped from <code>[min(vs), max(vs)]</code> to <code>[low, high]</code> using linear interpolation, see <code>fastmath.core/make-norm</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>vs</code> (sequence of numbers): Input data.</li>
+<li><code>low</code>, <code>high</code> (doubles): Target range bounds. Default to <code>0.0</code> and <code>1.0</code>.</li>
+</ul>
+<p>Returns a lazy sequence of the same length as <code>vs</code>, rescaled to <code>[low, high]</code>.</p>
+<p>Values are not clamped beyond <code>[low, high]</code>, since <code>min(vs)</code> and <code>max(vs)</code> always map exactly to <code>low</code> and <code>high</code>. Constant input (<code>min(vs) = max(vs)</code>) gives <code>low</code> for every value.</p>
+<p>See also <a href="#ref-fastmath-stats--standardize"><code>standardize</code></a>, <a href="#ref-fastmath-stats--demean"><code>demean</code></a>, <a href="statistics.shape_intervals.html#ref-fastmath-stats--extent"><code>extent</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2030" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="trimming-and-winsorizing-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="trimming-and-winsorizing-1">Trimming and winsorizing</h3>
+<section id="ref-fastmath-stats--trim" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--trim"><code>trim</code></h5>
+<div class="reference-arglists">
+<p><code>(trim vs)</code><br>
+<code>(trim vs quantile)</code><br>
+<code>(trim vs quantile estimation-strategy)</code><br>
+<code>(trim vs low high nan)</code></p>
+</div>
+<p>Trims <code>vs</code>, discarding values falling outside a pair of quantile-based bounds.</p>
+<p>Unlike <a href="#ref-fastmath-stats--winsor"><code>winsor</code></a>, which clamps out-of-bound values, this function removes them entirely, so the resulting sequence may be shorter than <code>vs</code>. <code>NaN</code> entries are always kept but replaced by a given replacement value (the median, unless given explicitly).</p>
+<p>Parameters:</p>
+<ul>
+<li><code>vs</code> (sequence of numbers): Input data.</li>
+<li><code>quantile</code> (double): Trimming proportion applied to each tail, e.g.&nbsp;<code>0.2</code> discards the bottom 20% and top 20% of the data, below the 20th and above the 80th percentile. Defaults to <code>0.2</code>.</li>
+<li><code>estimation-strategy</code> (keyword): Quantile estimation method, one of the keys of <a href="statistics.location_spread.html#ref-fastmath-stats--estimation_strategies_list"><code>estimation-strategies-list</code></a>. Defaults to <code>:legacy</code>.</li>
+<li><code>low</code>, <code>high</code> (doubles): Explicit lower and upper bounds, used instead of computing them from <code>quantile</code>. Order does not matter, the smaller value is always used as the lower bound.</li>
+<li><code>nan</code> (double): Replacement value for <code>NaN</code> entries in <code>vs</code>.</li>
+</ul>
+<p>Returns a lazy sequence containing only the values from <code>vs</code> within <code>[low,high]</code>, with <code>NaN</code> values replaced.</p>
+<p>See also <a href="#ref-fastmath-stats--trim_lower"><code>trim-lower</code></a>, <a href="#ref-fastmath-stats--trim_upper"><code>trim-upper</code></a>, <a href="#ref-fastmath-stats--winsor"><code>winsor</code></a>, <a href="statistics.shape_intervals.html#ref-fastmath-stats--remove_outliers"><code>remove-outliers</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--quantile"><code>quantile</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1489" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--trim_lower" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--trim_lower"><code>trim-lower</code></h5>
+<div class="reference-arglists">
+<p><code>(trim-lower vs)</code><br>
+<code>(trim-lower vs quantile)</code><br>
+<code>(trim-lower vs quantile estimation-strategy)</code></p>
+</div>
+<p>Trims <code>vs</code>, discarding values below a given quantile.</p>
+<p>This is a one-sided version of <a href="#ref-fastmath-stats--trim"><code>trim</code></a>: only values below the cutoff are discarded, values above it are all kept.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>vs</code> (sequence of numbers): Input data.</li>
+<li><code>quantile</code> (double): Trimming proportion, e.g.&nbsp;<code>0.2</code> discards values below the 20th percentile. Defaults to <code>0.2</code>.</li>
+<li><code>estimation-strategy</code> (keyword): Quantile estimation method, one of the keys of <a href="statistics.location_spread.html#ref-fastmath-stats--estimation_strategies_list"><code>estimation-strategies-list</code></a>. Defaults to <code>:legacy</code>.</li>
+</ul>
+<p><code>NaN</code> entries are always kept but replaced by the median of <code>vs</code>.</p>
+<p>Returns a lazy sequence containing only the values from <code>vs</code> at or above the cutoff quantile, with <code>NaN</code> values replaced.</p>
+<p>See also <a href="#ref-fastmath-stats--trim_upper"><code>trim-upper</code></a>, <a href="#ref-fastmath-stats--trim"><code>trim</code></a>, <a href="#ref-fastmath-stats--winsor"><code>winsor</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1519" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--trim_upper" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--trim_upper"><code>trim-upper</code></h5>
+<div class="reference-arglists">
+<p><code>(trim-upper vs)</code><br>
+<code>(trim-upper vs quantile)</code><br>
+<code>(trim-upper vs quantile estimation-strategy)</code></p>
+</div>
+<p>Trims <code>vs</code>, discarding values above a given quantile.</p>
+<p>This is a one-sided version of <a href="#ref-fastmath-stats--trim"><code>trim</code></a>: only values above the cutoff are discarded, values below it are all kept.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>vs</code> (sequence of numbers): Input data.</li>
+<li><code>quantile</code> (double): Trimming proportion, e.g.&nbsp;<code>0.2</code> discards values above the 80th percentile (<code>1.0-quantile</code>). Defaults to <code>0.2</code>.</li>
+<li><code>estimation-strategy</code> (keyword): Quantile estimation method, one of the keys of <a href="statistics.location_spread.html#ref-fastmath-stats--estimation_strategies_list"><code>estimation-strategies-list</code></a>. Defaults to <code>:legacy</code>.</li>
+</ul>
+<p><code>NaN</code> entries are always kept but replaced by the median of <code>vs</code>.</p>
+<p>Returns a lazy sequence containing only the values from <code>vs</code> at or below the cutoff quantile, with <code>NaN</code> values replaced.</p>
+<p>See also <a href="#ref-fastmath-stats--trim_lower"><code>trim-lower</code></a>, <a href="#ref-fastmath-stats--trim"><code>trim</code></a>, <a href="#ref-fastmath-stats--winsor"><code>winsor</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1541" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--winsor" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--winsor"><code>winsor</code></h5>
+<div class="reference-arglists">
+<p><code>(winsor vs)</code><br>
+<code>(winsor vs quantile)</code><br>
+<code>(winsor vs quantile estimation-strategy)</code><br>
+<code>(winsor vs low high nan)</code></p>
+</div>
+<p>Winsorizes <code>vs</code>, clamping extreme values to a pair of quantile-based bounds.</p>
+<p>Values below the lower bound are replaced by the lower bound, and values above the upper bound are replaced by the upper bound, so the size of the sequence is unchanged. <code>NaN</code> entries are always replaced by a given replacement value (the median, unless given explicitly).</p>
+<p>Parameters:</p>
+<ul>
+<li><code>vs</code> (sequence of numbers): Input data.</li>
+<li><code>quantile</code> (double): Trimming proportion applied to each tail, e.g.&nbsp;<code>0.2</code> clamps the bottom 20% and top 20% of the data to the 20th and 80th percentile values respectively. Defaults to <code>0.2</code>.</li>
+<li><code>estimation-strategy</code> (keyword): Quantile estimation method, one of the keys of <a href="statistics.location_spread.html#ref-fastmath-stats--estimation_strategies_list"><code>estimation-strategies-list</code></a>. Defaults to <code>:legacy</code>.</li>
+<li><code>low</code>, <code>high</code> (doubles): Explicit lower and upper bounds, used instead of computing them from <code>quantile</code>. Order does not matter, the smaller value is always used as the lower bound.</li>
+<li><code>nan</code> (double): Replacement value for <code>NaN</code> entries in <code>vs</code>.</li>
+</ul>
+<p>Returns a lazy sequence of the same length as <code>vs</code>, with out-of-bound values clamped and <code>NaN</code> values replaced.</p>
+<p>See also <a href="#ref-fastmath-stats--trim"><code>trim</code></a>, <a href="statistics.shape_intervals.html#ref-fastmath-stats--remove_outliers"><code>remove-outliers</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--quantile"><code>quantile</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1460" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="box-cox-transformation-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="box-cox-transformation-1">Box-Cox transformation</h3>
+<section id="ref-fastmath-stats--box_cox_transformation" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--box_cox_transformation"><code>box-cox-transformation</code></h5>
+<div class="reference-arglists">
+<p><code>(box-cox-transformation xs)</code><br>
+<code>(box-cox-transformation xs lambda)</code><br>
+<code>(box-cox-transformation xs lambda params)</code></p>
+</div>
+<p>Applies Box-Cox transformation to a data.</p>
+<p>The Box-Cox transformation is a family of power transformations used to stabilize variance and make data more normally distributed.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (seq of numbers): The input data.</li>
+<li><code>lambda</code> (optional): The power parameter. If omitted, <code>nil</code> or <code>[lambda-min, lambda-max]</code>, <code>lambda</code> is inferred using maximum log likelihood.</li>
+<li>Options map:
+<ul>
+<li><code>alpha</code> (optional): A shift parameter applied before transformation.</li>
+<li><code>scaled?</code> (default <code>false</code>): Scale by geometric mean or any other number</li>
+<li><code>negative?</code> (default <code>false</code>): Allow negative values, the modified (Bickel and Doksum) transformation is used</li>
+<li><code>inverse?</code> (default: <code>false</code>): Perform inverse operation, <code>lambda</code> can’t be inferred.</li>
+</ul></li>
+</ul>
+<p>Returns transformed data. Without <code>negative?</code> a negative value (after the shift by <code>alpha</code>) gives <code>##NaN</code>, and the results are all <code>##NaN</code> when <code>lambda</code> is inferred or the geometric mean is calculated from such data.</p>
+<p>See also <a href="#ref-fastmath-stats--box_cox_infer_lambda"><code>box-cox-infer-lambda</code></a>, <a href="#ref-fastmath-stats--yeo_johnson_transformation"><code>yeo-johnson-transformation</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/power_transformation.clj#L120" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--box_cox_infer_lambda" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--box_cox_infer_lambda"><code>box-cox-infer-lambda</code></h5>
+<div class="reference-arglists">
+<p><code>(box-cox-infer-lambda xs)</code><br>
+<code>(box-cox-infer-lambda xs lambda-range)</code><br>
+<code>(box-cox-infer-lambda xs lambda-range params)</code></p>
+</div>
+<p>Finds the optimal lambda (λ) parameter for the Box-Cox transformation of a dataset using the Maximum Likelihood Estimation (MLE) method.</p>
+<p>The Box-Cox transformation is a family of power transformations often applied to positive data to make it more closely resemble a normal distribution and stabilize variance. This function estimates the lambda value that maximizes the log-likelihood function of the transformed data, assuming the transformed data is normally distributed.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (sequence of numbers): The input numerical data sequence.</li>
+<li><code>lambda-range</code> (vector of two numbers, optional): A sequence <code>[min-lambda, max-lambda]</code> defining the closed interval within which the optimal lambda is searched. Defaults to <code>[-3.0, 3.0]</code>.</li>
+<li><code>params</code> (map, optional): Additional options affecting the data used for the likelihood calculation. These options are passed to the internal data preparation step. Key options include:
+<ul>
+<li><code>:alpha</code> (double, default 0.0): A constant value added to <code>xs</code> before estimating lambda. This is often used when <code>xs</code> contains zero or negative values and the standard Box-Cox (which requires positive input) is desired, or to explore transformations around a shifted location.</li>
+<li><code>:negative?</code> (boolean, default <code>false</code>): If <code>true</code>, indicates that the likelihood is estimated based on the modified Box-Cox transformation (Bickel and Doksum approach) suitable for negative values. The estimation process will work with the absolute values of the data shifted by <code>:alpha</code>.</li>
+</ul></li>
+</ul>
+<p>Returns the estimated optimal lambda value as a double. Returns <code>##NaN</code> when the data contain negative values (after the shift by <code>:alpha</code>) and <code>:negative?</code> is not set.</p>
+<p>The inferred lambda value can then be used as the <code>lambda</code> parameter for the <a href="#ref-fastmath-stats--box_cox_transformation"><code>box-cox-transformation</code></a> function to apply the actual transformation to the dataset.</p>
+<p>See also <a href="#ref-fastmath-stats--box_cox_transformation"><code>box-cox-transformation</code></a>, <a href="#ref-fastmath-stats--yeo_johnson_infer_lambda"><code>yeo-johnson-infer-lambda</code></a>, <a href="#ref-fastmath-stats--yeo_johnson_transformation"><code>yeo-johnson-transformation</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/power_transformation.clj#L96" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="yeo-johnson-transformation-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="yeo-johnson-transformation-1">Yeo-Johnson transformation</h3>
+<section id="ref-fastmath-stats--yeo_johnson_transformation" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--yeo_johnson_transformation"><code>yeo-johnson-transformation</code></h5>
+<div class="reference-arglists">
+<p><code>(yeo-johnson-transformation xs)</code><br>
+<code>(yeo-johnson-transformation xs lambda)</code><br>
+<code>(yeo-johnson-transformation xs lambda params)</code></p>
+</div>
+<p>Applies the Yeo-Johnson transformation to a dataset.</p>
+<p>This transformation is used to stabilize variance and make data more normally distributed. It extends the Box-Cox transformation to allow for zero and negative values.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code>: The input dataset.</li>
+<li><code>lambda</code> (optional): The power parameter controlling the transformation. If <code>lambda</code> is omitted, <code>nil</code> or a range <code>[lambda-min, lambda-max]</code> it will be inferred using maximum log-likelihood method.</li>
+<li>Options map:
+<ul>
+<li><code>:alpha</code> (optional): A shift parameter applied before transformation.</li>
+<li><code>:inverse?</code> (optional): Perform inverse operation, <code>lambda</code> should be provided (can’t be inferred).</li>
+</ul></li>
+</ul>
+<p>Returns:</p>
+<ul>
+<li>A transformed sequence of numbers.</li>
+</ul>
+<p>Related: <code>box-cox-tranformation</code></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/power_transformation.clj#L201" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--yeo_johnson_infer_lambda" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--yeo_johnson_infer_lambda"><code>yeo-johnson-infer-lambda</code></h5>
+<div class="reference-arglists">
+<p><code>(yeo-johnson-infer-lambda xs)</code><br>
+<code>(yeo-johnson-infer-lambda xs lambda-range)</code><br>
+<code>(yeo-johnson-infer-lambda xs lambda-range params)</code></p>
+</div>
+<p>Find optimal <code>lambda</code> parameter for Yeo-Johnson tranformation using maximum log likelihood method.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/power_transformation.clj#L191" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="deprecated" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="deprecated">Deprecated</h3>
+<section id="ref-fastmath-stats--power_transformation" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--power_transformation"><code>power-transformation</code> <sup>deprecated</sup></h5>
+<p><em>Deprecated: Use `(box-cox-transformation xs lambda {:scaled? true})</em></p>
+<div class="reference-arglists">
+<p><code>(power-transformation xs)</code><br>
+<code>(power-transformation xs lambda)</code><br>
+<code>(power-transformation xs lambda alpha)</code></p>
+</div>
+<p>Applies a power transformation to a data.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/power_transformation.clj#L231" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--modified_power_transformation" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--modified_power_transformation"><code>modified-power-transformation</code> <sup>deprecated</sup></h5>
+<p><em>Deprecated: Use `(box-cox-transformation xs lambda {:negative? true})</em></p>
+<div class="reference-arglists">
+<p><code>(modified-power-transformation xs)</code><br>
+<code>(modified-power-transformation xs lambda)</code><br>
+<code>(modified-power-transformation xs lambda alpha)</code></p>
+</div>
+<p>Applies a modified power transformation (Bickel and Doksum) to a data.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/power_transformation.clj#L240" class="reference-source">source</a></p>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/statistics/transformations.clj">clay/statistics/transformations.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./statistics.histograms.html" class="pagination-link" aria-label="Histograms">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Histograms</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./statistics.correlation_distance.html" class="pagination-link" aria-label="Correlation and distance">
+        <span class="nav-page-text">Correlation and distance</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

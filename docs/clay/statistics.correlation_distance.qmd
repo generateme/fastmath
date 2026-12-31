@@ -1,0 +1,972 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Correlation and distance {.unnumbered}
+
+This page will cover correlation and covariance, errors of a prediction, and distances between samples or distributions. It is not written yet: it lists its functions with their reference.
+
+
+## Correlation
+
+::: {.callout-tip title="Defined functions"}
+
+- [`covariance`](#ref-fastmath-stats--covariance)
+- [`correlation`](#ref-fastmath-stats--correlation)
+- [`pearson-correlation`](#ref-fastmath-stats--pearson_correlation)
+- [`spearman-correlation`](#ref-fastmath-stats--spearman_correlation)
+- [`kendall-correlation`](#ref-fastmath-stats--kendall_correlation)
+- [`correlation-matrix`](#ref-fastmath-stats--correlation_matrix)
+- [`covariance-matrix`](#ref-fastmath-stats--covariance_matrix)
+- [`coefficient-matrix`](#ref-fastmath-stats--coefficient_matrix)
+- [`correlation-test`](#ref-fastmath-stats--correlation_test)
+:::
+
+
+## Errors and norms
+
+::: {.callout-tip title="Defined functions"}
+
+- [`me`](#ref-fastmath-stats--me)
+- [`mae`](#ref-fastmath-stats--mae)
+- [`mape`](#ref-fastmath-stats--mape)
+- [`rss`](#ref-fastmath-stats--rss)
+- [`mse`](#ref-fastmath-stats--mse)
+- [`rmse`](#ref-fastmath-stats--rmse)
+- [`r2`](#ref-fastmath-stats--r2)
+- [`psnr`](#ref-fastmath-stats--psnr)
+- [`count=`](#ref-fastmath-stats--count_EQ_)
+- [`L0`](#ref-fastmath-stats--L0)
+- [`L1`](#ref-fastmath-stats--L1)
+- [`L2sq`](#ref-fastmath-stats--L2sq)
+- [`L2`](#ref-fastmath-stats--L2)
+- [`LInf`](#ref-fastmath-stats--LInf)
+:::
+
+
+## Dissimilarity and similarity
+
+::: {.callout-tip title="Defined functions"}
+
+- [`dissimilarity`](#ref-fastmath-stats--dissimilarity)
+- [`similarity`](#ref-fastmath-stats--similarity)
+:::
+
+
+## Reference
+
+Deprecated functions, each entry names its replacement:
+
+::: {.callout-tip title="Defined functions"}
+
+- [`kullback-leibler-divergence`](#ref-fastmath-stats--kullback_leibler_divergence)
+- [`jensen-shannon-divergence`](#ref-fastmath-stats--jensen_shannon_divergence)
+:::
+
+### Correlation {.unnumbered}
+
+##### `covariance` {#ref-fastmath-stats--covariance .reference-entry}
+
+::: {.reference-arglists}
+`(covariance [vs1 vs2])`  
+`(covariance vs1 vs2)`  
+:::
+
+Covariance of two sequences.
+
+This function calculates the *sample* covariance.
+
+Parameters:
+
+
+- `[vs1 vs2]` (sequence of two sequences): A sequence containing the two sequences of numbers.
+- `vs1`, `vs2` (sequences): The two sequences of numbers directly as arguments.
+
+Both sequences must have the same length.
+
+Returns the calculated sample covariance as a double.
+
+See also [`correlation`](#ref-fastmath-stats--correlation), [`covariance-matrix`](#ref-fastmath-stats--covariance_matrix).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L11){.reference-source}
+
+
+##### `correlation` {#ref-fastmath-stats--correlation .reference-entry}
+
+::: {.reference-arglists}
+`(correlation [vs1 vs2])`  
+`(correlation vs1 vs2)`  
+:::
+
+Calculates the correlation coefficient between two sequences.
+
+By default, this function calculates the Pearson product-moment correlation
+coefficient, which measures the linear relationship between two datasets.
+
+This function handles the standard deviation normalization based on whether
+the inputs `vs1` and `vs2` are treated as samples or populations (it uses
+sample standard deviation derived from [`variance`](statistics.location_spread.html#ref-fastmath-stats--variance)).
+
+Parameters:
+
+
+- `[vs1 vs2]` (sequence of two sequences): A sequence containing the two sequences of numbers.
+- `vs1`, `vs2` (sequences): The two sequences of numbers directly as arguments.
+
+Both sequences must have the same length.
+
+Returns the calculated correlation coefficient (a value between -1.0 and 1.0) as a double.
+Returns `NaN` if one or both sequences have zero variance (are constant).
+
+See also [`covariance`](#ref-fastmath-stats--covariance), [`pearson-correlation`](#ref-fastmath-stats--pearson_correlation), [`spearman-correlation`](#ref-fastmath-stats--spearman_correlation), [`kendall-correlation`](#ref-fastmath-stats--kendall_correlation), [`correlation-matrix`](#ref-fastmath-stats--correlation_matrix).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L34){.reference-source}
+
+
+##### `pearson-correlation` {#ref-fastmath-stats--pearson_correlation .reference-entry}
+
+::: {.reference-arglists}
+`(pearson-correlation [vs1 vs2])`  
+`(pearson-correlation vs1 vs2)`  
+:::
+
+Calculates the Pearson product-moment correlation coefficient between two sequences.
+
+This function measures the linear relationship between two datasets. The coefficient
+value ranges from -1.0 (perfect negative linear correlation) to 1.0 (perfect
+positive linear correlation), with 0.0 indicating no linear correlation.
+
+Parameters:
+
+
+- `[vs1 vs2]` (sequence of two sequences): A sequence containing the two sequences of numbers.
+- `vs1`, `vs2` (sequences): The two sequences of numbers directly as arguments.
+
+Both input sequences must contain only numbers and must have the same length.
+
+Returns the calculated Pearson correlation coefficient as a double. Returns `NaN` if
+either sequence has zero variance (i.e., all elements are the same).
+
+See also [`correlation`](#ref-fastmath-stats--correlation) (general correlation, defaults to Pearson), [`spearman-correlation`](#ref-fastmath-stats--spearman_correlation),
+[`kendall-correlation`](#ref-fastmath-stats--kendall_correlation), [`correlation-matrix`](#ref-fastmath-stats--correlation_matrix).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L91){.reference-source}
+
+
+##### `spearman-correlation` {#ref-fastmath-stats--spearman_correlation .reference-entry}
+
+::: {.reference-arglists}
+`(spearman-correlation [vs1 vs2])`  
+`(spearman-correlation vs1 vs2)`  
+:::
+
+Calculates Spearman's rank correlation coefficient between two sequences.
+
+Spearman's rank correlation is a non-parametric measure of the monotonic
+relationship between two datasets. It assesses how well the relationship between
+two variables can be described using a monotonic function. It does not require
+the data to be linearly related or follow a specific distribution. The
+coefficient is calculated on the ranks of the data rather than the raw values.
+
+Parameters:
+
+
+- `[vs1 vs2]` (sequence of two sequences): A sequence containing the two sequences of numbers.
+- `vs1`, `vs2` (sequences): The two sequences of numbers directly as arguments.
+
+Both sequences must have the same length.
+
+Returns the calculated Spearman rank correlation coefficient (a value between -1.0 and 1.0) as a double.
+A value of 1 indicates a perfect monotonic increasing relationship, -1 a perfect
+monotonic decreasing relationship, and 0 no monotonic relationship.
+
+See also [`pearson-correlation`](#ref-fastmath-stats--pearson_correlation), [`kendall-correlation`](#ref-fastmath-stats--kendall_correlation), [`correlation`](#ref-fastmath-stats--correlation).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L66){.reference-source}
+
+
+##### `kendall-correlation` {#ref-fastmath-stats--kendall_correlation .reference-entry}
+
+::: {.reference-arglists}
+`(kendall-correlation [vs1 vs2])`  
+`(kendall-correlation vs1 vs2)`  
+:::
+
+Calculates Kendall's rank correlation coefficient (Kendall's Tau) between two sequences.
+
+Kendall's Tau is a non-parametric statistic used to measure the ordinal association
+between two measured quantities. It assesses the degree of similarity between the
+orderings of data when ranked by each of the quantities.
+
+The coefficient value ranges from -1.0 (perfect disagreement in ranking) to 1.0
+(perfect agreement in ranking), with 0.0 indicating no monotonic relationship.
+Unlike Pearson correlation, it does not require the relationship to be linear.
+
+Parameters:
+
+
+- `[vs1 vs2]` (sequence of two sequences): A sequence containing the two sequences of numbers.
+- `vs1`, `vs2` (sequences): The two sequences of numbers directly as arguments.
+
+Both input sequences must contain only numbers and must have the same length.
+
+Returns the calculated Kendall's Tau coefficient as a double.
+
+See also [`pearson-correlation`](#ref-fastmath-stats--pearson_correlation), [`spearman-correlation`](#ref-fastmath-stats--spearman_correlation), [`correlation`](#ref-fastmath-stats--correlation).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L114){.reference-source}
+
+
+##### `correlation-matrix` {#ref-fastmath-stats--correlation_matrix .reference-entry}
+
+::: {.reference-arglists}
+`(correlation-matrix vss)`  
+`(correlation-matrix vss measure)`  
+:::
+
+Generates a matrix of pairwise correlation coefficients from a sequence of sequences.
+
+Given a collection of data sequences `vss`, where each inner sequence represents
+a variable, this function calculates a square matrix where the element at row `i`
+and column `j` is the correlation coefficient between the `i`-th and `j`-th
+sequences in `vss`.
+
+Parameters:
+
+
+- `vss` (sequence of sequences of numbers): The collection of data sequences.
+  Each inner sequence is treated as a variable. All inner sequences must have the same length.
+
+- `measure` (keyword, optional): Specifies the type of correlation coefficient to calculate.
+  Defaults to `:pearson`.
+
+  - `:pearson` (default): Calculates the Pearson product-moment correlation coefficient.
+  - `:kendall`: Calculates Kendall's Tau rank correlation coefficient.
+  - `:spearman`: Calculates Spearman's rank correlation coefficient.
+
+Returns a sequence of sequences (a matrix) of doubles representing the correlation matrix.
+The matrix is symmetric, as correlation is a symmetric measure.
+
+See also [`pearson-correlation`](#ref-fastmath-stats--pearson_correlation), [`spearman-correlation`](#ref-fastmath-stats--spearman_correlation), [`kendall-correlation`](#ref-fastmath-stats--kendall_correlation),
+[`covariance-matrix`](#ref-fastmath-stats--covariance_matrix), [`coefficient-matrix`](#ref-fastmath-stats--coefficient_matrix).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L186){.reference-source}
+
+
+##### `covariance-matrix` {#ref-fastmath-stats--covariance_matrix .reference-entry}
+
+::: {.reference-arglists}
+`(covariance-matrix vss)`  
+:::
+
+Generates a matrix of pairwise covariance coefficients from a sequence of sequences.
+
+Given a collection of data sequences `vss`, where each inner sequence represents
+a variable, this function calculates a square matrix where the element at row `i`
+and column `j` is the sample covariance between the `i`-th and `j`-th sequences
+in `vss`.
+
+Parameters:
+
+
+- `vss` (sequence of sequences of numbers): The collection of data sequences.
+  Each inner sequence is treated as a variable. All inner sequences must have the same length.
+
+Returns a sequence of sequences (a matrix) of doubles representing the covariance matrix.
+The matrix is symmetric, as covariance is a symmetric measure ($Cov(X,Y) = Cov(Y,X)$).
+
+Internally uses [`coefficient-matrix`](#ref-fastmath-stats--coefficient_matrix) with the [`covariance`](#ref-fastmath-stats--covariance) function and `symmetric?` set to `true`.
+
+See also [`covariance`](#ref-fastmath-stats--covariance), [`correlation-matrix`](#ref-fastmath-stats--correlation_matrix), [`coefficient-matrix`](#ref-fastmath-stats--coefficient_matrix).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L216){.reference-source}
+
+
+##### `coefficient-matrix` {#ref-fastmath-stats--coefficient_matrix .reference-entry}
+
+::: {.reference-arglists}
+`(coefficient-matrix vss)`  
+`(coefficient-matrix vss measure-fn)`  
+`(coefficient-matrix vss measure-fn symmetric?)`  
+:::
+
+Generates a matrix of pairwise coefficients from a sequence of sequences.
+
+This function calculates a matrix where the element at row `i` and column `j`
+is the result of applying the provided `measure-fn` to the `i`-th sequence
+and the `j`-th sequence from the input `vss`.
+
+Parameters:
+
+
+- `vss` (sequence of sequences of numbers): The collection of data sequences. Each
+  inner sequence is treated as a variable or set of observations. All inner
+  sequences should ideally have the same length if the `measure-fn` expects it.
+
+- `measure-fn` (function, optional): A function of two arguments (sequences)
+  that returns a double representing the coefficient or measure between them.
+  Defaults to [`pearson-correlation`](#ref-fastmath-stats--pearson_correlation).
+
+- `symmetric?` (boolean, optional): If `true`, the function assumes that
+  `measure-fn(a, b)` is equal to `measure-fn(b, a)`. It calculates the upper
+  (or lower) triangle of the matrix and mirrors the values to the other side.
+  This is an optimization for symmetric measures like correlation and covariance.
+  If `false` (default), all pairwise combinations `(i, j)` are calculated independently.
+
+Returns a sequence of sequences (a matrix) of doubles.
+
+Note: While this function's `symmetric?` parameter defaults to `false`,
+convenience functions like [`correlation-matrix`](#ref-fastmath-stats--correlation_matrix) and [`covariance-matrix`](#ref-fastmath-stats--covariance_matrix)
+wrap this function and explicitly set `symmetric?` to `true` as their
+respective measures are symmetric.
+
+See also [`correlation-matrix`](#ref-fastmath-stats--correlation_matrix), [`covariance-matrix`](#ref-fastmath-stats--covariance_matrix).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L139){.reference-source}
+
+
+##### `correlation-test` {#ref-fastmath-stats--correlation_test .reference-entry}
+
+::: {.reference-arglists}
+`(correlation-test xs ys)`  
+`(correlation-test xs ys params)`  
+:::
+
+Performs a test of association between two paired sequences.
+
+The null hypothesis is that the correlation coefficient is 0.
+
+Parameters:
+
+
+- `xs`, `ys` (sequences of numbers): Paired observations, at least 3 pairs. Throws `ex-info` for sequences of different sizes.
+- `params` (map, optional):
+  - `:method` (keyword, default `:pearson`): The coefficient: `:pearson`, `:spearman` or `:kendall`. Throws `ex-info` for other values.
+  - `:sides` (keyword, default `:two-sided`): The alternative hypothesis: `:two-sided`, `:one-sided-greater` (positive correlation) or `:one-sided-less`. See [`p-value`](statistics.overview.html#ref-fastmath-stats--p_value) for other names.
+  - `:alpha` (double, default `0.05`): Significance level of the confidence interval (`:pearson` only). Throws `ex-info` unless it is between 0 and 1.
+
+Returns a map containing:
+
+
+- `:estimate`: The correlation coefficient.
+- `:p-value`: The p-value, the same as in R.
+- `:stat`: The test statistic:
+  - `:pearson`: t with `:df` degrees of freedom, also under `:t`.
+  - `:spearman`: The sum of the squared differences of ranks.
+  - `:kendall`: The number of concordant pairs when `:exact?`, the standardized value (z) otherwise.
+- `:exact?`: Tells if the exact null distribution is used: without ties, below 10 pairs for `:spearman` and below 50 for `:kendall` (not present for `:pearson`). Otherwise `:spearman` uses the Edgeworth series up to 1290 pairs without ties and the t distribution, `:kendall` the normal distribution with a variance corrected for ties.
+- `:df`, `:confidence-interval`, `:alpha`, `:level`: Only for `:pearson`. The interval is based on the Fisher transformation and is `[-1.0 1.0]` for 3 pairs.
+- `:n`: Number of pairs.
+- `:method`, `:sides`: Options used.
+
+The estimate and the p-value are `NaN` for less than 3 pairs, for a constant sequence and for data with `NaN`.
+
+See also [`correlation`](#ref-fastmath-stats--correlation), [`pearson-correlation`](#ref-fastmath-stats--pearson_correlation), [`spearman-correlation`](#ref-fastmath-stats--spearman_correlation), [`kendall-correlation`](#ref-fastmath-stats--kendall_correlation).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/association.clj#L73){.reference-source}
+
+
+### Errors and norms {.unnumbered}
+
+##### `me` {#ref-fastmath-stats--me .reference-entry}
+
+::: {.reference-arglists}
+`(me [vs1 vs2-or-val])`  
+`(me vs1 vs2-or-val)`  
+`(me vs1 vs2-or-val weights)`  
+:::
+
+Calculates the Mean Error (ME) between two sequences or a sequence and constant value.
+
+Parameters:
+
+
+- `vs1` (sequence of numbers): The first sequence.
+- `vs2-or-val` (sequence of numbers or single number): The second sequence of
+  numbers, or a single number to compare against each element of `vs1`.
+
+Both sequences (`vs1` and `vs2`) must have the same length if both are sequences.
+If `vs2-or-val` is a single number, it is compared element-wise to `vs1`.
+
+Returns the calculated Mean Error as a double.
+
+Note: Positive ME indicates that `vs1` values tend to be greater than `vs2` values
+on average, while negative ME indicates `vs1` values tend to be smaller. ME can be
+influenced by the magnitude of errors and their signs. It does not directly measure
+the magnitude of the typical error due to potential cancellation of positive and
+negative differences.
+
+See also [`mae`](#ref-fastmath-stats--mae) (Mean Absolute Error), [`mse`](#ref-fastmath-stats--mse) (Mean Squared Error), [`rmse`](#ref-fastmath-stats--rmse) (Root Mean Squared Error).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L12){.reference-source}
+
+
+##### `mae` {#ref-fastmath-stats--mae .reference-entry}
+
+::: {.reference-arglists}
+`(mae [vs1 vs2-or-val])`  
+`(mae vs1 vs2-or-val)`  
+`(mae vs1 vs2-or-val weights)`  
+:::
+
+Calculates the Mean Absolute Error (MAE) between two sequences or a sequence and constant value.
+
+MAE is a measure of the difference between two sequences of values. It quantifies
+the average magnitude of the errors, without considering their direction.
+
+Parameters:
+
+
+- `vs1` (sequence of numbers): The first sequence (often the observed or true values).
+- `vs2-or-val` (sequence of numbers or single number): The second sequence
+  (often the predicted or reference values), or a single number to compare
+  against each element of `vs1`.
+
+If both inputs are sequences, they must have the same length. If `vs2-or-val`
+is a single number, it is effectively treated as a sequence of that number
+repeated `count(vs1)` times.
+
+Returns the calculated Mean Absolute Error as a double.
+
+Note: MAE is less sensitive to large outliers than metrics like Mean Squared Error (MSE)
+because it uses the absolute value of differences rather than the squared difference.
+
+See also [`me`](#ref-fastmath-stats--me) (Mean Error), [`mse`](#ref-fastmath-stats--mse) (Mean Squared Error), [`rmse`](#ref-fastmath-stats--rmse) (Root Mean Squared Error).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L42){.reference-source}
+
+
+##### `mape` {#ref-fastmath-stats--mape .reference-entry}
+
+::: {.reference-arglists}
+`(mape [vs1 vs2-or-val])`  
+`(mape vs1 vs2-or-val)`  
+`(mape vs1 vs2-or-val weights)`  
+:::
+
+Calculates the Mean Absolute Percentage Error (MAPE) between two sequences
+or a sequence and a constant value.
+
+MAPE is a measure of prediction accuracy of a forecasting method, for example
+in time series analysis. It is calculated as the average of the absolute
+percentage errors.
+
+Parameters:
+
+
+- `vs1` (sequence of numbers): The first sequence (conventionally, the actual or true values).
+- `vs2-or-val` (sequence of numbers or single number): The second sequence
+  (conventionally, the predicted or reference values), or a single number to
+  compare against each element of `vs1`.
+
+If both inputs are sequences, they must have the same length. If `vs2-or-val`
+is a single number, it is effectively treated as a sequence of that number
+repeated `count(vs1)` times.
+
+The optional third argument `weights` (sequence of numbers) gives the weighted average of the absolute percentage errors.
+
+Returns the calculated Mean Absolute Percentage Error as a double.
+
+Note: MAPE is scale-independent and useful for comparing performance across
+different datasets. However, it is undefined if any of the actual values (`x_i`)
+are zero, and can be skewed by small actual values.
+
+See also [`me`](#ref-fastmath-stats--me) (Mean Error), [`mae`](#ref-fastmath-stats--mae) (Mean Absolute Error), [`mse`](#ref-fastmath-stats--mse) (Mean Squared Error), [`rmse`](#ref-fastmath-stats--rmse) (Root Mean Squared Error).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L74){.reference-source}
+
+
+##### `rss` {#ref-fastmath-stats--rss .reference-entry}
+
+::: {.reference-arglists}
+`(rss [vs1 vs2-or-val])`  
+`(rss vs1 vs2-or-val)`  
+:::
+
+Calculates the Residual Sum of Squares (RSS) between two sequences or a sequence and a constant value.
+
+RSS is a measure of the discrepancy between data and a model, often used in
+regression analysis to quantify the total squared difference between observed
+values and predicted (or reference) values.
+
+Parameters:
+
+
+- `vs1` (sequence of numbers): The first sequence (often observed values).
+- `vs2-or-val` (sequence of numbers or single number): The second sequence
+  (often predicted or reference values), or a single number to compare
+  against each element of `vs1`.
+
+If both sequences (`vs1` and `vs2`) are provided, they must have the same length.
+If `vs2-or-val` is a single number, it is effectively treated as a sequence
+of that number repeated `count(vs1)` times.
+
+Returns the calculated Residual Sum of Squares as a double.
+
+See also [`mse`](#ref-fastmath-stats--mse) (Mean Squared Error), [`rmse`](#ref-fastmath-stats--rmse) (Root Mean Squared Error), [`r2`](#ref-fastmath-stats--r2) (Coefficient of Determination).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L113){.reference-source}
+
+
+##### `mse` {#ref-fastmath-stats--mse .reference-entry}
+
+::: {.reference-arglists}
+`(mse [vs1 vs2-or-val])`  
+`(mse vs1 vs2-or-val)`  
+`(mse vs1 vs2-or-val weights)`  
+:::
+
+Calculates the Mean Squared Error (MSE) between two sequences or a sequence and a constant value.
+
+MSE is a measure of the quality of an estimator or predictor. It quantifies
+the average of the squared differences between corresponding elements of the
+input sequences.
+
+Parameters:
+
+
+- `vs1` (sequence of numbers): The first sequence (often the observed or true values).
+- `vs2-or-val` (sequence of numbers or single number): The second sequence
+  (often the predicted or reference values), or a single number to compare
+  against each element of `vs1`.
+
+If both inputs are sequences, they must have the same length. If `vs2-or-val`
+is a single number, it is effectively treated as a sequence of that number
+repeated `count(vs1)` times.
+
+Returns the calculated Mean Squared Error as a double.
+
+Note: MSE penalizes larger errors more heavily than smaller errors because the
+errors are squared. This makes it sensitive to outliers. It is the average
+of the [`rss`](#ref-fastmath-stats--rss) (Residual Sum of Squares). Its square root is the [`rmse`](#ref-fastmath-stats--rmse).
+
+See also [`rss`](#ref-fastmath-stats--rss) (Residual Sum of Squares), [`rmse`](#ref-fastmath-stats--rmse) (Root Mean Squared Error),
+[`me`](#ref-fastmath-stats--me) (Mean Error), [`mae`](#ref-fastmath-stats--mae) (Mean Absolute Error), [`r2`](#ref-fastmath-stats--r2) (Coefficient of Determination).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L199){.reference-source}
+
+
+##### `rmse` {#ref-fastmath-stats--rmse .reference-entry}
+
+::: {.reference-arglists}
+`(rmse [vs1 vs2-or-val])`  
+`(rmse vs1 vs2-or-val)`  
+`(rmse vs1 vs2-or-val weights)`  
+:::
+
+Calculates the Root Mean Squared Error (RMSE) between two sequences or a sequence and a constant value.
+
+RMSE is the square root of the [`mse`](#ref-fastmath-stats--mse) (Mean Squared Error). It represents the
+standard deviation of the residuals (prediction errors) and has the same units
+as the original data, making it more interpretable than MSE. It measures the
+average magnitude of the errors, penalizing larger errors more than smaller ones
+due to the squaring involved.
+
+Parameters:
+
+
+- `vs1` (sequence of numbers): The first sequence (often the observed or true values).
+- `vs2-or-val` (sequence of numbers or single number): The second sequence
+  (often the predicted or reference values), or a single number to compare
+  against each element of `vs1`.
+
+If both inputs are sequences, they must have the same length. If `vs2-or-val`
+is a single number, it is effectively treated as a sequence of that number
+repeated `count(vs1)` times.
+
+Returns the calculated Root Mean Squared Error as a double.
+
+See also [`mse`](#ref-fastmath-stats--mse) (Mean Squared Error), [`rss`](#ref-fastmath-stats--rss) (Residual Sum of Squares),
+[`me`](#ref-fastmath-stats--me) (Mean Error), [`mae`](#ref-fastmath-stats--mae) (Mean Absolute Error), [`r2`](#ref-fastmath-stats--r2) (Coefficient of Determination).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L234){.reference-source}
+
+
+##### `r2` {#ref-fastmath-stats--r2 .reference-entry}
+
+::: {.reference-arglists}
+`(r2 [vs1 vs2-or-val])`  
+`(r2 vs1 vs2-or-val)`  
+`(r2 vs1 vs2-or-val no-of-variables)`  
+:::
+
+Calculates the Coefficient of Determination ($R^2$) or adjusted version between two sequences or a sequence and a constant value.
+
+$R^2$ is a statistical measure that represents the proportion of the variance in the
+dependent variable that is predictable from the independent variable(s) in a
+statistical model. It indicates how well the model fits the observed data.
+
+The standard $R^2$ is calculated as $1 - (RSS / TSS)$, where:
+
+- $RSS$ (Residual Sum of Squares) is the sum of the squared differences
+  between the observed values (`vs1`) and the predicted/reference values (`vs2` or `vs2-or-val`).
+  See [`rss`](#ref-fastmath-stats--rss).
+
+- $TSS$ (Total Sum of Squares) is the sum of the squared differences
+  between the observed values (`vs1`) and their mean. This is calculated
+  using [`moment`](statistics.shape_intervals.html#ref-fastmath-stats--moment) of order 2 with `:mean?` set to `false`.
+
+This function has two arities:
+
+1.  `(r2 vs1 vs2-or-val)`: Calculates the standard $R^2$.
+
+
+    - `vs1` (seq of numbers): The sequence of observed or actual values.
+    - `vs2-or-val` (seq of numbers or single number): The sequence of predicted or
+      reference values, or a single constant value to compare against.
+
+    Returns the calculated standard $R^2$ as a double. For simple linear regression,
+    this is equal to the square of the Pearson correlation coefficient ([`r2-determination`](statistics.effect_size.html#ref-fastmath-stats--r2_determination)).
+    $R^2$ typically ranges from 0 to 1 in this context, but can be negative
+    if the chosen model fits the data worse than a horizontal line through the mean
+    of the observed data.
+
+2.  `(r2 vs1 vs2-or-val no-of-variables)`: Calculates the **Adjusted $R^2$**.
+    The adjusted $R^2$ is a modified version of $R^2$ that has been adjusted
+    for the number of predictors in the model. It increases only if the new term
+    improves the model more than would be expected by chance.
+    The formula for adjusted $R^2$ is:
+    $$ R^2_{adj} = 1 - (1 - R^2) \frac{n-1}{n-p-1} $$
+    where $n$ is the number of observations (length of `vs1`) and $p$ is the
+    number of independent variables (`no-of-variables`).
+
+
+    - `vs1` (seq of numbers): The sequence of observed or actual values.
+    - `vs2-or-val` (seq of numbers or single number): The sequence of predicted or
+      reference values, or a single constant value to compare against.
+
+    - `no-of-variables` (double): The number of independent variables ($p$) used in the model
+      that produced the `vs2-or-val` predictions.
+
+    Returns the calculated adjusted $R^2$ as a double.
+
+Both `vs1` and `vs2` (if `vs2-or-val` is a sequence) must have the same length.
+
+See also [`rss`](#ref-fastmath-stats--rss), [`mse`](#ref-fastmath-stats--mse), [`rmse`](#ref-fastmath-stats--rmse), [`pearson-correlation`](#ref-fastmath-stats--pearson_correlation), [`r2-determination`](statistics.effect_size.html#ref-fastmath-stats--r2_determination).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L139){.reference-source}
+
+
+##### `psnr` {#ref-fastmath-stats--psnr .reference-entry}
+
+::: {.reference-arglists}
+`(psnr [vs1 vs2-or-val])`  
+`(psnr vs1 vs2-or-val)`  
+`(psnr vs1 vs2-or-val max-value)`  
+:::
+
+Peak Signal-to-Noise Ratio (PSNR).
+
+PSNR is a measure used to quantify the quality of reconstruction of lossy
+compression codecs (e.g., for images or video). It is calculated using the
+Mean Squared Error (MSE) between the original and compressed images/signals.
+A higher PSNR generally indicates a higher quality signal reconstruction
+(i.e., less distortion).
+
+Parameters:
+
+
+- `vs1` (sequence of numbers): The first sequence (conventionally, the original or reference signal/data).
+- `vs2-or-val` (sequence of numbers or single number): The second sequence
+  (conventionally, the reconstructed or noisy signal/data), or a single number
+  to compare against each element of `vs1`.
+
+- `max-value` (optional, double): The maximum possible value of a sample in the data.
+  If not provided, the function automatically determines the maximum value present
+  across both input sequences (`vs1` and `vs2` if a sequence, or `vs1` and the scalar value
+  if `vs2-or-val` is a number). Providing an explicit `max-value` is often more
+  appropriate based on the data type's theoretical maximum range (e.g., 255 for 8-bit).
+
+If `vs2-or-val` is a sequence, both `vs1` and `vs2` must have the same length.
+
+Returns the calculated Peak Signal-to-Noise Ratio as a double. Returns `##Inf`
+if the MSE is zero (perfect match).
+
+See also [`mse`](#ref-fastmath-stats--mse), [`rmse`](#ref-fastmath-stats--rmse).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L376){.reference-source}
+
+
+##### `count=` {#ref-fastmath-stats--count_EQ_ .reference-entry}
+
+::: {.reference-arglists}
+`(count= [vs1 vs2-or-val])`  
+`(count= vs1 vs2-or-val)`  
+:::
+
+Count equal values in both seqs. Same as [`L0`](#ref-fastmath-stats--L0)
+
+Calculates the number of pairs of corresponding elements that are equal between
+two sequences, or between a sequence and a single scalar value.
+
+Parameters:
+
+
+- `vs1` (sequence of numbers): The first sequence.
+- `vs2-or-val` (sequence of numbers or single number): The second sequence of
+  numbers, or a single number to compare against each element of `vs1`.
+
+If both inputs are sequences, they must have the same length. If `vs2-or-val`
+is a single number, it is effectively treated as a sequence of that number
+repeated `count(vs1)` times.
+
+Returns the count of equal elements as a long integer.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L262){.reference-source}
+
+
+##### `L0` {#ref-fastmath-stats--L0 .reference-entry}
+
+Count equal values in both seqs. Alias for [`count=`](#ref-fastmath-stats--count_EQ_)
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L284){.reference-source}
+
+
+##### `L1` {#ref-fastmath-stats--L1 .reference-entry}
+
+::: {.reference-arglists}
+`(L1 [vs1 vs2-or-val])`  
+`(L1 vs1 vs2-or-val)`  
+:::
+
+Calculates the L1 distance (Manhattan or City Block distance) between two sequences or a sequence and a constant value.
+
+The L1 distance is the sum of the absolute differences between corresponding elements.
+
+Parameters:
+
+
+- `vs1` (sequence of numbers): The first sequence.
+- `vs2-or-val` (sequence of numbers or single number): The second sequence of numbers, or a single number to compare against each element of `vs1`.
+
+If both inputs are sequences, they must have the same length. If `vs2-or-val`
+is a single number, it is effectively treated as a sequence of that number
+repeated `count(vs1)` times.
+
+Returns the calculated L1 distance as a double.
+
+See also [`L2`](#ref-fastmath-stats--L2), [`L2sq`](#ref-fastmath-stats--L2sq), [`LInf`](#ref-fastmath-stats--LInf), [`mae`](#ref-fastmath-stats--mae) (Mean Absolute Error).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L286){.reference-source}
+
+
+##### `L2sq` {#ref-fastmath-stats--L2sq .reference-entry}
+
+::: {.reference-arglists}
+`(L2sq [vs1 vs2-or-val])`  
+`(L2sq vs1 vs2-or-val)`  
+:::
+
+Calculates the Squared Euclidean distance between two sequences or a sequence and a constant value.
+
+This is the sum of the squared differences between corresponding elements.
+It is equivalent to the [`rss`](#ref-fastmath-stats--rss) (Residual Sum of Squares).
+
+Parameters:
+
+
+- `vs1` (sequence of numbers): The first sequence.
+- `vs2-or-val` (sequence of numbers or single number): The second sequence of numbers, or a single number to compare against each element of `vs1`.
+
+If both inputs are sequences, they must have the same length. If `vs2-or-val`
+is a single number, it is effectively treated as a sequence of that number
+repeated `count(vs1)` times.
+
+Returns the calculated Squared Euclidean distance as a double.
+
+See also [`L1`](#ref-fastmath-stats--L1), [`L2`](#ref-fastmath-stats--L2), [`LInf`](#ref-fastmath-stats--LInf), [`rss`](#ref-fastmath-stats--rss) (Residual Sum of Squares), [`mse`](#ref-fastmath-stats--mse) (Mean Squared Error).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L308){.reference-source}
+
+
+##### `L2` {#ref-fastmath-stats--L2 .reference-entry}
+
+::: {.reference-arglists}
+`(L2 [vs1 vs2-or-val])`  
+`(L2 vs1 vs2-or-val)`  
+:::
+
+Calculates the L2 distance (Euclidean distance) between two sequences or a sequence and a constant value.
+
+This is the standard straight-line distance between two points (vectors) in Euclidean space.
+It is the square root of the [`L2sq`](#ref-fastmath-stats--L2sq) distance.
+
+Parameters:
+
+
+- `vs1` (sequence of numbers): The first sequence.
+- `vs2-or-val` (sequence of numbers or single number): The second sequence of numbers, or a single number to compare against each element of `vs1`.
+
+If both inputs are sequences, they must have the same length. If `vs2-or-val`
+is a single number, it is effectively treated as a sequence of that number
+repeated `count(vs1)` times.
+
+Returns the calculated L2 distance as a double.
+
+See also [`L1`](#ref-fastmath-stats--L1), [`L2sq`](#ref-fastmath-stats--L2sq), [`LInf`](#ref-fastmath-stats--LInf), [`rmse`](#ref-fastmath-stats--rmse) (Root Mean Squared Error).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L331){.reference-source}
+
+
+##### `LInf` {#ref-fastmath-stats--LInf .reference-entry}
+
+::: {.reference-arglists}
+`(LInf [vs1 vs2-or-val])`  
+`(LInf vs1 vs2-or-val)`  
+:::
+
+Calculates the L-infinity distance (Chebyshev distance) between two sequences or a sequence and a constant value.
+
+The Chebyshev distance is the maximum absolute difference between corresponding elements.
+
+Parameters:
+
+
+- `vs1` (sequence of numbers): The first sequence.
+- `vs2-or-val` (sequence of numbers or single number): The second sequence of numbers, or a single number to compare against each element of `vs1`.
+
+If both inputs are sequences, they must have the same length. If `vs2-or-val`
+is a single number, it is effectively treated as a sequence of that number
+repeated `count(vs1)` times.
+
+Returns the calculated L-infinity distance as a double.
+
+See also [`L1`](#ref-fastmath-stats--L1), [`L2`](#ref-fastmath-stats--L2), [`L2sq`](#ref-fastmath-stats--L2sq).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L354){.reference-source}
+
+
+### Dissimilarity and similarity {.unnumbered}
+
+##### `dissimilarity` {#ref-fastmath-stats--dissimilarity .reference-entry}
+
+::: {.reference-arglists}
+`(dissimilarity method P-observed Q-expected)`  
+`(dissimilarity method P-observed Q-expected params)`  
+:::
+
+Calculates a dissimilarity (distance) measure between two probability density functions, `P-observed` and `Q-expected`, given as histograms, frequencies, probabilities, or raw data.
+
+If `Q-expected` is a distribution object, a histogram is built from `P-observed` and compared against it directly. If `:bins` is set (and `Q-expected` is not a distribution), both `P-observed` and `Q-expected` are treated as raw data and turned into a matching pair of histograms.
+
+Parameters:
+
+
+- `method` (keyword): Dissimilarity method to use, see below.
+- `P-observed` (sequence of numbers): Frequencies, probabilities, or raw data.
+- `Q-expected` (sequence of numbers, or distribution object): Frequencies, probabilities, raw data, or a distribution object to compare `P-observed` against.
+- `params` (map, optional):
+  - `:probabilities?` (boolean): Whether `P-observed`/`Q-expected` are normalized to probabilities (summing to `1`) before computing the distance. Defaults to `true`.
+  - `:bins` (long or keyword): Number of bins, or a bin-count estimation method, used to turn raw `P-observed`/`Q-expected` data into histograms, see [`histogram`](statistics.histograms.html#ref-fastmath-stats--histogram) and [`estimate-bins`](statistics.histograms.html#ref-fastmath-stats--estimate_bins).
+  - `:remove-zeros?` (boolean): Whether to drop paired entries where either `P-observed` or `Q-expected` is zero before computing the distance. Defaults to `false`.
+  - `:epsilon` (double): Small number substituted for `0.0` wherever a division or logarithm would otherwise be undefined. Defaults to `1.0e-6`.
+  - `:log-base` (double): Base of the logarithm used by log-based methods. Defaults to `e`.
+  - `:power` (double): Exponent used by the `:minkowski` method. Defaults to `2.0`.
+
+`method` is one of: `:euclidean`, `:city-block`, `:manhattan`, `:chebyshev`, `:minkowski`, `:sorensen`, `:gower`, `:soergel`, `:kulczynski`, `:canberra`, `:lorentzian`, `:non-intersection`, `:wave-hedges`, `:czekanowski`, `:motyka`, `:tanimoto`, `:jaccard`, `:dice`, `:bhattacharyya`, `:hellinger`, `:matusita`, `:squared-chord`, `:euclidean-sq`, `:squared-euclidean`, `:pearson-chisq`, `:chisq`, `:neyman-chisq`, `:squared-chisq`, `:symmetric-chisq`, `:divergence`, `:clark`, `:additive-symmetric-chisq`, `:kullback-leibler`, `:jeffreys`, `:k-divergence`, `:topsoe`, `:jensen-shannon`, `:jensen-difference`, `:taneja`, `:kumar-johnson`, `:avg` (the mean of the `:city-block` and `:chebyshev` distances).
+
+`:hellinger` and `:matusita` are calculated from the differences of the square roots of the values and include the pairs dropped by `:remove-zeros?`.
+
+When `Q-expected` is a distribution, the first and the last bin are extended to the infinities.
+
+Returns the calculated dissimilarity as a double.
+
+Definitions for the individual methods are given in the Comprehensive Survey on Distance/Similarity Measures between Probability Density Functions by Sung-Hyuk Cha.
+
+See also [`similarity`](#ref-fastmath-stats--similarity), [`histogram`](statistics.histograms.html#ref-fastmath-stats--histogram), [`estimate-bins`](statistics.histograms.html#ref-fastmath-stats--estimate_bins).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/similarity.clj#L70){.reference-source}
+
+
+##### `similarity` {#ref-fastmath-stats--similarity .reference-entry}
+
+::: {.reference-arglists}
+`(similarity method P-observed Q-expected)`  
+`(similarity method P-observed Q-expected params)`  
+:::
+
+Calculates a similarity measure between two probability density functions, `P-observed` and `Q-expected`, given as histograms, frequencies, probabilities, or raw data.
+
+If `Q-expected` is a distribution object, a histogram is built from `P-observed` and compared against it directly. If `:bins` is set (and `Q-expected` is not a distribution), both `P-observed` and `Q-expected` are treated as raw data and turned into a matching pair of histograms.
+
+Parameters:
+
+
+- `method` (keyword): Similarity method to use, see below.
+- `P-observed` (sequence of numbers): Frequencies, probabilities, or raw data.
+- `Q-expected` (sequence of numbers, or distribution object): Frequencies, probabilities, raw data, or a distribution object to compare `P-observed` against.
+- `params` (map, optional):
+  - `:probabilities?` (boolean): Whether `P-observed`/`Q-expected` are normalized to probabilities (summing to `1`) before computing the similarity. Defaults to `true`.
+  - `:bins` (long or keyword): Number of bins, or a bin-count estimation method, used to turn raw `P-observed`/`Q-expected` data into histograms, see [`histogram`](statistics.histograms.html#ref-fastmath-stats--histogram) and [`estimate-bins`](statistics.histograms.html#ref-fastmath-stats--estimate_bins).
+  - `:epsilon` (double): Small number substituted for `0.0` wherever a division would otherwise be undefined. Defaults to `1.0e-6`.
+
+`method` is one of: `:intersection`, `:czekanowski`, `:motyka`, `:kulczynski`, `:ruzicka`, `:inner-product`, `:harmonic-mean`, `:cosine`, `:jaccard`, `:dice`, `:fidelity`, `:squared-chord`.
+
+Returns the calculated similarity as a double. Higher values generally indicate more similar distributions, though the range and interpretation depend on the chosen `method`.
+
+Definitions for the individual methods are given in the Comprehensive Survey on Distance/Similarity Measures between Probability Density Functions by Sung-Hyuk Cha.
+
+See also [`dissimilarity`](#ref-fastmath-stats--dissimilarity), [`histogram`](statistics.histograms.html#ref-fastmath-stats--histogram), [`estimate-bins`](statistics.histograms.html#ref-fastmath-stats--estimate_bins).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/similarity.clj#L182){.reference-source}
+
+
+### Deprecated {.unnumbered}
+
+##### `kullback-leibler-divergence` ^deprecated^ {#ref-fastmath-stats--kullback_leibler_divergence .reference-entry}
+
+*Deprecated: Use [[dissimilarity]].*
+
+::: {.reference-arglists}
+`(kullback-leibler-divergence [vs1 vs2])`  
+`(kullback-leibler-divergence vs1 vs2)`  
+:::
+
+Kullback-Leibler divergence of two sequences.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/similarity.clj#L14){.reference-source}
+
+
+##### `jensen-shannon-divergence` ^deprecated^ {#ref-fastmath-stats--jensen_shannon_divergence .reference-entry}
+
+*Deprecated: Use [[dissimilarity]].*
+
+::: {.reference-arglists}
+`(jensen-shannon-divergence [vs1 vs2])`  
+`(jensen-shannon-divergence vs1 vs2)`  
+:::
+
+Jensen-Shannon divergence of two sequences.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/similarity.clj#L26){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/statistics/correlation_distance.clj">clay/statistics/correlation_distance.clj</a></small></small></pre></div>
+```

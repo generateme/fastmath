@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Tests of distribution and counts – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./statistics.resampling.html" rel="next">
+<link href="./statistics.tests_location.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-390a396b3f73b84e2e3dca8825b9b0df.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./statistics.overview.html">Statistics</a></li><li class="breadcrumb-item"><a href="./statistics.tests_distribution.html">Tests of distribution and counts</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Statistics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Statistics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.location_spread.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Location and spread</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.shape_intervals.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Shape, intervals and outliers</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.histograms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Histograms</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.transformations.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Transformations</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.correlation_distance.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Correlation and distance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.contingency.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Contingency tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.classification.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Classification</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.effect_size.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Effect size</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.tests_location.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Tests of location and variance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.tests_distribution.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Tests of distribution and counts</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.resampling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Resampling, power and multiple testing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.time_series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Time series</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">Kernels</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.density.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Kernel density estimation</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Utilities</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.grid.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Grids</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#normality" id="toc-normality" class="nav-link active" data-scroll-target="#normality">Normality</a></li>
+  <li><a href="#goodness-of-fit" id="toc-goodness-of-fit" class="nav-link" data-scroll-target="#goodness-of-fit">Goodness of fit</a></li>
+  <li><a href="#counts" id="toc-counts" class="nav-link" data-scroll-target="#counts">Counts</a></li>
+  <li><a href="#proportions" id="toc-proportions" class="nav-link" data-scroll-target="#proportions">Proportions</a></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#normality-1" id="toc-normality-1" class="nav-link" data-scroll-target="#normality-1">Normality</a>
+  <ul>
+  <li><a href="#ref-fastmath-stats--skewness_test" id="toc-ref-fastmath-stats--skewness_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--skewness_test"><code>skewness-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--kurtosis_test" id="toc-ref-fastmath-stats--kurtosis_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--kurtosis_test"><code>kurtosis-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--normality_test" id="toc-ref-fastmath-stats--normality_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--normality_test"><code>normality-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--jarque_bera_test" id="toc-ref-fastmath-stats--jarque_bera_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--jarque_bera_test"><code>jarque-bera-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--bonett_seier_test" id="toc-ref-fastmath-stats--bonett_seier_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--bonett_seier_test"><code>bonett-seier-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--shapiro_wilk_test" id="toc-ref-fastmath-stats--shapiro_wilk_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--shapiro_wilk_test"><code>shapiro-wilk-test</code></a></li>
+  </ul></li>
+  <li><a href="#goodness-of-fit-1" id="toc-goodness-of-fit-1" class="nav-link" data-scroll-target="#goodness-of-fit-1">Goodness of fit</a>
+  <ul>
+  <li><a href="#ref-fastmath-stats--ks_test_one_sample" id="toc-ref-fastmath-stats--ks_test_one_sample" class="nav-link" data-scroll-target="#ref-fastmath-stats--ks_test_one_sample"><code>ks-test-one-sample</code></a></li>
+  <li><a href="#ref-fastmath-stats--ks_test_two_samples" id="toc-ref-fastmath-stats--ks_test_two_samples" class="nav-link" data-scroll-target="#ref-fastmath-stats--ks_test_two_samples"><code>ks-test-two-samples</code></a></li>
+  <li><a href="#ref-fastmath-stats--ad_test_one_sample" id="toc-ref-fastmath-stats--ad_test_one_sample" class="nav-link" data-scroll-target="#ref-fastmath-stats--ad_test_one_sample"><code>ad-test-one-sample</code></a></li>
+  <li><a href="#ref-fastmath-stats--cvm_test_one_sample" id="toc-ref-fastmath-stats--cvm_test_one_sample" class="nav-link" data-scroll-target="#ref-fastmath-stats--cvm_test_one_sample"><code>cvm-test-one-sample</code></a></li>
+  <li><a href="#ref-fastmath-stats--ks_statistic" id="toc-ref-fastmath-stats--ks_statistic" class="nav-link" data-scroll-target="#ref-fastmath-stats--ks_statistic"><code>ks-statistic</code></a></li>
+  <li><a href="#ref-fastmath-stats--ad_statistic" id="toc-ref-fastmath-stats--ad_statistic" class="nav-link" data-scroll-target="#ref-fastmath-stats--ad_statistic"><code>ad-statistic</code></a></li>
+  <li><a href="#ref-fastmath-stats--cvm_statistic" id="toc-ref-fastmath-stats--cvm_statistic" class="nav-link" data-scroll-target="#ref-fastmath-stats--cvm_statistic"><code>cvm-statistic</code></a></li>
+  </ul></li>
+  <li><a href="#counts-1" id="toc-counts-1" class="nav-link" data-scroll-target="#counts-1">Counts</a>
+  <ul>
+  <li><a href="#ref-fastmath-stats--chisq_test" id="toc-ref-fastmath-stats--chisq_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--chisq_test"><code>chisq-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--power_divergence_test" id="toc-ref-fastmath-stats--power_divergence_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--power_divergence_test"><code>power-divergence-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--multinomial_likelihood_ratio_test" id="toc-ref-fastmath-stats--multinomial_likelihood_ratio_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--multinomial_likelihood_ratio_test"><code>multinomial-likelihood-ratio-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--minimum_discrimination_information_test" id="toc-ref-fastmath-stats--minimum_discrimination_information_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--minimum_discrimination_information_test"><code>minimum-discrimination-information-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--neyman_modified_chisq_test" id="toc-ref-fastmath-stats--neyman_modified_chisq_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--neyman_modified_chisq_test"><code>neyman-modified-chisq-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--freeman_tukey_test" id="toc-ref-fastmath-stats--freeman_tukey_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--freeman_tukey_test"><code>freeman-tukey-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--cressie_read_test" id="toc-ref-fastmath-stats--cressie_read_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--cressie_read_test"><code>cressie-read-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--fisher_exact_test" id="toc-ref-fastmath-stats--fisher_exact_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--fisher_exact_test"><code>fisher-exact-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--mcnemar_test" id="toc-ref-fastmath-stats--mcnemar_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--mcnemar_test"><code>mcnemar-test</code></a></li>
+  </ul></li>
+  <li><a href="#proportions-1" id="toc-proportions-1" class="nav-link" data-scroll-target="#proportions-1">Proportions</a>
+  <ul>
+  <li><a href="#ref-fastmath-stats--binomial_test" id="toc-ref-fastmath-stats--binomial_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--binomial_test"><code>binomial-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--binomial_ci" id="toc-ref-fastmath-stats--binomial_ci" class="nav-link" data-scroll-target="#ref-fastmath-stats--binomial_ci"><code>binomial-ci</code></a></li>
+  <li><a href="#ref-fastmath-stats--binomial_ci_methods" id="toc-ref-fastmath-stats--binomial_ci_methods" class="nav-link" data-scroll-target="#ref-fastmath-stats--binomial_ci_methods"><code>binomial-ci-methods</code></a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./statistics.overview.html">Statistics</a></li><li class="breadcrumb-item"><a href="./statistics.tests_distribution.html">Tests of distribution and counts</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Tests of distribution and counts</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<p>This page will cover tests of normality, of a given distribution, of counts and proportions. It is not written yet: it lists its functions with their reference.</p>
+<section id="normality" class="level2">
+<h2 class="anchored" data-anchor-id="normality">Normality</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-stats--skewness_test"><code>skewness-test</code></a></li>
+<li><a href="#ref-fastmath-stats--kurtosis_test"><code>kurtosis-test</code></a></li>
+<li><a href="#ref-fastmath-stats--normality_test"><code>normality-test</code></a></li>
+<li><a href="#ref-fastmath-stats--jarque_bera_test"><code>jarque-bera-test</code></a></li>
+<li><a href="#ref-fastmath-stats--bonett_seier_test"><code>bonett-seier-test</code></a></li>
+<li><a href="#ref-fastmath-stats--shapiro_wilk_test"><code>shapiro-wilk-test</code></a></li>
+</ul>
+</div>
+</div>
+</section>
+<section id="goodness-of-fit" class="level2">
+<h2 class="anchored" data-anchor-id="goodness-of-fit">Goodness of fit</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-stats--ks_test_one_sample"><code>ks-test-one-sample</code></a></li>
+<li><a href="#ref-fastmath-stats--ks_test_two_samples"><code>ks-test-two-samples</code></a></li>
+<li><a href="#ref-fastmath-stats--ad_test_one_sample"><code>ad-test-one-sample</code></a></li>
+<li><a href="#ref-fastmath-stats--cvm_test_one_sample"><code>cvm-test-one-sample</code></a></li>
+<li><a href="#ref-fastmath-stats--ks_statistic"><code>ks-statistic</code></a></li>
+<li><a href="#ref-fastmath-stats--ad_statistic"><code>ad-statistic</code></a></li>
+<li><a href="#ref-fastmath-stats--cvm_statistic"><code>cvm-statistic</code></a></li>
+</ul>
+</div>
+</div>
+</section>
+<section id="counts" class="level2">
+<h2 class="anchored" data-anchor-id="counts">Counts</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-stats--chisq_test"><code>chisq-test</code></a></li>
+<li><a href="#ref-fastmath-stats--power_divergence_test"><code>power-divergence-test</code></a></li>
+<li><a href="#ref-fastmath-stats--multinomial_likelihood_ratio_test"><code>multinomial-likelihood-ratio-test</code></a></li>
+<li><a href="#ref-fastmath-stats--minimum_discrimination_information_test"><code>minimum-discrimination-information-test</code></a></li>
+<li><a href="#ref-fastmath-stats--neyman_modified_chisq_test"><code>neyman-modified-chisq-test</code></a></li>
+<li><a href="#ref-fastmath-stats--freeman_tukey_test"><code>freeman-tukey-test</code></a></li>
+<li><a href="#ref-fastmath-stats--cressie_read_test"><code>cressie-read-test</code></a></li>
+<li><a href="#ref-fastmath-stats--fisher_exact_test"><code>fisher-exact-test</code></a></li>
+<li><a href="#ref-fastmath-stats--mcnemar_test"><code>mcnemar-test</code></a></li>
+</ul>
+</div>
+</div>
+</section>
+<section id="proportions" class="level2">
+<h2 class="anchored" data-anchor-id="proportions">Proportions</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-stats--binomial_test"><code>binomial-test</code></a></li>
+<li><a href="#ref-fastmath-stats--binomial_ci"><code>binomial-ci</code></a></li>
+<li><a href="#ref-fastmath-stats--binomial_ci_methods"><code>binomial-ci-methods</code></a></li>
+</ul>
+</div>
+</div>
+</section>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<section id="normality-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="normality-1">Normality</h3>
+<section id="ref-fastmath-stats--skewness_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--skewness_test"><code>skewness-test</code></h5>
+<div class="reference-arglists">
+<p><code>(skewness-test xs)</code><br>
+<code>(skewness-test xs params)</code><br>
+<code>(skewness-test xs skew params)</code></p>
+</div>
+<p>Performs the D’Agostino test for normality based on sample skewness.</p>
+<p>This test assesses the null hypothesis that the data comes from a normally distributed population by checking if the sample skewness significantly deviates from the zero skewness expected under normality.</p>
+<p>The test works by:</p>
+<ol type="1">
+<li>Calculating the sample skewness (type configurable via <code>:type</code>, default <code>:g1</code>).</li>
+<li>Standardizing the sample skewness relative to its expected value (0) and standard error under the null hypothesis.</li>
+<li>Applying a further transformation (inverse hyperbolic sine based) to this standardized score to yield a final test statistic <code>Z</code> that more closely follows a standard normal distribution under the null hypothesis.</li>
+</ol>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (seq of numbers): The sample data.</li>
+<li><code>skew</code> (double, optional): A pre-calculated skewness value. If omitted, it’s calculated from <code>xs</code>.</li>
+<li><code>params</code> (map, optional): Options map:
+<ul>
+<li><code>:sides</code> (keyword, default <code>:two-sided</code>): Specifies the alternative hypothesis.
+<ul>
+<li><code>:two-sided</code> (default): The population skewness is different from 0.</li>
+<li><code>:one-sided-greater</code>: The population skewness is greater than 0 (right-skewed).</li>
+<li><code>:one-sided-less</code>: The population skewness is less than 0 (left-skewed).</li>
+</ul></li>
+<li><code>:type</code> (keyword, default <code>:g1</code>): The type of skewness to calculate if <code>skew</code> is not provided. Note that the internal normalization constants are derived based on <code>:g1</code>. See <a href="statistics.shape_intervals.html#ref-fastmath-stats--skewness"><code>skewness</code></a> for options.</li>
+</ul></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:Z</code>: The final test statistic, approximately standard normal under H0.</li>
+<li><code>:stat</code>: Alias for <code>:Z</code>.</li>
+<li><code>:p-value</code>: The p-value associated with <code>Z</code> and the specified <code>:sides</code>.</li>
+<li><code>:skewness</code>: The sample skewness value used in the test (either provided or calculated).</li>
+<li><code>:sides</code>: The alternative hypothesis side used.</li>
+</ul>
+<p>See also <a href="#ref-fastmath-stats--kurtosis_test"><code>kurtosis-test</code></a>, <a href="#ref-fastmath-stats--normality_test"><code>normality-test</code></a>, <a href="#ref-fastmath-stats--jarque_bera_test"><code>jarque-bera-test</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/normality.clj#L14" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--kurtosis_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--kurtosis_test"><code>kurtosis-test</code></h5>
+<div class="reference-arglists">
+<p><code>(kurtosis-test xs)</code><br>
+<code>(kurtosis-test xs params)</code><br>
+<code>(kurtosis-test xs kurt params)</code></p>
+</div>
+<p>Performs a test for normality based on sample kurtosis.</p>
+<p>This test assesses the null hypothesis that the data comes from a normally distributed population by checking if the sample kurtosis significantly deviates from the kurtosis expected under normality (approximately 3).</p>
+<p>The test works by:</p>
+<ol type="1">
+<li>Calculating the sample kurtosis (type configurable via <code>:type</code>, default <code>:kurt</code>).</li>
+<li>Standardizing the difference between the sample kurtosis and the expected kurtosis under normality using the theoretical standard error.</li>
+<li>Applying a further transformation (e.g., Anscombe-Glynn/D’Agostino) to this standardized score to yield a final test statistic <code>Z</code> that more closely follows a standard normal distribution under the null hypothesis, especially for smaller sample sizes.</li>
+</ol>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (seq of numbers): The sample data.</li>
+<li><code>kurt</code> (double, optional): A pre-calculated kurtosis value. If omitted, it’s calculated from <code>xs</code>.</li>
+<li><code>params</code> (map, optional): Options map:
+<ul>
+<li><code>:sides</code> (keyword, default <code>:two-sided</code>): Specifies the alternative hypothesis.
+<ul>
+<li><code>:two-sided</code> (default): The population kurtosis is different from normal.</li>
+<li><code>:one-sided-greater</code>: The population kurtosis is greater than normal (leptokurtic).</li>
+<li><code>:one-sided-less</code>: The population kurtosis is less than normal (platykurtic).</li>
+</ul></li>
+<li><code>:type</code> (keyword, default <code>:kurt</code>): The type of kurtosis to calculate if <code>kurt</code> is not provided. One of <code>:kurt</code>, <code>:g2</code> (or <code>:excess</code>), <code>:G2</code>, <code>:b2</code>, see <a href="statistics.shape_intervals.html#ref-fastmath-stats--kurtosis"><code>kurtosis</code></a>. It also tells the type of a provided <code>kurt</code>. The test itself always uses <code>:kurt</code>, so the p-value does not depend on the type.</li>
+</ul></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:Z</code>: The final test statistic, approximately standard normal under H0.</li>
+<li><code>:stat</code>: Alias for <code>:Z</code>.</li>
+<li><code>:p-value</code>: The p-value associated with <code>Z</code> and the specified <code>:sides</code>.</li>
+<li><code>:kurtosis</code>: The sample kurtosis of the given <code>:type</code> (either provided or calculated).</li>
+<li><code>:sides</code>: The alternative hypothesis side used.</li>
+</ul>
+<p>See also <a href="#ref-fastmath-stats--skewness_test"><code>skewness-test</code></a>, <a href="#ref-fastmath-stats--normality_test"><code>normality-test</code></a>, <a href="#ref-fastmath-stats--jarque_bera_test"><code>jarque-bera-test</code></a>, <a href="#ref-fastmath-stats--bonett_seier_test"><code>bonett-seier-test</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/normality.clj#L82" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--normality_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--normality_test"><code>normality-test</code></h5>
+<div class="reference-arglists">
+<p><code>(normality-test xs)</code><br>
+<code>(normality-test xs params)</code><br>
+<code>(normality-test xs skew kurt params)</code></p>
+</div>
+<p>Performs the D’Agostino-Pearson K² omnibus test for normality.</p>
+<p>This test combines the results of the skewness and kurtosis tests to provide an overall assessment of whether the sample data deviates from a normal distribution in terms of either asymmetry or peakedness/tailedness.</p>
+<p>The test works by: 1. Calculating a normalized test statistic (Z₁) for skewness using <a href="#ref-fastmath-stats--skewness_test"><code>skewness-test</code></a>. 2. Calculating a normalized test statistic (Z₂) for kurtosis using <a href="#ref-fastmath-stats--kurtosis_test"><code>kurtosis-test</code></a>. 3. Combining these into an omnibus statistic: K² = Z₁² + Z₂². 4. Under the null hypothesis that the data comes from a normal distribution, K² approximately follows a Chi-squared distribution with 2 degrees of freedom.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (seq of numbers): The sample data.</li>
+<li><code>skew</code> (double, optional): A pre-calculated skewness value (type <code>:g1</code> used by default in underlying test).</li>
+<li><code>kurt</code> (double, optional): A pre-calculated kurtosis value (type <code>:kurt</code> used by default in underlying test).</li>
+<li><code>params</code> (map, optional): Options map:
+<ul>
+<li><p><code>:sides</code> (keyword, default <code>:one-sided-greater</code>): Specifies the side(s) of the Chi-squared(2) distribution used for p-value calculation.</p>
+<ul>
+<li><p><code>:one-sided-greater</code> (default and standard): Tests if K² is significantly large, indicating departure from normality in skewness, kurtosis, or both.</p></li>
+<li><p><code>:one-sided-less</code>: Tests if the K² statistic is significantly small.</p></li>
+<li><p><code>:two-sided</code>: Tests if the K² statistic is extreme in either tail.</p></li>
+</ul></li>
+</ul></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><p><code>:Z</code>: The calculated K² omnibus test statistic (labeled <code>:Z</code> for consistency, though it follows Chi-squared(2)).</p></li>
+<li><p><code>:stat</code>: Alias for <code>:Z</code>.</p></li>
+<li><p><code>:p-value</code>: The p-value associated with the K² statistic and <code>:sides</code>.</p></li>
+<li><p><code>:skewness</code>: The sample skewness value used (either provided or calculated).</p></li>
+<li><p><code>:kurtosis</code>: The sample kurtosis value used (either provided or calculated).</p></li>
+<li><p><code>:sides</code>: The side used for the p-value.</p></li>
+</ul>
+<p>See also <a href="#ref-fastmath-stats--skewness_test"><code>skewness-test</code></a>, <a href="#ref-fastmath-stats--kurtosis_test"><code>kurtosis-test</code></a>, <a href="#ref-fastmath-stats--jarque_bera_test"><code>jarque-bera-test</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/normality.clj#L150" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--jarque_bera_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--jarque_bera_test"><code>jarque-bera-test</code></h5>
+<div class="reference-arglists">
+<p><code>(jarque-bera-test xs)</code><br>
+<code>(jarque-bera-test xs params)</code><br>
+<code>(jarque-bera-test xs skew kurt params)</code></p>
+</div>
+<p>Performs the Jarque-Bera goodness-of-fit test to determine if sample data exhibits skewness and kurtosis consistent with a normal distribution.</p>
+<p>The test assesses the null hypothesis that the data comes from a normally distributed population (i.e., population skewness is 0 and population excess kurtosis is 0).</p>
+<p>The test statistic is calculated as: <code>JB = (n/6) * (S^2 + (1/4)*K^2)</code> where <code>n</code> is the sample size, <code>S</code> is the sample skewness (using <code>:g1</code> type), and <code>K</code> is the excess kurtosis <code>:g2</code>. Under the null hypothesis, the JB statistic asymptotically follows a Chi-squared distribution with 2 degrees of freedom.</p>
+<p>Parameters:</p>
+<ul>
+<li><p><code>xs</code> (seq of numbers): The sample data.</p></li>
+<li><p><code>skew</code> (double, optional): A pre-calculated sample skewness value (type <code>:g1</code>). If omitted, it’s calculated from <code>xs</code>.</p></li>
+<li><p><code>kurt</code> (double, optional): A pre-calculated sample <em>excess</em> kurtosis value (type <code>:g2</code>). If omitted, it’s calculated from <code>xs</code>.</p></li>
+<li><p><code>params</code> (map, optional): Options map:</p>
+<ul>
+<li><p><code>:sides</code> (keyword, default <code>:one-sided-greater</code>): Specifies the side(s) of the Chi-squared(2) distribution used for p-value calculation.</p>
+<ul>
+<li><p><code>:one-sided-greater</code> (default and standard for JB): Tests if the JB statistic is significantly large, indicating departure from normality.</p></li>
+<li><p><code>:one-sided-less</code>: Tests if the statistic is significantly small.</p></li>
+<li><p><code>:two-sided</code>: Tests if the statistic is extreme in either tail.</p></li>
+</ul></li>
+</ul></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><p><code>:Z</code>: The calculated Jarque-Bera test statistic (labeled <code>:Z</code> for consistency, though it follows Chi-squared(2)).</p></li>
+<li><p><code>:stat</code>: Alias for <code>:Z</code>.</p></li>
+<li><p><code>:p-value</code>: The p-value associated with the test statistic and <code>:sides</code>, derived from the Chi-squared(2) distribution.</p></li>
+<li><p><code>:skewness</code>: The sample skewness (type <code>:g1</code>) used in the calculation.</p></li>
+<li><p><code>:kurtosis</code>: The sample kurtosis (type <code>:g2</code>) used in the calculation.</p></li>
+<li><p><code>:sides</code>: The side used for the p-value.</p></li>
+</ul>
+<p>See also <a href="#ref-fastmath-stats--skewness_test"><code>skewness-test</code></a>, <a href="#ref-fastmath-stats--kurtosis_test"><code>kurtosis-test</code></a>, <a href="#ref-fastmath-stats--normality_test"><code>normality-test</code></a>, <a href="#ref-fastmath-stats--bonett_seier_test"><code>bonett-seier-test</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/normality.clj#L204" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--bonett_seier_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--bonett_seier_test"><code>bonett-seier-test</code></h5>
+<div class="reference-arglists">
+<p><code>(bonett-seier-test xs)</code><br>
+<code>(bonett-seier-test xs params)</code><br>
+<code>(bonett-seier-test xs geary-kurtosis params)</code></p>
+</div>
+<p>Performs the Bonett-Seier test for normality based on Geary’s ‘g’ kurtosis measure.</p>
+<p>This test assesses the null hypothesis that the data comes from a normally distributed population by checking if the sample Geary’s ‘g’ statistic significantly deviates from the value expected under normality (<code>sqrt(2/pi)</code>).</p>
+<p>Parameters:</p>
+<ul>
+<li><p><code>xs</code> (seq of numbers): The sample data. Requires <code>(count xs) &gt; 3</code> for variance calculation.</p></li>
+<li><p><code>geary-kurtosis</code> (double, optional): A pre-calculated Geary’s ‘g’ kurtosis value. If omitted, it’s calculated from <code>xs</code>.</p></li>
+<li><p><code>params</code> (map, optional): Options map:</p>
+<ul>
+<li><p><code>:sides</code> (keyword, default <code>:two-sided</code>): Specifies the alternative hypothesis regarding the deviation from normal kurtosis.</p>
+<ul>
+<li><code>:two-sided</code> (default): The population kurtosis (measured by ‘g’) is different from normal.</li>
+<li><code>:one-sided-greater</code>: Population is leptokurtic (‘g’ &lt; sqrt(2/pi)). Note Geary’s ‘g’ decreases with peakedness.</li>
+<li><code>:one-sided-less</code>: Population is platykurtic (‘g’ &gt; sqrt(2/pi)). Note Geary’s ‘g’ increases with flatness.</li>
+</ul></li>
+</ul></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:Z</code>: The final test statistic (approximately standard normal under H0).</li>
+<li><code>:stat</code>: Alias for <code>:Z</code>.</li>
+<li><code>:p-value</code>: The p-value associated with <code>Z</code> and the specified <code>:sides</code>.</li>
+<li><code>:kurtosis</code>: The Geary’s ‘g’ kurtosis value used in the test.</li>
+<li><code>:n</code>: The sample size.</li>
+<li><code>:sides</code>: The alternative hypothesis side used.</li>
+</ul>
+<p>References:</p>
+<ul>
+<li>Bonett, D. G., &amp; Seier, E. (2002). A test of normality with high uniform power. Computational Statistics &amp; Data Analysis, 40(3), 435-445. (Provides theoretical basis)</li>
+</ul>
+<p>See also <a href="statistics.shape_intervals.html#ref-fastmath-stats--kurtosis"><code>kurtosis</code></a>, <a href="#ref-fastmath-stats--kurtosis_test"><code>kurtosis-test</code></a>, <a href="#ref-fastmath-stats--normality_test"><code>normality-test</code></a>, <a href="#ref-fastmath-stats--jarque_bera_test"><code>jarque-bera-test</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/normality.clj#L262" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--shapiro_wilk_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--shapiro_wilk_test"><code>shapiro-wilk-test</code></h5>
+<div class="reference-arglists">
+<p><code>(shapiro-wilk-test xs)</code></p>
+</div>
+<p>Performs the Shapiro-Wilk test of normality.</p>
+<p>The null hypothesis is that the data come from a normal distribution with any mean and variance.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (sequence of numbers): The sample, from 3 to 5000 values.</li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:W</code>, <code>:stat</code>: The statistic, at most 1. Values close to 1 agree with a normal distribution.</li>
+<li><code>:p-value</code>: The p-value; small values of <code>W</code> are evidence against normality.</li>
+<li><code>:n</code>: Number of values.</li>
+</ul>
+<p>The statistic and the p-value are <code>NaN</code> outside 3-5000 values, for constant data and for data with <code>NaN</code> or infinite values.</p>
+<p>See also <a href="#ref-fastmath-stats--normality_test"><code>normality-test</code></a>, <a href="#ref-fastmath-stats--jarque_bera_test"><code>jarque-bera-test</code></a>, <a href="#ref-fastmath-stats--ad_test_one_sample"><code>ad-test-one-sample</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/normality.clj#L315" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="goodness-of-fit-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="goodness-of-fit-1">Goodness of fit</h3>
+<section id="ref-fastmath-stats--ks_test_one_sample" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--ks_test_one_sample"><code>ks-test-one-sample</code></h5>
+<div class="reference-arglists">
+<p><code>(ks-test-one-sample xs)</code><br>
+<code>(ks-test-one-sample xs distribution-or-ys)</code><br>
+<code>(ks-test-one-sample xs distribution-or-ys params)</code></p>
+</div>
+<p>Performs the one-sample Kolmogorov-Smirnov (KS) test.</p>
+<p>This test compares the empirical cumulative distribution function (ECDF) of a sample <code>xs</code> against a specified theoretical distribution or the ECDF of another empirical sample. It assesses the null hypothesis that <code>xs</code> is drawn from the reference distribution.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (seq of numbers): The sample data to be tested.</li>
+<li><code>distribution-or-ys</code> (optional):
+<ul>
+<li><p>A <code>fastmath.random</code> distribution object to test against. If omitted, defaults to the standard normal distribution (<code>fastmath.random/default-normal</code>).</p></li>
+<li><p>A sequence of numbers (<code>ys</code>). In this case, an empirical distribution is estimated from <code>ys</code> using Kernel Density Estimation (KDE) or an enumerated distribution (see <code>:kernel</code> option).</p></li>
+</ul></li>
+<li><code>params</code> (map, optional): Options map:
+<ul>
+<li><p><code>:sides</code> (keyword, default <code>:two-sided</code>): Specifies the alternative hypothesis regarding the difference between the ECDF of <code>xs</code> and the reference CDF.</p>
+<ul>
+<li><code>:two-sided</code> (default): Tests if the ECDF of <code>xs</code> is different from the reference CDF.</li>
+<li><code>:right</code>: Tests if the ECDF of <code>xs</code> is <em>above</em> the reference CDF, i.e., <code>xs</code> tends to have smaller values (stochastically smaller). The same as <code>greater</code> in R <code>ks.test</code>.</li>
+<li><code>:left</code>: Tests if the ECDF of <code>xs</code> is <em>below</em> the reference CDF, i.e., <code>xs</code> tends to have larger values (stochastically greater).</li>
+</ul></li>
+<li><p><code>:kernel</code> (keyword, default <code>:gaussian</code>): Used only when <code>distribution-or-ys</code> is a sequence. Specifies the method to estimate the empirical distribution:</p>
+<ul>
+<li><code>:gaussian</code> (or other KDE kernels): Uses Kernel Density Estimation.</li>
+<li><code>:enumerated</code>: Creates a discrete empirical distribution from <code>ys</code>.</li>
+</ul></li>
+<li><p><code>:bandwidth</code> (double, optional): Bandwidth for KDE (if applicable).</p></li>
+<li><p><code>:distinct?</code> (boolean or keyword, default <code>true</code>): How to handle duplicate values in <code>xs</code>.</p>
+<ul>
+<li><code>true</code> (default): Removes duplicate values from <code>xs</code> before computation.</li>
+<li><code>false</code>: Uses all values in <code>xs</code>, including duplicates.</li>
+<li><code>:jitter</code>: Adds a small amount of random noise to each value in <code>xs</code> to break ties.</li>
+</ul></li>
+</ul></li>
+</ul>
+<p>A sequence <code>ys</code> is treated as the exact true distribution, its own sampling error is ignored. The p-value is then too small: samples from the same distribution are rejected far more often than the significance level. Use <a href="#ref-fastmath-stats--ks_test_two_samples"><code>ks-test-two-samples</code></a> to compare two samples.</p>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:n</code>: Sample size of <code>xs</code> (after applying <code>:distinct?</code>).</li>
+<li><code>:dp</code>: Maximum positive difference (ECDF(xs) - CDF(ref)).</li>
+<li><code>:dn</code>: Maximum positive difference (CDF(ref) - ECDF(xs)).</li>
+<li><code>:d</code>: The KS test statistic (max absolute difference: <code>max(dp, dn)</code>).</li>
+<li><code>:stat</code>: The specific statistic used for p-value calculation, depending on <code>:sides</code> (<code>d</code>, <code>dp</code>, or <code>dn</code>).</li>
+<li><code>:p-value</code>: The p-value associated with the test statistic and the specified <code>:sides</code>.</li>
+<li><code>:sides</code>: The alternative hypothesis side used.</li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/goodness_of_fit.clj#L260" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--ks_test_two_samples" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--ks_test_two_samples"><code>ks-test-two-samples</code></h5>
+<div class="reference-arglists">
+<p><code>(ks-test-two-samples xs ys)</code><br>
+<code>(ks-test-two-samples xs ys params)</code></p>
+</div>
+<p>Performs the two-sample Kolmogorov-Smirnov (KS) test.</p>
+<p>This test compares the empirical cumulative distribution functions (ECDFs) of two independent samples, <code>xs</code> and <code>ys</code>, to assess the null hypothesis that they are drawn from the same continuous distribution.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (seq of numbers): The first sample.</li>
+<li><code>ys</code> (seq of numbers): The second sample.</li>
+<li><code>params</code> (map, optional): Options map:
+<ul>
+<li><code>:method</code> (keyword, optional): Specifies the calculation method for the p-value.
+<ul>
+<li><code>:exact</code>: Attempts an exact calculation (suitable for small samples, sensitive to ties). Default if <code>nx * ny &lt; 10000</code>.</li>
+<li><code>:approximate</code>: Uses the asymptotic Kolmogorov distribution (suitable for larger samples). Default otherwise.</li>
+</ul></li>
+<li><code>:sides</code> (keyword, default <code>:two-sided</code>): Specifies the alternative hypothesis.
+<ul>
+<li><code>:two-sided</code> (default): Tests if the distributions differ (ECDFs are different).</li>
+<li><code>:right</code>: Tests if <code>xs</code> is stochastically smaller than <code>ys</code> (ECDF(xs) is above ECDF(ys)). The same as <code>greater</code> in R <code>ks.test</code>.</li>
+<li><code>:left</code>: Tests if <code>xs</code> is stochastically greater than <code>ys</code> (ECDF(xs) is below ECDF(ys)).</li>
+</ul></li>
+<li><code>:distinct?</code> (keyword or boolean, default <code>:ties</code>): How to handle duplicate values (ties).
+<ul>
+<li><code>:ties</code> (default): Includes all points. Passes information about ties to the <code>:exact</code> calculation method. Accuracy depends on the exact method’s tie handling.</li>
+<li><code>:jitter</code>: Adds a small amount of random noise to break ties before comparison. A practical approach if exact tie handling is complex or not required.</li>
+<li><code>true</code>: Applies <code>distinct</code> to <code>xs</code> and <code>ys</code> separately before combining. May not resolve all ties between the combined samples.</li>
+<li><code>false</code>: Uses the data as-is, without attempting to handle ties explicitly (may lead to less accurate p-values, especially with the exact method).</li>
+</ul></li>
+<li><code>:correct?</code> (boolean, default <code>true</code>): Apply continuity correction when using the <code>:exact</code> calculation method for a more accurate p-value especially for smaller sample sizes.</li>
+</ul></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:nx</code>: Number of observations in <code>xs</code> (after <code>:distinct?</code> processing if applicable).</li>
+<li><code>:ny</code>: Number of observations in <code>ys</code> (after <code>:distinct?</code> processing if applicable).</li>
+<li><code>:n</code>: Number of observations <code>nx+ny</code> for <code>:exact</code>, effective sample size <code>nx*ny / (nx+ny)</code> for <code>:approximate</code>.</li>
+<li><code>:dp</code>: Maximum positive difference (ECDF(xs) - ECDF(ys)).</li>
+<li><code>:dn</code>: Maximum positive difference (ECDF(ys) - ECDF(xs)).</li>
+<li><code>:d</code>: The KS test statistic (max absolute difference: <code>max(dp, dn)</code>).</li>
+<li><code>:stat</code>: The specific statistic used for p-value calculation (<code>d</code>, <code>dp</code>, or <code>dn</code> for exact; scaled version for approximate).</li>
+<li><code>:KS</code>: Alias for <code>:stat</code>.</li>
+<li><code>:p-value</code>: The p-value associated with the test statistic and <code>:sides</code>.</li>
+<li><code>:sides</code>: The alternative hypothesis side used.</li>
+<li><code>:method</code>: The calculation method used (<code>:exact</code> or <code>:approximate</code>).</li>
+</ul>
+<p>Note on Ties: The KS test is strictly defined for continuous distributions where ties have zero probability. The presence of ties in sample data affects the p-value calculation. The <code>:distinct?</code> option provides ways to manage this, with <code>:jitter</code> being a common pragmatic choice.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/goodness_of_fit.clj#L406" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--ad_test_one_sample" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--ad_test_one_sample"><code>ad-test-one-sample</code></h5>
+<div class="reference-arglists">
+<p><code>(ad-test-one-sample xs)</code><br>
+<code>(ad-test-one-sample xs distribution-or-ys)</code><br>
+<code>(ad-test-one-sample xs distribution-or-ys params)</code></p>
+</div>
+<p>Performs the Anderson-Darling (AD) test for goodness-of-fit.</p>
+<p>This test assesses the null hypothesis that a sample <code>xs</code> comes from a specified theoretical distribution or another empirical distribution. It is sensitive to differences in the tails of the distributions.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (seq of numbers): The sample data to be tested.</li>
+<li><code>distribution-or-ys</code> (optional):
+<ul>
+<li><p>A <code>fastmath.random</code> distribution object to test against. If omitted, defaults to the standard normal distribution (<code>fastmath.random/default-normal</code>).</p></li>
+<li><p>A sequence of numbers (<code>ys</code>). In this case, an empirical distribution is estimated from <code>ys</code> using Kernel Density Estimation (KDE) or an enumerated distribution (see <code>:kernel</code> option).</p></li>
+</ul></li>
+<li><code>params</code> (map, optional): Options map:
+<ul>
+<li><p><code>:sides</code> (keyword, default <code>:right</code>): Specifies the side(s) of the A^2 statistic’s distribution used for p-value calculation.</p>
+<ul>
+<li><p><code>:right</code> (default): Tests if the observed A^2 statistic is significantly large (standard approach for AD test, indicating poor fit).</p></li>
+<li><p><code>:left</code>: Tests if the observed A^2 statistic is significantly small.</p></li>
+<li><p><code>:two-sided</code>: Tests if the observed A^2 statistic is extreme in either tail.</p></li>
+</ul></li>
+<li><p><code>:kernel</code> (keyword, default <code>:gaussian</code>): Used only when <code>distribution-or-ys</code> is a sequence. Specifies the method to estimate the empirical distribution:</p>
+<ul>
+<li><code>:gaussian</code> (or other KDE kernels): Uses Kernel Density Estimation.</li>
+<li><code>:enumerated</code>: Creates a discrete empirical distribution from <code>ys</code>.</li>
+</ul></li>
+<li><p><code>:bandwidth</code> (double, optional): Bandwidth for KDE (if applicable).</p></li>
+</ul></li>
+</ul>
+<p>A sequence <code>ys</code> is treated as the exact true distribution, its own sampling error is ignored. The p-value is then too small: samples from the same distribution are rejected far more often than the significance level. Use <a href="#ref-fastmath-stats--ks_test_two_samples"><code>ks-test-two-samples</code></a> to compare two samples.</p>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:A2</code>: The Anderson-Darling test statistic (A^2).</li>
+<li><code>:stat</code>: Alias for <code>:A2</code>.</li>
+<li><code>:p-value</code>: The p-value associated with the test statistic and the specified <code>:sides</code>.</li>
+<li><code>:n</code>: Sample size of <code>xs</code>.</li>
+<li><code>:mean</code>: Mean of the sample <code>xs</code> (for context).</li>
+<li><code>:stddev</code>: Standard deviation of the sample <code>xs</code> (for context).</li>
+<li><code>:sides</code>: The alternative hypothesis side used for p-value calculation.</li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/goodness_of_fit.clj#L129" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--cvm_test_one_sample" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--cvm_test_one_sample"><code>cvm-test-one-sample</code></h5>
+<div class="reference-arglists">
+<p><code>(cvm-test-one-sample xs)</code><br>
+<code>(cvm-test-one-sample xs distribution-or-ys)</code><br>
+<code>(cvm-test-one-sample xs distribution-or-ys params)</code></p>
+</div>
+<p>Performs the Cramer-von Mises (CvM) test for goodness-of-fit.</p>
+<p>This test assesses the null hypothesis that a sample <code>xs</code> comes from a specified theoretical distribution or another empirical distribution. It uses the squared distance between the empirical and the theoretical cumulative distribution functions, which makes it more sensitive to differences along the whole range than the Kolmogorov-Smirnov test, and less focused on the tails than the Anderson-Darling test.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (seq of numbers): The sample data to be tested.</li>
+<li><code>distribution-or-ys</code> (optional):
+<ul>
+<li>A <code>fastmath.random</code> distribution object to test against. If omitted, defaults to the standard normal distribution (<code>fastmath.random/default-normal</code>).</li>
+<li>A sequence of numbers (<code>ys</code>). In this case, an empirical distribution is estimated from <code>ys</code> using Kernel Density Estimation (KDE) or an enumerated distribution (see <code>:kernel</code> option).</li>
+</ul></li>
+<li><code>params</code> (map, optional): Options map:
+<ul>
+<li><code>:sides</code> (keyword, default <code>:right</code>): Specifies the side(s) of the statistic’s distribution used for the p-value.
+<ul>
+<li><code>:right</code> (default): Tests if the observed statistic is significantly large (indicating poor fit).</li>
+<li><code>:left</code>: Tests if the observed statistic is significantly small.</li>
+<li><code>:two-sided</code>: Tests if the observed statistic is extreme in either tail.</li>
+</ul></li>
+<li><code>:kernel</code> (keyword, default <code>:gaussian</code>): Used only when <code>distribution-or-ys</code> is a sequence. <code>:gaussian</code> (or other KDE kernels) uses Kernel Density Estimation, <code>:enumerated</code> creates a discrete empirical distribution from <code>ys</code>.</li>
+<li><code>:bandwidth</code> (double, optional): Bandwidth for KDE (if applicable).</li>
+</ul></li>
+</ul>
+<p>A sequence <code>ys</code> is treated as the exact true distribution, its own sampling error is ignored. The p-value is then too small: samples from the same distribution are rejected far more often than the significance level. Use <a href="#ref-fastmath-stats--ks_test_two_samples"><code>ks-test-two-samples</code></a> to compare two samples.</p>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:W2</code>: The Cramer-von Mises statistic, see <a href="#ref-fastmath-stats--cvm_statistic"><code>cvm-statistic</code></a>.</li>
+<li><code>:stat</code>: Alias for <code>:W2</code>.</li>
+<li><code>:p-value</code>: The p-value associated with the statistic and the specified <code>:sides</code>.</li>
+<li><code>:n</code>: Sample size of <code>xs</code>.</li>
+<li><code>:mean</code>: Mean of the sample <code>xs</code> (for context).</li>
+<li><code>:stddev</code>: Standard deviation of the sample <code>xs</code> (for context).</li>
+<li><code>:sides</code>: The alternative hypothesis side used for the p-value.</li>
+</ul>
+<p>The p-value uses the finite-sample distribution of the statistic for the sample size <code>n</code>, so it differs slightly from the asymptotic p-value (for example by about <code>1e-3</code> at <code>n</code> equal to 5 against the value of R <code>goftest::cvm.test</code>, and by about <code>1e-5</code> at <code>n</code> equal to 30). The parameters of the tested distribution are treated as known: when they are estimated from <code>xs</code>, the p-value is too large.</p>
+<p>See also <a href="#ref-fastmath-stats--cvm_statistic"><code>cvm-statistic</code></a>, <a href="#ref-fastmath-stats--ad_test_one_sample"><code>ad-test-one-sample</code></a>, <a href="#ref-fastmath-stats--ks_test_one_sample"><code>ks-test-one-sample</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/goodness_of_fit.clj#L187" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--ks_statistic" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--ks_statistic"><code>ks-statistic</code></h5>
+<div class="reference-arglists">
+<p><code>(ks-statistic xs distribution)</code><br>
+<code>(ks-statistic xs distribution {:keys [sorted?]})</code></p>
+</div>
+<p>Calculates the Kolmogorov-Smirnov statistic of a sample against a distribution.</p>
+<p>The statistic is the largest absolute difference between the empirical cumulative distribution function of <code>xs</code> and the cumulative distribution function of <code>distribution</code>. Unlike <a href="#ref-fastmath-stats--ks_test_one_sample"><code>ks-test-one-sample</code></a> it returns the statistic only, keeps all observations (ties included) and does not compute a p-value, so it is suitable as an objective for fitting a distribution or for ranking candidate distributions.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (sequence of numbers): The sample.</li>
+<li><code>distribution</code>: A <code>fastmath.random</code> distribution.</li>
+<li><code>params</code> (map, optional):
+<ul>
+<li><code>:sorted?</code> (boolean, default <code>false</code>): Set to <code>true</code> when <code>xs</code> is already sorted ascending, to skip sorting.</li>
+</ul></li>
+</ul>
+<p>Returns the statistic as a double, in <code>[0, 1]</code>. Throws <code>ex-info</code> for empty <code>xs</code>. The result is <code>NaN</code> when the cumulative distribution function returns <code>NaN</code>.</p>
+<p>For discrete and mixed distributions the statistic is still computed from the cumulative distribution function, but it is only descriptive: its null distribution is not the one used by <a href="#ref-fastmath-stats--ks_test_one_sample"><code>ks-test-one-sample</code></a>.</p>
+<p>See also <a href="#ref-fastmath-stats--ks_test_one_sample"><code>ks-test-one-sample</code></a>, <a href="#ref-fastmath-stats--cvm_statistic"><code>cvm-statistic</code></a>, <a href="#ref-fastmath-stats--ad_statistic"><code>ad-statistic</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/goodness_of_fit.clj#L26" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--ad_statistic" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--ad_statistic"><code>ad-statistic</code></h5>
+<div class="reference-arglists">
+<p><code>(ad-statistic xs distribution)</code><br>
+<code>(ad-statistic xs distribution params)</code></p>
+</div>
+<p>Calculates the Anderson-Darling statistic, or one of its variants, of a sample against a distribution.</p>
+<p>The statistic gives more weight to the tails of the distribution than <a href="#ref-fastmath-stats--cvm_statistic"><code>cvm-statistic</code></a>. The default <code>:ad</code> is the classic <code>A2</code>, the one returned by <a href="#ref-fastmath-stats--ad_test_one_sample"><code>ad-test-one-sample</code></a>. The variants put the weight on one tail only (<code>:adr</code> right, <code>:adl</code> left) or use second-order weights (<code>:ad2r</code>, <code>:ad2l</code>, <code>:ad2</code>), as used for the minimum goodness-of-fit estimation of distribution parameters. The upper tail probabilities are taken from <code>ccdf</code>, which keeps the precision in the right tail.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (sequence of numbers): The sample.</li>
+<li><code>distribution</code>: A <code>fastmath.random</code> distribution.</li>
+<li><code>params</code> (map, optional):
+<ul>
+<li><code>:variant</code> (keyword, default <code>:ad</code>): One of <code>:ad</code>, <code>:adr</code>, <code>:adl</code>, <code>:ad2r</code>, <code>:ad2l</code>, <code>:ad2</code>.</li>
+<li><code>:sorted?</code> (boolean, default <code>false</code>): Set to <code>true</code> when <code>xs</code> is already sorted ascending, to skip sorting.</li>
+</ul></li>
+</ul>
+<p>Returns the statistic as a double. A <code>NaN</code> result, which comes from a distribution whose cumulative distribution function is <code>0</code> or <code>1</code> at observations, is returned as <code>##Inf</code>, so the value can be minimized. Throws <code>ex-info</code> for empty <code>xs</code> or an unknown <code>:variant</code>.</p>
+<p>For discrete and mixed distributions the statistic is still computed from the cumulative distribution function, but it is only descriptive.</p>
+<p>See also <a href="#ref-fastmath-stats--ad_test_one_sample"><code>ad-test-one-sample</code></a>, <a href="#ref-fastmath-stats--ks_statistic"><code>ks-statistic</code></a>, <a href="#ref-fastmath-stats--cvm_statistic"><code>cvm-statistic</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/goodness_of_fit.clj#L81" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--cvm_statistic" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--cvm_statistic"><code>cvm-statistic</code></h5>
+<div class="reference-arglists">
+<p><code>(cvm-statistic xs distribution)</code><br>
+<code>(cvm-statistic xs distribution {:keys [sorted?]})</code></p>
+</div>
+<p>Calculates the Cramer-von Mises statistic of a sample against a distribution.</p>
+<p>The statistic <code>W2</code> measures the squared distance between the empirical cumulative distribution function of <code>xs</code> and the cumulative distribution function of <code>distribution</code>: <code>W2 = 1 / (12 n) + sum_i (F(x_(i)) - (2 i - 1) / (2 n))^2</code> over the sorted observations. It returns the statistic only, without a p-value, so it is suitable as an objective for fitting a distribution or for ranking candidate distributions.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (sequence of numbers): The sample.</li>
+<li><code>distribution</code>: A <code>fastmath.random</code> distribution.</li>
+<li><code>params</code> (map, optional):
+<ul>
+<li><code>:sorted?</code> (boolean, default <code>false</code>): Set to <code>true</code> when <code>xs</code> is already sorted ascending, to skip sorting.</li>
+</ul></li>
+</ul>
+<p>Returns the statistic as a double, non-negative. Throws <code>ex-info</code> for empty <code>xs</code>. The result is <code>NaN</code> when the cumulative distribution function returns <code>NaN</code>.</p>
+<p>For discrete and mixed distributions the statistic is still computed from the cumulative distribution function, but it is only descriptive.</p>
+<p>See also <a href="#ref-fastmath-stats--ks_statistic"><code>ks-statistic</code></a>, <a href="#ref-fastmath-stats--ad_statistic"><code>ad-statistic</code></a>, <a href="#ref-fastmath-stats--cvm_test_one_sample"><code>cvm-test-one-sample</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/goodness_of_fit.clj#L53" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="counts-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="counts-1">Counts</h3>
+<section id="ref-fastmath-stats--chisq_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--chisq_test"><code>chisq-test</code></h5>
+<div class="reference-arglists">
+<p><code>(chisq-test contingency-table-or-xs)</code><br>
+<code>(chisq-test contingency-table-or-xs params)</code></p>
+</div>
+<p>Chi square test, a power divergence test for <code>lambda</code> 1.0</p>
+<p>Performs a power divergence test, which encompasses several common statistical tests like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter. This function can perform either a goodness-of-fit test or a test for independence in a contingency table.</p>
+<p>Usage:</p>
+<ol type="1">
+<li><p><strong>Goodness-of-Fit (GOF):</strong></p>
+<ul>
+<li>Input: <code>observed-counts</code> (sequence of numbers) and <code>:p</code> (expected probabilities/weights).</li>
+<li>Input: <code>data</code> (sequence of numbers) and <code>:p</code> (a distribution object). In this case, a histogram of <code>data</code> is created (controlled by <code>:bins</code>) and compared against the probability mass/density of the distribution in those bins.</li>
+</ul></li>
+<li><p><strong>Test for Independence:</strong></p>
+<ul>
+<li>Input: <code>contingency-table</code> (2D sequence or map format). The <code>:p</code> option is ignored.</li>
+</ul></li>
+</ol>
+<p>Options map:</p>
+<ul>
+<li><p><code>:lambda</code> (double, default: <code>2/3</code>): Determines the specific test statistic. Common values:</p>
+<ul>
+<li><code>1.0</code>: Pearson Chi-squared test (<a href="#ref-fastmath-stats--chisq_test"><code>chisq-test</code></a>).</li>
+<li><code>0.0</code>: G-test / Multinomial Likelihood Ratio test (<a href="#ref-fastmath-stats--multinomial_likelihood_ratio_test"><code>multinomial-likelihood-ratio-test</code></a>).</li>
+<li><code>-0.5</code>: Freeman-Tukey test (<a href="#ref-fastmath-stats--freeman_tukey_test"><code>freeman-tukey-test</code></a>).</li>
+<li><code>-1.0</code>: Minimum Discrimination Information test (<a href="#ref-fastmath-stats--minimum_discrimination_information_test"><code>minimum-discrimination-information-test</code></a>).</li>
+<li><code>-2.0</code>: Neyman Modified Chi-squared test (<a href="#ref-fastmath-stats--neyman_modified_chisq_test"><code>neyman-modified-chisq-test</code></a>).</li>
+<li><code>2/3</code>: Cressie-Read test (default, <a href="#ref-fastmath-stats--cressie_read_test"><code>cressie-read-test</code></a>).</li>
+</ul></li>
+<li><p><code>:p</code> (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts) or a <code>fastmath.random</code> distribution object (for GOF with data). Ignored for independence tests.</p></li>
+<li><p><code>:alpha</code> (double, default: <code>0.05</code>): Significance level for confidence intervals. Throws <code>ex-info</code> unless it is between 0 and 1.</p></li>
+<li><p><code>:ci-sides</code> (keyword, default: <code>:two-sided</code>): Sides for bootstrap confidence intervals (<code>:two-sided</code>, <code>:one-sided-greater</code>, <code>:one-sided-less</code>).</p></li>
+<li><p><code>:sides</code> (keyword, default: <code>:one-sided-greater</code>): Alternative hypothesis side for the p-value calculation against the Chi-squared distribution (<code>:one-sided-greater</code>, <code>:one-sided-less</code>, <code>:two-sided</code>).</p></li>
+<li><p><code>:bootstrap-samples</code> (long, default: <code>1000</code>): Number of bootstrap samples for confidence interval estimation.</p></li>
+<li><p><code>:rng</code> (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.</p></li>
+<li><p><code>:ddof</code> (long, default: <code>0</code>): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.</p></li>
+<li><p><code>:bins</code> (number, keyword, or seq): Used only for GOF test against a distribution. Specifies the number of bins, an estimation method (see <a href="statistics.histograms.html#ref-fastmath-stats--histogram"><code>histogram</code></a>), or explicit bin edges for histogram creation.</p></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><p><code>:stat</code>: The calculated power divergence test statistic. Cells with a zero observed count are allowed: they give <code>##Inf</code> (and the p-value <code>0.0</code>) for <code>:lambda</code> equal to or lower than <code>-1.0</code>, and a finite term otherwise.</p></li>
+<li><p><code>:chi2</code>: Alias for <code>:stat</code>.</p></li>
+<li><p><code>:df</code>: Degrees of freedom for the test.</p></li>
+<li><p><code>:p-value</code>: The p-value associated with the test statistic.</p></li>
+<li><p><code>:n</code>: Total number of observations.</p></li>
+<li><p><code>:estimate</code>: Observed proportions.</p></li>
+<li><p><code>:expected</code>: Expected counts or proportions under the null hypothesis.</p></li>
+<li><p><code>:confidence-interval</code>: Bootstrap confidence intervals for the observed proportions.</p></li>
+<li><p><code>:lambda</code>, <code>:alpha</code>, <code>:sides</code>, <code>:ci-sides</code>: Input options used.</p></li>
+<li><p><code>:yates</code>, <code>:yates-p-value</code>: Present only for a test for independence on a 2x2 contingency table (i.e.&nbsp;<code>:df</code> is <code>1</code>). <code>:yates</code> is the same <code>:lambda</code>-family statistic recomputed after applying Yates’ continuity correction (each cell’s observed count is shifted towards its expected count by <code>min(0.5, |observed-expected|)</code>), matching R’s <code>chisq.test(correct=TRUE)</code> and SciPy’s <code>chi2_contingency(correction=True)</code>. <code>:yates-p-value</code> is the corresponding p-value. The correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit tests, matching the reference implementations above.</p></li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L361" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--power_divergence_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--power_divergence_test"><code>power-divergence-test</code></h5>
+<div class="reference-arglists">
+<p><code>(power-divergence-test contingency-table-or-xs)</code><br>
+<code>(power-divergence-test contingency-table-or-xs params)</code></p>
+</div>
+<p>Performs a power divergence test, which encompasses several common statistical tests like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter. This function can perform either a goodness-of-fit test or a test for independence in a contingency table.</p>
+<p>Usage:</p>
+<ol type="1">
+<li><p><strong>Goodness-of-Fit (GOF):</strong></p>
+<ul>
+<li>Input: <code>observed-counts</code> (sequence of numbers) and <code>:p</code> (expected probabilities/weights).</li>
+<li>Input: <code>data</code> (sequence of numbers) and <code>:p</code> (a distribution object). In this case, a histogram of <code>data</code> is created (controlled by <code>:bins</code>) and compared against the probability mass/density of the distribution in those bins.</li>
+</ul></li>
+<li><p><strong>Test for Independence:</strong></p>
+<ul>
+<li>Input: <code>contingency-table</code> (2D sequence or map format). The <code>:p</code> option is ignored.</li>
+</ul></li>
+</ol>
+<p>Options map:</p>
+<ul>
+<li><p><code>:lambda</code> (double, default: <code>2/3</code>): Determines the specific test statistic. Common values:</p>
+<ul>
+<li><code>1.0</code>: Pearson Chi-squared test (<a href="#ref-fastmath-stats--chisq_test"><code>chisq-test</code></a>).</li>
+<li><code>0.0</code>: G-test / Multinomial Likelihood Ratio test (<a href="#ref-fastmath-stats--multinomial_likelihood_ratio_test"><code>multinomial-likelihood-ratio-test</code></a>).</li>
+<li><code>-0.5</code>: Freeman-Tukey test (<a href="#ref-fastmath-stats--freeman_tukey_test"><code>freeman-tukey-test</code></a>).</li>
+<li><code>-1.0</code>: Minimum Discrimination Information test (<a href="#ref-fastmath-stats--minimum_discrimination_information_test"><code>minimum-discrimination-information-test</code></a>).</li>
+<li><code>-2.0</code>: Neyman Modified Chi-squared test (<a href="#ref-fastmath-stats--neyman_modified_chisq_test"><code>neyman-modified-chisq-test</code></a>).</li>
+<li><code>2/3</code>: Cressie-Read test (default, <a href="#ref-fastmath-stats--cressie_read_test"><code>cressie-read-test</code></a>).</li>
+</ul></li>
+<li><p><code>:p</code> (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts) or a <code>fastmath.random</code> distribution object (for GOF with data). Ignored for independence tests.</p></li>
+<li><p><code>:alpha</code> (double, default: <code>0.05</code>): Significance level for confidence intervals. Throws <code>ex-info</code> unless it is between 0 and 1.</p></li>
+<li><p><code>:ci-sides</code> (keyword, default: <code>:two-sided</code>): Sides for bootstrap confidence intervals (<code>:two-sided</code>, <code>:one-sided-greater</code>, <code>:one-sided-less</code>).</p></li>
+<li><p><code>:sides</code> (keyword, default: <code>:one-sided-greater</code>): Alternative hypothesis side for the p-value calculation against the Chi-squared distribution (<code>:one-sided-greater</code>, <code>:one-sided-less</code>, <code>:two-sided</code>).</p></li>
+<li><p><code>:bootstrap-samples</code> (long, default: <code>1000</code>): Number of bootstrap samples for confidence interval estimation.</p></li>
+<li><p><code>:rng</code> (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.</p></li>
+<li><p><code>:ddof</code> (long, default: <code>0</code>): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.</p></li>
+<li><p><code>:bins</code> (number, keyword, or seq): Used only for GOF test against a distribution. Specifies the number of bins, an estimation method (see <a href="statistics.histograms.html#ref-fastmath-stats--histogram"><code>histogram</code></a>), or explicit bin edges for histogram creation.</p></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><p><code>:stat</code>: The calculated power divergence test statistic. Cells with a zero observed count are allowed: they give <code>##Inf</code> (and the p-value <code>0.0</code>) for <code>:lambda</code> equal to or lower than <code>-1.0</code>, and a finite term otherwise.</p></li>
+<li><p><code>:chi2</code>: Alias for <code>:stat</code>.</p></li>
+<li><p><code>:df</code>: Degrees of freedom for the test.</p></li>
+<li><p><code>:p-value</code>: The p-value associated with the test statistic.</p></li>
+<li><p><code>:n</code>: Total number of observations.</p></li>
+<li><p><code>:estimate</code>: Observed proportions.</p></li>
+<li><p><code>:expected</code>: Expected counts or proportions under the null hypothesis.</p></li>
+<li><p><code>:confidence-interval</code>: Bootstrap confidence intervals for the observed proportions.</p></li>
+<li><p><code>:lambda</code>, <code>:alpha</code>, <code>:sides</code>, <code>:ci-sides</code>: Input options used.</p></li>
+<li><p><code>:yates</code>, <code>:yates-p-value</code>: Present only for a test for independence on a 2x2 contingency table (i.e.&nbsp;<code>:df</code> is <code>1</code>). <code>:yates</code> is the same <code>:lambda</code>-family statistic recomputed after applying Yates’ continuity correction (each cell’s observed count is shifted towards its expected count by <code>min(0.5, |observed-expected|)</code>), matching R’s <code>chisq.test(correct=TRUE)</code> and SciPy’s <code>chi2_contingency(correction=True)</code>. <code>:yates-p-value</code> is the corresponding p-value. The correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit tests, matching the reference implementations above.</p></li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L280" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--multinomial_likelihood_ratio_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--multinomial_likelihood_ratio_test"><code>multinomial-likelihood-ratio-test</code></h5>
+<div class="reference-arglists">
+<p><code>(multinomial-likelihood-ratio-test contingency-table-or-xs)</code><br>
+<code>(multinomial-likelihood-ratio-test contingency-table-or-xs params)</code></p>
+</div>
+<p>Multinomial likelihood ratio test, a power divergence test for <code>lambda</code> 0.0</p>
+<p>Performs a power divergence test, which encompasses several common statistical tests like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter. This function can perform either a goodness-of-fit test or a test for independence in a contingency table.</p>
+<p>Usage:</p>
+<ol type="1">
+<li><p><strong>Goodness-of-Fit (GOF):</strong></p>
+<ul>
+<li>Input: <code>observed-counts</code> (sequence of numbers) and <code>:p</code> (expected probabilities/weights).</li>
+<li>Input: <code>data</code> (sequence of numbers) and <code>:p</code> (a distribution object). In this case, a histogram of <code>data</code> is created (controlled by <code>:bins</code>) and compared against the probability mass/density of the distribution in those bins.</li>
+</ul></li>
+<li><p><strong>Test for Independence:</strong></p>
+<ul>
+<li>Input: <code>contingency-table</code> (2D sequence or map format). The <code>:p</code> option is ignored.</li>
+</ul></li>
+</ol>
+<p>Options map:</p>
+<ul>
+<li><p><code>:lambda</code> (double, default: <code>2/3</code>): Determines the specific test statistic. Common values:</p>
+<ul>
+<li><code>1.0</code>: Pearson Chi-squared test (<a href="#ref-fastmath-stats--chisq_test"><code>chisq-test</code></a>).</li>
+<li><code>0.0</code>: G-test / Multinomial Likelihood Ratio test (<a href="#ref-fastmath-stats--multinomial_likelihood_ratio_test"><code>multinomial-likelihood-ratio-test</code></a>).</li>
+<li><code>-0.5</code>: Freeman-Tukey test (<a href="#ref-fastmath-stats--freeman_tukey_test"><code>freeman-tukey-test</code></a>).</li>
+<li><code>-1.0</code>: Minimum Discrimination Information test (<a href="#ref-fastmath-stats--minimum_discrimination_information_test"><code>minimum-discrimination-information-test</code></a>).</li>
+<li><code>-2.0</code>: Neyman Modified Chi-squared test (<a href="#ref-fastmath-stats--neyman_modified_chisq_test"><code>neyman-modified-chisq-test</code></a>).</li>
+<li><code>2/3</code>: Cressie-Read test (default, <a href="#ref-fastmath-stats--cressie_read_test"><code>cressie-read-test</code></a>).</li>
+</ul></li>
+<li><p><code>:p</code> (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts) or a <code>fastmath.random</code> distribution object (for GOF with data). Ignored for independence tests.</p></li>
+<li><p><code>:alpha</code> (double, default: <code>0.05</code>): Significance level for confidence intervals. Throws <code>ex-info</code> unless it is between 0 and 1.</p></li>
+<li><p><code>:ci-sides</code> (keyword, default: <code>:two-sided</code>): Sides for bootstrap confidence intervals (<code>:two-sided</code>, <code>:one-sided-greater</code>, <code>:one-sided-less</code>).</p></li>
+<li><p><code>:sides</code> (keyword, default: <code>:one-sided-greater</code>): Alternative hypothesis side for the p-value calculation against the Chi-squared distribution (<code>:one-sided-greater</code>, <code>:one-sided-less</code>, <code>:two-sided</code>).</p></li>
+<li><p><code>:bootstrap-samples</code> (long, default: <code>1000</code>): Number of bootstrap samples for confidence interval estimation.</p></li>
+<li><p><code>:rng</code> (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.</p></li>
+<li><p><code>:ddof</code> (long, default: <code>0</code>): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.</p></li>
+<li><p><code>:bins</code> (number, keyword, or seq): Used only for GOF test against a distribution. Specifies the number of bins, an estimation method (see <a href="statistics.histograms.html#ref-fastmath-stats--histogram"><code>histogram</code></a>), or explicit bin edges for histogram creation.</p></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><p><code>:stat</code>: The calculated power divergence test statistic. Cells with a zero observed count are allowed: they give <code>##Inf</code> (and the p-value <code>0.0</code>) for <code>:lambda</code> equal to or lower than <code>-1.0</code>, and a finite term otherwise.</p></li>
+<li><p><code>:chi2</code>: Alias for <code>:stat</code>.</p></li>
+<li><p><code>:df</code>: Degrees of freedom for the test.</p></li>
+<li><p><code>:p-value</code>: The p-value associated with the test statistic.</p></li>
+<li><p><code>:n</code>: Total number of observations.</p></li>
+<li><p><code>:estimate</code>: Observed proportions.</p></li>
+<li><p><code>:expected</code>: Expected counts or proportions under the null hypothesis.</p></li>
+<li><p><code>:confidence-interval</code>: Bootstrap confidence intervals for the observed proportions.</p></li>
+<li><p><code>:lambda</code>, <code>:alpha</code>, <code>:sides</code>, <code>:ci-sides</code>: Input options used.</p></li>
+<li><p><code>:yates</code>, <code>:yates-p-value</code>: Present only for a test for independence on a 2x2 contingency table (i.e.&nbsp;<code>:df</code> is <code>1</code>). <code>:yates</code> is the same <code>:lambda</code>-family statistic recomputed after applying Yates’ continuity correction (each cell’s observed count is shifted towards its expected count by <code>min(0.5, |observed-expected|)</code>), matching R’s <code>chisq.test(correct=TRUE)</code> and SciPy’s <code>chi2_contingency(correction=True)</code>. <code>:yates-p-value</code> is the corresponding p-value. The correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit tests, matching the reference implementations above.</p></li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L367" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--minimum_discrimination_information_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--minimum_discrimination_information_test"><code>minimum-discrimination-information-test</code></h5>
+<div class="reference-arglists">
+<p><code>(minimum-discrimination-information-test contingency-table-or-xs)</code><br>
+<code>(minimum-discrimination-information-test contingency-table-or-xs params)</code></p>
+</div>
+<p>Minimum discrimination information test, a power divergence test for <code>lambda</code> -1.0</p>
+<p>Performs a power divergence test, which encompasses several common statistical tests like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter. This function can perform either a goodness-of-fit test or a test for independence in a contingency table.</p>
+<p>Usage:</p>
+<ol type="1">
+<li><p><strong>Goodness-of-Fit (GOF):</strong></p>
+<ul>
+<li>Input: <code>observed-counts</code> (sequence of numbers) and <code>:p</code> (expected probabilities/weights).</li>
+<li>Input: <code>data</code> (sequence of numbers) and <code>:p</code> (a distribution object). In this case, a histogram of <code>data</code> is created (controlled by <code>:bins</code>) and compared against the probability mass/density of the distribution in those bins.</li>
+</ul></li>
+<li><p><strong>Test for Independence:</strong></p>
+<ul>
+<li>Input: <code>contingency-table</code> (2D sequence or map format). The <code>:p</code> option is ignored.</li>
+</ul></li>
+</ol>
+<p>Options map:</p>
+<ul>
+<li><p><code>:lambda</code> (double, default: <code>2/3</code>): Determines the specific test statistic. Common values:</p>
+<ul>
+<li><code>1.0</code>: Pearson Chi-squared test (<a href="#ref-fastmath-stats--chisq_test"><code>chisq-test</code></a>).</li>
+<li><code>0.0</code>: G-test / Multinomial Likelihood Ratio test (<a href="#ref-fastmath-stats--multinomial_likelihood_ratio_test"><code>multinomial-likelihood-ratio-test</code></a>).</li>
+<li><code>-0.5</code>: Freeman-Tukey test (<a href="#ref-fastmath-stats--freeman_tukey_test"><code>freeman-tukey-test</code></a>).</li>
+<li><code>-1.0</code>: Minimum Discrimination Information test (<a href="#ref-fastmath-stats--minimum_discrimination_information_test"><code>minimum-discrimination-information-test</code></a>).</li>
+<li><code>-2.0</code>: Neyman Modified Chi-squared test (<a href="#ref-fastmath-stats--neyman_modified_chisq_test"><code>neyman-modified-chisq-test</code></a>).</li>
+<li><code>2/3</code>: Cressie-Read test (default, <a href="#ref-fastmath-stats--cressie_read_test"><code>cressie-read-test</code></a>).</li>
+</ul></li>
+<li><p><code>:p</code> (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts) or a <code>fastmath.random</code> distribution object (for GOF with data). Ignored for independence tests.</p></li>
+<li><p><code>:alpha</code> (double, default: <code>0.05</code>): Significance level for confidence intervals. Throws <code>ex-info</code> unless it is between 0 and 1.</p></li>
+<li><p><code>:ci-sides</code> (keyword, default: <code>:two-sided</code>): Sides for bootstrap confidence intervals (<code>:two-sided</code>, <code>:one-sided-greater</code>, <code>:one-sided-less</code>).</p></li>
+<li><p><code>:sides</code> (keyword, default: <code>:one-sided-greater</code>): Alternative hypothesis side for the p-value calculation against the Chi-squared distribution (<code>:one-sided-greater</code>, <code>:one-sided-less</code>, <code>:two-sided</code>).</p></li>
+<li><p><code>:bootstrap-samples</code> (long, default: <code>1000</code>): Number of bootstrap samples for confidence interval estimation.</p></li>
+<li><p><code>:rng</code> (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.</p></li>
+<li><p><code>:ddof</code> (long, default: <code>0</code>): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.</p></li>
+<li><p><code>:bins</code> (number, keyword, or seq): Used only for GOF test against a distribution. Specifies the number of bins, an estimation method (see <a href="statistics.histograms.html#ref-fastmath-stats--histogram"><code>histogram</code></a>), or explicit bin edges for histogram creation.</p></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><p><code>:stat</code>: The calculated power divergence test statistic. Cells with a zero observed count are allowed: they give <code>##Inf</code> (and the p-value <code>0.0</code>) for <code>:lambda</code> equal to or lower than <code>-1.0</code>, and a finite term otherwise.</p></li>
+<li><p><code>:chi2</code>: Alias for <code>:stat</code>.</p></li>
+<li><p><code>:df</code>: Degrees of freedom for the test.</p></li>
+<li><p><code>:p-value</code>: The p-value associated with the test statistic.</p></li>
+<li><p><code>:n</code>: Total number of observations.</p></li>
+<li><p><code>:estimate</code>: Observed proportions.</p></li>
+<li><p><code>:expected</code>: Expected counts or proportions under the null hypothesis.</p></li>
+<li><p><code>:confidence-interval</code>: Bootstrap confidence intervals for the observed proportions.</p></li>
+<li><p><code>:lambda</code>, <code>:alpha</code>, <code>:sides</code>, <code>:ci-sides</code>: Input options used.</p></li>
+<li><p><code>:yates</code>, <code>:yates-p-value</code>: Present only for a test for independence on a 2x2 contingency table (i.e.&nbsp;<code>:df</code> is <code>1</code>). <code>:yates</code> is the same <code>:lambda</code>-family statistic recomputed after applying Yates’ continuity correction (each cell’s observed count is shifted towards its expected count by <code>min(0.5, |observed-expected|)</code>), matching R’s <code>chisq.test(correct=TRUE)</code> and SciPy’s <code>chi2_contingency(correction=True)</code>. <code>:yates-p-value</code> is the corresponding p-value. The correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit tests, matching the reference implementations above.</p></li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L373" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--neyman_modified_chisq_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--neyman_modified_chisq_test"><code>neyman-modified-chisq-test</code></h5>
+<div class="reference-arglists">
+<p><code>(neyman-modified-chisq-test contingency-table-or-xs)</code><br>
+<code>(neyman-modified-chisq-test contingency-table-or-xs params)</code></p>
+</div>
+<p>Neyman modifield chi square test, a power divergence test for <code>lambda</code> -2.0</p>
+<p>Performs a power divergence test, which encompasses several common statistical tests like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter. This function can perform either a goodness-of-fit test or a test for independence in a contingency table.</p>
+<p>Usage:</p>
+<ol type="1">
+<li><p><strong>Goodness-of-Fit (GOF):</strong></p>
+<ul>
+<li>Input: <code>observed-counts</code> (sequence of numbers) and <code>:p</code> (expected probabilities/weights).</li>
+<li>Input: <code>data</code> (sequence of numbers) and <code>:p</code> (a distribution object). In this case, a histogram of <code>data</code> is created (controlled by <code>:bins</code>) and compared against the probability mass/density of the distribution in those bins.</li>
+</ul></li>
+<li><p><strong>Test for Independence:</strong></p>
+<ul>
+<li>Input: <code>contingency-table</code> (2D sequence or map format). The <code>:p</code> option is ignored.</li>
+</ul></li>
+</ol>
+<p>Options map:</p>
+<ul>
+<li><p><code>:lambda</code> (double, default: <code>2/3</code>): Determines the specific test statistic. Common values:</p>
+<ul>
+<li><code>1.0</code>: Pearson Chi-squared test (<a href="#ref-fastmath-stats--chisq_test"><code>chisq-test</code></a>).</li>
+<li><code>0.0</code>: G-test / Multinomial Likelihood Ratio test (<a href="#ref-fastmath-stats--multinomial_likelihood_ratio_test"><code>multinomial-likelihood-ratio-test</code></a>).</li>
+<li><code>-0.5</code>: Freeman-Tukey test (<a href="#ref-fastmath-stats--freeman_tukey_test"><code>freeman-tukey-test</code></a>).</li>
+<li><code>-1.0</code>: Minimum Discrimination Information test (<a href="#ref-fastmath-stats--minimum_discrimination_information_test"><code>minimum-discrimination-information-test</code></a>).</li>
+<li><code>-2.0</code>: Neyman Modified Chi-squared test (<a href="#ref-fastmath-stats--neyman_modified_chisq_test"><code>neyman-modified-chisq-test</code></a>).</li>
+<li><code>2/3</code>: Cressie-Read test (default, <a href="#ref-fastmath-stats--cressie_read_test"><code>cressie-read-test</code></a>).</li>
+</ul></li>
+<li><p><code>:p</code> (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts) or a <code>fastmath.random</code> distribution object (for GOF with data). Ignored for independence tests.</p></li>
+<li><p><code>:alpha</code> (double, default: <code>0.05</code>): Significance level for confidence intervals. Throws <code>ex-info</code> unless it is between 0 and 1.</p></li>
+<li><p><code>:ci-sides</code> (keyword, default: <code>:two-sided</code>): Sides for bootstrap confidence intervals (<code>:two-sided</code>, <code>:one-sided-greater</code>, <code>:one-sided-less</code>).</p></li>
+<li><p><code>:sides</code> (keyword, default: <code>:one-sided-greater</code>): Alternative hypothesis side for the p-value calculation against the Chi-squared distribution (<code>:one-sided-greater</code>, <code>:one-sided-less</code>, <code>:two-sided</code>).</p></li>
+<li><p><code>:bootstrap-samples</code> (long, default: <code>1000</code>): Number of bootstrap samples for confidence interval estimation.</p></li>
+<li><p><code>:rng</code> (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.</p></li>
+<li><p><code>:ddof</code> (long, default: <code>0</code>): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.</p></li>
+<li><p><code>:bins</code> (number, keyword, or seq): Used only for GOF test against a distribution. Specifies the number of bins, an estimation method (see <a href="statistics.histograms.html#ref-fastmath-stats--histogram"><code>histogram</code></a>), or explicit bin edges for histogram creation.</p></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><p><code>:stat</code>: The calculated power divergence test statistic. Cells with a zero observed count are allowed: they give <code>##Inf</code> (and the p-value <code>0.0</code>) for <code>:lambda</code> equal to or lower than <code>-1.0</code>, and a finite term otherwise.</p></li>
+<li><p><code>:chi2</code>: Alias for <code>:stat</code>.</p></li>
+<li><p><code>:df</code>: Degrees of freedom for the test.</p></li>
+<li><p><code>:p-value</code>: The p-value associated with the test statistic.</p></li>
+<li><p><code>:n</code>: Total number of observations.</p></li>
+<li><p><code>:estimate</code>: Observed proportions.</p></li>
+<li><p><code>:expected</code>: Expected counts or proportions under the null hypothesis.</p></li>
+<li><p><code>:confidence-interval</code>: Bootstrap confidence intervals for the observed proportions.</p></li>
+<li><p><code>:lambda</code>, <code>:alpha</code>, <code>:sides</code>, <code>:ci-sides</code>: Input options used.</p></li>
+<li><p><code>:yates</code>, <code>:yates-p-value</code>: Present only for a test for independence on a 2x2 contingency table (i.e.&nbsp;<code>:df</code> is <code>1</code>). <code>:yates</code> is the same <code>:lambda</code>-family statistic recomputed after applying Yates’ continuity correction (each cell’s observed count is shifted towards its expected count by <code>min(0.5, |observed-expected|)</code>), matching R’s <code>chisq.test(correct=TRUE)</code> and SciPy’s <code>chi2_contingency(correction=True)</code>. <code>:yates-p-value</code> is the corresponding p-value. The correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit tests, matching the reference implementations above.</p></li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L379" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--freeman_tukey_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--freeman_tukey_test"><code>freeman-tukey-test</code></h5>
+<div class="reference-arglists">
+<p><code>(freeman-tukey-test contingency-table-or-xs)</code><br>
+<code>(freeman-tukey-test contingency-table-or-xs params)</code></p>
+</div>
+<p>Freeman-Tukey test, a power divergence test for <code>lambda</code> -0.5</p>
+<p>Performs a power divergence test, which encompasses several common statistical tests like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter. This function can perform either a goodness-of-fit test or a test for independence in a contingency table.</p>
+<p>Usage:</p>
+<ol type="1">
+<li><p><strong>Goodness-of-Fit (GOF):</strong></p>
+<ul>
+<li>Input: <code>observed-counts</code> (sequence of numbers) and <code>:p</code> (expected probabilities/weights).</li>
+<li>Input: <code>data</code> (sequence of numbers) and <code>:p</code> (a distribution object). In this case, a histogram of <code>data</code> is created (controlled by <code>:bins</code>) and compared against the probability mass/density of the distribution in those bins.</li>
+</ul></li>
+<li><p><strong>Test for Independence:</strong></p>
+<ul>
+<li>Input: <code>contingency-table</code> (2D sequence or map format). The <code>:p</code> option is ignored.</li>
+</ul></li>
+</ol>
+<p>Options map:</p>
+<ul>
+<li><p><code>:lambda</code> (double, default: <code>2/3</code>): Determines the specific test statistic. Common values:</p>
+<ul>
+<li><code>1.0</code>: Pearson Chi-squared test (<a href="#ref-fastmath-stats--chisq_test"><code>chisq-test</code></a>).</li>
+<li><code>0.0</code>: G-test / Multinomial Likelihood Ratio test (<a href="#ref-fastmath-stats--multinomial_likelihood_ratio_test"><code>multinomial-likelihood-ratio-test</code></a>).</li>
+<li><code>-0.5</code>: Freeman-Tukey test (<a href="#ref-fastmath-stats--freeman_tukey_test"><code>freeman-tukey-test</code></a>).</li>
+<li><code>-1.0</code>: Minimum Discrimination Information test (<a href="#ref-fastmath-stats--minimum_discrimination_information_test"><code>minimum-discrimination-information-test</code></a>).</li>
+<li><code>-2.0</code>: Neyman Modified Chi-squared test (<a href="#ref-fastmath-stats--neyman_modified_chisq_test"><code>neyman-modified-chisq-test</code></a>).</li>
+<li><code>2/3</code>: Cressie-Read test (default, <a href="#ref-fastmath-stats--cressie_read_test"><code>cressie-read-test</code></a>).</li>
+</ul></li>
+<li><p><code>:p</code> (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts) or a <code>fastmath.random</code> distribution object (for GOF with data). Ignored for independence tests.</p></li>
+<li><p><code>:alpha</code> (double, default: <code>0.05</code>): Significance level for confidence intervals. Throws <code>ex-info</code> unless it is between 0 and 1.</p></li>
+<li><p><code>:ci-sides</code> (keyword, default: <code>:two-sided</code>): Sides for bootstrap confidence intervals (<code>:two-sided</code>, <code>:one-sided-greater</code>, <code>:one-sided-less</code>).</p></li>
+<li><p><code>:sides</code> (keyword, default: <code>:one-sided-greater</code>): Alternative hypothesis side for the p-value calculation against the Chi-squared distribution (<code>:one-sided-greater</code>, <code>:one-sided-less</code>, <code>:two-sided</code>).</p></li>
+<li><p><code>:bootstrap-samples</code> (long, default: <code>1000</code>): Number of bootstrap samples for confidence interval estimation.</p></li>
+<li><p><code>:rng</code> (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.</p></li>
+<li><p><code>:ddof</code> (long, default: <code>0</code>): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.</p></li>
+<li><p><code>:bins</code> (number, keyword, or seq): Used only for GOF test against a distribution. Specifies the number of bins, an estimation method (see <a href="statistics.histograms.html#ref-fastmath-stats--histogram"><code>histogram</code></a>), or explicit bin edges for histogram creation.</p></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><p><code>:stat</code>: The calculated power divergence test statistic. Cells with a zero observed count are allowed: they give <code>##Inf</code> (and the p-value <code>0.0</code>) for <code>:lambda</code> equal to or lower than <code>-1.0</code>, and a finite term otherwise.</p></li>
+<li><p><code>:chi2</code>: Alias for <code>:stat</code>.</p></li>
+<li><p><code>:df</code>: Degrees of freedom for the test.</p></li>
+<li><p><code>:p-value</code>: The p-value associated with the test statistic.</p></li>
+<li><p><code>:n</code>: Total number of observations.</p></li>
+<li><p><code>:estimate</code>: Observed proportions.</p></li>
+<li><p><code>:expected</code>: Expected counts or proportions under the null hypothesis.</p></li>
+<li><p><code>:confidence-interval</code>: Bootstrap confidence intervals for the observed proportions.</p></li>
+<li><p><code>:lambda</code>, <code>:alpha</code>, <code>:sides</code>, <code>:ci-sides</code>: Input options used.</p></li>
+<li><p><code>:yates</code>, <code>:yates-p-value</code>: Present only for a test for independence on a 2x2 contingency table (i.e.&nbsp;<code>:df</code> is <code>1</code>). <code>:yates</code> is the same <code>:lambda</code>-family statistic recomputed after applying Yates’ continuity correction (each cell’s observed count is shifted towards its expected count by <code>min(0.5, |observed-expected|)</code>), matching R’s <code>chisq.test(correct=TRUE)</code> and SciPy’s <code>chi2_contingency(correction=True)</code>. <code>:yates-p-value</code> is the corresponding p-value. The correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit tests, matching the reference implementations above.</p></li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L385" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--cressie_read_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--cressie_read_test"><code>cressie-read-test</code></h5>
+<div class="reference-arglists">
+<p><code>(cressie-read-test contingency-table-or-xs)</code><br>
+<code>(cressie-read-test contingency-table-or-xs params)</code></p>
+</div>
+<p>Cressie-Read test, a power divergence test for <code>lambda</code> 2/3</p>
+<p>Performs a power divergence test, which encompasses several common statistical tests like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter. This function can perform either a goodness-of-fit test or a test for independence in a contingency table.</p>
+<p>Usage:</p>
+<ol type="1">
+<li><p><strong>Goodness-of-Fit (GOF):</strong></p>
+<ul>
+<li>Input: <code>observed-counts</code> (sequence of numbers) and <code>:p</code> (expected probabilities/weights).</li>
+<li>Input: <code>data</code> (sequence of numbers) and <code>:p</code> (a distribution object). In this case, a histogram of <code>data</code> is created (controlled by <code>:bins</code>) and compared against the probability mass/density of the distribution in those bins.</li>
+</ul></li>
+<li><p><strong>Test for Independence:</strong></p>
+<ul>
+<li>Input: <code>contingency-table</code> (2D sequence or map format). The <code>:p</code> option is ignored.</li>
+</ul></li>
+</ol>
+<p>Options map:</p>
+<ul>
+<li><p><code>:lambda</code> (double, default: <code>2/3</code>): Determines the specific test statistic. Common values:</p>
+<ul>
+<li><code>1.0</code>: Pearson Chi-squared test (<a href="#ref-fastmath-stats--chisq_test"><code>chisq-test</code></a>).</li>
+<li><code>0.0</code>: G-test / Multinomial Likelihood Ratio test (<a href="#ref-fastmath-stats--multinomial_likelihood_ratio_test"><code>multinomial-likelihood-ratio-test</code></a>).</li>
+<li><code>-0.5</code>: Freeman-Tukey test (<a href="#ref-fastmath-stats--freeman_tukey_test"><code>freeman-tukey-test</code></a>).</li>
+<li><code>-1.0</code>: Minimum Discrimination Information test (<a href="#ref-fastmath-stats--minimum_discrimination_information_test"><code>minimum-discrimination-information-test</code></a>).</li>
+<li><code>-2.0</code>: Neyman Modified Chi-squared test (<a href="#ref-fastmath-stats--neyman_modified_chisq_test"><code>neyman-modified-chisq-test</code></a>).</li>
+<li><code>2/3</code>: Cressie-Read test (default, <a href="#ref-fastmath-stats--cressie_read_test"><code>cressie-read-test</code></a>).</li>
+</ul></li>
+<li><p><code>:p</code> (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts) or a <code>fastmath.random</code> distribution object (for GOF with data). Ignored for independence tests.</p></li>
+<li><p><code>:alpha</code> (double, default: <code>0.05</code>): Significance level for confidence intervals. Throws <code>ex-info</code> unless it is between 0 and 1.</p></li>
+<li><p><code>:ci-sides</code> (keyword, default: <code>:two-sided</code>): Sides for bootstrap confidence intervals (<code>:two-sided</code>, <code>:one-sided-greater</code>, <code>:one-sided-less</code>).</p></li>
+<li><p><code>:sides</code> (keyword, default: <code>:one-sided-greater</code>): Alternative hypothesis side for the p-value calculation against the Chi-squared distribution (<code>:one-sided-greater</code>, <code>:one-sided-less</code>, <code>:two-sided</code>).</p></li>
+<li><p><code>:bootstrap-samples</code> (long, default: <code>1000</code>): Number of bootstrap samples for confidence interval estimation.</p></li>
+<li><p><code>:rng</code> (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.</p></li>
+<li><p><code>:ddof</code> (long, default: <code>0</code>): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.</p></li>
+<li><p><code>:bins</code> (number, keyword, or seq): Used only for GOF test against a distribution. Specifies the number of bins, an estimation method (see <a href="statistics.histograms.html#ref-fastmath-stats--histogram"><code>histogram</code></a>), or explicit bin edges for histogram creation.</p></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><p><code>:stat</code>: The calculated power divergence test statistic. Cells with a zero observed count are allowed: they give <code>##Inf</code> (and the p-value <code>0.0</code>) for <code>:lambda</code> equal to or lower than <code>-1.0</code>, and a finite term otherwise.</p></li>
+<li><p><code>:chi2</code>: Alias for <code>:stat</code>.</p></li>
+<li><p><code>:df</code>: Degrees of freedom for the test.</p></li>
+<li><p><code>:p-value</code>: The p-value associated with the test statistic.</p></li>
+<li><p><code>:n</code>: Total number of observations.</p></li>
+<li><p><code>:estimate</code>: Observed proportions.</p></li>
+<li><p><code>:expected</code>: Expected counts or proportions under the null hypothesis.</p></li>
+<li><p><code>:confidence-interval</code>: Bootstrap confidence intervals for the observed proportions.</p></li>
+<li><p><code>:lambda</code>, <code>:alpha</code>, <code>:sides</code>, <code>:ci-sides</code>: Input options used.</p></li>
+<li><p><code>:yates</code>, <code>:yates-p-value</code>: Present only for a test for independence on a 2x2 contingency table (i.e.&nbsp;<code>:df</code> is <code>1</code>). <code>:yates</code> is the same <code>:lambda</code>-family statistic recomputed after applying Yates’ continuity correction (each cell’s observed count is shifted towards its expected count by <code>min(0.5, |observed-expected|)</code>), matching R’s <code>chisq.test(correct=TRUE)</code> and SciPy’s <code>chi2_contingency(correction=True)</code>. <code>:yates-p-value</code> is the corresponding p-value. The correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit tests, matching the reference implementations above.</p></li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L391" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--fisher_exact_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--fisher_exact_test"><code>fisher-exact-test</code></h5>
+<div class="reference-arglists">
+<p><code>(fisher-exact-test contingency-table)</code><br>
+<code>(fisher-exact-test contingency-table params)</code></p>
+</div>
+<p>Performs Fisher’s exact test of independence for a 2x2 contingency table.</p>
+<p>The null hypothesis is that the odds ratio is 1. The p-value is exact given the row and column totals, so the test is valid for small counts, unlike <a href="#ref-fastmath-stats--chisq_test"><code>chisq-test</code></a>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>contingency-table</code>: Rows <code>a b] [c d</code> or a map with pairs of categories as keys, as returned by <a href="statistics.contingency.html#ref-fastmath-stats--contingency_table"><code>contingency-table</code></a>; the categories are sorted, a missing one counts as zeros. Throws <code>ex-info</code> for a larger table, for categories which cannot be sorted and for values which are not counts.</li>
+<li><code>params</code> (map, optional):
+<ul>
+<li><code>:sides</code> (keyword, default <code>:two-sided</code>): The alternative hypothesis: <code>:two-sided</code>, <code>:one-sided-greater</code> (the odds ratio is greater than 1) or <code>:one-sided-less</code>. See <a href="statistics.overview.html#ref-fastmath-stats--p_value"><code>p-value</code></a> for other names.</li>
+<li><code>:alpha</code> (double, default <code>0.05</code>): Significance level of the confidence interval. Throws <code>ex-info</code> unless it is between 0 and 1.</li>
+</ul></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:stat</code>: The first count, <code>a</code>.</li>
+<li><code>:p-value</code>: The p-value. The two-sided one sums the probabilities of all the tables which are not more probable than the observed one.</li>
+<li><code>:odds-ratio</code>, <code>:estimate</code>: Conditional maximum likelihood estimate of the odds ratio, as in R. It differs from the sample odds ratio <code>ad/bc</code>, which is <code>:OR</code> of <a href="statistics.contingency.html#ref-fastmath-stats--contingency_2x2_measures"><code>contingency-2x2-measures</code></a>.</li>
+<li><code>:confidence-interval</code>: Exact confidence interval of the odds ratio.</li>
+<li><code>:n</code>: Sum of the counts.</li>
+<li><code>:alpha</code>, <code>:level</code>, <code>:sides</code>: Options used.</li>
+</ul>
+<p>When the totals allow one table only, the p-value is <code>1.0</code>, the odds ratio <code>NaN</code> and the interval <code>[0.0 ##Inf]</code>.</p>
+<p>See also <a href="#ref-fastmath-stats--chisq_test"><code>chisq-test</code></a> (larger tables), <a href="#ref-fastmath-stats--mcnemar_test"><code>mcnemar-test</code></a> (paired data), <a href="statistics.contingency.html#ref-fastmath-stats--contingency_2x2_measures"><code>contingency-2x2-measures</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L438" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--mcnemar_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--mcnemar_test"><code>mcnemar-test</code></h5>
+<div class="reference-arglists">
+<p><code>(mcnemar-test contingency-table)</code><br>
+<code>(mcnemar-test contingency-table params)</code></p>
+</div>
+<p>Performs McNemar’s test for paired binary data.</p>
+<p>The null hypothesis is that the row and the column proportions are equal, for example that a treatment does not change the answers of the same subjects. Only the discordant pairs, <code>b</code> and <code>c</code>, are used.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>contingency-table</code>: Rows <code>a b] [c d</code> or a map with pairs of categories as keys, as returned by <a href="statistics.contingency.html#ref-fastmath-stats--contingency_table"><code>contingency-table</code></a> for two paired sequences; rows and columns have the same categories, a missing one counts as zeros. Throws <code>ex-info</code> for a larger table, for categories which cannot be sorted and for values which are not counts.</li>
+<li><code>params</code> (map, optional):
+<ul>
+<li><code>:exact?</code> (boolean, default <code>false</code>): Use the exact binomial distribution, recommended for a few discordant pairs.</li>
+<li><code>:correct?</code> (boolean, default <code>true</code>): Continuity correction of the chi-squared statistic, not used by the exact test.</li>
+</ul></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:stat</code>: The chi-squared statistic with one degree of freedom, or <code>b</code> for the exact test.</li>
+<li><code>:p-value</code>: The two-sided p-value.</li>
+<li><code>:df</code>: Degrees of freedom, <code>1</code> (not present for the exact test).</li>
+<li><code>:n</code>: Number of the discordant pairs.</li>
+<li><code>:exact?</code>, <code>:correct?</code>: Options used.</li>
+</ul>
+<p>Without discordant pairs the exact p-value is <code>1.0</code>, the other one is <code>NaN</code>.</p>
+<p>See also <a href="#ref-fastmath-stats--fisher_exact_test"><code>fisher-exact-test</code></a> (independent data), <a href="statistics.contingency.html#ref-fastmath-stats--cohens_kappa"><code>cohens-kappa</code></a>, <a href="#ref-fastmath-stats--binomial_test"><code>binomial-test</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L506" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="proportions-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="proportions-1">Proportions</h3>
+<section id="ref-fastmath-stats--binomial_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--binomial_test"><code>binomial-test</code></h5>
+<div class="reference-arglists">
+<p><code>(binomial-test xs)</code><br>
+<code>(binomial-test xs maybe-params)</code><br>
+<code>(binomial-test number-of-successes number-of-trials params)</code></p>
+</div>
+<p>Performs an exact test of a simple null hypothesis about the probability of success in a Bernoulli experiment, based on the binomial distribution.</p>
+<p>This test assesses the null hypothesis that the true probability of success (<code>p</code>) in the underlying population is equal to a specified value (default 0.5).</p>
+<p>The function can be called in two ways:</p>
+<ol type="1">
+<li>With counts: <code>(binomial-test number-of-successes number-of-trials params)</code></li>
+<li>With data: <code>(binomial-test xs params)</code>, where <code>xs</code> is a sequence of outcomes. In this case, the outcomes in <code>xs</code> are converted to true/false based on the <code>:true-false-conv</code> parameter (if provided, otherwise numeric 1s are true), and the number of successes and total trials are derived from <code>xs</code>.</li>
+</ol>
+<p>Parameters:</p>
+<ul>
+<li><code>number-of-successes</code> (long): Observed number of successful outcomes.</li>
+<li><code>number-of-trials</code> (long): Total number of trials.</li>
+<li><code>xs</code> (sequence): Sample data (used in the alternative call signature).</li>
+<li><code>params</code> (map, optional): Options map:
+<ul>
+<li><code>:p</code> (double, default <code>0.5</code>): The hypothesized probability of success under the null hypothesis.</li>
+<li><code>:alpha</code> (double, default <code>0.05</code>): Significance level for confidence interval calculation. Throws <code>ex-info</code> unless it is between 0 and 1.</li>
+<li><code>:sides</code> (keyword, default <code>:two-sided</code>): Specifies the alternative hypothesis.
+<ul>
+<li><code>:two-sided</code> (default): True probability <code>p</code> is not equal to the hypothesized <code>p</code>.</li>
+<li><code>:one-sided-greater</code>: True probability <code>p</code> is greater than the hypothesized <code>p</code>.</li>
+<li><code>:one-sided-less</code>: True probability <code>p</code> is less than the hypothesized <code>p</code>.</li>
+</ul></li>
+<li><code>:ci-method</code> (keyword, default <code>:asymptotic</code>): Method used to calculate the confidence interval for the probability of success. See <a href="#ref-fastmath-stats--binomial_ci"><code>binomial-ci</code></a> and <a href="#ref-fastmath-stats--binomial_ci_methods"><code>binomial-ci-methods</code></a> for available options (e.g., <code>:wilson</code>, <code>:clopper-pearson</code>).</li>
+<li><code>:true-false-conv</code> (optional, used only with <code>xs</code>): A function, set, or map to convert elements of <code>xs</code> into boolean <code>true</code> (success) or <code>false</code> (failure). See <a href="statistics.classification.html#ref-fastmath-stats--binary_measures_all"><code>binary-measures-all</code></a> documentation for details. If <code>nil</code> and <code>xs</code> contains numbers, <code>1.0</code> is treated as success.</li>
+</ul></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:p-value</code>: The probability of observing a result as extreme as, or more extreme than, the observed number of successes, assuming the null hypothesis is true. Calculated using the binomial distribution.</li>
+<li><code>:p</code>: The hypothesized probability of success used in the test.</li>
+<li><code>:successes</code>: The observed number of successes.</li>
+<li><code>:trials</code>: The total number of trials.</li>
+<li><code>:alpha</code>: Significance level used for the confidence interval.</li>
+<li><code>:level</code>: Confidence level (<code>1 - alpha</code>).</li>
+<li><code>:sides</code> / <code>:test-type</code>: Alternative hypothesis side used.</li>
+<li><code>:stat</code>: The test statistic (the observed number of successes).</li>
+<li><code>:estimate</code>: The observed proportion of successes (<code>successes / trials</code>).</li>
+<li><code>:ci-method</code>: Confidence interval method used. With <code>:all</code>, <code>:confidence-interval</code> is a map from every method to its interval.</li>
+<li><code>:confidence-interval</code>: A confidence interval for the true probability of success, calculated using the specified <code>:ci-method</code> and adjusted for the <code>:sides</code> parameter.</li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L170" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--binomial_ci" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--binomial_ci"><code>binomial-ci</code></h5>
+<div class="reference-arglists">
+<p><code>(binomial-ci number-of-successes number-of-trials)</code><br>
+<code>(binomial-ci number-of-successes number-of-trials method)</code><br>
+<code>(binomial-ci number-of-successes number-of-trials method alpha)</code></p>
+</div>
+<p>Calculates a confidence interval for a binomial proportion.</p>
+<p>Given the number of observed <code>successes</code> in a fixed number of <code>trials</code>, this function estimates a confidence interval for the true underlying probability of success (<code>p</code>).</p>
+<p>Different statistical methods are available for calculating the interval, as the accuracy and behavior of the interval can vary, especially for small sample sizes or probabilities close to 0 or 1.</p>
+<p>Parameters:</p>
+<ul>
+<li><p><code>number-of-successes</code> (long): The count of successful outcomes.</p></li>
+<li><p><code>number-of-trials</code> (long): The total number of independent trials.</p></li>
+<li><p><code>method</code> (keyword, optional): The method used to calculate the confidence interval. Defaults to <code>:asymptotic</code>.</p></li>
+<li><p><code>alpha</code> (double, optional): The significance level (alpha) for the interval. The confidence level is <code>1 - alpha</code>. Defaults to <code>0.05</code> (yielding a 95% CI), also for <code>nil</code>. Throws <code>ex-info</code> unless it is between 0 and 1.</p></li>
+</ul>
+<p>Available <code>method</code> values:</p>
+<ul>
+<li><code>:asymptotic</code>: Normal approximation interval (Wald interval), based on the Central Limit Theorem. Simple but can be inaccurate for small samples or probabilities near 0 or 1.</li>
+<li><code>:agresti-coull</code>: An adjustment to the asymptotic interval, adding ‘pseudo-counts’ to improve performance for small samples.</li>
+<li><code>:clopper-pearson</code>: An exact method based on inverting binomial tests. Provides guaranteed coverage but can be overly conservative (wider than necessary).</li>
+<li><code>:wilson</code>: Score interval, derived from the score test. Generally recommended as a good balance of accuracy and coverage for various sample sizes.</li>
+<li><code>:prop.test</code>: Interval typically used with <code>prop.test</code> in R, applies a continuity correction.</li>
+<li><code>:cloglog</code>: Confidence interval based on the complementary log-log transformation.</li>
+<li><code>:logit</code>: Confidence interval based on the logit transformation.</li>
+<li><code>:probit</code>: Confidence interval based on the probit transformation (inverse of standard normal CDF).</li>
+<li><code>:arcsine</code>: Confidence interval based on the arcsine transformation.</li>
+<li><code>:all</code>: Applies all available methods and returns a map where keys are method keywords and values are their respective confidence intervals (as triplets).</li>
+</ul>
+<p>Returns:</p>
+<ul>
+<li>A vector <code>[lower-bound, upper-bound, estimated-p]</code>.
+<ul>
+<li><code>lower-bound</code> (double): The lower limit of the confidence interval.</li>
+<li><code>upper-bound</code> (double): The upper limit of the confidence interval.</li>
+<li><code>estimated-p</code> (double): The observed proportion of successes (<code>number-of-successes / number-of-trials</code>).</li>
+</ul></li>
+</ul>
+<p>If <code>method</code> is <code>:all</code>, returns a map of results from each method.</p>
+<p>See also <a href="#ref-fastmath-stats--binomial_test"><code>binomial-test</code></a> for performing a hypothesis test on a binomial proportion.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L121" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--binomial_ci_methods" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--binomial_ci_methods"><code>binomial-ci-methods</code></h5>
+<p>Methods accepted by <a href="#ref-fastmath-stats--binomial_ci"><code>binomial-ci</code></a>, without <code>:all</code>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L19" class="reference-source">source</a></p>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/statistics/tests_distribution.clj">clay/statistics/tests_distribution.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./statistics.tests_location.html" class="pagination-link" aria-label="Tests of location and variance">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Tests of location and variance</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./statistics.resampling.html" class="pagination-link" aria-label="Resampling, power and multiple testing">
+        <span class="nav-page-text">Resampling, power and multiple testing</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

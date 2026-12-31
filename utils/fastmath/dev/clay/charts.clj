@@ -123,7 +123,7 @@
 (defn functions
   "Curves of functions of one double sampled over `:domain`.
 
-  `fs` - a function, or a vector of `[label f]` pairs (a legend shows the labels of two or more curves). Options: `:domain` `[lo hi]`
+  `fs` - a function, or a sequence of `[label f]` pairs (a legend shows the labels of two or more curves). Options: `:domain` `[lo hi]`
   (required), `:points` (`[x y]` pairs drawn as dots, e.g. the nodes), `:rug` (numbers drawn as ticks along the x axis,
   e.g. the sample under a density), `:y-domain` `[lo hi]` (clips the curves),
   `:residuals` (a function: grey segments from each of `:points` to its value), `:log-y?`, `:log-x?` (logarithmic
@@ -131,7 +131,8 @@
   `:title`, `:x`, `:y` (axis labels), `:width` (700), `:height` (400)."
   ([fs] (functions fs {}))
   ([fs {:keys [domain points rug residuals width height] :or {width 700 height 400} :as options}]
-   (let [labelled? (and (vector? fs) (vector? (first fs)))
+   (let [fs (if (sequential? fs) (vec fs) fs)
+         labelled? (and (vector? fs) (vector? (first fs)))
          single? (and labelled? (== 1 (count fs)))
          scales (y-scales options)]
      (render (cond-> {:charts (cond-> [(chart/function (cond-> {:f fs :domain domain}

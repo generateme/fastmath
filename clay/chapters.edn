@@ -4,7 +4,7 @@
  "vector_matrix.clj"
  "complex_quaternions.clj"
  "random.clj"
- "stats.clj"
+ {:part "Statistics" :chapters ["statistics/overview.clj" "statistics/location_spread.clj" "statistics/shape_intervals.clj" "statistics/histograms.clj" "statistics/transformations.clj" "statistics/correlation_distance.clj" "statistics/contingency.clj" "statistics/classification.clj" "statistics/effect_size.clj" "statistics/tests_location.clj" "statistics/tests_distribution.clj" "statistics/resampling.clj" "statistics/time_series.clj"]}
  "polynomials.clj"
  "special.clj"
  {:part "Calculus" :chapters ["calculus/overview.clj" "calculus/integration.clj" "calculus/multidimensional.clj" "calculus/derivatives.clj" "calculus/autodiff.clj" "calculus/autodiff_functions.clj"]}

@@ -1,0 +1,879 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Resampling, power and multiple testing {.unnumbered}
+
+This page will cover bootstrap intervals, permutation tests, the power of a test and the adjustment of p-values. It is not written yet: it lists its functions with their reference.
+
+
+## Bootstrap
+
+::: {.callout-tip title="Defined functions"}
+
+- [`fastmath.stats.bootstrap/bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats)
+- [`fastmath.stats.bootstrap/jackknife`](#ref-fastmath-stats-bootstrap--jackknife)
+- [`fastmath.stats.bootstrap/jackknife+`](#ref-fastmath-stats-bootstrap--jackknife_PLUS_)
+- [`fastmath.stats.bootstrap/bootstrap`](#ref-fastmath-stats-bootstrap--bootstrap)
+- [`fastmath.stats.bootstrap/ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal)
+- [`fastmath.stats.bootstrap/ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic)
+- [`fastmath.stats.bootstrap/ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile)
+- [`fastmath.stats.bootstrap/ci-mad-median`](#ref-fastmath-stats-bootstrap--ci_mad_median)
+- [`fastmath.stats.bootstrap/ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc)
+- [`fastmath.stats.bootstrap/ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca)
+- [`fastmath.stats.bootstrap/ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized)
+- [`fastmath.stats.bootstrap/ci-t`](#ref-fastmath-stats-bootstrap--ci_t)
+- [`percentile-bca-extent`](#ref-fastmath-stats--percentile_bca_extent)
+- [`percentile-bc-extent`](#ref-fastmath-stats--percentile_bc_extent)
+:::
+
+
+## Permutation test
+
+::: {.callout-tip title="Defined functions"}
+
+- [`permutation-test`](#ref-fastmath-stats--permutation_test)
+:::
+
+
+## Power analysis
+
+::: {.callout-tip title="Defined functions"}
+
+- [`power-analysis`](#ref-fastmath-stats--power_analysis)
+:::
+
+
+## Multiple testing
+
+::: {.callout-tip title="Defined functions"}
+
+- [`adjust-p-values`](#ref-fastmath-stats--adjust_p_values)
+:::
+
+
+## Reference
+
+Deprecated functions, each entry names its replacement:
+
+::: {.callout-tip title="Defined functions"}
+
+- [`bootstrap`](#ref-fastmath-stats--bootstrap)
+- [`bootstrap-ci`](#ref-fastmath-stats--bootstrap_ci)
+:::
+
+### Bootstrap {.unnumbered}
+
+##### `fastmath.stats.bootstrap/bootstrap-stats` {#ref-fastmath-stats-bootstrap--bootstrap_stats .reference-entry}
+
+::: {.reference-arglists}
+`(fastmath.stats.bootstrap/bootstrap-stats {:keys [data samples], :as input} statistic)`  
+:::
+
+Calculates summary statistics for bootstrap results.
+
+Takes bootstrap output (typically from [`bootstrap`](#ref-fastmath-stats-bootstrap--bootstrap)) and a statistic function,
+computes the statistic on the original data (`t0`) and on each bootstrap sample (`ts`),
+and derives various descriptive statistics from the distribution of `ts`.
+
+Parameters:
+
+
+* `boot-data` (map): A map containing:
+    * `:data`: The original dataset.
+    * `:samples`: A collection of bootstrap samples (e.g., from [`bootstrap`](#ref-fastmath-stats-bootstrap--bootstrap)).
+    * (optional) other keys like `:model` from bootstrap generation.
+* `statistic` (function): A function that accepts a sequence of data and returns
+  a single numerical statistic (e.g., `fastmath.stats/mean`, `fastmath.stats/median`).
+
+Returns a map which is the input `boot-data` augmented with bootstrap analysis results:
+
+
+* `:statistic`: The statistic function applied.
+* `:t0`: The statistic calculated on the original `:data`.
+* `:ts`: A sequence of the statistic calculated on each bootstrap sample in `:samples`.
+* `:bias`: The estimated bias of the statistic: `mean(:ts) - :t0`.
+* `:mean`, `:median`, `:variance`, `:stddev`: Mean, median, variance and standard deviation of `:ts`.
+  `:stddev` is the bootstrap estimate of the standard error of the statistic.
+
+* `:sem`: `:stddev` divided by the square root of the number of observations in `:data`.
+  It is not the standard error of the statistic.
+
+This function prepares the results for calculating various bootstrap
+confidence intervals (e.g., [`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), etc.).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L44){.reference-source}
+
+
+##### `fastmath.stats.bootstrap/jackknife` {#ref-fastmath-stats-bootstrap--jackknife .reference-entry}
+
+::: {.reference-arglists}
+`(fastmath.stats.bootstrap/jackknife vs)`  
+:::
+
+Generates a set of samples from a given sequence using the jackknife leave-one-out method.
+
+For an input sequence `vs` of size `n`, this method creates `n` samples. Each sample is formed by removing a single observation from the original sequence.
+
+Parameters:
+
+
+* `vs` (sequence): The input data sequence.
+
+Returns a sequence of sequences. The i-th inner sequence is `vs` with the i-th element removed.
+
+These samples are commonly used for estimating the bias and standard error of a statistic (e.g., via [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats)).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L92){.reference-source}
+
+
+##### `fastmath.stats.bootstrap/jackknife+` {#ref-fastmath-stats-bootstrap--jackknife_PLUS_ .reference-entry}
+
+::: {.reference-arglists}
+`(fastmath.stats.bootstrap/jackknife+ vs)`  
+:::
+
+Generates a set of samples from a sequence using the 'jackknife positive' method.
+
+For an input sequence `vs` of size `n`, this method creates `n` samples. Each sample is formed by duplicating a single observation from the original sequence and adding it back to the original sequence. Thus, each sample has size `n+1`.
+
+Note: this is unrelated to the predictive-inference "jackknife+" method of Barber, Candès, Ramdas & Tibshirani (2019); it is fastmath's own add-one-duplicate resampling scheme.
+
+Parameters:
+
+
+* `vs` (sequence): The input data sequence.
+
+Returns a sequence of sequences. The i-th inner sequence is `vs` with an additional copy of the i-th element of `vs`.
+
+This method is used in specific resampling techniques for estimating bias and variance of a statistic.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L109){.reference-source}
+
+
+##### `fastmath.stats.bootstrap/bootstrap` {#ref-fastmath-stats-bootstrap--bootstrap .reference-entry}
+
+::: {.reference-arglists}
+`(fastmath.stats.bootstrap/bootstrap input)`  
+`(fastmath.stats.bootstrap/bootstrap input params-or-statistic)`  
+`(fastmath.stats.bootstrap/bootstrap input statistic params)`  
+:::
+
+Generates bootstrap samples from a given dataset or probabilistic model for resampling purposes.
+
+This function supports both **nonparametric bootstrap** (resampling directly from the data)
+and **parametric bootstrap** (resampling from a statistical model estimated from or
+provided for the data). It can optionally apply a statistic function to the original
+data and each sample, returning summary statistics for the bootstrap distribution.
+
+The primary input can be:
+
+
+*   A sequence of data values (for nonparametric bootstrap).
+*   A map containing:
+    *   `:data`: The sequence of data values.
+    *   `:model`: An optional model for parametric bootstrap. If not provided,
+        a default discrete distribution is built from the data (see `:distribution`
+        and `:smoothing`).
+
+The function offers various parameters to control the sampling process and
+model generation.
+
+Parameters:
+
+
+*   `input` (sequence or map): The data source. Can be a sequence of numbers
+    or a map containing `:data` and optionally `:model`. Can be sequence of
+    sequences for multidimensional data (when `:dimensions` is `:multi`).
+
+*   `statistic` (function, optional): A function that takes a sequence of data
+    and returns a single numerical value (e.g., `fastmath.stats/mean`,
+    `fastmath.stats/median`). If provided, `bootstrap-stats` is called on the
+    results.
+
+*   `params` (map, optional): An options map to configure the bootstrap process.
+    Keys include:
+
+    *   `:samples` (long, default: 500): The number of bootstrap samples to generate.
+    *   `:size` (long, optional): The size of each individual bootstrap sample.
+        Defaults to the size of the original data.
+
+    *   `:method` (keyword, optional): Specifies the sampling method.
+        *   `nil` (default): Standard random sampling with replacement.
+        *   `:jackknife`: Performs leave-one-out jackknife resampling (ignores
+            `:samples` and `:size`).
+
+        *   `:jackknife+`: Performs positive jackknife resampling (duplicates
+            each observation once; ignores `:samples`).
+
+        *   Other keywords are passed to `fastmath.random/->seq` for sampling
+            from a distribution (only relevant if a `:model` is used or built).
+
+    *   `:rng` (random number generator, optional): An instance of a random number
+        generator (see `fastmath.random/rng`). A new `:jdk` RNG is used if not provided.
+
+    *   `:smoothing` (keyword, optional): Applies smoothing to the bootstrap process.
+        *   `:kde`: Uses Kernel Density Estimation to smooth the empirical distribution
+            before sampling. Requires specifying `:kernel` (default `:gaussian`)
+            and optionally `:bandwidth` (auto-estimated by default).
+
+        *   `:gaussian`: Adds random noise drawn from N(0, standard error) to each
+            resampled value.
+
+    *   `:distribution` (keyword, default: `:real-discrete-distribution`): The type
+        of discrete distribution to build automatically from the data if no explicit
+        `:model` is provided. Other options include `:integer-discrete-distribution`
+        (for integer data) and `:categorical-distribution` (for any data type).
+
+    *   `:dimensions` (keyword, optional): If set to `:multi`, treats the input
+        `:data` as a sequence of sequences (multidimensional data). Models are
+        built or used separately for each dimension, and each generated sample
+        is a vector whose i-th element is the resampled sequence for the i-th
+        dimension.
+
+    *   `:antithetic?` (boolean, default: `false`): If `true`, uses antithetic sampling
+        for variance reduction (paired samples are generated as `x` and `1-x` from a uniform
+        distribution, then transformed by the inverse CDF of the model). Requires sampling
+        from a distribution model.
+
+    *   `:include?` (boolean, default: `false`): If `true`, the original dataset
+        is included as one of the samples in the output collection.
+
+Model for parametric bootstrap:
+
+The `:model` parameter in the input map can be:
+
+
+*   Any `fastmath.random` distribution object (e.g., `(r/distribution :normal {:mu 0 :sd 1})`).
+*   Any 0-arity function that returns a random sample when called.
+
+If `:model` is omitted from the input map, a default discrete distribution
+(`:real-discrete-distribution` by default, see `:distribution` param) is built
+from the `:data`. Smoothing options (`:smoothing`) apply to this automatically
+built model.
+
+When `:dimensions` is `:multi`, `:model` should be a sequence of models, one for
+each dimension.
+
+Returns:
+
+
+*   If `statistic` is provided: A map containing the original input map augmented
+    with analysis results from `bootstrap-stats` (e.g., `:t0`, `:ts`, `:bias`,
+    `:mean`, `:stddev`).
+
+*   If `statistic` is `nil`: A map containing the original input map augmented
+    with the generated bootstrap samples in the `:samples` key. The `:samples`
+    value is a collection of sequences, where each inner sequence is one
+    bootstrap sample. If `:dimensions` is `:multi`, each sample is instead a
+    vector whose i-th element is the resampled sequence for the i-th dimension.
+
+See also [`jackknife`](#ref-fastmath-stats-bootstrap--jackknife), [`jackknife+`](#ref-fastmath-stats-bootstrap--jackknife_PLUS_), [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats),
+[`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca),
+[`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L127){.reference-source}
+
+
+##### `fastmath.stats.bootstrap/ci-normal` {#ref-fastmath-stats-bootstrap--ci_normal .reference-entry}
+
+::: {.reference-arglists}
+`(fastmath.stats.bootstrap/ci-normal boot-data)`  
+`(fastmath.stats.bootstrap/ci-normal {:keys [t0 ts stddev bias]} alpha)`  
+:::
+
+Calculates a Normal (Gaussian) approximation bias-corrected confidence interval.
+
+This method assumes the distribution of the bootstrap replicates of the statistic (`:ts`)
+is approximately normal. It computes a confidence interval centered around the
+mean of the bootstrap statistics, adjusted by the estimated bias (`mean(:ts) - :t0`),
+and uses the standard error of the bootstrap statistics for scaling.
+
+Parameters:
+
+
+* `boot-data` (map): A map containing bootstrap results. Typically produced by [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats).
+  Requires keys:
+
+    * `:t0` (double): The statistic calculated on the original data.
+    * `:ts` (sequence of numbers): The statistic calculated on each bootstrap sample.
+  May optionally include pre-calculated `:stddev` (standard deviation of `:ts`)
+  and `:bias` for efficiency.
+
+* `alpha` (double, optional): The significance level for the interval.
+  Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1. The interval is based on the `alpha/2`
+  and `1 - alpha/2` quantiles of the standard normal distribution.
+
+Returns a vector `[lower-bound, upper-bound, t0]`.
+
+
+* `lower-bound` (double): The lower limit of the confidence interval.
+* `upper-bound` (double): The upper limit of the confidence interval.
+* `t0` (double): The statistic calculated on the original data (from `boot-data`).
+
+See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and other confidence interval methods:
+[`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L264){.reference-source}
+
+
+##### `fastmath.stats.bootstrap/ci-basic` {#ref-fastmath-stats-bootstrap--ci_basic .reference-entry}
+
+::: {.reference-arglists}
+`(fastmath.stats.bootstrap/ci-basic boot-data)`  
+`(fastmath.stats.bootstrap/ci-basic boot-data alpha)`  
+`(fastmath.stats.bootstrap/ci-basic {:keys [t0 ts]} alpha estimation-strategy)`  
+:::
+
+Calculates the Basic (reverse percentile) bootstrap confidence interval.
+
+This method is based on the assumption that the distribution of the bootstrap
+replicates (`:ts`) centered around the original statistic (`:t0`) is approximately the
+same as the distribution of the original statistic centered around the true value.
+
+The interval is constructed using the quantiles of the bootstrap replicates (`:ts`)
+relative to the original statistic (`:t0`). Specifically, the lower bound is
+`2 * :t0 - q_upper` and the upper bound is `2 * :t0 - q_lower`, where `q_lower` and
+`q_upper` are the `alpha/2` and `1 - alpha/2` quantiles of `:ts`, respectively.
+
+Parameters:
+
+
+* `boot-data` (map): A map containing bootstrap results, typically from [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats).
+  Requires keys:
+
+    * `:t0` (double): The statistic calculated on the original data.
+    * `:ts` (sequence of numbers): The statistic calculated on each bootstrap sample.
+* `alpha` (double, optional): The significance level for the interval.
+  Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1. The interval is based on the `alpha/2`
+  and `1 - alpha/2` quantiles of the `:ts` distribution.
+
+* `estimation-strategy` (keyword, optional): Specifies the quantile estimation strategy
+  used to calculate the quantiles of `:ts`. Defaults to `:legacy`. See `quantiles`
+  for available options (e.g., `:r1` through `:r9`).
+
+Returns a vector `[lower-bound, upper-bound, t0]`.
+
+
+* `lower-bound` (double): The lower limit of the confidence interval.
+* `upper-bound` (double): The upper limit of the confidence interval.
+* `t0` (double): The statistic calculated on the original data (from `boot-data`).
+
+See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and other confidence interval methods:
+[`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t), `quantiles`.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L303){.reference-source}
+
+
+##### `fastmath.stats.bootstrap/ci-percentile` {#ref-fastmath-stats-bootstrap--ci_percentile .reference-entry}
+
+::: {.reference-arglists}
+`(fastmath.stats.bootstrap/ci-percentile boot-data)`  
+`(fastmath.stats.bootstrap/ci-percentile boot-data alpha)`  
+`(fastmath.stats.bootstrap/ci-percentile {:keys [t0 ts]} alpha estimation-strategy)`  
+:::
+
+Calculates the Percentile bootstrap confidence interval.
+
+This is the simplest bootstrap confidence interval method. It directly uses
+the quantiles of the bootstrap replicates of the statistic (`:ts`) as the
+confidence interval bounds.
+
+For a confidence level of `1 - alpha`, the interval is formed by taking the
+`alpha/2` and `1 - alpha/2` quantiles of the distribution of bootstrap
+replicates (`:ts`).
+
+Parameters:
+
+
+* `boot-data` (map): A map containing bootstrap results, typically from [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats).
+  Requires keys:
+
+    * `:t0` (double): The statistic calculated on the original data.
+    * `:ts` (sequence of numbers): The statistic calculated on each bootstrap sample.
+* `alpha` (double, optional): The significance level for the interval.
+  Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1. The interval is based on the `alpha/2`
+  and `1 - alpha/2` quantiles of the `:ts` distribution.
+
+* `estimation-strategy` (keyword, optional): Specifies the quantile estimation strategy
+  used to calculate the quantiles of `:ts`. Defaults to `:legacy`. See `quantiles`
+  for available options (e.g., `:r1` through `:r9`).
+
+Returns a vector `[lower-bound, upper-bound, t0]`.
+
+
+* `lower-bound` (double): The `alpha/2` quantile of `:ts`.
+* `upper-bound` (double): The `1 - alpha/2` quantile of `:ts`.
+* `t0` (double): The statistic calculated on the original data (from `boot-data`).
+
+See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and other confidence interval methods:
+[`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t), `quantiles`.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L345){.reference-source}
+
+
+##### `fastmath.stats.bootstrap/ci-mad-median` {#ref-fastmath-stats-bootstrap--ci_mad_median .reference-entry}
+
+::: {.reference-arglists}
+`(fastmath.stats.bootstrap/ci-mad-median {:keys [ts]})`  
+:::
+
+Calculates the median of the bootstrap replicates with its `-/+` median absolute deviation extent.
+
+This is a robust spread band, not a confidence interval: it has no confidence level.
+
+Parameters:
+
+
+* `boot-data` (map): A map containing bootstrap results, typically from [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats). Requires the key `:ts` (the statistic calculated on each bootstrap sample).
+
+Returns a vector `[lower-bound, upper-bound, median]`.
+
+
+* `lower-bound` (double): The median of `:ts` minus the median absolute deviation of `:ts`.
+* `upper-bound` (double): The median of `:ts` plus the median absolute deviation of `:ts`.
+* `median` (double): The median of `:ts`, the center of the band (unlike the other intervals it is not `:t0`).
+
+See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and the confidence intervals: [`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t), [`fastmath.stats/mad-extent`](statistics.shape_intervals.html#ref-fastmath-stats--mad_extent).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L384){.reference-source}
+
+
+##### `fastmath.stats.bootstrap/ci-bc` {#ref-fastmath-stats-bootstrap--ci_bc .reference-entry}
+
+::: {.reference-arglists}
+`(fastmath.stats.bootstrap/ci-bc boot-data)`  
+`(fastmath.stats.bootstrap/ci-bc boot-data alpha)`  
+`(fastmath.stats.bootstrap/ci-bc {:keys [t0 ts]} alpha estimation-strategy)`  
+:::
+
+Calculates the Bias-Corrected (BC) bootstrap confidence interval.
+
+This method adjusts the standard Percentile bootstrap interval ([`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile))
+to account for potential bias in the statistic's distribution. The correction
+is based on the proportion of bootstrap replicates of the statistic (`:ts`)
+that are less than the statistic calculated on the original data (`:t0`).
+
+The procedure involves:
+1.  Calculating a bias correction factor ($z_0$) based on the empirical cumulative
+    distribution function (CDF) of the bootstrap replicates at the point of the
+    original statistic ($z_0 = \Phi^{-1}(\text{Proportion of } t^* < t_0)$,
+    where $\Phi^{-1}$ is the inverse standard normal CDF).
+2.  Shifting the standard normal quantiles corresponding to the desired confidence
+    level ($\alpha/2$ and $1-\alpha/2$) by $z_0$.
+3.  Finding the corresponding quantiles in the distribution of bootstrap
+    replicates (`:ts`) based on these shifted probabilities.
+
+Parameters:
+
+
+* `boot-data` (map): A map containing bootstrap results, typically from [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats).
+  Requires keys:
+
+    * `:t0` (double): The statistic calculated on the original data.
+    * `:ts` (sequence of numbers): The statistic calculated on each bootstrap sample.
+* `alpha` (double, optional): The significance level for the interval.
+  Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1. The interval is based on quantiles of the
+  `:ts` distribution, adjusted by the bias correction factor.
+
+* `estimation-strategy` (keyword, optional): Specifies the quantile estimation strategy
+  used to calculate the final interval bounds from `:ts` after applying corrections.
+  Defaults to `:legacy`. See `quantiles` for available options (e.g., `:r1` through `:r9`).
+
+Returns a vector `[lower-bound, upper-bound, t0]`.
+
+
+* `lower-bound` (double): The lower limit of the confidence interval.
+* `upper-bound` (double): The upper limit of the confidence interval.
+* `t0` (double): The statistic calculated on the original data (from `boot-data`).
+
+See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and other confidence interval methods:
+[`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t), `quantiles`.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L427){.reference-source}
+
+
+##### `fastmath.stats.bootstrap/ci-bca` {#ref-fastmath-stats-bootstrap--ci_bca .reference-entry}
+
+::: {.reference-arglists}
+`(fastmath.stats.bootstrap/ci-bca boot-data)`  
+`(fastmath.stats.bootstrap/ci-bca boot-data alpha)`  
+`(fastmath.stats.bootstrap/ci-bca {:keys [t0 ts data statistic]} alpha estimation-strategy)`  
+:::
+
+Calculates the Bias-Corrected and Accelerated (BCa) bootstrap confidence interval.
+
+The BCa interval is a sophisticated method that corrects for both bias and
+skewness in the distribution of the bootstrap statistic replicates. It is
+considered a more accurate interval, particularly when the bootstrap
+distribution is skewed.
+
+The calculation requires two components:
+1.  A **bias correction factor** ($z_0$) based on the proportion of bootstrap
+    replicates less than the original statistic ($t_0$).
+2.  An **acceleration factor** ($a$) which quantifies the rate of change of the
+    standard error of the statistic with respect to the true parameter value.
+
+The function uses one of two methods to calculate the acceleration factor:
+
+
+*   **Jackknife method**: If the input `boot-data` map contains the original
+    `:data` (a flat sequence of observations) and the `:statistic` function
+    used to compute `:t0` and `:ts`, the acceleration factor is estimated
+    using the jackknife method (by computing the statistic on leave-one-out
+    jackknife samples).
+
+*   **Empirical method**: If `:data` or `:statistic` are missing from `boot-data`,
+    the acceleration factor is estimated empirically from the distribution of
+    the bootstrap replicates (`:ts`) using its skewness. This method is also
+    used automatically when `:data` is multi-dimensional (a sequence of
+    per-dimension sequences, as produced by [`bootstrap`](#ref-fastmath-stats-bootstrap--bootstrap) with
+    `:dimensions :multi`), since leave-one-*observation*-out jackknifing isn't
+    well-defined across dimensions of unequal length.
+
+Parameters:
+
+
+* `boot-data` (map): A map containing bootstrap results, typically from [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats).
+  Requires keys:
+
+    * `:t0` (double): The statistic calculated on the original data.
+    * `:ts` (sequence of numbers): The statistic calculated on each bootstrap sample.
+  May optionally include:
+
+    * `:data` (sequence): The original dataset (required for jackknife acceleration).
+    * `:statistic` (function): The function used to calculate the statistic (required for jackknife acceleration).
+* `alpha` (double, optional): The significance level for the interval.
+  Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1. The BCa method uses quantiles of the
+  normal distribution and the bootstrap replicates, adjusted by the bias
+  and acceleration factors.
+
+* `estimation-strategy` (keyword, optional): Specifies the quantile estimation strategy
+  used to calculate the quantiles of the bootstrap replicates (`:ts`) for the
+  final interval bounds after applying corrections. Defaults to `:legacy`.
+  See `quantiles` for available options (e.g., `:r1` through `:r9`).
+
+Returns a vector `[lower-bound, upper-bound, t0]`.
+
+
+* `lower-bound` (double): The lower limit of the confidence interval.
+* `upper-bound` (double): The upper limit of the confidence interval.
+* `t0` (double): The statistic calculated on the original data (from `boot-data`).
+
+See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and other confidence interval methods:
+[`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t), [`jackknife`](#ref-fastmath-stats-bootstrap--jackknife), `quantiles`.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L483){.reference-source}
+
+
+##### `fastmath.stats.bootstrap/ci-studentized` {#ref-fastmath-stats-bootstrap--ci_studentized .reference-entry}
+
+::: {.reference-arglists}
+`(fastmath.stats.bootstrap/ci-studentized boot-data)`  
+`(fastmath.stats.bootstrap/ci-studentized boot-data alpha)`  
+`(fastmath.stats.bootstrap/ci-studentized {:keys [t0 ts data samples]} alpha estimation-strategy)`  
+:::
+
+Calculates the Studentized (or Bootstrap-t) confidence interval.
+
+This method is based on the distribution of the studentized pivotal quantity
+` (statistic(sample) - statistic(data)) / standard_error(statistic(sample)) `.
+It estimates the quantiles of this distribution using bootstrap replicates
+and then uses them to construct a confidence interval around the statistic calculated
+on the original data (`:t0`), scaled by the standard error of the statistic calculated
+on the original data (`stddev(:data)`).
+
+Parameters:
+
+
+* `boot-data` (map): A map containing bootstrap results and necessary inputs.
+  This map typically comes from [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) and augmented with `:data` and `:samples`
+  from the original [`bootstrap`](#ref-fastmath-stats-bootstrap--bootstrap) call if not already present.
+  Requires the following keys:
+
+    * `:t0` (double): The statistic calculated on the original data.
+    * `:ts` (sequence of numbers): The statistic calculated on each bootstrap sample.
+    * `:data` (sequence): The original dataset used for bootstrapping. Needed to estimate the standard error of the statistic for scaling the interval.
+    * `:samples` (collection of sequences): The collection of bootstrap samples. Needed to calculate the standard error of the statistic for each bootstrap sample.
+* `alpha` (double, optional): The significance level for the interval.
+  Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1. The interval is based on the `alpha/2`
+  and `1 - alpha/2` quantiles of the studentized bootstrap replicates.
+
+* `estimation-strategy` (keyword, optional): Specifies the quantile estimation strategy
+  used to calculate the quantiles of the studentized replicates. Defaults to `:legacy`.
+  See `quantiles` for available options (e.g., `:r1` through `:r9`).
+
+Returns a vector `[lower-bound, upper-bound, t0]`.
+
+
+* `lower-bound` (double): The lower limit of the confidence interval.
+* `upper-bound` (double): The upper limit of the confidence interval.
+* `t0` (double): The statistic calculated on the original data (from `boot-data`).
+
+See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and other confidence interval methods:
+[`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t), `stats/stddev`, `stats/quantiles`.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L551){.reference-source}
+
+
+##### `fastmath.stats.bootstrap/ci-t` {#ref-fastmath-stats-bootstrap--ci_t .reference-entry}
+
+::: {.reference-arglists}
+`(fastmath.stats.bootstrap/ci-t boot-data)`  
+`(fastmath.stats.bootstrap/ci-t {:keys [t0 ts stddev]} alpha)`  
+:::
+
+Calculates a confidence interval based on Student's t-distribution, centered at the original statistic value.
+
+This method constructs a confidence interval centered at the statistic calculated on the original data (`:t0`). The width of the interval is determined by the standard deviation of the bootstrap replicates (`:ts`), scaled by a critical value from a Student's t-distribution. The degrees of freedom for the t-distribution are based on the number of bootstrap replicates (`count(:ts) - 1`).
+
+This interval does not explicitly use the Studentized bootstrap pivotal quantity. Instead, it applies a standard t-interval structure using components derived from the bootstrap results and the original data.
+
+Parameters:
+
+
+* `boot-data` (map): A map containing bootstrap results, typically from [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats). Requires keys:
+    * `:t0` (double): The statistic calculated on the original data.
+    * `:ts` (sequence of numbers): The statistic calculated on each bootstrap sample.
+    May optionally include pre-calculated `:stddev` (standard deviation of `:ts`) for efficiency.
+
+* `alpha` (double, optional): The significance level for the interval. Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1. The interval is based on the `alpha/2` and `1 - alpha/2` quantiles of the Student's t-distribution with `count(:ts) - 1` degrees of freedom.
+
+Returns a vector `[lower-bound, upper-bound, t0]`.
+
+
+* `lower-bound` (double): The lower limit of the confidence interval.
+* `upper-bound` (double): The upper limit of the confidence interval.
+* `t0` (double): The statistic calculated on the original data (from `boot-data`).
+
+See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and other confidence interval methods:
+[`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L600){.reference-source}
+
+
+##### `percentile-bca-extent` {#ref-fastmath-stats--percentile_bca_extent .reference-entry}
+
+::: {.reference-arglists}
+`(percentile-bca-extent vs)`  
+`(percentile-bca-extent vs p)`  
+`(percentile-bca-extent vs p1 p2)`  
+`(percentile-bca-extent vs p1 p2 estimation-strategy)`  
+`(percentile-bca-extent vs p1 p2 accel estimation-strategy)`  
+:::
+
+Return bias corrected percentile range and mean for bootstrap samples. Also accounts for variance
+ variations throught the accelaration parameter.
+See https://projecteuclid.org/euclid.ss/1032280214
+
+`p` - calculates extent of bias corrected `p` and `100-p` (default: `p=2.5`)
+
+Set `estimation-strategy` to `:r7` to get the same result as in R `coxed::bca`.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2342){.reference-source}
+
+
+##### `percentile-bc-extent` {#ref-fastmath-stats--percentile_bc_extent .reference-entry}
+
+::: {.reference-arglists}
+`(percentile-bc-extent vs)`  
+`(percentile-bc-extent vs p)`  
+`(percentile-bc-extent vs p1 p2)`  
+`(percentile-bc-extent vs p1 p2 estimation-strategy)`  
+:::
+
+Return bias corrected percentile range and mean for bootstrap samples.
+See https://projecteuclid.org/euclid.ss/1032280214
+
+`p` - calculates extent of bias corrected `p` and `100-p` (default: `p=2.5`)
+
+Set `estimation-strategy` to `:r7` to get the same result as in R `coxed::bca`.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2361){.reference-source}
+
+
+### Permutation test {.unnumbered}
+
+##### `permutation-test` {#ref-fastmath-stats--permutation_test .reference-entry}
+
+::: {.reference-arglists}
+`(permutation-test groups statistic)`  
+`(permutation-test groups statistic params)`  
+:::
+
+Performs a permutation test for any statistic of two or more groups.
+
+The null hypothesis is that the group does not matter: the values are exchangeable between the groups. The statistic is compared with its values for permuted data, no distribution is assumed.
+
+Parameters:
+
+
+- `groups` (sequence of sequences): The groups.
+- `statistic` (function): Called with a vector of groups, returns a number, e.g. [`cohens-d`](statistics.effect_size.html#ref-fastmath-stats--cohens_d) or `(fn `xs ys` (- (mean xs) (mean ys)))`.
+- `params` (map, optional):
+  - `:sides` (keyword, default `:two-sided`): Which values of the statistic are extreme: `:two-sided`, `:one-sided-greater` or `:one-sided-less`. Use `:one-sided-greater` for a statistic which grows with any difference, such as F. See [`p-value`](statistics.overview.html#ref-fastmath-stats--p_value) for other names.
+  - `:samples` (long, default `9999`): Maximal number of permutations. When all the different permutations do not exceed it, each of them is used once and the test is exact. Otherwise `:samples` random ones are drawn.
+  - `:paired?` (boolean, default `false`): Values at the same position belong to one subject and are permuted within the subject only. Throws `ex-info` for groups of different sizes.
+  - `:rng` (random number generator, optional): A seeded one makes the result reproducible. Defaults to a new generator.
+
+Returns a map containing:
+
+
+- `:stat`: Value of the statistic for `groups`.
+- `:p-value`: Proportion of the permutations at least as extreme as the data, for `:two-sided` twice the smaller of both one-sided proportions. The data count as one of the permutations, so the p-value is never 0.
+- `:permutations`: Number of permutations used.
+- `:exact?`: Tells if all the permutations were used.
+- `:paired?`, `:sides`: Options used.
+
+The p-value is `NaN` when the statistic is `NaN` for the data or for any permutation.
+
+It is not a test of correlation: values are moved between the groups, not paired in a new way.
+
+See also [`mann-whitney-test`](statistics.tests_location.html#ref-fastmath-stats--mann_whitney_test), [`wilcoxon-test`](statistics.tests_location.html#ref-fastmath-stats--wilcoxon_test), [`t-test-two-samples`](statistics.tests_location.html#ref-fastmath-stats--t_test_two_samples).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/permutation.clj#L43){.reference-source}
+
+
+### Power analysis {.unnumbered}
+
+##### `power-analysis` {#ref-fastmath-stats--power_analysis .reference-entry}
+
+::: {.reference-arglists}
+`(power-analysis test {:keys [n effect-size alpha power sides], :as params})`  
+:::
+
+Finds the sample size, the effect size, the significance level or the power of a test, given the other three.
+
+Parameters:
+
+
+- `test` (keyword): The test and its effect size:
+  - `:t-one-sample`, `:t-paired`: One-sample and paired t-test, Cohen's d (of the differences).
+  - `:t-two-samples`: Two-sample t-test with equal variances and equal sizes, Cohen's d.
+  - `:anova`: One-way ANOVA with `:k` groups of equal sizes, Cohen's f.
+  - `:chisq`: Chi-squared test with `:df` degrees of freedom, Cohen's w.
+  - `:correlation`: Test of the Pearson correlation, r (approximation based on the Fisher transformation).
+- `params` (map): Three of the following four options, the missing (or `nil`) one is found:
+  - `:n`: Sample size: observations for `:t-one-sample` and `:chisq`, pairs for `:t-paired` and `:correlation`, observations in one group for `:t-two-samples` and `:anova`. At least 2, 4 for `:correlation`, 1 for `:chisq`.
+  - `:effect-size`: The effect size, see above.
+  - `:power`: Probability of rejecting the null hypothesis for this effect size, between 0 and 1.
+  - `:alpha`: Significance level, between 0 and 1. It is `0.05` when another option is missing too.
+  - `:sides` (keyword, default `:two-sided`): The alternative hypothesis of the t and correlation tests: `:two-sided`, `:one-sided-greater` or `:one-sided-less`. See [`p-value`](statistics.overview.html#ref-fastmath-stats--p_value) for other names.
+  - `:k` (number of groups) is required by `:anova`, `:df` by `:chisq`.
+
+Returns a map with all the options, including the found one, and `:test`.
+
+
+- `:n` is not rounded, round it up to reach the power. It is the lowest allowed size when that one is enough.
+- `:effect-size` is nonnegative, for `:one-sided-less` nonpositive.
+- The value is `NaN` when no value gives the requested power, for example for a power below `alpha`, for the effect size 0 or for one of the wrong sign.
+
+Throws `ex-info` for an unknown test, for an invalid or a missing option and when nothing is missing.
+
+See also [`cohens-d`](statistics.effect_size.html#ref-fastmath-stats--cohens_d), [`anova-cohens-f`](statistics.effect_size.html#ref-fastmath-stats--anova_cohens_f), [`cohens-w`](statistics.contingency.html#ref-fastmath-stats--cohens_w), [`t-test-two-samples`](statistics.tests_location.html#ref-fastmath-stats--t_test_two_samples), [`one-way-anova-test`](statistics.tests_location.html#ref-fastmath-stats--one_way_anova_test), [`chisq-test`](statistics.tests_distribution.html#ref-fastmath-stats--chisq_test), [`correlation-test`](statistics.correlation_distance.html#ref-fastmath-stats--correlation_test).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/power.clj#L73){.reference-source}
+
+
+### Multiple testing {.unnumbered}
+
+##### `adjust-p-values` {#ref-fastmath-stats--adjust_p_values .reference-entry}
+
+::: {.reference-arglists}
+`(adjust-p-values ps)`  
+`(adjust-p-values ps method)`  
+:::
+
+Adjusts p-values for multiple tests.
+
+A hypothesis is rejected at the level `alpha` when its adjusted p-value is not greater than `alpha`.
+
+Parameters:
+
+
+- `ps` (sequence of numbers): P-values. Throws `ex-info` for a value outside 0-1.
+- `method` (keyword, default `:holm`, also for `nil`): Throws `ex-info` for other values.
+  - Family-wise error rate (the probability of any false rejection):
+    - `:bonferroni`: The simplest one, never better than `:holm`.
+    - `:holm`: Valid for any dependence between the tests.
+    - `:hochberg`: More powerful, for independent or positively dependent tests.
+  - False discovery rate (the expected proportion of false rejections among all rejections):
+    - `:bh`: Benjamini-Hochberg, for independent or positively dependent tests.
+    - `:by`: Benjamini-Yekutieli, valid for any dependence.
+
+Returns a vector of the adjusted p-values in the order of `ps`, each at most 1. `NaN` values stay `NaN` and are not counted as tests, as in R.
+
+See also [`tukey-hsd-test`](statistics.tests_location.html#ref-fastmath-stats--tukey_hsd_test), [`p-value`](statistics.overview.html#ref-fastmath-stats--p_value).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/multiple_comparisons.clj#L67){.reference-source}
+
+
+### Deprecated {.unnumbered}
+
+##### `bootstrap` ^deprecated^ {#ref-fastmath-stats--bootstrap .reference-entry}
+
+*Deprecated: Please use fastmath.stats.bootstrap/bootstrap instead*
+
+::: {.reference-arglists}
+`(bootstrap vs)`  
+`(bootstrap vs samples)`  
+`(bootstrap vs samples size)`  
+:::
+
+Generate set of samples of given size from provided data.
+
+Default `samples` is 200, number of `size` defaults to sample size.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1886){.reference-source}
+
+
+##### `bootstrap-ci` ^deprecated^ {#ref-fastmath-stats--bootstrap_ci .reference-entry}
+
+*Deprecated: Please use fastmath.stats.bootstrap/ci-basic instead*
+
+::: {.reference-arglists}
+`(bootstrap-ci vs)`  
+`(bootstrap-ci vs alpha)`  
+`(bootstrap-ci vs alpha samples)`  
+`(bootstrap-ci vs alpha samples stat-fn)`  
+:::
+
+Bootstrap method to calculate confidence interval.
+
+Alpha defaults to 0.98, samples to 1000.
+Last parameter is statistical function used to measure, default: [`mean`](statistics.location_spread.html#ref-fastmath-stats--mean).
+
+Returns ci and statistical function value.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1865){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/statistics/resampling.clj">clay/statistics/resampling.clj</a></small></small></pre></div>
+```

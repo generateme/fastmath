@@ -1,0 +1,1440 @@
+---
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 5
+    theme: [cosmo, ../../clay/custom.scss]
+    anchor-sections: true
+    reference-location: margin
+    fontsize: 1.0em
+code-block-background: true
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Tests of distribution and counts {.unnumbered}
+
+This page will cover tests of normality, of a given distribution, of counts and proportions. It is not written yet: it lists its functions with their reference.
+
+
+## Normality
+
+::: {.callout-tip title="Defined functions"}
+
+- [`skewness-test`](#ref-fastmath-stats--skewness_test)
+- [`kurtosis-test`](#ref-fastmath-stats--kurtosis_test)
+- [`normality-test`](#ref-fastmath-stats--normality_test)
+- [`jarque-bera-test`](#ref-fastmath-stats--jarque_bera_test)
+- [`bonett-seier-test`](#ref-fastmath-stats--bonett_seier_test)
+- [`shapiro-wilk-test`](#ref-fastmath-stats--shapiro_wilk_test)
+:::
+
+
+## Goodness of fit
+
+::: {.callout-tip title="Defined functions"}
+
+- [`ks-test-one-sample`](#ref-fastmath-stats--ks_test_one_sample)
+- [`ks-test-two-samples`](#ref-fastmath-stats--ks_test_two_samples)
+- [`ad-test-one-sample`](#ref-fastmath-stats--ad_test_one_sample)
+- [`cvm-test-one-sample`](#ref-fastmath-stats--cvm_test_one_sample)
+- [`ks-statistic`](#ref-fastmath-stats--ks_statistic)
+- [`ad-statistic`](#ref-fastmath-stats--ad_statistic)
+- [`cvm-statistic`](#ref-fastmath-stats--cvm_statistic)
+:::
+
+
+## Counts
+
+::: {.callout-tip title="Defined functions"}
+
+- [`chisq-test`](#ref-fastmath-stats--chisq_test)
+- [`power-divergence-test`](#ref-fastmath-stats--power_divergence_test)
+- [`multinomial-likelihood-ratio-test`](#ref-fastmath-stats--multinomial_likelihood_ratio_test)
+- [`minimum-discrimination-information-test`](#ref-fastmath-stats--minimum_discrimination_information_test)
+- [`neyman-modified-chisq-test`](#ref-fastmath-stats--neyman_modified_chisq_test)
+- [`freeman-tukey-test`](#ref-fastmath-stats--freeman_tukey_test)
+- [`cressie-read-test`](#ref-fastmath-stats--cressie_read_test)
+- [`fisher-exact-test`](#ref-fastmath-stats--fisher_exact_test)
+- [`mcnemar-test`](#ref-fastmath-stats--mcnemar_test)
+:::
+
+
+## Proportions
+
+::: {.callout-tip title="Defined functions"}
+
+- [`binomial-test`](#ref-fastmath-stats--binomial_test)
+- [`binomial-ci`](#ref-fastmath-stats--binomial_ci)
+- [`binomial-ci-methods`](#ref-fastmath-stats--binomial_ci_methods)
+:::
+
+
+## Reference
+
+### Normality {.unnumbered}
+
+##### `skewness-test` {#ref-fastmath-stats--skewness_test .reference-entry}
+
+::: {.reference-arglists}
+`(skewness-test xs)`  
+`(skewness-test xs params)`  
+`(skewness-test xs skew params)`  
+:::
+
+Performs the D'Agostino test for normality based on sample skewness.
+
+This test assesses the null hypothesis that the data comes from a normally
+distributed population by checking if the sample skewness significantly deviates
+from the zero skewness expected under normality.
+
+The test works by:
+
+1. Calculating the sample skewness (type configurable via `:type`, default `:g1`).
+2. Standardizing the sample skewness relative to its expected value (0) and
+   standard error under the null hypothesis.
+3. Applying a further transformation (inverse hyperbolic sine based) to this
+   standardized score to yield a final test statistic `Z` that more closely
+   follows a standard normal distribution under the null hypothesis.
+
+Parameters:
+
+
+- `xs` (seq of numbers): The sample data.
+- `skew` (double, optional): A pre-calculated skewness value. If omitted, it's calculated from `xs`.
+- `params` (map, optional): Options map:
+  - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis.
+    - `:two-sided` (default): The population skewness is different from 0.
+    - `:one-sided-greater`: The population skewness is greater than 0 (right-skewed).
+    - `:one-sided-less`: The population skewness is less than 0 (left-skewed).
+  - `:type` (keyword, default `:g1`): The type of skewness to calculate if `skew` is not provided. Note that the internal normalization constants are derived based on `:g1`. See [`skewness`](statistics.shape_intervals.html#ref-fastmath-stats--skewness) for options.
+
+Returns a map containing:
+
+
+- `:Z`: The final test statistic, approximately standard normal under H0.
+- `:stat`: Alias for `:Z`.
+- `:p-value`: The p-value associated with `Z` and the specified `:sides`.
+- `:skewness`: The sample skewness value used in the test (either provided or calculated).
+- `:sides`: The alternative hypothesis side used.
+
+See also [`kurtosis-test`](#ref-fastmath-stats--kurtosis_test), [`normality-test`](#ref-fastmath-stats--normality_test), [`jarque-bera-test`](#ref-fastmath-stats--jarque_bera_test).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/normality.clj#L14){.reference-source}
+
+
+##### `kurtosis-test` {#ref-fastmath-stats--kurtosis_test .reference-entry}
+
+::: {.reference-arglists}
+`(kurtosis-test xs)`  
+`(kurtosis-test xs params)`  
+`(kurtosis-test xs kurt params)`  
+:::
+
+Performs a test for normality based on sample kurtosis.
+
+This test assesses the null hypothesis that the data comes from a normally
+distributed population by checking if the sample kurtosis significantly deviates
+from the kurtosis expected under normality (approximately 3).
+
+The test works by:
+
+1. Calculating the sample kurtosis (type configurable via `:type`, default `:kurt`).
+2. Standardizing the difference between the sample kurtosis and the expected
+   kurtosis under normality using the theoretical standard error.
+3. Applying a further transformation (e.g., Anscombe-Glynn/D'Agostino) to this standardized
+   score to yield a final test statistic `Z` that more closely follows a
+   standard normal distribution under the null hypothesis, especially for
+   smaller sample sizes.
+
+Parameters:
+
+
+- `xs` (seq of numbers): The sample data.
+- `kurt` (double, optional): A pre-calculated kurtosis value. If omitted, it's calculated from `xs`.
+- `params` (map, optional): Options map:
+  - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis.
+    - `:two-sided` (default): The population kurtosis is different from normal.
+    - `:one-sided-greater`: The population kurtosis is greater than normal (leptokurtic).
+    - `:one-sided-less`: The population kurtosis is less than normal (platykurtic).
+  - `:type` (keyword, default `:kurt`): The type of kurtosis to calculate if `kurt` is not provided. One of `:kurt`, `:g2` (or `:excess`), `:G2`, `:b2`, see [`kurtosis`](statistics.shape_intervals.html#ref-fastmath-stats--kurtosis). It also tells the type of a provided `kurt`. The test itself always uses `:kurt`, so the p-value does not depend on the type.
+
+Returns a map containing:
+
+
+- `:Z`: The final test statistic, approximately standard normal under H0.
+- `:stat`: Alias for `:Z`.
+- `:p-value`: The p-value associated with `Z` and the specified `:sides`.
+- `:kurtosis`: The sample kurtosis of the given `:type` (either provided or calculated).
+- `:sides`: The alternative hypothesis side used.
+
+See also [`skewness-test`](#ref-fastmath-stats--skewness_test), [`normality-test`](#ref-fastmath-stats--normality_test), [`jarque-bera-test`](#ref-fastmath-stats--jarque_bera_test), [`bonett-seier-test`](#ref-fastmath-stats--bonett_seier_test).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/normality.clj#L82){.reference-source}
+
+
+##### `normality-test` {#ref-fastmath-stats--normality_test .reference-entry}
+
+::: {.reference-arglists}
+`(normality-test xs)`  
+`(normality-test xs params)`  
+`(normality-test xs skew kurt params)`  
+:::
+
+Performs the D'Agostino-Pearson K² omnibus test for normality.
+
+This test combines the results of the skewness and kurtosis tests to provide
+an overall assessment of whether the sample data deviates from a normal distribution
+in terms of either asymmetry or peakedness/tailedness.
+
+The test works by:
+1. Calculating a normalized test statistic (Z₁) for skewness using [`skewness-test`](#ref-fastmath-stats--skewness_test).
+2. Calculating a normalized test statistic (Z₂) for kurtosis using [`kurtosis-test`](#ref-fastmath-stats--kurtosis_test).
+3. Combining these into an omnibus statistic: K² = Z₁² + Z₂².
+4. Under the null hypothesis that the data comes from a normal distribution,
+   K² approximately follows a Chi-squared distribution with 2 degrees of freedom.
+
+Parameters:
+
+
+- `xs` (seq of numbers): The sample data.
+- `skew` (double, optional): A pre-calculated skewness value (type `:g1` used by default in underlying test).
+- `kurt` (double, optional): A pre-calculated kurtosis value (type `:kurt` used by default in underlying test).
+- `params` (map, optional): Options map:
+  - `:sides` (keyword, default `:one-sided-greater`): Specifies the side(s) of the
+    Chi-squared(2) distribution used for p-value calculation.
+
+    - `:one-sided-greater` (default and standard): Tests if K² is significantly large,
+      indicating departure from normality in skewness, kurtosis, or both.
+
+    - `:one-sided-less`: Tests if the K² statistic is significantly small.
+    - `:two-sided`: Tests if the K² statistic is extreme in either tail.
+
+Returns a map containing:
+
+
+- `:Z`: The calculated K² omnibus test statistic (labeled `:Z` for consistency,
+         though it follows Chi-squared(2)).
+
+- `:stat`: Alias for `:Z`.
+- `:p-value`: The p-value associated with the K² statistic and `:sides`.
+- `:skewness`: The sample skewness value used (either provided or calculated).
+- `:kurtosis`: The sample kurtosis value used (either provided or calculated).
+- `:sides`: The side used for the p-value.
+
+See also [`skewness-test`](#ref-fastmath-stats--skewness_test), [`kurtosis-test`](#ref-fastmath-stats--kurtosis_test), [`jarque-bera-test`](#ref-fastmath-stats--jarque_bera_test).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/normality.clj#L150){.reference-source}
+
+
+##### `jarque-bera-test` {#ref-fastmath-stats--jarque_bera_test .reference-entry}
+
+::: {.reference-arglists}
+`(jarque-bera-test xs)`  
+`(jarque-bera-test xs params)`  
+`(jarque-bera-test xs skew kurt params)`  
+:::
+
+Performs the Jarque-Bera goodness-of-fit test to determine if sample data
+exhibits skewness and kurtosis consistent with a normal distribution.
+
+The test assesses the null hypothesis that the data comes from a normally
+distributed population (i.e., population skewness is 0 and population excess
+kurtosis is 0).
+
+The test statistic is calculated as:
+`JB = (n/6) * (S^2 + (1/4)*K^2)`
+where `n` is the sample size, `S` is the sample skewness (using `:g1` type),
+and `K` is the excess kurtosis `:g2`.
+Under the null hypothesis, the JB statistic asymptotically follows a Chi-squared
+distribution with 2 degrees of freedom.
+
+Parameters:
+
+
+- `xs` (seq of numbers): The sample data.
+- `skew` (double, optional): A pre-calculated sample skewness value (type `:g1`).
+  If omitted, it's calculated from `xs`.
+
+- `kurt` (double, optional): A pre-calculated sample *excess* kurtosis value (type `:g2`).
+  If omitted, it's calculated from `xs`.
+
+- `params` (map, optional): Options map:
+  - `:sides` (keyword, default `:one-sided-greater`): Specifies the side(s) of the
+    Chi-squared(2) distribution used for p-value calculation.
+
+    - `:one-sided-greater` (default and standard for JB): Tests if the JB statistic is
+      significantly large, indicating departure from normality.
+
+    - `:one-sided-less`: Tests if the statistic is significantly small.
+    - `:two-sided`: Tests if the statistic is extreme in either tail.
+
+Returns a map containing:
+
+
+- `:Z`: The calculated Jarque-Bera test statistic (labeled `:Z` for consistency,
+         though it follows Chi-squared(2)).
+
+- `:stat`: Alias for `:Z`.
+- `:p-value`: The p-value associated with the test statistic and `:sides`, derived
+               from the Chi-squared(2) distribution.
+
+- `:skewness`: The sample skewness (type `:g1`) used in the calculation.
+- `:kurtosis`: The sample kurtosis (type `:g2`) used in the calculation.
+- `:sides`: The side used for the p-value.
+
+See also [`skewness-test`](#ref-fastmath-stats--skewness_test), [`kurtosis-test`](#ref-fastmath-stats--kurtosis_test), [`normality-test`](#ref-fastmath-stats--normality_test), [`bonett-seier-test`](#ref-fastmath-stats--bonett_seier_test).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/normality.clj#L204){.reference-source}
+
+
+##### `bonett-seier-test` {#ref-fastmath-stats--bonett_seier_test .reference-entry}
+
+::: {.reference-arglists}
+`(bonett-seier-test xs)`  
+`(bonett-seier-test xs params)`  
+`(bonett-seier-test xs geary-kurtosis params)`  
+:::
+
+Performs the Bonett-Seier test for normality based on Geary's 'g' kurtosis measure.
+
+This test assesses the null hypothesis that the data comes from a normally
+distributed population by checking if the sample Geary's 'g' statistic
+significantly deviates from the value expected under normality (`sqrt(2/pi)`).
+
+Parameters:
+
+
+- `xs` (seq of numbers): The sample data. Requires `(count xs) > 3` for variance calculation.
+- `geary-kurtosis` (double, optional): A pre-calculated Geary's 'g' kurtosis value.
+  If omitted, it's calculated from `xs`.
+
+- `params` (map, optional): Options map:
+  - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis
+    regarding the deviation from normal kurtosis.
+
+    - `:two-sided` (default): The population kurtosis (measured by 'g') is different from normal.
+    - `:one-sided-greater`: Population is leptokurtic ('g' < sqrt(2/pi)). Note Geary's 'g' decreases with peakedness.
+    - `:one-sided-less`: Population is platykurtic ('g' > sqrt(2/pi)). Note Geary's 'g' increases with flatness.
+
+Returns a map containing:
+
+
+- `:Z`: The final test statistic (approximately standard normal under H0).
+- `:stat`: Alias for `:Z`.
+- `:p-value`: The p-value associated with `Z` and the specified `:sides`.
+- `:kurtosis`: The Geary's 'g' kurtosis value used in the test.
+- `:n`: The sample size.
+- `:sides`: The alternative hypothesis side used.
+
+References:
+
+- Bonett, D. G., & Seier, E. (2002). A test of normality with high uniform power.
+  Computational Statistics & Data Analysis, 40(3), 435-445. (Provides theoretical basis)
+
+See also [`kurtosis`](statistics.shape_intervals.html#ref-fastmath-stats--kurtosis), [`kurtosis-test`](#ref-fastmath-stats--kurtosis_test), [`normality-test`](#ref-fastmath-stats--normality_test), [`jarque-bera-test`](#ref-fastmath-stats--jarque_bera_test).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/normality.clj#L262){.reference-source}
+
+
+##### `shapiro-wilk-test` {#ref-fastmath-stats--shapiro_wilk_test .reference-entry}
+
+::: {.reference-arglists}
+`(shapiro-wilk-test xs)`  
+:::
+
+Performs the Shapiro-Wilk test of normality.
+
+The null hypothesis is that the data come from a normal distribution with any mean and variance.
+
+Parameters:
+
+
+- `xs` (sequence of numbers): The sample, from 3 to 5000 values.
+
+Returns a map containing:
+
+
+- `:W`, `:stat`: The statistic, at most 1. Values close to 1 agree with a normal distribution.
+- `:p-value`: The p-value; small values of `W` are evidence against normality.
+- `:n`: Number of values.
+
+The statistic and the p-value are `NaN` outside 3-5000 values, for constant data and for data with `NaN` or infinite values.
+
+See also [`normality-test`](#ref-fastmath-stats--normality_test), [`jarque-bera-test`](#ref-fastmath-stats--jarque_bera_test), [`ad-test-one-sample`](#ref-fastmath-stats--ad_test_one_sample).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/normality.clj#L315){.reference-source}
+
+
+### Goodness of fit {.unnumbered}
+
+##### `ks-test-one-sample` {#ref-fastmath-stats--ks_test_one_sample .reference-entry}
+
+::: {.reference-arglists}
+`(ks-test-one-sample xs)`  
+`(ks-test-one-sample xs distribution-or-ys)`  
+`(ks-test-one-sample xs distribution-or-ys params)`  
+:::
+
+Performs the one-sample Kolmogorov-Smirnov (KS) test.
+
+This test compares the empirical cumulative distribution function (ECDF) of a
+sample `xs` against a specified theoretical distribution or the ECDF of
+another empirical sample. It assesses the null hypothesis that `xs` is drawn
+from the reference distribution.
+
+Parameters:
+
+
+- `xs` (seq of numbers): The sample data to be tested.
+- `distribution-or-ys` (optional):
+  - A `fastmath.random` distribution object to test against. If omitted, defaults
+    to the standard normal distribution (`fastmath.random/default-normal`).
+
+  - A sequence of numbers (`ys`). In this case, an empirical distribution is
+    estimated from `ys` using Kernel Density Estimation (KDE) or an enumerated
+    distribution (see `:kernel` option).
+
+- `params` (map, optional): Options map:
+  - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis
+    regarding the difference between the ECDF of `xs` and the reference CDF.
+
+    - `:two-sided` (default): Tests if the ECDF of `xs` is different from the reference CDF.
+    - `:right`: Tests if the ECDF of `xs` is *above* the reference CDF, i.e., `xs` tends to have smaller values (stochastically smaller). The same as `greater` in R `ks.test`.
+    - `:left`: Tests if the ECDF of `xs` is *below* the reference CDF, i.e., `xs` tends to have larger values (stochastically greater).
+  - `:kernel` (keyword, default `:gaussian`): Used only when `distribution-or-ys`
+    is a sequence. Specifies the method to estimate the empirical distribution:
+
+    - `:gaussian` (or other KDE kernels): Uses Kernel Density Estimation.
+    - `:enumerated`: Creates a discrete empirical distribution from `ys`.
+  - `:bandwidth` (double, optional): Bandwidth for KDE (if applicable).
+  - `:distinct?` (boolean or keyword, default `true`): How to handle duplicate values in `xs`.
+    - `true` (default): Removes duplicate values from `xs` before computation.
+    - `false`: Uses all values in `xs`, including duplicates.
+    - `:jitter`: Adds a small amount of random noise to each value in `xs` to break ties.
+
+A sequence `ys` is treated as the exact true distribution, its own sampling error is ignored. The p-value is then too small: samples from the same distribution are rejected far more often than the significance level. Use [`ks-test-two-samples`](#ref-fastmath-stats--ks_test_two_samples) to compare two samples.
+
+Returns a map containing:
+
+
+- `:n`: Sample size of `xs` (after applying `:distinct?`).
+- `:dp`: Maximum positive difference (ECDF(xs) - CDF(ref)).
+- `:dn`: Maximum positive difference (CDF(ref) - ECDF(xs)).
+- `:d`: The KS test statistic (max absolute difference: `max(dp, dn)`).
+- `:stat`: The specific statistic used for p-value calculation, depending on `:sides` (`d`, `dp`, or `dn`).
+- `:p-value`: The p-value associated with the test statistic and the specified `:sides`.
+- `:sides`: The alternative hypothesis side used.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/goodness_of_fit.clj#L260){.reference-source}
+
+
+##### `ks-test-two-samples` {#ref-fastmath-stats--ks_test_two_samples .reference-entry}
+
+::: {.reference-arglists}
+`(ks-test-two-samples xs ys)`  
+`(ks-test-two-samples xs ys params)`  
+:::
+
+Performs the two-sample Kolmogorov-Smirnov (KS) test.
+
+This test compares the empirical cumulative distribution functions (ECDFs) of two
+independent samples, `xs` and `ys`, to assess the null hypothesis that they
+are drawn from the same continuous distribution.
+
+Parameters:
+
+
+- `xs` (seq of numbers): The first sample.
+- `ys` (seq of numbers): The second sample.
+- `params` (map, optional): Options map:
+  - `:method` (keyword, optional): Specifies the calculation method for the p-value.
+      - `:exact`: Attempts an exact calculation (suitable for small samples, sensitive to ties). Default if `nx * ny < 10000`.
+      - `:approximate`: Uses the asymptotic Kolmogorov distribution (suitable for larger samples). Default otherwise.
+  - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis.
+      - `:two-sided` (default): Tests if the distributions differ (ECDFs are different).
+      - `:right`: Tests if `xs` is stochastically smaller than `ys` (ECDF(xs) is above ECDF(ys)). The same as `greater` in R `ks.test`.
+      - `:left`: Tests if `xs` is stochastically greater than `ys` (ECDF(xs) is below ECDF(ys)).
+  - `:distinct?` (keyword or boolean, default `:ties`): How to handle duplicate values (ties).
+      - `:ties` (default): Includes all points. Passes information about ties to the `:exact` calculation method. Accuracy depends on the exact method's tie handling.
+      - `:jitter`: Adds a small amount of random noise to break ties before comparison. A practical approach if exact tie handling is complex or not required.
+      - `true`: Applies `distinct` to `xs` and `ys` separately before combining. May not resolve all ties between the combined samples.
+      - `false`: Uses the data as-is, without attempting to handle ties explicitly (may lead to less accurate p-values, especially with the exact method).
+  - `:correct?` (boolean, default `true`): Apply continuity correction when using the `:exact` calculation method for a more accurate p-value especially for smaller sample sizes.
+
+Returns a map containing:
+
+
+- `:nx`: Number of observations in `xs` (after `:distinct?` processing if applicable).
+- `:ny`: Number of observations in `ys` (after `:distinct?` processing if applicable).
+- `:n`: Number of observations `nx+ny` for `:exact`, effective sample size `nx*ny / (nx+ny)` for `:approximate`.
+- `:dp`: Maximum positive difference (ECDF(xs) - ECDF(ys)).
+- `:dn`: Maximum positive difference (ECDF(ys) - ECDF(xs)).
+- `:d`: The KS test statistic (max absolute difference: `max(dp, dn)`).
+- `:stat`: The specific statistic used for p-value calculation (`d`, `dp`, or `dn` for exact; scaled version for approximate).
+- `:KS`: Alias for `:stat`.
+- `:p-value`: The p-value associated with the test statistic and `:sides`.
+- `:sides`: The alternative hypothesis side used.
+- `:method`: The calculation method used (`:exact` or `:approximate`).
+
+Note on Ties: The KS test is strictly defined for continuous distributions where ties have zero probability.
+The presence of ties in sample data affects the p-value calculation. The `:distinct?` option provides ways to manage this, with `:jitter` being a common pragmatic choice.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/goodness_of_fit.clj#L406){.reference-source}
+
+
+##### `ad-test-one-sample` {#ref-fastmath-stats--ad_test_one_sample .reference-entry}
+
+::: {.reference-arglists}
+`(ad-test-one-sample xs)`  
+`(ad-test-one-sample xs distribution-or-ys)`  
+`(ad-test-one-sample xs distribution-or-ys params)`  
+:::
+
+Performs the Anderson-Darling (AD) test for goodness-of-fit.
+
+This test assesses the null hypothesis that a sample `xs` comes from a
+specified theoretical distribution or another empirical distribution. It is
+sensitive to differences in the tails of the distributions.
+
+Parameters:
+
+
+- `xs` (seq of numbers): The sample data to be tested.
+- `distribution-or-ys` (optional):
+  - A `fastmath.random` distribution object to test against. If omitted, defaults
+    to the standard normal distribution (`fastmath.random/default-normal`).
+
+  - A sequence of numbers (`ys`). In this case, an empirical distribution is
+    estimated from `ys` using Kernel Density Estimation (KDE) or an enumerated
+    distribution (see `:kernel` option).
+
+- `params` (map, optional): Options map:
+  - `:sides` (keyword, default `:right`): Specifies the side(s) of the
+    A^2 statistic's distribution used for p-value calculation.
+
+    - `:right` (default): Tests if the observed A^2 statistic is significantly
+      large (standard approach for AD test, indicating poor fit).
+
+    - `:left`: Tests if the observed A^2 statistic is significantly small.
+    - `:two-sided`: Tests if the observed A^2 statistic is extreme in either tail.
+  - `:kernel` (keyword, default `:gaussian`): Used only when `distribution-or-ys`
+    is a sequence. Specifies the method to estimate the empirical distribution:
+
+      - `:gaussian` (or other KDE kernels): Uses Kernel Density Estimation.
+      - `:enumerated`: Creates a discrete empirical distribution from `ys`.
+  - `:bandwidth` (double, optional): Bandwidth for KDE (if applicable).
+
+A sequence `ys` is treated as the exact true distribution, its own sampling error is ignored. The p-value is then too small: samples from the same distribution are rejected far more often than the significance level. Use [`ks-test-two-samples`](#ref-fastmath-stats--ks_test_two_samples) to compare two samples.
+
+Returns a map containing:
+
+
+- `:A2`: The Anderson-Darling test statistic (A^2).
+- `:stat`: Alias for `:A2`.
+- `:p-value`: The p-value associated with the test statistic and the specified `:sides`.
+- `:n`: Sample size of `xs`.
+- `:mean`: Mean of the sample `xs` (for context).
+- `:stddev`: Standard deviation of the sample `xs` (for context).
+- `:sides`: The alternative hypothesis side used for p-value calculation.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/goodness_of_fit.clj#L129){.reference-source}
+
+
+##### `cvm-test-one-sample` {#ref-fastmath-stats--cvm_test_one_sample .reference-entry}
+
+::: {.reference-arglists}
+`(cvm-test-one-sample xs)`  
+`(cvm-test-one-sample xs distribution-or-ys)`  
+`(cvm-test-one-sample xs distribution-or-ys params)`  
+:::
+
+Performs the Cramer-von Mises (CvM) test for goodness-of-fit.
+
+This test assesses the null hypothesis that a sample `xs` comes from a specified theoretical distribution or another empirical distribution. It uses the squared distance between the empirical and the theoretical cumulative distribution functions, which makes it more sensitive to differences along the whole range than the Kolmogorov-Smirnov test, and less focused on the tails than the Anderson-Darling test.
+
+Parameters:
+
+
+- `xs` (seq of numbers): The sample data to be tested.
+- `distribution-or-ys` (optional):
+  - A `fastmath.random` distribution object to test against. If omitted, defaults to the standard normal distribution (`fastmath.random/default-normal`).
+  - A sequence of numbers (`ys`). In this case, an empirical distribution is estimated from `ys` using Kernel Density Estimation (KDE) or an enumerated distribution (see `:kernel` option).
+- `params` (map, optional): Options map:
+  - `:sides` (keyword, default `:right`): Specifies the side(s) of the statistic's distribution used for the p-value.
+    - `:right` (default): Tests if the observed statistic is significantly large (indicating poor fit).
+    - `:left`: Tests if the observed statistic is significantly small.
+    - `:two-sided`: Tests if the observed statistic is extreme in either tail.
+  - `:kernel` (keyword, default `:gaussian`): Used only when `distribution-or-ys` is a sequence. `:gaussian` (or other KDE kernels) uses Kernel Density Estimation, `:enumerated` creates a discrete empirical distribution from `ys`.
+  - `:bandwidth` (double, optional): Bandwidth for KDE (if applicable).
+
+A sequence `ys` is treated as the exact true distribution, its own sampling error is ignored. The p-value is then too small: samples from the same distribution are rejected far more often than the significance level. Use [`ks-test-two-samples`](#ref-fastmath-stats--ks_test_two_samples) to compare two samples.
+
+Returns a map containing:
+
+
+- `:W2`: The Cramer-von Mises statistic, see [`cvm-statistic`](#ref-fastmath-stats--cvm_statistic).
+- `:stat`: Alias for `:W2`.
+- `:p-value`: The p-value associated with the statistic and the specified `:sides`.
+- `:n`: Sample size of `xs`.
+- `:mean`: Mean of the sample `xs` (for context).
+- `:stddev`: Standard deviation of the sample `xs` (for context).
+- `:sides`: The alternative hypothesis side used for the p-value.
+
+The p-value uses the finite-sample distribution of the statistic for the sample size `n`, so it differs slightly from the asymptotic p-value (for example by about `1e-3` at `n` equal to 5 against the value of R `goftest::cvm.test`, and by about `1e-5` at `n` equal to 30). The parameters of the tested distribution are treated as known: when they are estimated from `xs`, the p-value is too large.
+
+See also [`cvm-statistic`](#ref-fastmath-stats--cvm_statistic), [`ad-test-one-sample`](#ref-fastmath-stats--ad_test_one_sample), [`ks-test-one-sample`](#ref-fastmath-stats--ks_test_one_sample).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/goodness_of_fit.clj#L187){.reference-source}
+
+
+##### `ks-statistic` {#ref-fastmath-stats--ks_statistic .reference-entry}
+
+::: {.reference-arglists}
+`(ks-statistic xs distribution)`  
+`(ks-statistic xs distribution {:keys [sorted?]})`  
+:::
+
+Calculates the Kolmogorov-Smirnov statistic of a sample against a distribution.
+
+The statistic is the largest absolute difference between the empirical cumulative distribution function of `xs` and the cumulative distribution function of `distribution`. Unlike [`ks-test-one-sample`](#ref-fastmath-stats--ks_test_one_sample) it returns the statistic only, keeps all observations (ties included) and does not compute a p-value, so it is suitable as an objective for fitting a distribution or for ranking candidate distributions.
+
+Parameters:
+
+
+- `xs` (sequence of numbers): The sample.
+- `distribution`: A `fastmath.random` distribution.
+- `params` (map, optional):
+  - `:sorted?` (boolean, default `false`): Set to `true` when `xs` is already sorted ascending, to skip sorting.
+
+Returns the statistic as a double, in `[0, 1]`. Throws `ex-info` for empty `xs`. The result is `NaN` when the cumulative distribution function returns `NaN`.
+
+For discrete and mixed distributions the statistic is still computed from the cumulative distribution function, but it is only descriptive: its null distribution is not the one used by [`ks-test-one-sample`](#ref-fastmath-stats--ks_test_one_sample).
+
+See also [`ks-test-one-sample`](#ref-fastmath-stats--ks_test_one_sample), [`cvm-statistic`](#ref-fastmath-stats--cvm_statistic), [`ad-statistic`](#ref-fastmath-stats--ad_statistic).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/goodness_of_fit.clj#L26){.reference-source}
+
+
+##### `ad-statistic` {#ref-fastmath-stats--ad_statistic .reference-entry}
+
+::: {.reference-arglists}
+`(ad-statistic xs distribution)`  
+`(ad-statistic xs distribution params)`  
+:::
+
+Calculates the Anderson-Darling statistic, or one of its variants, of a sample against a distribution.
+
+The statistic gives more weight to the tails of the distribution than [`cvm-statistic`](#ref-fastmath-stats--cvm_statistic). The default `:ad` is the classic `A2`, the one returned by [`ad-test-one-sample`](#ref-fastmath-stats--ad_test_one_sample). The variants put the weight on one tail only (`:adr` right, `:adl` left) or use second-order weights (`:ad2r`, `:ad2l`, `:ad2`), as used for the minimum goodness-of-fit estimation of distribution parameters. The upper tail probabilities are taken from `ccdf`, which keeps the precision in the right tail.
+
+Parameters:
+
+
+- `xs` (sequence of numbers): The sample.
+- `distribution`: A `fastmath.random` distribution.
+- `params` (map, optional):
+  - `:variant` (keyword, default `:ad`): One of `:ad`, `:adr`, `:adl`, `:ad2r`, `:ad2l`, `:ad2`.
+  - `:sorted?` (boolean, default `false`): Set to `true` when `xs` is already sorted ascending, to skip sorting.
+
+Returns the statistic as a double. A `NaN` result, which comes from a distribution whose cumulative distribution function is `0` or `1` at observations, is returned as `##Inf`, so the value can be minimized. Throws `ex-info` for empty `xs` or an unknown `:variant`.
+
+For discrete and mixed distributions the statistic is still computed from the cumulative distribution function, but it is only descriptive.
+
+See also [`ad-test-one-sample`](#ref-fastmath-stats--ad_test_one_sample), [`ks-statistic`](#ref-fastmath-stats--ks_statistic), [`cvm-statistic`](#ref-fastmath-stats--cvm_statistic).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/goodness_of_fit.clj#L81){.reference-source}
+
+
+##### `cvm-statistic` {#ref-fastmath-stats--cvm_statistic .reference-entry}
+
+::: {.reference-arglists}
+`(cvm-statistic xs distribution)`  
+`(cvm-statistic xs distribution {:keys [sorted?]})`  
+:::
+
+Calculates the Cramer-von Mises statistic of a sample against a distribution.
+
+The statistic `W2` measures the squared distance between the empirical cumulative distribution function of `xs` and the cumulative distribution function of `distribution`: `W2 = 1 / (12 n) + sum_i (F(x_(i)) - (2 i - 1) / (2 n))^2` over the sorted observations. It returns the statistic only, without a p-value, so it is suitable as an objective for fitting a distribution or for ranking candidate distributions.
+
+Parameters:
+
+
+- `xs` (sequence of numbers): The sample.
+- `distribution`: A `fastmath.random` distribution.
+- `params` (map, optional):
+  - `:sorted?` (boolean, default `false`): Set to `true` when `xs` is already sorted ascending, to skip sorting.
+
+Returns the statistic as a double, non-negative. Throws `ex-info` for empty `xs`. The result is `NaN` when the cumulative distribution function returns `NaN`.
+
+For discrete and mixed distributions the statistic is still computed from the cumulative distribution function, but it is only descriptive.
+
+See also [`ks-statistic`](#ref-fastmath-stats--ks_statistic), [`ad-statistic`](#ref-fastmath-stats--ad_statistic), [`cvm-test-one-sample`](#ref-fastmath-stats--cvm_test_one_sample).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/goodness_of_fit.clj#L53){.reference-source}
+
+
+### Counts {.unnumbered}
+
+##### `chisq-test` {#ref-fastmath-stats--chisq_test .reference-entry}
+
+::: {.reference-arglists}
+`(chisq-test contingency-table-or-xs)`  
+`(chisq-test contingency-table-or-xs params)`  
+:::
+
+Chi square test, a power divergence test for `lambda` 1.0
+
+Performs a power divergence test, which encompasses several common statistical tests
+like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter.
+This function can perform either a goodness-of-fit test or a test for independence
+in a contingency table.
+
+Usage:
+
+1.  **Goodness-of-Fit (GOF):**
+
+    - Input: `observed-counts` (sequence of numbers) and `:p` (expected probabilities/weights).
+    - Input: `data` (sequence of numbers) and `:p` (a distribution object).
+      In this case, a histogram of `data` is created (controlled by `:bins`) and
+      compared against the probability mass/density of the distribution in those bins.
+
+2.  **Test for Independence:**
+
+    - Input: `contingency-table` (2D sequence or map format). The `:p` option is ignored.
+
+Options map:
+
+
+* `:lambda` (double, default: `2/3`): Determines the specific test statistic. Common values:
+    * `1.0`: Pearson Chi-squared test ([`chisq-test`](#ref-fastmath-stats--chisq_test)).
+    * `0.0`: G-test / Multinomial Likelihood Ratio test ([`multinomial-likelihood-ratio-test`](#ref-fastmath-stats--multinomial_likelihood_ratio_test)).
+    * `-0.5`: Freeman-Tukey test ([`freeman-tukey-test`](#ref-fastmath-stats--freeman_tukey_test)).
+    * `-1.0`: Minimum Discrimination Information test ([`minimum-discrimination-information-test`](#ref-fastmath-stats--minimum_discrimination_information_test)).
+    * `-2.0`: Neyman Modified Chi-squared test ([`neyman-modified-chisq-test`](#ref-fastmath-stats--neyman_modified_chisq_test)).
+    * `2/3`: Cressie-Read test (default, [`cressie-read-test`](#ref-fastmath-stats--cressie_read_test)).
+* `:p` (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts)
+  or a `fastmath.random` distribution object (for GOF with data). Ignored for independence tests.
+
+* `:alpha` (double, default: `0.05`): Significance level for confidence intervals. Throws `ex-info` unless it is between 0 and 1.
+* `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
+  (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
+
+* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
+  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
+
+* `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
+* `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
+* `:ddof` (long, default: `0`): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.
+* `:bins` (number, keyword, or seq): Used only for GOF test against a distribution.
+  Specifies the number of bins, an estimation method (see [`histogram`](statistics.histograms.html#ref-fastmath-stats--histogram)), or explicit bin edges for histogram creation.
+
+Returns a map containing:
+
+
+- `:stat`: The calculated power divergence test statistic.
+  Cells with a zero observed count are allowed: they give `##Inf` (and the p-value `0.0`) for `:lambda` equal to
+  or lower than `-1.0`, and a finite term otherwise.
+
+- `:chi2`: Alias for `:stat`.
+- `:df`: Degrees of freedom for the test.
+- `:p-value`: The p-value associated with the test statistic.
+- `:n`: Total number of observations.
+- `:estimate`: Observed proportions.
+- `:expected`: Expected counts or proportions under the null hypothesis.
+- `:confidence-interval`: Bootstrap confidence intervals for the observed proportions.
+- `:lambda`, `:alpha`, `:sides`, `:ci-sides`: Input options used.
+- `:yates`, `:yates-p-value`: Present only for a test for independence on a 2x2 contingency table
+  (i.e. `:df` is `1`). `:yates` is the same `:lambda`-family statistic recomputed after applying
+  Yates' continuity correction (each cell's observed count is shifted towards its expected count
+  by `min(0.5, |observed-expected|)`), matching R's `chisq.test(correct=TRUE)` and SciPy's
+  `chi2_contingency(correction=True)`. `:yates-p-value` is the corresponding p-value. The
+  correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit
+  tests, matching the reference implementations above.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L361){.reference-source}
+
+
+##### `power-divergence-test` {#ref-fastmath-stats--power_divergence_test .reference-entry}
+
+::: {.reference-arglists}
+`(power-divergence-test contingency-table-or-xs)`  
+`(power-divergence-test contingency-table-or-xs params)`  
+:::
+
+Performs a power divergence test, which encompasses several common statistical tests
+like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter.
+This function can perform either a goodness-of-fit test or a test for independence
+in a contingency table.
+
+Usage:
+
+1.  **Goodness-of-Fit (GOF):**
+
+    - Input: `observed-counts` (sequence of numbers) and `:p` (expected probabilities/weights).
+    - Input: `data` (sequence of numbers) and `:p` (a distribution object).
+      In this case, a histogram of `data` is created (controlled by `:bins`) and
+      compared against the probability mass/density of the distribution in those bins.
+
+2.  **Test for Independence:**
+
+    - Input: `contingency-table` (2D sequence or map format). The `:p` option is ignored.
+
+Options map:
+
+
+* `:lambda` (double, default: `2/3`): Determines the specific test statistic. Common values:
+    * `1.0`: Pearson Chi-squared test ([`chisq-test`](#ref-fastmath-stats--chisq_test)).
+    * `0.0`: G-test / Multinomial Likelihood Ratio test ([`multinomial-likelihood-ratio-test`](#ref-fastmath-stats--multinomial_likelihood_ratio_test)).
+    * `-0.5`: Freeman-Tukey test ([`freeman-tukey-test`](#ref-fastmath-stats--freeman_tukey_test)).
+    * `-1.0`: Minimum Discrimination Information test ([`minimum-discrimination-information-test`](#ref-fastmath-stats--minimum_discrimination_information_test)).
+    * `-2.0`: Neyman Modified Chi-squared test ([`neyman-modified-chisq-test`](#ref-fastmath-stats--neyman_modified_chisq_test)).
+    * `2/3`: Cressie-Read test (default, [`cressie-read-test`](#ref-fastmath-stats--cressie_read_test)).
+* `:p` (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts)
+  or a `fastmath.random` distribution object (for GOF with data). Ignored for independence tests.
+
+* `:alpha` (double, default: `0.05`): Significance level for confidence intervals. Throws `ex-info` unless it is between 0 and 1.
+* `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
+  (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
+
+* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
+  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
+
+* `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
+* `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
+* `:ddof` (long, default: `0`): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.
+* `:bins` (number, keyword, or seq): Used only for GOF test against a distribution.
+  Specifies the number of bins, an estimation method (see [`histogram`](statistics.histograms.html#ref-fastmath-stats--histogram)), or explicit bin edges for histogram creation.
+
+Returns a map containing:
+
+
+- `:stat`: The calculated power divergence test statistic.
+  Cells with a zero observed count are allowed: they give `##Inf` (and the p-value `0.0`) for `:lambda` equal to
+  or lower than `-1.0`, and a finite term otherwise.
+
+- `:chi2`: Alias for `:stat`.
+- `:df`: Degrees of freedom for the test.
+- `:p-value`: The p-value associated with the test statistic.
+- `:n`: Total number of observations.
+- `:estimate`: Observed proportions.
+- `:expected`: Expected counts or proportions under the null hypothesis.
+- `:confidence-interval`: Bootstrap confidence intervals for the observed proportions.
+- `:lambda`, `:alpha`, `:sides`, `:ci-sides`: Input options used.
+- `:yates`, `:yates-p-value`: Present only for a test for independence on a 2x2 contingency table
+  (i.e. `:df` is `1`). `:yates` is the same `:lambda`-family statistic recomputed after applying
+  Yates' continuity correction (each cell's observed count is shifted towards its expected count
+  by `min(0.5, |observed-expected|)`), matching R's `chisq.test(correct=TRUE)` and SciPy's
+  `chi2_contingency(correction=True)`. `:yates-p-value` is the corresponding p-value. The
+  correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit
+  tests, matching the reference implementations above.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L280){.reference-source}
+
+
+##### `multinomial-likelihood-ratio-test` {#ref-fastmath-stats--multinomial_likelihood_ratio_test .reference-entry}
+
+::: {.reference-arglists}
+`(multinomial-likelihood-ratio-test contingency-table-or-xs)`  
+`(multinomial-likelihood-ratio-test contingency-table-or-xs params)`  
+:::
+
+Multinomial likelihood ratio test, a power divergence test for `lambda` 0.0
+
+Performs a power divergence test, which encompasses several common statistical tests
+like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter.
+This function can perform either a goodness-of-fit test or a test for independence
+in a contingency table.
+
+Usage:
+
+1.  **Goodness-of-Fit (GOF):**
+
+    - Input: `observed-counts` (sequence of numbers) and `:p` (expected probabilities/weights).
+    - Input: `data` (sequence of numbers) and `:p` (a distribution object).
+      In this case, a histogram of `data` is created (controlled by `:bins`) and
+      compared against the probability mass/density of the distribution in those bins.
+
+2.  **Test for Independence:**
+
+    - Input: `contingency-table` (2D sequence or map format). The `:p` option is ignored.
+
+Options map:
+
+
+* `:lambda` (double, default: `2/3`): Determines the specific test statistic. Common values:
+    * `1.0`: Pearson Chi-squared test ([`chisq-test`](#ref-fastmath-stats--chisq_test)).
+    * `0.0`: G-test / Multinomial Likelihood Ratio test ([`multinomial-likelihood-ratio-test`](#ref-fastmath-stats--multinomial_likelihood_ratio_test)).
+    * `-0.5`: Freeman-Tukey test ([`freeman-tukey-test`](#ref-fastmath-stats--freeman_tukey_test)).
+    * `-1.0`: Minimum Discrimination Information test ([`minimum-discrimination-information-test`](#ref-fastmath-stats--minimum_discrimination_information_test)).
+    * `-2.0`: Neyman Modified Chi-squared test ([`neyman-modified-chisq-test`](#ref-fastmath-stats--neyman_modified_chisq_test)).
+    * `2/3`: Cressie-Read test (default, [`cressie-read-test`](#ref-fastmath-stats--cressie_read_test)).
+* `:p` (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts)
+  or a `fastmath.random` distribution object (for GOF with data). Ignored for independence tests.
+
+* `:alpha` (double, default: `0.05`): Significance level for confidence intervals. Throws `ex-info` unless it is between 0 and 1.
+* `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
+  (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
+
+* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
+  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
+
+* `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
+* `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
+* `:ddof` (long, default: `0`): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.
+* `:bins` (number, keyword, or seq): Used only for GOF test against a distribution.
+  Specifies the number of bins, an estimation method (see [`histogram`](statistics.histograms.html#ref-fastmath-stats--histogram)), or explicit bin edges for histogram creation.
+
+Returns a map containing:
+
+
+- `:stat`: The calculated power divergence test statistic.
+  Cells with a zero observed count are allowed: they give `##Inf` (and the p-value `0.0`) for `:lambda` equal to
+  or lower than `-1.0`, and a finite term otherwise.
+
+- `:chi2`: Alias for `:stat`.
+- `:df`: Degrees of freedom for the test.
+- `:p-value`: The p-value associated with the test statistic.
+- `:n`: Total number of observations.
+- `:estimate`: Observed proportions.
+- `:expected`: Expected counts or proportions under the null hypothesis.
+- `:confidence-interval`: Bootstrap confidence intervals for the observed proportions.
+- `:lambda`, `:alpha`, `:sides`, `:ci-sides`: Input options used.
+- `:yates`, `:yates-p-value`: Present only for a test for independence on a 2x2 contingency table
+  (i.e. `:df` is `1`). `:yates` is the same `:lambda`-family statistic recomputed after applying
+  Yates' continuity correction (each cell's observed count is shifted towards its expected count
+  by `min(0.5, |observed-expected|)`), matching R's `chisq.test(correct=TRUE)` and SciPy's
+  `chi2_contingency(correction=True)`. `:yates-p-value` is the corresponding p-value. The
+  correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit
+  tests, matching the reference implementations above.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L367){.reference-source}
+
+
+##### `minimum-discrimination-information-test` {#ref-fastmath-stats--minimum_discrimination_information_test .reference-entry}
+
+::: {.reference-arglists}
+`(minimum-discrimination-information-test contingency-table-or-xs)`  
+`(minimum-discrimination-information-test contingency-table-or-xs params)`  
+:::
+
+Minimum discrimination information test, a power divergence test for `lambda` -1.0
+
+Performs a power divergence test, which encompasses several common statistical tests
+like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter.
+This function can perform either a goodness-of-fit test or a test for independence
+in a contingency table.
+
+Usage:
+
+1.  **Goodness-of-Fit (GOF):**
+
+    - Input: `observed-counts` (sequence of numbers) and `:p` (expected probabilities/weights).
+    - Input: `data` (sequence of numbers) and `:p` (a distribution object).
+      In this case, a histogram of `data` is created (controlled by `:bins`) and
+      compared against the probability mass/density of the distribution in those bins.
+
+2.  **Test for Independence:**
+
+    - Input: `contingency-table` (2D sequence or map format). The `:p` option is ignored.
+
+Options map:
+
+
+* `:lambda` (double, default: `2/3`): Determines the specific test statistic. Common values:
+    * `1.0`: Pearson Chi-squared test ([`chisq-test`](#ref-fastmath-stats--chisq_test)).
+    * `0.0`: G-test / Multinomial Likelihood Ratio test ([`multinomial-likelihood-ratio-test`](#ref-fastmath-stats--multinomial_likelihood_ratio_test)).
+    * `-0.5`: Freeman-Tukey test ([`freeman-tukey-test`](#ref-fastmath-stats--freeman_tukey_test)).
+    * `-1.0`: Minimum Discrimination Information test ([`minimum-discrimination-information-test`](#ref-fastmath-stats--minimum_discrimination_information_test)).
+    * `-2.0`: Neyman Modified Chi-squared test ([`neyman-modified-chisq-test`](#ref-fastmath-stats--neyman_modified_chisq_test)).
+    * `2/3`: Cressie-Read test (default, [`cressie-read-test`](#ref-fastmath-stats--cressie_read_test)).
+* `:p` (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts)
+  or a `fastmath.random` distribution object (for GOF with data). Ignored for independence tests.
+
+* `:alpha` (double, default: `0.05`): Significance level for confidence intervals. Throws `ex-info` unless it is between 0 and 1.
+* `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
+  (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
+
+* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
+  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
+
+* `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
+* `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
+* `:ddof` (long, default: `0`): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.
+* `:bins` (number, keyword, or seq): Used only for GOF test against a distribution.
+  Specifies the number of bins, an estimation method (see [`histogram`](statistics.histograms.html#ref-fastmath-stats--histogram)), or explicit bin edges for histogram creation.
+
+Returns a map containing:
+
+
+- `:stat`: The calculated power divergence test statistic.
+  Cells with a zero observed count are allowed: they give `##Inf` (and the p-value `0.0`) for `:lambda` equal to
+  or lower than `-1.0`, and a finite term otherwise.
+
+- `:chi2`: Alias for `:stat`.
+- `:df`: Degrees of freedom for the test.
+- `:p-value`: The p-value associated with the test statistic.
+- `:n`: Total number of observations.
+- `:estimate`: Observed proportions.
+- `:expected`: Expected counts or proportions under the null hypothesis.
+- `:confidence-interval`: Bootstrap confidence intervals for the observed proportions.
+- `:lambda`, `:alpha`, `:sides`, `:ci-sides`: Input options used.
+- `:yates`, `:yates-p-value`: Present only for a test for independence on a 2x2 contingency table
+  (i.e. `:df` is `1`). `:yates` is the same `:lambda`-family statistic recomputed after applying
+  Yates' continuity correction (each cell's observed count is shifted towards its expected count
+  by `min(0.5, |observed-expected|)`), matching R's `chisq.test(correct=TRUE)` and SciPy's
+  `chi2_contingency(correction=True)`. `:yates-p-value` is the corresponding p-value. The
+  correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit
+  tests, matching the reference implementations above.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L373){.reference-source}
+
+
+##### `neyman-modified-chisq-test` {#ref-fastmath-stats--neyman_modified_chisq_test .reference-entry}
+
+::: {.reference-arglists}
+`(neyman-modified-chisq-test contingency-table-or-xs)`  
+`(neyman-modified-chisq-test contingency-table-or-xs params)`  
+:::
+
+Neyman modifield chi square test, a power divergence test for `lambda` -2.0
+
+Performs a power divergence test, which encompasses several common statistical tests
+like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter.
+This function can perform either a goodness-of-fit test or a test for independence
+in a contingency table.
+
+Usage:
+
+1.  **Goodness-of-Fit (GOF):**
+
+    - Input: `observed-counts` (sequence of numbers) and `:p` (expected probabilities/weights).
+    - Input: `data` (sequence of numbers) and `:p` (a distribution object).
+      In this case, a histogram of `data` is created (controlled by `:bins`) and
+      compared against the probability mass/density of the distribution in those bins.
+
+2.  **Test for Independence:**
+
+    - Input: `contingency-table` (2D sequence or map format). The `:p` option is ignored.
+
+Options map:
+
+
+* `:lambda` (double, default: `2/3`): Determines the specific test statistic. Common values:
+    * `1.0`: Pearson Chi-squared test ([`chisq-test`](#ref-fastmath-stats--chisq_test)).
+    * `0.0`: G-test / Multinomial Likelihood Ratio test ([`multinomial-likelihood-ratio-test`](#ref-fastmath-stats--multinomial_likelihood_ratio_test)).
+    * `-0.5`: Freeman-Tukey test ([`freeman-tukey-test`](#ref-fastmath-stats--freeman_tukey_test)).
+    * `-1.0`: Minimum Discrimination Information test ([`minimum-discrimination-information-test`](#ref-fastmath-stats--minimum_discrimination_information_test)).
+    * `-2.0`: Neyman Modified Chi-squared test ([`neyman-modified-chisq-test`](#ref-fastmath-stats--neyman_modified_chisq_test)).
+    * `2/3`: Cressie-Read test (default, [`cressie-read-test`](#ref-fastmath-stats--cressie_read_test)).
+* `:p` (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts)
+  or a `fastmath.random` distribution object (for GOF with data). Ignored for independence tests.
+
+* `:alpha` (double, default: `0.05`): Significance level for confidence intervals. Throws `ex-info` unless it is between 0 and 1.
+* `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
+  (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
+
+* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
+  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
+
+* `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
+* `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
+* `:ddof` (long, default: `0`): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.
+* `:bins` (number, keyword, or seq): Used only for GOF test against a distribution.
+  Specifies the number of bins, an estimation method (see [`histogram`](statistics.histograms.html#ref-fastmath-stats--histogram)), or explicit bin edges for histogram creation.
+
+Returns a map containing:
+
+
+- `:stat`: The calculated power divergence test statistic.
+  Cells with a zero observed count are allowed: they give `##Inf` (and the p-value `0.0`) for `:lambda` equal to
+  or lower than `-1.0`, and a finite term otherwise.
+
+- `:chi2`: Alias for `:stat`.
+- `:df`: Degrees of freedom for the test.
+- `:p-value`: The p-value associated with the test statistic.
+- `:n`: Total number of observations.
+- `:estimate`: Observed proportions.
+- `:expected`: Expected counts or proportions under the null hypothesis.
+- `:confidence-interval`: Bootstrap confidence intervals for the observed proportions.
+- `:lambda`, `:alpha`, `:sides`, `:ci-sides`: Input options used.
+- `:yates`, `:yates-p-value`: Present only for a test for independence on a 2x2 contingency table
+  (i.e. `:df` is `1`). `:yates` is the same `:lambda`-family statistic recomputed after applying
+  Yates' continuity correction (each cell's observed count is shifted towards its expected count
+  by `min(0.5, |observed-expected|)`), matching R's `chisq.test(correct=TRUE)` and SciPy's
+  `chi2_contingency(correction=True)`. `:yates-p-value` is the corresponding p-value. The
+  correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit
+  tests, matching the reference implementations above.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L379){.reference-source}
+
+
+##### `freeman-tukey-test` {#ref-fastmath-stats--freeman_tukey_test .reference-entry}
+
+::: {.reference-arglists}
+`(freeman-tukey-test contingency-table-or-xs)`  
+`(freeman-tukey-test contingency-table-or-xs params)`  
+:::
+
+Freeman-Tukey test, a power divergence test for `lambda` -0.5
+
+Performs a power divergence test, which encompasses several common statistical tests
+like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter.
+This function can perform either a goodness-of-fit test or a test for independence
+in a contingency table.
+
+Usage:
+
+1.  **Goodness-of-Fit (GOF):**
+
+    - Input: `observed-counts` (sequence of numbers) and `:p` (expected probabilities/weights).
+    - Input: `data` (sequence of numbers) and `:p` (a distribution object).
+      In this case, a histogram of `data` is created (controlled by `:bins`) and
+      compared against the probability mass/density of the distribution in those bins.
+
+2.  **Test for Independence:**
+
+    - Input: `contingency-table` (2D sequence or map format). The `:p` option is ignored.
+
+Options map:
+
+
+* `:lambda` (double, default: `2/3`): Determines the specific test statistic. Common values:
+    * `1.0`: Pearson Chi-squared test ([`chisq-test`](#ref-fastmath-stats--chisq_test)).
+    * `0.0`: G-test / Multinomial Likelihood Ratio test ([`multinomial-likelihood-ratio-test`](#ref-fastmath-stats--multinomial_likelihood_ratio_test)).
+    * `-0.5`: Freeman-Tukey test ([`freeman-tukey-test`](#ref-fastmath-stats--freeman_tukey_test)).
+    * `-1.0`: Minimum Discrimination Information test ([`minimum-discrimination-information-test`](#ref-fastmath-stats--minimum_discrimination_information_test)).
+    * `-2.0`: Neyman Modified Chi-squared test ([`neyman-modified-chisq-test`](#ref-fastmath-stats--neyman_modified_chisq_test)).
+    * `2/3`: Cressie-Read test (default, [`cressie-read-test`](#ref-fastmath-stats--cressie_read_test)).
+* `:p` (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts)
+  or a `fastmath.random` distribution object (for GOF with data). Ignored for independence tests.
+
+* `:alpha` (double, default: `0.05`): Significance level for confidence intervals. Throws `ex-info` unless it is between 0 and 1.
+* `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
+  (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
+
+* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
+  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
+
+* `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
+* `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
+* `:ddof` (long, default: `0`): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.
+* `:bins` (number, keyword, or seq): Used only for GOF test against a distribution.
+  Specifies the number of bins, an estimation method (see [`histogram`](statistics.histograms.html#ref-fastmath-stats--histogram)), or explicit bin edges for histogram creation.
+
+Returns a map containing:
+
+
+- `:stat`: The calculated power divergence test statistic.
+  Cells with a zero observed count are allowed: they give `##Inf` (and the p-value `0.0`) for `:lambda` equal to
+  or lower than `-1.0`, and a finite term otherwise.
+
+- `:chi2`: Alias for `:stat`.
+- `:df`: Degrees of freedom for the test.
+- `:p-value`: The p-value associated with the test statistic.
+- `:n`: Total number of observations.
+- `:estimate`: Observed proportions.
+- `:expected`: Expected counts or proportions under the null hypothesis.
+- `:confidence-interval`: Bootstrap confidence intervals for the observed proportions.
+- `:lambda`, `:alpha`, `:sides`, `:ci-sides`: Input options used.
+- `:yates`, `:yates-p-value`: Present only for a test for independence on a 2x2 contingency table
+  (i.e. `:df` is `1`). `:yates` is the same `:lambda`-family statistic recomputed after applying
+  Yates' continuity correction (each cell's observed count is shifted towards its expected count
+  by `min(0.5, |observed-expected|)`), matching R's `chisq.test(correct=TRUE)` and SciPy's
+  `chi2_contingency(correction=True)`. `:yates-p-value` is the corresponding p-value. The
+  correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit
+  tests, matching the reference implementations above.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L385){.reference-source}
+
+
+##### `cressie-read-test` {#ref-fastmath-stats--cressie_read_test .reference-entry}
+
+::: {.reference-arglists}
+`(cressie-read-test contingency-table-or-xs)`  
+`(cressie-read-test contingency-table-or-xs params)`  
+:::
+
+Cressie-Read test, a power divergence test for `lambda` 2/3
+
+Performs a power divergence test, which encompasses several common statistical tests
+like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter.
+This function can perform either a goodness-of-fit test or a test for independence
+in a contingency table.
+
+Usage:
+
+1.  **Goodness-of-Fit (GOF):**
+
+    - Input: `observed-counts` (sequence of numbers) and `:p` (expected probabilities/weights).
+    - Input: `data` (sequence of numbers) and `:p` (a distribution object).
+      In this case, a histogram of `data` is created (controlled by `:bins`) and
+      compared against the probability mass/density of the distribution in those bins.
+
+2.  **Test for Independence:**
+
+    - Input: `contingency-table` (2D sequence or map format). The `:p` option is ignored.
+
+Options map:
+
+
+* `:lambda` (double, default: `2/3`): Determines the specific test statistic. Common values:
+    * `1.0`: Pearson Chi-squared test ([`chisq-test`](#ref-fastmath-stats--chisq_test)).
+    * `0.0`: G-test / Multinomial Likelihood Ratio test ([`multinomial-likelihood-ratio-test`](#ref-fastmath-stats--multinomial_likelihood_ratio_test)).
+    * `-0.5`: Freeman-Tukey test ([`freeman-tukey-test`](#ref-fastmath-stats--freeman_tukey_test)).
+    * `-1.0`: Minimum Discrimination Information test ([`minimum-discrimination-information-test`](#ref-fastmath-stats--minimum_discrimination_information_test)).
+    * `-2.0`: Neyman Modified Chi-squared test ([`neyman-modified-chisq-test`](#ref-fastmath-stats--neyman_modified_chisq_test)).
+    * `2/3`: Cressie-Read test (default, [`cressie-read-test`](#ref-fastmath-stats--cressie_read_test)).
+* `:p` (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts)
+  or a `fastmath.random` distribution object (for GOF with data). Ignored for independence tests.
+
+* `:alpha` (double, default: `0.05`): Significance level for confidence intervals. Throws `ex-info` unless it is between 0 and 1.
+* `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
+  (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
+
+* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
+  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
+
+* `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
+* `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
+* `:ddof` (long, default: `0`): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.
+* `:bins` (number, keyword, or seq): Used only for GOF test against a distribution.
+  Specifies the number of bins, an estimation method (see [`histogram`](statistics.histograms.html#ref-fastmath-stats--histogram)), or explicit bin edges for histogram creation.
+
+Returns a map containing:
+
+
+- `:stat`: The calculated power divergence test statistic.
+  Cells with a zero observed count are allowed: they give `##Inf` (and the p-value `0.0`) for `:lambda` equal to
+  or lower than `-1.0`, and a finite term otherwise.
+
+- `:chi2`: Alias for `:stat`.
+- `:df`: Degrees of freedom for the test.
+- `:p-value`: The p-value associated with the test statistic.
+- `:n`: Total number of observations.
+- `:estimate`: Observed proportions.
+- `:expected`: Expected counts or proportions under the null hypothesis.
+- `:confidence-interval`: Bootstrap confidence intervals for the observed proportions.
+- `:lambda`, `:alpha`, `:sides`, `:ci-sides`: Input options used.
+- `:yates`, `:yates-p-value`: Present only for a test for independence on a 2x2 contingency table
+  (i.e. `:df` is `1`). `:yates` is the same `:lambda`-family statistic recomputed after applying
+  Yates' continuity correction (each cell's observed count is shifted towards its expected count
+  by `min(0.5, |observed-expected|)`), matching R's `chisq.test(correct=TRUE)` and SciPy's
+  `chi2_contingency(correction=True)`. `:yates-p-value` is the corresponding p-value. The
+  correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit
+  tests, matching the reference implementations above.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L391){.reference-source}
+
+
+##### `fisher-exact-test` {#ref-fastmath-stats--fisher_exact_test .reference-entry}
+
+::: {.reference-arglists}
+`(fisher-exact-test contingency-table)`  
+`(fisher-exact-test contingency-table params)`  
+:::
+
+Performs Fisher's exact test of independence for a 2x2 contingency table.
+
+The null hypothesis is that the odds ratio is 1. The p-value is exact given the row and column totals, so the test is valid for small counts, unlike [`chisq-test`](#ref-fastmath-stats--chisq_test).
+
+Parameters:
+
+
+- `contingency-table`: Rows ``a b] [c d`` or a map with pairs of categories as keys, as returned by [`contingency-table`](statistics.contingency.html#ref-fastmath-stats--contingency_table); the categories are sorted, a missing one counts as zeros. Throws `ex-info` for a larger table, for categories which cannot be sorted and for values which are not counts.
+- `params` (map, optional):
+  - `:sides` (keyword, default `:two-sided`): The alternative hypothesis: `:two-sided`, `:one-sided-greater` (the odds ratio is greater than 1) or `:one-sided-less`. See [`p-value`](statistics.overview.html#ref-fastmath-stats--p_value) for other names.
+  - `:alpha` (double, default `0.05`): Significance level of the confidence interval. Throws `ex-info` unless it is between 0 and 1.
+
+Returns a map containing:
+
+
+- `:stat`: The first count, `a`.
+- `:p-value`: The p-value. The two-sided one sums the probabilities of all the tables which are not more probable than the observed one.
+- `:odds-ratio`, `:estimate`: Conditional maximum likelihood estimate of the odds ratio, as in R. It differs from the sample odds ratio `ad/bc`, which is `:OR` of [`contingency-2x2-measures`](statistics.contingency.html#ref-fastmath-stats--contingency_2x2_measures).
+- `:confidence-interval`: Exact confidence interval of the odds ratio.
+- `:n`: Sum of the counts.
+- `:alpha`, `:level`, `:sides`: Options used.
+
+When the totals allow one table only, the p-value is `1.0`, the odds ratio `NaN` and the interval `[0.0 ##Inf]`.
+
+See also [`chisq-test`](#ref-fastmath-stats--chisq_test) (larger tables), [`mcnemar-test`](#ref-fastmath-stats--mcnemar_test) (paired data), [`contingency-2x2-measures`](statistics.contingency.html#ref-fastmath-stats--contingency_2x2_measures).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L438){.reference-source}
+
+
+##### `mcnemar-test` {#ref-fastmath-stats--mcnemar_test .reference-entry}
+
+::: {.reference-arglists}
+`(mcnemar-test contingency-table)`  
+`(mcnemar-test contingency-table params)`  
+:::
+
+Performs McNemar's test for paired binary data.
+
+The null hypothesis is that the row and the column proportions are equal, for example that a treatment does not change the answers of the same subjects. Only the discordant pairs, `b` and `c`, are used.
+
+Parameters:
+
+
+- `contingency-table`: Rows ``a b] [c d`` or a map with pairs of categories as keys, as returned by [`contingency-table`](statistics.contingency.html#ref-fastmath-stats--contingency_table) for two paired sequences; rows and columns have the same categories, a missing one counts as zeros. Throws `ex-info` for a larger table, for categories which cannot be sorted and for values which are not counts.
+- `params` (map, optional):
+  - `:exact?` (boolean, default `false`): Use the exact binomial distribution, recommended for a few discordant pairs.
+  - `:correct?` (boolean, default `true`): Continuity correction of the chi-squared statistic, not used by the exact test.
+
+Returns a map containing:
+
+
+- `:stat`: The chi-squared statistic with one degree of freedom, or `b` for the exact test.
+- `:p-value`: The two-sided p-value.
+- `:df`: Degrees of freedom, `1` (not present for the exact test).
+- `:n`: Number of the discordant pairs.
+- `:exact?`, `:correct?`: Options used.
+
+Without discordant pairs the exact p-value is `1.0`, the other one is `NaN`.
+
+See also [`fisher-exact-test`](#ref-fastmath-stats--fisher_exact_test) (independent data), [`cohens-kappa`](statistics.contingency.html#ref-fastmath-stats--cohens_kappa), [`binomial-test`](#ref-fastmath-stats--binomial_test).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L506){.reference-source}
+
+
+### Proportions {.unnumbered}
+
+##### `binomial-test` {#ref-fastmath-stats--binomial_test .reference-entry}
+
+::: {.reference-arglists}
+`(binomial-test xs)`  
+`(binomial-test xs maybe-params)`  
+`(binomial-test number-of-successes number-of-trials params)`  
+:::
+
+Performs an exact test of a simple null hypothesis about the probability of success
+in a Bernoulli experiment, based on the binomial distribution.
+
+This test assesses the null hypothesis that the true probability of success (`p`)
+in the underlying population is equal to a specified value (default 0.5).
+
+The function can be called in two ways:
+
+1. With counts: `(binomial-test number-of-successes number-of-trials params)`
+2. With data: `(binomial-test xs params)`, where `xs` is a sequence of outcomes.
+   In this case, the outcomes in `xs` are converted to true/false based on the
+   `:true-false-conv` parameter (if provided, otherwise numeric 1s are true),
+   and the number of successes and total trials are derived from `xs`.
+
+Parameters:
+
+
+- `number-of-successes` (long): Observed number of successful outcomes.
+- `number-of-trials` (long): Total number of trials.
+- `xs` (sequence): Sample data (used in the alternative call signature).
+- `params` (map, optional): Options map:
+  - `:p` (double, default `0.5`): The hypothesized probability of success under the null hypothesis.
+  - `:alpha` (double, default `0.05`): Significance level for confidence interval calculation. Throws `ex-info` unless it is between 0 and 1.
+  - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis.
+    - `:two-sided` (default): True probability `p` is not equal to the hypothesized `p`.
+    - `:one-sided-greater`: True probability `p` is greater than the hypothesized `p`.
+    - `:one-sided-less`: True probability `p` is less than the hypothesized `p`.
+  - `:ci-method` (keyword, default `:asymptotic`): Method used to calculate the confidence interval for the probability of success. See [`binomial-ci`](#ref-fastmath-stats--binomial_ci) and [`binomial-ci-methods`](#ref-fastmath-stats--binomial_ci_methods) for available options (e.g., `:wilson`, `:clopper-pearson`).
+  - `:true-false-conv` (optional, used only with `xs`): A function, set, or map to convert elements of `xs` into boolean `true` (success) or `false` (failure). See [`binary-measures-all`](statistics.classification.html#ref-fastmath-stats--binary_measures_all) documentation for details. If `nil` and `xs` contains numbers, `1.0` is treated as success.
+
+Returns a map containing:
+
+
+- `:p-value`: The probability of observing a result as extreme as, or more extreme than, the observed number of successes, assuming the null hypothesis is true. Calculated using the binomial distribution.
+- `:p`: The hypothesized probability of success used in the test.
+- `:successes`: The observed number of successes.
+- `:trials`: The total number of trials.
+- `:alpha`: Significance level used for the confidence interval.
+- `:level`: Confidence level (`1 - alpha`).
+- `:sides` / `:test-type`: Alternative hypothesis side used.
+- `:stat`: The test statistic (the observed number of successes).
+- `:estimate`: The observed proportion of successes (`successes / trials`).
+- `:ci-method`: Confidence interval method used. With `:all`, `:confidence-interval` is a map from every method to its interval.
+- `:confidence-interval`: A confidence interval for the true probability of success, calculated using the specified `:ci-method` and adjusted for the `:sides` parameter.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L170){.reference-source}
+
+
+##### `binomial-ci` {#ref-fastmath-stats--binomial_ci .reference-entry}
+
+::: {.reference-arglists}
+`(binomial-ci number-of-successes number-of-trials)`  
+`(binomial-ci number-of-successes number-of-trials method)`  
+`(binomial-ci number-of-successes number-of-trials method alpha)`  
+:::
+
+Calculates a confidence interval for a binomial proportion.
+
+Given the number of observed `successes` in a fixed number of `trials`, this function
+estimates a confidence interval for the true underlying probability of success (`p`).
+
+Different statistical methods are available for calculating the interval, as the
+accuracy and behavior of the interval can vary, especially for small sample sizes
+or probabilities close to 0 or 1.
+
+Parameters:
+
+
+- `number-of-successes` (long): The count of successful outcomes.
+- `number-of-trials` (long): The total number of independent trials.
+- `method` (keyword, optional): The method used to calculate the confidence interval.
+  Defaults to `:asymptotic`.
+
+- `alpha` (double, optional): The significance level (alpha) for the interval.
+  The confidence level is `1 - alpha`. Defaults to `0.05` (yielding a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1.
+
+Available `method` values:
+
+
+- `:asymptotic`: Normal approximation interval (Wald interval), based on the Central Limit Theorem. Simple but can be inaccurate for small samples or probabilities near 0 or 1.
+- `:agresti-coull`: An adjustment to the asymptotic interval, adding 'pseudo-counts' to improve performance for small samples.
+- `:clopper-pearson`: An exact method based on inverting binomial tests. Provides guaranteed coverage but can be overly conservative (wider than necessary).
+- `:wilson`: Score interval, derived from the score test. Generally recommended as a good balance of accuracy and coverage for various sample sizes.
+- `:prop.test`: Interval typically used with `prop.test` in R, applies a continuity correction.
+- `:cloglog`: Confidence interval based on the complementary log-log transformation.
+- `:logit`: Confidence interval based on the logit transformation.
+- `:probit`: Confidence interval based on the probit transformation (inverse of standard normal CDF).
+- `:arcsine`: Confidence interval based on the arcsine transformation.
+- `:all`: Applies all available methods and returns a map where keys are method keywords and values are their respective confidence intervals (as triplets).
+
+Returns:
+
+
+- A vector `[lower-bound, upper-bound, estimated-p]`.
+  - `lower-bound` (double): The lower limit of the confidence interval.
+  - `upper-bound` (double): The upper limit of the confidence interval.
+  - `estimated-p` (double): The observed proportion of successes (`number-of-successes / number-of-trials`).
+
+If `method` is `:all`, returns a map of results from each method.
+
+See also [`binomial-test`](#ref-fastmath-stats--binomial_test) for performing a hypothesis test on a binomial proportion.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L121){.reference-source}
+
+
+##### `binomial-ci-methods` {#ref-fastmath-stats--binomial_ci_methods .reference-entry}
+
+Methods accepted by [`binomial-ci`](#ref-fastmath-stats--binomial_ci), without `:all`.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L19){.reference-source}
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/statistics/tests_distribution.clj">clay/statistics/tests_distribution.clj</a></small></small></pre></div>
+```

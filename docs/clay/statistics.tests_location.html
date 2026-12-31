@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Tests of location and variance – Fastmath documentation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./statistics.tests_distribution.html" rel="next">
+<link href="./statistics.effect_size.html" rel="prev">
+<link href="./clay/resources/favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-390a396b3f73b84e2e3dca8825b9b0df.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./statistics.overview.html">Statistics</a></li><li class="breadcrumb-item"><a href="./statistics.tests_location.html">Tests of location and variance</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Fastmath documentation</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Statistics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Statistics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.location_spread.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Location and spread</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.shape_intervals.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Shape, intervals and outliers</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.histograms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Histograms</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.transformations.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Transformations</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.correlation_distance.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Correlation and distance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.contingency.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Contingency tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.classification.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Classification</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.effect_size.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Effect size</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.tests_location.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Tests of location and variance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.tests_distribution.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Tests of distribution and counts</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.resampling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Resampling, power and multiple testing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./statistics.time_series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Time series</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">Kernels</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kernels.density.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Kernel density estimation</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Utilities</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./utilities.grid.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Grids</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#means" id="toc-means" class="nav-link active" data-scroll-target="#means">Means</a></li>
+  <li><a href="#ranks" id="toc-ranks" class="nav-link" data-scroll-target="#ranks">Ranks</a></li>
+  <li><a href="#variances" id="toc-variances" class="nav-link" data-scroll-target="#variances">Variances</a></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a>
+  <ul>
+  <li><a href="#means-1" id="toc-means-1" class="nav-link" data-scroll-target="#means-1">Means</a>
+  <ul>
+  <li><a href="#ref-fastmath-stats--t_test_one_sample" id="toc-ref-fastmath-stats--t_test_one_sample" class="nav-link" data-scroll-target="#ref-fastmath-stats--t_test_one_sample"><code>t-test-one-sample</code></a></li>
+  <li><a href="#ref-fastmath-stats--t_test_two_samples" id="toc-ref-fastmath-stats--t_test_two_samples" class="nav-link" data-scroll-target="#ref-fastmath-stats--t_test_two_samples"><code>t-test-two-samples</code></a></li>
+  <li><a href="#ref-fastmath-stats--z_test_one_sample" id="toc-ref-fastmath-stats--z_test_one_sample" class="nav-link" data-scroll-target="#ref-fastmath-stats--z_test_one_sample"><code>z-test-one-sample</code></a></li>
+  <li><a href="#ref-fastmath-stats--z_test_two_samples" id="toc-ref-fastmath-stats--z_test_two_samples" class="nav-link" data-scroll-target="#ref-fastmath-stats--z_test_two_samples"><code>z-test-two-samples</code></a></li>
+  <li><a href="#ref-fastmath-stats--one_way_anova_test" id="toc-ref-fastmath-stats--one_way_anova_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--one_way_anova_test"><code>one-way-anova-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--tukey_hsd_test" id="toc-ref-fastmath-stats--tukey_hsd_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--tukey_hsd_test"><code>tukey-hsd-test</code></a></li>
+  </ul></li>
+  <li><a href="#ranks-1" id="toc-ranks-1" class="nav-link" data-scroll-target="#ranks-1">Ranks</a>
+  <ul>
+  <li><a href="#ref-fastmath-stats--mann_whitney_test" id="toc-ref-fastmath-stats--mann_whitney_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--mann_whitney_test"><code>mann-whitney-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--wilcoxon_test" id="toc-ref-fastmath-stats--wilcoxon_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--wilcoxon_test"><code>wilcoxon-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--kruskal_test" id="toc-ref-fastmath-stats--kruskal_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--kruskal_test"><code>kruskal-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--friedman_test" id="toc-ref-fastmath-stats--friedman_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--friedman_test"><code>friedman-test</code></a></li>
+  </ul></li>
+  <li><a href="#variances-1" id="toc-variances-1" class="nav-link" data-scroll-target="#variances-1">Variances</a>
+  <ul>
+  <li><a href="#ref-fastmath-stats--f_test" id="toc-ref-fastmath-stats--f_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--f_test"><code>f-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--levene_test" id="toc-ref-fastmath-stats--levene_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--levene_test"><code>levene-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--brown_forsythe_test" id="toc-ref-fastmath-stats--brown_forsythe_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--brown_forsythe_test"><code>brown-forsythe-test</code></a></li>
+  <li><a href="#ref-fastmath-stats--fligner_killeen_test" id="toc-ref-fastmath-stats--fligner_killeen_test" class="nav-link" data-scroll-target="#ref-fastmath-stats--fligner_killeen_test"><code>fligner-killeen-test</code></a></li>
+  </ul></li>
+  <li><a href="#deprecated" id="toc-deprecated" class="nav-link" data-scroll-target="#deprecated">Deprecated</a>
+  <ul>
+  <li><a href="#ref-fastmath-stats--ttest_one_sample" id="toc-ref-fastmath-stats--ttest_one_sample" class="nav-link" data-scroll-target="#ref-fastmath-stats--ttest_one_sample"><code>ttest-one-sample</code> <sup>deprecated</sup></a></li>
+  <li><a href="#ref-fastmath-stats--ttest_two_samples" id="toc-ref-fastmath-stats--ttest_two_samples" class="nav-link" data-scroll-target="#ref-fastmath-stats--ttest_two_samples"><code>ttest-two-samples</code> <sup>deprecated</sup></a></li>
+  </ul></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./statistics.overview.html">Statistics</a></li><li class="breadcrumb-item"><a href="./statistics.tests_location.html">Tests of location and variance</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Tests of location and variance</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<p>This page will cover tests which compare means, ranks and variances of samples. It is not written yet: it lists its functions with their reference.</p>
+<section id="means" class="level2">
+<h2 class="anchored" data-anchor-id="means">Means</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-stats--t_test_one_sample"><code>t-test-one-sample</code></a></li>
+<li><a href="#ref-fastmath-stats--t_test_two_samples"><code>t-test-two-samples</code></a></li>
+<li><a href="#ref-fastmath-stats--z_test_one_sample"><code>z-test-one-sample</code></a></li>
+<li><a href="#ref-fastmath-stats--z_test_two_samples"><code>z-test-two-samples</code></a></li>
+<li><a href="#ref-fastmath-stats--one_way_anova_test"><code>one-way-anova-test</code></a></li>
+<li><a href="#ref-fastmath-stats--tukey_hsd_test"><code>tukey-hsd-test</code></a></li>
+</ul>
+</div>
+</div>
+</section>
+<section id="ranks" class="level2">
+<h2 class="anchored" data-anchor-id="ranks">Ranks</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-stats--mann_whitney_test"><code>mann-whitney-test</code></a></li>
+<li><a href="#ref-fastmath-stats--wilcoxon_test"><code>wilcoxon-test</code></a></li>
+<li><a href="#ref-fastmath-stats--kruskal_test"><code>kruskal-test</code></a></li>
+<li><a href="#ref-fastmath-stats--friedman_test"><code>friedman-test</code></a></li>
+</ul>
+</div>
+</div>
+</section>
+<section id="variances" class="level2">
+<h2 class="anchored" data-anchor-id="variances">Variances</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-stats--f_test"><code>f-test</code></a></li>
+<li><a href="#ref-fastmath-stats--levene_test"><code>levene-test</code></a></li>
+<li><a href="#ref-fastmath-stats--brown_forsythe_test"><code>brown-forsythe-test</code></a></li>
+<li><a href="#ref-fastmath-stats--fligner_killeen_test"><code>fligner-killeen-test</code></a></li>
+</ul>
+</div>
+</div>
+</section>
+<section id="reference" class="level2">
+<h2 class="anchored" data-anchor-id="reference">Reference</h2>
+<p>Deprecated functions, each entry names its replacement:</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="Defined functions">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Defined functions
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><a href="#ref-fastmath-stats--ttest_one_sample"><code>ttest-one-sample</code></a></li>
+<li><a href="#ref-fastmath-stats--ttest_two_samples"><code>ttest-two-samples</code></a></li>
+</ul>
+</div>
+</div>
+<section id="means-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="means-1">Means</h3>
+<section id="ref-fastmath-stats--t_test_one_sample" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--t_test_one_sample"><code>t-test-one-sample</code></h5>
+<div class="reference-arglists">
+<p><code>(t-test-one-sample xs)</code><br>
+<code>(t-test-one-sample xs m)</code></p>
+</div>
+<p>Performs a one-sample Student’s t-test to compare the sample mean against a hypothesized population mean.</p>
+<p>This test assesses the null hypothesis that the true population mean is equal to <code>mu</code>. It is suitable when the population standard deviation is unknown and is estimated from the sample.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (seq of numbers): The sample data.</li>
+<li><code>params</code> (map, optional): Options map:
+<ul>
+<li><code>:alpha</code> (double, default <code>0.05</code>): Significance level for the confidence interval. Throws <code>ex-info</code> unless it is between 0 and 1.</li>
+<li><code>:sides</code> (keyword, default <code>:two-sided</code>): Specifies the alternative hypothesis.
+<ul>
+<li><code>:two-sided</code> (default): The true mean is not equal to <code>mu</code>.</li>
+<li><code>:one-sided-greater</code>: The true mean is greater than <code>mu</code>.</li>
+<li><code>:one-sided-less</code>: The true mean is less than <code>mu</code>.</li>
+</ul></li>
+<li><code>:mu</code> (double, default <code>0.0</code>): The hypothesized population mean under the null hypothesis.</li>
+</ul></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:t</code>: The calculated t-statistic.</li>
+<li><code>:stat</code>: Alias for <code>:t</code>.</li>
+<li><code>:df</code>: Degrees of freedom (<code>n-1</code>).</li>
+<li><code>:p-value</code>: The p-value associated with the t-statistic and <code>:sides</code>.</li>
+<li><code>:confidence-interval</code>: Confidence interval for the true population mean.</li>
+<li><code>:estimate</code>: The calculated sample mean.</li>
+<li><code>:n</code>: The sample size.</li>
+<li><code>:mu</code>: The hypothesized population mean used in the test.</li>
+<li><code>:stderr</code>: The standard error of the mean (calculated from the sample).</li>
+<li><code>:alpha</code>: Significance level used.</li>
+<li><code>:sides</code>: Alternative hypothesis side used.</li>
+<li><code>:test-type</code>: Alias for <code>:sides</code>.</li>
+</ul>
+<p>Assumptions:</p>
+<ul>
+<li>The data are independent observations.</li>
+<li>The data are drawn from a population that is approximately normally distributed. (The t-test is relatively robust to moderate violations, especially with larger sample sizes).</li>
+</ul>
+<p>See also <a href="#ref-fastmath-stats--z_test_one_sample"><code>z-test-one-sample</code></a> for large samples or known population standard deviation.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/location.clj#L48" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--t_test_two_samples" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--t_test_two_samples"><code>t-test-two-samples</code></h5>
+<div class="reference-arglists">
+<p><code>(t-test-two-samples xs ys)</code><br>
+<code>(t-test-two-samples xs ys params)</code></p>
+</div>
+<p>Performs a two-sample Student’s t-test to compare the means of two samples.</p>
+<p>This function can perform:</p>
+<ul>
+<li>An <strong>unpaired t-test</strong> (assuming independent samples) using either:
+<ul>
+<li><strong>Welch’s t-test</strong> (default: <code>:equal-variances? false</code>): Does not assume equal population variances. Uses the Satterthwaite approximation for degrees of freedom. Recommended unless variances are known to be equal.</li>
+<li><strong>Student’s t-test</strong> (<code>:equal-variances? true</code>): Assumes equal population variances and uses a pooled variance estimate.</li>
+</ul></li>
+<li>A <strong>paired t-test</strong> (<code>:paired? true</code>): Assumes observations in <code>xs</code> and <code>ys</code> are paired (e.g., before/after measurements on the same subjects). This performs a one-sample t-test on the differences between paired observations.</li>
+</ul>
+<p>The test assesses the null hypothesis that the true difference between the population means (or the mean of the differences for paired test) is equal to <code>mu</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (seq of numbers): The first sample.</li>
+<li><code>ys</code> (seq of numbers): The second sample.</li>
+<li><code>params</code> (map, optional): Options map:
+<ul>
+<li><code>:alpha</code> (double, default <code>0.05</code>): Significance level for the confidence interval. Throws <code>ex-info</code> unless it is between 0 and 1.</li>
+<li><code>:sides</code> (keyword, default <code>:two-sided</code>): Specifies the alternative hypothesis.
+<ul>
+<li><code>:two-sided</code> (default): The true difference in means is not equal to <code>mu</code>.</li>
+<li><code>:one-sided-greater</code>: The true difference (<code>mean(xs) - mean(ys)</code> or <code>mean(diff)</code>) is greater than <code>mu</code>.</li>
+<li><code>:one-sided-less</code>: The true difference (<code>mean(xs) - mean(ys)</code> or <code>mean(diff)</code>) is less than <code>mu</code>.</li>
+</ul></li>
+<li><code>:mu</code> (double, default <code>0.0</code>): The hypothesized difference in means under the null hypothesis.</li>
+<li><code>:paired?</code> (boolean, default <code>false</code>): If <code>true</code>, performs a paired t-test (requires <code>xs</code> and <code>ys</code> to have the same length). If <code>false</code>, performs an unpaired test.</li>
+<li><code>:equal-variances?</code> (boolean, default <code>false</code>): Used only when <code>paired?</code> is <code>false</code>. If <code>true</code>, assumes equal population variances (Student’s). If <code>false</code>, does not assume equal variances (Welch’s).</li>
+</ul></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:t</code>: The calculated t-statistic.</li>
+<li><code>:stat</code>: Alias for <code>:t</code>.</li>
+<li><code>:df</code>: Degrees of freedom used for the t-distribution.</li>
+<li><code>:p-value</code>: The p-value associated with the t-statistic and <code>:sides</code>.</li>
+<li><code>:confidence-interval</code>: Confidence interval for the true difference in means.</li>
+<li><code>:estimate</code>: The observed difference between sample means, <code>:mu</code> is not subtracted (<code>mean(xs) - mean(ys)</code> or <code>mean(differences)</code>).</li>
+<li><code>:n</code>: Sample sizes as <code>[count xs, count ys]</code> (or <code>count diffs</code> if paired).</li>
+<li><code>:nx</code>: Sample size of <code>xs</code> (if unpaired).</li>
+<li><code>:ny</code>: Sample size of <code>ys</code> (if unpaired).</li>
+<li><code>:estimated-mu</code>: Observed sample means as <code>[mean xs, mean ys]</code> (if unpaired).</li>
+<li><code>:mu</code>: The hypothesized difference under the null hypothesis.</li>
+<li><code>:stderr</code>: The standard error of the difference between the means (or of the mean difference if paired).</li>
+<li><code>:alpha</code>: Significance level used.</li>
+<li><code>:sides</code>: Alternative hypothesis side used.</li>
+<li><code>:test-type</code>: Alias for <code>:sides</code>.</li>
+<li><code>:paired?</code>: Boolean indicating if a paired test was performed.</li>
+<li><code>:equal-variances?</code>: Boolean indicating the variance assumption used (if unpaired).</li>
+</ul>
+<p>Assumptions:</p>
+<ul>
+<li>Independence of observations (within and between groups for unpaired).</li>
+<li>Normality of the underlying populations (or of the differences for paired). The t-test is relatively robust to violations of normality, especially with larger sample sizes.</li>
+<li>Equal variances (only if <code>:equal-variances? true</code>).</li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/location.clj#L190" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--z_test_one_sample" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--z_test_one_sample"><code>z-test-one-sample</code></h5>
+<div class="reference-arglists">
+<p><code>(z-test-one-sample xs)</code><br>
+<code>(z-test-one-sample xs m)</code></p>
+</div>
+<p>Performs a one-sample Z-test to compare the sample mean against a hypothesized population mean.</p>
+<p>This test assesses the null hypothesis that the true population mean is equal to <code>mu</code>. It typically assumes either a known population standard deviation or relies on a large sample size (e.g., n &gt; 30) where the sample standard deviation provides a reliable estimate. This implementation uses the sample standard deviation to calculate the standard error.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (seq of numbers): The sample data.</li>
+<li><code>params</code> (map, optional): Options map:
+<ul>
+<li><code>:alpha</code> (double, default <code>0.05</code>): Significance level for the confidence interval. Throws <code>ex-info</code> unless it is between 0 and 1.</li>
+<li><code>:sides</code> (keyword, default <code>:two-sided</code>): Specifies the alternative hypothesis.
+<ul>
+<li><code>:two-sided</code> (default): The true mean is not equal to <code>mu</code>.</li>
+<li><code>:one-sided-greater</code>: The true mean is greater than <code>mu</code>.</li>
+<li><code>:one-sided-less</code>: The true mean is less than <code>mu</code>.</li>
+</ul></li>
+<li><code>:mu</code> (double, default <code>0.0</code>): The hypothesized population mean under the null hypothesis.</li>
+</ul></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:z</code>: The calculated Z-statistic.</li>
+<li><code>:stat</code>: Alias for <code>:z</code>.</li>
+<li><code>:p-value</code>: The p-value associated with the Z-statistic and the specified <code>:sides</code>.</li>
+<li><code>:confidence-interval</code>: Confidence interval for the true population mean.</li>
+<li><code>:estimate</code>: The calculated sample mean.</li>
+<li><code>:n</code>: The sample size.</li>
+<li><code>:mu</code>: The hypothesized population mean used in the test.</li>
+<li><code>:stderr</code>: The standard error of the mean (calculated using sample standard deviation).</li>
+<li><code>:alpha</code>: Significance level used.</li>
+<li><code>:sides</code>: Alternative hypothesis side used.</li>
+<li><code>:test-type</code>: Alias for <code>:sides</code>.</li>
+</ul>
+<p>See also <a href="#ref-fastmath-stats--t_test_one_sample"><code>t-test-one-sample</code></a> for smaller samples or when the population standard deviation is unknown.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/location.clj#L99" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--z_test_two_samples" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--z_test_two_samples"><code>z-test-two-samples</code></h5>
+<div class="reference-arglists">
+<p><code>(z-test-two-samples xs ys)</code><br>
+<code>(z-test-two-samples xs ys params)</code></p>
+</div>
+<p>Performs a two-sample Z-test to compare the means of two independent or paired samples.</p>
+<p>This test assesses the null hypothesis that the difference between the population means is equal to <code>mu</code> (default 0). It typically assumes known population variances or relies on large sample sizes where sample variances provide good estimates. This implementation calculates the standard error using the provided sample variances.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (seq of numbers): The first sample.</li>
+<li><code>ys</code> (seq of numbers): The second sample.</li>
+<li><code>params</code> (map, optional): Options map:
+<ul>
+<li><code>:alpha</code> (double, default <code>0.05</code>): Significance level for the confidence interval. Throws <code>ex-info</code> unless it is between 0 and 1.</li>
+<li><code>:sides</code> (keyword, default <code>:two-sided</code>): Specifies the alternative hypothesis.
+<ul>
+<li><code>:two-sided</code> (default): The true difference in means is not equal to <code>mu</code>.</li>
+<li><code>:one-sided-greater</code>: The true difference in means (<code>mean(xs) - mean(ys)</code>) is greater than <code>mu</code>.</li>
+<li><code>:one-sided-less</code>: The true difference in means (<code>mean(xs) - mean(ys)</code>) is less than <code>mu</code>.</li>
+</ul></li>
+<li><code>:mu</code> (double, default <code>0.0</code>): The hypothesized difference in means under the null hypothesis.</li>
+<li><code>:paired?</code> (boolean, default <code>false</code>): If <code>true</code>, performs a paired Z-test by applying <a href="#ref-fastmath-stats--z_test_one_sample"><code>z-test-one-sample</code></a> to the differences between paired observations in <code>xs</code> and <code>ys</code> (requires <code>xs</code> and <code>ys</code> to have the same length). If <code>false</code>, performs a two-sample test assuming independence.</li>
+<li><code>:equal-variances?</code> (boolean, default <code>false</code>): Used only when <code>paired?</code> is <code>false</code>. If <code>true</code>, assumes population variances are equal and calculates a pooled standard error. If <code>false</code>, calculates the standard error without assuming equal variances (Welch’s approach adapted for Z-test). This affects the standard error calculation but the standard normal distribution is still used for inference.</li>
+</ul></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:z</code>: The calculated Z-statistic.</li>
+<li><code>:stat</code>: Alias for <code>:z</code>.</li>
+<li><code>:p-value</code>: The p-value associated with the Z-statistic and the specified <code>:sides</code>.</li>
+<li><code>:confidence-interval</code>: Confidence interval for the true difference in means.</li>
+<li><code>:estimate</code>: The observed difference between sample means, <code>:mu</code> is not subtracted (<code>mean(xs) - mean(ys)</code>).</li>
+<li><code>:n</code>: Sample sizes as <code>[count xs, count ys]</code>.</li>
+<li><code>:nx</code>: Sample size of <code>xs</code>.</li>
+<li><code>:ny</code>: Sample size of <code>ys</code>.</li>
+<li><code>:estimated-mu</code>: The observed sample means as <code>[mean xs, mean ys]</code>.</li>
+<li><code>:mu</code>: The hypothesized difference under the null hypothesis.</li>
+<li><code>:stderr</code>: The standard error of the difference between the means.</li>
+<li><code>:alpha</code>: Significance level used.</li>
+<li><code>:sides</code>: Alternative hypothesis side used.</li>
+<li><code>:test-type</code>: Alias for <code>:sides</code>.</li>
+<li><code>:paired?</code>: Boolean indicating if a paired test was performed.</li>
+<li><code>:equal-variances?</code>: Boolean indicating the assumption used for standard error calculation (if unpaired).</li>
+</ul>
+<p>See also <a href="#ref-fastmath-stats--t_test_two_samples"><code>t-test-two-samples</code></a> for smaller samples or when population variances are unknown.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/location.clj#L263" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--one_way_anova_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--one_way_anova_test"><code>one-way-anova-test</code></h5>
+<div class="reference-arglists">
+<p><code>(one-way-anova-test xss)</code><br>
+<code>(one-way-anova-test xss params)</code></p>
+</div>
+<p>Performs a one-way analysis of variance (ANOVA) test.</p>
+<p>ANOVA tests the null hypothesis that the means of two or more independent groups are equal. It assumes that the data within each group are normally distributed and have equal variances.</p>
+<p>Parameters:</p>
+<ul>
+<li><p><code>xss</code> (sequence of sequences): A collection where each element is a sequence representing a group of observations.</p></li>
+<li><p><code>params</code> (map, optional): Options map with the following key:</p>
+<ul>
+<li><p><code>:sides</code> (keyword, default <code>:one-sided-greater</code>): Alternative hypothesis side for the F-test. Possible values: <code>:one-sided-greater</code>, <code>:one-sided-less</code>, <code>:two-sided</code>.</p></li>
+<li><p><code>:equal-variances?</code> (boolean, default <code>true</code>): When <code>false</code>, Welch’s test is performed. It does not assume equal variances and needs at least two different values in each group (the result is <code>NaN</code> otherwise).</p></li>
+</ul></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:F</code>: The F-statistic for the test.</li>
+<li><code>:stat</code>: Alias for <code>:F</code>.</li>
+<li><code>:p-value</code>: The p-value for the test.</li>
+<li><code>:df</code>: Degrees of freedom for the F-statistic ([DFt, DFe]).</li>
+<li><code>:n</code>: Sequence of sample sizes for each group.</li>
+<li><code>:SSt</code>: Sum of squares between groups (treatment).</li>
+<li><code>:SSe</code>: Sum of squares within groups (error).</li>
+<li><code>:DFt</code>: Degrees of freedom between groups.</li>
+<li><code>:DFe</code>: Degrees of freedom within groups.</li>
+<li><code>:MSt</code>: Mean square between groups.</li>
+<li><code>:MSe</code>: Mean square within groups.</li>
+<li><code>:sides</code>: Test side used.</li>
+<li><code>:equal-variances?</code>: The variance assumption used.</li>
+</ul>
+<p>Welch’s test returns no sums and means of squares (<code>:SSt</code>, <code>:SSe</code>, <code>:MSt</code>, <code>:MSe</code>) and its <code>:DFe</code> is a fraction.</p>
+<p>See also <a href="#ref-fastmath-stats--tukey_hsd_test"><code>tukey-hsd-test</code></a>, <a href="statistics.effect_size.html#ref-fastmath-stats--anova_eta_sq_ci"><code>anova-eta-sq-ci</code></a>, <a href="#ref-fastmath-stats--kruskal_test"><code>kruskal-test</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/anova.clj#L62" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--tukey_hsd_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--tukey_hsd_test"><code>tukey-hsd-test</code></h5>
+<div class="reference-arglists">
+<p><code>(tukey-hsd-test xss)</code><br>
+<code>(tukey-hsd-test xss params)</code></p>
+</div>
+<p>Performs Tukey’s honestly significant difference test, all the pairwise comparisons of group means after ANOVA.</p>
+<p>The p-values and the intervals are adjusted for the number of comparisons. Unequal group sizes are allowed (Tukey-Kramer). The assumptions are those of <a href="#ref-fastmath-stats--one_way_anova_test"><code>one-way-anova-test</code></a>: normal data and equal variances.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xss</code> (sequence of sequences): The groups.</li>
+<li><code>params</code> (map, optional):
+<ul>
+<li><code>:alpha</code> (double, default <code>0.05</code>): Family-wise significance level of the confidence intervals. Throws <code>ex-info</code> unless it is between 0 and 1.</li>
+</ul></li>
+</ul>
+<p>Returns a sequence of maps, one for each pair of groups, containing:</p>
+<ul>
+<li><code>:groups</code>: Indices <code>[i j]</code> of the compared groups, <code>i &gt; j</code>.</li>
+<li><code>:estimate</code>: The difference between the mean of the group <code>i</code> and the mean of the group <code>j</code>.</li>
+<li><code>:confidence-interval</code>: Simultaneous confidence interval of the difference.</li>
+<li><code>:stat</code>: The studentized range statistic, <code>|estimate| / stderr</code>.</li>
+<li><code>:p-value</code>: The adjusted p-value.</li>
+<li><code>:stderr</code>: The standard error used by the studentized range.</li>
+<li><code>:df</code>: Degrees of freedom of the error.</li>
+<li><code>:alpha</code>, <code>:level</code>: Options used.</li>
+</ul>
+<p>Returns an empty sequence for one group.</p>
+<p>See also <a href="#ref-fastmath-stats--one_way_anova_test"><code>one-way-anova-test</code></a>, <a href="statistics.resampling.html#ref-fastmath-stats--adjust_p_values"><code>adjust-p-values</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/multiple_comparisons.clj#L15" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="ranks-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="ranks-1">Ranks</h3>
+<section id="ref-fastmath-stats--mann_whitney_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--mann_whitney_test"><code>mann-whitney-test</code></h5>
+<div class="reference-arglists">
+<p><code>(mann-whitney-test xs ys)</code><br>
+<code>(mann-whitney-test xs ys params)</code></p>
+</div>
+<p>Performs the Mann-Whitney U test (Wilcoxon rank sum test) for two independent samples.</p>
+<p>The null hypothesis is that values of <code>xs</code> are as often above as below the values of <code>ys</code> shifted by <code>mu</code>. It is a non-parametric alternative to the two-sample t-test: it uses only the order of the values.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code>, <code>ys</code> (sequences of numbers): The samples, not empty.</li>
+<li><code>params</code> (map, optional):
+<ul>
+<li><code>:sides</code> (keyword, default <code>:two-sided</code>): The alternative hypothesis: <code>:two-sided</code>, <code>:one-sided-greater</code> (values of <code>xs</code> tend to be larger) or <code>:one-sided-less</code>. See <a href="statistics.overview.html#ref-fastmath-stats--p_value"><code>p-value</code></a> for other names.</li>
+<li><code>:mu</code> (double, default <code>0.0</code>): Shift between the samples under the null hypothesis.</li>
+<li><code>:method</code> (keyword): <code>:exact</code> or <code>:approximate</code> (normal approximation). By default the exact distribution is used when both samples have less than 50 values. Tied values always select <code>:approximate</code>. The time of the exact distribution grows quickly: 0.4 s for two samples of 300 values, over 10 s for 800.</li>
+<li><code>:correct?</code> (boolean, default <code>true</code>): Continuity correction of the normal approximation.</li>
+<li><code>:alpha</code> (double, default <code>0.05</code>): Significance level of the confidence interval. Throws <code>ex-info</code> unless it is between 0 and 1.</li>
+</ul></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:U</code>, <code>:stat</code>: Number of pairs with the value of <code>xs</code> above the value of <code>ys</code> (plus <code>mu</code>), ties count as a half.</li>
+<li><code>:z</code>: Standardized statistic of the normal approximation.</li>
+<li><code>:p-value</code>: The p-value.</li>
+<li><code>:estimate</code>: Hodges-Lehmann estimate of the shift, the median of all the differences between a value of <code>xs</code> and a value of <code>ys</code>. It is not the difference of the medians.</li>
+<li><code>:confidence-interval</code>: Confidence interval of the shift, its ends are differences too. The level of the exact interval is at least <code>1 - alpha</code>, unless the samples are too small to reach it; the interval is then the whole range of the differences.</li>
+<li><code>:nx</code>, <code>:ny</code>: Sizes of the samples.</li>
+<li><code>:method</code>: The method used.</li>
+<li><code>:mu</code>, <code>:correct?</code>, <code>:alpha</code>, <code>:level</code>, <code>:sides</code>: Options used.</li>
+</ul>
+<p>Empty samples and samples with <code>NaN</code> give <code>NaN</code>. When all the values are equal, the two-sided p-value is <code>NaN</code> and the one-sided ones are <code>1.0</code>, as in R.</p>
+<p>See also <a href="#ref-fastmath-stats--wilcoxon_test"><code>wilcoxon-test</code></a> (paired samples), <a href="#ref-fastmath-stats--t_test_two_samples"><code>t-test-two-samples</code></a>, <a href="#ref-fastmath-stats--kruskal_test"><code>kruskal-test</code></a> (more samples), <a href="statistics.effect_size.html#ref-fastmath-stats--ameasure"><code>ameasure</code></a> (probability of a larger value).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/rank.clj#L118" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--wilcoxon_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--wilcoxon_test"><code>wilcoxon-test</code></h5>
+<div class="reference-arglists">
+<p><code>(wilcoxon-test xs)</code><br>
+<code>(wilcoxon-test xs ys-or-params)</code><br>
+<code>(wilcoxon-test xs ys params)</code></p>
+</div>
+<p>Performs the Wilcoxon signed rank test for one sample or for paired samples.</p>
+<p>The null hypothesis is that the values (or the differences between the paired values) are symmetric around <code>mu</code>. It is a non-parametric alternative to the one-sample and the paired t-test.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (sequence of numbers): The sample.</li>
+<li><code>ys</code> (sequence of numbers, optional): The second sample, paired with <code>xs</code>. The differences between <code>xs</code> and <code>ys</code> are tested. Throws <code>ex-info</code> for samples of different sizes.</li>
+<li><code>params</code> (map, optional):
+<ul>
+<li><code>:sides</code> (keyword, default <code>:two-sided</code>): The alternative hypothesis: <code>:two-sided</code>, <code>:one-sided-greater</code> (the values tend to be larger than <code>mu</code>) or <code>:one-sided-less</code>. See <a href="statistics.overview.html#ref-fastmath-stats--p_value"><code>p-value</code></a> for other names.</li>
+<li><code>:mu</code> (double, default <code>0.0</code>): Center of the symmetry under the null hypothesis.</li>
+<li><code>:method</code> (keyword): <code>:exact</code> or <code>:approximate</code> (normal approximation). By default the exact distribution is used for less than 50 values. Values equal to <code>mu</code> and ties always select <code>:approximate</code>.</li>
+<li><code>:correct?</code> (boolean, default <code>true</code>): Continuity correction of the normal approximation.</li>
+<li><code>:alpha</code> (double, default <code>0.05</code>): Significance level of the confidence interval. Throws <code>ex-info</code> unless it is between 0 and 1.</li>
+</ul></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:W</code>, <code>:stat</code>: Sum of the ranks of the values above <code>mu</code>, the ranks being those of the distances from <code>mu</code>.</li>
+<li><code>:z</code>: Standardized statistic of the normal approximation.</li>
+<li><code>:p-value</code>: The p-value.</li>
+<li><code>:estimate</code>: Hodges-Lehmann estimate of the center (pseudomedian), the median of the averages of all the pairs of values.</li>
+<li><code>:confidence-interval</code>: Confidence interval of the center, its ends are such averages too. The level of the exact interval is at least <code>1 - alpha</code>, unless the sample is too small to reach it; the interval is then the whole range of the averages.</li>
+<li><code>:n</code>: Number of values used. Values equal to <code>mu</code> are dropped, as in R.</li>
+<li><code>:method</code>: The method used.</li>
+<li><code>:mu</code>, <code>:correct?</code>, <code>:alpha</code>, <code>:level</code>, <code>:sides</code>: Options used.</li>
+</ul>
+<p>Data without values different from <code>mu</code> and data with <code>NaN</code> give <code>NaN</code>.</p>
+<p>See also <a href="#ref-fastmath-stats--mann_whitney_test"><code>mann-whitney-test</code></a> (independent samples), <a href="#ref-fastmath-stats--t_test_one_sample"><code>t-test-one-sample</code></a>, <a href="#ref-fastmath-stats--friedman_test"><code>friedman-test</code></a> (more samples).</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/rank.clj#L175" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--kruskal_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--kruskal_test"><code>kruskal-test</code></h5>
+<div class="reference-arglists">
+<p><code>(kruskal-test xss)</code><br>
+<code>(kruskal-test xss params)</code></p>
+</div>
+<p>Performs the Kruskal-Wallis H-test (rank sum test) for independent samples.</p>
+<p>The Kruskal-Wallis test is a non-parametric alternative to one-way ANOVA. It determines whether there is a statistically significant difference between the distributions of two or more independent groups. It does not assume normality but requires that distributions have a similar shape for the test to be valid.</p>
+<p>Parameters:</p>
+<ul>
+<li><p><code>data-groups</code> (vector of sequences): A collection where each element is a sequence representing a group of observations.</p></li>
+<li><p>a map containing <code>:sides</code> key with values of: <code>:right</code> (default), <code>:left</code> or <code>:both</code></p></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:stat</code>: The Kruskal-Wallis H statistic.</li>
+<li><code>:n</code>: Total number of observations across all groups.</li>
+<li><code>:df</code>: Degrees of freedom (number of groups - 1).</li>
+<li><code>:k</code>: Number of groups.</li>
+<li><code>:sides</code>: Test side</li>
+<li><code>:p-value</code>: The p-value for the test (null hypothesis: all groups have the same distribution).</li>
+</ul>
+<p>The statistic and the p-value are <code>NaN</code> for data with <code>NaN</code>, for equal values and without values.</p>
+<p>See also <a href="#ref-fastmath-stats--friedman_test"><code>friedman-test</code></a> (dependent samples), <a href="#ref-fastmath-stats--mann_whitney_test"><code>mann-whitney-test</code></a> (two samples), <a href="#ref-fastmath-stats--one_way_anova_test"><code>one-way-anova-test</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/rank.clj#L13" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--friedman_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--friedman_test"><code>friedman-test</code></h5>
+<div class="reference-arglists">
+<p><code>(friedman-test xss)</code><br>
+<code>(friedman-test xss params)</code></p>
+</div>
+<p>Performs the Friedman rank sum test for dependent samples (repeated measures).</p>
+<p>The null hypothesis is that the treatments do not differ. The values are ranked within each block (subject), so the test is a non-parametric alternative to the repeated measures ANOVA.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xss</code> (sequence of sequences): One sequence for each treatment, with the values of the same blocks in the same order. Throws <code>ex-info</code> for sequences of different sizes.</li>
+<li>a map containing <code>:sides</code> key with values of: <code>:right</code> (default), <code>:left</code> or <code>:both</code></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:stat</code>: The Friedman statistic, corrected for ties.</li>
+<li><code>:p-value</code>: The p-value, from the chi-squared approximation of the null distribution.</li>
+<li><code>:df</code>: Degrees of freedom (number of treatments - 1).</li>
+<li><code>:n</code>: Number of blocks.</li>
+<li><code>:k</code>: Number of treatments.</li>
+<li><code>:sides</code>: Test side.</li>
+</ul>
+<p>The approximation is poor for a few blocks. Values equal in every block give <code>NaN</code>.</p>
+<p>See also <a href="#ref-fastmath-stats--kruskal_test"><code>kruskal-test</code></a> (independent samples), <a href="#ref-fastmath-stats--wilcoxon_test"><code>wilcoxon-test</code></a> (two treatments), <a href="statistics.resampling.html#ref-fastmath-stats--permutation_test"><code>permutation-test</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/rank.clj#L236" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="variances-1" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="variances-1">Variances</h3>
+<section id="ref-fastmath-stats--f_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--f_test"><code>f-test</code></h5>
+<div class="reference-arglists">
+<p><code>(f-test xs ys)</code><br>
+<code>(f-test xs ys params)</code></p>
+</div>
+<p>Performs an F-test to compare the variances of two independent samples.</p>
+<p>The test assesses the null hypothesis that the variances of the populations from which <code>xs</code> and <code>ys</code> are drawn are equal.</p>
+<p>Assumes independence of samples. The test is sensitive to departures from the assumption that both populations are normally distributed.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xs</code> (seq of numbers): The first sample.</li>
+<li><code>ys</code> (seq of numbers): The second sample.</li>
+<li><code>params</code> (map, optional): Options map:
+<ul>
+<li><p><code>:sides</code> (keyword, default <code>:two-sided</code>): Specifies the alternative hypothesis regarding the ratio of variances (Var(xs) / Var(ys)).</p>
+<ul>
+<li><code>:two-sided</code> (default): Variances are not equal (ratio != 1).</li>
+<li><code>:one-sided-greater</code>: Variance of <code>xs</code> is greater than variance of <code>ys</code> (ratio &gt; 1).</li>
+<li><code>:one-sided-less</code>: Variance of <code>xs</code> is less than variance of <code>ys</code> (ratio &lt; 1).</li>
+</ul></li>
+<li><p><code>:alpha</code> (double, default <code>0.05</code>): Significance level for the confidence interval. Throws <code>ex-info</code> unless it is between 0 and 1.</p></li>
+</ul></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:F</code>: The calculated F-statistic (ratio of sample variances: Var(xs) / Var(ys)).</li>
+<li><code>:stat</code>: Alias for <code>:F</code>.</li>
+<li><code>:estimate</code>: Alias for <code>:F</code>, representing the estimated ratio of variances.</li>
+<li><code>:df</code>: Degrees of freedom as <code>[numerator-df, denominator-df]</code>, corresponding to <code>[(count xs)-1, (count ys)-1]</code>.</li>
+<li><code>:n</code>: Sample sizes as <code>[count xs, count ys]</code>.</li>
+<li><code>:nx</code>: Sample size of <code>xs</code>.</li>
+<li><code>:ny</code>: Sample size of <code>ys</code>.</li>
+<li><code>:sides</code>: The alternative hypothesis side used (<code>:two-sided</code>, <code>:one-sided-greater</code>, or <code>:one-sided-less</code>).</li>
+<li><code>:test-type</code>: Alias for <code>:sides</code>.</li>
+<li><code>:alpha</code>: Significance level used.</li>
+<li><code>:level</code>: Confidence level (<code>1 - alpha</code>).</li>
+<li><code>:p-value</code>: The p-value associated with the F-statistic and the specified <code>:sides</code>.</li>
+<li><code>:confidence-interval</code>: A confidence interval for the true ratio of the population variances (Var(xs) / Var(ys)).</li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/variance.clj#L13" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--levene_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--levene_test"><code>levene-test</code></h5>
+<div class="reference-arglists">
+<p><code>(levene-test xss)</code><br>
+<code>(levene-test xss params)</code></p>
+</div>
+<p>Performs Levene’s test for homogeneity of variances across two or more groups.</p>
+<p>Levene’s test assesses the null hypothesis that the variances of the groups are equal. It calculates an ANOVA on the absolute deviations of the data points from their group center (mean by default).</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xss</code> (sequence of sequences): A collection where each element is a sequence representing a group of observations.</li>
+<li><code>params</code> (map, optional): Options map with the following keys:
+<ul>
+<li><p><code>:sides</code> (keyword, default <code>:one-sided-greater</code>): Alternative hypothesis side for the F-test. Possible values: <code>:one-sided-greater</code>, <code>:one-sided-less</code>, <code>:two-sided</code>.</p></li>
+<li><p><code>:statistic</code> (fn, default <a href="statistics.location_spread.html#ref-fastmath-stats--mean"><code>mean</code></a>): Function to calculate the center of each group (e.g., <a href="statistics.location_spread.html#ref-fastmath-stats--mean"><code>mean</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--median"><code>median</code></a>). Using <a href="statistics.location_spread.html#ref-fastmath-stats--median"><code>median</code></a> results in the Brown-Forsythe test.</p></li>
+<li><p><code>:scorediff</code> (fn, default <code>abs</code>): Function applied to the difference between each data point and its group center (e.g., <code>abs</code>, <code>sq</code>).</p></li>
+</ul></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:W</code>: The Levene test statistic (which is an F-statistic).</li>
+<li><code>:stat</code>: Alias for <code>:W</code>.</li>
+<li><code>:p-value</code>: The p-value for the test.</li>
+<li><code>:df</code>: Degrees of freedom for the F-statistic ([DFt, DFe]).</li>
+<li><code>:n</code>: Sequence of sample sizes for each group.</li>
+<li><code>:SSt</code>: Sum of squares between groups (treatment).</li>
+<li><code>:SSe</code>: Sum of squares within groups (error).</li>
+<li><code>:DFt</code>: Degrees of freedom between groups.</li>
+<li><code>:DFe</code>: Degrees of freedom within groups.</li>
+<li><code>:MSt</code>: Mean square between groups.</li>
+<li><code>:MSe</code>: Mean square within groups.</li>
+<li><code>:sides</code>: Test side used.</li>
+</ul>
+<p>See also <a href="#ref-fastmath-stats--brown_forsythe_test"><code>brown-forsythe-test</code></a>.</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/variance.clj#L77" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--brown_forsythe_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--brown_forsythe_test"><code>brown-forsythe-test</code></h5>
+<div class="reference-arglists">
+<p><code>(brown-forsythe-test xss)</code><br>
+<code>(brown-forsythe-test xss params)</code></p>
+</div>
+<p>Brown-Forsythe test for homogeneity of variances.</p>
+<p>This test is a modification of Levene’s test, using the median instead of the mean for calculating the spread within each group. This makes the test more robust against non-normally distributed data.</p>
+<p>Calls <a href="#ref-fastmath-stats--levene_test"><code>levene-test</code></a> with <code>:statistic</code> set to <a href="statistics.location_spread.html#ref-fastmath-stats--median"><code>median</code></a>. Accepts the same parameters as <a href="#ref-fastmath-stats--levene_test"><code>levene-test</code></a>, except for <code>:statistic</code>.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xss</code> (sequence of sequences): A collection of data groups.</li>
+<li><code>params</code> (map, optional): Options map (see <a href="#ref-fastmath-stats--levene_test"><code>levene-test</code></a>).</li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/variance.clj#L120" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--fligner_killeen_test" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--fligner_killeen_test"><code>fligner-killeen-test</code></h5>
+<div class="reference-arglists">
+<p><code>(fligner-killeen-test xss)</code><br>
+<code>(fligner-killeen-test xss params)</code></p>
+</div>
+<p>Performs the Fligner-Killeen test for homogeneity of variances across two or more groups.</p>
+<p>The Fligner-Killeen test is a non-parametric test that assesses the null hypothesis that the variances of the groups are equal. It is robust against departures from normality. The test is based on ranks of the absolute deviations from the group medians.</p>
+<p>Parameters:</p>
+<ul>
+<li><code>xss</code> (sequence of sequences): A collection where each element is a sequence representing a group of observations.</li>
+<li><code>params</code> (map, optional): Options map with the following key:
+<ul>
+<li><code>:sides</code> (keyword, default <code>:one-sided-greater</code>): Alternative hypothesis side for the Chi-squared test. Possible values: <code>:one-sided-greater</code>, <code>:one-sided-less</code>, <code>:two-sided</code>.</li>
+</ul></li>
+</ul>
+<p>Returns a map containing:</p>
+<ul>
+<li><code>:chi2</code>: The Fligner-Killeen test statistic (Chi-squared value).</li>
+<li><code>:stat</code>: Alias for <code>:chi2</code>.</li>
+<li><code>:p-value</code>: The p-value for the test.</li>
+<li><code>:df</code>: Degrees of freedom for the test (number of groups - 1).</li>
+<li><code>:n</code>: Sequence of sample sizes for each group.</li>
+<li><code>:SSt</code>: Sum of squares between groups (treatment) based on transformed ranks.</li>
+<li><code>:SSe</code>: Sum of squares within groups (error) based on transformed ranks.</li>
+<li><code>:DFt</code>: Degrees of freedom between groups.</li>
+<li><code>:DFe</code>: Degrees of freedom within groups.</li>
+<li><code>:MSt</code>: Mean square between groups.</li>
+<li><code>:MSe</code>: Mean square within groups.</li>
+<li><code>:sides</code>: Test side used.</li>
+</ul>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/variance.clj#L136" class="reference-source">source</a></p>
+</section>
+</section>
+<section id="deprecated" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="deprecated">Deprecated</h3>
+<section id="ref-fastmath-stats--ttest_one_sample" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--ttest_one_sample"><code>ttest-one-sample</code> <sup>deprecated</sup></h5>
+<p><em>Deprecated: Use [[t-test-one-sample]]</em></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/location.clj#L97" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats--ttest_two_samples" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--ttest_two_samples"><code>ttest-two-samples</code> <sup>deprecated</sup></h5>
+<p><em>Deprecated: Use [[t-test-two-samples]]</em></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/location.clj#L261" class="reference-source">source</a></p>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/statistics/tests_location.clj">clay/statistics/tests_location.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./statistics.effect_size.html" class="pagination-link" aria-label="Effect size">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Effect size</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./statistics.tests_distribution.html" class="pagination-link" aria-label="Tests of distribution and counts">
+        <span class="nav-page-text">Tests of distribution and counts</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
