@@ -38,9 +38,15 @@
 (def ^:private ^:const max-width 1000)
 (def ^:private ^:const max-height 800)
 
+(defn- plot-image
+  "The image of a cljplot2 plot map. `:hint :highest` draws exact strokes: the default moves the vertices of lines to
+  whole pixels, which makes smooth curves wavy."
+  ^BufferedImage [plot width height]
+  (plot/render-image plot {:width width :height height :hint :highest}))
+
 (defn- render-plot-value
   [{:keys [plot width height]}]
-  (plot/render-image plot {:width width :height height}))
+  (plot-image plot width height))
 
 (defn- render
   "The plot value of the plot map `plot` at `width` x `height`: `{:plot :width :height}` rendered by Clay when shown;
@@ -735,7 +741,7 @@
   [plot width height quality]
   (let [width (long width)
         height (long height)
-        ^BufferedImage img (plot/render-image plot {:width width :height height})
+        img (plot-image plot width height)
         rgb (BufferedImage. width height BufferedImage/TYPE_INT_RGB)
         g (.createGraphics rgb)
         ^ImageWriter writer (.next (ImageIO/getImageWritersByFormatName "jpeg"))
@@ -1286,8 +1292,7 @@
     [[label values]]))
 
 (defn- curves-chart
-  "Curves of `[label f]` pairs over `domain`, coloured by the label. `chart/function`, because `chart/line` snaps the
-  vertices to the pixels and a smooth curve gets wavy."
+  "Curves of `[label f]` pairs over `domain`, coloured by the label."
   [curves domain]
   (chart/function {:f (vec curves) :domain domain :mapping {:color :function} :line-width 2}))
 
