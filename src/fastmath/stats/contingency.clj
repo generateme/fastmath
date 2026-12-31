@@ -731,7 +731,9 @@
                 :yates yates
                 :cochran-mantel-haenszel cmh
                 :cohens-kappa kappa
-                :yules-q (m// (m/dec OR) (m/inc OR))
+                :yules-q (let [ad (m/* a d)
+                                bc (m/* b c)]
+                            (m// (m/- ad bc) (double (m/+ ad bc))))
                 :holley-guilfords-g G
                 :huberts-gamma (m/sq G)
                 :youdens-j (m// (m/- (m/* a d) (m/* b c))

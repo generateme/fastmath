@@ -6,7 +6,7 @@
             [fastmath.stats.descriptive :refer [sum]]
             [fastmath.stats.correlation :refer [kendall-correlation pearson-correlation spearman-correlation]]
             [fastmath.stats.ranks :as ranks :refer [tie-sizes unify-zeros]]
-            [fastmath.stats.hypothesis.common :refer [known-sides p-value require-equal-sizes sides-case test-options two-sided-tails]]))
+            [fastmath.stats.hypothesis.common :refer [known-sides p-value sides-case test-options two-sided-tails]]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
@@ -110,7 +110,7 @@
          ys (unify-zeros ys)]
      (when-not (#{:pearson :spearman :kendall} method)
        (opts/invalid-option! :method method "one of :pearson, :spearman, :kendall"))
-     (require-equal-sizes [xs ys])
+     (opts/require-equal-sizes [xs ys])
      (let [undefined? (or (m/< n 3) (some m/nan? xs) (some m/nan? ys))
            estimate (if undefined? ##NaN
                         (double (case method

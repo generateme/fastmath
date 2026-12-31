@@ -2145,17 +2145,17 @@ window.Quarto = {
 <p>A strong correlation can come from a third variable, and a correlation near 0 only excludes a linear (r) or a monotonic (ρ, τ) relation. Draw the points first.</p>
 </div>
 </div>
-<div class="callout callout-style-default callout-warning callout-titled" title="Sequences of different lengths">
+<div class="callout callout-style-default callout-warning callout-titled" title="Sequences without a correlation">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span>Sequences of different lengths
+<span class="screen-reader-only">Warning</span>Sequences without a correlation
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p><code>covariance</code> and <code>correlation</code> don’t check the lengths: they drop the end of the longer sequence but keep its mean, so the result is wrong. The other three functions throw. A constant sequence has no correlation, the result is <code>NaN</code>.</p>
+<p>Sequences of different lengths throw. A constant sequence has no correlation, the result is <code>NaN</code>.</p>
 </div>
 </div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
@@ -4153,7 +4153,7 @@ window.Quarto = {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Both sequences must describe the same categories in the same order. For different lengths <code>dissimilarity</code> usually throws, <code>similarity</code> silently ignores the end of the longer one. Use <code>:bins</code> for raw samples of different sizes.</p>
+<p>Both sequences must describe the same categories in the same order, different lengths throw. Use <code>:bins</code> for raw samples of different sizes.</p>
 </div>
 </div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
@@ -5852,10 +5852,10 @@ window.Quarto = {
 <li><code>[vs1 vs2]</code> (sequence of two sequences): A sequence containing the two sequences of numbers.</li>
 <li><code>vs1</code>, <code>vs2</code> (sequences): The two sequences of numbers directly as arguments.</li>
 </ul>
-<p>Both sequences must have the same length.</p>
+<p>Both sequences must have the same length. Throws <code>ex-info</code> otherwise.</p>
 <p>Returns the calculated sample covariance as a double.</p>
 <p>See also <a href="#ref-fastmath-stats--correlation"><code>correlation</code></a>, <a href="#ref-fastmath-stats--covariance_matrix"><code>covariance-matrix</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L11" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L12" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--correlation" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--correlation"><code>correlation</code></h5>
@@ -5871,10 +5871,10 @@ window.Quarto = {
 <li><code>[vs1 vs2]</code> (sequence of two sequences): A sequence containing the two sequences of numbers.</li>
 <li><code>vs1</code>, <code>vs2</code> (sequences): The two sequences of numbers directly as arguments.</li>
 </ul>
-<p>Both sequences must have the same length.</p>
+<p>Both sequences must have the same length. Throws <code>ex-info</code> otherwise.</p>
 <p>Returns the calculated correlation coefficient (a value between -1.0 and 1.0) as a double. Returns <code>NaN</code> if one or both sequences have zero variance (are constant).</p>
 <p>See also <a href="#ref-fastmath-stats--covariance"><code>covariance</code></a>, <a href="#ref-fastmath-stats--pearson_correlation"><code>pearson-correlation</code></a>, <a href="#ref-fastmath-stats--spearman_correlation"><code>spearman-correlation</code></a>, <a href="#ref-fastmath-stats--kendall_correlation"><code>kendall-correlation</code></a>, <a href="#ref-fastmath-stats--correlation_matrix"><code>correlation-matrix</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L34" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L36" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--pearson_correlation" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--pearson_correlation"><code>pearson-correlation</code></h5>
@@ -5892,7 +5892,7 @@ window.Quarto = {
 <p>Both input sequences must contain only numbers and must have the same length.</p>
 <p>Returns the calculated Pearson correlation coefficient as a double. Returns <code>NaN</code> if either sequence has zero variance (i.e., all elements are the same).</p>
 <p>See also <a href="#ref-fastmath-stats--correlation"><code>correlation</code></a> (general correlation, defaults to Pearson), <a href="#ref-fastmath-stats--spearman_correlation"><code>spearman-correlation</code></a>, <a href="#ref-fastmath-stats--kendall_correlation"><code>kendall-correlation</code></a>, <a href="#ref-fastmath-stats--correlation_matrix"><code>correlation-matrix</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L91" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L94" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--spearman_correlation" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--spearman_correlation"><code>spearman-correlation</code></h5>
@@ -5910,7 +5910,7 @@ window.Quarto = {
 <p>Both sequences must have the same length.</p>
 <p>Returns the calculated Spearman rank correlation coefficient (a value between -1.0 and 1.0) as a double. A value of 1 indicates a perfect monotonic increasing relationship, -1 a perfect monotonic decreasing relationship, and 0 no monotonic relationship.</p>
 <p>See also <a href="#ref-fastmath-stats--pearson_correlation"><code>pearson-correlation</code></a>, <a href="#ref-fastmath-stats--kendall_correlation"><code>kendall-correlation</code></a>, <a href="#ref-fastmath-stats--correlation"><code>correlation</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L66" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L69" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--kendall_correlation" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--kendall_correlation"><code>kendall-correlation</code></h5>
@@ -5929,7 +5929,7 @@ window.Quarto = {
 <p>Both input sequences must contain only numbers and must have the same length.</p>
 <p>Returns the calculated Kendall’s Tau coefficient as a double.</p>
 <p>See also <a href="#ref-fastmath-stats--pearson_correlation"><code>pearson-correlation</code></a>, <a href="#ref-fastmath-stats--spearman_correlation"><code>spearman-correlation</code></a>, <a href="#ref-fastmath-stats--correlation"><code>correlation</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L114" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L117" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="matrices-1" class="level3 unnumbered">
@@ -5954,7 +5954,7 @@ window.Quarto = {
 </ul>
 <p>Returns a sequence of sequences (a matrix) of doubles representing the correlation matrix. The matrix is symmetric, as correlation is a symmetric measure.</p>
 <p>See also <a href="#ref-fastmath-stats--pearson_correlation"><code>pearson-correlation</code></a>, <a href="#ref-fastmath-stats--spearman_correlation"><code>spearman-correlation</code></a>, <a href="#ref-fastmath-stats--kendall_correlation"><code>kendall-correlation</code></a>, <a href="#ref-fastmath-stats--covariance_matrix"><code>covariance-matrix</code></a>, <a href="#ref-fastmath-stats--coefficient_matrix"><code>coefficient-matrix</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L186" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L189" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--covariance_matrix" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--covariance_matrix"><code>covariance-matrix</code></h5>
@@ -5970,7 +5970,7 @@ window.Quarto = {
 <p>Returns a sequence of sequences (a matrix) of doubles representing the covariance matrix. The matrix is symmetric, as covariance is a symmetric measure (<span class="math inline">\(Cov(X,Y) = Cov(Y,X)\)</span>).</p>
 <p>Internally uses <a href="#ref-fastmath-stats--coefficient_matrix"><code>coefficient-matrix</code></a> with the <a href="#ref-fastmath-stats--covariance"><code>covariance</code></a> function and <code>symmetric?</code> set to <code>true</code>.</p>
 <p>See also <a href="#ref-fastmath-stats--covariance"><code>covariance</code></a>, <a href="#ref-fastmath-stats--correlation_matrix"><code>correlation-matrix</code></a>, <a href="#ref-fastmath-stats--coefficient_matrix"><code>coefficient-matrix</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L216" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L219" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--coefficient_matrix" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--coefficient_matrix"><code>coefficient-matrix</code></h5>
@@ -5990,7 +5990,7 @@ window.Quarto = {
 <p>Returns a sequence of sequences (a matrix) of doubles.</p>
 <p>Note: While this function’s <code>symmetric?</code> parameter defaults to <code>false</code>, convenience functions like <a href="#ref-fastmath-stats--correlation_matrix"><code>correlation-matrix</code></a> and <a href="#ref-fastmath-stats--covariance_matrix"><code>covariance-matrix</code></a> wrap this function and explicitly set <code>symmetric?</code> to <code>true</code> as their respective measures are symmetric.</p>
 <p>See also <a href="#ref-fastmath-stats--correlation_matrix"><code>correlation-matrix</code></a>, <a href="#ref-fastmath-stats--covariance_matrix"><code>covariance-matrix</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L139" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L142" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="test-of-a-correlation-1" class="level3 unnumbered">
@@ -6048,11 +6048,11 @@ window.Quarto = {
 <li><code>vs1</code> (sequence of numbers): The first sequence.</li>
 <li><code>vs2-or-val</code> (sequence of numbers or single number): The second sequence of numbers, or a single number to compare against each element of <code>vs1</code>.</li>
 </ul>
-<p>Both sequences (<code>vs1</code> and <code>vs2</code>) must have the same length if both are sequences. If <code>vs2-or-val</code> is a single number, it is compared element-wise to <code>vs1</code>.</p>
+<p>Both sequences (<code>vs1</code> and <code>vs2</code>) must have the same length if both are sequences. Throws <code>ex-info</code> otherwise. If <code>vs2-or-val</code> is a single number, it is compared element-wise to <code>vs1</code>.</p>
 <p>Returns the calculated Mean Error as a double.</p>
 <p>Note: Positive ME indicates that <code>vs1</code> values tend to be greater than <code>vs2</code> values on average, while negative ME indicates <code>vs1</code> values tend to be smaller. ME can be influenced by the magnitude of errors and their signs. It does not directly measure the magnitude of the typical error due to potential cancellation of positive and negative differences.</p>
 <p>See also <a href="#ref-fastmath-stats--mae"><code>mae</code></a> (Mean Absolute Error), <a href="#ref-fastmath-stats--mse"><code>mse</code></a> (Mean Squared Error), <a href="#ref-fastmath-stats--rmse"><code>rmse</code></a> (Root Mean Squared Error).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L12" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L22" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--mae" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--mae"><code>mae</code></h5>
@@ -6068,11 +6068,11 @@ window.Quarto = {
 <li><code>vs1</code> (sequence of numbers): The first sequence (often the observed or true values).</li>
 <li><code>vs2-or-val</code> (sequence of numbers or single number): The second sequence (often the predicted or reference values), or a single number to compare against each element of <code>vs1</code>.</li>
 </ul>
-<p>If both inputs are sequences, they must have the same length. If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
+<p>If both inputs are sequences, they must have the same length (throws <code>ex-info</code> otherwise). If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
 <p>Returns the calculated Mean Absolute Error as a double.</p>
 <p>Note: MAE is less sensitive to large outliers than metrics like Mean Squared Error (MSE) because it uses the absolute value of differences rather than the squared difference.</p>
 <p>See also <a href="#ref-fastmath-stats--me"><code>me</code></a> (Mean Error), <a href="#ref-fastmath-stats--mse"><code>mse</code></a> (Mean Squared Error), <a href="#ref-fastmath-stats--rmse"><code>rmse</code></a> (Root Mean Squared Error).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L42" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L52" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--mape" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--mape"><code>mape</code></h5>
@@ -6088,12 +6088,12 @@ window.Quarto = {
 <li><code>vs1</code> (sequence of numbers): The first sequence (conventionally, the actual or true values).</li>
 <li><code>vs2-or-val</code> (sequence of numbers or single number): The second sequence (conventionally, the predicted or reference values), or a single number to compare against each element of <code>vs1</code>.</li>
 </ul>
-<p>If both inputs are sequences, they must have the same length. If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
+<p>If both inputs are sequences, they must have the same length (throws <code>ex-info</code> otherwise). If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
 <p>The optional third argument <code>weights</code> (sequence of numbers) gives the weighted average of the absolute percentage errors.</p>
 <p>Returns the calculated Mean Absolute Percentage Error as a double.</p>
 <p>Note: MAPE is scale-independent and useful for comparing performance across different datasets. However, it is undefined if any of the actual values (<code>x_i</code>) are zero, and can be skewed by small actual values.</p>
 <p>See also <a href="#ref-fastmath-stats--me"><code>me</code></a> (Mean Error), <a href="#ref-fastmath-stats--mae"><code>mae</code></a> (Mean Absolute Error), <a href="#ref-fastmath-stats--mse"><code>mse</code></a> (Mean Squared Error), <a href="#ref-fastmath-stats--rmse"><code>rmse</code></a> (Root Mean Squared Error).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L74" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L84" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--rss" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--rss"><code>rss</code></h5>
@@ -6108,10 +6108,10 @@ window.Quarto = {
 <li><code>vs1</code> (sequence of numbers): The first sequence (often observed values).</li>
 <li><code>vs2-or-val</code> (sequence of numbers or single number): The second sequence (often predicted or reference values), or a single number to compare against each element of <code>vs1</code>.</li>
 </ul>
-<p>If both sequences (<code>vs1</code> and <code>vs2</code>) are provided, they must have the same length. If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
+<p>If both sequences (<code>vs1</code> and <code>vs2</code>) are provided, they must have the same length. Throws <code>ex-info</code> otherwise. If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
 <p>Returns the calculated Residual Sum of Squares as a double.</p>
 <p>See also <a href="#ref-fastmath-stats--mse"><code>mse</code></a> (Mean Squared Error), <a href="#ref-fastmath-stats--rmse"><code>rmse</code></a> (Root Mean Squared Error), <a href="#ref-fastmath-stats--r2"><code>r2</code></a> (Coefficient of Determination).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L113" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L123" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--mse" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--mse"><code>mse</code></h5>
@@ -6127,11 +6127,11 @@ window.Quarto = {
 <li><code>vs1</code> (sequence of numbers): The first sequence (often the observed or true values).</li>
 <li><code>vs2-or-val</code> (sequence of numbers or single number): The second sequence (often the predicted or reference values), or a single number to compare against each element of <code>vs1</code>.</li>
 </ul>
-<p>If both inputs are sequences, they must have the same length. If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
+<p>If both inputs are sequences, they must have the same length (throws <code>ex-info</code> otherwise). If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
 <p>Returns the calculated Mean Squared Error as a double.</p>
 <p>Note: MSE penalizes larger errors more heavily than smaller errors because the errors are squared. This makes it sensitive to outliers. It is the average of the <a href="#ref-fastmath-stats--rss"><code>rss</code></a> (Residual Sum of Squares). Its square root is the <a href="#ref-fastmath-stats--rmse"><code>rmse</code></a>.</p>
 <p>See also <a href="#ref-fastmath-stats--rss"><code>rss</code></a> (Residual Sum of Squares), <a href="#ref-fastmath-stats--rmse"><code>rmse</code></a> (Root Mean Squared Error), <a href="#ref-fastmath-stats--me"><code>me</code></a> (Mean Error), <a href="#ref-fastmath-stats--mae"><code>mae</code></a> (Mean Absolute Error), <a href="#ref-fastmath-stats--r2"><code>r2</code></a> (Coefficient of Determination).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L199" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L209" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--rmse" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--rmse"><code>rmse</code></h5>
@@ -6147,10 +6147,10 @@ window.Quarto = {
 <li><code>vs1</code> (sequence of numbers): The first sequence (often the observed or true values).</li>
 <li><code>vs2-or-val</code> (sequence of numbers or single number): The second sequence (often the predicted or reference values), or a single number to compare against each element of <code>vs1</code>.</li>
 </ul>
-<p>If both inputs are sequences, they must have the same length. If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
+<p>If both inputs are sequences, they must have the same length (throws <code>ex-info</code> otherwise). If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
 <p>Returns the calculated Root Mean Squared Error as a double.</p>
 <p>See also <a href="#ref-fastmath-stats--mse"><code>mse</code></a> (Mean Squared Error), <a href="#ref-fastmath-stats--rss"><code>rss</code></a> (Residual Sum of Squares), <a href="#ref-fastmath-stats--me"><code>me</code></a> (Mean Error), <a href="#ref-fastmath-stats--mae"><code>mae</code></a> (Mean Absolute Error), <a href="#ref-fastmath-stats--r2"><code>r2</code></a> (Coefficient of Determination).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L234" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L244" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--r2" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--r2"><code>r2</code></h5>
@@ -6182,9 +6182,9 @@ window.Quarto = {
 </ul>
 <p>Returns the calculated adjusted <span class="math inline">\(R^2\)</span> as a double.</p></li>
 </ol>
-<p>Both <code>vs1</code> and <code>vs2</code> (if <code>vs2-or-val</code> is a sequence) must have the same length.</p>
+<p>Both <code>vs1</code> and <code>vs2</code> (if <code>vs2-or-val</code> is a sequence) must have the same length. Throws <code>ex-info</code> otherwise.</p>
 <p>See also <a href="#ref-fastmath-stats--rss"><code>rss</code></a>, <a href="#ref-fastmath-stats--mse"><code>mse</code></a>, <a href="#ref-fastmath-stats--rmse"><code>rmse</code></a>, <a href="#ref-fastmath-stats--pearson_correlation"><code>pearson-correlation</code></a>, <a href="statistics.effect_size.html#ref-fastmath-stats--r2_determination"><code>r2-determination</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L139" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L149" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--psnr" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--psnr"><code>psnr</code></h5>
@@ -6201,10 +6201,10 @@ window.Quarto = {
 <li><p><code>vs2-or-val</code> (sequence of numbers or single number): The second sequence (conventionally, the reconstructed or noisy signal/data), or a single number to compare against each element of <code>vs1</code>.</p></li>
 <li><p><code>max-value</code> (optional, double): The maximum possible value of a sample in the data. If not provided, the function automatically determines the maximum value present across both input sequences (<code>vs1</code> and <code>vs2</code> if a sequence, or <code>vs1</code> and the scalar value if <code>vs2-or-val</code> is a number). Providing an explicit <code>max-value</code> is often more appropriate based on the data type’s theoretical maximum range (e.g., 255 for 8-bit).</p></li>
 </ul>
-<p>If <code>vs2-or-val</code> is a sequence, both <code>vs1</code> and <code>vs2</code> must have the same length.</p>
+<p>If <code>vs2-or-val</code> is a sequence, both <code>vs1</code> and <code>vs2</code> must have the same length. Throws <code>ex-info</code> otherwise.</p>
 <p>Returns the calculated Peak Signal-to-Noise Ratio as a double. Returns <code>##Inf</code> if the MSE is zero (perfect match).</p>
 <p>See also <a href="#ref-fastmath-stats--mse"><code>mse</code></a>, <a href="#ref-fastmath-stats--rmse"><code>rmse</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L376" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L386" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="norms-of-a-difference-1" class="level3 unnumbered">
@@ -6222,14 +6222,14 @@ window.Quarto = {
 <li><code>vs1</code> (sequence of numbers): The first sequence.</li>
 <li><code>vs2-or-val</code> (sequence of numbers or single number): The second sequence of numbers, or a single number to compare against each element of <code>vs1</code>.</li>
 </ul>
-<p>If both inputs are sequences, they must have the same length. If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
+<p>If both inputs are sequences, they must have the same length (throws <code>ex-info</code> otherwise). If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
 <p>Returns the count of equal elements as a long integer.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L262" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L272" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--L0" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--L0"><code>L0</code></h5>
 <p>Count equal values in both seqs. Alias for <a href="#ref-fastmath-stats--count_EQ_"><code>count=</code></a></p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L284" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L294" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--L1" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--L1"><code>L1</code></h5>
@@ -6244,10 +6244,10 @@ window.Quarto = {
 <li><code>vs1</code> (sequence of numbers): The first sequence.</li>
 <li><code>vs2-or-val</code> (sequence of numbers or single number): The second sequence of numbers, or a single number to compare against each element of <code>vs1</code>.</li>
 </ul>
-<p>If both inputs are sequences, they must have the same length. If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
+<p>If both inputs are sequences, they must have the same length (throws <code>ex-info</code> otherwise). If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
 <p>Returns the calculated L1 distance as a double.</p>
 <p>See also <a href="#ref-fastmath-stats--L2"><code>L2</code></a>, <a href="#ref-fastmath-stats--L2sq"><code>L2sq</code></a>, <a href="#ref-fastmath-stats--LInf"><code>LInf</code></a>, <a href="#ref-fastmath-stats--mae"><code>mae</code></a> (Mean Absolute Error).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L286" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L296" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--L2sq" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--L2sq"><code>L2sq</code></h5>
@@ -6262,10 +6262,10 @@ window.Quarto = {
 <li><code>vs1</code> (sequence of numbers): The first sequence.</li>
 <li><code>vs2-or-val</code> (sequence of numbers or single number): The second sequence of numbers, or a single number to compare against each element of <code>vs1</code>.</li>
 </ul>
-<p>If both inputs are sequences, they must have the same length. If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
+<p>If both inputs are sequences, they must have the same length (throws <code>ex-info</code> otherwise). If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
 <p>Returns the calculated Squared Euclidean distance as a double.</p>
 <p>See also <a href="#ref-fastmath-stats--L1"><code>L1</code></a>, <a href="#ref-fastmath-stats--L2"><code>L2</code></a>, <a href="#ref-fastmath-stats--LInf"><code>LInf</code></a>, <a href="#ref-fastmath-stats--rss"><code>rss</code></a> (Residual Sum of Squares), <a href="#ref-fastmath-stats--mse"><code>mse</code></a> (Mean Squared Error).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L308" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L318" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--L2" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--L2"><code>L2</code></h5>
@@ -6280,10 +6280,10 @@ window.Quarto = {
 <li><code>vs1</code> (sequence of numbers): The first sequence.</li>
 <li><code>vs2-or-val</code> (sequence of numbers or single number): The second sequence of numbers, or a single number to compare against each element of <code>vs1</code>.</li>
 </ul>
-<p>If both inputs are sequences, they must have the same length. If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
+<p>If both inputs are sequences, they must have the same length (throws <code>ex-info</code> otherwise). If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
 <p>Returns the calculated L2 distance as a double.</p>
 <p>See also <a href="#ref-fastmath-stats--L1"><code>L1</code></a>, <a href="#ref-fastmath-stats--L2sq"><code>L2sq</code></a>, <a href="#ref-fastmath-stats--LInf"><code>LInf</code></a>, <a href="#ref-fastmath-stats--rmse"><code>rmse</code></a> (Root Mean Squared Error).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L331" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L341" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--LInf" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--LInf"><code>LInf</code></h5>
@@ -6298,10 +6298,10 @@ window.Quarto = {
 <li><code>vs1</code> (sequence of numbers): The first sequence.</li>
 <li><code>vs2-or-val</code> (sequence of numbers or single number): The second sequence of numbers, or a single number to compare against each element of <code>vs1</code>.</li>
 </ul>
-<p>If both inputs are sequences, they must have the same length. If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
+<p>If both inputs are sequences, they must have the same length (throws <code>ex-info</code> otherwise). If <code>vs2-or-val</code> is a single number, it is effectively treated as a sequence of that number repeated <code>count(vs1)</code> times.</p>
 <p>Returns the calculated L-infinity distance as a double.</p>
 <p>See also <a href="#ref-fastmath-stats--L1"><code>L1</code></a>, <a href="#ref-fastmath-stats--L2"><code>L2</code></a>, <a href="#ref-fastmath-stats--L2sq"><code>L2sq</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L354" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L364" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="dissimilarity-of-distributions-1" class="level3 unnumbered">
@@ -6332,10 +6332,10 @@ window.Quarto = {
 <p><code>method</code> is one of: <code>:euclidean</code>, <code>:city-block</code>, <code>:manhattan</code>, <code>:chebyshev</code>, <code>:minkowski</code>, <code>:sorensen</code>, <code>:gower</code>, <code>:soergel</code>, <code>:kulczynski</code>, <code>:canberra</code>, <code>:lorentzian</code>, <code>:non-intersection</code>, <code>:wave-hedges</code>, <code>:czekanowski</code>, <code>:motyka</code>, <code>:tanimoto</code>, <code>:jaccard</code>, <code>:dice</code>, <code>:bhattacharyya</code>, <code>:hellinger</code>, <code>:matusita</code>, <code>:squared-chord</code>, <code>:euclidean-sq</code>, <code>:squared-euclidean</code>, <code>:pearson-chisq</code>, <code>:chisq</code>, <code>:neyman-chisq</code>, <code>:squared-chisq</code>, <code>:symmetric-chisq</code>, <code>:divergence</code>, <code>:clark</code>, <code>:additive-symmetric-chisq</code>, <code>:kullback-leibler</code>, <code>:jeffreys</code>, <code>:k-divergence</code>, <code>:topsoe</code>, <code>:jensen-shannon</code>, <code>:jensen-difference</code>, <code>:taneja</code>, <code>:kumar-johnson</code>, <code>:avg</code> (the mean of the <code>:city-block</code> and <code>:chebyshev</code> distances).</p>
 <p><code>:hellinger</code> and <code>:matusita</code> are calculated from the differences of the square roots of the values and include the pairs dropped by <code>:remove-zeros?</code>.</p>
 <p>When <code>Q-expected</code> is a distribution, the first and the last bin are extended to the infinities.</p>
-<p>Returns the calculated dissimilarity as a double.</p>
+<p>Returns the calculated dissimilarity as a double. Throws <code>ex-info</code> for sequences of different lengths, unless <code>:bins</code> turns them into histograms.</p>
 <p>Definitions for the individual methods are given in the Comprehensive Survey on Distance/Similarity Measures between Probability Density Functions by Sung-Hyuk Cha.</p>
 <p>See also <a href="#ref-fastmath-stats--similarity"><code>similarity</code></a>, <a href="statistics.histograms.html#ref-fastmath-stats--histogram"><code>histogram</code></a>, <a href="statistics.histograms.html#ref-fastmath-stats--estimate_bins"><code>estimate-bins</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/similarity.clj#L70" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/similarity.clj#L72" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="similarity-of-distributions-1" class="level3 unnumbered">
@@ -6361,10 +6361,10 @@ window.Quarto = {
 </ul></li>
 </ul>
 <p><code>method</code> is one of: <code>:intersection</code>, <code>:czekanowski</code>, <code>:motyka</code>, <code>:kulczynski</code>, <code>:ruzicka</code>, <code>:inner-product</code>, <code>:harmonic-mean</code>, <code>:cosine</code>, <code>:jaccard</code>, <code>:dice</code>, <code>:fidelity</code>, <code>:squared-chord</code>.</p>
-<p>Returns the calculated similarity as a double. Higher values generally indicate more similar distributions, though the range and interpretation depend on the chosen <code>method</code>.</p>
+<p>Returns the calculated similarity as a double. Throws <code>ex-info</code> for sequences of different lengths, unless <code>:bins</code> turns them into histograms. Higher values generally indicate more similar distributions, though the range and interpretation depend on the chosen <code>method</code>.</p>
 <p>Definitions for the individual methods are given in the Comprehensive Survey on Distance/Similarity Measures between Probability Density Functions by Sung-Hyuk Cha.</p>
 <p>See also <a href="#ref-fastmath-stats--dissimilarity"><code>dissimilarity</code></a>, <a href="statistics.histograms.html#ref-fastmath-stats--histogram"><code>histogram</code></a>, <a href="statistics.histograms.html#ref-fastmath-stats--estimate_bins"><code>estimate-bins</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/similarity.clj#L182" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/similarity.clj#L184" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="deprecated" class="level3 unnumbered">
@@ -6387,7 +6387,7 @@ window.Quarto = {
 <code>(jensen-shannon-divergence vs1 vs2)</code></p>
 </div>
 <p>Jensen-Shannon divergence of two sequences.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/similarity.clj#L26" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/similarity.clj#L27" class="reference-source">source</a></p>
 <div style="background-color:grey;height:2px;width:100%;"></div>
 <div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/statistics/correlation_distance.clj">clay/statistics/correlation_distance.clj</a></small></small></pre></div>
 

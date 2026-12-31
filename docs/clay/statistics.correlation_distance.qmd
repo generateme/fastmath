@@ -323,8 +323,8 @@ The concordant and the discordant pairs of five points, counted by hand, give τ
 A strong correlation can come from a third variable, and a correlation near 0 only excludes a linear (r) or a monotonic (ρ, τ) relation. Draw the points first.
 :::
 
-::: {.callout-warning title="Sequences of different lengths"}
-`covariance` and `correlation` don't check the lengths: they drop the end of the longer sequence but keep its mean, so the result is wrong. The other three functions throw. A constant sequence has no correlation, the result is `NaN`.
+::: {.callout-warning title="Sequences without a correlation"}
+Sequences of different lengths throw. A constant sequence has no correlation, the result is `NaN`.
 :::
 
 ::: {.callout-note title="Examples"}
@@ -1263,7 +1263,7 @@ For probabilities the similarity between 0 and 1 is 1 minus the dissimilarity of
 
 
 ::: {.callout-warning title="The same number of categories"}
-Both sequences must describe the same categories in the same order. For different lengths `dissimilarity` usually throws, `similarity` silently ignores the end of the longer one. Use `:bins` for raw samples of different sizes.
+Both sequences must describe the same categories in the same order, different lengths throw. Use `:bins` for raw samples of different sizes.
 :::
 
 ::: {.callout-note title="Examples"}
@@ -1585,13 +1585,13 @@ Parameters:
 - `[vs1 vs2]` (sequence of two sequences): A sequence containing the two sequences of numbers.
 - `vs1`, `vs2` (sequences): The two sequences of numbers directly as arguments.
 
-Both sequences must have the same length.
+Both sequences must have the same length. Throws `ex-info` otherwise.
 
 Returns the calculated sample covariance as a double.
 
 See also [`correlation`](#ref-fastmath-stats--correlation), [`covariance-matrix`](#ref-fastmath-stats--covariance_matrix).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L11){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L12){.reference-source}
 
 
 ##### `correlation` {#ref-fastmath-stats--correlation .reference-entry}
@@ -1616,14 +1616,14 @@ Parameters:
 - `[vs1 vs2]` (sequence of two sequences): A sequence containing the two sequences of numbers.
 - `vs1`, `vs2` (sequences): The two sequences of numbers directly as arguments.
 
-Both sequences must have the same length.
+Both sequences must have the same length. Throws `ex-info` otherwise.
 
 Returns the calculated correlation coefficient (a value between -1.0 and 1.0) as a double.
 Returns `NaN` if one or both sequences have zero variance (are constant).
 
 See also [`covariance`](#ref-fastmath-stats--covariance), [`pearson-correlation`](#ref-fastmath-stats--pearson_correlation), [`spearman-correlation`](#ref-fastmath-stats--spearman_correlation), [`kendall-correlation`](#ref-fastmath-stats--kendall_correlation), [`correlation-matrix`](#ref-fastmath-stats--correlation_matrix).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L34){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L36){.reference-source}
 
 
 ##### `pearson-correlation` {#ref-fastmath-stats--pearson_correlation .reference-entry}
@@ -1653,7 +1653,7 @@ either sequence has zero variance (i.e., all elements are the same).
 See also [`correlation`](#ref-fastmath-stats--correlation) (general correlation, defaults to Pearson), [`spearman-correlation`](#ref-fastmath-stats--spearman_correlation),
 [`kendall-correlation`](#ref-fastmath-stats--kendall_correlation), [`correlation-matrix`](#ref-fastmath-stats--correlation_matrix).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L91){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L94){.reference-source}
 
 
 ##### `spearman-correlation` {#ref-fastmath-stats--spearman_correlation .reference-entry}
@@ -1685,7 +1685,7 @@ monotonic decreasing relationship, and 0 no monotonic relationship.
 
 See also [`pearson-correlation`](#ref-fastmath-stats--pearson_correlation), [`kendall-correlation`](#ref-fastmath-stats--kendall_correlation), [`correlation`](#ref-fastmath-stats--correlation).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L66){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L69){.reference-source}
 
 
 ##### `kendall-correlation` {#ref-fastmath-stats--kendall_correlation .reference-entry}
@@ -1717,7 +1717,7 @@ Returns the calculated Kendall's Tau coefficient as a double.
 
 See also [`pearson-correlation`](#ref-fastmath-stats--pearson_correlation), [`spearman-correlation`](#ref-fastmath-stats--spearman_correlation), [`correlation`](#ref-fastmath-stats--correlation).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L114){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L117){.reference-source}
 
 
 ### Matrices {.unnumbered}
@@ -1755,7 +1755,7 @@ The matrix is symmetric, as correlation is a symmetric measure.
 See also [`pearson-correlation`](#ref-fastmath-stats--pearson_correlation), [`spearman-correlation`](#ref-fastmath-stats--spearman_correlation), [`kendall-correlation`](#ref-fastmath-stats--kendall_correlation),
 [`covariance-matrix`](#ref-fastmath-stats--covariance_matrix), [`coefficient-matrix`](#ref-fastmath-stats--coefficient_matrix).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L186){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L189){.reference-source}
 
 
 ##### `covariance-matrix` {#ref-fastmath-stats--covariance_matrix .reference-entry}
@@ -1784,7 +1784,7 @@ Internally uses [`coefficient-matrix`](#ref-fastmath-stats--coefficient_matrix) 
 
 See also [`covariance`](#ref-fastmath-stats--covariance), [`correlation-matrix`](#ref-fastmath-stats--correlation_matrix), [`coefficient-matrix`](#ref-fastmath-stats--coefficient_matrix).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L216){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L219){.reference-source}
 
 
 ##### `coefficient-matrix` {#ref-fastmath-stats--coefficient_matrix .reference-entry}
@@ -1827,7 +1827,7 @@ respective measures are symmetric.
 
 See also [`correlation-matrix`](#ref-fastmath-stats--correlation_matrix), [`covariance-matrix`](#ref-fastmath-stats--covariance_matrix).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L139){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/correlation.clj#L142){.reference-source}
 
 
 ### Test of a correlation {.unnumbered}
@@ -1892,7 +1892,7 @@ Parameters:
 - `vs2-or-val` (sequence of numbers or single number): The second sequence of
   numbers, or a single number to compare against each element of `vs1`.
 
-Both sequences (`vs1` and `vs2`) must have the same length if both are sequences.
+Both sequences (`vs1` and `vs2`) must have the same length if both are sequences. Throws `ex-info` otherwise.
 If `vs2-or-val` is a single number, it is compared element-wise to `vs1`.
 
 Returns the calculated Mean Error as a double.
@@ -1905,7 +1905,7 @@ negative differences.
 
 See also [`mae`](#ref-fastmath-stats--mae) (Mean Absolute Error), [`mse`](#ref-fastmath-stats--mse) (Mean Squared Error), [`rmse`](#ref-fastmath-stats--rmse) (Root Mean Squared Error).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L12){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L22){.reference-source}
 
 
 ##### `mae` {#ref-fastmath-stats--mae .reference-entry}
@@ -1929,7 +1929,7 @@ Parameters:
   (often the predicted or reference values), or a single number to compare
   against each element of `vs1`.
 
-If both inputs are sequences, they must have the same length. If `vs2-or-val`
+If both inputs are sequences, they must have the same length (throws `ex-info` otherwise). If `vs2-or-val`
 is a single number, it is effectively treated as a sequence of that number
 repeated `count(vs1)` times.
 
@@ -1940,7 +1940,7 @@ because it uses the absolute value of differences rather than the squared differ
 
 See also [`me`](#ref-fastmath-stats--me) (Mean Error), [`mse`](#ref-fastmath-stats--mse) (Mean Squared Error), [`rmse`](#ref-fastmath-stats--rmse) (Root Mean Squared Error).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L42){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L52){.reference-source}
 
 
 ##### `mape` {#ref-fastmath-stats--mape .reference-entry}
@@ -1966,7 +1966,7 @@ Parameters:
   (conventionally, the predicted or reference values), or a single number to
   compare against each element of `vs1`.
 
-If both inputs are sequences, they must have the same length. If `vs2-or-val`
+If both inputs are sequences, they must have the same length (throws `ex-info` otherwise). If `vs2-or-val`
 is a single number, it is effectively treated as a sequence of that number
 repeated `count(vs1)` times.
 
@@ -1980,7 +1980,7 @@ are zero, and can be skewed by small actual values.
 
 See also [`me`](#ref-fastmath-stats--me) (Mean Error), [`mae`](#ref-fastmath-stats--mae) (Mean Absolute Error), [`mse`](#ref-fastmath-stats--mse) (Mean Squared Error), [`rmse`](#ref-fastmath-stats--rmse) (Root Mean Squared Error).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L74){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L84){.reference-source}
 
 
 ##### `rss` {#ref-fastmath-stats--rss .reference-entry}
@@ -2004,7 +2004,7 @@ Parameters:
   (often predicted or reference values), or a single number to compare
   against each element of `vs1`.
 
-If both sequences (`vs1` and `vs2`) are provided, they must have the same length.
+If both sequences (`vs1` and `vs2`) are provided, they must have the same length. Throws `ex-info` otherwise.
 If `vs2-or-val` is a single number, it is effectively treated as a sequence
 of that number repeated `count(vs1)` times.
 
@@ -2012,7 +2012,7 @@ Returns the calculated Residual Sum of Squares as a double.
 
 See also [`mse`](#ref-fastmath-stats--mse) (Mean Squared Error), [`rmse`](#ref-fastmath-stats--rmse) (Root Mean Squared Error), [`r2`](#ref-fastmath-stats--r2) (Coefficient of Determination).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L113){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L123){.reference-source}
 
 
 ##### `mse` {#ref-fastmath-stats--mse .reference-entry}
@@ -2037,7 +2037,7 @@ Parameters:
   (often the predicted or reference values), or a single number to compare
   against each element of `vs1`.
 
-If both inputs are sequences, they must have the same length. If `vs2-or-val`
+If both inputs are sequences, they must have the same length (throws `ex-info` otherwise). If `vs2-or-val`
 is a single number, it is effectively treated as a sequence of that number
 repeated `count(vs1)` times.
 
@@ -2050,7 +2050,7 @@ of the [`rss`](#ref-fastmath-stats--rss) (Residual Sum of Squares). Its square r
 See also [`rss`](#ref-fastmath-stats--rss) (Residual Sum of Squares), [`rmse`](#ref-fastmath-stats--rmse) (Root Mean Squared Error),
 [`me`](#ref-fastmath-stats--me) (Mean Error), [`mae`](#ref-fastmath-stats--mae) (Mean Absolute Error), [`r2`](#ref-fastmath-stats--r2) (Coefficient of Determination).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L199){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L209){.reference-source}
 
 
 ##### `rmse` {#ref-fastmath-stats--rmse .reference-entry}
@@ -2077,7 +2077,7 @@ Parameters:
   (often the predicted or reference values), or a single number to compare
   against each element of `vs1`.
 
-If both inputs are sequences, they must have the same length. If `vs2-or-val`
+If both inputs are sequences, they must have the same length (throws `ex-info` otherwise). If `vs2-or-val`
 is a single number, it is effectively treated as a sequence of that number
 repeated `count(vs1)` times.
 
@@ -2086,7 +2086,7 @@ Returns the calculated Root Mean Squared Error as a double.
 See also [`mse`](#ref-fastmath-stats--mse) (Mean Squared Error), [`rss`](#ref-fastmath-stats--rss) (Residual Sum of Squares),
 [`me`](#ref-fastmath-stats--me) (Mean Error), [`mae`](#ref-fastmath-stats--mae) (Mean Absolute Error), [`r2`](#ref-fastmath-stats--r2) (Coefficient of Determination).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L234){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L244){.reference-source}
 
 
 ##### `r2` {#ref-fastmath-stats--r2 .reference-entry}
@@ -2147,11 +2147,11 @@ This function has two arities:
 
     Returns the calculated adjusted $R^2$ as a double.
 
-Both `vs1` and `vs2` (if `vs2-or-val` is a sequence) must have the same length.
+Both `vs1` and `vs2` (if `vs2-or-val` is a sequence) must have the same length. Throws `ex-info` otherwise.
 
 See also [`rss`](#ref-fastmath-stats--rss), [`mse`](#ref-fastmath-stats--mse), [`rmse`](#ref-fastmath-stats--rmse), [`pearson-correlation`](#ref-fastmath-stats--pearson_correlation), [`r2-determination`](statistics.effect_size.html#ref-fastmath-stats--r2_determination).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L139){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L149){.reference-source}
 
 
 ##### `psnr` {#ref-fastmath-stats--psnr .reference-entry}
@@ -2184,14 +2184,14 @@ Parameters:
   if `vs2-or-val` is a number). Providing an explicit `max-value` is often more
   appropriate based on the data type's theoretical maximum range (e.g., 255 for 8-bit).
 
-If `vs2-or-val` is a sequence, both `vs1` and `vs2` must have the same length.
+If `vs2-or-val` is a sequence, both `vs1` and `vs2` must have the same length. Throws `ex-info` otherwise.
 
 Returns the calculated Peak Signal-to-Noise Ratio as a double. Returns `##Inf`
 if the MSE is zero (perfect match).
 
 See also [`mse`](#ref-fastmath-stats--mse), [`rmse`](#ref-fastmath-stats--rmse).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L376){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L386){.reference-source}
 
 
 ### Norms of a difference {.unnumbered}
@@ -2215,20 +2215,20 @@ Parameters:
 - `vs2-or-val` (sequence of numbers or single number): The second sequence of
   numbers, or a single number to compare against each element of `vs1`.
 
-If both inputs are sequences, they must have the same length. If `vs2-or-val`
+If both inputs are sequences, they must have the same length (throws `ex-info` otherwise). If `vs2-or-val`
 is a single number, it is effectively treated as a sequence of that number
 repeated `count(vs1)` times.
 
 Returns the count of equal elements as a long integer.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L262){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L272){.reference-source}
 
 
 ##### `L0` {#ref-fastmath-stats--L0 .reference-entry}
 
 Count equal values in both seqs. Alias for [`count=`](#ref-fastmath-stats--count_EQ_)
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L284){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L294){.reference-source}
 
 
 ##### `L1` {#ref-fastmath-stats--L1 .reference-entry}
@@ -2248,7 +2248,7 @@ Parameters:
 - `vs1` (sequence of numbers): The first sequence.
 - `vs2-or-val` (sequence of numbers or single number): The second sequence of numbers, or a single number to compare against each element of `vs1`.
 
-If both inputs are sequences, they must have the same length. If `vs2-or-val`
+If both inputs are sequences, they must have the same length (throws `ex-info` otherwise). If `vs2-or-val`
 is a single number, it is effectively treated as a sequence of that number
 repeated `count(vs1)` times.
 
@@ -2256,7 +2256,7 @@ Returns the calculated L1 distance as a double.
 
 See also [`L2`](#ref-fastmath-stats--L2), [`L2sq`](#ref-fastmath-stats--L2sq), [`LInf`](#ref-fastmath-stats--LInf), [`mae`](#ref-fastmath-stats--mae) (Mean Absolute Error).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L286){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L296){.reference-source}
 
 
 ##### `L2sq` {#ref-fastmath-stats--L2sq .reference-entry}
@@ -2277,7 +2277,7 @@ Parameters:
 - `vs1` (sequence of numbers): The first sequence.
 - `vs2-or-val` (sequence of numbers or single number): The second sequence of numbers, or a single number to compare against each element of `vs1`.
 
-If both inputs are sequences, they must have the same length. If `vs2-or-val`
+If both inputs are sequences, they must have the same length (throws `ex-info` otherwise). If `vs2-or-val`
 is a single number, it is effectively treated as a sequence of that number
 repeated `count(vs1)` times.
 
@@ -2285,7 +2285,7 @@ Returns the calculated Squared Euclidean distance as a double.
 
 See also [`L1`](#ref-fastmath-stats--L1), [`L2`](#ref-fastmath-stats--L2), [`LInf`](#ref-fastmath-stats--LInf), [`rss`](#ref-fastmath-stats--rss) (Residual Sum of Squares), [`mse`](#ref-fastmath-stats--mse) (Mean Squared Error).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L308){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L318){.reference-source}
 
 
 ##### `L2` {#ref-fastmath-stats--L2 .reference-entry}
@@ -2306,7 +2306,7 @@ Parameters:
 - `vs1` (sequence of numbers): The first sequence.
 - `vs2-or-val` (sequence of numbers or single number): The second sequence of numbers, or a single number to compare against each element of `vs1`.
 
-If both inputs are sequences, they must have the same length. If `vs2-or-val`
+If both inputs are sequences, they must have the same length (throws `ex-info` otherwise). If `vs2-or-val`
 is a single number, it is effectively treated as a sequence of that number
 repeated `count(vs1)` times.
 
@@ -2314,7 +2314,7 @@ Returns the calculated L2 distance as a double.
 
 See also [`L1`](#ref-fastmath-stats--L1), [`L2sq`](#ref-fastmath-stats--L2sq), [`LInf`](#ref-fastmath-stats--LInf), [`rmse`](#ref-fastmath-stats--rmse) (Root Mean Squared Error).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L331){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L341){.reference-source}
 
 
 ##### `LInf` {#ref-fastmath-stats--LInf .reference-entry}
@@ -2334,7 +2334,7 @@ Parameters:
 - `vs1` (sequence of numbers): The first sequence.
 - `vs2-or-val` (sequence of numbers or single number): The second sequence of numbers, or a single number to compare against each element of `vs1`.
 
-If both inputs are sequences, they must have the same length. If `vs2-or-val`
+If both inputs are sequences, they must have the same length (throws `ex-info` otherwise). If `vs2-or-val`
 is a single number, it is effectively treated as a sequence of that number
 repeated `count(vs1)` times.
 
@@ -2342,7 +2342,7 @@ Returns the calculated L-infinity distance as a double.
 
 See also [`L1`](#ref-fastmath-stats--L1), [`L2`](#ref-fastmath-stats--L2), [`L2sq`](#ref-fastmath-stats--L2sq).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L354){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/error_measures.clj#L364){.reference-source}
 
 
 ### Dissimilarity of distributions {.unnumbered}
@@ -2378,13 +2378,13 @@ Parameters:
 
 When `Q-expected` is a distribution, the first and the last bin are extended to the infinities.
 
-Returns the calculated dissimilarity as a double.
+Returns the calculated dissimilarity as a double. Throws `ex-info` for sequences of different lengths, unless `:bins` turns them into histograms.
 
 Definitions for the individual methods are given in the Comprehensive Survey on Distance/Similarity Measures between Probability Density Functions by Sung-Hyuk Cha.
 
 See also [`similarity`](#ref-fastmath-stats--similarity), [`histogram`](statistics.histograms.html#ref-fastmath-stats--histogram), [`estimate-bins`](statistics.histograms.html#ref-fastmath-stats--estimate_bins).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/similarity.clj#L70){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/similarity.clj#L72){.reference-source}
 
 
 ### Similarity of distributions {.unnumbered}
@@ -2413,13 +2413,13 @@ Parameters:
 
 `method` is one of: `:intersection`, `:czekanowski`, `:motyka`, `:kulczynski`, `:ruzicka`, `:inner-product`, `:harmonic-mean`, `:cosine`, `:jaccard`, `:dice`, `:fidelity`, `:squared-chord`.
 
-Returns the calculated similarity as a double. Higher values generally indicate more similar distributions, though the range and interpretation depend on the chosen `method`.
+Returns the calculated similarity as a double. Throws `ex-info` for sequences of different lengths, unless `:bins` turns them into histograms. Higher values generally indicate more similar distributions, though the range and interpretation depend on the chosen `method`.
 
 Definitions for the individual methods are given in the Comprehensive Survey on Distance/Similarity Measures between Probability Density Functions by Sung-Hyuk Cha.
 
 See also [`dissimilarity`](#ref-fastmath-stats--dissimilarity), [`histogram`](statistics.histograms.html#ref-fastmath-stats--histogram), [`estimate-bins`](statistics.histograms.html#ref-fastmath-stats--estimate_bins).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/similarity.clj#L182){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/similarity.clj#L184){.reference-source}
 
 
 ### Deprecated {.unnumbered}
@@ -2449,7 +2449,7 @@ Kullback-Leibler divergence of two sequences.
 
 Jensen-Shannon divergence of two sequences.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/similarity.clj#L26){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/similarity.clj#L27){.reference-source}
 
 
 

@@ -15,6 +15,7 @@
   "Kullback-Leibler divergence of two sequences."
   (^double [[vs1 vs2]] (kullback-leibler-divergence vs1 vs2))
   (^double [vs1 vs2]
+   (opts/require-equal-sizes [vs1 vs2])
    (let [pairs (map vector vs1 vs2)]
      (if (some (fn [[^double p ^double q]] (and (not (m/zero? p)) (m/zero? q))) pairs)
        ##Inf
@@ -42,7 +43,8 @@
   (let [[P Q] (cond
                 (r/distribution? Q-expected) (quantize-distribution P-observed Q-expected bins)
                 bins (pq-from-histograms P-observed Q-expected bins) 
-                :else [P-observed Q-expected])]
+                :else (do (opts/require-equal-sizes [P-observed Q-expected])
+                          [P-observed Q-expected]))]
     (cond
       (r/distribution? Q-expected) [(v/div P (v/sum P)) Q]
       probabilities? [(v/div P (v/sum P)) (v/div Q (v/sum Q))]
@@ -91,7 +93,7 @@
 
   When `Q-expected` is a distribution, the first and the last bin are extended to the infinities.
 
-  Returns the calculated dissimilarity as a double.
+  Returns the calculated dissimilarity as a double. Throws `ex-info` for sequences of different lengths, unless `:bins` turns them into histograms.
 
   Definitions for the individual methods are given in the Comprehensive Survey on Distance/Similarity Measures between Probability Density Functions by Sung-Hyuk Cha.
 
@@ -196,7 +198,7 @@
 
   `method` is one of: `:intersection`, `:czekanowski`, `:motyka`, `:kulczynski`, `:ruzicka`, `:inner-product`, `:harmonic-mean`, `:cosine`, `:jaccard`, `:dice`, `:fidelity`, `:squared-chord`.
 
-  Returns the calculated similarity as a double. Higher values generally indicate more similar distributions, though the range and interpretation depend on the chosen `method`.
+  Returns the calculated similarity as a double. Throws `ex-info` for sequences of different lengths, unless `:bins` turns them into histograms. Higher values generally indicate more similar distributions, though the range and interpretation depend on the chosen `method`.
 
   Definitions for the individual methods are given in the Comprehensive Survey on Distance/Similarity Measures between Probability Density Functions by Sung-Hyuk Cha.
 

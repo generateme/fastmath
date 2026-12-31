@@ -199,7 +199,7 @@ odds-ratio-interval
              ["`:cramers-v`" "Cramér's V" "$\\lvert\\varphi\\rvert$"]
              ["`:PCC`" "Pearson's contingency coefficient, at most 0.707" "$\\sqrt{\\chi^2/(\\chi^2 + n)}$"]
              ["`:PCC-adjusted`" "the same scaled to at most 1" "$\\sqrt 2\\, \\text{PCC}$"]
-             ["`:yules-q`" "Yule's Q" "$(\\text{OR} - 1)/(\\text{OR} + 1)$"]
+             ["`:yules-q`" "Yule's Q" "$(ad - bc)/(ad + bc)$"]
              ["`:yules-y`" "Yule's Y" "$(\\sqrt{ad} - \\sqrt{bc})/(\\sqrt{ad} + \\sqrt{bc})$"]
              ["`:TCC`" "tetrachoric correlation, approximated" "$\\cos\\left(\\pi/(1 + \\sqrt{\\text{OR}})\\right)$"]
              ["`:youdens-j`" "Youden's J, equal to the risk difference" "$a/r_1 - c/r_2$"]
@@ -225,7 +225,7 @@ odds-ratio-interval
 (s/contingency-2x2-measures 30 10 5 55)
 
 (book/possible-issue "Zero cells"
-                     "With $b$ or $c$ equal to 0 the odds ratio is infinite or `NaN`, and the measures which use it too. Add 0.5 to each cell in your own formula, or use a measure without the odds ratio:"
+                     "With $b$ or $c$ equal to 0 the odds ratio is infinite, or `NaN` when $a$ or $d$ is 0 too. Yule's Q and Y are then at their limit 1, however small the counts are. Add 0.5 to each cell in your own formula, or use a measure without the odds ratio:"
                      (book/examples
                       (:OR (s/contingency-2x2-measures 5 0 3 4))
                       (:yules-q (s/contingency-2x2-measures 5 0 3 4))

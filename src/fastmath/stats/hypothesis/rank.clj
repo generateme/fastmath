@@ -5,7 +5,7 @@
             [fastmath.random :as r]
             [fastmath.stats.descriptive :refer [sorted-doubles sum]]
             [fastmath.stats.ranks :as ranks :refer [cubed-ties unify-zeros]]
-            [fastmath.stats.hypothesis.common :refer [known-sides p-value require-equal-sizes sides-case test-options two-sided-tails]]))
+            [fastmath.stats.hypothesis.common :refer [known-sides p-value sides-case test-options two-sided-tails]]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
@@ -230,7 +230,7 @@
               :W stat :n n))
      (wilcoxon-test xs ys-or-params {})))
   ([xs ys params]
-   (require-equal-sizes [xs ys])
+   (opts/require-equal-sizes [xs ys])
    (wilcoxon-test (map m/- xs ys) (or params {}))))
 
 (defn friedman-test
@@ -260,7 +260,7 @@
    (let [{:keys [sides]
           :or {sides :right}} (opts/drop-nil-options params)
          sides (known-sides sides :right)
-         _ (require-equal-sizes xss)
+         _ (opts/require-equal-sizes xss)
          n (count (first xss))
          k (count xss)
          k+ (m/inc k)

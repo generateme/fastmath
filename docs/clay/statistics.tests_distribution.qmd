@@ -23,33 +23,656 @@ code-block-background: true
 
 # Tests of distribution and counts {.unnumbered}
 
-This page will cover tests of normality, of a given distribution, of counts and proportions. It is not written yet: it lists its functions with their reference.
+Are the values normal, do they follow a given distribution, do the counts match the expected ones? The tests of this
+page compare the whole distribution, not only its centre. This page covers:
+
+
+* **Normality**: `shapiro-wilk-test` and five tests based on skewness and kurtosis.
+* **A given distribution**: `ks-test-one-sample`, `ad-test-one-sample` and `cvm-test-one-sample`, and their
+  statistics without a p-value for ranking distributions.
+
+* **Two samples**: `ks-test-two-samples`, do two samples have the same distribution?
+* **Counts**: `chisq-test` and its relatives, for expected proportions and for the independence of two variables.
+* **2×2 tables**: `fisher-exact-test` for small counts and `mcnemar-test` for paired answers.
+* **Proportions**: `binomial-test`, is a proportion equal to a given value, and nine intervals of `binomial-ci`.
+* **Comparison**: power of the normality tests, coverage of the intervals of a proportion.
+* **Use cases**: a distribution with parameters estimated from the data, and a survey with four answers.
+
+How to read a test is explained in [What the tests share](statistics.tests_location.html#what-the-tests-share).
+`fastmath.stats` has no Lilliefors test (the first use case replaces it) and no Fisher test for tables larger than
+2×2 (use `chisq-test`).
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.stats :as s]
+         '[fastmath.core :as m]
+         '[fastmath.random :as r])
+```
+:::
+
 
 
 ## Normality
 
 ::: {.callout-tip title="Defined functions"}
 
+- [`shapiro-wilk-test`](#ref-fastmath-stats--shapiro_wilk_test)
 - [`skewness-test`](#ref-fastmath-stats--skewness_test)
 - [`kurtosis-test`](#ref-fastmath-stats--kurtosis_test)
 - [`normality-test`](#ref-fastmath-stats--normality_test)
 - [`jarque-bera-test`](#ref-fastmath-stats--jarque_bera_test)
 - [`bonett-seier-test`](#ref-fastmath-stats--bonett_seier_test)
-- [`shapiro-wilk-test`](#ref-fastmath-stats--shapiro_wilk_test)
+:::
+
+Many methods assume normal values. These tests ask whether a sample contradicts a normal distribution with **any**
+mean and variance. They differ in what they look at:
+
+
+* `shapiro-wilk-test` compares the ordered values $x_{(i)}$ with those expected for a normal sample, like a
+  quantile plot. The best default. $W$ is close to 1 for normal data:
+
+$$W = \frac{\left(\sum_i a_i x_{(i)}\right)^2}{\sum_i (x_i - \bar{x})^2}$$
+
+
+* `skewness-test` looks only at the asymmetry, `kurtosis-test` only at the weight of the tails. Each transforms its
+  measure to $Z$, nearly standard normal under $H_0$.
+
+* `normality-test`, D'Agostino's and Pearson's $K^2$, combines both. It follows the $\chi^2$ distribution with 2
+  degrees of freedom:
+
+$$K^2 = Z_{skewness}^2 + Z_{kurtosis}^2$$
+
+
+* `jarque-bera-test` combines the skewness $g_1$ and the excess kurtosis $g_2$ without the transformation. It is
+  compared with the same $\chi^2$ distribution, which fits only large samples:
+
+$$JB = \frac{n}{6}\left(g_1^2 + \frac{g_2^2}{4}\right)$$
+
+
+* `bonett-seier-test` looks at the tails through Geary's $g$, the mean absolute deviation divided by the standard
+  deviation, which is less sensitive to single outliers. It is $\sqrt{2/\pi} \approx 0.8$ for a normal distribution:
+
+$$Z = \frac{\sqrt{n + 2}\,(-13.29 \ln g - 3)}{3.54}$$
+
+The calls, all return a map:
+
+
+* `(shapiro-wilk-test xs)` - without options.
+* `(skewness-test xs)`, `(skewness-test xs params)`, `(skewness-test xs skew params)` - the third one with a known
+  skewness, `xs` gives then only the size.
+
+* `(kurtosis-test xs)`, `(kurtosis-test xs params)`, `(kurtosis-test xs kurt params)` - the same with the kurtosis.
+* `(normality-test xs)`, `(normality-test xs params)`, `(normality-test xs skew kurt params)` - with both.
+* `(jarque-bera-test xs)`, `(jarque-bera-test xs params)`, `(jarque-bera-test xs skew kurt params)` - with both,
+  `kurt` is the excess kurtosis.
+
+* `(bonett-seier-test xs)`, `(bonett-seier-test xs params)`, `(bonett-seier-test xs geary-kurtosis params)` - with
+  Geary's $g$.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `xs` | the sample | numbers: 3 to 5000 values for `shapiro-wilk-test`, more than 3 for `bonett-seier-test`, at least 8 for `skewness-test` and `normality-test` |
+| `skew`, `kurt`, `geary-kurtosis` | the measures computed before | a number, or `nil` to compute it from `xs` |
+| `:type` | the definition of the measure | `skewness-test`: `:g1` (default), the constants of the test are right only for it. `kurtosis-test`: `:kurt` (default), `:g2`, `:G2`, `:b2`, it changes the reported value and not the p-value. See [Skewness](statistics.shape_intervals.html#skewness) and [Kurtosis](statistics.shape_intervals.html#kurtosis) |
+| `:sides` | the alternative hypothesis | `skewness-test`: `:two-sided` (default), `:greater` - a longer right tail, `:less`. `kurtosis-test`, `bonett-seier-test`: `:two-sided` (default), `:greater` - heavier tails, `:less`. The others: `:right` (default) |
+
+The returned map:
+
+
+* `:stat`, also `:W` for `shapiro-wilk-test` and `:Z` for the others - the statistic, for `normality-test` and
+  `jarque-bera-test` it is $K^2$ and $JB$;
+
+* `:p-value` - the p-value;
+* `:skewness`, `:kurtosis` - the measures used;
+* `:n` - the size, for `shapiro-wilk-test` and `bonett-seier-test`;
+* `:sides` - the option used, not for `shapiro-wilk-test`.
+
+
+#### Is precipitation normal?
+
+The average yearly precipitation of 70 cities of the United States.
+
+
+* **Question**: can the values come from a normal distribution?
+* **$H_0$**: they do, with some mean and variance.
+* **Assumptions**: independent values.
+
+
+::: {.sourceClojure}
+```clojure
+(def cities (data/dataset :precip))
+```
 :::
 
 
-## Goodness of fit
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>city</th><th>precipitation</th></tr></thead><tbody><tr><td>Mobile</td><td>67</td></tr><tr><td>Juneau</td><td>54.7000</td></tr><tr><td>Phoenix</td><td>7</td></tr><tr><td>Little Rock</td><td>48.5000</td></tr><tr><td>Los Angeles</td><td>14</td></tr><tr><td>Sacramento</td><td>17.2000</td></tr><tr><td>San Francisco</td><td>20.7000</td></tr><tr><td>Denver</td><td>13</td></tr><tr><td>Hartford</td><td>43.4000</td></tr><tr><td>Wilmington</td><td>40.2000</td></tr><tr><td>Washington</td><td>38.9000</td></tr><tr><td>Jacksonville</td><td>54.5000</td></tr><tr><td>Miami</td><td>59.8000</td></tr><tr><td>Atlanta</td><td>48.3000</td></tr><tr><td>Honolulu</td><td>22.9000</td></tr><tr><td>Boise</td><td>11.5000</td></tr><tr><td>Chicago</td><td>34.4000</td></tr><tr><td>Peoria</td><td>35.1000</td></tr><tr><td>Indianapolis</td><td>38.7000</td></tr><tr><td>Des Moines</td><td>30.8000</td></tr><tr><td>Wichita</td><td>30.6000</td></tr><tr><td>Louisville</td><td>43.1000</td></tr><tr><td>New Orleans</td><td>56.8000</td></tr><tr><td>Portland</td><td>40.8000</td></tr><tr><td>Baltimore</td><td>41.8000</td></tr><tr><td>Boston</td><td>42.5000</td></tr><tr><td>Detroit</td><td>31</td></tr><tr><td>Sault Ste. Marie</td><td>31.7000</td></tr><tr><td>Duluth</td><td>30.2000</td></tr><tr><td>Minneapolis/St Paul</td><td>25.9000</td></tr><tr><td>Jackson</td><td>49.2000</td></tr><tr><td>Kansas City</td><td>37</td></tr><tr><td>St Louis</td><td>35.9000</td></tr><tr><td>Great Falls</td><td>15</td></tr><tr><td>Omaha</td><td>30.2000</td></tr><tr><td>Reno</td><td>7.20000</td></tr><tr><td>Concord</td><td>36.2000</td></tr><tr><td>Atlantic City</td><td>45.5000</td></tr><tr><td>Albuquerque</td><td>7.80000</td></tr><tr><td>Albany</td><td>33.4000</td></tr><tr><td>Buffalo</td><td>36.1000</td></tr><tr><td>New York</td><td>40.2000</td></tr><tr><td>Charlotte</td><td>42.7000</td></tr><tr><td>Raleigh</td><td>42.5000</td></tr><tr><td>Bismark</td><td>16.2000</td></tr><tr><td>Cincinnati</td><td>39</td></tr><tr><td>Cleveland</td><td>35</td></tr><tr><td>Columbus</td><td>37</td></tr><tr><td>Oklahoma City</td><td>31.4000</td></tr><tr><td>Portland</td><td>37.6000</td></tr><tr><td>Philadelphia</td><td>39.9000</td></tr><tr><td>Pittsburg</td><td>36.2000</td></tr><tr><td>Providence</td><td>42.8000</td></tr><tr><td>Columbia</td><td>46.4000</td></tr><tr><td>Sioux Falls</td><td>24.7000</td></tr><tr><td>Memphis</td><td>49.1000</td></tr><tr><td>Nashville</td><td>46</td></tr><tr><td>Dallas</td><td>35.9000</td></tr><tr><td>El Paso</td><td>7.80000</td></tr><tr><td>Houston</td><td>48.2000</td></tr><tr><td>Salt Lake City</td><td>15.2000</td></tr><tr><td>Burlington</td><td>32.5000</td></tr><tr><td>Norfolk</td><td>44.7000</td></tr><tr><td>Richmond</td><td>42.6000</td></tr><tr><td>Seattle Tacoma</td><td>38.8000</td></tr><tr><td>Spokane</td><td>17.4000</td></tr><tr><td>Charleston</td><td>40.8000</td></tr><tr><td>Milwaukee</td><td>29.1000</td></tr><tr><td>Cheyenne</td><td>14.6000</td></tr><tr><td>San Juan</td><td>59.2000</td></tr></tbody></table></div>
+```
+
+
+Data: Average yearly precipitation of US cities, R datasets package `precip` (U.S. Statistical Abstract 1975); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/precip.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def precipitation (map :precipitation cities))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def fitted-normal (r/distribution :normal {:mu (s/mean precipitation) :sd (s/stddev precipitation)}))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.tests_distribution_files/image0.png)
+:::
+
+
+The band of the quantile plot holds about 95% of the points of a normal sample. Some points in its lower part lie
+below it: there are more dry cities than a normal distribution expects.
+
+
+::: {.sourceClojure}
+```clojure
+(s/shapiro-wilk-test precipitation)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:W 0.9645591686116965,
+ :stat 0.9645591686116965,
+ :n 70,
+ :p-value 0.044925289483112196}
+
+```
+:::
+
+
+**Conclusion**: there is some evidence against a normal distribution (W = 0.965, p = 0.045), but the deviation is
+small.
+
+The tests based on skewness and kurtosis do not see it, because both are close to normal:
+
+
+::: {.sourceClojure}
+```clojure
+(def normality-tests
+  {"`shapiro-wilk-test`" s/shapiro-wilk-test "`skewness-test`" s/skewness-test "`kurtosis-test`" s/kurtosis-test
+   "`normality-test`" s/normality-test "`jarque-bera-test`" s/jarque-bera-test "`bonett-seier-test`" s/bonett-seier-test})
+```
+:::
+
+
+| test | statistic | p-value |
+|:--|:--|:--|
+| `shapiro-wilk-test` | 0.965 | 0.045 |
+| `skewness-test` | -1.066 | 0.286 |
+| `kurtosis-test` | -0.296 | 0.767 |
+| `normality-test` | 1.224 | 0.542 |
+| `jarque-bera-test` | 1.269 | 0.530 |
+| `bonett-seier-test` | 0.562 | 0.574 |
+
+::: {.clay-image}
+![](statistics.tests_distribution_files/image1.png)
+:::
+
+
+
+#### Do you need the test?
+
+A small sample rarely contradicts normality, and a large one always does, because no real data are exactly normal.
+Take samples of different sizes from Student's t distribution with 10 degrees of freedom, which is almost normal:
+
+
+::: {.sourceClojure}
+```clojure
+(def almost-normal (r/distribution :t {:degrees-of-freedom 10 :rng (r/rng :mersenne 3)}))
+```
+:::
+
+
+| n | p-value of `shapiro-wilk-test` |
+|:--|:--|
+| 20 | 0.22 |
+| 100 | 0.0010 |
+| 500 | 6.2e-05 |
+| 5000 | 7.8e-15 |
+
+The question for a t-test is not "is it normal?" but "is it normal enough?". A quantile plot answers it better, and
+the t-test tolerates more in larger samples.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(:p-value (s/shapiro-wilk-test [2 3 3 4 4 4 5 5 9])) ;; => 0.04929726812281293
+(:p-value (s/skewness-test [2 3 3 4 4 4 5 5 9])) ;; => 0.0202349115829389
+(:p-value (s/skewness-test [2 3 3 4 4 4 5 5 9] {:sides :greater})) ;; => 0.01011745579146945
+(:p-value (s/skewness-test (range 9) 1.4 nil)) ;; => 0.020493486194826303
+(m/approx (:kurtosis (s/kurtosis-test [2 3 3 4 4 4 5 5 9] {:type :g2})) 3) ;; => 1.488
+(= (:p-value (s/kurtosis-test [2 3 3 4 4 4 5 5 9])) (:p-value (s/kurtosis-test [2 3 3 4 4 4 5 5 9] {:type :g2}))) ;; => true
+(:p-value (s/normality-test [2 3 3 4 4 4 5 5 9])) ;; => 0.006531668635889361
+(:p-value (s/jarque-bera-test [2 3 3 4 4 4 5 5 9])) ;; => 0.15077554498915913
+(:p-value (s/bonett-seier-test [2 3 3 4 4 4 5 5 9] {:sides :greater})) ;; => 0.06621010324226406
+(:p-value (s/shapiro-wilk-test [1 2])) ;; => ##NaN
+(:p-value (s/skewness-test [1 2 3 9])) ;; => ##NaN
+```
+:::
+
+
+:::
+
+
+## A given distribution
 
 ::: {.callout-tip title="Defined functions"}
+::: {layout-ncol=2}
+::: {}
+**tests**
+
 
 - [`ks-test-one-sample`](#ref-fastmath-stats--ks_test_one_sample)
-- [`ks-test-two-samples`](#ref-fastmath-stats--ks_test_two_samples)
 - [`ad-test-one-sample`](#ref-fastmath-stats--ad_test_one_sample)
 - [`cvm-test-one-sample`](#ref-fastmath-stats--cvm_test_one_sample)
+:::
+
+::: {}
+**statistics**
+
+
 - [`ks-statistic`](#ref-fastmath-stats--ks_statistic)
 - [`ad-statistic`](#ref-fastmath-stats--ad_statistic)
 - [`cvm-statistic`](#ref-fastmath-stats--cvm_statistic)
+:::
+:::
+:::
+
+Does a sample follow one fully specified distribution, e.g. an exponential one with the mean 5? The tests measure the
+distance between the empirical distribution function of the sample and the distribution function $F$. With the
+ordered
+values $x_{(1)} \le \dots \le x_{(n)}$:
+
+
+* `ks-test-one-sample`, Kolmogorov and Smirnov - the largest vertical distance:
+
+$$D = \max_i \max\left(\frac{i}{n} - F(x_{(i)}),\ F(x_{(i)}) - \frac{i-1}{n}\right)$$
+
+
+* `cvm-test-one-sample`, Cramér and von Mises - the squared distance along the whole range:
+
+$$W^2 = \frac{1}{12n} + \sum_i \left(F(x_{(i)}) - \frac{2i - 1}{2n}\right)^2$$
+
+
+* `ad-test-one-sample`, Anderson and Darling - the squared distance with more weight in the tails. Usually the most
+  powerful one:
+
+$$A^2 = -n - \frac1n \sum_i (2i - 1)\left(\ln F(x_{(i)}) + \ln\left(1 - F(x_{(n+1-i)})\right)\right)$$
+
+`ks-statistic`, `cvm-statistic` and `ad-statistic` return the numbers only.
+
+The calls of the tests, all return a map:
+
+
+* `(ks-test-one-sample xs)`, `(ks-test-one-sample xs distribution-or-ys)`,
+  `(ks-test-one-sample xs distribution-or-ys params)`
+
+* `(ad-test-one-sample xs)`, `(ad-test-one-sample xs distribution-or-ys)`,
+  `(ad-test-one-sample xs distribution-or-ys params)`
+
+* `(cvm-test-one-sample xs)`, `(cvm-test-one-sample xs distribution-or-ys)`,
+  `(cvm-test-one-sample xs distribution-or-ys params)`
+
+The calls of the statistics, all return a double:
+
+
+* `(ks-statistic xs distribution)`, `(ks-statistic xs distribution params)`
+* `(ad-statistic xs distribution)`, `(ad-statistic xs distribution params)`
+* `(cvm-statistic xs distribution)`, `(cvm-statistic xs distribution params)`
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `xs` | the sample | numbers |
+| `distribution`, `distribution-or-ys` | the distribution under $H_0$ | a distribution of `fastmath.random`, default the standard normal; or a sample, see the warning below |
+| `:sides` | the alternative hypothesis | `ks-test-one-sample`: `:two-sided` (default), `:right` - the empirical function lies above $F$, so the values are **smaller**, `:left` - larger. The others: `:right` (default) |
+| `:distinct?` | for `ks-test-one-sample`, repeated values | `true` (default) - removed, `false` - kept, `:jitter` - separated by random noise |
+| `:kernel` | for a sample `ys`, how to make a distribution of it | `:gaussian` (default) or another density kernel, `:enumerated` - the steps of `ys` |
+| `:bandwidth` | for a sample `ys`, the width of the kernel | a positive number, estimated by default |
+| `:variant` | for `ad-statistic`, the weights | `:ad` (default) - both tails; `:adr`, `:adl` - the right or the left tail; `:ad2`, `:ad2r`, `:ad2l` - the same with stronger weights |
+| `:sorted?` | for the statistics, is `xs` already sorted? | `false` (default), `true` |
+
+The returned map:
+
+
+* `:stat`, also `:d`, `:A2` or `:W2` - the statistic;
+* `:p-value`, `:n`, `:sides` - the p-value, the number of values used and the option;
+* `:dp`, `:dn` - only for `ks-test-one-sample`: the largest distance above and below $F$;
+* `:mean`, `:stddev` - only for the other two: both statistics of the sample.
+
+
+#### Times between customers
+
+When customers come independently of each other, the time between two of them has an exponential distribution. A shop
+counts 12 customers per hour, 5 minutes between two on average. Example data, 60 times:
+
+
+::: {.sourceClojure}
+```clojure
+(def between-customers (vec (r/->seq (r/distribution :gamma {:shape 2.5 :scale 2 :rng (r/rng :mersenne 6)}) 60)))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>minutes</th></tr></thead><tbody><tr><td>5.50867</td></tr><tr><td>4.81551</td></tr><tr><td>1.83412</td></tr><tr><td>5.67957</td></tr><tr><td>1.70581</td></tr><tr><td>6.89626</td></tr><tr><td>2.46552</td></tr><tr><td>2.56263</td></tr><tr><td>4.47723</td></tr><tr><td>6.83125</td></tr><tr><td>8.13877</td></tr><tr><td>3.62941</td></tr><tr><td>4.18736</td></tr><tr><td>2.10631</td></tr><tr><td>3.13200</td></tr><tr><td>6.73798</td></tr><tr><td>1.15294</td></tr><tr><td>8.31400</td></tr><tr><td>6.61726</td></tr><tr><td>4.05246</td></tr><tr><td>4.53392</td></tr><tr><td>2.04323</td></tr><tr><td>5.43643</td></tr><tr><td>4.59470</td></tr><tr><td>3.82165</td></tr><tr><td>2.88299</td></tr><tr><td>7.20587</td></tr><tr><td>6.18043</td></tr><tr><td>11.9498</td></tr><tr><td>3.11859</td></tr><tr><td>2.56653</td></tr><tr><td>3.02359</td></tr><tr><td>3.40611</td></tr><tr><td>2.25090</td></tr><tr><td>9.38914</td></tr><tr><td>7.00084</td></tr><tr><td>8.06742</td></tr><tr><td>4.28142</td></tr><tr><td>6.90184</td></tr><tr><td>4.03208</td></tr><tr><td>2.13835</td></tr><tr><td>3.72913</td></tr><tr><td>2.98025</td></tr><tr><td>7.30383</td></tr><tr><td>3.84543</td></tr><tr><td>4.92657</td></tr><tr><td>3.89134</td></tr><tr><td>1.97244</td></tr><tr><td>8.66309</td></tr><tr><td>3.13787</td></tr><tr><td>4.96178</td></tr><tr><td>3.62908</td></tr><tr><td>0.805236</td></tr><tr><td>1.58477</td></tr><tr><td>2.27525</td></tr><tr><td>4.62630</td></tr><tr><td>4.16835</td></tr><tr><td>2.91485</td></tr><tr><td>7.77045</td></tr><tr><td>2.41836</td></tr></tbody></table></div>
+```
+
+
+
+* **Question**: do the customers come independently?
+* **$H_0$**: the times follow the exponential distribution with the mean 5.
+* **Assumptions**: independent times. The distribution is chosen **before** looking at the data.
+
+
+::: {.sourceClojure}
+```clojure
+(def exponential (r/distribution :exponential {:mean 5}))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.tests_distribution_files/image2.png)
+:::
+
+
+The marked distance is the statistic $D$ of `ks-test-one-sample`.
+
+
+::: {.sourceClojure}
+```clojure
+(def customers-test (s/ks-test-one-sample between-customers exponential))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+customers-test
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:n 60,
+ :dp 0.14348744587730777,
+ :dn 0.24264094112488238,
+ :d 0.24264094112488238,
+ :sides :two-sided,
+ :stat 0.24264094112488238,
+ :p-value 0.0013540536110827617}
+
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.tests_distribution_files/image3.png)
+:::
+
+
+| test | statistic | p-value |
+|:--|:--|:--|
+| `ks-test-one-sample` | 0.243 | 0.0014 |
+| `cvm-test-one-sample` | 0.994 | 0.0024 |
+| `ad-test-one-sample` | 5.781 | 0.0012 |
+
+**Conclusion**: the times are not exponential. There are too few short ones, so the customers keep a distance from
+each other.
+
+
+#### Ranking distributions
+
+Without a p-value the statistics compare candidates, the smallest one fits best:
+
+
+::: {.sourceClojure}
+```clojure
+(def candidates {"exponential, mean 5" exponential
+                 "gamma, shape 2.5, scale 2" (r/distribution :gamma {:shape 2.5 :scale 2})
+                 "normal, mean 5, sd 3" (r/distribution :normal {:mu 5 :sd 3})})
+```
+:::
+
+
+| distribution | `ks-statistic` | `cvm-statistic` | `ad-statistic` |
+|:--|:--|:--|:--|
+| exponential, mean 5 | 0.243 | 0.994 | 5.781 |
+| gamma, shape 2.5, scale 2 | 0.104 | 0.148 | 1.047 |
+| normal, mean 5, sd 3 | 0.188 | 0.550 | 2.886 |
+
+The times were drawn from the gamma distribution of the second row.
+
+::: {.callout-warning title="Parameters estimated from the same data"}
+The three tests expect a distribution known in advance. With the mean and the variance taken from the sample the p-value is much too large. The first [use case](#a-distribution-with-estimated-parameters) shows the way out. For a normal distribution use `shapiro-wilk-test`.
+:::
+
+::: {.callout-warning title="Repeated values"}
+By default `ks-test-one-sample` drops repeated values, so rounded data lose a part of the sample. Use `:distinct? false` to keep them, as R does.
+:::
+
+Eight of the 70 values of precipitation repeat another one:
+
+
+::: {.sourceClojure}
+```clojure
+(for [distinct? [true false]]
+  (select-keys (s/ks-test-one-sample precipitation (r/distribution :normal {:mu 35 :sd 14}) {:distinct? distinct?}) [:n :d :p-value]))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+({:n 62, :d 0.0916594189493326, :p-value 0.6411446213094454}
+ {:n 70, :d 0.10871011019357224, :p-value 0.3540050314800738})
+
+```
+:::
+
+
+::: {.callout-warning title="A sample instead of a distribution"}
+A sample `ys` is turned into a distribution which is then treated as the exact truth. Its own randomness is ignored, and equal distributions are rejected far too often. Compare two samples with `ks-test-two-samples`.
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(:p-value (s/ks-test-one-sample [-1.2 -0.3 0.1 0.4 1.5])) ;; => 0.9856865316461023
+(:p-value (s/ks-test-one-sample [-1.2 -0.3 0.1 0.4 1.5] (r/distribution :uniform-real {:lower -2, :upper 2}))) ;; => 0.9129625
+(:p-value (s/ks-test-one-sample [1.2 2.3 3.1 3.4 4.5] r/default-normal {:sides :left})) ;; => 2.0174572564646276E-5
+(:n (s/ks-test-one-sample [1 1 2 3] (r/distribution :uniform-real {:lower 0, :upper 4}) {:distinct? false})) ;; => 4
+(:p-value (s/ad-test-one-sample [-1.2 -0.3 0.1 0.4 1.5])) ;; => 0.9945707471522653
+(:p-value (s/cvm-test-one-sample [-1.2 -0.3 0.1 0.4 1.5])) ;; => 0.9905398984138207
+(:p-value (s/ad-test-one-sample [1 2 3 4] [2 3 4 5 6])) ;; => 0.15305236378337783
+(:p-value (s/ad-test-one-sample [1 2 3 4] [2 3 4 5 6] {:bandwidth 0.5})) ;; => 0.06291669462757932
+(:stat (s/cvm-test-one-sample [1 2 3 4] [2 3 4 5 6] {:kernel :enumerated})) ;; => 0.19333333333333327
+(s/ks-statistic [-1.2 -0.3 0.1 0.4 1.5] r/default-normal {:sorted? true}) ;; => 0.18208857781104737
+(s/ad-statistic [-1.2 -0.3 0.1 0.4 1.5] r/default-normal {:variant :adr}) ;; => 0.09942032620752084
+(s/cvm-statistic [-1.2 -0.3 0.1 0.4 1.5] r/default-normal) ;; => 0.028307535865126382
+```
+:::
+
+
+:::
+
+
+## Two samples
+
+::: {.callout-tip title="Defined functions"}
+
+- [`ks-test-two-samples`](#ref-fastmath-stats--ks_test_two_samples)
+:::
+
+Do two samples have the same distribution? `ks-test-two-samples` finds any difference: of the centre, of the spread
+or of the shape. The statistic is the largest vertical distance between both empirical distribution functions:
+
+$$D = \max_x \left|\hat{F}_x(x) - \hat{F}_y(x)\right|$$
+
+The calls, both return a map:
+
+
+* `(ks-test-two-samples xs ys)`, `(ks-test-two-samples xs ys params)`
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `xs`, `ys` | two independent samples | numbers |
+| `:method` | the null distribution | `:exact`, the default when the product of the sizes is below 10000, or `:approximate` |
+| `:sides` | the alternative hypothesis | `:two-sided` (default); `:right` - the function of `xs` lies above, so `xs` is **smaller**; `:left` - `xs` is larger |
+| `:distinct?` | repeated values | `:ties` (default) - counted exactly; `:jitter` - separated by random noise; `true` - removed from each sample; `false` - ignored |
+| `:correct?` | the continuity correction of the exact method | `true` (default), `false` |
+
+The returned map:
+
+
+* `:d`, `:dp`, `:dn` - the largest distance, and the largest ones with `xs` above and below;
+* `:stat`, also `:KS` - the distance used by `:sides`, for `:approximate` multiplied by $\sqrt{n}$;
+* `:p-value` - the p-value;
+* `:nx`, `:ny` - the sizes; `:n` - their sum, for `:approximate` the effective size $n_x n_y / (n_x + n_y)$;
+* `:method`, `:sides` - the options used.
+
+
+#### Two machines
+
+Two machines cut rods of the same mean length. Example data, 60 rods of each, the deviations from the plan in mm:
+
+
+::: {.sourceClojure}
+```clojure
+(def machine-a (vec (r/->seq (r/distribution :normal {:mu 0 :sd 0.5 :rng (r/rng :mersenne 11)}) 60)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def machine-b (vec (r/->seq (r/distribution :normal {:mu 0 :sd 1.5 :rng (r/rng :mersenne 15)}) 60)))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>machine-a</th><th>machine-b</th></tr></thead><tbody><tr><td>-0.967707</td><td>1.32303</td></tr><tr><td>-0.492140</td><td>0.282675</td></tr><tr><td>0.384621</td><td>-0.752120</td></tr><tr><td>0.237604</td><td>0.423855</td></tr><tr><td>-0.0373020</td><td>-2.03914</td></tr><tr><td>0.193288</td><td>-0.0198083</td></tr><tr><td>0.287002</td><td>0.706212</td></tr><tr><td>0.315240</td><td>1.68559</td></tr><tr><td>0.432926</td><td>1.40953</td></tr><tr><td>-0.329358</td><td>1.86449</td></tr><tr><td>0.598868</td><td>-2.52725</td></tr><tr><td>0.674841</td><td>1.39579</td></tr><tr><td>0.167075</td><td>1.88381</td></tr><tr><td>-0.0477028</td><td>-0.848558</td></tr><tr><td>0.210124</td><td>-1.14399</td></tr><tr><td>0.607860</td><td>0.0198525</td></tr><tr><td>-0.0300177</td><td>-0.718418</td></tr><tr><td>0.159377</td><td>1.38770</td></tr><tr><td>-0.634828</td><td>-0.764925</td></tr><tr><td>0.113916</td><td>1.69270</td></tr><tr><td>0.362624</td><td>-0.0935735</td></tr><tr><td>-0.312226</td><td>-0.356408</td></tr><tr><td>-0.298788</td><td>-0.721679</td></tr><tr><td>-0.181174</td><td>-0.641021</td></tr><tr><td>-0.157751</td><td>1.23829</td></tr><tr><td>0.954799</td><td>1.78043</td></tr><tr><td>0.205495</td><td>1.13802</td></tr><tr><td>-0.403092</td><td>0.205803</td></tr><tr><td>1.05358</td><td>0.107656</td></tr><tr><td>-0.362834</td><td>-2.55092</td></tr><tr><td>0.843299</td><td>-0.657538</td></tr><tr><td>-1.07760</td><td>0.539115</td></tr><tr><td>-0.406468</td><td>1.48583</td></tr><tr><td>-0.0304133</td><td>0.441134</td></tr><tr><td>-0.676266</td><td>-3.47046</td></tr><tr><td>0.113748</td><td>-0.108168</td></tr><tr><td>1.00020</td><td>1.29635</td></tr><tr><td>0.401161</td><td>0.0740980</td></tr><tr><td>-0.359393</td><td>0.442159</td></tr><tr><td>-0.683303</td><td>1.00606</td></tr><tr><td>0.578452</td><td>-0.233448</td></tr><tr><td>-0.178444</td><td>0.441017</td></tr><tr><td>0.420034</td><td>1.58138</td></tr><tr><td>0.153968</td><td>-0.104009</td></tr><tr><td>-0.304288</td><td>-0.822507</td></tr><tr><td>-0.270992</td><td>-2.56105</td></tr><tr><td>1.51892</td><td>-0.919017</td></tr><tr><td>0.0612170</td><td>-1.27364</td></tr><tr><td>-0.219311</td><td>-3.58718</td></tr><tr><td>0.166938</td><td>-1.57897</td></tr><tr><td>-1.32857</td><td>0.0875315</td></tr><tr><td>-1.07730</td><td>0.424221</td></tr><tr><td>-0.0626059</td><td>1.07622</td></tr><tr><td>0.282757</td><td>-1.26413</td></tr><tr><td>-0.614317</td><td>1.14424</td></tr><tr><td>-0.843757</td><td>1.51708</td></tr><tr><td>-0.650037</td><td>-2.60956</td></tr><tr><td>0.238004</td><td>-1.61611</td></tr><tr><td>-0.697620</td><td>1.76205</td></tr><tr><td>0.611447</td><td>-1.84726</td></tr></tbody></table></div>
+```
+
+
+
+* **Question**: do the machines work in the same way?
+* **$H_0$**: the deviations have the same distribution.
+* **Assumptions**: independent samples of a continuous quantity.
+
+::: {.clay-image}
+![](statistics.tests_distribution_files/image4.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def machines-test (s/ks-test-two-samples machine-a machine-b))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+machines-test
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:stat 0.28333333333333327,
+ :method :exact,
+ :n 120,
+ :p-value 0.015787628382725072,
+ :KS 0.28333333333333327,
+ :nx 60,
+ :dn 0.24999999999999997,
+ :sides :two-sided,
+ :dp 0.28333333333333327,
+ :d 0.28333333333333327,
+ :ny 60}
+
+```
+:::
+
+
+The null distribution depends on both sizes. For samples this large, Kolmogorov's distribution of $\sqrt{n} D$ is
+close to it:
+
+::: {.clay-image}
+![](statistics.tests_distribution_files/image5.png)
+:::
+
+
+**Conclusion**: the machines differ (D = 0.28, p = 0.016). The means agree and machine B spreads more, which a
+t-test cannot see:
+
+
+::: {.sourceClojure}
+```clojure
+[(:p-value machines-test) (:p-value (s/t-test-two-samples machine-a machine-b))]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.015787628382725072 0.7617943605153753]
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(:p-value (s/ks-test-two-samples [1 2 3 4 5] [4 5 6 7 8])) ;; => 0.3571428571428571
+(:p-value (s/ks-test-two-samples [1 2 3 4 5] [4 5 6 7 8] {:sides :right})) ;; => 0.17857142857142855
+(:p-value (s/ks-test-two-samples [1 2 3 4 5] [4 5 6 7 8] {:method :approximate})) ;; => 0.32910478909781493
+(:p-value (s/ks-test-two-samples [1 2 3 4 5] [4 5 6 7 8] {:distinct? false})) ;; => 0.3571428571428571
+(:p-value (s/ks-test-two-samples [1 2 3 4 5] [4 5 6 7 8] {:correct? false})) ;; => 0.20634920634920634
+(select-keys (s/ks-test-two-samples [1 1 2] [2 3 3] {:distinct? true}) [:nx :ny]) ;; => {:nx 2, :ny 2}
+```
+:::
+
+
 :::
 
 
@@ -58,14 +681,502 @@ This page will cover tests of normality, of a given distribution, of counts and 
 ::: {.callout-tip title="Defined functions"}
 
 - [`chisq-test`](#ref-fastmath-stats--chisq_test)
-- [`power-divergence-test`](#ref-fastmath-stats--power_divergence_test)
 - [`multinomial-likelihood-ratio-test`](#ref-fastmath-stats--multinomial_likelihood_ratio_test)
+- [`power-divergence-test`](#ref-fastmath-stats--power_divergence_test)
+- [`cressie-read-test`](#ref-fastmath-stats--cressie_read_test)
+- [`freeman-tukey-test`](#ref-fastmath-stats--freeman_tukey_test)
 - [`minimum-discrimination-information-test`](#ref-fastmath-stats--minimum_discrimination_information_test)
 - [`neyman-modified-chisq-test`](#ref-fastmath-stats--neyman_modified_chisq_test)
-- [`freeman-tukey-test`](#ref-fastmath-stats--freeman_tukey_test)
-- [`cressie-read-test`](#ref-fastmath-stats--cressie_read_test)
+:::
+
+Do counts of categories differ from the expected ones more than by chance? The same functions answer two questions:
+
+
+* **goodness of fit** - a sequence of counts $O_i$ against proportions $p_i$, with $E_i = n p_i$;
+* **independence** - a table of counts of two categorical variables. $E_{ij}$ comes from the totals of the row and of
+  the column:
+
+$$E_{ij} = \frac{r_i c_j}{n}$$
+
+Pearson's statistic, `chisq-test`:
+
+$$\chi^2 = \sum_i \frac{(O_i - E_i)^2}{E_i}$$
+
+It belongs to the family of power divergences with the parameter $\lambda$:
+
+$$\frac{2}{\lambda(\lambda + 1)} \sum_i O_i \left(\left(\frac{O_i}{E_i}\right)^\lambda - 1\right)$$
+
+| function | λ | note |
+|:-----------------------------|:--------------|:-----------------------------|
+| `chisq-test` | 1 | the usual choice |
+| `cressie-read-test` | 2/3 | close to `chisq-test`, a compromise with the next one |
+| `multinomial-likelihood-ratio-test` | 0, the limit | G-test, likelihood ratio |
+| `freeman-tukey-test` | -1/2 | square roots of the counts |
+| `minimum-discrimination-information-test` | -1, the limit | infinite when a count is 0 |
+| `neyman-modified-chisq-test` | -2 | divides by the observed counts, infinite when one is 0 |
+| `power-divergence-test` | `:lambda`, default 2/3 | any member |
+
+Under $H_0$ all follow approximately the $\chi^2$ distribution. Its degrees of freedom are the number of the
+categories minus 1, or (rows - 1)(columns - 1) for a table.
+
+The calls, all return a map:
+
+
+* `(chisq-test contingency-table-or-xs)`, `(chisq-test contingency-table-or-xs params)`
+* `(cressie-read-test contingency-table-or-xs)`, `(cressie-read-test contingency-table-or-xs params)`
+* `(multinomial-likelihood-ratio-test contingency-table-or-xs)`,
+  `(multinomial-likelihood-ratio-test contingency-table-or-xs params)`
+
+* `(freeman-tukey-test contingency-table-or-xs)`, `(freeman-tukey-test contingency-table-or-xs params)`
+* `(minimum-discrimination-information-test contingency-table-or-xs)`,
+  `(minimum-discrimination-information-test contingency-table-or-xs params)`
+
+* `(neyman-modified-chisq-test contingency-table-or-xs)`,
+  `(neyman-modified-chisq-test contingency-table-or-xs params)`
+
+* `(power-divergence-test contingency-table-or-xs)`, `(power-divergence-test contingency-table-or-xs params)`
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `contingency-table-or-xs` | the data | a sequence of counts; rows of a table or a map as returned by `contingency-table`, see [Tables](statistics.contingency.html#tables); or raw values when `:p` is a distribution |
+| `:p` | for goodness of fit, what is expected | proportions or weights, default all equal; or a distribution of `fastmath.random` |
+| `:bins` | for a distribution, the bins of the raw values | a number, a method or edges, see [Histogram](statistics.histograms.html#histogram) |
+| `:ddof` | how many parameters of `:p` were estimated from the data, subtracted from the degrees of freedom | an integer, default 0 |
+| `:lambda` | for `power-divergence-test`, $\lambda$ | a number, default 2/3 |
+| `:sides` | the tail of the statistic | `:right` (default) |
+| `:alpha`, `:ci-sides` | 1 minus the level of the intervals and their sides | between 0 and 1, default 0.05; `:two-sided` (default), `:greater`, `:less` |
+| `:bootstrap-samples`, `:rng` | how the intervals of the proportions are computed | a positive integer, default 1000; a random generator of `fastmath.random`, give a seeded one to get the same intervals again |
+
+The returned map:
+
+
+* `:stat`, also `:chi2` - the statistic;
+* `:p-value`, `:df` - the p-value and the degrees of freedom;
+* `:n` - the sum of the counts;
+* `:expected` - the expected counts $E$;
+* `:estimate`, `:confidence-interval` - the observed proportions and their bootstrap intervals;
+* `:p` - for goodness of fit, the expected proportions;
+* `:k`, `:r` - for a table, the numbers of rows and columns;
+* `:yates`, `:yates-p-value` - for a 2×2 table, the result with Yates' continuity correction, the default of R;
+* `:lambda`, `:alpha`, `:level`, `:sides`, `:test-type`, `:ci-sides` - the options used.
+
+
+#### Is the die fair?
+
+Counts of 120 rolls (example data).
+
+
+* **Question**: is every face equally likely?
+* **$H_0$**: each face has the probability 1/6.
+* **Assumptions**: independent rolls, every expected count at least about 5.
+
+
+::: {.sourceClojure}
+```clojure
+(def rolls [16 25 17 21 14 27])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def die-test (s/chisq-test rolls {:rng (r/rng :mersenne 1)}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(select-keys die-test [:stat :df :p-value :expected])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:stat 6.800000000000005,
+ :df 5,
+ :p-value 0.23594453769452128,
+ :expected (20.0 20.0 20.0 20.0 20.0 20.0)}
+
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.tests_distribution_files/image6.png)
+:::
+
+
+::: {.clay-image}
+![](statistics.tests_distribution_files/image7.png)
+:::
+
+
+**Conclusion**: the rolls do not contradict a fair die (χ² = 6.8, p = 0.24).
+
+
+#### Is the colour of hair related to sex?
+
+Hair colours of 592 students:
+
+
+::: {.sourceClojure}
+```clojure
+(def students (data/dataset :HairEyeColor))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>Hair</th><th>Eye</th><th>Sex</th><th>Freq</th></tr></thead><tbody><tr><td>Black</td><td>Brown</td><td>Male</td><td>32</td></tr><tr><td>Brown</td><td>Brown</td><td>Male</td><td>53</td></tr><tr><td>Red</td><td>Brown</td><td>Male</td><td>10</td></tr><tr><td>Blond</td><td>Brown</td><td>Male</td><td>3</td></tr><tr><td>Black</td><td>Blue</td><td>Male</td><td>11</td></tr><tr><td>Brown</td><td>Blue</td><td>Male</td><td>50</td></tr><tr><td>Red</td><td>Blue</td><td>Male</td><td>10</td></tr><tr><td>Blond</td><td>Blue</td><td>Male</td><td>30</td></tr><tr><td>Black</td><td>Hazel</td><td>Male</td><td>10</td></tr><tr><td>Brown</td><td>Hazel</td><td>Male</td><td>25</td></tr><tr><td>Red</td><td>Hazel</td><td>Male</td><td>7</td></tr><tr><td>Blond</td><td>Hazel</td><td>Male</td><td>5</td></tr><tr><td>Black</td><td>Green</td><td>Male</td><td>3</td></tr><tr><td>Brown</td><td>Green</td><td>Male</td><td>15</td></tr><tr><td>Red</td><td>Green</td><td>Male</td><td>7</td></tr><tr><td>Blond</td><td>Green</td><td>Male</td><td>8</td></tr><tr><td>Black</td><td>Brown</td><td>Female</td><td>36</td></tr><tr><td>Brown</td><td>Brown</td><td>Female</td><td>66</td></tr><tr><td>Red</td><td>Brown</td><td>Female</td><td>16</td></tr><tr><td>Blond</td><td>Brown</td><td>Female</td><td>4</td></tr><tr><td>Black</td><td>Blue</td><td>Female</td><td>9</td></tr><tr><td>Brown</td><td>Blue</td><td>Female</td><td>34</td></tr><tr><td>Red</td><td>Blue</td><td>Female</td><td>7</td></tr><tr><td>Blond</td><td>Blue</td><td>Female</td><td>64</td></tr><tr><td>Black</td><td>Hazel</td><td>Female</td><td>5</td></tr><tr><td>Brown</td><td>Hazel</td><td>Female</td><td>29</td></tr><tr><td>Red</td><td>Hazel</td><td>Female</td><td>7</td></tr><tr><td>Blond</td><td>Hazel</td><td>Female</td><td>5</td></tr><tr><td>Black</td><td>Green</td><td>Female</td><td>2</td></tr><tr><td>Brown</td><td>Green</td><td>Female</td><td>14</td></tr><tr><td>Red</td><td>Green</td><td>Female</td><td>7</td></tr><tr><td>Blond</td><td>Green</td><td>Female</td><td>8</td></tr></tbody></table></div>
+```
+
+
+Data: Hair and eye colour of 592 statistics students, R datasets package `HairEyeColor` (Snee 1974; split by sex by Friendly 1992); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/HairEyeColor.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def hair-by-sex (reduce (fn [table {:keys [Hair Sex Freq]}] (update table [Sex Hair] (fnil + 0) (long Freq))) {} students))
+```
+:::
+
+
+
+* **Question**: is the distribution of hair colours the same for men and women?
+* **$H_0$**: hair colour and sex are independent.
+* **Assumptions**: independent students, every expected count at least about 5.
+
+
+::: {.sourceClojure}
+```clojure
+(def hair-test (s/chisq-test hair-by-sex {:rng (r/rng :mersenne 1)}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def hair-residuals (merge-with (fn [observed expected] (/ (- observed expected) (m/sqrt expected))) hair-by-sex (:expected hair-test)))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.tests_distribution_files/image8.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(select-keys hair-test [:stat :df :p-value])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:stat 7.994244189073216, :df 3, :p-value 0.046130810844633774}
+
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.tests_distribution_files/image9.png)
+:::
+
+
+**Conclusion**: there is some evidence of a relation (p = 0.046): more women than expected have blond hair. The
+relation is weak, see [Association](statistics.contingency.html#association):
+
+
+::: {.sourceClojure}
+```clojure
+(s/cramers-v hair-by-sex)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.1162058125048871
+
+```
+:::
+
+
+
+#### Members of the family
+
+For large counts the members agree. For small ones they do not, and the $\chi^2$ approximation is poor:
+
+| function | die, 120 rolls | counts 1, 2, 9 |
+|:------------------------------------|:------------------|:------------------|
+| `chisq-test` | p = 0.2359 | p = 0.0087 |
+| `cressie-read-test` | p = 0.2378 | p = 0.0101 |
+| `multinomial-likelihood-ratio-test` | p = 0.2392 | p = 0.0108 |
+| `freeman-tukey-test` | p = 0.2380 | p = 0.0092 |
+| `minimum-discrimination-information-test` | p = 0.2350 | p = 0.0063 |
+| `neyman-modified-chisq-test` | p = 0.2234 | p = 0.0010 |
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(:p-value (s/chisq-test [12 18 30])) ;; => 0.014995576820477719
+(:p-value (s/chisq-test [12 18 30] {:p [1 2 3]})) ;; => 0.740818220681718
+(:df (s/chisq-test [12 18 30] {:ddof 1})) ;; => 1
+(:p-value (s/chisq-test [[12 18] [25 9]])) ;; => 0.006720226831841386
+(:yates-p-value (s/chisq-test [[12 18] [25 9]])) ;; => 0.014018280675504452
+(:p-value (s/power-divergence-test [12 18 30] {:lambda 1})) ;; => 0.014995576820477719
+(:p-value (s/multinomial-likelihood-ratio-test [12 18 30])) ;; => 0.015961806945823845
+(:p-value (s/neyman-modified-chisq-test [0 18 30])) ;; => 0.0
+(first (:confidence-interval (s/chisq-test [12 18 30] {:rng (r/rng :mersenne 1)}))) ;; => [0.11666666666666667 0.31666666666666665]
+(first (:confidence-interval (s/chisq-test [12 18 30] {:rng (r/rng :mersenne 1), :alpha 0.2, :ci-sides :greater, :bootstrap-samples 200}))) ;; => [0.15 1.0]
+```
+:::
+
+
+:::
+
+
+## 2×2 tables
+
+::: {.callout-tip title="Defined functions"}
+
 - [`fisher-exact-test`](#ref-fastmath-stats--fisher_exact_test)
 - [`mcnemar-test`](#ref-fastmath-stats--mcnemar_test)
+:::
+
+Two special tests of a table with two rows and two columns, $a, b$ and $c, d$:
+
+
+* `fisher-exact-test` - independent subjects. The question is the one of `chisq-test`, are the rows and the columns
+  independent, but the p-value is exact for any counts. Given the totals, $a$ follows the hypergeometric
+  distribution under $H_0$:
+
+$$P(a) = \frac{\binom{a+b}{a}\binom{c+d}{c}}{\binom{n}{a+c}}$$
+
+
+* `mcnemar-test` - the same subjects answer twice, the first answer in the rows, the second in the columns. Did the
+  share of "yes" change? Only the subjects who changed their answer, $b$ and $c$, matter:
+
+$$\chi^2 = \frac{(|b - c| - 1)^2}{b + c}$$
+
+The calls, all return a map:
+
+
+* `(fisher-exact-test contingency-table)`, `(fisher-exact-test contingency-table params)`
+* `(mcnemar-test contingency-table)`, `(mcnemar-test contingency-table params)`
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `contingency-table` | the counts | rows `[[a b] [c d]]`, or a map as returned by `contingency-table`, at most two categories of each variable |
+| `:sides` | for `fisher-exact-test`, the alternative of the odds ratio | `:two-sided` (default), `:greater` - above 1, `:less` |
+| `:alpha` | for `fisher-exact-test`, 1 minus the level of the interval | between 0 and 1, default 0.05 |
+| `:exact?` | for `mcnemar-test`, use the binomial distribution, better below about 25 changed answers | `false` (default), `true` |
+| `:correct?` | for `mcnemar-test`, subtract 1 in the formula | `true` (default), `false` |
+
+The map of `fisher-exact-test`:
+
+
+* `:p-value`, `:stat`, `:n` - the p-value, the count $a$ and the sum of the counts;
+* `:odds-ratio`, also `:estimate` - the estimate given the totals, a bit closer to 1 than $ad/bc$;
+* `:confidence-interval` - the exact interval of the odds ratio;
+* `:alpha`, `:level`, `:sides` - the options used.
+
+The map of `mcnemar-test`:
+
+
+* `:stat`, `:p-value` - the statistic, for the exact test $b$, and the p-value of both sides;
+* `:n` - the number of the changed answers $b + c$;
+* `:df` - 1, not for the exact test;
+* `:exact?`, `:correct?` - the options used.
+
+
+#### The lady tasting tea
+
+Fisher's example. A lady says she can tell whether milk or tea was poured first. She gets eight cups, knows that four
+of them had milk first, and points at them:
+
+
+::: {.sourceClojure}
+```clojure
+(def tea [[3 1]
+          [1 3]])
+```
+:::
+
+
+The rows are the truth, the columns her answers. She found three of the four.
+
+
+* **Question**: is she better than guessing?
+* **$H_0$**: her answers do not depend on the truth, the odds ratio is 1.
+* **Assumptions**: both totals are fixed, as here.
+
+
+::: {.sourceClojure}
+```clojure
+(def tea-test (s/fisher-exact-test tea {:sides :greater}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(select-keys tea-test [:stat :p-value :odds-ratio :confidence-interval])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:stat 3,
+ :p-value 0.24285714285714297,
+ :odds-ratio 6.408319658199689,
+ :confidence-interval [0.31357376750498567 ##Inf]}
+
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.tests_distribution_files/image10.png)
+:::
+
+
+**Conclusion**: three correct cups are no evidence, guessing gives at least three in 24% of the trials. Only all four
+would be, with the probability 1/70:
+
+
+::: {.sourceClojure}
+```clojure
+(:p-value (s/fisher-exact-test [[4 0] [0 4]] {:sides :greater}))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.014285714285714292
+
+```
+:::
+
+
+
+#### Did the opinion change?
+
+1600 people were asked twice, a month apart, whether they approve of the president's work (Agresti, 1990). The rows
+are the first answer, the columns the second:
+
+
+::: {.sourceClojure}
+```clojure
+(def approval [[794 86]
+               [150 570]])
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.tests_distribution_files/image11.png)
+:::
+
+
+
+* **Question**: did the share of the approving people change?
+* **$H_0$**: a change to "disapprove" is as likely as a change to "approve".
+* **Assumptions**: independent people.
+
+
+::: {.sourceClojure}
+```clojure
+(def approval-test (s/mcnemar-test approval))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+approval-test
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:stat 16.81779661016949,
+ :df 1,
+ :n 236,
+ :exact? false,
+ :correct? true,
+ :p-value 4.114562281345941E-5}
+
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.tests_distribution_files/image12.png)
+:::
+
+
+**Conclusion**: the approval changed (p < 0.0001), from 55% to 59%:
+
+
+::: {.sourceClojure}
+```clojure
+[(/ (+ 794 86) 1600.0) (/ (+ 794 150) 1600.0)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.55 0.59]
+
+```
+:::
+
+
+`chisq-test` of this table answers another question, whether both answers are related. Of course they are.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(:p-value (s/fisher-exact-test [[10 2] [3 9]])) ;; => 0.012278137799742326
+(:p-value (s/chisq-test [[10 2] [3 9]])) ;; => 0.0041345076695887585
+(:confidence-interval (s/fisher-exact-test [[10 2] [3 9]] {:alpha 0.1})) ;; => [1.9923128787191218 126.62453469098531]
+(:p-value (s/fisher-exact-test (s/contingency-table [:a :a :a :b :b :b] [1 1 1 2 2 2]))) ;; => 0.10000000000000003
+(:p-value (s/mcnemar-test [[10 2] [9 14]])) ;; => 0.07044042927208663
+(:p-value (s/mcnemar-test [[10 2] [9 14]] {:correct? false})) ;; => 0.034808478811866675
+(:p-value (s/mcnemar-test [[10 2] [9 14]] {:exact? true})) ;; => 0.0654296875
+(try (s/fisher-exact-test [[1 2 3] [4 5 6]]) (catch Exception e (:expected (ex-data e)))) ;; => "a 2x2 table"
+```
+:::
+
+
 :::
 
 
@@ -78,10 +1189,530 @@ This page will cover tests of normality, of a given distribution, of counts and 
 - [`binomial-ci-methods`](#ref-fastmath-stats--binomial_ci_methods)
 :::
 
+A share of successes was observed: $k$ of $n$ trials. `binomial-test` asks whether the true probability is $p_0$. The
+p-value is exact, from the binomial distribution, which $k$ follows under $H_0$:
+
+$$P(k) = \binom{n}{k} p_0^k (1 - p_0)^{n-k}$$
+
+`binomial-ci` computes an interval of the probability, by one of nine methods. With $\hat{p} = k/n$ and the normal
+quantile $z = z_{1-\alpha/2}$, the best known are:
+
+
+* `:asymptotic`, Wald - the textbook formula and the default. It is too narrow for small $n$ and for $\hat{p}$ close
+  to 0 or 1:
+
+$$\hat{p} \pm z \sqrt{\frac{\hat{p}(1-\hat{p})}{n}}$$
+
+
+* `:wilson` - a good choice for every $n$:
+
+$$\frac{1}{1 + z^2/n}\left(\hat{p} + \frac{z^2}{2n} \pm z\sqrt{\frac{\hat{p}(1-\hat{p})}{n} + \frac{z^2}{4n^2}}\right)$$
+
+
+* `:clopper-pearson` - from the binomial distribution itself. It never misses more often than $\alpha$, and is wider
+  for that.
+
+The calls:
+
+
+* `(binomial-test xs)`, `(binomial-test xs maybe-params)` - from the outcomes; returns a map.
+* `(binomial-test number-of-successes number-of-trials params)` - from the counts, `params` can also be left out;
+  returns a map.
+
+* `(binomial-ci number-of-successes number-of-trials)`, `(binomial-ci number-of-successes number-of-trials method)`,
+  `(binomial-ci number-of-successes number-of-trials method alpha)` - returns a vector of the lower end, the upper
+  end and $\hat{p}$; for the method `:all` a map of them.
+
+* `binomial-ci-methods` - the sequence of the methods.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `xs`, `:true-false-conv` | the outcomes, and which of them are successes | a sequence; a value, a set, a map or a function, by default 1 and `true` are successes |
+| `number-of-successes`, `number-of-trials` | $k$ and $n$ | integers, $0 \le k \le n$, $n > 0$ |
+| `:p` | $p_0$, the probability under $H_0$ | between 0 and 1, default 0.5 |
+| `:sides` | the alternative hypothesis | `:two-sided` (default), `:greater`, `:less` |
+| `method`, `:ci-method` | the interval | `:asymptotic` (default); `:wilson`; `:clopper-pearson`; `:prop.test` - Wilson's with the continuity correction, as `prop.test` of R; `:agresti-coull` - the Wald formula around the centre of Wilson's; `:arcsine`, `:logit`, `:probit`, `:cloglog` - the Wald formula on a transformed scale; `:all` |
+| `alpha`, `:alpha` | 1 minus the level of the interval | between 0 and 1, default 0.05 |
+
+The map of `binomial-test`:
+
+
+* `:p-value` - the p-value;
+* `:stat`, also `:successes`, and `:trials` - $k$ and $n$;
+* `:estimate`, `:confidence-interval` - $\hat{p}$ and its interval;
+* `:p`, `:ci-method`, `:alpha`, `:level`, `:sides`, `:test-type` - the options used.
+
+
+#### Are women affected more often?
+
+113 patients with a brain haemorrhage:
+
+
+::: {.sourceClojure}
+```clojure
+(def patients (data/dataset :aSAH))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>gos6</th><th>outcome</th><th>gender</th><th>age</th><th>wfns</th><th>s100b</th><th>ndka</th></tr></thead><tbody><tr><td>5</td><td>Good</td><td>Female</td><td>42</td><td>1</td><td>0.130000</td><td>3.01000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>37</td><td>1</td><td>0.140000</td><td>8.54000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>42</td><td>1</td><td>0.100000</td><td>8.09000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>27</td><td>1</td><td>0.0400000</td><td>10.4200</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>42</td><td>3</td><td>0.130000</td><td>17.4000</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>48</td><td>2</td><td>0.100000</td><td>12.7500</td></tr><tr><td>4</td><td>Good</td><td>Male</td><td>57</td><td>5</td><td>0.470000</td><td>6</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>41</td><td>4</td><td>0.160000</td><td>13.2000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>49</td><td>1</td><td>0.180000</td><td>15.5400</td></tr><tr><td>4</td><td>Good</td><td>Female</td><td>75</td><td>2</td><td>0.100000</td><td>6.01000</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>37</td><td>5</td><td>0.120000</td><td>15.9600</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>49</td><td>2</td><td>0.100000</td><td>17.8600</td></tr><tr><td>3</td><td>Poor</td><td>Male</td><td>49</td><td>5</td><td>0.440000</td><td>5.18000</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>71</td><td>5</td><td>0.710000</td><td>8.90000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>64</td><td>1</td><td>0.0400000</td><td>13.4100</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>49</td><td>2</td><td>0.0800000</td><td>20.7500</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>63</td><td>5</td><td>0.490000</td><td>11.6000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>33</td><td>2</td><td>0.0400000</td><td>16.1100</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>51</td><td>2</td><td>0.0700000</td><td>32.3700</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>54</td><td>5</td><td>0.330000</td><td>54.8200</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>78</td><td>2</td><td>0.0900000</td><td>32.4100</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>47</td><td>1</td><td>0.0900000</td><td>49.9400</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>56</td><td>1</td><td>0.0700000</td><td>40.3400</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>76</td><td>1</td><td>0.110000</td><td>9.47000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>58</td><td>1</td><td>0.0700000</td><td>6.29000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>50</td><td>2</td><td>0.170000</td><td>12.5300</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>36</td><td>1</td><td>0.0700000</td><td>6.54000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>43</td><td>2</td><td>0.110000</td><td>6.30000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>61</td><td>1</td><td>0.130000</td><td>80.3000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>31</td><td>1</td><td>0.190000</td><td>12.8000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>58</td><td>3</td><td>0.0500000</td><td>9.80000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>61</td><td>4</td><td>0.160000</td><td>9.81000</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>76</td><td>2</td><td>0.410000</td><td>9.85000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>54</td><td>1</td><td>0.140000</td><td>18.2100</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>55</td><td>4</td><td>0.340000</td><td>5.03000</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>57</td><td>5</td><td>0.350000</td><td>14.0400</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>64</td><td>4</td><td>0.480000</td><td>21.9300</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>67</td><td>1</td><td>0.0900000</td><td>8.02000</td></tr><tr><td>3</td><td>Poor</td><td>Male</td><td>71</td><td>4</td><td>0.960000</td><td>7.42000</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>74</td><td>2</td><td>0.250000</td><td>8.38000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>72</td><td>5</td><td>0.500000</td><td>6.59000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>62</td><td>5</td><td>0.460000</td><td>9.63000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>65</td><td>1</td><td>0.160000</td><td>13.1200</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>50</td><td>1</td><td>0.0700000</td><td>7.96000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>51</td><td>2</td><td>0.430000</td><td>14.3400</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>50</td><td>4</td><td>0.450000</td><td>41.4300</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>35</td><td>1</td><td>0.110000</td><td>7.63000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>44</td><td>1</td><td>0.0800000</td><td>7.06000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>45</td><td>2</td><td>0.0900000</td><td>12.5900</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>48</td><td>5</td><td>0.860000</td><td>13.5600</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>61</td><td>5</td><td>0.520000</td><td>3.87000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>36</td><td>2</td><td>0.0800000</td><td>9.44000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>53</td><td>1</td><td>0.0600000</td><td>7.66000</td></tr><tr><td>4</td><td>Good</td><td>Female</td><td>66</td><td>2</td><td>0.130000</td><td>12.9800</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>73</td><td>5</td><td>2.07000</td><td>419.190</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>58</td><td>1</td><td>0.100000</td><td>27.1900</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>31</td><td>2</td><td>0.140000</td><td>22.2700</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>28</td><td>2</td><td>0.150000</td><td>9.95000</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>32</td><td>2</td><td>0.0700000</td><td>21.2200</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>36</td><td>1</td><td>0.0600000</td><td>11.7300</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>47</td><td>5</td><td>0.770000</td><td>10.4000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>29</td><td>1</td><td>0.0500000</td><td>58.8300</td></tr><tr><td>4</td><td>Good</td><td>Female</td><td>46</td><td>1</td><td>0.0900000</td><td>6.39000</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>73</td><td>2</td><td>0.300000</td><td>11.0900</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>45</td><td>5</td><td>0.0300000</td><td>12.2200</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>40</td><td>2</td><td>0.0900000</td><td>13.6700</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>50</td><td>1</td><td>0.0400000</td><td>17.2100</td></tr><tr><td>3</td><td>Poor</td><td>Male</td><td>57</td><td>4</td><td>0.230000</td><td>22.6300</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>37</td><td>5</td><td>0.700000</td><td>12.9000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>60</td><td>2</td><td>0.0900000</td><td>9.70000</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>53</td><td>4</td><td>0.270000</td><td>21.5700</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>57</td><td>4</td><td>0.710000</td><td>8.23000</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>56</td><td>1</td><td>0.0800000</td><td>72.5700</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>31</td><td>4</td><td>0.260000</td><td>15.5400</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>59</td><td>1</td><td>0.0800000</td><td>10.5100</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>66</td><td>2</td><td>0.160000</td><td>10.6000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>50</td><td>1</td><td>0.0900000</td><td>14.5700</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>54</td><td>4</td><td>0.130000</td><td>5.19000</td></tr><tr><td>3</td><td>Poor</td><td>Male</td><td>55</td><td>2</td><td>0.100000</td><td>9.63000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>51</td><td>1</td><td>0.0800000</td><td>4.61000</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>44</td><td>2</td><td>0.110000</td><td>21.4800</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>45</td><td>3</td><td>0.330000</td><td>17.3000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>47</td><td>2</td><td>0.110000</td><td>12.7100</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>57</td><td>4</td><td>0.280000</td><td>9.44000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>29</td><td>2</td><td>0.0700000</td><td>11.0700</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>52</td><td>1</td><td>0.100000</td><td>19.4600</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>18</td><td>4</td><td>0.320000</td><td>10.8300</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>68</td><td>5</td><td>0.220000</td><td>5.37000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>47</td><td>1</td><td>0.0700000</td><td>11.9700</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>45</td><td>1</td><td>0.0500000</td><td>7.75000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>34</td><td>5</td><td>0.240000</td><td>9.83000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>60</td><td>4</td><td>0.380000</td><td>10.5500</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>33</td><td>2</td><td>0.100000</td><td>28.4900</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>38</td><td>2</td><td>0.150000</td><td>8.53000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>48</td><td>1</td><td>0.0800000</td><td>12.5700</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>67</td><td>1</td><td>0.140000</td><td>12.9000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>64</td><td>1</td><td>0.100000</td><td>46.8300</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>70</td><td>3</td><td>0.0700000</td><td>11.6800</td></tr><tr><td>4</td><td>Good</td><td>Male</td><td>24</td><td>1</td><td>0.0400000</td><td>12.6700</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>74</td><td>2</td><td>0.190000</td><td>9.01000</td></tr><tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr></tbody></table></div>
+```
+
+
+Data: Outcome after an aneurysmal subarachnoid haemorrhage, R pROC package `aSAH` (Turck et al. 2010); licence: GPL (>= 3) (pROC). [CSV](clay/data/aSAH.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def genders (map :gender patients))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(frequencies genders)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{"Female" 71, "Male" 42}
+
+```
+:::
+
+
+
+* **Question**: does the illness affect women and men equally often?
+* **$H_0$**: the probability that a patient is a woman is 0.5.
+* **Assumptions**: independent patients, not selected by sex.
+
+
+::: {.sourceClojure}
+```clojure
+(def women-test (s/binomial-test genders {:true-false-conv "Female" :ci-method :wilson}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+women-test
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:stat 71,
+ :confidence-interval [0.5363738997369069 0.711825671654132],
+ :p-value 0.008149691373771084,
+ :level 0.95,
+ :successes 71,
+ :test-type :two-sided,
+ :sides :two-sided,
+ :estimate 0.6283185840707964,
+ :alpha 0.05,
+ :trials 113,
+ :p 0.5,
+ :ci-method :wilson}
+
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.tests_distribution_files/image13.png)
+:::
+
+
+**Conclusion**: women are affected more often: 63% of the patients, with the 95% interval from 54% to 71%
+(p = 0.008).
+
+
+#### Nine intervals
+
+Two successes in 20 trials:
+
+
+::: {.sourceClojure}
+```clojure
+(def nine-intervals (sort-by key (s/binomial-ci 2 20 :all)))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.tests_distribution_files/image14.png)
+:::
+
+
+The Wald interval, `:asymptotic`, reaches below 0, which no probability does.
+
+::: {.callout-important title="Possible issue: No successes"}
+
+With 0 successes, or only successes, the Wald interval has the width 0, as if the probability were known:
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/binomial-ci 0 10) ;; => [0.0 0.0 0.0]
+(s/binomial-ci 0 10 :wilson) ;; => [0.0 0.2775327998628892 0.0]
+(s/binomial-ci 0 10 :clopper-pearson) ;; => [0.0 0.3084971077099016 0.0]
+```
+:::
+
+
+:::
+
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(:p-value (s/binomial-test 15 20)) ;; => 0.04138946533203125
+(:p-value (s/binomial-test 15 20 {:p 0.6})) ;; => 0.25119794544607443
+(:p-value (s/binomial-test 15 20 {:sides :greater})) ;; => 0.020694732666015625
+(:confidence-interval (s/binomial-test 15 20 {:sides :greater, :ci-method :wilson})) ;; => [0.5677982498398755 1.0]
+(:p-value (s/binomial-test [1 1 0 1 1 1 0 1])) ;; => 0.28906250000000044
+(:estimate (s/binomial-test [:yes :no :maybe :yes] {:true-false-conv #{:yes :maybe}})) ;; => 0.75
+(s/binomial-ci 15 20) ;; => [0.5602273032177509 0.9397726967822491 0.75]
+(s/binomial-ci 15 20 :wilson) ;; => [0.531299122381256 0.8881382985923343 0.75]
+(s/binomial-ci 15 20 :clopper-pearson 0.1) ;; => [0.5444175959982447 0.8959191640901202 0.75]
+s/binomial-ci-methods ;; => (:agresti-coull :arcsine :asymptotic :cloglog :clopper-pearson :logit :probit :prop.test :wilson)
+```
+:::
+
+
+:::
+
+
+## Comparison
+
+
+#### Power of the normality tests
+
+The share of 500 random samples of 50 values for which each test gives a p-value below 0.05:
+
+
+::: {.sourceClojure}
+```clojure
+(defn random-samples [distribution] (vec (repeatedly 500 (fn [] (vec (r/->seq distribution 50))))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def shapes [["normal" (random-samples (r/distribution :normal {:rng (r/rng :mersenne 1)}))]
+             ["skewed, gamma with shape 4" (random-samples (r/distribution :gamma {:shape 4 :scale 1 :rng (r/rng :mersenne 2)}))]
+             ["heavy tails, t with 3 df" (random-samples (r/distribution :t {:degrees-of-freedom 3 :rng (r/rng :mersenne 3)}))]
+             ["light tails, uniform" (random-samples (r/distribution :uniform-real {:rng (r/rng :mersenne 4)}))]])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn rejection-rate [test samples] (/ (count (filter (fn [xs] (< (:p-value (test xs)) 0.05)) samples)) 500.0))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def normality-rates (for [[_ test] normality-tests]
+                       (for [[_ samples] shapes] (rejection-rate test samples))))
+```
+:::
+
+
+| test | normal | skewed, gamma with shape 4 | heavy tails, t with 3 df | light tails, uniform |
+|:--|:--|:--|:--|:--|
+| `shapiro-wilk-test` | 0.06 | 0.71 | 0.62 | 0.76 |
+| `skewness-test` | 0.06 | 0.67 | 0.51 | 0.00 |
+| `kurtosis-test` | 0.04 | 0.24 | 0.62 | 0.90 |
+| `normality-test` | 0.06 | 0.55 | 0.65 | 0.80 |
+| `jarque-bera-test` | 0.04 | 0.51 | 0.65 | 0.00 |
+| `bonett-seier-test` | 0.04 | 0.13 | 0.63 | 0.62 |
+
+The first column holds the false alarms, about 0.05 is right. `shapiro-wilk-test` is good against every shape.
+`skewness-test` misses symmetric shapes with light tails, `jarque-bera-test` misses light tails completely at this
+size, and the tests of the tails are best only for the tails.
+
+
+#### Coverage of the intervals of a proportion
+
+A 95% interval should contain the true probability in 95% of the experiments. For 20 trials this share can be
+computed exactly, by adding the binomial probabilities of all the counts whose interval contains it:
+
+
+::: {.sourceClojure}
+```clojure
+(defn coverage
+  [method]
+  (let [intervals (mapv (fn [k] (s/binomial-ci k 20 method)) (range 21))]
+    (fn [p]
+      (let [counts (r/distribution :binomial {:trials 20 :p p})]
+        (s/sum (for [k (range 21) :let [[lower upper] (intervals k)] :when (<= lower p upper)] (r/pdf counts k)))))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def coverages (for [method [:asymptotic :wilson :clopper-pearson :agresti-coull]] [(str method) [["coverage" (coverage method)] ["95%" (constantly 0.95)]]]))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.tests_distribution_files/image15.png)
+:::
+
+
+The default, `:asymptotic`, misses the truth much more often than promised, above all near 0 and 1. `:wilson` stays
+around 95%, `:clopper-pearson` always above.
+
+
+## Use cases
+
+
+#### A distribution with estimated parameters
+
+Does the precipitation follow a normal distribution whose mean and variance we estimate from the same 70 values? The
+estimated distribution lies closer to the sample than the true one, so the usual p-value is too large. Simulate the
+null distribution instead (a parametric bootstrap):
+
+1. Estimate the parameters and compute the statistic.
+2. Draw many samples of the same size from the estimated distribution.
+3. For each of them estimate the parameters **again** and compute the statistic.
+4. The p-value is the share of the statistics at least as large as the observed one.
+
+Step 1:
+
+
+::: {.sourceClojure}
+```clojure
+(defn statistic-of-fit [xs] (s/ad-statistic xs (r/distribution :normal {:mu (s/mean xs) :sd (s/stddev xs)})))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def observed-statistic (statistic-of-fit precipitation))
+```
+:::
+
+
+Steps 2 and 3:
+
+
+::: {.sourceClojure}
+```clojure
+(def simulated-statistics
+  (let [rng (r/rng :mersenne 1)]
+    (doall (repeatedly 2000 (fn [] (statistic-of-fit (repeatedly 70 (fn [] (r/grandom rng (r/mean fitted-normal) (m/sqrt (r/variance fitted-normal)))))))))))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.tests_distribution_files/image16.png)
+:::
+
+
+Step 4. The data count as one of the samples:
+
+
+::: {.sourceClojure}
+```clojure
+(def simulated-p-value (/ (inc (count (filter (fn [statistic] (>= statistic observed-statistic)) simulated-statistics))) 2001.0))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+simulated-p-value
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.012993503248375811
+
+```
+:::
+
+
+The p-value for a distribution known in advance is many times larger and wrong here:
+
+
+::: {.sourceClojure}
+```clojure
+(:p-value (s/ad-test-one-sample precipitation fitted-normal))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.35753603829121927
+
+```
+:::
+
+
+The precipitation is not normal, and `shapiro-wilk-test` agreed. The same recipe works for every distribution.
+
+
+#### A survey with four answers
+
+200 customers rated a service. A year ago the shares were 40%, 35%, 15% and 10%. Did the opinion change?
+
+1. Test all the shares together.
+2. If they changed, look at the residuals to see which.
+3. Report the shares with intervals.
+
+
+::: {.sourceClojure}
+```clojure
+(def answers ["very good" "good" "poor" "very poor"])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def last-year [0.40 0.35 0.15 0.10])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def this-year [66 68 46 20])
+```
+:::
+
+
+Step 1:
+
+
+::: {.sourceClojure}
+```clojure
+(def survey-test (s/chisq-test this-year {:p last-year}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(select-keys survey-test [:stat :df :p-value])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:stat 11.040476190476193, :df 3, :p-value 0.011509006869454183}
+
+```
+:::
+
+
+Step 2. The residual is the difference in units of its random variation, beyond ±2 it is notable:
+
+
+::: {.sourceClojure}
+```clojure
+(def survey-residuals (map (fn [observed expected] (/ (- observed expected) (m/sqrt expected))) this-year (:expected survey-test)))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.tests_distribution_files/image17.png)
+:::
+
+
+Step 3:
+
+
+::: {.sourceClojure}
+```clojure
+(def survey-intervals (map (fn [answer k] [answer (s/binomial-ci k 200 :wilson)]) answers this-year))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.tests_distribution_files/image18.png)
+:::
+
+
+The opinion changed (p = 0.012). "Poor" grew from 15% to 23% of the answers, mostly at the cost of "very good".
+
 
 ## Reference
 
 ### Normality {.unnumbered}
+
+##### `shapiro-wilk-test` {#ref-fastmath-stats--shapiro_wilk_test .reference-entry}
+
+::: {.reference-arglists}
+`(shapiro-wilk-test xs)`  
+:::
+
+Performs the Shapiro-Wilk test of normality.
+
+The null hypothesis is that the data come from a normal distribution with any mean and variance.
+
+Parameters:
+
+
+- `xs` (sequence of numbers): The sample, from 3 to 5000 values.
+
+Returns a map containing:
+
+
+- `:W`, `:stat`: The statistic, at most 1. Values close to 1 agree with a normal distribution.
+- `:p-value`: The p-value; small values of `W` are evidence against normality.
+- `:n`: Number of values.
+
+The statistic and the p-value are `NaN` outside 3-5000 values, for constant data and for data with `NaN` or infinite values.
+
+See also [`normality-test`](#ref-fastmath-stats--normality_test), [`jarque-bera-test`](#ref-fastmath-stats--jarque_bera_test), [`ad-test-one-sample`](#ref-fastmath-stats--ad_test_one_sample).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/normality.clj#L315){.reference-source}
+
 
 ##### `skewness-test` {#ref-fastmath-stats--skewness_test .reference-entry}
 
@@ -346,36 +1977,7 @@ See also [`kurtosis`](statistics.shape_intervals.html#ref-fastmath-stats--kurtos
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/normality.clj#L262){.reference-source}
 
 
-##### `shapiro-wilk-test` {#ref-fastmath-stats--shapiro_wilk_test .reference-entry}
-
-::: {.reference-arglists}
-`(shapiro-wilk-test xs)`  
-:::
-
-Performs the Shapiro-Wilk test of normality.
-
-The null hypothesis is that the data come from a normal distribution with any mean and variance.
-
-Parameters:
-
-
-- `xs` (sequence of numbers): The sample, from 3 to 5000 values.
-
-Returns a map containing:
-
-
-- `:W`, `:stat`: The statistic, at most 1. Values close to 1 agree with a normal distribution.
-- `:p-value`: The p-value; small values of `W` are evidence against normality.
-- `:n`: Number of values.
-
-The statistic and the p-value are `NaN` outside 3-5000 values, for constant data and for data with `NaN` or infinite values.
-
-See also [`normality-test`](#ref-fastmath-stats--normality_test), [`jarque-bera-test`](#ref-fastmath-stats--jarque_bera_test), [`ad-test-one-sample`](#ref-fastmath-stats--ad_test_one_sample).
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/normality.clj#L315){.reference-source}
-
-
-### Goodness of fit {.unnumbered}
+### A given distribution {.unnumbered}
 
 ##### `ks-test-one-sample` {#ref-fastmath-stats--ks_test_one_sample .reference-entry}
 
@@ -436,60 +2038,6 @@ Returns a map containing:
 - `:sides`: The alternative hypothesis side used.
 
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/goodness_of_fit.clj#L260){.reference-source}
-
-
-##### `ks-test-two-samples` {#ref-fastmath-stats--ks_test_two_samples .reference-entry}
-
-::: {.reference-arglists}
-`(ks-test-two-samples xs ys)`  
-`(ks-test-two-samples xs ys params)`  
-:::
-
-Performs the two-sample Kolmogorov-Smirnov (KS) test.
-
-This test compares the empirical cumulative distribution functions (ECDFs) of two
-independent samples, `xs` and `ys`, to assess the null hypothesis that they
-are drawn from the same continuous distribution.
-
-Parameters:
-
-
-- `xs` (seq of numbers): The first sample.
-- `ys` (seq of numbers): The second sample.
-- `params` (map, optional): Options map:
-  - `:method` (keyword, optional): Specifies the calculation method for the p-value.
-      - `:exact`: Attempts an exact calculation (suitable for small samples, sensitive to ties). Default if `nx * ny < 10000`.
-      - `:approximate`: Uses the asymptotic Kolmogorov distribution (suitable for larger samples). Default otherwise.
-  - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis.
-      - `:two-sided` (default): Tests if the distributions differ (ECDFs are different).
-      - `:right`: Tests if `xs` is stochastically smaller than `ys` (ECDF(xs) is above ECDF(ys)). The same as `greater` in R `ks.test`.
-      - `:left`: Tests if `xs` is stochastically greater than `ys` (ECDF(xs) is below ECDF(ys)).
-  - `:distinct?` (keyword or boolean, default `:ties`): How to handle duplicate values (ties).
-      - `:ties` (default): Includes all points. Passes information about ties to the `:exact` calculation method. Accuracy depends on the exact method's tie handling.
-      - `:jitter`: Adds a small amount of random noise to break ties before comparison. A practical approach if exact tie handling is complex or not required.
-      - `true`: Applies `distinct` to `xs` and `ys` separately before combining. May not resolve all ties between the combined samples.
-      - `false`: Uses the data as-is, without attempting to handle ties explicitly (may lead to less accurate p-values, especially with the exact method).
-  - `:correct?` (boolean, default `true`): Apply continuity correction when using the `:exact` calculation method for a more accurate p-value especially for smaller sample sizes.
-
-Returns a map containing:
-
-
-- `:nx`: Number of observations in `xs` (after `:distinct?` processing if applicable).
-- `:ny`: Number of observations in `ys` (after `:distinct?` processing if applicable).
-- `:n`: Number of observations `nx+ny` for `:exact`, effective sample size `nx*ny / (nx+ny)` for `:approximate`.
-- `:dp`: Maximum positive difference (ECDF(xs) - ECDF(ys)).
-- `:dn`: Maximum positive difference (ECDF(ys) - ECDF(xs)).
-- `:d`: The KS test statistic (max absolute difference: `max(dp, dn)`).
-- `:stat`: The specific statistic used for p-value calculation (`d`, `dp`, or `dn` for exact; scaled version for approximate).
-- `:KS`: Alias for `:stat`.
-- `:p-value`: The p-value associated with the test statistic and `:sides`.
-- `:sides`: The alternative hypothesis side used.
-- `:method`: The calculation method used (`:exact` or `:approximate`).
-
-Note on Ties: The KS test is strictly defined for continuous distributions where ties have zero probability.
-The presence of ties in sample data affects the p-value calculation. The `:distinct?` option provides ways to manage this, with `:jitter` being a common pragmatic choice.
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/goodness_of_fit.clj#L406){.reference-source}
 
 
 ##### `ad-test-one-sample` {#ref-fastmath-stats--ad_test_one_sample .reference-entry}
@@ -682,6 +2230,62 @@ See also [`ks-statistic`](#ref-fastmath-stats--ks_statistic), [`ad-statistic`](#
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/goodness_of_fit.clj#L53){.reference-source}
 
 
+### Two samples {.unnumbered}
+
+##### `ks-test-two-samples` {#ref-fastmath-stats--ks_test_two_samples .reference-entry}
+
+::: {.reference-arglists}
+`(ks-test-two-samples xs ys)`  
+`(ks-test-two-samples xs ys params)`  
+:::
+
+Performs the two-sample Kolmogorov-Smirnov (KS) test.
+
+This test compares the empirical cumulative distribution functions (ECDFs) of two
+independent samples, `xs` and `ys`, to assess the null hypothesis that they
+are drawn from the same continuous distribution.
+
+Parameters:
+
+
+- `xs` (seq of numbers): The first sample.
+- `ys` (seq of numbers): The second sample.
+- `params` (map, optional): Options map:
+  - `:method` (keyword, optional): Specifies the calculation method for the p-value.
+      - `:exact`: Attempts an exact calculation (suitable for small samples, sensitive to ties). Default if `nx * ny < 10000`.
+      - `:approximate`: Uses the asymptotic Kolmogorov distribution (suitable for larger samples). Default otherwise.
+  - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis.
+      - `:two-sided` (default): Tests if the distributions differ (ECDFs are different).
+      - `:right`: Tests if `xs` is stochastically smaller than `ys` (ECDF(xs) is above ECDF(ys)). The same as `greater` in R `ks.test`.
+      - `:left`: Tests if `xs` is stochastically greater than `ys` (ECDF(xs) is below ECDF(ys)).
+  - `:distinct?` (keyword or boolean, default `:ties`): How to handle duplicate values (ties).
+      - `:ties` (default): Includes all points. Passes information about ties to the `:exact` calculation method. Accuracy depends on the exact method's tie handling.
+      - `:jitter`: Adds a small amount of random noise to break ties before comparison. A practical approach if exact tie handling is complex or not required.
+      - `true`: Applies `distinct` to `xs` and `ys` separately before combining. May not resolve all ties between the combined samples.
+      - `false`: Uses the data as-is, without attempting to handle ties explicitly (may lead to less accurate p-values, especially with the exact method).
+  - `:correct?` (boolean, default `true`): Apply continuity correction when using the `:exact` calculation method for a more accurate p-value especially for smaller sample sizes.
+
+Returns a map containing:
+
+
+- `:nx`: Number of observations in `xs` (after `:distinct?` processing if applicable).
+- `:ny`: Number of observations in `ys` (after `:distinct?` processing if applicable).
+- `:n`: Number of observations `nx+ny` for `:exact`, effective sample size `nx*ny / (nx+ny)` for `:approximate`.
+- `:dp`: Maximum positive difference (ECDF(xs) - ECDF(ys)).
+- `:dn`: Maximum positive difference (ECDF(ys) - ECDF(xs)).
+- `:d`: The KS test statistic (max absolute difference: `max(dp, dn)`).
+- `:stat`: The specific statistic used for p-value calculation (`d`, `dp`, or `dn` for exact; scaled version for approximate).
+- `:KS`: Alias for `:stat`.
+- `:p-value`: The p-value associated with the test statistic and `:sides`.
+- `:sides`: The alternative hypothesis side used.
+- `:method`: The calculation method used (`:exact` or `:approximate`).
+
+Note on Ties: The KS test is strictly defined for continuous distributions where ties have zero probability.
+The presence of ties in sample data affects the p-value calculation. The `:distinct?` option provides ways to manage this, with `:jitter` being a common pragmatic choice.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/goodness_of_fit.clj#L406){.reference-source}
+
+
 ### Counts {.unnumbered}
 
 ##### `chisq-test` {#ref-fastmath-stats--chisq_test .reference-entry}
@@ -763,83 +2367,6 @@ Returns a map containing:
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L361){.reference-source}
 
 
-##### `power-divergence-test` {#ref-fastmath-stats--power_divergence_test .reference-entry}
-
-::: {.reference-arglists}
-`(power-divergence-test contingency-table-or-xs)`  
-`(power-divergence-test contingency-table-or-xs params)`  
-:::
-
-Performs a power divergence test, which encompasses several common statistical tests
-like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter.
-This function can perform either a goodness-of-fit test or a test for independence
-in a contingency table.
-
-Usage:
-
-1.  **Goodness-of-Fit (GOF):**
-
-    - Input: `observed-counts` (sequence of numbers) and `:p` (expected probabilities/weights).
-    - Input: `data` (sequence of numbers) and `:p` (a distribution object).
-      In this case, a histogram of `data` is created (controlled by `:bins`) and
-      compared against the probability mass/density of the distribution in those bins.
-
-2.  **Test for Independence:**
-
-    - Input: `contingency-table` (2D sequence or map format). The `:p` option is ignored.
-
-Options map:
-
-
-* `:lambda` (double, default: `2/3`): Determines the specific test statistic. Common values:
-    * `1.0`: Pearson Chi-squared test ([`chisq-test`](#ref-fastmath-stats--chisq_test)).
-    * `0.0`: G-test / Multinomial Likelihood Ratio test ([`multinomial-likelihood-ratio-test`](#ref-fastmath-stats--multinomial_likelihood_ratio_test)).
-    * `-0.5`: Freeman-Tukey test ([`freeman-tukey-test`](#ref-fastmath-stats--freeman_tukey_test)).
-    * `-1.0`: Minimum Discrimination Information test ([`minimum-discrimination-information-test`](#ref-fastmath-stats--minimum_discrimination_information_test)).
-    * `-2.0`: Neyman Modified Chi-squared test ([`neyman-modified-chisq-test`](#ref-fastmath-stats--neyman_modified_chisq_test)).
-    * `2/3`: Cressie-Read test (default, [`cressie-read-test`](#ref-fastmath-stats--cressie_read_test)).
-* `:p` (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts)
-  or a `fastmath.random` distribution object (for GOF with data). Ignored for independence tests.
-
-* `:alpha` (double, default: `0.05`): Significance level for confidence intervals. Throws `ex-info` unless it is between 0 and 1.
-* `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
-  (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
-
-* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
-  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
-
-* `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
-* `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
-* `:ddof` (long, default: `0`): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.
-* `:bins` (number, keyword, or seq): Used only for GOF test against a distribution.
-  Specifies the number of bins, an estimation method (see [`histogram`](statistics.histograms.html#ref-fastmath-stats--histogram)), or explicit bin edges for histogram creation.
-
-Returns a map containing:
-
-
-- `:stat`: The calculated power divergence test statistic.
-  Cells with a zero observed count are allowed: they give `##Inf` (and the p-value `0.0`) for `:lambda` equal to
-  or lower than `-1.0`, and a finite term otherwise.
-
-- `:chi2`: Alias for `:stat`.
-- `:df`: Degrees of freedom for the test.
-- `:p-value`: The p-value associated with the test statistic.
-- `:n`: Total number of observations.
-- `:estimate`: Observed proportions.
-- `:expected`: Expected counts or proportions under the null hypothesis.
-- `:confidence-interval`: Bootstrap confidence intervals for the observed proportions.
-- `:lambda`, `:alpha`, `:sides`, `:ci-sides`: Input options used.
-- `:yates`, `:yates-p-value`: Present only for a test for independence on a 2x2 contingency table
-  (i.e. `:df` is `1`). `:yates` is the same `:lambda`-family statistic recomputed after applying
-  Yates' continuity correction (each cell's observed count is shifted towards its expected count
-  by `min(0.5, |observed-expected|)`), matching R's `chisq.test(correct=TRUE)` and SciPy's
-  `chi2_contingency(correction=True)`. `:yates-p-value` is the corresponding p-value. The
-  correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit
-  tests, matching the reference implementations above.
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L280){.reference-source}
-
-
 ##### `multinomial-likelihood-ratio-test` {#ref-fastmath-stats--multinomial_likelihood_ratio_test .reference-entry}
 
 ::: {.reference-arglists}
@@ -917,6 +2444,241 @@ Returns a map containing:
   tests, matching the reference implementations above.
 
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L367){.reference-source}
+
+
+##### `power-divergence-test` {#ref-fastmath-stats--power_divergence_test .reference-entry}
+
+::: {.reference-arglists}
+`(power-divergence-test contingency-table-or-xs)`  
+`(power-divergence-test contingency-table-or-xs params)`  
+:::
+
+Performs a power divergence test, which encompasses several common statistical tests
+like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter.
+This function can perform either a goodness-of-fit test or a test for independence
+in a contingency table.
+
+Usage:
+
+1.  **Goodness-of-Fit (GOF):**
+
+    - Input: `observed-counts` (sequence of numbers) and `:p` (expected probabilities/weights).
+    - Input: `data` (sequence of numbers) and `:p` (a distribution object).
+      In this case, a histogram of `data` is created (controlled by `:bins`) and
+      compared against the probability mass/density of the distribution in those bins.
+
+2.  **Test for Independence:**
+
+    - Input: `contingency-table` (2D sequence or map format). The `:p` option is ignored.
+
+Options map:
+
+
+* `:lambda` (double, default: `2/3`): Determines the specific test statistic. Common values:
+    * `1.0`: Pearson Chi-squared test ([`chisq-test`](#ref-fastmath-stats--chisq_test)).
+    * `0.0`: G-test / Multinomial Likelihood Ratio test ([`multinomial-likelihood-ratio-test`](#ref-fastmath-stats--multinomial_likelihood_ratio_test)).
+    * `-0.5`: Freeman-Tukey test ([`freeman-tukey-test`](#ref-fastmath-stats--freeman_tukey_test)).
+    * `-1.0`: Minimum Discrimination Information test ([`minimum-discrimination-information-test`](#ref-fastmath-stats--minimum_discrimination_information_test)).
+    * `-2.0`: Neyman Modified Chi-squared test ([`neyman-modified-chisq-test`](#ref-fastmath-stats--neyman_modified_chisq_test)).
+    * `2/3`: Cressie-Read test (default, [`cressie-read-test`](#ref-fastmath-stats--cressie_read_test)).
+* `:p` (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts)
+  or a `fastmath.random` distribution object (for GOF with data). Ignored for independence tests.
+
+* `:alpha` (double, default: `0.05`): Significance level for confidence intervals. Throws `ex-info` unless it is between 0 and 1.
+* `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
+  (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
+
+* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
+  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
+
+* `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
+* `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
+* `:ddof` (long, default: `0`): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.
+* `:bins` (number, keyword, or seq): Used only for GOF test against a distribution.
+  Specifies the number of bins, an estimation method (see [`histogram`](statistics.histograms.html#ref-fastmath-stats--histogram)), or explicit bin edges for histogram creation.
+
+Returns a map containing:
+
+
+- `:stat`: The calculated power divergence test statistic.
+  Cells with a zero observed count are allowed: they give `##Inf` (and the p-value `0.0`) for `:lambda` equal to
+  or lower than `-1.0`, and a finite term otherwise.
+
+- `:chi2`: Alias for `:stat`.
+- `:df`: Degrees of freedom for the test.
+- `:p-value`: The p-value associated with the test statistic.
+- `:n`: Total number of observations.
+- `:estimate`: Observed proportions.
+- `:expected`: Expected counts or proportions under the null hypothesis.
+- `:confidence-interval`: Bootstrap confidence intervals for the observed proportions.
+- `:lambda`, `:alpha`, `:sides`, `:ci-sides`: Input options used.
+- `:yates`, `:yates-p-value`: Present only for a test for independence on a 2x2 contingency table
+  (i.e. `:df` is `1`). `:yates` is the same `:lambda`-family statistic recomputed after applying
+  Yates' continuity correction (each cell's observed count is shifted towards its expected count
+  by `min(0.5, |observed-expected|)`), matching R's `chisq.test(correct=TRUE)` and SciPy's
+  `chi2_contingency(correction=True)`. `:yates-p-value` is the corresponding p-value. The
+  correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit
+  tests, matching the reference implementations above.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L280){.reference-source}
+
+
+##### `cressie-read-test` {#ref-fastmath-stats--cressie_read_test .reference-entry}
+
+::: {.reference-arglists}
+`(cressie-read-test contingency-table-or-xs)`  
+`(cressie-read-test contingency-table-or-xs params)`  
+:::
+
+Cressie-Read test, a power divergence test for `lambda` 2/3
+
+Performs a power divergence test, which encompasses several common statistical tests
+like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter.
+This function can perform either a goodness-of-fit test or a test for independence
+in a contingency table.
+
+Usage:
+
+1.  **Goodness-of-Fit (GOF):**
+
+    - Input: `observed-counts` (sequence of numbers) and `:p` (expected probabilities/weights).
+    - Input: `data` (sequence of numbers) and `:p` (a distribution object).
+      In this case, a histogram of `data` is created (controlled by `:bins`) and
+      compared against the probability mass/density of the distribution in those bins.
+
+2.  **Test for Independence:**
+
+    - Input: `contingency-table` (2D sequence or map format). The `:p` option is ignored.
+
+Options map:
+
+
+* `:lambda` (double, default: `2/3`): Determines the specific test statistic. Common values:
+    * `1.0`: Pearson Chi-squared test ([`chisq-test`](#ref-fastmath-stats--chisq_test)).
+    * `0.0`: G-test / Multinomial Likelihood Ratio test ([`multinomial-likelihood-ratio-test`](#ref-fastmath-stats--multinomial_likelihood_ratio_test)).
+    * `-0.5`: Freeman-Tukey test ([`freeman-tukey-test`](#ref-fastmath-stats--freeman_tukey_test)).
+    * `-1.0`: Minimum Discrimination Information test ([`minimum-discrimination-information-test`](#ref-fastmath-stats--minimum_discrimination_information_test)).
+    * `-2.0`: Neyman Modified Chi-squared test ([`neyman-modified-chisq-test`](#ref-fastmath-stats--neyman_modified_chisq_test)).
+    * `2/3`: Cressie-Read test (default, [`cressie-read-test`](#ref-fastmath-stats--cressie_read_test)).
+* `:p` (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts)
+  or a `fastmath.random` distribution object (for GOF with data). Ignored for independence tests.
+
+* `:alpha` (double, default: `0.05`): Significance level for confidence intervals. Throws `ex-info` unless it is between 0 and 1.
+* `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
+  (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
+
+* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
+  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
+
+* `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
+* `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
+* `:ddof` (long, default: `0`): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.
+* `:bins` (number, keyword, or seq): Used only for GOF test against a distribution.
+  Specifies the number of bins, an estimation method (see [`histogram`](statistics.histograms.html#ref-fastmath-stats--histogram)), or explicit bin edges for histogram creation.
+
+Returns a map containing:
+
+
+- `:stat`: The calculated power divergence test statistic.
+  Cells with a zero observed count are allowed: they give `##Inf` (and the p-value `0.0`) for `:lambda` equal to
+  or lower than `-1.0`, and a finite term otherwise.
+
+- `:chi2`: Alias for `:stat`.
+- `:df`: Degrees of freedom for the test.
+- `:p-value`: The p-value associated with the test statistic.
+- `:n`: Total number of observations.
+- `:estimate`: Observed proportions.
+- `:expected`: Expected counts or proportions under the null hypothesis.
+- `:confidence-interval`: Bootstrap confidence intervals for the observed proportions.
+- `:lambda`, `:alpha`, `:sides`, `:ci-sides`: Input options used.
+- `:yates`, `:yates-p-value`: Present only for a test for independence on a 2x2 contingency table
+  (i.e. `:df` is `1`). `:yates` is the same `:lambda`-family statistic recomputed after applying
+  Yates' continuity correction (each cell's observed count is shifted towards its expected count
+  by `min(0.5, |observed-expected|)`), matching R's `chisq.test(correct=TRUE)` and SciPy's
+  `chi2_contingency(correction=True)`. `:yates-p-value` is the corresponding p-value. The
+  correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit
+  tests, matching the reference implementations above.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L391){.reference-source}
+
+
+##### `freeman-tukey-test` {#ref-fastmath-stats--freeman_tukey_test .reference-entry}
+
+::: {.reference-arglists}
+`(freeman-tukey-test contingency-table-or-xs)`  
+`(freeman-tukey-test contingency-table-or-xs params)`  
+:::
+
+Freeman-Tukey test, a power divergence test for `lambda` -0.5
+
+Performs a power divergence test, which encompasses several common statistical tests
+like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter.
+This function can perform either a goodness-of-fit test or a test for independence
+in a contingency table.
+
+Usage:
+
+1.  **Goodness-of-Fit (GOF):**
+
+    - Input: `observed-counts` (sequence of numbers) and `:p` (expected probabilities/weights).
+    - Input: `data` (sequence of numbers) and `:p` (a distribution object).
+      In this case, a histogram of `data` is created (controlled by `:bins`) and
+      compared against the probability mass/density of the distribution in those bins.
+
+2.  **Test for Independence:**
+
+    - Input: `contingency-table` (2D sequence or map format). The `:p` option is ignored.
+
+Options map:
+
+
+* `:lambda` (double, default: `2/3`): Determines the specific test statistic. Common values:
+    * `1.0`: Pearson Chi-squared test ([`chisq-test`](#ref-fastmath-stats--chisq_test)).
+    * `0.0`: G-test / Multinomial Likelihood Ratio test ([`multinomial-likelihood-ratio-test`](#ref-fastmath-stats--multinomial_likelihood_ratio_test)).
+    * `-0.5`: Freeman-Tukey test ([`freeman-tukey-test`](#ref-fastmath-stats--freeman_tukey_test)).
+    * `-1.0`: Minimum Discrimination Information test ([`minimum-discrimination-information-test`](#ref-fastmath-stats--minimum_discrimination_information_test)).
+    * `-2.0`: Neyman Modified Chi-squared test ([`neyman-modified-chisq-test`](#ref-fastmath-stats--neyman_modified_chisq_test)).
+    * `2/3`: Cressie-Read test (default, [`cressie-read-test`](#ref-fastmath-stats--cressie_read_test)).
+* `:p` (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts)
+  or a `fastmath.random` distribution object (for GOF with data). Ignored for independence tests.
+
+* `:alpha` (double, default: `0.05`): Significance level for confidence intervals. Throws `ex-info` unless it is between 0 and 1.
+* `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
+  (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
+
+* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
+  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
+
+* `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
+* `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
+* `:ddof` (long, default: `0`): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.
+* `:bins` (number, keyword, or seq): Used only for GOF test against a distribution.
+  Specifies the number of bins, an estimation method (see [`histogram`](statistics.histograms.html#ref-fastmath-stats--histogram)), or explicit bin edges for histogram creation.
+
+Returns a map containing:
+
+
+- `:stat`: The calculated power divergence test statistic.
+  Cells with a zero observed count are allowed: they give `##Inf` (and the p-value `0.0`) for `:lambda` equal to
+  or lower than `-1.0`, and a finite term otherwise.
+
+- `:chi2`: Alias for `:stat`.
+- `:df`: Degrees of freedom for the test.
+- `:p-value`: The p-value associated with the test statistic.
+- `:n`: Total number of observations.
+- `:estimate`: Observed proportions.
+- `:expected`: Expected counts or proportions under the null hypothesis.
+- `:confidence-interval`: Bootstrap confidence intervals for the observed proportions.
+- `:lambda`, `:alpha`, `:sides`, `:ci-sides`: Input options used.
+- `:yates`, `:yates-p-value`: Present only for a test for independence on a 2x2 contingency table
+  (i.e. `:df` is `1`). `:yates` is the same `:lambda`-family statistic recomputed after applying
+  Yates' continuity correction (each cell's observed count is shifted towards its expected count
+  by `min(0.5, |observed-expected|)`), matching R's `chisq.test(correct=TRUE)` and SciPy's
+  `chi2_contingency(correction=True)`. `:yates-p-value` is the corresponding p-value. The
+  correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit
+  tests, matching the reference implementations above.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L385){.reference-source}
 
 
 ##### `minimum-discrimination-information-test` {#ref-fastmath-stats--minimum_discrimination_information_test .reference-entry}
@@ -1077,163 +2839,7 @@ Returns a map containing:
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L379){.reference-source}
 
 
-##### `freeman-tukey-test` {#ref-fastmath-stats--freeman_tukey_test .reference-entry}
-
-::: {.reference-arglists}
-`(freeman-tukey-test contingency-table-or-xs)`  
-`(freeman-tukey-test contingency-table-or-xs params)`  
-:::
-
-Freeman-Tukey test, a power divergence test for `lambda` -0.5
-
-Performs a power divergence test, which encompasses several common statistical tests
-like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter.
-This function can perform either a goodness-of-fit test or a test for independence
-in a contingency table.
-
-Usage:
-
-1.  **Goodness-of-Fit (GOF):**
-
-    - Input: `observed-counts` (sequence of numbers) and `:p` (expected probabilities/weights).
-    - Input: `data` (sequence of numbers) and `:p` (a distribution object).
-      In this case, a histogram of `data` is created (controlled by `:bins`) and
-      compared against the probability mass/density of the distribution in those bins.
-
-2.  **Test for Independence:**
-
-    - Input: `contingency-table` (2D sequence or map format). The `:p` option is ignored.
-
-Options map:
-
-
-* `:lambda` (double, default: `2/3`): Determines the specific test statistic. Common values:
-    * `1.0`: Pearson Chi-squared test ([`chisq-test`](#ref-fastmath-stats--chisq_test)).
-    * `0.0`: G-test / Multinomial Likelihood Ratio test ([`multinomial-likelihood-ratio-test`](#ref-fastmath-stats--multinomial_likelihood_ratio_test)).
-    * `-0.5`: Freeman-Tukey test ([`freeman-tukey-test`](#ref-fastmath-stats--freeman_tukey_test)).
-    * `-1.0`: Minimum Discrimination Information test ([`minimum-discrimination-information-test`](#ref-fastmath-stats--minimum_discrimination_information_test)).
-    * `-2.0`: Neyman Modified Chi-squared test ([`neyman-modified-chisq-test`](#ref-fastmath-stats--neyman_modified_chisq_test)).
-    * `2/3`: Cressie-Read test (default, [`cressie-read-test`](#ref-fastmath-stats--cressie_read_test)).
-* `:p` (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts)
-  or a `fastmath.random` distribution object (for GOF with data). Ignored for independence tests.
-
-* `:alpha` (double, default: `0.05`): Significance level for confidence intervals. Throws `ex-info` unless it is between 0 and 1.
-* `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
-  (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
-
-* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
-  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
-
-* `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
-* `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
-* `:ddof` (long, default: `0`): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.
-* `:bins` (number, keyword, or seq): Used only for GOF test against a distribution.
-  Specifies the number of bins, an estimation method (see [`histogram`](statistics.histograms.html#ref-fastmath-stats--histogram)), or explicit bin edges for histogram creation.
-
-Returns a map containing:
-
-
-- `:stat`: The calculated power divergence test statistic.
-  Cells with a zero observed count are allowed: they give `##Inf` (and the p-value `0.0`) for `:lambda` equal to
-  or lower than `-1.0`, and a finite term otherwise.
-
-- `:chi2`: Alias for `:stat`.
-- `:df`: Degrees of freedom for the test.
-- `:p-value`: The p-value associated with the test statistic.
-- `:n`: Total number of observations.
-- `:estimate`: Observed proportions.
-- `:expected`: Expected counts or proportions under the null hypothesis.
-- `:confidence-interval`: Bootstrap confidence intervals for the observed proportions.
-- `:lambda`, `:alpha`, `:sides`, `:ci-sides`: Input options used.
-- `:yates`, `:yates-p-value`: Present only for a test for independence on a 2x2 contingency table
-  (i.e. `:df` is `1`). `:yates` is the same `:lambda`-family statistic recomputed after applying
-  Yates' continuity correction (each cell's observed count is shifted towards its expected count
-  by `min(0.5, |observed-expected|)`), matching R's `chisq.test(correct=TRUE)` and SciPy's
-  `chi2_contingency(correction=True)`. `:yates-p-value` is the corresponding p-value. The
-  correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit
-  tests, matching the reference implementations above.
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L385){.reference-source}
-
-
-##### `cressie-read-test` {#ref-fastmath-stats--cressie_read_test .reference-entry}
-
-::: {.reference-arglists}
-`(cressie-read-test contingency-table-or-xs)`  
-`(cressie-read-test contingency-table-or-xs params)`  
-:::
-
-Cressie-Read test, a power divergence test for `lambda` 2/3
-
-Performs a power divergence test, which encompasses several common statistical tests
-like Chi-squared, G-test (likelihood ratio), etc., based on the lambda parameter.
-This function can perform either a goodness-of-fit test or a test for independence
-in a contingency table.
-
-Usage:
-
-1.  **Goodness-of-Fit (GOF):**
-
-    - Input: `observed-counts` (sequence of numbers) and `:p` (expected probabilities/weights).
-    - Input: `data` (sequence of numbers) and `:p` (a distribution object).
-      In this case, a histogram of `data` is created (controlled by `:bins`) and
-      compared against the probability mass/density of the distribution in those bins.
-
-2.  **Test for Independence:**
-
-    - Input: `contingency-table` (2D sequence or map format). The `:p` option is ignored.
-
-Options map:
-
-
-* `:lambda` (double, default: `2/3`): Determines the specific test statistic. Common values:
-    * `1.0`: Pearson Chi-squared test ([`chisq-test`](#ref-fastmath-stats--chisq_test)).
-    * `0.0`: G-test / Multinomial Likelihood Ratio test ([`multinomial-likelihood-ratio-test`](#ref-fastmath-stats--multinomial_likelihood_ratio_test)).
-    * `-0.5`: Freeman-Tukey test ([`freeman-tukey-test`](#ref-fastmath-stats--freeman_tukey_test)).
-    * `-1.0`: Minimum Discrimination Information test ([`minimum-discrimination-information-test`](#ref-fastmath-stats--minimum_discrimination_information_test)).
-    * `-2.0`: Neyman Modified Chi-squared test ([`neyman-modified-chisq-test`](#ref-fastmath-stats--neyman_modified_chisq_test)).
-    * `2/3`: Cressie-Read test (default, [`cressie-read-test`](#ref-fastmath-stats--cressie_read_test)).
-* `:p` (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts)
-  or a `fastmath.random` distribution object (for GOF with data). Ignored for independence tests.
-
-* `:alpha` (double, default: `0.05`): Significance level for confidence intervals. Throws `ex-info` unless it is between 0 and 1.
-* `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
-  (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
-
-* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
-  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
-
-* `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
-* `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
-* `:ddof` (long, default: `0`): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.
-* `:bins` (number, keyword, or seq): Used only for GOF test against a distribution.
-  Specifies the number of bins, an estimation method (see [`histogram`](statistics.histograms.html#ref-fastmath-stats--histogram)), or explicit bin edges for histogram creation.
-
-Returns a map containing:
-
-
-- `:stat`: The calculated power divergence test statistic.
-  Cells with a zero observed count are allowed: they give `##Inf` (and the p-value `0.0`) for `:lambda` equal to
-  or lower than `-1.0`, and a finite term otherwise.
-
-- `:chi2`: Alias for `:stat`.
-- `:df`: Degrees of freedom for the test.
-- `:p-value`: The p-value associated with the test statistic.
-- `:n`: Total number of observations.
-- `:estimate`: Observed proportions.
-- `:expected`: Expected counts or proportions under the null hypothesis.
-- `:confidence-interval`: Bootstrap confidence intervals for the observed proportions.
-- `:lambda`, `:alpha`, `:sides`, `:ci-sides`: Input options used.
-- `:yates`, `:yates-p-value`: Present only for a test for independence on a 2x2 contingency table
-  (i.e. `:df` is `1`). `:yates` is the same `:lambda`-family statistic recomputed after applying
-  Yates' continuity correction (each cell's observed count is shifted towards its expected count
-  by `min(0.5, |observed-expected|)`), matching R's `chisq.test(correct=TRUE)` and SciPy's
-  `chi2_contingency(correction=True)`. `:yates-p-value` is the corresponding p-value. The
-  correction is not applied (and these keys are absent) for larger tables or for goodness-of-fit
-  tests, matching the reference implementations above.
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/counts.clj#L391){.reference-source}
-
+### 2×2 tables {.unnumbered}
 
 ##### `fisher-exact-test` {#ref-fastmath-stats--fisher_exact_test .reference-entry}
 

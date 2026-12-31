@@ -248,3 +248,12 @@
       (with-redefs [r/->seq (fn [& _] (throw (ex-info "sampled" {})))]
         (doseq [f [sut/cramers-c sut/cramers-v sut/cramers-v-corrected sut/cohens-w sut/tschuprows-t]]
           (t/is (m/valid-double? (f table))))))))
+
+(t/deftest yules-q-with-zero-cells-test
+  (let [q (fn [a b c d] (:yules-q (sut/contingency-2x2-measures a b c d)))]
+    (t/is (= 1.0 (q 5 0 3 4) (q 5 3 0 4) (q 5 0 0 4)))
+    (t/is (= -1.0 (q 0 3 5 4) (q 5 3 4 0) (q 0 3 5 0)))
+    (t/is (= 0.0 (q 2 2 2 2)))
+    (t/is (m/delta-eq (/ (dec 21.0) (inc 21.0)) (q 7 1 1 3)) "(OR - 1) / (OR + 1)")
+    (t/is (m/nan? (q 0 0 5 4)) "the odds ratio 0/0")
+    (t/is (m/nan? (q 0 5 0 4)))))

@@ -136,3 +136,11 @@
     (t/is (= (sut/similarity :intersection xs ys {:bins 4}) (sut/similarity :intersection axs ays {:bins 4})))
     (t/testing "one array is one sample"
       (t/is (= (:bins (sut/histogram xs 4)) (:bins (sut/histogram axs 4)))))))
+
+(t/deftest different-lengths-test
+  (doseq [f [(partial sut/similarity :intersection) (partial sut/similarity :harmonic-mean) (partial sut/similarity :cosine)
+             (partial sut/dissimilarity :minkowski) (partial sut/dissimilarity :chisq) (partial sut/dissimilarity :euclidean)
+             sut/kullback-leibler-divergence sut/jensen-shannon-divergence]
+          [xs ys] [[[1 2 3] [1 2]] [[1 2] [1 2 3]]]]
+    (t/is (thrown? clojure.lang.ExceptionInfo (f xs ys))))
+  (t/is (m/valid-double? (sut/similarity :intersection [1 2 3] [1 2] {:bins 2})) "raw samples"))

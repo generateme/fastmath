@@ -1,6 +1,7 @@
 (ns ^:no-doc fastmath.stats.correlation
   "Covariance and correlation of sequences."
   (:require [fastmath.core :as m]
+            [fastmath.options :as opts]
             [fastmath.vector :as v]
             [fastmath.stats.descriptive :refer [mean variance]])
   (:import [org.apache.commons.math3.stat.correlation KendallsCorrelation SpearmansCorrelation PearsonsCorrelation]))
@@ -18,13 +19,14 @@
   - `[vs1 vs2]` (sequence of two sequences): A sequence containing the two sequences of numbers.
   - `vs1`, `vs2` (sequences): The two sequences of numbers directly as arguments.
 
-  Both sequences must have the same length.
+  Both sequences must have the same length. Throws `ex-info` otherwise.
 
   Returns the calculated sample covariance as a double.
 
   See also [[correlation]], [[covariance-matrix]]."
   (^double [[vs1 vs2]] (covariance vs1 vs2))
   (^double [vs1 vs2]
+   (opts/require-equal-sizes [vs1 vs2])
    (let [avs1 (m/seq->double-array vs1)
          avs2 (m/seq->double-array vs2)]
      (m// (v/dot (v/shift avs1 (m/- (mean avs1)))
@@ -46,7 +48,7 @@
   - `[vs1 vs2]` (sequence of two sequences): A sequence containing the two sequences of numbers.
   - `vs1`, `vs2` (sequences): The two sequences of numbers directly as arguments.
 
-  Both sequences must have the same length.
+  Both sequences must have the same length. Throws `ex-info` otherwise.
 
   Returns the calculated correlation coefficient (a value between -1.0 and 1.0) as a double.
   Returns `NaN` if one or both sequences have zero variance (are constant).
@@ -54,6 +56,7 @@
   See also [[covariance]], [[pearson-correlation]], [[spearman-correlation]], [[kendall-correlation]], [[correlation-matrix]]."
   (^double [[vs1 vs2]] (correlation vs1 vs2))
   (^double [vs1 vs2]
+   (opts/require-equal-sizes [vs1 vs2])
    (let [avs1 (m/seq->double-array vs1)
          avs2 (m/seq->double-array vs2)
          cov (covariance avs1 avs2)

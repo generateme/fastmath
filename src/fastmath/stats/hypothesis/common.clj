@@ -85,13 +85,6 @@
         [a b] (solver/find-bracket g x0 {:step (m/max 1.0 (m/* 0.1 (m/abs x0)))})]
     (solver/find-root g a b {:absolute-accuracy 1.0e-12})))
 
-(defn require-equal-sizes
-  "Throws `ex-info` when the sizes of `groups` differ."
-  [groups]
-  (let [sizes (map count groups)]
-    (when (some (fn [^long size] (m/not== size (long (first sizes)))) sizes)
-      (throw (ex-info "All the groups should have the same length." {:sizes (vec sizes)})))))
-
 (defn two-sided-tails
   "Probabilities left by an interval below and above it."
   [sides ^double alpha]

@@ -4,7 +4,7 @@
             [fastmath.core :as m]
             [fastmath.options :as opts]
             [fastmath.random :as r]
-            [fastmath.stats.hypothesis.common :refer [known-sides require-equal-sizes sides-case]]))
+            [fastmath.stats.hypothesis.common :refer [known-sides sides-case]]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
@@ -76,7 +76,7 @@
          groups (mapv vec groups)
          sizes (mapv count groups)
          _ (when (m/not-pos? samples) (opts/invalid-option! :samples samples "a positive integer"))
-         _ (when paired? (require-equal-sizes groups))
+         _ (when paired? (opts/require-equal-sizes groups))
          rng (r/ensure-rng rng)
          items (into [] cat groups)
          blocks (when paired? (apply mapv vector groups))

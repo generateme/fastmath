@@ -146,9 +146,8 @@
 (book/warning "Correlation is not a cause"
               "A strong correlation can come from a third variable, and a correlation near 0 only excludes a linear (r) or a monotonic (ρ, τ) relation. Draw the points first.")
 
-(book/warning "Sequences of different lengths"
-              (str "`covariance` and `correlation` don't check the lengths: they drop the end of the longer sequence but keep its mean, "
-                   "so the result is wrong. The other three functions throw. A constant sequence has no correlation, the result is `NaN`."))
+(book/warning "Sequences without a correlation"
+              "Sequences of different lengths throw. A constant sequence has no correlation, the result is `NaN`.")
 
 (book/examples
  (s/covariance [1 2 3] [2 4 6])
@@ -652,8 +651,8 @@ time-mpg-test
 [(s/similarity :dice loaded-die fair-die) (- 1.0 (s/dissimilarity :dice loaded-die fair-die))]
 
 (book/warning "The same number of categories"
-              (str "Both sequences must describe the same categories in the same order. For different lengths `dissimilarity` usually throws, "
-                   "`similarity` silently ignores the end of the longer one. Use `:bins` for raw samples of different sizes."))
+              (str "Both sequences must describe the same categories in the same order, different lengths throw. "
+                   "Use `:bins` for raw samples of different sizes."))
 
 (book/examples
  (s/similarity :intersection [1 2 3 4] [1 1 1 1])

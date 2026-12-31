@@ -23,27 +23,618 @@ code-block-background: true
 
 # Resampling, power and multiple testing {.unnumbered}
 
-This page will cover bootstrap intervals, permutation tests, the power of a test and the adjustment of p-values. It is not written yet: it lists its functions with their reference.
+How precise is a median, how to test a statistic without a formula, how many observations are enough? This page
+answers with random samples made of the data, and with the power of a test. This page covers:
 
 
-## Bootstrap
+* **Bootstrap samples**: `bootstrap`, `jackknife` and `jackknife+`, new samples made of the data or of a model.
+* **Statistic of the samples**: `bootstrap-stats`, the standard error and the bias of any statistic.
+* **Bootstrap intervals**: seven confidence intervals, from `ci-percentile` to `ci-bca`.
+* **Permutation test**: `permutation-test`, a test of any statistic of two groups or more.
+* **Power**: `power-analysis`, the size of a sample, the detectable effect or the power of a test.
+* **Multiple testing**: `adjust-p-values`, when many tests are done at once.
+* **Comparison**: how often the bootstrap intervals contain the truth.
+* **Use cases**: an interval of a correlation, and an experiment planned and evaluated.
+
+The bootstrap functions are in the namespace `fastmath.stats.bootstrap`, the others in `fastmath.stats`.
+
+
+::: {.sourceClojure}
+```clojure
+(require '[fastmath.stats :as s]
+         '[fastmath.stats.bootstrap :as boot]
+         '[fastmath.core :as m]
+         '[fastmath.random :as r])
+```
+:::
+
+
+
+## Bootstrap samples
+
+::: {.callout-tip title="Defined functions"}
+
+- [`fastmath.stats.bootstrap/bootstrap`](#ref-fastmath-stats-bootstrap--bootstrap)
+- [`fastmath.stats.bootstrap/jackknife`](#ref-fastmath-stats-bootstrap--jackknife)
+- [`fastmath.stats.bootstrap/jackknife+`](#ref-fastmath-stats-bootstrap--jackknife_PLUS_)
+:::
+
+How much would a statistic change if we collected the data again? We can't, but the sample is the best picture of the
+population we have. The **bootstrap** draws new samples of the same size from the sample itself, with replacement, so
+some values repeat and some are missing. The statistic is then computed for each of them.
+
+
+* `bootstrap` draws the samples: from the data, from a smoothed version of them or from a model.
+* `jackknife` makes $n$ samples, each without one of the values. No randomness, but it works well only for smooth
+  statistics such as the mean, not for the median.
+
+* `jackknife+` makes $n$ samples, each with one of the values doubled.
+
+The calls:
+
+
+* `(bootstrap input)` - 500 samples; returns a map.
+* `(bootstrap input params-or-statistic)` - a function is the statistic, a map holds the options; returns a map.
+* `(bootstrap input statistic params)` - with both; returns a map.
+* `(jackknife vs)`, `(jackknife+ vs)` - return a sequence of samples.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `input` | the data | numbers, or any other values, e.g. keywords or pairs; a map `{:data … :model …}` to draw from a model: a distribution of `fastmath.random` or a function without arguments |
+| `statistic` | computed for the data and for each sample | a function of a sample returning a number, default none |
+| `:samples`, `:size` | the number of the samples and the size of each | positive integers, default 500 and the size of the data |
+| `:rng` | the random generator | a generator of `fastmath.random`, give a seeded one to get the same samples again. A given `:model` uses its own generator, see the warning below |
+| `:smoothing` | makes new values, not only the observed ones | none (default); `:kde` - drawn from a density estimate; `:gaussian` - with normal noise of the size of the standard error of the mean |
+| `:kernel`, `:bandwidth` | for `:kde`, the density estimate | `:gaussian` (default) or another density kernel; a positive number, estimated by default |
+| `:method` | how to draw | independently (default); `:jackknife`, `:jackknife+` - the functions above; `:systematic`, `:stratified` and other methods of `fastmath.random/->seq`, for a model or `:kde` |
+| `:antithetic?` | draw the samples in opposite pairs, low values against high ones | `false` (default), `true` |
+| `:include?` | add the data as the first sample | `false` (default), `true` |
+| `:dimensions` | `:multi` - the data are several samples, each is drawn separately | none (default), `:multi` |
+| `:distribution` | how to represent the data | `:real-discrete-distribution` (default), `:integer-discrete-distribution`, `:categorical-distribution` |
+| `vs` | the data for the jackknife | a sequence, a vector for `jackknife+` |
+
+The returned map holds `:data`, `:model` and `:samples`. With a statistic it has also the keys of
+[bootstrap-stats](#statistic-of-the-samples).
+
+
+#### Samples of a small sample
+
+
+::: {.sourceClojure}
+```clojure
+(:samples (boot/bootstrap [1 2 3 4 5] {:samples 3 :rng (r/rng :mersenne 1)}))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+((1.0 3.0 1.0 4.0 5.0) (2.0 3.0 3.0 1.0 5.0) (5.0 3.0 2.0 2.0 5.0))
+
+```
+:::
+
+
+About 37% of the values are missing in a sample, because each draw misses a given value with the probability
+$1 - 1/n$:
+
+
+::: {.sourceClojure}
+```clojure
+(m/approx (m/pow (- 1 (/ 1.0 100)) 100) 3)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.366
+
+```
+:::
+
+
+
+#### Kinds of samples
+
+Four ways to draw one sample of the eruption times of a geyser, with the data as ticks:
+
+
+::: {.sourceClojure}
+```clojure
+(def eruptions (data/dataset :faithful))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>eruptions</th><th>waiting</th></tr></thead><tbody><tr><td>3.60000</td><td>79</td></tr><tr><td>1.80000</td><td>54</td></tr><tr><td>3.33300</td><td>74</td></tr><tr><td>2.28300</td><td>62</td></tr><tr><td>4.53300</td><td>85</td></tr><tr><td>2.88300</td><td>55</td></tr><tr><td>4.70000</td><td>88</td></tr><tr><td>3.60000</td><td>85</td></tr><tr><td>1.95000</td><td>51</td></tr><tr><td>4.35000</td><td>85</td></tr><tr><td>1.83300</td><td>54</td></tr><tr><td>3.91700</td><td>84</td></tr><tr><td>4.20000</td><td>78</td></tr><tr><td>1.75000</td><td>47</td></tr><tr><td>4.70000</td><td>83</td></tr><tr><td>2.16700</td><td>52</td></tr><tr><td>1.75000</td><td>62</td></tr><tr><td>4.80000</td><td>84</td></tr><tr><td>1.60000</td><td>52</td></tr><tr><td>4.25000</td><td>79</td></tr><tr><td>1.80000</td><td>51</td></tr><tr><td>1.75000</td><td>47</td></tr><tr><td>3.45000</td><td>78</td></tr><tr><td>3.06700</td><td>69</td></tr><tr><td>4.53300</td><td>74</td></tr><tr><td>3.60000</td><td>83</td></tr><tr><td>1.96700</td><td>55</td></tr><tr><td>4.08300</td><td>76</td></tr><tr><td>3.85000</td><td>78</td></tr><tr><td>4.43300</td><td>79</td></tr><tr><td>4.30000</td><td>73</td></tr><tr><td>4.46700</td><td>77</td></tr><tr><td>3.36700</td><td>66</td></tr><tr><td>4.03300</td><td>80</td></tr><tr><td>3.83300</td><td>74</td></tr><tr><td>2.01700</td><td>52</td></tr><tr><td>1.86700</td><td>48</td></tr><tr><td>4.83300</td><td>80</td></tr><tr><td>1.83300</td><td>59</td></tr><tr><td>4.78300</td><td>90</td></tr><tr><td>4.35000</td><td>80</td></tr><tr><td>1.88300</td><td>58</td></tr><tr><td>4.56700</td><td>84</td></tr><tr><td>1.75000</td><td>58</td></tr><tr><td>4.53300</td><td>73</td></tr><tr><td>3.31700</td><td>83</td></tr><tr><td>3.83300</td><td>64</td></tr><tr><td>2.10000</td><td>53</td></tr><tr><td>4.63300</td><td>82</td></tr><tr><td>2</td><td>59</td></tr><tr><td>4.80000</td><td>75</td></tr><tr><td>4.71600</td><td>90</td></tr><tr><td>1.83300</td><td>54</td></tr><tr><td>4.83300</td><td>80</td></tr><tr><td>1.73300</td><td>54</td></tr><tr><td>4.88300</td><td>83</td></tr><tr><td>3.71700</td><td>71</td></tr><tr><td>1.66700</td><td>64</td></tr><tr><td>4.56700</td><td>77</td></tr><tr><td>4.31700</td><td>81</td></tr><tr><td>2.23300</td><td>59</td></tr><tr><td>4.50000</td><td>84</td></tr><tr><td>1.75000</td><td>48</td></tr><tr><td>4.80000</td><td>82</td></tr><tr><td>1.81700</td><td>60</td></tr><tr><td>4.40000</td><td>92</td></tr><tr><td>4.16700</td><td>78</td></tr><tr><td>4.70000</td><td>78</td></tr><tr><td>2.06700</td><td>65</td></tr><tr><td>4.70000</td><td>73</td></tr><tr><td>4.03300</td><td>82</td></tr><tr><td>1.96700</td><td>56</td></tr><tr><td>4.50000</td><td>79</td></tr><tr><td>4</td><td>71</td></tr><tr><td>1.98300</td><td>62</td></tr><tr><td>5.06700</td><td>76</td></tr><tr><td>2.01700</td><td>60</td></tr><tr><td>4.56700</td><td>78</td></tr><tr><td>3.88300</td><td>76</td></tr><tr><td>3.60000</td><td>83</td></tr><tr><td>4.13300</td><td>75</td></tr><tr><td>4.33300</td><td>82</td></tr><tr><td>4.10000</td><td>70</td></tr><tr><td>2.63300</td><td>65</td></tr><tr><td>4.06700</td><td>73</td></tr><tr><td>4.93300</td><td>88</td></tr><tr><td>3.95000</td><td>76</td></tr><tr><td>4.51700</td><td>80</td></tr><tr><td>2.16700</td><td>48</td></tr><tr><td>4</td><td>86</td></tr><tr><td>2.20000</td><td>60</td></tr><tr><td>4.33300</td><td>90</td></tr><tr><td>1.86700</td><td>50</td></tr><tr><td>4.81700</td><td>78</td></tr><tr><td>1.83300</td><td>63</td></tr><tr><td>4.30000</td><td>72</td></tr><tr><td>4.66700</td><td>84</td></tr><tr><td>3.75000</td><td>75</td></tr><tr><td>1.86700</td><td>51</td></tr><tr><td>4.90000</td><td>82</td></tr><tr><td>...</td><td>...</td></tr></tbody></table></div>
+```
+
+
+Data: Old Faithful geyser eruptions, R datasets package `faithful` (Hardle 1991; Azzalini & Bowman 1990); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/faithful.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def eruption-times (map :eruptions eruptions))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn one-sample [input options] (first (:samples (boot/bootstrap input (assoc options :samples 1 :rng (r/rng :mersenne 2))))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def kinds-of-samples
+  {"from the data" (one-sample eruption-times {})
+   ":smoothing :kde" (one-sample eruption-times {:smoothing :kde})
+   ":smoothing :kde, :bandwidth 0.1" (one-sample eruption-times {:smoothing :kde :bandwidth 0.1})
+   "from a normal model" (one-sample {:data eruption-times :model (r/distribution :normal {:mu (s/mean eruption-times) :sd (s/stddev eruption-times) :rng (r/rng :mersenne 2)})} {})})
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.resampling_files/image0.png)
+:::
+
+
+The first three keep both groups of eruptions. The normal model is wrong for these data: it loses the gap and makes
+eruptions which never happen. A model helps only when it is right.
+
+::: {.callout-warning title="A model has its own generator"}
+The option `:rng` does not reach a distribution given as `:model`. To get the same samples again give a seeded generator to the distribution, as in `(r/distribution :normal {:rng (r/rng :mersenne 2)})`.
+:::
+
+
+#### Several groups
+
+With `:dimensions :multi` each group is resampled separately and the statistic gets a vector of groups:
+
+
+::: {.sourceClojure}
+```clojure
+(:samples (boot/bootstrap [[1 2 3] [10 20]] {:samples 2 :dimensions :multi :rng (r/rng :mersenne 1)}))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+([(1.0 2.0 1.0) (20.0 20.0)] [(1.0 2.0 2.0) (10.0 20.0)])
+
+```
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(boot/jackknife [1 2 3]) ;; => ((2 3) (1 3) (1 2))
+(boot/jackknife+ [1 2 3]) ;; => ([1 2 3 1] [1 2 3 2] [1 2 3 3])
+(count (:samples (boot/bootstrap [1 2 3]))) ;; => 500
+(:samples (boot/bootstrap [:a :b :c] {:samples 2, :rng (r/rng :mersenne 1)})) ;; => ((:a :b :a) (:b :c :a))
+(:samples (boot/bootstrap [1 2 3 4] {:samples 2, :size 3, :rng (r/rng :mersenne 1)})) ;; => ((1.0 2.0 1.0) (3.0 4.0 2.0))
+(:samples (boot/bootstrap [1 2 3 4] {:samples 1, :include? true, :rng (r/rng :mersenne 1)})) ;; => ([1 2 3 4] (1.0 2.0 1.0 3.0))
+(:samples (boot/bootstrap [1 2 3 4] {:samples 2, :antithetic? true, :rng (r/rng :mersenne 1)})) ;; => ((1.0 2.0 1.0 3.0) (4.0 3.0 4.0 2.0))
+(:samples (boot/bootstrap [1 2 3 4] {:samples 1, :distribution :integer-discrete-distribution, :rng (r/rng :mersenne 1)})) ;; => ((1 2 1 3))
+(:samples (boot/bootstrap [1 2 3 4] {:method :jackknife})) ;; => ((2 3 4) (1 3 4) (1 2 4) (1 2 3))
+```
+:::
+
+
+:::
+
+
+## Statistic of the samples
 
 ::: {.callout-tip title="Defined functions"}
 
 - [`fastmath.stats.bootstrap/bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats)
-- [`fastmath.stats.bootstrap/jackknife`](#ref-fastmath-stats-bootstrap--jackknife)
-- [`fastmath.stats.bootstrap/jackknife+`](#ref-fastmath-stats-bootstrap--jackknife_PLUS_)
-- [`fastmath.stats.bootstrap/bootstrap`](#ref-fastmath-stats-bootstrap--bootstrap)
-- [`fastmath.stats.bootstrap/ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal)
-- [`fastmath.stats.bootstrap/ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic)
+:::
+
+The values $t^*_1, \dots, t^*_B$ of a statistic for the $B$ bootstrap samples show how it varies. Their standard
+deviation estimates its **standard error**, and their mean minus the value $t_0$ for the data its **bias**:
+
+$$\widehat{SE} = \text{sd}(t^*), \quad \widehat{\text{bias}} = \bar{t^*} - t_0$$
+
+`bootstrap` with a statistic calls `bootstrap-stats` itself. Call it to compute another statistic of the same
+samples.
+
+The call:
+
+
+* `(bootstrap-stats input statistic)` - returns the map `input` with new keys. In the reference `input` is written as
+  its keys `data` and `samples`.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `input` | the result of `bootstrap` | a map with `:data` and `:samples` |
+| `statistic` | the statistic | a function of a sample returning a number |
+
+The new keys:
+
+
+* `:t0` - the statistic of the data;
+* `:ts` - the statistic of each sample;
+* `:stddev`, `:variance` - of `:ts`. `:stddev` is the standard error of the statistic;
+* `:bias` - the estimated bias;
+* `:mean`, `:median` - of `:ts`;
+* `:sem` - `:stddev` divided by the root of the size of the data. Not the standard error of the statistic, use
+  `:stddev`;
+
+* `:statistic` - the function.
+
+
+#### How precise is the median?
+
+The protein S100β in the blood of 41 patients with a poor outcome of a brain haemorrhage. The values are skewed, and
+there is no simple formula for the standard error of their median:
+
+
+::: {.sourceClojure}
+```clojure
+(def patients (data/dataset :aSAH))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>gos6</th><th>outcome</th><th>gender</th><th>age</th><th>wfns</th><th>s100b</th><th>ndka</th></tr></thead><tbody><tr><td>5</td><td>Good</td><td>Female</td><td>42</td><td>1</td><td>0.130000</td><td>3.01000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>37</td><td>1</td><td>0.140000</td><td>8.54000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>42</td><td>1</td><td>0.100000</td><td>8.09000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>27</td><td>1</td><td>0.0400000</td><td>10.4200</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>42</td><td>3</td><td>0.130000</td><td>17.4000</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>48</td><td>2</td><td>0.100000</td><td>12.7500</td></tr><tr><td>4</td><td>Good</td><td>Male</td><td>57</td><td>5</td><td>0.470000</td><td>6</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>41</td><td>4</td><td>0.160000</td><td>13.2000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>49</td><td>1</td><td>0.180000</td><td>15.5400</td></tr><tr><td>4</td><td>Good</td><td>Female</td><td>75</td><td>2</td><td>0.100000</td><td>6.01000</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>37</td><td>5</td><td>0.120000</td><td>15.9600</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>49</td><td>2</td><td>0.100000</td><td>17.8600</td></tr><tr><td>3</td><td>Poor</td><td>Male</td><td>49</td><td>5</td><td>0.440000</td><td>5.18000</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>71</td><td>5</td><td>0.710000</td><td>8.90000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>64</td><td>1</td><td>0.0400000</td><td>13.4100</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>49</td><td>2</td><td>0.0800000</td><td>20.7500</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>63</td><td>5</td><td>0.490000</td><td>11.6000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>33</td><td>2</td><td>0.0400000</td><td>16.1100</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>51</td><td>2</td><td>0.0700000</td><td>32.3700</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>54</td><td>5</td><td>0.330000</td><td>54.8200</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>78</td><td>2</td><td>0.0900000</td><td>32.4100</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>47</td><td>1</td><td>0.0900000</td><td>49.9400</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>56</td><td>1</td><td>0.0700000</td><td>40.3400</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>76</td><td>1</td><td>0.110000</td><td>9.47000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>58</td><td>1</td><td>0.0700000</td><td>6.29000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>50</td><td>2</td><td>0.170000</td><td>12.5300</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>36</td><td>1</td><td>0.0700000</td><td>6.54000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>43</td><td>2</td><td>0.110000</td><td>6.30000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>61</td><td>1</td><td>0.130000</td><td>80.3000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>31</td><td>1</td><td>0.190000</td><td>12.8000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>58</td><td>3</td><td>0.0500000</td><td>9.80000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>61</td><td>4</td><td>0.160000</td><td>9.81000</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>76</td><td>2</td><td>0.410000</td><td>9.85000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>54</td><td>1</td><td>0.140000</td><td>18.2100</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>55</td><td>4</td><td>0.340000</td><td>5.03000</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>57</td><td>5</td><td>0.350000</td><td>14.0400</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>64</td><td>4</td><td>0.480000</td><td>21.9300</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>67</td><td>1</td><td>0.0900000</td><td>8.02000</td></tr><tr><td>3</td><td>Poor</td><td>Male</td><td>71</td><td>4</td><td>0.960000</td><td>7.42000</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>74</td><td>2</td><td>0.250000</td><td>8.38000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>72</td><td>5</td><td>0.500000</td><td>6.59000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>62</td><td>5</td><td>0.460000</td><td>9.63000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>65</td><td>1</td><td>0.160000</td><td>13.1200</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>50</td><td>1</td><td>0.0700000</td><td>7.96000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>51</td><td>2</td><td>0.430000</td><td>14.3400</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>50</td><td>4</td><td>0.450000</td><td>41.4300</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>35</td><td>1</td><td>0.110000</td><td>7.63000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>44</td><td>1</td><td>0.0800000</td><td>7.06000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>45</td><td>2</td><td>0.0900000</td><td>12.5900</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>48</td><td>5</td><td>0.860000</td><td>13.5600</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>61</td><td>5</td><td>0.520000</td><td>3.87000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>36</td><td>2</td><td>0.0800000</td><td>9.44000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>53</td><td>1</td><td>0.0600000</td><td>7.66000</td></tr><tr><td>4</td><td>Good</td><td>Female</td><td>66</td><td>2</td><td>0.130000</td><td>12.9800</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>73</td><td>5</td><td>2.07000</td><td>419.190</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>58</td><td>1</td><td>0.100000</td><td>27.1900</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>31</td><td>2</td><td>0.140000</td><td>22.2700</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>28</td><td>2</td><td>0.150000</td><td>9.95000</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>32</td><td>2</td><td>0.0700000</td><td>21.2200</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>36</td><td>1</td><td>0.0600000</td><td>11.7300</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>47</td><td>5</td><td>0.770000</td><td>10.4000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>29</td><td>1</td><td>0.0500000</td><td>58.8300</td></tr><tr><td>4</td><td>Good</td><td>Female</td><td>46</td><td>1</td><td>0.0900000</td><td>6.39000</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>73</td><td>2</td><td>0.300000</td><td>11.0900</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>45</td><td>5</td><td>0.0300000</td><td>12.2200</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>40</td><td>2</td><td>0.0900000</td><td>13.6700</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>50</td><td>1</td><td>0.0400000</td><td>17.2100</td></tr><tr><td>3</td><td>Poor</td><td>Male</td><td>57</td><td>4</td><td>0.230000</td><td>22.6300</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>37</td><td>5</td><td>0.700000</td><td>12.9000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>60</td><td>2</td><td>0.0900000</td><td>9.70000</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>53</td><td>4</td><td>0.270000</td><td>21.5700</td></tr><tr><td>3</td><td>Poor</td><td>Female</td><td>57</td><td>4</td><td>0.710000</td><td>8.23000</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>56</td><td>1</td><td>0.0800000</td><td>72.5700</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>31</td><td>4</td><td>0.260000</td><td>15.5400</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>59</td><td>1</td><td>0.0800000</td><td>10.5100</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>66</td><td>2</td><td>0.160000</td><td>10.6000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>50</td><td>1</td><td>0.0900000</td><td>14.5700</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>54</td><td>4</td><td>0.130000</td><td>5.19000</td></tr><tr><td>3</td><td>Poor</td><td>Male</td><td>55</td><td>2</td><td>0.100000</td><td>9.63000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>51</td><td>1</td><td>0.0800000</td><td>4.61000</td></tr><tr><td>1</td><td>Poor</td><td>Female</td><td>44</td><td>2</td><td>0.110000</td><td>21.4800</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>45</td><td>3</td><td>0.330000</td><td>17.3000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>47</td><td>2</td><td>0.110000</td><td>12.7100</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>57</td><td>4</td><td>0.280000</td><td>9.44000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>29</td><td>2</td><td>0.0700000</td><td>11.0700</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>52</td><td>1</td><td>0.100000</td><td>19.4600</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>18</td><td>4</td><td>0.320000</td><td>10.8300</td></tr><tr><td>1</td><td>Poor</td><td>Male</td><td>68</td><td>5</td><td>0.220000</td><td>5.37000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>47</td><td>1</td><td>0.0700000</td><td>11.9700</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>45</td><td>1</td><td>0.0500000</td><td>7.75000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>34</td><td>5</td><td>0.240000</td><td>9.83000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>60</td><td>4</td><td>0.380000</td><td>10.5500</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>33</td><td>2</td><td>0.100000</td><td>28.4900</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>38</td><td>2</td><td>0.150000</td><td>8.53000</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>48</td><td>1</td><td>0.0800000</td><td>12.5700</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>67</td><td>1</td><td>0.140000</td><td>12.9000</td></tr><tr><td>5</td><td>Good</td><td>Male</td><td>64</td><td>1</td><td>0.100000</td><td>46.8300</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>70</td><td>3</td><td>0.0700000</td><td>11.6800</td></tr><tr><td>4</td><td>Good</td><td>Male</td><td>24</td><td>1</td><td>0.0400000</td><td>12.6700</td></tr><tr><td>5</td><td>Good</td><td>Female</td><td>74</td><td>2</td><td>0.190000</td><td>9.01000</td></tr><tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr></tbody></table></div>
+```
+
+
+Data: Outcome after an aneurysmal subarachnoid haemorrhage, R pROC package `aSAH` (Turck et al. 2010); licence: GPL (>= 3) (pROC). [CSV](clay/data/aSAH.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(defn marker [outcome] (map :s100b (filter (fn [patient] (= outcome (:outcome patient))) patients)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def poor-outcome (marker "Poor"))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def mean-bootstrap (boot/bootstrap poor-outcome s/mean {:samples 2000 :rng (r/rng :mersenne 1)}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def median-bootstrap (boot/bootstrap-stats mean-bootstrap s/median))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.resampling_files/image1.png)
+:::
+
+
+| statistic | value | standard error | bias |
+|:--|:--|:--|:--|
+| mean | 0.397 | 0.058 | -0.0019 |
+| median | 0.300 | 0.068 | 0.0009 |
+
+For the mean there is a formula, `sem`, and the bootstrap agrees with it:
+
+
+::: {.sourceClojure}
+```clojure
+[(:stddev mean-bootstrap) (s/sem poor-outcome)]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.05764231593497866 0.05859560033267191]
+
+```
+:::
+
+
+The median of a sample is one of a few observed values, so its histogram has gaps. `:smoothing :kde` fills them.
+
+
+#### Standard error by the jackknife
+
+The samples of the jackknife are almost equal, so their spread is small and needs a factor:
+
+$$\widehat{SE} = \frac{n - 1}{\sqrt{n}}\, \text{sd}(t^*)$$
+
+
+::: {.sourceClojure}
+```clojure
+(def jackknife-mean (boot/bootstrap poor-outcome s/mean {:method :jackknife}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(let [n (count poor-outcome)]
+  (* (/ (dec n) (m/sqrt n)) (:stddev jackknife-mean)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.05859560033267192
+
+```
+:::
+
+
+For the mean it equals `sem`.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(:t0 (boot/bootstrap [1 2 3 4 10] s/mean {:rng (r/rng :mersenne 1)})) ;; => 4.0
+(m/approx (:stddev (boot/bootstrap [1 2 3 4 10] s/mean {:rng (r/rng :mersenne 1)})) 3) ;; => 1.421
+(m/approx (s/sem [1 2 3 4 10]) 3) ;; => 1.581
+(:ts (boot/bootstrap [1 2 3 4 10] s/median {:samples 5, :rng (r/rng :mersenne 1)})) ;; => (3.0 3.0 3.0 4.0 3.0)
+(:ts (boot/bootstrap-stats {:data [1 2 3], :samples [[1 1 2] [2 3 3]]} s/maximum)) ;; => (2.0 3.0)
+```
+:::
+
+
+:::
+
+
+## Bootstrap intervals
+
+::: {.callout-tip title="Defined functions"}
+::: {layout-ncol=2}
+::: {}
+**from the samples**
+
+
 - [`fastmath.stats.bootstrap/ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile)
-- [`fastmath.stats.bootstrap/ci-mad-median`](#ref-fastmath-stats-bootstrap--ci_mad_median)
+- [`fastmath.stats.bootstrap/ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic)
+- [`fastmath.stats.bootstrap/ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal)
+- [`fastmath.stats.bootstrap/ci-t`](#ref-fastmath-stats-bootstrap--ci_t)
 - [`fastmath.stats.bootstrap/ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc)
 - [`fastmath.stats.bootstrap/ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca)
 - [`fastmath.stats.bootstrap/ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized)
-- [`fastmath.stats.bootstrap/ci-t`](#ref-fastmath-stats-bootstrap--ci_t)
+- [`fastmath.stats.bootstrap/ci-mad-median`](#ref-fastmath-stats-bootstrap--ci_mad_median)
+:::
+
+::: {}
+**from ready replicates**
+
+
 - [`percentile-bca-extent`](#ref-fastmath-stats--percentile_bca_extent)
 - [`percentile-bc-extent`](#ref-fastmath-stats--percentile_bc_extent)
+:::
+:::
+:::
+
+A confidence interval of a statistic, computed from its values $t^*$ for the bootstrap samples. $q_p$ is the quantile
+of the order $p$ of $t^*$, and $t_0$ is the statistic of the data:
+
+
+* `ci-percentile` - the middle 95% of $t^*$. The simplest one:
+
+$$\left[q_{\alpha/2},\ q_{1-\alpha/2}\right]$$
+
+
+* `ci-basic` - the same distances, reflected at $t_0$. It can leave the range of possible values:
+
+$$\left[2t_0 - q_{1-\alpha/2},\ 2t_0 - q_{\alpha/2}\right]$$
+
+
+* `ci-normal` - assumes that $t^*$ is normal and removes the bias:
+
+$$t_0 - \widehat{\text{bias}} \pm z_{1-\alpha/2}\, \widehat{SE}$$
+
+
+* `ci-t` - centred at $t_0$, with the quantile of Student's t distribution with $B - 1$ degrees of freedom:
+
+$$t_0 \pm t_{1-\alpha/2,\,B-1}\, \widehat{SE}$$
+
+
+* `ci-bca` - the quantiles of other orders, corrected for the bias ($z_0$) and for the skewness (the acceleration
+  $a$). $\Phi$ is the normal distribution function. The best default for skewed statistics:
+
+$$\left[q_{p(\alpha/2)},\ q_{p(1-\alpha/2)}\right], \quad p(\beta) = \Phi\left(z_0 + \frac{z_0 + z_\beta}{1 - a(z_0 + z_\beta)}\right)$$
+
+
+* `ci-bc` - the same without the acceleration, $a = 0$.
+* `ci-studentized` - uses the distance in standard deviations of each sample, $z^* = (t^* - t_0)/s^*$. For the mean
+  and other statistics whose standard error is proportional to the standard deviation $s$ of the data:
+
+$$\left[t_0 - s\, q_{1-\alpha/2}(z^*),\ t_0 - s\, q_{\alpha/2}(z^*)\right]$$
+
+
+* `ci-mad-median` - the median of $t^*$ and its median absolute deviation. A band of the spread without a level, not
+  a confidence interval.
+
+`percentile-bca-extent` and `percentile-bc-extent` of `fastmath.stats` take a sequence of $t^*$ made elsewhere. They
+use its mean in place of $t_0$ and percents in place of `alpha`.
+
+The calls:
+
+
+* `(ci-percentile boot-data)`, `(ci-percentile boot-data alpha)`,
+  `(ci-percentile boot-data alpha estimation-strategy)`. The same three for `ci-basic`, `ci-bc`, `ci-bca` and
+  `ci-studentized`; return a vector of the lower end, the upper end and $t_0$.
+
+* `(ci-normal boot-data)`, `(ci-normal boot-data alpha)`, and the same for `ci-t`; return the same vector.
+* `(ci-mad-median boot-data)` - returns a vector of the lower end, the upper end and the median of $t^*$.
+* `(percentile-bca-extent vs)`, `(percentile-bca-extent vs p)`, `(percentile-bca-extent vs p1 p2)`,
+  `(percentile-bca-extent vs p1 p2 estimation-strategy)`,
+  `(percentile-bca-extent vs p1 p2 accel estimation-strategy)` - return a vector of the lower end, the upper end and
+  the mean of `vs`.
+
+* `(percentile-bc-extent vs)`, `(percentile-bc-extent vs p)`, `(percentile-bc-extent vs p1 p2)`,
+  `(percentile-bc-extent vs p1 p2 estimation-strategy)` - the same without the acceleration.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `boot-data` | the result of `bootstrap` with a statistic, or of `bootstrap-stats` | a map with `:t0` and `:ts`; `ci-studentized` needs also `:data` and `:samples`, `ci-bca` uses `:data` and `:statistic` when present |
+| `alpha` | 1 minus the level of the interval | between 0 and 1, default 0.05 |
+| `estimation-strategy` | the definition of the quantiles | `:legacy` (default) or `:r1` to `:r9`, see [Quantiles](statistics.location_spread.html#quantiles) |
+| `vs` | values of the statistic for the samples | numbers |
+| `p`, `p1`, `p2` | the percents of both ends, `p` means `p` and 100 - `p` | between 0 and 100, default 2.5 |
+| `accel` | the acceleration $a$ | a number, estimated from `vs` by default |
+
+
+#### Intervals of the mean and of the median
+
+
+::: {.sourceClojure}
+```clojure
+(def interval-methods
+  {"`ci-percentile`" boot/ci-percentile "`ci-basic`" boot/ci-basic "`ci-normal`" boot/ci-normal "`ci-t`" boot/ci-t
+   "`ci-bc`" boot/ci-bc "`ci-bca`" boot/ci-bca "`ci-studentized`" boot/ci-studentized})
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn intervals-of [bootstrap-result] (for [[label interval] interval-methods] [(subs label 1 (dec (count label))) (interval bootstrap-result)]))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.resampling_files/image2.png)
+:::
+
+
+The data have a long right tail, so the mean is less certain upwards. `ci-bca` and `ci-studentized` see it: their
+upper parts are longer. `ci-basic` points in the opposite direction.
+
+
+::: {.sourceClojure}
+```clojure
+(boot/ci-bca mean-bootstrap)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.3096145978547013 0.5441855505220032 0.39707317073170734]
+
+```
+:::
+
+
+
+#### Level and number of samples
+
+A smaller `alpha` widens the interval:
+
+
+::: {.sourceClojure}
+```clojure
+(map (fn [alpha] [alpha (boot/ci-bca mean-bootstrap alpha)]) [0.2 0.05 0.01])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+([0.2 [0.3395121951219512 0.49829268292682927 0.39707317073170734]]
+ [0.05 [0.3096145978547013 0.5441855505220032 0.39707317073170734]]
+ [0.01 [0.2863414634146341 0.7014634146341463 0.39707317073170734]])
+
+```
+:::
+
+
+The ends of the interval depend on the random samples. Five generators, 200 samples and then 5000 samples each. The
+numbers are the standard deviations of the upper end:
+
+
+::: {.sourceClojure}
+```clojure
+(for [samples [200 5000]]
+  [samples (s/stddev (for [seed (range 5)]
+                       (second (boot/ci-percentile (boot/bootstrap poor-outcome s/mean {:samples samples :rng (r/rng :mersenne seed)})))))])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+([200 0.013254910671168386] [5000 0.002976485526860888])
+
+```
+:::
+
+
+Use at least 1000 samples for an interval. More samples make the interval repeatable, not more precise: its width
+comes from the size of the data.
+
+::: {.callout-warning title="A small sample stays small"}
+The bootstrap knows only the values it has. For about ten skewed values most of the intervals are too narrow, see [Comparison](#comparison).
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(boot/ci-percentile {:t0 3.0, :ts [1 2 3 4 5 6 7]}) ;; => [1.0 7.0 3.0]
+(boot/ci-percentile {:t0 3.0, :ts [1 2 3 4 5 6 7]} 0.3) ;; => [1.2 6.8 3.0]
+(boot/ci-percentile {:t0 3.0, :ts [1 2 3 4 5 6 7]} 0.3 :r1) ;; => [2.0 6.0 3.0]
+(boot/ci-basic {:t0 3.0, :ts [1 2 3 4 5 6 7]} 0.3 :r1) ;; => [0.0 4.0 3.0]
+(boot/ci-normal {:t0 3.0, :ts [1 2 3 4 5 6 7]} 0.3) ;; => [-0.23895201616040218 4.238952016160402 3.0]
+(boot/ci-t {:t0 3.0, :ts [1 2 3 4 5 6 7]} 0.3) ;; => [0.5499410069960913 5.450058993003909 3.0]
+(boot/ci-bc {:t0 3.0, :ts [1 2 3 4 5 6 7]} 0.3) ;; => [1.0 3.695784325727033 3.0]
+(boot/ci-bca {:t0 3.0, :ts [1 2 3 4 5 6 7]} 0.3) ;; => [1.0 3.695784325727033 3.0]
+(boot/ci-mad-median {:ts [1 2 3 4 5 6 7]}) ;; => [2.0 6.0 4.0]
+(s/percentile-bca-extent [1 2 3 4 5 6 7 20]) ;; => [1.0 20.0 6.0]
+(s/percentile-bca-extent [1 2 3 4 5 6 7 20] 15) ;; => [2.912393738851059 20.0 6.0]
+(s/percentile-bca-extent [1 2 3 4 5 6 7 20] 15 85 :r7) ;; => [3.26519513021749 13.978532080384884 6.0]
+(s/percentile-bca-extent [1 2 3 4 5 6 7 20] 15 85 0.1 :r7) ;; => [3.5393427777426747 17.30279502138051 6.0]
+(s/percentile-bc-extent [1 2 3 4 5 6 7 20] 15 85) ;; => [3.1040066150596943 20.0 6.0]
+```
+:::
+
+
 :::
 
 
@@ -54,12 +645,384 @@ This page will cover bootstrap intervals, permutation tests, the power of a test
 - [`permutation-test`](#ref-fastmath-stats--permutation_test)
 :::
 
+Do two groups differ in a statistic for which no ready test exists? If the group does not matter ($H_0$), the labels
+of the groups could be exchanged. The test exchanges them many times and counts how often the statistic $T^*$ is at
+least as extreme as the observed $T$. No distribution of the values is assumed:
 
-## Power analysis
+$$p = \frac{1 + \#\{T^* \ge T\}}{1 + B}$$
+
+This is the p-value of the upper tail for $B$ random permutations. The one of two sides is twice the smaller tail.
+When all the different permutations fit in `:samples`, each is used once and the p-value is exact.
+
+The calls, both return a map:
+
+
+* `(permutation-test groups statistic)`, `(permutation-test groups statistic params)`
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `groups` | the samples | a sequence of at least two sequences |
+| `statistic` | what to compare | a function of the vector of groups returning a number |
+| `:sides` | which values are extreme | `:two-sided` (default); `:greater`, also for statistics which grow with any difference, such as F; `:less` |
+| `:samples` | the largest number of permutations | a positive integer, default 9999 |
+| `:paired?` | exchange only the values of the same subject, at the same position | `false` (default), `true` |
+| `:rng` | the random generator | a generator of `fastmath.random`, give a seeded one to get the same p-value again |
+
+The returned map:
+
+
+* `:stat` - the statistic of the data;
+* `:p-value` - the p-value, never 0;
+* `:permutations`, `:exact?` - how many permutations were used, and whether these are all;
+* `:paired?`, `:sides` - the options used.
+
+
+#### Difference of medians
+
+
+* **Question**: is the median of the protein higher in patients with a poor outcome?
+* **$H_0$**: the distribution of the protein does not depend on the outcome.
+* **Assumptions**: independent patients.
+
+
+::: {.sourceClojure}
+```clojure
+(def good-outcome (marker "Good"))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.resampling_files/image3.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn difference-of-medians [[xs ys]] (- (s/median xs) (s/median ys)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def marker-test (s/permutation-test [poor-outcome good-outcome] difference-of-medians {:sides :greater :rng (r/rng :mersenne 1)}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+marker-test
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:stat 0.19,
+ :p-value 1.0E-4,
+ :permutations 9999,
+ :exact? false,
+ :paired? false,
+ :sides :greater}
+
+```
+:::
+
+
+To see the null distribution, exchange the labels ourselves 2000 times:
+
+
+::: {.sourceClojure}
+```clojure
+(def differences-without-effect
+  (let [rng (r/rng :mersenne 2)
+        all-values (vec (concat poor-outcome good-outcome))]
+    (doall (repeatedly 2000 (fn []
+                              (let [shuffled (map all-values (m/order (repeatedly (count all-values) (fn [] (r/drandom rng)))))]
+                                (difference-of-medians (split-at (count poor-outcome) shuffled))))))))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.resampling_files/image4.png)
+:::
+
+
+**Conclusion**: the median is higher by 0.19 µg/l in patients with a poor outcome (p = 0.0001). None of the 9999
+permutations gave such a difference, so this is the smallest p-value they can give.
+
+
+#### Paired samples
+
+Ten patients took two drugs. Only the two values of one patient can be exchanged, which gives $2^{10} = 1024$
+permutations, so the test is exact:
+
+
+::: {.sourceClojure}
+```clojure
+(def sleep (data/dataset :sleep))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>extra</th><th>group</th><th>ID</th></tr></thead><tbody><tr><td>0.700000</td><td>1</td><td>1</td></tr><tr><td>-1.60000</td><td>1</td><td>2</td></tr><tr><td>-0.200000</td><td>1</td><td>3</td></tr><tr><td>-1.20000</td><td>1</td><td>4</td></tr><tr><td>-0.100000</td><td>1</td><td>5</td></tr><tr><td>3.40000</td><td>1</td><td>6</td></tr><tr><td>3.70000</td><td>1</td><td>7</td></tr><tr><td>0.800000</td><td>1</td><td>8</td></tr><tr><td>0</td><td>1</td><td>9</td></tr><tr><td>2</td><td>1</td><td>10</td></tr><tr><td>1.90000</td><td>2</td><td>1</td></tr><tr><td>0.800000</td><td>2</td><td>2</td></tr><tr><td>1.10000</td><td>2</td><td>3</td></tr><tr><td>0.100000</td><td>2</td><td>4</td></tr><tr><td>-0.100000</td><td>2</td><td>5</td></tr><tr><td>4.40000</td><td>2</td><td>6</td></tr><tr><td>5.50000</td><td>2</td><td>7</td></tr><tr><td>1.60000</td><td>2</td><td>8</td></tr><tr><td>4.60000</td><td>2</td><td>9</td></tr><tr><td>3.40000</td><td>2</td><td>10</td></tr></tbody></table></div>
+```
+
+
+Data: Extra sleep of ten patients under two drugs, R datasets package `sleep` (Cushny & Peebles 1905; Student 1908); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/sleep.csv).
+
+
+::: {.sourceClojure}
+```clojure
+(def extra-sleep (map (fn [drug] (map :extra (filter (fn [row] (== drug (:group row))) sleep))) [2 1]))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn difference-of-means [[xs ys]] (- (s/mean xs) (s/mean ys)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(s/permutation-test extra-sleep difference-of-means {:paired? true})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:stat 1.58,
+ :p-value 0.00390625,
+ :permutations 1024,
+ :exact? true,
+ :paired? true,
+ :sides :two-sided}
+
+```
+:::
+
+
+The paired t-test gives a similar answer, p = 0.003.
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(:p-value (s/permutation-test [[1 2 3] [4 5 6]] difference-of-means)) ;; => 0.1
+(:permutations (s/permutation-test [[1 2 3] [4 5 6]] difference-of-means)) ;; => 20
+(:p-value (s/permutation-test [[1 2 3] [4 5 6]] difference-of-means {:sides :less})) ;; => 0.05
+(:p-value (s/permutation-test [[1 2 3] [4 5 6] [7 8 9]] (comp :F s/one-way-anova-test) {:sides :greater})) ;; => 0.0035714285714285713
+(:exact? (s/permutation-test [[1 2 3] [4 5 6]] difference-of-means {:samples 10})) ;; => false
+(:p-value (s/permutation-test [[1 2 3 5] [4 5 6 9]] difference-of-means {:samples 50, :rng (r/rng :mersenne 1)})) ;; => 0.11764705882352941
+```
+:::
+
+
+:::
+
+
+## Power
 
 ::: {.callout-tip title="Defined functions"}
 
 - [`power-analysis`](#ref-fastmath-stats--power_analysis)
+:::
+
+The **power** of a test is the probability that it finds an effect which exists. Four numbers depend on each other:
+the size of the sample, the size of the effect, the significance level `:alpha` and the power. `power-analysis` takes
+three of them and finds the fourth. Use it **before** an experiment to choose the size of the sample, usually for the
+power 0.8 or 0.9.
+
+For the t-test the statistic follows, when the effect exists, the noncentral t distribution. With $d$, the size of
+the effect, and $n$ values in each of two groups, the upper tail of the power is
+
+$$P\left(T_{\nu,\delta} > t_{1-\alpha/2,\nu}\right), \quad \nu = 2(n - 1), \quad \delta = d\sqrt{n/2}$$
+
+| test | effect size | `:n` counts | function of the test |
+|:-----------|:----------------------|:-----------------|:----------------------|
+| `:t-one-sample` | Cohen's d, the distance of the mean in standard deviations | values | `t-test-one-sample` |
+| `:t-paired` | Cohen's d of the differences | pairs | `t-test-two-samples` with `:paired?` |
+| `:t-two-samples` | Cohen's d | values in **each** group | `t-test-two-samples` with `:equal-variances?` |
+| `:anova` | Cohen's f | values in **each** group | `one-way-anova-test` |
+| `:chisq` | Cohen's w | all the observations | `chisq-test` |
+| `:correlation` | r | pairs | `correlation-test` |
+
+What the effect sizes mean is on the pages [Effect size](statistics.effect_size.html) and
+[Contingency tables](statistics.contingency.html#association).
+
+The call:
+
+
+* `(power-analysis test params)` - returns a map. In the reference `params` is written as its keys.
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `test` | the test | one of the table above |
+| `:n` | the size of the sample, as counted in the table | at least 2, 4 for `:correlation`, 1 for `:chisq` |
+| `:effect-size` | the size of the effect | a number, between -1 and 1 for `:correlation` |
+| `:power` | the probability to find the effect | between 0 and 1 |
+| `:alpha` | the significance level | between 0 and 1, default 0.05 when another option is missing |
+| `:sides` | for the t-tests and the correlation, the alternative | `:two-sided` (default), `:greater`, `:less` |
+| `:k` | for `:anova`, the number of groups, required | at least 2 |
+| `:df` | for `:chisq`, the degrees of freedom, required | at least 1 |
+
+The returned map holds `:test` and all the options, with the missing one filled in.
+
+
+#### How many observations?
+
+To find a medium difference of two groups, $d = 0.5$, with the probability 0.8:
+
+
+::: {.sourceClojure}
+```clojure
+(s/power-analysis :t-two-samples {:effect-size 0.5 :power 0.8})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:test :t-two-samples,
+ :sides :two-sided,
+ :n 63.76561018078749,
+ :effect-size 0.5,
+ :alpha 0.05,
+ :power 0.8}
+
+```
+:::
+
+
+Round `:n` up: 64 in each group, 128 together. Halving the effect needs four times as many:
+
+
+::: {.sourceClojure}
+```clojure
+(:n (s/power-analysis :t-two-samples {:effect-size 0.25 :power 0.8}))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+252.12750114692673
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def power-by-size (for [d [0.2 0.5 0.8]] [(str "d = " d) (fn [n] (:power (s/power-analysis :t-two-samples {:effect-size d :n n})))]))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.resampling_files/image5.png)
+:::
+
+
+
+#### What can a small sample find?
+
+With 10 patients in a paired experiment, only an effect of one standard deviation is found with the probability 0.8:
+
+
+::: {.sourceClojure}
+```clojure
+(:effect-size (s/power-analysis :t-paired {:n 10 :power 0.8}))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.9960013714554548
+
+```
+:::
+
+
+
+#### Simulation agrees
+
+Two thousand experiments with 20 values in each group and $d = 0.5$, the share of p-values below 0.05 against the
+computed power:
+
+
+::: {.sourceClojure}
+```clojure
+(def simulated-power
+  (let [rng (r/rng :mersenne 1)
+        sample (fn [mean] (repeatedly 20 (fn [] (r/grandom rng mean 1.0))))]
+    (/ (count (filter (fn [_] (< (:p-value (s/t-test-two-samples (sample 0.5) (sample 0.0) {:equal-variances? true})) 0.05)) (range 2000))) 2000.0)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[simulated-power (:power (s/power-analysis :t-two-samples {:effect-size 0.5 :n 20}))]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.3315 0.33793902892504063]
+
+```
+:::
+
+
+An experiment this small misses a medium effect in two of three cases.
+
+::: {.callout-warning title="Not after the experiment"}
+The power computed from the observed effect only repeats the p-value. After an experiment look at the confidence interval.
+:::
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(:n (s/power-analysis :t-one-sample {:effect-size 0.5, :power 0.9})) ;; => 43.9954809067462
+(:n (s/power-analysis :t-two-samples {:effect-size 0.5, :power 0.8, :sides :greater})) ;; => 50.150783386885344
+(:n (s/power-analysis :anova {:effect-size 0.25, :power 0.8, :k 3})) ;; => 52.39659746714027
+(:n (s/power-analysis :chisq {:effect-size 0.3, :power 0.8, :df 3})) ;; => 121.1395921107334
+(:n (s/power-analysis :correlation {:effect-size 0.3, :power 0.8})) ;; => 84.07363774055372
+(:alpha (s/power-analysis :t-two-samples {:n 20, :effect-size 0.8, :power 0.8})) ;; => 0.10040090504649499
+(:n (s/power-analysis :t-two-samples {:effect-size 0, :power 0.8})) ;; => ##NaN
+(try (s/power-analysis :anova {:effect-size 0.25, :power 0.8}) (catch Exception e (ex-message e))) ;; => "Invalid option :k: nil, expected a number"
+```
+:::
+
+
 :::
 
 
@@ -69,6 +1032,342 @@ This page will cover bootstrap intervals, permutation tests, the power of a test
 
 - [`adjust-p-values`](#ref-fastmath-stats--adjust_p_values)
 :::
+
+When every $H_0$ is true, one test gives $p < 0.05$ in 5% of the cases, but at least one of 20 independent tests in
+64%:
+
+
+::: {.sourceClojure}
+```clojure
+(m/approx (- 1 (m/pow 0.95 20)) 2)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.64
+
+```
+:::
+
+
+`adjust-p-values` makes the p-values larger, so that comparing them with 0.05 is right again. There are two goals:
+
+
+* the **family-wise error rate** - the probability of any false alarm. For a few planned tests.
+* the **false discovery rate** - the share of false alarms among the findings. For many tests, when some false
+  alarms are acceptable.
+
+With the ordered p-values $p_{(1)} \le \dots \le p_{(m)}$ of $m$ tests:
+
+| method | controls | adjusted $p_{(i)}$ | valid for |
+|:---------------|:---------------|:---------------------|:---------------------|
+| `:holm`, default | family-wise rate | $\max_{j \le i}\, (m - j + 1)\, p_{(j)}$ | any tests |
+| `:bonferroni` | family-wise rate | $m\, p_{(i)}$ | any tests, never better than `:holm` |
+| `:hochberg` | family-wise rate | $\min_{j \ge i}\, (m - j + 1)\, p_{(j)}$ | independent or positively dependent tests |
+| `:bh` | false discovery rate | $\min_{j \ge i}\, \frac{m}{j}\, p_{(j)}$ | independent or positively dependent tests |
+| `:by` | false discovery rate | `:bh` times $\sum_{j=1}^m 1/j$ | any tests |
+
+Every result is at most 1.
+
+The calls, both return a vector in the order of `ps`:
+
+
+* `(adjust-p-values ps)`, `(adjust-p-values ps method)`
+
+| Parameter | Meaning | Allowed values |
+|:--|:--|:--|
+| `ps` | the p-values | numbers between 0 and 1; `NaN` stays `NaN` and does not count as a test |
+| `method` | the method | `:holm` (default), `:bonferroni`, `:hochberg`, `:bh`, `:by` |
+
+
+#### One experiment, many tests
+
+Two hundred tests, 30 of them with an effect of one standard deviation, 20 values in each group:
+
+
+::: {.sourceClojure}
+```clojure
+(def many-p-values
+  (let [rng (r/rng :mersenne 4)
+        sample (fn [mean] (repeatedly 20 (fn [] (r/grandom rng mean 1.0))))]
+    (vec (for [i (range 200)] (:p-value (s/t-test-two-samples (sample (if (< i 30) 1.0 0.0)) (sample 0.0)))))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn below-005 [ps] (count (filter (fn [p] (<= p 0.05)) ps)))
+```
+:::
+
+
+| method | effects found, of 30 | false alarms, of 170 |
+|:--|:--|:--|
+| not adjusted | 25 | 8 |
+| `:bonferroni` | 2 | 0 |
+| `:holm` | 2 | 0 |
+| `:hochberg` | 2 | 0 |
+| `:by` | 0 | 0 |
+| `:bh` | 18 | 1 |
+
+Without the adjustment a quarter of the findings are false. The family-wise methods remove the false alarms, but find
+only 2 of the 30 effects. `:bh` finds more than a half of them for one false alarm.
+
+::: {.clay-image}
+![](statistics.resampling_files/image6.png)
+:::
+
+
+::: {.callout-note title="Examples"}
+
+
+::: {.sourceClojure}
+```clojure
+(s/adjust-p-values [0.01 0.02 0.03]) ;; => [0.03 0.04 0.04]
+(s/adjust-p-values [0.03 0.01 0.02] :bonferroni) ;; => [0.09 0.03 0.06]
+(s/adjust-p-values [0.01 0.02 0.03] :hochberg) ;; => [0.03 0.03 0.03]
+(s/adjust-p-values [0.01 0.02 0.03] :bh) ;; => [0.03 0.03 0.03]
+(map (fn [p] (m/approx p 4)) (s/adjust-p-values [0.01 0.02 0.03] :by)) ;; => (0.055 0.055 0.055)
+(s/adjust-p-values [0.01 ##NaN 0.04]) ;; => [0.02 ##NaN 0.04]
+(s/adjust-p-values []) ;; => []
+```
+:::
+
+
+:::
+
+
+## Comparison
+
+How often does a 95% interval contain the true value? Repeat an experiment 400 times, each with 400 bootstrap
+samples,
+and count. The data are skewed, from the exponential distribution with the mean 1, and the statistic is the mean:
+
+
+::: {.sourceClojure}
+```clojure
+(def skewed (r/distribution :exponential {:mean 1 :rng (r/rng :mersenne 1)}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn coverages
+  [size]
+  (let [rng (r/rng :mersenne 1)
+        methods (assoc interval-methods "`fastmath.stats/ci`" (fn [{:keys [data]}] (s/ci data)))
+        hits (for [_ (range 400)
+                   :let [result (boot/bootstrap (vec (r/->seq skewed size)) s/mean {:samples 400 :rng rng})]]
+               (for [[_ interval] methods :let [[lower upper] (interval result)]] (if (<= lower 1.0 upper) 1 0)))]
+    (zipmap (keys methods) (map s/mean (apply map vector hits)))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def coverage-by-size (map coverages [10 50]))
+```
+:::
+
+
+| interval | 10 values | 50 values |
+|:--|:--|:--|
+| `ci-studentized` | 0.938 | 0.950 |
+| `fastmath.stats/ci` | 0.900 | 0.948 |
+| `ci-bca` | 0.873 | 0.932 |
+| `ci-bc` | 0.855 | 0.943 |
+| `ci-t` | 0.850 | 0.935 |
+| `ci-normal` | 0.847 | 0.940 |
+| `ci-percentile` | 0.842 | 0.930 |
+| `ci-basic` | 0.835 | 0.935 |
+
+For 10 values only `ci-studentized` comes close to 95%, the others are too narrow. For 50 values the differences are
+small. For the mean, `ci` from Student's distribution does as well as most of the bootstrap intervals, so use the
+bootstrap for the statistics without a formula.
+
+
+## Use cases
+
+
+#### Interval of a rank correlation
+
+How strong is the relation of the weight of a car and its fuel consumption? `correlation-test` has an interval only
+for Pearson's coefficient.
+
+1. Make pairs, because a car must stay together with its consumption.
+2. Write the statistic of a sample of pairs.
+3. Draw the samples and compute the interval.
+
+
+::: {.sourceClojure}
+```clojure
+(def cars (data/dataset :mtcars))
+```
+:::
+
+
+
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>column-1</th><th>mpg</th><th>cyl</th><th>disp</th><th>hp</th><th>drat</th><th>wt</th><th>qsec</th><th>vs</th><th>am</th><th>gear</th><th>carb</th></tr></thead><tbody><tr><td>Mazda RX4</td><td>21</td><td>6</td><td>160</td><td>110</td><td>3.90000</td><td>2.62000</td><td>16.4600</td><td>0</td><td>1</td><td>4</td><td>4</td></tr><tr><td>Mazda RX4 Wag</td><td>21</td><td>6</td><td>160</td><td>110</td><td>3.90000</td><td>2.87500</td><td>17.0200</td><td>0</td><td>1</td><td>4</td><td>4</td></tr><tr><td>Datsun 710</td><td>22.8000</td><td>4</td><td>108</td><td>93</td><td>3.85000</td><td>2.32000</td><td>18.6100</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Hornet 4 Drive</td><td>21.4000</td><td>6</td><td>258</td><td>110</td><td>3.08000</td><td>3.21500</td><td>19.4400</td><td>1</td><td>0</td><td>3</td><td>1</td></tr><tr><td>Hornet Sportabout</td><td>18.7000</td><td>8</td><td>360</td><td>175</td><td>3.15000</td><td>3.44000</td><td>17.0200</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>Valiant</td><td>18.1000</td><td>6</td><td>225</td><td>105</td><td>2.76000</td><td>3.46000</td><td>20.2200</td><td>1</td><td>0</td><td>3</td><td>1</td></tr><tr><td>Duster 360</td><td>14.3000</td><td>8</td><td>360</td><td>245</td><td>3.21000</td><td>3.57000</td><td>15.8400</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Merc 240D</td><td>24.4000</td><td>4</td><td>146.700</td><td>62</td><td>3.69000</td><td>3.19000</td><td>20</td><td>1</td><td>0</td><td>4</td><td>2</td></tr><tr><td>Merc 230</td><td>22.8000</td><td>4</td><td>140.800</td><td>95</td><td>3.92000</td><td>3.15000</td><td>22.9000</td><td>1</td><td>0</td><td>4</td><td>2</td></tr><tr><td>Merc 280</td><td>19.2000</td><td>6</td><td>167.600</td><td>123</td><td>3.92000</td><td>3.44000</td><td>18.3000</td><td>1</td><td>0</td><td>4</td><td>4</td></tr><tr><td>Merc 280C</td><td>17.8000</td><td>6</td><td>167.600</td><td>123</td><td>3.92000</td><td>3.44000</td><td>18.9000</td><td>1</td><td>0</td><td>4</td><td>4</td></tr><tr><td>Merc 450SE</td><td>16.4000</td><td>8</td><td>275.800</td><td>180</td><td>3.07000</td><td>4.07000</td><td>17.4000</td><td>0</td><td>0</td><td>3</td><td>3</td></tr><tr><td>Merc 450SL</td><td>17.3000</td><td>8</td><td>275.800</td><td>180</td><td>3.07000</td><td>3.73000</td><td>17.6000</td><td>0</td><td>0</td><td>3</td><td>3</td></tr><tr><td>Merc 450SLC</td><td>15.2000</td><td>8</td><td>275.800</td><td>180</td><td>3.07000</td><td>3.78000</td><td>18</td><td>0</td><td>0</td><td>3</td><td>3</td></tr><tr><td>Cadillac Fleetwood</td><td>10.4000</td><td>8</td><td>472</td><td>205</td><td>2.93000</td><td>5.25000</td><td>17.9800</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Lincoln Continental</td><td>10.4000</td><td>8</td><td>460</td><td>215</td><td>3</td><td>5.42400</td><td>17.8200</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Chrysler Imperial</td><td>14.7000</td><td>8</td><td>440</td><td>230</td><td>3.23000</td><td>5.34500</td><td>17.4200</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Fiat 128</td><td>32.4000</td><td>4</td><td>78.7000</td><td>66</td><td>4.08000</td><td>2.20000</td><td>19.4700</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Honda Civic</td><td>30.4000</td><td>4</td><td>75.7000</td><td>52</td><td>4.93000</td><td>1.61500</td><td>18.5200</td><td>1</td><td>1</td><td>4</td><td>2</td></tr><tr><td>Toyota Corolla</td><td>33.9000</td><td>4</td><td>71.1000</td><td>65</td><td>4.22000</td><td>1.83500</td><td>19.9000</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Toyota Corona</td><td>21.5000</td><td>4</td><td>120.100</td><td>97</td><td>3.70000</td><td>2.46500</td><td>20.0100</td><td>1</td><td>0</td><td>3</td><td>1</td></tr><tr><td>Dodge Challenger</td><td>15.5000</td><td>8</td><td>318</td><td>150</td><td>2.76000</td><td>3.52000</td><td>16.8700</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>AMC Javelin</td><td>15.2000</td><td>8</td><td>304</td><td>150</td><td>3.15000</td><td>3.43500</td><td>17.3000</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>Camaro Z28</td><td>13.3000</td><td>8</td><td>350</td><td>245</td><td>3.73000</td><td>3.84000</td><td>15.4100</td><td>0</td><td>0</td><td>3</td><td>4</td></tr><tr><td>Pontiac Firebird</td><td>19.2000</td><td>8</td><td>400</td><td>175</td><td>3.08000</td><td>3.84500</td><td>17.0500</td><td>0</td><td>0</td><td>3</td><td>2</td></tr><tr><td>Fiat X1-9</td><td>27.3000</td><td>4</td><td>79</td><td>66</td><td>4.08000</td><td>1.93500</td><td>18.9000</td><td>1</td><td>1</td><td>4</td><td>1</td></tr><tr><td>Porsche 914-2</td><td>26</td><td>4</td><td>120.300</td><td>91</td><td>4.43000</td><td>2.14000</td><td>16.7000</td><td>0</td><td>1</td><td>5</td><td>2</td></tr><tr><td>Lotus Europa</td><td>30.4000</td><td>4</td><td>95.1000</td><td>113</td><td>3.77000</td><td>1.51300</td><td>16.9000</td><td>1</td><td>1</td><td>5</td><td>2</td></tr><tr><td>Ford Pantera L</td><td>15.8000</td><td>8</td><td>351</td><td>264</td><td>4.22000</td><td>3.17000</td><td>14.5000</td><td>0</td><td>1</td><td>5</td><td>4</td></tr><tr><td>Ferrari Dino</td><td>19.7000</td><td>6</td><td>145</td><td>175</td><td>3.62000</td><td>2.77000</td><td>15.5000</td><td>0</td><td>1</td><td>5</td><td>6</td></tr><tr><td>Maserati Bora</td><td>15</td><td>8</td><td>301</td><td>335</td><td>3.54000</td><td>3.57000</td><td>14.6000</td><td>0</td><td>1</td><td>5</td><td>8</td></tr><tr><td>Volvo 142E</td><td>21.4000</td><td>4</td><td>121</td><td>109</td><td>4.11000</td><td>2.78000</td><td>18.6000</td><td>1</td><td>1</td><td>4</td><td>2</td></tr></tbody></table></div>
+```
+
+
+Data: Motor Trend car road tests (1974), R datasets package `mtcars` (Henderson & Velleman 1981); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/mtcars.csv).
+
+Step 1:
+
+
+::: {.sourceClojure}
+```clojure
+(def weight-and-mpg (map (juxt :wt :mpg) cars))
+```
+:::
+
+
+Step 2:
+
+
+::: {.sourceClojure}
+```clojure
+(defn rank-correlation [pairs] (s/spearman-correlation (map first pairs) (map second pairs)))
+```
+:::
+
+
+Step 3:
+
+
+::: {.sourceClojure}
+```clojure
+(def correlation-bootstrap (boot/bootstrap weight-and-mpg rank-correlation {:samples 2000 :rng (r/rng :mersenne 1)}))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.resampling_files/image7.png)
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(boot/ci-bca correlation-bootstrap)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[-0.9542452993453983 -0.7801394565050921 -0.886422033270298]
+
+```
+:::
+
+
+The distribution is skewed, because no correlation is below -1, so `ci-bca` fits better than a symmetric interval.
+The relation is strong: ρ = -0.89.
+
+
+#### An experiment from the plan to the conclusion
+
+A shop wants to know whether each of three new pages sells more than the old one. The average order is about 50 with
+the standard deviation 20, and a difference of 8 would pay for the change.
+
+1. Compute the size of the groups. Three tests are planned, so divide `:alpha` by 3.
+2. Collect the data (simulated here).
+3. Test each page against the old one and adjust the p-values.
+4. Report the differences with intervals.
+
+Step 1. The effect size is 8/20:
+
+
+::: {.sourceClojure}
+```clojure
+(def visitors (long (m/ceil (:n (s/power-analysis :t-two-samples {:effect-size (/ 8 20.0) :power 0.8 :alpha (/ 0.05 3) :sides :greater})))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+visitors
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+112
+
+```
+:::
+
+
+Step 2. The true averages, unknown to the shop, are 50 for the old page and 51, 58 and 60 for the new ones:
+
+
+::: {.sourceClojure}
+```clojure
+(def orders
+  (let [rng (r/rng :mersenne 7)]
+    (into {} (for [[page mean] [["old" 50] ["A" 51] ["B" 58] ["C" 60]]]
+               [page (vec (repeatedly visitors (fn [] (r/grandom rng mean 20.0))))]))))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.resampling_files/image8.png)
+:::
+
+
+Step 3:
+
+
+::: {.sourceClojure}
+```clojure
+(def page-tests (into {} (for [page ["A" "B" "C"]] [page (s/t-test-two-samples (orders page) (orders "old") {:sides :greater})])))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def adjusted (zipmap (keys page-tests) (s/adjust-p-values (map :p-value (vals page-tests)))))
+```
+:::
+
+
+| page | difference | p-value | adjusted |
+|:--|:--|:--|:--|
+| A | 2.4 | 0.21 | 0.21 |
+| B | 4.6 | 0.062 | 0.12 |
+| C | 12.4 | 2.1e-05 | 6.4e-05 |
+
+Step 4. The intervals at the level 1 - 0.05/3, so that all three hold together with 95%:
+
+::: {.clay-image}
+![](statistics.resampling_files/image9.png)
+:::
+
+
+Page C sells more than the old one, by about 12 with the interval from 6 to 19. For A and B there is no evidence.
+For B this is a wrong conclusion: its true average is higher by 8, and a power of 0.8 means that such an effect is
+missed in one of five experiments. Its interval, which reaches above 8, says that the question is open.
 
 
 ## Reference
@@ -81,94 +1380,7 @@ Deprecated functions, each entry names its replacement:
 - [`bootstrap-ci`](#ref-fastmath-stats--bootstrap_ci)
 :::
 
-### Bootstrap {.unnumbered}
-
-##### `fastmath.stats.bootstrap/bootstrap-stats` {#ref-fastmath-stats-bootstrap--bootstrap_stats .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.bootstrap/bootstrap-stats {:keys [data samples], :as input} statistic)`  
-:::
-
-Calculates summary statistics for bootstrap results.
-
-Takes bootstrap output (typically from [`bootstrap`](#ref-fastmath-stats-bootstrap--bootstrap)) and a statistic function,
-computes the statistic on the original data (`t0`) and on each bootstrap sample (`ts`),
-and derives various descriptive statistics from the distribution of `ts`.
-
-Parameters:
-
-
-* `boot-data` (map): A map containing:
-    * `:data`: The original dataset.
-    * `:samples`: A collection of bootstrap samples (e.g., from [`bootstrap`](#ref-fastmath-stats-bootstrap--bootstrap)).
-    * (optional) other keys like `:model` from bootstrap generation.
-* `statistic` (function): A function that accepts a sequence of data and returns
-  a single numerical statistic (e.g., `fastmath.stats/mean`, `fastmath.stats/median`).
-
-Returns a map which is the input `boot-data` augmented with bootstrap analysis results:
-
-
-* `:statistic`: The statistic function applied.
-* `:t0`: The statistic calculated on the original `:data`.
-* `:ts`: A sequence of the statistic calculated on each bootstrap sample in `:samples`.
-* `:bias`: The estimated bias of the statistic: `mean(:ts) - :t0`.
-* `:mean`, `:median`, `:variance`, `:stddev`: Mean, median, variance and standard deviation of `:ts`.
-  `:stddev` is the bootstrap estimate of the standard error of the statistic.
-
-* `:sem`: `:stddev` divided by the square root of the number of observations in `:data`.
-  It is not the standard error of the statistic.
-
-This function prepares the results for calculating various bootstrap
-confidence intervals (e.g., [`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), etc.).
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L44){.reference-source}
-
-
-##### `fastmath.stats.bootstrap/jackknife` {#ref-fastmath-stats-bootstrap--jackknife .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.bootstrap/jackknife vs)`  
-:::
-
-Generates a set of samples from a given sequence using the jackknife leave-one-out method.
-
-For an input sequence `vs` of size `n`, this method creates `n` samples. Each sample is formed by removing a single observation from the original sequence.
-
-Parameters:
-
-
-* `vs` (sequence): The input data sequence.
-
-Returns a sequence of sequences. The i-th inner sequence is `vs` with the i-th element removed.
-
-These samples are commonly used for estimating the bias and standard error of a statistic (e.g., via [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats)).
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L92){.reference-source}
-
-
-##### `fastmath.stats.bootstrap/jackknife+` {#ref-fastmath-stats-bootstrap--jackknife_PLUS_ .reference-entry}
-
-::: {.reference-arglists}
-`(fastmath.stats.bootstrap/jackknife+ vs)`  
-:::
-
-Generates a set of samples from a sequence using the 'jackknife positive' method.
-
-For an input sequence `vs` of size `n`, this method creates `n` samples. Each sample is formed by duplicating a single observation from the original sequence and adding it back to the original sequence. Thus, each sample has size `n+1`.
-
-Note: this is unrelated to the predictive-inference "jackknife+" method of Barber, Candès, Ramdas & Tibshirani (2019); it is fastmath's own add-one-duplicate resampling scheme.
-
-Parameters:
-
-
-* `vs` (sequence): The input data sequence.
-
-Returns a sequence of sequences. The i-th inner sequence is `vs` with an additional copy of the i-th element of `vs`.
-
-This method is used in specific resampling techniques for estimating bias and variance of a statistic.
-
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L109){.reference-source}
-
+### Bootstrap samples {.unnumbered}
 
 ##### `fastmath.stats.bootstrap/bootstrap` {#ref-fastmath-stats-bootstrap--bootstrap .reference-entry}
 
@@ -294,46 +1506,142 @@ See also [`jackknife`](#ref-fastmath-stats-bootstrap--jackknife), [`jackknife+`]
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L127){.reference-source}
 
 
-##### `fastmath.stats.bootstrap/ci-normal` {#ref-fastmath-stats-bootstrap--ci_normal .reference-entry}
+##### `fastmath.stats.bootstrap/jackknife` {#ref-fastmath-stats-bootstrap--jackknife .reference-entry}
 
 ::: {.reference-arglists}
-`(fastmath.stats.bootstrap/ci-normal boot-data)`  
-`(fastmath.stats.bootstrap/ci-normal {:keys [t0 ts stddev bias]} alpha)`  
+`(fastmath.stats.bootstrap/jackknife vs)`  
 :::
 
-Calculates a Normal (Gaussian) approximation bias-corrected confidence interval.
+Generates a set of samples from a given sequence using the jackknife leave-one-out method.
 
-This method assumes the distribution of the bootstrap replicates of the statistic (`:ts`)
-is approximately normal. It computes a confidence interval centered around the
-mean of the bootstrap statistics, adjusted by the estimated bias (`mean(:ts) - :t0`),
-and uses the standard error of the bootstrap statistics for scaling.
+For an input sequence `vs` of size `n`, this method creates `n` samples. Each sample is formed by removing a single observation from the original sequence.
 
 Parameters:
 
 
-* `boot-data` (map): A map containing bootstrap results. Typically produced by [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats).
+* `vs` (sequence): The input data sequence.
+
+Returns a sequence of sequences. The i-th inner sequence is `vs` with the i-th element removed.
+
+These samples are commonly used for estimating the bias and standard error of a statistic (e.g., via [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats)).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L92){.reference-source}
+
+
+##### `fastmath.stats.bootstrap/jackknife+` {#ref-fastmath-stats-bootstrap--jackknife_PLUS_ .reference-entry}
+
+::: {.reference-arglists}
+`(fastmath.stats.bootstrap/jackknife+ vs)`  
+:::
+
+Generates a set of samples from a sequence using the 'jackknife positive' method.
+
+For an input sequence `vs` of size `n`, this method creates `n` samples. Each sample is formed by duplicating a single observation from the original sequence and adding it back to the original sequence. Thus, each sample has size `n+1`.
+
+Note: this is unrelated to the predictive-inference "jackknife+" method of Barber, Candès, Ramdas & Tibshirani (2019); it is fastmath's own add-one-duplicate resampling scheme.
+
+Parameters:
+
+
+* `vs` (sequence): The input data sequence.
+
+Returns a sequence of sequences. The i-th inner sequence is `vs` with an additional copy of the i-th element of `vs`.
+
+This method is used in specific resampling techniques for estimating bias and variance of a statistic.
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L109){.reference-source}
+
+
+### Statistic of the samples {.unnumbered}
+
+##### `fastmath.stats.bootstrap/bootstrap-stats` {#ref-fastmath-stats-bootstrap--bootstrap_stats .reference-entry}
+
+::: {.reference-arglists}
+`(fastmath.stats.bootstrap/bootstrap-stats {:keys [data samples], :as input} statistic)`  
+:::
+
+Calculates summary statistics for bootstrap results.
+
+Takes bootstrap output (typically from [`bootstrap`](#ref-fastmath-stats-bootstrap--bootstrap)) and a statistic function,
+computes the statistic on the original data (`t0`) and on each bootstrap sample (`ts`),
+and derives various descriptive statistics from the distribution of `ts`.
+
+Parameters:
+
+
+* `boot-data` (map): A map containing:
+    * `:data`: The original dataset.
+    * `:samples`: A collection of bootstrap samples (e.g., from [`bootstrap`](#ref-fastmath-stats-bootstrap--bootstrap)).
+    * (optional) other keys like `:model` from bootstrap generation.
+* `statistic` (function): A function that accepts a sequence of data and returns
+  a single numerical statistic (e.g., `fastmath.stats/mean`, `fastmath.stats/median`).
+
+Returns a map which is the input `boot-data` augmented with bootstrap analysis results:
+
+
+* `:statistic`: The statistic function applied.
+* `:t0`: The statistic calculated on the original `:data`.
+* `:ts`: A sequence of the statistic calculated on each bootstrap sample in `:samples`.
+* `:bias`: The estimated bias of the statistic: `mean(:ts) - :t0`.
+* `:mean`, `:median`, `:variance`, `:stddev`: Mean, median, variance and standard deviation of `:ts`.
+  `:stddev` is the bootstrap estimate of the standard error of the statistic.
+
+* `:sem`: `:stddev` divided by the square root of the number of observations in `:data`.
+  It is not the standard error of the statistic.
+
+This function prepares the results for calculating various bootstrap
+confidence intervals (e.g., [`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), etc.).
+
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L44){.reference-source}
+
+
+### Bootstrap intervals {.unnumbered}
+
+##### `fastmath.stats.bootstrap/ci-percentile` {#ref-fastmath-stats-bootstrap--ci_percentile .reference-entry}
+
+::: {.reference-arglists}
+`(fastmath.stats.bootstrap/ci-percentile boot-data)`  
+`(fastmath.stats.bootstrap/ci-percentile boot-data alpha)`  
+`(fastmath.stats.bootstrap/ci-percentile {:keys [t0 ts]} alpha estimation-strategy)`  
+:::
+
+Calculates the Percentile bootstrap confidence interval.
+
+This is the simplest bootstrap confidence interval method. It directly uses
+the quantiles of the bootstrap replicates of the statistic (`:ts`) as the
+confidence interval bounds.
+
+For a confidence level of `1 - alpha`, the interval is formed by taking the
+`alpha/2` and `1 - alpha/2` quantiles of the distribution of bootstrap
+replicates (`:ts`).
+
+Parameters:
+
+
+* `boot-data` (map): A map containing bootstrap results, typically from [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats).
   Requires keys:
 
     * `:t0` (double): The statistic calculated on the original data.
     * `:ts` (sequence of numbers): The statistic calculated on each bootstrap sample.
-  May optionally include pre-calculated `:stddev` (standard deviation of `:ts`)
-  and `:bias` for efficiency.
-
 * `alpha` (double, optional): The significance level for the interval.
   Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1. The interval is based on the `alpha/2`
-  and `1 - alpha/2` quantiles of the standard normal distribution.
+  and `1 - alpha/2` quantiles of the `:ts` distribution.
+
+* `estimation-strategy` (keyword, optional): Specifies the quantile estimation strategy
+  used to calculate the quantiles of `:ts`. Defaults to `:legacy`. See `quantiles`
+  for available options (e.g., `:r1` through `:r9`).
 
 Returns a vector `[lower-bound, upper-bound, t0]`.
 
 
-* `lower-bound` (double): The lower limit of the confidence interval.
-* `upper-bound` (double): The upper limit of the confidence interval.
+* `lower-bound` (double): The `alpha/2` quantile of `:ts`.
+* `upper-bound` (double): The `1 - alpha/2` quantile of `:ts`.
 * `t0` (double): The statistic calculated on the original data (from `boot-data`).
 
 See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and other confidence interval methods:
-[`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t).
+[`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t), `quantiles`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L264){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L345){.reference-source}
 
 
 ##### `fastmath.stats.bootstrap/ci-basic` {#ref-fastmath-stats-bootstrap--ci_basic .reference-entry}
@@ -384,78 +1692,82 @@ See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L303){.reference-source}
 
 
-##### `fastmath.stats.bootstrap/ci-percentile` {#ref-fastmath-stats-bootstrap--ci_percentile .reference-entry}
+##### `fastmath.stats.bootstrap/ci-normal` {#ref-fastmath-stats-bootstrap--ci_normal .reference-entry}
 
 ::: {.reference-arglists}
-`(fastmath.stats.bootstrap/ci-percentile boot-data)`  
-`(fastmath.stats.bootstrap/ci-percentile boot-data alpha)`  
-`(fastmath.stats.bootstrap/ci-percentile {:keys [t0 ts]} alpha estimation-strategy)`  
+`(fastmath.stats.bootstrap/ci-normal boot-data)`  
+`(fastmath.stats.bootstrap/ci-normal {:keys [t0 ts stddev bias]} alpha)`  
 :::
 
-Calculates the Percentile bootstrap confidence interval.
+Calculates a Normal (Gaussian) approximation bias-corrected confidence interval.
 
-This is the simplest bootstrap confidence interval method. It directly uses
-the quantiles of the bootstrap replicates of the statistic (`:ts`) as the
-confidence interval bounds.
-
-For a confidence level of `1 - alpha`, the interval is formed by taking the
-`alpha/2` and `1 - alpha/2` quantiles of the distribution of bootstrap
-replicates (`:ts`).
+This method assumes the distribution of the bootstrap replicates of the statistic (`:ts`)
+is approximately normal. It computes a confidence interval centered around the
+mean of the bootstrap statistics, adjusted by the estimated bias (`mean(:ts) - :t0`),
+and uses the standard error of the bootstrap statistics for scaling.
 
 Parameters:
 
 
-* `boot-data` (map): A map containing bootstrap results, typically from [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats).
+* `boot-data` (map): A map containing bootstrap results. Typically produced by [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats).
   Requires keys:
 
     * `:t0` (double): The statistic calculated on the original data.
     * `:ts` (sequence of numbers): The statistic calculated on each bootstrap sample.
+  May optionally include pre-calculated `:stddev` (standard deviation of `:ts`)
+  and `:bias` for efficiency.
+
 * `alpha` (double, optional): The significance level for the interval.
   Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1. The interval is based on the `alpha/2`
-  and `1 - alpha/2` quantiles of the `:ts` distribution.
-
-* `estimation-strategy` (keyword, optional): Specifies the quantile estimation strategy
-  used to calculate the quantiles of `:ts`. Defaults to `:legacy`. See `quantiles`
-  for available options (e.g., `:r1` through `:r9`).
+  and `1 - alpha/2` quantiles of the standard normal distribution.
 
 Returns a vector `[lower-bound, upper-bound, t0]`.
 
 
-* `lower-bound` (double): The `alpha/2` quantile of `:ts`.
-* `upper-bound` (double): The `1 - alpha/2` quantile of `:ts`.
+* `lower-bound` (double): The lower limit of the confidence interval.
+* `upper-bound` (double): The upper limit of the confidence interval.
 * `t0` (double): The statistic calculated on the original data (from `boot-data`).
 
 See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and other confidence interval methods:
-[`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t), `quantiles`.
+[`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L345){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L264){.reference-source}
 
 
-##### `fastmath.stats.bootstrap/ci-mad-median` {#ref-fastmath-stats-bootstrap--ci_mad_median .reference-entry}
+##### `fastmath.stats.bootstrap/ci-t` {#ref-fastmath-stats-bootstrap--ci_t .reference-entry}
 
 ::: {.reference-arglists}
-`(fastmath.stats.bootstrap/ci-mad-median {:keys [ts]})`  
+`(fastmath.stats.bootstrap/ci-t boot-data)`  
+`(fastmath.stats.bootstrap/ci-t {:keys [t0 ts stddev]} alpha)`  
 :::
 
-Calculates the median of the bootstrap replicates with its `-/+` median absolute deviation extent.
+Calculates a confidence interval based on Student's t-distribution, centered at the original statistic value.
 
-This is a robust spread band, not a confidence interval: it has no confidence level.
+This method constructs a confidence interval centered at the statistic calculated on the original data (`:t0`). The width of the interval is determined by the standard deviation of the bootstrap replicates (`:ts`), scaled by a critical value from a Student's t-distribution. The degrees of freedom for the t-distribution are based on the number of bootstrap replicates (`count(:ts) - 1`).
+
+This interval does not explicitly use the Studentized bootstrap pivotal quantity. Instead, it applies a standard t-interval structure using components derived from the bootstrap results and the original data.
 
 Parameters:
 
 
-* `boot-data` (map): A map containing bootstrap results, typically from [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats). Requires the key `:ts` (the statistic calculated on each bootstrap sample).
+* `boot-data` (map): A map containing bootstrap results, typically from [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats). Requires keys:
+    * `:t0` (double): The statistic calculated on the original data.
+    * `:ts` (sequence of numbers): The statistic calculated on each bootstrap sample.
+    May optionally include pre-calculated `:stddev` (standard deviation of `:ts`) for efficiency.
 
-Returns a vector `[lower-bound, upper-bound, median]`.
+* `alpha` (double, optional): The significance level for the interval. Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1. The interval is based on the `alpha/2` and `1 - alpha/2` quantiles of the Student's t-distribution with `count(:ts) - 1` degrees of freedom.
+
+Returns a vector `[lower-bound, upper-bound, t0]`.
 
 
-* `lower-bound` (double): The median of `:ts` minus the median absolute deviation of `:ts`.
-* `upper-bound` (double): The median of `:ts` plus the median absolute deviation of `:ts`.
-* `median` (double): The median of `:ts`, the center of the band (unlike the other intervals it is not `:t0`).
+* `lower-bound` (double): The lower limit of the confidence interval.
+* `upper-bound` (double): The upper limit of the confidence interval.
+* `t0` (double): The statistic calculated on the original data (from `boot-data`).
 
-See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and the confidence intervals: [`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t), [`fastmath.stats/mad-extent`](statistics.shape_intervals.html#ref-fastmath-stats--mad_extent).
+See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and other confidence interval methods:
+[`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L384){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L600){.reference-source}
 
 
 ##### `fastmath.stats.bootstrap/ci-bc` {#ref-fastmath-stats-bootstrap--ci_bc .reference-entry}
@@ -635,40 +1947,31 @@ See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L551){.reference-source}
 
 
-##### `fastmath.stats.bootstrap/ci-t` {#ref-fastmath-stats-bootstrap--ci_t .reference-entry}
+##### `fastmath.stats.bootstrap/ci-mad-median` {#ref-fastmath-stats-bootstrap--ci_mad_median .reference-entry}
 
 ::: {.reference-arglists}
-`(fastmath.stats.bootstrap/ci-t boot-data)`  
-`(fastmath.stats.bootstrap/ci-t {:keys [t0 ts stddev]} alpha)`  
+`(fastmath.stats.bootstrap/ci-mad-median {:keys [ts]})`  
 :::
 
-Calculates a confidence interval based on Student's t-distribution, centered at the original statistic value.
+Calculates the median of the bootstrap replicates with its `-/+` median absolute deviation extent.
 
-This method constructs a confidence interval centered at the statistic calculated on the original data (`:t0`). The width of the interval is determined by the standard deviation of the bootstrap replicates (`:ts`), scaled by a critical value from a Student's t-distribution. The degrees of freedom for the t-distribution are based on the number of bootstrap replicates (`count(:ts) - 1`).
-
-This interval does not explicitly use the Studentized bootstrap pivotal quantity. Instead, it applies a standard t-interval structure using components derived from the bootstrap results and the original data.
+This is a robust spread band, not a confidence interval: it has no confidence level.
 
 Parameters:
 
 
-* `boot-data` (map): A map containing bootstrap results, typically from [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats). Requires keys:
-    * `:t0` (double): The statistic calculated on the original data.
-    * `:ts` (sequence of numbers): The statistic calculated on each bootstrap sample.
-    May optionally include pre-calculated `:stddev` (standard deviation of `:ts`) for efficiency.
+* `boot-data` (map): A map containing bootstrap results, typically from [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats). Requires the key `:ts` (the statistic calculated on each bootstrap sample).
 
-* `alpha` (double, optional): The significance level for the interval. Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1. The interval is based on the `alpha/2` and `1 - alpha/2` quantiles of the Student's t-distribution with `count(:ts) - 1` degrees of freedom.
-
-Returns a vector `[lower-bound, upper-bound, t0]`.
+Returns a vector `[lower-bound, upper-bound, median]`.
 
 
-* `lower-bound` (double): The lower limit of the confidence interval.
-* `upper-bound` (double): The upper limit of the confidence interval.
-* `t0` (double): The statistic calculated on the original data (from `boot-data`).
+* `lower-bound` (double): The median of `:ts` minus the median absolute deviation of `:ts`.
+* `upper-bound` (double): The median of `:ts` plus the median absolute deviation of `:ts`.
+* `median` (double): The median of `:ts`, the center of the band (unlike the other intervals it is not `:t0`).
 
-See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and other confidence interval methods:
-[`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized).
+See also [`bootstrap-stats`](#ref-fastmath-stats-bootstrap--bootstrap_stats) for input preparation and the confidence intervals: [`ci-normal`](#ref-fastmath-stats-bootstrap--ci_normal), [`ci-basic`](#ref-fastmath-stats-bootstrap--ci_basic), [`ci-percentile`](#ref-fastmath-stats-bootstrap--ci_percentile), [`ci-bc`](#ref-fastmath-stats-bootstrap--ci_bc), [`ci-bca`](#ref-fastmath-stats-bootstrap--ci_bca), [`ci-studentized`](#ref-fastmath-stats-bootstrap--ci_studentized), [`ci-t`](#ref-fastmath-stats-bootstrap--ci_t), [`fastmath.stats/mad-extent`](statistics.shape_intervals.html#ref-fastmath-stats--mad_extent).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L600){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/bootstrap.clj#L384){.reference-source}
 
 
 ##### `percentile-bca-extent` {#ref-fastmath-stats--percentile_bca_extent .reference-entry}
@@ -753,7 +2056,7 @@ See also [`mann-whitney-test`](statistics.tests_location.html#ref-fastmath-stats
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/permutation.clj#L43){.reference-source}
 
 
-### Power analysis {.unnumbered}
+### Power {.unnumbered}
 
 ##### `power-analysis` {#ref-fastmath-stats--power_analysis .reference-entry}
 

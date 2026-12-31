@@ -46,3 +46,12 @@
     (t/is (m/delta-eq mape (sut/mape actual predicted)))
     (t/is (m/delta-eq mape (sut/mape actual predicted (repeat (count actual) 1.0))))
     (t/is (m/delta-eq weighted-mape (sut/mape actual predicted weights)))))
+
+(t/deftest different-lengths-test
+  (doseq [f [sut/me sut/mae sut/mape sut/rss sut/r2 sut/mse sut/rmse sut/count= sut/L0 sut/L1 sut/L2sq sut/L2 sut/LInf sut/psnr]
+          [xs ys] [[[1 2 3] [1 2]] [[1 2] [1 2 3]] [[1 2] (repeat 1.0)] [[1 2] []]]]
+    (t/is (thrown? clojure.lang.ExceptionInfo (f xs ys))))
+  (doseq [f [sut/me sut/mae sut/mape sut/mse sut/rmse]
+          weights [[1] [1 1 1]]]
+    (t/is (thrown? clojure.lang.ExceptionInfo (f [1 2] [1 2] weights)))
+    (t/is (thrown? clojure.lang.ExceptionInfo (f [1 2] 1.0 weights)))))

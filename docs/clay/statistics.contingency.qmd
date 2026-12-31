@@ -394,7 +394,7 @@ All are 0 for independent variables. The signed ones are positive when the expos
 | `:cramers-v` | Cramér's V | $\lvert\varphi\rvert$ |
 | `:PCC` | Pearson's contingency coefficient, at most 0.707 | $\sqrt{\chi^2/(\chi^2 + n)}$ |
 | `:PCC-adjusted` | the same scaled to at most 1 | $\sqrt 2\, \text{PCC}$ |
-| `:yules-q` | Yule's Q | $(\text{OR} - 1)/(\text{OR} + 1)$ |
+| `:yules-q` | Yule's Q | $(ad - bc)/(ad + bc)$ |
 | `:yules-y` | Yule's Y | $(\sqrt{ad} - \sqrt{bc})/(\sqrt{ad} + \sqrt{bc})$ |
 | `:TCC` | tetrachoric correlation, approximated | $\cos\left(\pi/(1 + \sqrt{\text{OR}})\right)$ |
 | `:youdens-j` | Youden's J, equal to the risk difference | $a/r_1 - c/r_2$ |
@@ -456,7 +456,7 @@ $h = (b + c)/2$:
 
 ::: {.callout-important title="Possible issue: Zero cells"}
 
-With $b$ or $c$ equal to 0 the odds ratio is infinite or `NaN`, and the measures which use it too. Add 0.5 to each cell in your own formula, or use a measure without the odds ratio:
+With $b$ or $c$ equal to 0 the odds ratio is infinite, or `NaN` when $a$ or $d$ is 0 too. Yule's Q and Y are then at their limit 1, however small the counts are. Add 0.5 to each cell in your own formula, or use a measure without the odds ratio:
 
 ::: {.callout-note title="Examples"}
 
@@ -464,7 +464,7 @@ With $b$ or $c$ equal to 0 the odds ratio is infinite or `NaN`, and the measures
 ::: {.sourceClojure}
 ```clojure
 (:OR (s/contingency-2x2-measures 5 0 3 4)) ;; => ##Inf
-(:yules-q (s/contingency-2x2-measures 5 0 3 4)) ;; => ##NaN
+(:yules-q (s/contingency-2x2-measures 5 0 3 4)) ;; => 1.0
 (:phi (s/contingency-2x2-measures 5 0 3 4)) ;; => 0.5976143046671968
 (/ (* 5.5 4.5) (* 0.5 3.5)) ;; => 14.142857142857142
 ```
@@ -1370,7 +1370,7 @@ Returns a map containing a selection of measures:
 
 For a more comprehensive set of 2x2 measures and their detailed descriptions, see [`contingency-2x2-measures-all`](#ref-fastmath-stats--contingency_2x2_measures_all).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L815){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L817){.reference-source}
 
 
 ##### `contingency-2x2-measures-all` {#ref-fastmath-stats--contingency_2x2_measures_all .reference-entry}
@@ -1427,7 +1427,7 @@ See also [`contingency-2x2-measures`](#ref-fastmath-stats--contingency_2x2_measu
 [`mcc`](#ref-fastmath-stats--mcc) for the Matthews Correlation Coefficient (Phi), and [`binary-measures-all`](statistics.classification.html#ref-fastmath-stats--binary_measures_all)
 for metrics derived from a confusion matrix (often a 2x2 table in binary classification).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L760){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L762){.reference-source}
 
 
 ### Association {.unnumbered}

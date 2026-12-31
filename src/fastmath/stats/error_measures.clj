@@ -2,12 +2,22 @@
   "Error measures of two sequences and norms of their difference."
   (:require [fastmath.core :as m]
             [fastmath.distance :as d]
+            [fastmath.options :as opts]
             [fastmath.stats.descriptive :refer [maximum mean moment sum]]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
 
-(defn- maybe-number->seq [vs1 vs2] (if (number? vs2) [(seq vs1) (repeat (count vs1) vs2)] [vs1 vs2]))
+(defn- maybe-number->seq
+  "The compared sequences, a number is repeated. Throws `ex-info` when their sizes, or the one of `weights`, differ."
+  ([vs1 vs2]
+   (if (number? vs2)
+     [(seq vs1) (repeat (count vs1) vs2)]
+     (do (opts/require-equal-sizes [vs1 vs2])
+         [vs1 vs2])))
+  ([vs1 vs2 weights]
+   (opts/require-equal-sizes [vs1 weights])
+   (maybe-number->seq vs1 vs2)))
 
 (defn me
   "Calculates the Mean Error (ME) between two sequences or a sequence and constant value.
@@ -18,7 +28,7 @@
   - `vs2-or-val` (sequence of numbers or single number): The second sequence of
     numbers, or a single number to compare against each element of `vs1`.
 
-  Both sequences (`vs1` and `vs2`) must have the same length if both are sequences.
+  Both sequences (`vs1` and `vs2`) must have the same length if both are sequences. Throws `ex-info` otherwise.
   If `vs2-or-val` is a single number, it is compared element-wise to `vs1`.
 
   Returns the calculated Mean Error as a double.
@@ -35,7 +45,7 @@
    (let [[v1 v2] (maybe-number->seq vs1 vs2-or-val)]
      (mean (map m/- v1 v2))))
   (^double [vs1 vs2-or-val weights]
-   (let [[v1 v2] (maybe-number->seq vs1 vs2-or-val)]
+   (let [[v1 v2] (maybe-number->seq vs1 vs2-or-val weights)]
      (m// (sum (map (fn [^double a ^double b ^double w] (m/* w (m/- a b))) v1 v2 weights))
           (sum weights)))))
 
@@ -52,7 +62,7 @@
     (often the predicted or reference values), or a single number to compare
     against each element of `vs1`.
 
-  If both inputs are sequences, they must have the same length. If `vs2-or-val`
+  If both inputs are sequences, they must have the same length (throws `ex-info` otherwise). If `vs2-or-val`
   is a single number, it is effectively treated as a sequence of that number
   repeated `count(vs1)` times.
 
@@ -67,7 +77,7 @@
    (let [[v1 v2] (maybe-number->seq vs1 vs2-or-val)]
      (mean (map (comp m/abs m/-) v1 v2))))
   (^double [vs1 vs2-or-val weights]
-   (let [[v1 v2] (maybe-number->seq vs1 vs2-or-val)]
+   (let [[v1 v2] (maybe-number->seq vs1 vs2-or-val weights)]
      (m// (sum (map (fn [^double a ^double b ^double w] (m/* w (m/abs (m/- a b)))) v1 v2 weights))
           (sum weights)))))
 
@@ -86,7 +96,7 @@
     (conventionally, the predicted or reference values), or a single number to
     compare against each element of `vs1`.
 
-  If both inputs are sequences, they must have the same length. If `vs2-or-val`
+  If both inputs are sequences, they must have the same length (throws `ex-info` otherwise). If `vs2-or-val`
   is a single number, it is effectively treated as a sequence of that number
   repeated `count(vs1)` times.
 
@@ -105,7 +115,7 @@
      (mean (map (fn [^double a ^double b]
                   (m/abs (m// (m/- a b) a))) v1 v2))))
   (^double [vs1 vs2-or-val weights]
-   (let [[v1 v2] (maybe-number->seq vs1 vs2-or-val)]
+   (let [[v1 v2] (maybe-number->seq vs1 vs2-or-val weights)]
      (m// (sum (map (fn [^double a ^double b ^double w]
                       (m/* w (m/abs (m// (m/- a b) a)))) v1 v2 weights))
           (sum weights)))))
@@ -124,7 +134,7 @@
     (often predicted or reference values), or a single number to compare
     against each element of `vs1`.
 
-  If both sequences (`vs1` and `vs2`) are provided, they must have the same length.
+  If both sequences (`vs1` and `vs2`) are provided, they must have the same length. Throws `ex-info` otherwise.
   If `vs2-or-val` is a single number, it is effectively treated as a sequence
   of that number repeated `count(vs1)` times.
 
@@ -182,7 +192,7 @@
 
       Returns the calculated adjusted $R^2$ as a double.
 
-  Both `vs1` and `vs2` (if `vs2-or-val` is a sequence) must have the same length.
+  Both `vs1` and `vs2` (if `vs2-or-val` is a sequence) must have the same length. Throws `ex-info` otherwise.
 
   See also [[rss]], [[mse]], [[rmse]], [[pearson-correlation]], [[r2-determination]]."
   (^double [[vs1 vs2-or-val]] (r2 vs1 vs2-or-val))
@@ -210,7 +220,7 @@
     (often the predicted or reference values), or a single number to compare
     against each element of `vs1`.
 
-  If both inputs are sequences, they must have the same length. If `vs2-or-val`
+  If both inputs are sequences, they must have the same length (throws `ex-info` otherwise). If `vs2-or-val`
   is a single number, it is effectively treated as a sequence of that number
   repeated `count(vs1)` times.
 
@@ -227,7 +237,7 @@
    (let [[v1 v2] (maybe-number->seq vs1 vs2-or-val)]
      (mean (map (comp m/sq m/-) v1 v2))))
   (^double [vs1 vs2-or-val weights]
-   (let [[v1 v2] (maybe-number->seq vs1 vs2-or-val)]
+   (let [[v1 v2] (maybe-number->seq vs1 vs2-or-val weights)]
      (m// (sum (map (fn [^double a ^double b ^double w] (m/* w (m/sq (m/- a b)))) v1 v2 weights))
           (sum weights)))))
 
@@ -247,7 +257,7 @@
     (often the predicted or reference values), or a single number to compare
     against each element of `vs1`.
 
-  If both inputs are sequences, they must have the same length. If `vs2-or-val`
+  If both inputs are sequences, they must have the same length (throws `ex-info` otherwise). If `vs2-or-val`
   is a single number, it is effectively treated as a sequence of that number
   repeated `count(vs1)` times.
 
@@ -271,7 +281,7 @@
   - `vs2-or-val` (sequence of numbers or single number): The second sequence of
     numbers, or a single number to compare against each element of `vs1`.
 
-  If both inputs are sequences, they must have the same length. If `vs2-or-val`
+  If both inputs are sequences, they must have the same length (throws `ex-info` otherwise). If `vs2-or-val`
   is a single number, it is effectively treated as a sequence of that number
   repeated `count(vs1)` times.
 
@@ -293,7 +303,7 @@
   - `vs1` (sequence of numbers): The first sequence.
   - `vs2-or-val` (sequence of numbers or single number): The second sequence of numbers, or a single number to compare against each element of `vs1`.
 
-  If both inputs are sequences, they must have the same length. If `vs2-or-val`
+  If both inputs are sequences, they must have the same length (throws `ex-info` otherwise). If `vs2-or-val`
   is a single number, it is effectively treated as a sequence of that number
   repeated `count(vs1)` times.
 
@@ -316,7 +326,7 @@
   - `vs1` (sequence of numbers): The first sequence.
   - `vs2-or-val` (sequence of numbers or single number): The second sequence of numbers, or a single number to compare against each element of `vs1`.
 
-  If both inputs are sequences, they must have the same length. If `vs2-or-val`
+  If both inputs are sequences, they must have the same length (throws `ex-info` otherwise). If `vs2-or-val`
   is a single number, it is effectively treated as a sequence of that number
   repeated `count(vs1)` times.
 
@@ -339,7 +349,7 @@
   - `vs1` (sequence of numbers): The first sequence.
   - `vs2-or-val` (sequence of numbers or single number): The second sequence of numbers, or a single number to compare against each element of `vs1`.
 
-  If both inputs are sequences, they must have the same length. If `vs2-or-val`
+  If both inputs are sequences, they must have the same length (throws `ex-info` otherwise). If `vs2-or-val`
   is a single number, it is effectively treated as a sequence of that number
   repeated `count(vs1)` times.
 
@@ -361,7 +371,7 @@
   - `vs1` (sequence of numbers): The first sequence.
   - `vs2-or-val` (sequence of numbers or single number): The second sequence of numbers, or a single number to compare against each element of `vs1`.
 
-  If both inputs are sequences, they must have the same length. If `vs2-or-val`
+  If both inputs are sequences, they must have the same length (throws `ex-info` otherwise). If `vs2-or-val`
   is a single number, it is effectively treated as a sequence of that number
   repeated `count(vs1)` times.
 
@@ -394,7 +404,7 @@
     if `vs2-or-val` is a number). Providing an explicit `max-value` is often more
     appropriate based on the data type's theoretical maximum range (e.g., 255 for 8-bit).
 
-  If `vs2-or-val` is a sequence, both `vs1` and `vs2` must have the same length.
+  If `vs2-or-val` is a sequence, both `vs1` and `vs2` must have the same length. Throws `ex-info` otherwise.
 
   Returns the calculated Peak Signal-to-Noise Ratio as a double. Returns `##Inf`
   if the MSE is zero (perfect match).
@@ -402,9 +412,8 @@
   See also [[mse]], [[rmse]]."
   (^double [[vs1 vs2-or-val]] (psnr vs1 vs2-or-val))
   (^double [vs1 vs2-or-val]
-   (let [mx1 (maximum vs1)
-         mx2 (double (if (number? vs2-or-val) vs2-or-val (maximum vs2-or-val)))]
-     (psnr vs1 vs2-or-val (m/max mx1 mx2))))
+   (let [[v1 v2] (maybe-number->seq vs1 vs2-or-val)]
+     (psnr v1 v2 (m/max (maximum v1) (maximum v2)))))
   (^double [vs1 vs2-or-val ^double max-value]
    (m/- (m/* 20.0 (m/log10 max-value))
         (m/* 10.0 (m/log10 (mse vs1 vs2-or-val))))))

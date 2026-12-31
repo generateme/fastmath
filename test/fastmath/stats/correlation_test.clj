@@ -28,3 +28,9 @@
               "coefficient-matrix defaults to pearson-correlation (symmetric?=true caches/mirrors one
                computed value per pair, symmetric?=false computes each direction independently --
                both correct, differing only in the last ULP for a non-perfectly-symmetric measure-fn)")))))
+
+(t/deftest different-lengths-test
+  (doseq [f [sut/covariance sut/correlation]
+          [xs ys] [[[1 2] [1 2 3]] [[1 2 3] [1 2]] [[1] []] [[1 2 3] (range)]]]
+    (t/is (thrown? clojure.lang.ExceptionInfo (f xs ys)))
+    (t/is (thrown? clojure.lang.ExceptionInfo (f [xs ys])))))

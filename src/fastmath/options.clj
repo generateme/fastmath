@@ -23,3 +23,11 @@
     (nil? alpha) 0.05
     (and (number? alpha) (m/< 0.0 (double alpha) 1.0)) (double alpha)
     :else (invalid-option! :alpha alpha "a number between 0 and 1")))
+
+(defn require-equal-sizes
+  "Throws `ex-info` when the sizes of `groups` differ. The first group should be finite, the others are counted up to one value more."
+  [groups]
+  (let [size (count (first groups))
+        sizes (mapv (partial bounded-count (m/inc size)) groups)]
+    (when-not (apply = size sizes)
+      (throw (ex-info "All the groups should have the same length." {:sizes sizes})))))

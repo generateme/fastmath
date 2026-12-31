@@ -1509,7 +1509,7 @@ window.Quarto = {
 <tr class="even">
 <td style="text-align: left;"><code>:yules-q</code></td>
 <td style="text-align: left;">Yule’s Q</td>
-<td style="text-align: left;"><span class="math inline">\((\text{OR} - 1)/(\text{OR} + 1)\)</span></td>
+<td style="text-align: left;"><span class="math inline">\((ad - bc)/(ad + bc)\)</span></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:yules-y</code></td>
@@ -1624,7 +1624,7 @@ window.Quarto = {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>With <span class="math inline">\(b\)</span> or <span class="math inline">\(c\)</span> equal to 0 the odds ratio is infinite or <code>NaN</code>, and the measures which use it too. Add 0.5 to each cell in your own formula, or use a measure without the odds ratio:</p>
+<p>With <span class="math inline">\(b\)</span> or <span class="math inline">\(c\)</span> equal to 0 the odds ratio is infinite, or <code>NaN</code> when <span class="math inline">\(a\)</span> or <span class="math inline">\(d\)</span> is 0 too. Yule’s Q and Y are then at their limit 1, however small the counts are. Add 0.5 to each cell in your own formula, or use a measure without the odds ratio:</p>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -1637,7 +1637,7 @@ window.Quarto = {
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="at">:OR</span> (s/contingency<span class="dv">-2</span>x2-measures <span class="dv">5</span> <span class="dv">0</span> <span class="dv">3</span> <span class="dv">4</span>)) <span class="co">;; =&gt; ##Inf</span></span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>(<span class="at">:yules-q</span> (s/contingency<span class="dv">-2</span>x2-measures <span class="dv">5</span> <span class="dv">0</span> <span class="dv">3</span> <span class="dv">4</span>)) <span class="co">;; =&gt; ##NaN</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>(<span class="at">:yules-q</span> (s/contingency<span class="dv">-2</span>x2-measures <span class="dv">5</span> <span class="dv">0</span> <span class="dv">3</span> <span class="dv">4</span>)) <span class="co">;; =&gt; 1.0</span></span>
 <span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>(<span class="at">:phi</span> (s/contingency<span class="dv">-2</span>x2-measures <span class="dv">5</span> <span class="dv">0</span> <span class="dv">3</span> <span class="dv">4</span>)) <span class="co">;; =&gt; 0.5976143046671968</span></span>
 <span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>(<span class="kw">/</span> (<span class="kw">*</span> <span class="fl">5.5</span> <span class="fl">4.5</span>) (<span class="kw">*</span> <span class="fl">0.5</span> <span class="fl">3.5</span>)) <span class="co">;; =&gt; 14.142857142857142</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -2400,7 +2400,7 @@ window.Quarto = {
 <li><code>:gwets-ac1</code>: Gwet’s AC1 measure</li>
 </ul>
 <p>For a more comprehensive set of 2x2 measures and their detailed descriptions, see <a href="#ref-fastmath-stats--contingency_2x2_measures_all"><code>contingency-2x2-measures-all</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L815" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L817" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--contingency_2x2_measures_all" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--contingency_2x2_measures_all"><code>contingency-2x2-measures-all</code></h5>
@@ -2453,7 +2453,7 @@ window.Quarto = {
 </ul>
 <p>Returns a map containing a wide range of calculated statistics. Keys include: <code>:n</code>, <code>:table</code>, <code>:expected</code>, <code>:marginals</code>, <code>:proportions</code>, <code>:p-values</code> (map), <code>:OR</code>, <code>:lOR</code>, <code>:RR</code>, <code>:risk</code> (map), <code>:SE</code>, <code>:measures</code> (map).</p>
 <p>See also <a href="#ref-fastmath-stats--contingency_2x2_measures"><code>contingency-2x2-measures</code></a> for a selected subset of these measures, <a href="#ref-fastmath-stats--mcc"><code>mcc</code></a> for the Matthews Correlation Coefficient (Phi), and <a href="statistics.classification.html#ref-fastmath-stats--binary_measures_all"><code>binary-measures-all</code></a> for metrics derived from a confusion matrix (often a 2x2 table in binary classification).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L760" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L762" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="association-1" class="level3 unnumbered">

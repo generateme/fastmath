@@ -15,3 +15,10 @@
   (t/is (= [Double/MIN_VALUE 0.9999999999999999] (map sut/significance-level [Double/MIN_VALUE 0.9999999999999999])))
   (doseq [alpha [0 1 0.0 1.0 -0.1 2 ##NaN ##Inf "0.05" :a]]
     (t/is (= :alpha (:option (try (sut/significance-level alpha) (catch clojure.lang.ExceptionInfo e (ex-data e))))) (str alpha))))
+
+(t/deftest require-equal-sizes
+  (doseq [groups [nil [] [nil] [nil []] [[1]] [[1 2] [3 4]] [(double-array 2) (range 2) '(1 2)]]]
+    (t/is (nil? (sut/require-equal-sizes groups)) (pr-str groups)))
+  (doseq [[groups sizes] [[[[1] []] [1 0]] [[[] [1]] [0 1]] [[[1 2] [3 4] [5]] [2 2 1]]
+                          [[[1 2] (repeat 1)] [2 3]]]]
+    (t/is (= {:sizes sizes} (try (sut/require-equal-sizes groups) (catch clojure.lang.ExceptionInfo e (ex-data e)))))))
