@@ -486,7 +486,7 @@
   Parameters:
 
   - `xs` - a sequence of positive numbers (length `n >= 1`)
-  - `opts` - optional map of configuration keys:
+  - `params` - optional map of configuration keys:
     - `:method` - algorithm to use, one of `:integral` (default) or `:mean-value`
       (aliases `:divided`, `:divided-differences`); `:integral` uses the integral
       representation of the generalized log-mean; `:mean-value` uses divided differences
@@ -1308,7 +1308,7 @@
 
   - `vs` (sequence of numbers): Input data.
   - `order` (double): Power to raise the (optionally absolute) deviations to. Defaults to `2.0`.
-  - `opts` (map, optional):
+  - `params` (map, optional):
     - `:absolute?` (boolean) - when `true`, deviations are taken as absolute values before raising to `order`. Defaults to `false`.
     - `:mean?` (boolean) - when `true`, averages the deviations (a proper moment); when `false`, returns their plain sum. Defaults to `true`.
     - `:center` (double) - the center to compute deviations from. Defaults to `nil`, meaning the mean of `vs` is used.
@@ -1845,14 +1845,15 @@
   Parameters:
 
   - `vs` (sequence of numbers): Input data.
-  - `alpha` (double): Significance level, in range `(0,1)`. Defaults to `0.05`, giving a 95% confidence interval.
+  - `alpha` (double): Significance level, in range `(0,1)`. Defaults to `0.05` (also for `nil`), giving a 95% confidence interval. Throws `ex-info` for other values.
 
   Returns a 3-element vector `[lower-bound upper-bound mean]`.
 
   See also [[bootstrap-ci]], [[mean]], [[stddev]], [[sem-extent]]."
-  ([vs] (ci vs 0.05))
-  ([vs ^double alpha]
-   (let [vsa (m/seq->double-array vs)
+  ([vs] (ci vs nil))
+  ([vs alpha]
+   (let [alpha (opts/significance-level alpha)
+         vsa (m/seq->double-array vs)
          cnt (count vs)
          dist (r/distribution :t {:degrees-of-freedom (m/dec cnt)})
          crit-val (double (r/icdf dist (m/- 1.0 (m/* 0.5 alpha))))

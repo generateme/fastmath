@@ -278,7 +278,7 @@
     May optionally include pre-calculated `:stddev` (standard deviation of `:ts`)
     and `:bias` for efficiency.
   * `alpha` (double, optional): The significance level for the interval.
-    Defaults to `0.05` (for a 95% CI). The interval is based on the `alpha/2`
+    Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1. The interval is based on the `alpha/2`
     and `1 - alpha/2` quantiles of the standard normal distribution.
 
   Returns a vector `[lower-bound, upper-bound, t0]`.
@@ -289,9 +289,10 @@
 
   See also [[bootstrap-stats]] for input preparation and other confidence interval methods:
   [[ci-basic]], [[ci-percentile]], [[ci-bc]], [[ci-bca]], [[ci-studentized]], [[ci-t]]."
-  ([boot-data] (ci-normal boot-data 0.05))
-  ([{:keys [^double t0 ts stddev bias]} ^double alpha]
-   (let [a (m/- 1.0 (m// alpha 2.0))
+  ([boot-data] (ci-normal boot-data nil))
+  ([{:keys [^double t0 ts stddev bias]} alpha]
+   (let [alpha (opts/significance-level alpha)
+         a (m/- 1.0 (m// alpha 2.0))
          ats (delay (m/seq->double-array ts))
          ^double stddev (or stddev (stats/stddev @ats))
          ^double bias (or bias (m/- (stats/mean @ats) t0))
@@ -318,7 +319,7 @@
       * `:t0` (double): The statistic calculated on the original data.
       * `:ts` (sequence of numbers): The statistic calculated on each bootstrap sample.
   * `alpha` (double, optional): The significance level for the interval.
-    Defaults to `0.05` (for a 95% CI). The interval is based on the `alpha/2`
+    Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1. The interval is based on the `alpha/2`
     and `1 - alpha/2` quantiles of the `:ts` distribution.
   * `estimation-strategy` (keyword, optional): Specifies the quantile estimation strategy
     used to calculate the quantiles of `:ts`. Defaults to `:legacy`. See [[quantiles]]
@@ -332,10 +333,11 @@
 
   See also [[bootstrap-stats]] for input preparation and other confidence interval methods:
   [[ci-normal]], [[ci-percentile]], [[ci-bc]], [[ci-bca]], [[ci-studentized]], [[ci-t]], [[quantiles]]."
-  ([boot-data] (ci-basic boot-data 0.05))
-  ([boot-data ^double alpha] (ci-basic boot-data alpha :legacy))
-  ([{:keys [^double t0 ts]} ^double alpha estimation-strategy]
-   (let [a (m// alpha 2.0)
+  ([boot-data] (ci-basic boot-data nil))
+  ([boot-data alpha] (ci-basic boot-data alpha :legacy))
+  ([{:keys [^double t0 ts]} alpha estimation-strategy]
+   (let [alpha (opts/significance-level alpha)
+         a (m// alpha 2.0)
          t2 (m/* 2.0 t0)
          [^double q1 ^double q2] (stats/quantiles ts [(m/- 1.0 a) a] estimation-strategy)]
      [(m/- t2 q1) (m/- t2 q2) t0])))
@@ -358,7 +360,7 @@
       * `:t0` (double): The statistic calculated on the original data.
       * `:ts` (sequence of numbers): The statistic calculated on each bootstrap sample.
   * `alpha` (double, optional): The significance level for the interval.
-    Defaults to `0.05` (for a 95% CI). The interval is based on the `alpha/2`
+    Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1. The interval is based on the `alpha/2`
     and `1 - alpha/2` quantiles of the `:ts` distribution.
   * `estimation-strategy` (keyword, optional): Specifies the quantile estimation strategy
     used to calculate the quantiles of `:ts`. Defaults to `:legacy`. See [[quantiles]]
@@ -372,10 +374,11 @@
 
   See also [[bootstrap-stats]] for input preparation and other confidence interval methods:
   [[ci-normal]], [[ci-basic]], [[ci-bc]], [[ci-bca]], [[ci-studentized]], [[ci-t]], [[quantiles]]."
-  ([boot-data] (ci-percentile boot-data 0.05))
-  ([boot-data ^double alpha] (ci-percentile boot-data alpha :legacy))
-  ([{:keys [^double t0 ts]} ^double alpha estimation-strategy]
-   (let [a (m// alpha 2.0)]
+  ([boot-data] (ci-percentile boot-data nil))
+  ([boot-data alpha] (ci-percentile boot-data alpha :legacy))
+  ([{:keys [^double t0 ts]} alpha estimation-strategy]
+   (let [alpha (opts/significance-level alpha)
+         a (m// alpha 2.0)]
      (conj (stats/quantiles ts [a (m/- 1.0 a)] estimation-strategy) t0))))
 
 (defn ci-mad-median
@@ -446,7 +449,7 @@
       * `:t0` (double): The statistic calculated on the original data.
       * `:ts` (sequence of numbers): The statistic calculated on each bootstrap sample.
   * `alpha` (double, optional): The significance level for the interval.
-    Defaults to `0.05` (for a 95% CI). The interval is based on quantiles of the
+    Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1. The interval is based on quantiles of the
     `:ts` distribution, adjusted by the bias correction factor.
   * `estimation-strategy` (keyword, optional): Specifies the quantile estimation strategy
     used to calculate the final interval bounds from `:ts` after applying corrections.
@@ -460,10 +463,11 @@
 
   See also [[bootstrap-stats]] for input preparation and other confidence interval methods:
   [[ci-normal]], [[ci-basic]], [[ci-percentile]], [[ci-bca]], [[ci-studentized]], [[ci-t]], [[quantiles]]."
-  ([boot-data] (ci-bc boot-data 0.05))
-  ([boot-data ^double alpha] (ci-bc boot-data alpha :legacy))
-  ([{:keys [^double t0 ts]} ^double alpha estimation-strategy]
-   (let [ats (m/seq->double-array ts)
+  ([boot-data] (ci-bc boot-data nil))
+  ([boot-data alpha] (ci-bc boot-data alpha :legacy))
+  ([{:keys [^double t0 ts]} alpha estimation-strategy]
+   (let [alpha (opts/significance-level alpha)
+         ats (m/seq->double-array ts)
          a (m// alpha 2.0)]
      (bca-common ats a (m/- 1.0 a) t0 estimation-strategy))))
 
@@ -515,7 +519,7 @@
       * `:data` (sequence): The original dataset (required for jackknife acceleration).
       * `:statistic` (function): The function used to calculate the statistic (required for jackknife acceleration).
   * `alpha` (double, optional): The significance level for the interval.
-    Defaults to `0.05` (for a 95% CI). The BCa method uses quantiles of the
+    Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1. The BCa method uses quantiles of the
     normal distribution and the bootstrap replicates, adjusted by the bias
     and acceleration factors.
   * `estimation-strategy` (keyword, optional): Specifies the quantile estimation strategy
@@ -531,10 +535,11 @@
 
   See also [[bootstrap-stats]] for input preparation and other confidence interval methods:
   [[ci-normal]], [[ci-basic]], [[ci-percentile]], [[ci-bc]], [[ci-studentized]], [[ci-t]], [[jackknife]], [[quantiles]]."
-  ([boot-data] (ci-bca boot-data 0.05))
-  ([boot-data ^double alpha] (ci-bca boot-data alpha :legacy))
-  ([{:keys [^double t0 ts data statistic]} ^double alpha estimation-strategy]
-   (let [ats (m/seq->double-array ts)
+  ([boot-data] (ci-bca boot-data nil))
+  ([boot-data alpha] (ci-bca boot-data alpha :legacy))
+  ([{:keys [^double t0 ts data statistic]} alpha estimation-strategy]
+   (let [alpha (opts/significance-level alpha)
+         ats (m/seq->double-array ts)
          a (m// alpha 2.0)
          acc (if (or (not (and data statistic)) (multi-dim-data? data))
                (acceleration ats)
@@ -564,7 +569,7 @@
       * `:data` (sequence): The original dataset used for bootstrapping. Needed to estimate the standard error of the statistic for scaling the interval.
       * `:samples` (collection of sequences): The collection of bootstrap samples. Needed to calculate the standard error of the statistic for each bootstrap sample.
   * `alpha` (double, optional): The significance level for the interval.
-    Defaults to `0.05` (for a 95% CI). The interval is based on the `alpha/2`
+    Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1. The interval is based on the `alpha/2`
     and `1 - alpha/2` quantiles of the studentized bootstrap replicates.
   * `estimation-strategy` (keyword, optional): Specifies the quantile estimation strategy
     used to calculate the quantiles of the studentized replicates. Defaults to `:legacy`.
@@ -578,11 +583,12 @@
 
   See also [[bootstrap-stats]] for input preparation and other confidence interval methods:
   [[ci-normal]], [[ci-basic]], [[ci-percentile]], [[ci-bc]], [[ci-bca]], [[ci-t]], [[stats/stddev]], [[stats/quantiles]]."
-  ([boot-data] (ci-studentized boot-data 0.05))
-  ([boot-data ^double alpha] (ci-studentized boot-data alpha :legacy))
-  ([{:keys [^double t0 ts data samples]} ^double alpha estimation-strategy]
+  ([boot-data] (ci-studentized boot-data nil))
+  ([boot-data alpha] (ci-studentized boot-data alpha :legacy))
+  ([{:keys [^double t0 ts data samples]} alpha estimation-strategy]
    (assert (and (seq data) (seq samples)) "Bootstrap samples can't be empty.")
-   (let [a (m// alpha 2.0)
+   (let [alpha (opts/significance-level alpha)
+         a (m// alpha 2.0)
          z (map (fn [^double t s]
                   (m// (m/- t t0) (stats/stddev s))) ts samples)
          stddev (stats/stddev data)
@@ -604,7 +610,7 @@
       * `:t0` (double): The statistic calculated on the original data.
       * `:ts` (sequence of numbers): The statistic calculated on each bootstrap sample.
       May optionally include pre-calculated `:stddev` (standard deviation of `:ts`) for efficiency.
-  * `alpha` (double, optional): The significance level for the interval. Defaults to `0.05` (for a 95% CI). The interval is based on the `alpha/2` and `1 - alpha/2` quantiles of the Student's t-distribution with `count(:ts) - 1` degrees of freedom.
+  * `alpha` (double, optional): The significance level for the interval. Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1. The interval is based on the `alpha/2` and `1 - alpha/2` quantiles of the Student's t-distribution with `count(:ts) - 1` degrees of freedom.
 
   Returns a vector `[lower-bound, upper-bound, t0]`.
 
@@ -614,9 +620,10 @@
 
   See also [[bootstrap-stats]] for input preparation and other confidence interval methods:
   [[ci-normal]], [[ci-basic]], [[ci-percentile]], [[ci-bc]], [[ci-bca]], [[ci-studentized]]."
-  ([boot-data] (ci-t boot-data 0.05))
-  ([{:keys [^double t0 ts stddev]} ^double alpha]
-   (let [a (m// alpha 2.0)
+  ([boot-data] (ci-t boot-data nil))
+  ([{:keys [^double t0 ts stddev]} alpha]
+   (let [alpha (opts/significance-level alpha)
+         a (m// alpha 2.0)
          ^double stddev (or stddev (stats/stddev ts))
          t (m/* stddev ^double (r/icdf (r/distribution :t {:degrees-of-freedom (m/dec (count ts))}) (m/- 1.0 a)))]
      [(m/- t0 t) (m/+ t0 t) t0])))

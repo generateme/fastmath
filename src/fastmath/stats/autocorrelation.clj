@@ -1,6 +1,7 @@
 (ns ^:no-doc fastmath.stats.autocorrelation
   "Autocorrelation of time series and residuals."
   (:require [fastmath.core :as m]
+            [fastmath.options :as opts]
             [fastmath.random :as r]
             [fastmath.vector :as v]
             [fastmath.stats.descriptive :refer [demean sum]]))
@@ -123,7 +124,7 @@
   * `lags` (long, optional): The maximum lag for which to calculate the PACF and CI.
     If omitted, calculates for lags up to `(dec (count data))`.
   * `alpha` (double, optional): The significance level for the confidence intervals.
-    Defaults to `0.05` (for a 95% CI).
+    Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1.
 
   Returns a map containing:
 
@@ -135,10 +136,10 @@
 
   See also [[pacf]], [[acf]], [[acf-ci]]."
   ([data] (pacf-ci data (m/long-dec (count data))))
-  ([data lags] (pacf-ci data lags 0.05))
-  ([data ^long lags ^double alpha]
-   (let [pacf-data (pacf data lags)
-         ci (p-acf-ci-value data alpha)]
+  ([data lags] (pacf-ci data lags nil))
+  ([data ^long lags alpha]
+   (let [ci (p-acf-ci-value data (opts/significance-level alpha))
+         pacf-data (pacf data lags)]
      {:ci ci
       :pacf pacf-data})))
 
@@ -158,7 +159,7 @@
     * If a sequence of numbers, calculates ACF for each lag specified in the sequence.
     * If omitted (1-arity call), calculates ACF for lags from 0 up to `(dec (count data))`.
   * `alpha` (double, optional): The significance level for the confidence intervals.
-    Defaults to `0.05` (for a 95% CI).
+    Defaults to `0.05` (for a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1.
 
   Returns a map containing:
 
@@ -174,9 +175,9 @@
 
   See also [[acf]], [[pacf]], [[pacf-ci]]."
   ([data] (acf-ci data (m/long-dec (count data))))
-  ([data lags] (acf-ci data lags 0.05))
-  ([data lags ^double alpha]
-   (let [ci (p-acf-ci-value data alpha)
+  ([data lags] (acf-ci data lags nil))
+  ([data lags alpha]
+   (let [ci (p-acf-ci-value data (opts/significance-level alpha))
          max-lag (long (if (number? lags) lags (reduce m/max 0 lags)))
          all-acf (vec (acf data max-lag))
          ;; Bartlett: the variance at lag k uses the correlations at the lags 1 to k-1

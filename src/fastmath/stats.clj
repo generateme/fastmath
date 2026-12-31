@@ -45,6 +45,8 @@
       time series data, such as Autocorrelation (ACF) and Partial Autocorrelation (PACF).
   *   **Histograms**: Functions for computing 1d and 2d (grid-based) histograms and estimating optimal binning strategies.
 
+  Options: a `nil` option is a missing one and takes its default. The significance level `alpha`, an option or an argument, lies between 0 and 1 (both excluded) and defaults to `0.05`; other values throw `ex-info`.
+
   This namespace aims to provide a robust set of statistical tools for data analysis
   and modeling within the Clojure ecosystem."
   (:require [fastmath.facade :refer [export]]

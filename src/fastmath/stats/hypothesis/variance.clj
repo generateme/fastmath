@@ -29,7 +29,7 @@
       - `:two-sided` (default): Variances are not equal (ratio != 1).
       - `:one-sided-greater`: Variance of `xs` is greater than variance of `ys` (ratio > 1).
       - `:one-sided-less`: Variance of `xs` is less than variance of `ys` (ratio < 1).
-    - `:alpha` (double, default `0.05`): Significance level for the confidence interval.
+    - `:alpha` (double, default `0.05`): Significance level for the confidence interval. Throws `ex-info` unless it is between 0 and 1.
 
   Returns a map containing:
 
@@ -49,7 +49,7 @@
   ([xs ys] (f-test xs ys {}))
   ([xs ys params]
    (let [{:keys [sides ^double alpha]
-          :or {sides :two-sided alpha 0.05}} (test-options params)
+          :or {sides :two-sided}} (test-options params)
          sides (known-sides sides :two-sided)
          nx (count xs)
          ny (count ys)

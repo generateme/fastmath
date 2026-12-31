@@ -81,7 +81,7 @@
   - `params` (map, optional):
     - `:method` (keyword, default `:pearson`): The coefficient: `:pearson`, `:spearman` or `:kendall`. Throws `ex-info` for other values.
     - `:sides` (keyword, default `:two-sided`): The alternative hypothesis: `:two-sided`, `:one-sided-greater` (positive correlation) or `:one-sided-less`. See [[p-value]] for other names.
-    - `:alpha` (double, default `0.05`): Significance level of the confidence interval (`:pearson` only).
+    - `:alpha` (double, default `0.05`): Significance level of the confidence interval (`:pearson` only). Throws `ex-info` unless it is between 0 and 1.
 
   Returns a map containing:
 
@@ -102,7 +102,7 @@
   ([xs ys] (correlation-test xs ys {}))
   ([xs ys params]
    (let [{:keys [method sides ^double alpha]
-          :or {method :pearson sides :two-sided alpha 0.05}} (test-options params)
+          :or {method :pearson sides :two-sided}} (test-options params)
          n (count xs)
          sides (known-sides sides :two-sided)
          method (or method :pearson)

@@ -20,6 +20,104 @@
   (sort [:asymptotic :agresti-coull :clopper-pearson :wilson :prop.test
          :cloglog :logit :probit :arcsine]))
 
+(defn- binomial-interval
+  "Implementation of [[binomial-ci]]. `alpha` is not checked: a one-sided bound uses `2 alpha`, which can exceed 1."
+  [^long number-of-successes ^long number-of-trials method ^double alpha]
+  (let [p (m// (double number-of-successes) number-of-trials)
+        alpha2 (m/* 0.5 alpha)
+        z (double (r/icdf r/default-normal (m/- 1.0 alpha2)))
+        z2 (m/* z z)
+        x0? (m/zero? number-of-successes)
+        xn? (m/== number-of-trials number-of-successes)]
+    (case method
+      :all (into {} (map #(vector % (binomial-interval number-of-successes number-of-trials % alpha))
+                         binomial-ci-methods))
+      :cloglog (let [logp (m/log p)
+                     mu (m/log (m/- logp))
+                     sd (m/* z (m/sqrt (-> (m/- 1.0 p) (m// number-of-trials) (m// p) (m// (m/* logp logp)))))
+                     lcl (cond
+                           x0? 0.0
+                           xn? (m/pow alpha2 (m// 1.0 number-of-trials))
+                           :else (m/exp (m/- (m/exp (m/+ mu sd)))))
+                     ucl (cond
+                           x0? (m/- 1.0 (m/pow alpha2 (m// 1.0 number-of-trials)))
+                           xn? 1.0
+                           :else (m/exp (m/- (m/exp (m/- mu sd)))))]
+                 [lcl ucl p])
+      :logit (let [logitp (m/- (m/log p) (m/log1p (m/- p)))
+                   sd (m/* z (m/sqrt (-> (m// 1.0 number-of-trials) (m// p) (m// (m/- 1.0 p)))))
+                   lcl (cond
+                         x0? 0.0
+                         xn? (m/pow alpha2 (m// 1.0 number-of-trials))
+                         :else (let [lcl (m/exp (m/- logitp sd))]
+                                 (m// lcl (m/inc lcl))))
+                   ucl (cond
+                         x0? (m/- 1.0 (m/pow alpha2 (m// 1.0 number-of-trials)))
+                         xn? 1.0
+                         :else (let [ucl (m/exp (m/+ logitp sd))]
+                                 (m// ucl (m/inc ucl))))]
+               [lcl ucl p])
+      :probit (let [probitp (double (r/icdf r/default-normal p))
+                    sd (m/* z (m/sqrt (-> (m/* p (m/- 1.0 p))
+                                          (m// number-of-trials)
+                                          (m// (m/sq (r/pdf r/default-normal probitp))))))
+                    lcl (cond
+                          x0? 0.0
+                          xn? (m/pow alpha2 (m// 1.0 number-of-trials))
+                          :else (r/cdf r/default-normal (m/- probitp sd)))
+                    ucl (cond
+                          x0? (m/- 1.0 (m/pow alpha2 (m// 1.0 number-of-trials)))
+                          xn? 1.0
+                          :else (r/cdf r/default-normal (m/+ probitp sd)))]
+                [lcl ucl p])
+      :prop.test (let [yatesn (m// (m/min 0.5 (m/abs (m/- number-of-successes (m/* number-of-trials 0.5))))
+                                   number-of-trials)
+                       nn (m/* 2.0 number-of-trials)
+                       z22n (m// z2 nn)
+                       z22n+ (m/inc (m/* 2.0 z22n))
+                       z22n2n (m// z22n nn)
+                       pc (m/- p yatesn)
+                       pl (if-not (m/pos? pc) 0.0
+                                  (m// (m/- (m/+ pc z22n) (m/* z (m/sqrt (m/+ (m/* pc (m// (m/- 1.0 pc) number-of-trials))
+                                                                              z22n2n))))
+                                       z22n+))
+                       pc (m/+ p yatesn)
+                       pu (if (m/>= pc 1.0) 1.0
+                              (m// (m/+ pc z22n (m/* z (m/sqrt (m/+ (m/* pc (m// (m/- 1.0 pc) number-of-trials))
+                                                                    z22n2n))))
+                                   z22n+))]
+                   [pl pu p])
+      :wilson (let [z2n (m// z2 number-of-trials)
+                    p1 (m/+ p (m/* 0.5 z2n))
+                    p2 (m/* z (m/sqrt (m// (m/+ (m/* p (m/- 1.0 p))
+                                                (m/* 0.25 z2n)) number-of-trials)))
+                    p3 (m/inc z2n)]
+                [(m// (m/- p1 p2) p3) (m// (m/+ p1 p2) p3) p])
+      :clopper-pearson (let [diff (m/- number-of-trials
+                                       number-of-successes)
+                             lclbeta (if x0? 1.0 (double (r/icdf
+                                                          (r/distribution :beta
+                                                                          {:alpha (m/inc diff)
+                                                                           :beta number-of-successes})
+                                                          (m/- 1.0 alpha2))))
+                             uclbeta (if xn? 0.0 (double (r/icdf
+                                                          (r/distribution :beta
+                                                                          {:alpha diff
+                                                                           :beta (m/inc number-of-successes)})
+                                                          alpha2)))]
+                         [(m/- 1.0 lclbeta) (m/- 1.0 uclbeta) p])
+      :agresti-coull (let [x (m/+ number-of-successes (m/* 0.5 z2))
+                           n (m/+ number-of-trials z2)
+                           p' (m// x n)
+                           zse (m/* z (m/sqrt (m/* p' (m// (m/- 1.0 p') n))))]
+                       [(m/- p' zse) (m/+ p' zse) p])
+      :arcsine (let [ap (m/asin (m/sqrt p))
+                     zn (m// z (m/* 2.0 (m/sqrt number-of-trials)))]
+                 [(m/sq (m/sin (m/max 0.0 (m/- ap zn))))
+                  (m/sq (m/sin (m/min m/HALF_PI (m/+ ap zn)))) p])
+      (let [zse (m/* z (m/sqrt (m/* p (m// (m/- 1.0 p) number-of-trials))))]
+        [(m/- p zse) (m/+ p zse) p]))))
+
 (defn binomial-ci
   "Calculates a confidence interval for a binomial proportion.
 
@@ -37,7 +135,7 @@
   - `method` (keyword, optional): The method used to calculate the confidence interval.
     Defaults to `:asymptotic`.
   - `alpha` (double, optional): The significance level (alpha) for the interval.
-    The confidence level is `1 - alpha`. Defaults to `0.05` (yielding a 95% CI).
+    The confidence level is `1 - alpha`. Defaults to `0.05` (yielding a 95% CI), also for `nil`. Throws `ex-info` unless it is between 0 and 1.
 
   Available `method` values:
 
@@ -65,102 +163,9 @@
   ([^long number-of-successes ^long number-of-trials]
    (binomial-ci number-of-successes number-of-trials :asymptotic))
   ([^long number-of-successes ^long number-of-trials method]
-   (binomial-ci number-of-successes number-of-trials method 0.05))
-  ([^long number-of-successes ^long number-of-trials method ^double alpha]
-   (let [p (m// (double number-of-successes) number-of-trials)
-         alpha2 (m/* 0.5 alpha)
-         z (double (r/icdf r/default-normal (m/- 1.0 alpha2)))
-         z2 (m/* z z)
-         x0? (m/zero? number-of-successes)
-         xn? (m/== number-of-trials number-of-successes)]
-     (case method
-       :all (into {} (map #(vector %1 (binomial-ci number-of-successes number-of-trials % alpha))
-                          binomial-ci-methods))
-       :cloglog (let [logp (m/log p)
-                      mu (m/log (m/- logp))
-                      sd (m/* z (m/sqrt (-> (m/- 1.0 p) (m// number-of-trials) (m// p) (m// (m/* logp logp)))))
-                      lcl (cond
-                            x0? 0.0
-                            xn? (m/pow alpha2 (m// 1.0 number-of-trials))
-                            :else (m/exp (m/- (m/exp (m/+ mu sd)))))
-                      ucl (cond
-                            x0? (m/- 1.0 (m/pow alpha2 (m// 1.0 number-of-trials)))
-                            xn? 1.0
-                            :else (m/exp (m/- (m/exp (m/- mu sd)))))]
-                  [lcl ucl p])
-       :logit (let [logitp (m/- (m/log p) (m/log1p (m/- p)))
-                    sd (m/* z (m/sqrt (-> (m// 1.0 number-of-trials) (m// p) (m// (m/- 1.0 p)))))
-                    lcl (cond
-                          x0? 0.0
-                          xn? (m/pow alpha2 (m// 1.0 number-of-trials))
-                          :else (let [lcl (m/exp (m/- logitp sd))]
-                                  (m// lcl (m/inc lcl))))
-                    ucl (cond
-                          x0? (m/- 1.0 (m/pow alpha2 (m// 1.0 number-of-trials)))
-                          xn? 1.0
-                          :else (let [ucl (m/exp (m/+ logitp sd))]
-                                  (m// ucl (m/inc ucl))))]
-                [lcl ucl p])
-       :probit (let [probitp (double (r/icdf r/default-normal p))
-                     sd (m/* z (m/sqrt (-> (m/* p (m/- 1.0 p))
-                                           (m// number-of-trials)
-                                           (m// (m/sq (r/pdf r/default-normal probitp))))))
-                     lcl (cond
-                           x0? 0.0
-                           xn? (m/pow alpha2 (m// 1.0 number-of-trials))
-                           :else (r/cdf r/default-normal (m/- probitp sd)))
-                     ucl (cond
-                           x0? (m/- 1.0 (m/pow alpha2 (m// 1.0 number-of-trials)))
-                           xn? 1.0
-                           :else (r/cdf r/default-normal (m/+ probitp sd)))]
-                 [lcl ucl p])
-       :prop.test (let [yatesn (m// (m/min 0.5 (m/abs (m/- number-of-successes (m/* number-of-trials 0.5))))
-                                    number-of-trials)
-                        nn (m/* 2.0 number-of-trials)
-                        z22n (m// z2 nn)
-                        z22n+ (m/inc (m/* 2.0 z22n))
-                        z22n2n (m// z22n nn)
-                        pc (m/- p yatesn)
-                        pl (if-not (m/pos? pc) 0.0
-                                   (m// (m/- (m/+ pc z22n) (m/* z (m/sqrt (m/+ (m/* pc (m// (m/- 1.0 pc) number-of-trials))
-                                                                               z22n2n))))
-                                        z22n+))
-                        pc (m/+ p yatesn)
-                        pu (if (m/>= pc 1.0) 1.0
-                               (m// (m/+ pc z22n (m/* z (m/sqrt (m/+ (m/* pc (m// (m/- 1.0 pc) number-of-trials))
-                                                                     z22n2n))))
-                                    z22n+))]
-                    [pl pu p])
-       :wilson (let [z2n (m// z2 number-of-trials)
-                     p1 (m/+ p (m/* 0.5 z2n))
-                     p2 (m/* z (m/sqrt (m// (m/+ (m/* p (m/- 1.0 p))
-                                                 (m/* 0.25 z2n)) number-of-trials)))
-                     p3 (m/inc z2n)]
-                 [(m// (m/- p1 p2) p3) (m// (m/+ p1 p2) p3) p])
-       :clopper-pearson (let [diff (m/- number-of-trials
-                                        number-of-successes)
-                              lclbeta (if x0? 1.0 (double (r/icdf
-                                                           (r/distribution :beta
-                                                                           {:alpha (m/inc diff)
-                                                                            :beta number-of-successes})
-                                                           (m/- 1.0 alpha2))))
-                              uclbeta (if xn? 0.0 (double (r/icdf
-                                                           (r/distribution :beta
-                                                                           {:alpha diff
-                                                                            :beta (m/inc number-of-successes)})
-                                                           alpha2)))]
-                          [(m/- 1.0 lclbeta) (m/- 1.0 uclbeta) p])
-       :agresti-coull (let [x (m/+ number-of-successes (m/* 0.5 z2))
-                            n (m/+ number-of-trials z2)
-                            p' (m// x n)
-                            zse (m/* z (m/sqrt (m/* p' (m// (m/- 1.0 p') n))))]
-                        [(m/- p' zse) (m/+ p' zse) p])
-       :arcsine (let [ap (m/asin (m/sqrt p))
-                      zn (m// z (m/* 2.0 (m/sqrt number-of-trials)))]
-                  [(m/sq (m/sin (m/max 0.0 (m/- ap zn))))
-                   (m/sq (m/sin (m/min m/HALF_PI (m/+ ap zn)))) p])
-       (let [zse (m/* z (m/sqrt (m/* p (m// (m/- 1.0 p) number-of-trials))))]
-         [(m/- p zse) (m/+ p zse) p])))))
+   (binomial-ci number-of-successes number-of-trials method nil))
+  ([^long number-of-successes ^long number-of-trials method alpha]
+   (binomial-interval number-of-successes number-of-trials method (opts/significance-level alpha))))
 
 (defn binomial-test
   "Performs an exact test of a simple null hypothesis about the probability of success
@@ -184,7 +189,7 @@
   - `xs` (sequence): Sample data (used in the alternative call signature).
   - `params` (map, optional): Options map:
     - `:p` (double, default `0.5`): The hypothesized probability of success under the null hypothesis.
-    - `:alpha` (double, default `0.05`): Significance level for confidence interval calculation.
+    - `:alpha` (double, default `0.05`): Significance level for confidence interval calculation. Throws `ex-info` unless it is between 0 and 1.
     - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis.
       - `:two-sided` (default): True probability `p` is not equal to the hypothesized `p`.
       - `:one-sided-greater`: True probability `p` is greater than the hypothesized `p`.
@@ -216,7 +221,7 @@
      (binomial-test xs maybe-params {})))
   ([^long number-of-successes ^long number-of-trials params]
    (let [{:keys [^double alpha ^double p ci-method sides]
-          :or {alpha 0.05 p 0.5 ci-method :asymptotic sides :two-sided}} (test-options params)
+          :or {p 0.5 ci-method :asymptotic sides :two-sided}} (test-options params)
          sides (known-sides sides :two-sided)
          distr (r/distribution :binomial {:trials number-of-trials :p p})]
      {:p-value (p-value distr (double number-of-successes) sides)
@@ -231,7 +236,7 @@
       :estimate (m// (double number-of-successes) number-of-trials)
       :ci-method ci-method
       :confidence-interval (let [ci (fn [method]
-                                      (let [bci (partial binomial-ci number-of-successes number-of-trials method)]
+                                      (let [bci (partial binomial-interval number-of-successes number-of-trials method)]
                                         (sides-case sides
                                                     (vec (butlast (bci alpha)))
                                                     [(first (bci (m/* alpha 2.0))) 1.0]
@@ -300,7 +305,7 @@
       * `2/3`: Cressie-Read test (default, [[cressie-read-test]]).
   * `:p` (seq of numbers or distribution): Expected probabilities/weights (for GOF with counts)
     or a `fastmath.random` distribution object (for GOF with data). Ignored for independence tests.
-  * `:alpha` (double, default: `0.05`): Significance level for confidence intervals.
+  * `:alpha` (double, default: `0.05`): Significance level for confidence intervals. Throws `ex-info` unless it is between 0 and 1.
   * `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
     (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
   * `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
@@ -334,7 +339,7 @@
   ([contingency-table-or-xs] (power-divergence-test contingency-table-or-xs {}))
   ([contingency-table-or-xs params]
    (let [{:keys [^double lambda ci-sides sides p ^double alpha ^long bootstrap-samples ^long ddof bins rng]
-          :or {lambda m/TWO_THIRD sides :one-sided-greater ci-sides :two-sided alpha 0.05 bootstrap-samples 1000 ddof 0}} (test-options params)
+          :or {lambda m/TWO_THIRD sides :one-sided-greater ci-sides :two-sided bootstrap-samples 1000 ddof 0}} (test-options params)
          sides (known-sides sides :one-sided-greater)
          ci-sides (known-sides ci-sides :two-sided)
          {:keys [df stat yates] :as res} (-> (cond
@@ -440,7 +445,7 @@
   - `contingency-table`: Rows `[[a b] [c d]]` or a map with pairs of categories as keys, as returned by [[contingency-table]]; the categories are sorted, a missing one counts as zeros. Throws `ex-info` for a larger table, for categories which cannot be sorted and for values which are not counts.
   - `params` (map, optional):
     - `:sides` (keyword, default `:two-sided`): The alternative hypothesis: `:two-sided`, `:one-sided-greater` (the odds ratio is greater than 1) or `:one-sided-less`. See [[p-value]] for other names.
-    - `:alpha` (double, default `0.05`): Significance level of the confidence interval.
+    - `:alpha` (double, default `0.05`): Significance level of the confidence interval. Throws `ex-info` unless it is between 0 and 1.
 
   Returns a map containing:
 
@@ -457,7 +462,7 @@
   ([contingency-table] (fisher-exact-test contingency-table {}))
   ([contingency-table params]
    (let [{:keys [sides ^double alpha]
-          :or {sides :two-sided alpha 0.05}} (test-options params)
+          :or {sides :two-sided}} (test-options params)
          sides (known-sides sides :two-sided)
          [^long a ^long b ^long c ^long d] (table-2x2 contingency-table false)
          row1 (m/long-add a b)

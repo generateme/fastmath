@@ -77,8 +77,8 @@
         skipped (fn ^long [^double tail]
                   (if probabilities
                     (ranks/quantile probabilities tail)
-                    (let [upper (double (r/icdf r/default-normal (m/- 1.0 tail)))]
-                      (m/inc (long (m/floor (m/- (m/* 0.5 size) (if correct? 0.5 0.0) (m/* upper ci-stddev))))))))
+                    (let [lower (double (r/icdf r/default-normal tail))]
+                      (m/inc (long (m/max 0.0 (m/floor (m/+ (m/* 0.5 size) (if correct? -0.5 0.0) (m/* lower ci-stddev)))))))))
         bound (fn [^double tail from-top?]
                 (cond (not valid?) ##NaN
                       (m/zero? tail) (if from-top? ##Inf ##-Inf)
@@ -128,7 +128,7 @@
     - `:mu` (double, default `0.0`): Shift between the samples under the null hypothesis.
     - `:method` (keyword): `:exact` or `:approximate` (normal approximation). By default the exact distribution is used when both samples have less than 50 values. Tied values always select `:approximate`. The time of the exact distribution grows quickly: 0.4 s for two samples of 300 values, over 10 s for 800.
     - `:correct?` (boolean, default `true`): Continuity correction of the normal approximation.
-    - `:alpha` (double, default `0.05`): Significance level of the confidence interval.
+    - `:alpha` (double, default `0.05`): Significance level of the confidence interval. Throws `ex-info` unless it is between 0 and 1.
 
   Returns a map containing:
 
@@ -147,7 +147,7 @@
   ([xs ys] (mann-whitney-test xs ys {}))
   ([xs ys params]
    (let [{:keys [sides ^double mu method correct? ^double alpha]
-          :or {sides :two-sided mu 0.0 correct? true alpha 0.05}} (test-options params)
+          :or {sides :two-sided mu 0.0 correct? true}} (test-options params)
          sides (known-sides sides :two-sided)
          sorted-xs (sorted-doubles (unify-zeros xs))
          sorted-ys (sorted-doubles (unify-zeros ys))
@@ -186,7 +186,7 @@
     - `:mu` (double, default `0.0`): Center of the symmetry under the null hypothesis.
     - `:method` (keyword): `:exact` or `:approximate` (normal approximation). By default the exact distribution is used for less than 50 values. Values equal to `mu` and ties always select `:approximate`.
     - `:correct?` (boolean, default `true`): Continuity correction of the normal approximation.
-    - `:alpha` (double, default `0.05`): Significance level of the confidence interval.
+    - `:alpha` (double, default `0.05`): Significance level of the confidence interval. Throws `ex-info` unless it is between 0 and 1.
 
   Returns a map containing:
 
@@ -206,7 +206,7 @@
   ([xs ys-or-params]
    (if (or (nil? ys-or-params) (map? ys-or-params))
      (let [{:keys [sides ^double mu method correct? ^double alpha]
-            :or {sides :two-sided mu 0.0 correct? true alpha 0.05}} (test-options ys-or-params)
+            :or {sides :two-sided mu 0.0 correct? true}} (test-options ys-or-params)
            sides (known-sides sides :two-sided)
            used (remove (fn [^double x] (m/zero? (m/- x mu))) xs)
            sorted-xs (sorted-doubles (unify-zeros used))

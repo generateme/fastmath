@@ -27,3 +27,9 @@
   (t/is (m/nan? (sut/t-upper-tail 1 0 1)))
   (t/is (zero? (sut/chi-squared-upper-tail 1.0e5 3 1.0)) "underflow")
   (t/is (m/delta-eq 1.0 (sut/chi-squared-upper-tail 1.0 3 1.0e6)) "large noncentrality"))
+
+(t/deftest studentized-range-far-tail
+  ;; proportional to q^-df
+  (let [[a b] (map #(sut/studentized-range-upper-tail % 3 5) [1.0e10 1.0e20])]
+    (t/is (rel-eq 1.0e50 (/ a b) 1.0e-6)))
+  (t/is (zero? (sut/studentized-range-upper-tail 200 3 1.0e6)) "underflow"))

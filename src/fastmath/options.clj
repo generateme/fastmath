@@ -1,5 +1,6 @@
 (ns ^:no-doc fastmath.options
-  "Maps of options: missing values and errors.")
+  "Options and arguments: missing values, checks and errors."
+  (:require [fastmath.core :as m]))
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
@@ -14,3 +15,11 @@
   "Returns the `options` map without the keys having a `nil` value, so a `nil` option is a missing option and takes its default. `nil` options give `{}`."
   [options]
   (into {} (remove (comp nil? val)) options))
+
+(defn significance-level
+  "Returns `alpha` as a double, `0.05` for `nil`. Throws `ex-info` unless it is a number between 0 and 1, both excluded."
+  ^double [alpha]
+  (cond
+    (nil? alpha) 0.05
+    (and (number? alpha) (m/< 0.0 (double alpha) 1.0)) (double alpha)
+    :else (invalid-option! :alpha alpha "a number between 0 and 1")))

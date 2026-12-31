@@ -21,7 +21,7 @@
 
   - `xss` (sequence of sequences): The groups.
   - `params` (map, optional):
-    - `:alpha` (double, default `0.05`): Family-wise significance level of the confidence intervals.
+    - `:alpha` (double, default `0.05`): Family-wise significance level of the confidence intervals. Throws `ex-info` unless it is between 0 and 1.
 
   Returns a sequence of maps, one for each pair of groups, containing:
 
@@ -39,8 +39,7 @@
   See also [[one-way-anova-test]], [[adjust-p-values]]."
   ([xss] (tukey-hsd-test xss {}))
   ([xss params]
-   (let [{:keys [^double alpha]
-          :or {alpha 0.05}} (test-options params)
+   (let [{:keys [^double alpha]} (test-options params)
          k (count xss)
          {:keys [n ^long DFe ^double MSe]} (anova xss)
          sizes (vec n)

@@ -1194,7 +1194,7 @@
 
   - `group1`, `group2` (sequences of numbers): The groups, also as one pair `[group1 group2]`.
   - `params` (map, optional):
-    - `:alpha` (double, default `0.05`): Significance level.
+    - `:alpha` (double, default `0.05`): Significance level. Throws `ex-info` unless it is between 0 and 1.
 
   Returns a vector `[lower-bound upper-bound d]`, `d` is the value of [[cohens-d]]. The bounds are `NaN` when `d` is not finite.
 
@@ -1202,8 +1202,7 @@
   ([[group1 group2]] (cohens-d-ci group1 group2 {}))
   ([group1 group2] (cohens-d-ci group1 group2 {}))
   ([group1 group2 params]
-   (let [{:keys [^double alpha]
-          :or {alpha 0.05}} (test-options params)
+   (let [{:keys [^double alpha]} (test-options params)
          n1 (count group1)
          n2 (count group2)
          d (cohens-d group1 group2)
@@ -1224,15 +1223,14 @@
 
   - `xss` (sequence of sequences): The groups.
   - `params` (map, optional):
-    - `:alpha` (double, default `0.05`): Significance level of the two-sided interval. The interval with `:alpha` 0.1 excludes 0 exactly when [[one-way-anova-test]] is significant at 0.05.
+    - `:alpha` (double, default `0.05`): Significance level of the two-sided interval. The interval with `:alpha` 0.1 excludes 0 exactly when [[one-way-anova-test]] is significant at 0.05. Throws `ex-info` unless it is between 0 and 1.
 
   Returns a vector `[lower-bound upper-bound eta-sq]`, `eta-sq` is the value of [[anova-eta-sq]]. The bounds are cut at 0. They are `NaN` when the F statistic is not finite.
 
   See also [[anova-eta-sq]], [[cohens-d-ci]], [[one-way-anova-test]]."
   ([xss] (anova-eta-sq-ci xss {}))
   ([xss params]
-   (let [{:keys [^double alpha]
-          :or {alpha 0.05}} (test-options params)
+   (let [{:keys [^double alpha]} (test-options params)
          {:keys [^long DFt ^long DFe ^double MSt ^double MSe]} (anova xss)
          F (m// MSt MSe)
          bound (fn [^double tail]

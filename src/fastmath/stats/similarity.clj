@@ -77,7 +77,7 @@
   - `method` (keyword): Dissimilarity method to use, see below.
   - `P-observed` (sequence of numbers): Frequencies, probabilities, or raw data.
   - `Q-expected` (sequence of numbers, or distribution object): Frequencies, probabilities, raw data, or a distribution object to compare `P-observed` against.
-  - `opts` (map, optional):
+  - `params` (map, optional):
     - `:probabilities?` (boolean): Whether `P-observed`/`Q-expected` are normalized to probabilities (summing to `1`) before computing the distance. Defaults to `true`.
     - `:bins` (long or keyword): Number of bins, or a bin-count estimation method, used to turn raw `P-observed`/`Q-expected` data into histograms, see [[histogram]] and [[estimate-bins]].
     - `:remove-zeros?` (boolean): Whether to drop paired entries where either `P-observed` or `Q-expected` is zero before computing the distance. Defaults to `false`.
@@ -189,7 +189,7 @@
   - `method` (keyword): Similarity method to use, see below.
   - `P-observed` (sequence of numbers): Frequencies, probabilities, or raw data.
   - `Q-expected` (sequence of numbers, or distribution object): Frequencies, probabilities, raw data, or a distribution object to compare `P-observed` against.
-  - `opts` (map, optional):
+  - `params` (map, optional):
     - `:probabilities?` (boolean): Whether `P-observed`/`Q-expected` are normalized to probabilities (summing to `1`) before computing the similarity. Defaults to `true`.
     - `:bins` (long or keyword): Number of bins, or a bin-count estimation method, used to turn raw `P-observed`/`Q-expected` data into histograms, see [[histogram]] and [[estimate-bins]].
     - `:epsilon` (double): Small number substituted for `0.0` wherever a division would otherwise be undefined. Defaults to `1.0e-6`.

@@ -27,7 +27,7 @@
 (defn- test-one-sample
   [xs params]
   (let [{:keys [^double alpha sides ^double mu]
-         :or {alpha 0.05 sides :two-sided mu 0.0}} (test-options params)
+         :or {sides :two-sided mu 0.0}} (test-options params)
         sides (known-sides sides :two-sided)
         axs (m/seq->double-array xs)
         n (alength axs)
@@ -56,7 +56,7 @@
 
   - `xs` (seq of numbers): The sample data.
   - `params` (map, optional): Options map:
-    - `:alpha` (double, default `0.05`): Significance level for the confidence interval.
+    - `:alpha` (double, default `0.05`): Significance level for the confidence interval. Throws `ex-info` unless it is between 0 and 1.
     - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis.
       - `:two-sided` (default): The true mean is not equal to `mu`.
       - `:one-sided-greater`: The true mean is greater than `mu`.
@@ -109,7 +109,7 @@
 
   - `xs` (seq of numbers): The sample data.
   - `params` (map, optional): Options map:
-    - `:alpha` (double, default `0.05`): Significance level for the confidence interval.
+    - `:alpha` (double, default `0.05`): Significance level for the confidence interval. Throws `ex-info` unless it is between 0 and 1.
     - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis.
       - `:two-sided` (default): The true mean is not equal to `mu`.
       - `:one-sided-greater`: The true mean is greater than `mu`.
@@ -160,7 +160,7 @@
 (defn- test-two-samples-not-paired
   [xs ys params]
   (let [{:keys [^double alpha sides ^double mu equal-variances?]
-         :or {alpha 0.05 sides :two-sided mu 0.0 equal-variances? false}} (test-options params)
+         :or {sides :two-sided mu 0.0 equal-variances? false}} (test-options params)
         sides (known-sides sides :two-sided)
         axs (m/seq->double-array xs)
         ays (m/seq->double-array ys)
@@ -205,7 +205,7 @@
   - `xs` (seq of numbers): The first sample.
   - `ys` (seq of numbers): The second sample.
   - `params` (map, optional): Options map:
-    - `:alpha` (double, default `0.05`): Significance level for the confidence interval.
+    - `:alpha` (double, default `0.05`): Significance level for the confidence interval. Throws `ex-info` unless it is between 0 and 1.
     - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis.
       - `:two-sided` (default): The true difference in means is not equal to `mu`.
       - `:one-sided-greater`: The true difference (`mean(xs) - mean(ys)` or `mean(diff)`) is greater than `mu`.
@@ -273,7 +273,7 @@
   - `xs` (seq of numbers): The first sample.
   - `ys` (seq of numbers): The second sample.
   - `params` (map, optional): Options map:
-    - `:alpha` (double, default `0.05`): Significance level for the confidence interval.
+    - `:alpha` (double, default `0.05`): Significance level for the confidence interval. Throws `ex-info` unless it is between 0 and 1.
     - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis.
       - `:two-sided` (default): The true difference in means is not equal to `mu`.
       - `:one-sided-greater`: The true difference in means (`mean(xs) - mean(ys)`) is greater than `mu`.

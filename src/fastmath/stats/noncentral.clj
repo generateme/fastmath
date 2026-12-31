@@ -99,16 +99,19 @@
         below (double-array (map (fn [i] (normal-cdf (position i))) (range size)))
         weights (double-array (map (fn [^long i] (m/* k step m/INV_SQRT2PI (m/exp (m/* -0.5 (m/sq (position i)))) (m/pow (Array/aget below i) k-))) (range size)))]
     (fn [^double w]
-      (let [n (m/max size (m/long-inc (long (m/ceil (m// (m/+ 18.0 (m/* 0.5 w)) step)))))]
-        (loop [i (long 0) total 0.0]
-          (if (m/== i n)
-            (m/min 1.0 total)
-            (let [z (m/+ lower (m/* i step))
-                  tabulated? (m/< i size)
-                  p (if tabulated? (Array/aget below i) 1.0)
-                  weight (if tabulated? (Array/aget weights i) (m/* k step m/INV_SQRT2PI (m/exp (m/* -0.5 z z))))
-                  outside (m/min 1.0 (if (m/< (m/- z w) -38.0) 0.0 (m// (normal-cdf (m/- z w)) p)))]
-              (recur (m/inc i) (m/- total (m/* weight (m/expm1 (m/* k- (m/log1p (m/- outside))))))))))))))
+      ;; at most k^2 P(z > w / sqrt(2)), which underflows
+      (if (m/> w 55.0)
+        0.0
+        (let [n (m/max size (m/long-inc (long (m/ceil (m// (m/+ 18.0 (m/* 0.5 w)) step)))))]
+          (loop [i (long 0) total 0.0]
+            (if (m/== i n)
+              (m/min 1.0 total)
+              (let [z (m/+ lower (m/* i step))
+                    tabulated? (m/< i size)
+                    p (if tabulated? (Array/aget below i) 1.0)
+                    weight (if tabulated? (Array/aget weights i) (m/* k step m/INV_SQRT2PI (m/exp (m/* -0.5 z z))))
+                    outside (m/min 1.0 (if (m/< (m/- z w) -38.0) 0.0 (m// (normal-cdf (m/- z w)) p)))]
+                (recur (m/inc i) (m/- total (m/* weight (m/expm1 (m/* k- (m/log1p (m/- outside)))))))))))))))
 
 (defn studentized-range-upper-tail
   "`P(Q > q)` for the studentized range of `k` means with `df` degrees of freedom."

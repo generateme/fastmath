@@ -32,7 +32,7 @@
 
   - `xs` (sequence of numbers): The sample.
   - `distribution`: A `fastmath.random` distribution.
-  - `opts` (map, optional):
+  - `params` (map, optional):
     - `:sorted?` (boolean, default `false`): Set to `true` when `xs` is already sorted ascending, to skip sorting.
 
   Returns the statistic as a double, in `[0, 1]`. Throws `ex-info` for empty `xs`. The result is `NaN` when the cumulative distribution function returns `NaN`.
@@ -59,7 +59,7 @@
 
   - `xs` (sequence of numbers): The sample.
   - `distribution`: A `fastmath.random` distribution.
-  - `opts` (map, optional):
+  - `params` (map, optional):
     - `:sorted?` (boolean, default `false`): Set to `true` when `xs` is already sorted ascending, to skip sorting.
 
   Returns the statistic as a double, non-negative. Throws `ex-info` for empty `xs`. The result is `NaN` when the cumulative distribution function returns `NaN`.
@@ -87,7 +87,7 @@
 
   - `xs` (sequence of numbers): The sample.
   - `distribution`: A `fastmath.random` distribution.
-  - `opts` (map, optional):
+  - `params` (map, optional):
     - `:variant` (keyword, default `:ad`): One of `:ad`, `:adr`, `:adl`, `:ad2r`, `:ad2l`, `:ad2`.
     - `:sorted?` (boolean, default `false`): Set to `true` when `xs` is already sorted ascending, to skip sorting.
 
@@ -142,7 +142,7 @@
     - A sequence of numbers (`ys`). In this case, an empirical distribution is
       estimated from `ys` using Kernel Density Estimation (KDE) or an enumerated
       distribution (see `:kernel` option).
-  - `opts` (map, optional): Options map:
+  - `params` (map, optional): Options map:
     - `:sides` (keyword, default `:right`): Specifies the side(s) of the
       A^2 statistic's distribution used for p-value calculation.
       - `:right` (default): Tests if the observed A^2 statistic is significantly
@@ -195,7 +195,7 @@
   - `distribution-or-ys` (optional):
     - A `fastmath.random` distribution object to test against. If omitted, defaults to the standard normal distribution (`fastmath.random/default-normal`).
     - A sequence of numbers (`ys`). In this case, an empirical distribution is estimated from `ys` using Kernel Density Estimation (KDE) or an enumerated distribution (see `:kernel` option).
-  - `opts` (map, optional): Options map:
+  - `params` (map, optional): Options map:
     - `:sides` (keyword, default `:right`): Specifies the side(s) of the statistic's distribution used for the p-value.
       - `:right` (default): Tests if the observed statistic is significantly large (indicating poor fit).
       - `:left`: Tests if the observed statistic is significantly small.
@@ -274,7 +274,7 @@
     - A sequence of numbers (`ys`). In this case, an empirical distribution is
       estimated from `ys` using Kernel Density Estimation (KDE) or an enumerated
       distribution (see `:kernel` option).
-  - `opts` (map, optional): Options map:
+  - `params` (map, optional): Options map:
     - `:sides` (keyword, default `:two-sided`): Specifies the alternative hypothesis
       regarding the difference between the ECDF of `xs` and the reference CDF.
       - `:two-sided` (default): Tests if the ECDF of `xs` is different from the reference CDF.
@@ -414,7 +414,7 @@
 
   - `xs` (seq of numbers): The first sample.
   - `ys` (seq of numbers): The second sample.
-  - `opts` (map, optional): Options map:
+  - `params` (map, optional): Options map:
     - `:method` (keyword, optional): Specifies the calculation method for the p-value.
         - `:exact`: Attempts an exact calculation (suitable for small samples, sensitive to ties). Default if `nx * ny < 10000`.
         - `:approximate`: Uses the asymptotic Kolmogorov distribution (suitable for larger samples). Default otherwise.

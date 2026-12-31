@@ -74,12 +74,9 @@
 ;; helpers of the tests
 
 (defn test-options
-  "Options of a test or a confidence interval, a `nil` option is a missing one. Throws `ex-info` for `:alpha` which is not between 0 and 1."
+  "Options of a test or a confidence interval, a `nil` option is a missing one. `:alpha` is always present and valid (see [[fastmath.options/significance-level]])."
   [params]
-  (let [{:keys [alpha] :as options} (opts/drop-nil-options params)]
-    (when-not (or (nil? alpha) (and (number? alpha) (m/< 0.0 (double alpha) 1.0)))
-      (opts/invalid-option! :alpha alpha "a number between 0 and 1"))
-    options))
+  (update (opts/drop-nil-options params) :alpha opts/significance-level))
 
 (defn root-around
   "The argument at which monotone `f` equals `target`, searched from `x0` in both directions."

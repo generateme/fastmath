@@ -147,6 +147,33 @@
           alpha [0 1 -0.1 2 ##NaN "0.05"]]
     (t/is (= :alpha (:option (try (f {:alpha alpha}) (catch clojure.lang.ExceptionInfo e (ex-data e))))) (str test-name alpha))))
 
+(def ^:private positional-alpha-intervals
+  (let [replicates (delay (boot/bootstrap sample-1 sut/mean {:samples 100 :rng (r/rng :jdk 1)}))]
+    (into {:ci #(sut/ci sample-1 %) :binomial-ci #(sut/binomial-ci 3 10 :wilson %) :binomial-ci-all #(sut/binomial-ci 3 10 :all %)
+           :acf-ci #(sut/acf-ci sample-1 3 %) :pacf-ci #(sut/pacf-ci sample-1 3 %)}
+          (for [[k f] {:normal boot/ci-normal :basic boot/ci-basic :percentile boot/ci-percentile :bc boot/ci-bc :bca boot/ci-bca
+                       :studentized boot/ci-studentized :t boot/ci-t}]
+            [k #(f @replicates %)]))))
+
+(t/deftest positional-alpha-test
+  (doseq [[interval-name f] positional-alpha-intervals]
+    (t/is (= (f nil) (f 0.05)) (name interval-name))
+    (t/is (not= (f 0.3) (f 0.05)) (name interval-name))
+    (doseq [alpha [0 1 -0.1 2 ##NaN "0.05"]]
+      (t/is (= :alpha (:option (try (f alpha) (catch clojure.lang.ExceptionInfo e (ex-data e))))) (str interval-name alpha)))))
+
+(t/deftest extreme-alpha-test
+  (doseq [[test-name f] alpha-tests
+          alpha [1.0e-300 1.0e-60 1.0e-17 0.6 0.999999]
+          sides [:two-sided :greater]]
+    (t/is (not= ::timeout (deref (future (doall (f {:alpha alpha :sides sides}))) 10000 ::timeout)) (str test-name alpha sides)))
+  (t/testing "a lower level gives an interval which is not narrower"
+    (doseq [f [#(sut/mann-whitney-test sample-1 (conj sample-2 1.83) %) #(first (sut/tukey-hsd-test sample-groups %))]
+            :let [widths (map #(let [[a b] (:confidence-interval (f {:alpha %}))] (- b a)) [0.9 0.5 0.05 1.0e-3 1.0e-17 1.0e-60 1.0e-300])]]
+      (t/is (apply <= widths))))
+  ;; (0.3 - qnorm(0.4) * sqrt(0.3 * 0.7 / 10)) is above the estimate
+  (t/is (m/delta-eq 0.33671348319096583 (first (:confidence-interval (sut/binomial-test 3 10 {:sides :greater :alpha 0.6})))) "one-sided bound for alpha above 0.5"))
+
 (t/deftest exports-test
   (doseq [[_ v] (ns-publics 'fastmath.stats)
           :let [{:keys [file line]} (meta v)]]
