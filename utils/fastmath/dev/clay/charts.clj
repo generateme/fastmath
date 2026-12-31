@@ -14,9 +14,12 @@
             [clojure2d.color :as c]
             [fastmath.core :as m]
             [fastmath.complex :as cplx]
+            [fastmath.fitdistr :as fitdistr]
             [fastmath.random :as r]
             [fastmath.signal.iir :as iir]
             [fastmath.solver :as solver]
+            [fastmath.stats :as stats]
+            [fastmath.stats.hypothesis.common :refer [canonical-sides]]
             [fastmath.transform :as t]
             [fastmath.transform.wavelets :as wv]
             [fastmath.vector :as v]
@@ -1266,3 +1269,355 @@
                           :formatter (fn [v] (str (long (m/floor (double v)))))}}
              :labels (merge {:x (if frequency? "frequency band (low to high)" "natural order") :y "level"} (labels options))}
             width (long (or height (m/long-min 800 (m/long-add 100 (m/long-mult 80 depth))))))))
+
+;; ## Statistics
+;;
+;; The statistics come from fastmath: cljplot2 has other defaults (bins, bandwidths, quantiles).
+
+(def ^:private emphasis-colour "Observed statistics, p-values and distances." [214 39 40])
+
+(def ^:private null-colour [120 120 120])
+
+(defn- labelled-pairs
+  "`[label value]` pairs as given; a single value without a label gets `label`."
+  [values label]
+  (if (and (sequential? values) (vector? (first values)) (= 2 (count (first values))) (not (number? (ffirst values))))
+    values
+    [[label values]]))
+
+(defn- curves-chart
+  "Curves of `[label f]` pairs over `domain`, coloured by the label. `chart/function`, because `chart/line` snaps the
+  vertices to the pixels and a smooth curve gets wavy."
+  [curves domain]
+  (chart/function {:f (vec curves) :domain domain :mapping {:color :function} :line-width 2}))
+
+(defn- finite-domain
+  "The range of the finite `values` extended by `margin` (a fraction of it) at both ends."
+  [values ^double margin]
+  (let [finite (filter m/valid-double? values)
+        lo (double (reduce m/min finite))
+        hi (double (reduce m/max finite))
+        pad (if (m/== lo hi) (m/max 1.0 (m/* 0.1 (m/abs lo))) (m/* margin (m/- hi lo)))]
+    [(m/- lo pad) (m/+ hi pad)]))
+
+(defn histogram
+  "Bars of one result of `fastmath.stats/histogram`, or of `[label result]` pairs drawn over each other in translucent
+  colours; the bar of constant data is one unit wide. Options: `:density?` (the area of the bars is 1, default counts), `:curves` (`[label f]` pairs, e.g. a density
+  estimate; needs `:density?`), `:markers` (`[label x]` pairs, dashed vertical lines, e.g. the mean and the median),
+  `:rug` (numbers drawn as ticks along the x axis), `:x-domain`, `:y-domain`, `:title`, `:x`, `:y` (default \"count\" or
+  \"density\"), `:width` (700), `:height` (400)."
+  [histograms {:keys [density? curves markers rug width height] :or {width 700 height 400} :as options}]
+  (let [pairs (labelled-pairs histograms "data")
+        rows (for [[label h] pairs
+                   {:keys [min max count probability]} (:bins-maps h)
+                   :let [constant? (m/== (double min) (double max))
+                         lo (if constant? (m/- (double min) 0.5) (double min))
+                         hi (if constant? (m/+ (double max) 0.5) (double max))]]
+               {:lo lo :hi hi :base 0.0 :entry label
+                :y (if density? (m// (double probability) (m/- hi lo)) (double count))})
+        domain (or (:x-domain options) (finite-domain (concat (mapcat (juxt :lo :hi) rows) (map second markers)) 0.02))
+        entries (vec (distinct (concat (map first pairs) (map first curves) (map first markers))))
+        scales (y-scales options)]
+    (render (cond-> {:charts (cond-> [(chart/rect {:data rows :mapping {:x0 :lo :x1 :hi :y0 :base :y1 :y :color :entry}
+                                                   :alpha (if (next pairs) 0.45 0.6)})]
+                               (seq curves) (conj (curves-chart curves domain))
+                               (seq markers) (conj (chart/rule {:data (map (fn [[label x]] {:x x :entry label}) markers)
+                                                                :mapping {:x :x :color :entry} :line-width 2 :dash [6 4]}))
+                               (seq rug) (conj (rug-chart rug)))
+                     :scales (merge {:color {:domain entries}} scales)
+                     :labels (merge {:x "" :y (if density? "density" "count") :color ""} (labels options))}
+              (not (next entries)) (assoc :legend false))
+            width height)))
+
+(defn groups
+  "Samples side by side: a box of each and its values as jittered dots. `samples` - `[label xs]` pairs. A box spans the
+  quartiles with the median inside and whiskers to `fastmath.stats/adjacent-values`, a red cross is the mean; a sample without
+  values keeps its place. Options: `:estimation-strategy` (of the quartiles, default `:legacy` as in `fastmath.stats`),
+  `:dots?` (default true; without the dots the outliers are drawn), `:pairs?` (grey lines between the values at the same
+  position of neighbouring samples, for paired data; the dots are then not jittered), `:reference` (a dashed horizontal
+  line), `:y-domain`, `:title`, `:x`, `:y`, `:width` (700), `:height` (400)."
+  [samples {:keys [estimation-strategy dots? pairs? reference width height]
+            :or {estimation-strategy :legacy dots? true width 700 height 400} :as options}]
+  (let [order (mapv first samples)
+        boxes (for [[label xs] samples :when (seq xs)
+                    :let [[q1 median q3] (stats/quantiles xs [0.25 0.5 0.75] estimation-strategy)
+                          [lower upper] (stats/adjacent-values xs q1 q3 median)]]
+                {:label label :lower lower :q1 q1 :median median :q3 q3 :upper upper
+                 :outliers (if dots? [] (vec (stats/outliers xs q1 q3))) :mean (stats/mean xs)})
+        dots (for [[label xs] samples x xs] {:label label :value x})
+        segments (for [[[from xs] [to ys]] (partition 2 1 samples) [x y] (map vector xs ys)] {:from from :to to :x x :y y})]
+    (render {:charts (cond-> [(chart/box {:data boxes :stat :identity :color [205 218 235]
+                                          :mapping {:x :label :lower :lower :q1 :q1 :median :median :q3 :q3 :upper :upper
+                                                    :outliers :outliers}})]
+                       reference (conj (chart/rule {:y (double reference) :color emphasis-colour :dash [6 4] :line-width 1.5}))
+                       pairs? (conj (chart/segment {:data segments :mapping {:x :from :xend :to :y :x :yend :y}
+                                                    :color [150 150 150]}))
+                       (and dots? (not pairs?)) (conj (chart/stripplot {:data dots :mapping {:x :label :y :value} :size charts-point-size
+                                                                        :color point-colour :rng (r/rng :mersenne 1)}))
+                       (and dots? pairs?) (conj (chart/scatter {:data dots :mapping {:x :label :y :value} :size charts-point-size
+                                                                :color point-colour}))
+                       true (conj (chart/scatter {:data boxes :mapping {:x :label :y :mean} 
+                                                  :shape \x :size 9 :stroke-width 2.5
+                                                  :color emphasis-colour})))
+             :scales (merge {:x {:type :categorical :domain order}} (y-scales options))
+             :labels (merge {:x "" :y ""} (labels options))}
+            width height)))
+
+(defn intervals
+  "Horizontal intervals, one row per `[label [lo hi centre]]` pair (the vectors returned by the extents and confidence
+  intervals of fastmath), in the given order from the top. An infinite end (a one-sided interval) runs to the edge of the
+  chart without a cap, a missing `centre` has no dot, an interval with `NaN` keeps an empty row. Options: `:reference` (a
+  dashed vertical line, e.g. the value of the null hypothesis), `:rug` (numbers drawn as ticks along the x axis, the
+  sample), `:x-domain`, `:title`, `:x`, `:y`, `:width` (700), `:height` (default 40 per row plus 110, at most 800)."
+  [rows {:keys [reference rug width height] :or {width 700} :as options}]
+  (let [order (mapv first rows)
+        drawn (remove (fn [[_ [lo hi]]] (or (m/nan? lo) (m/nan? hi))) rows)
+        [left right :as domain] (or (:x-domain options)
+                                    (finite-domain (concat (remove nil? (mapcat second drawn)) (when reference [reference]) rug) 0.05))
+        bars (map (fn [[label [lo hi centre]]] {:label label :lo (m/max (double lo) (double left)) :hi (m/min (double hi) (double right)) :centre centre}) drawn)
+        caps (for [[label [lo hi]] drawn end [lo hi] :when (m/<= (double left) (double end) (double right))] {:label label :x end})]
+    (render {:charts (cond-> [(chart/segment {:data bars :mapping {:x :lo :xend :hi :y :label :yend :label} :line-width 2.5 :color [31 119 180]})
+                              (chart/scatter {:data caps :mapping {:x :x :y :label} :shape \| :size 13 :color [31 119 180] :stroke-width 2.5})
+                              (chart/scatter {:data (filter :centre bars) :mapping {:x :centre :y :label} :size 8 :color point-colour})]
+                       reference (conj (chart/rule {:x (double reference) :color emphasis-colour :dash [6 4] :line-width 1.5}))
+                       (seq rug) (conj (rug-chart rug)))
+             :scales {:x {:domain domain :expand [0 0] :nice false} :y {:type :categorical :domain (vec (reverse order))}}
+             :labels (merge {:x "" :y ""} (labels options))}
+            width
+            (long (or height (m/long-min 800 (m/long-add 110 (m/long-mult 40 (count rows)))))))))
+
+(defn- p-value-text
+  [^double p]
+  (if (m/< p 0.001) "p < 0.001" (format "p = %.3f" p)))
+
+(defn- p-value-regions
+  "Predicates of the regions of a null distribution which make the p-value of the observed `stat`: the tail beyond it and,
+  for two sides, the tail with the same probability at the other end."
+  [distribution ^double stat side]
+  (let [discrete? (not (r/continuous? distribution))
+        lower (double (r/cdf distribution stat))
+        upper (double (r/ccdf distribution (if discrete? (m/dec stat) stat)))
+        above (fn [^double x] (m/>= x stat))
+        below (fn [^double x] (m/<= x stat))
+        ;; the opposite tail; steps of a discrete distribution rarely match, only whole ones are taken
+        opposite-below (fn [^double x] (m/<= (double (r/cdf distribution x)) (m/+ upper 1.0e-12)))
+        opposite-above (fn [^double x] (m/<= (double (r/ccdf distribution (if discrete? (m/dec x) x))) (m/+ lower 1.0e-12)))]
+    (case side
+      :one-sided-greater [above]
+      :one-sided-less [below]
+      (cond (m/>= (m/min lower upper) 0.5) [(constantly true)]
+            (m/<= upper lower) [opposite-below above]
+            :else [below opposite-above]))))
+
+(defn null-distribution
+  "The distribution of a test statistic under the null hypothesis with the observed `stat` (dashed line) and the region of
+  the p-value shaded: the tail beyond `stat`, for two sides also the tail with the same probability at the other end.
+  The p-value is that of `fastmath.stats/p-value`. A density is a curve, a discrete distribution is drawn as stems.
+  Options: `:sides` (any name accepted by the tests, default `:two-sided`), `:domain` (default: the quantiles .001 and
+  .999 and `stat`), `:y-domain` (default: a density growing without bound at an end is cut), `:title`, `:x` (default
+  \"statistic\"), `:y`, `:width` (700), `:height` (400)."
+  [distribution stat {:keys [sides domain width height] :or {sides :two-sided width 700 height 400} :as options}]
+  (let [stat (double stat)
+        _ (when-not (m/valid-double? stat) (throw (ex-info "The observed statistic should be a finite number" {:stat stat})))
+        side (canonical-sides sides)
+        regions (p-value-regions distribution stat side)
+        p (stats/p-value distribution stat side)
+        continuous? (r/continuous? distribution)
+        [q-lo median q-hi] (map (fn [q] (double (r/icdf distribution q))) [0.001 0.5 0.999])
+        lo (m/min (double q-lo) stat)
+        hi (m/max (double q-hi) stat)
+        [lo hi :as domain] (or domain (if continuous? (let [pad (m/* 0.03 (m/- hi lo))]
+                                                        [(if (m/< stat (double q-lo)) (m/- lo pad) lo) (if (m/> stat (double q-hi)) (m/+ hi pad) hi)])
+                                          [lo hi]))
+        pdf (fn [x] (double (r/pdf distribution x)))
+        xs (if continuous? (samples domain 401) (range (m/ceil (double lo)) (m/inc (m/floor (double hi)))))
+        top (m/* 1.12 (m/min (double (reduce m/max (filter m/valid-double? (map pdf xs)))) (if continuous? (m/* 2.5 (double (pdf median))) ##Inf)))
+        [_ top :as y-domain] (or (:y-domain options) [0.0 top])
+        height-at (fn [x] (m/min (double top) (double (pdf x))))
+        in-region? (fn [x] (some (fn [region] (region x)) regions))
+        marks (if continuous?
+                (concat (map-indexed (fn [i region]
+                                       (let [inside (filter region (sort (distinct (conj xs stat))))]
+                                         (when (next inside)
+                                           (chart/ribbon {:data (map (fn [x] {:x x :lo 0.0 :hi (height-at x) :tail i}) inside)
+                                                          :mapping {:x :x :ymin :lo :ymax :hi} :color emphasis-colour :alpha 0.45}))))
+                                     regions)
+                        ;; a cut density leaves the panel, it has no flat top
+                        [(chart/function {:f (fn [x] (m/min (m/* 3.0 (double top)) (double (pdf x)))) :domain domain
+                                          :line-width 2 :color [40 40 40]})])
+                (let [rows (map (fn [x] {:x x :y (height-at x) :base 0.0 :in (boolean (in-region? x))}) xs)]
+                  (for [[inside? colour] [[false null-colour] [true emphasis-colour]]
+                        :let [part (filter (fn [row] (= inside? (:in row))) rows)]
+                        :when (seq part)
+                        c [(chart/segment {:data part :mapping {:x :x :xend :x :y :base :yend :y} :line-width 3 :color colour})
+                           (chart/scatter {:data part :mapping {:x :x :y :y} :size 6 :color colour})]]
+                    c)))
+        right? (m/< (m/- stat (double lo)) (m/* 0.7 (m/- (double hi) (double lo))))]
+    (render {:charts (-> (vec (remove nil? marks))
+                         (conj (chart/rule {:x stat :color emphasis-colour :dash [6 4] :line-width 1.5})
+                               (chart/text {:x stat :y [:panel 0.94] :text (p-value-text p) :color emphasis-colour
+                                            :background label-background :inset 2
+                                            :anchor [(if right? :left :right) :middle] :offset [(if right? 6 -6) 0]})))
+             :scales {:x {:domain domain} :y {:domain y-domain}}
+             :labels (merge {:x "statistic" :y (if continuous? "density" "probability")} (labels options))}
+            width height)))
+
+(defn qq
+  "The quantile-quantile plot of the sample `xs` against `distribution` (`fastmath.fitdistr/qq`): the line `y = x` and the
+  band in which each ordered value lies with the probability `1 - alpha` when the sample comes from the distribution
+  (pointwise, from the beta distribution of the order statistics). Options: `:alpha` (0.05), `:title`, `:x` (default
+  \"theoretical quantile\"), `:y` (default \"sample quantile\"), `:width` (500), `:height` (500)."
+  [xs distribution {:keys [alpha width height] :or {alpha 0.05 width 500 height 500} :as options}]
+  (let [n (count xs)
+        points (fitdistr/qq distribution xs)
+        ends [(m/* 0.5 (double alpha)) (m/- 1.0 (m/* 0.5 (double alpha)))]
+        band (map-indexed (fn [^long i [q]]
+                            (let [order (r/distribution :beta {:alpha (m/inc i) :beta (m/- n i)})
+                                  [lo hi] (map (fn [p] (r/icdf distribution (r/icdf order p))) ends)]
+                              {:x q :lo lo :hi hi})) points)]
+    (render {:charts [(chart/ribbon {:data band :mapping {:x :x :ymin :lo :ymax :hi} :color [120 160 200] :alpha 0.35})
+                      (chart/rule {:slope 1.0 :intercept 0.0 :color emphasis-colour :line-width 1.5})
+                      (points-chart points)]
+             :scales {:x {:domain (finite-domain (map first points) 0.05)}}
+             :labels (merge {:x "theoretical quantile" :y "sample quantile"} (labels options))}
+            width height)))
+
+(defn- largest-distance
+  "`{:x :from :to}` of the largest vertical distance between the empirical distribution of `xs` and `cdf`, a function
+  (`right?` false gives its limit from the left)."
+  [xs cdf]
+  (let [n (double (count xs))]
+    (->> (frequencies xs)
+         (sort-by key)
+         (reductions (fn [[_ _ ^double after] [x ^long k]] [x after (m/+ after (m// k n))]) [nil 0.0 0.0])
+         (rest)
+         (mapcat (fn [[x before after]] [{:x x :from before :to (cdf x false)} {:x x :from after :to (cdf x true)}]))
+         (apply max-key (fn [{:keys [from to]}] (m/abs (m/- (double from) (double to))))))))
+
+(defn ecdf
+  "Empirical distribution functions of samples (steps) with optional distribution functions (curves). `samples` -
+  `[label xs]` pairs or one sample. Options: `:cdfs` (`[label f]` pairs), `:distance?` (marks the largest vertical distance,
+  the Kolmogorov-Smirnov statistic, between the first sample and the first of `:cdfs`, or the second sample without them),
+  `:x-domain`, `:title`, `:x`, `:y` (default \"probability\"), `:width` (700), `:height` (400)."
+  [samples-of-groups {:keys [cdfs distance? x-domain width height] :or {width 700 height 400} :as options}]
+  (let [pairs (labelled-pairs samples-of-groups "sample")
+        [left right :as domain] (or x-domain (finite-domain (mapcat second pairs) 0.05))
+        step-rows (for [[label xs] pairs
+                        :let [n (double (count xs))
+                              steps (reductions (fn [[_ ^double y] [x ^long k]] [x (m/+ y (m// k n))]) [left 0.0] (sort-by key (frequencies xs)))]
+                        [[x0 y0] [x1 y1]] (partition 2 1 (concat steps [[right 1.0]]))
+                        row [{:x x0 :y y0} {:x x1 :y y0} {:x x1 :y y1}]]
+                    (assoc row :entry label))
+        entries (vec (distinct (map first (concat pairs cdfs))))
+        reference (if-let [[_ f] (first cdfs)]
+                    (fn [x _] (f x))
+                    (when-let [[_ ys] (second pairs)]
+                      (let [n (double (count ys))]
+                        (fn [^double x right?] (m// (double (count (filter (fn [^double y] (if right? (m/<= y x) (m/< y x))) ys))) n)))))
+        gaps (when (and distance? reference)
+               ;; the steps of a second sample may lie farther from the first one than the steps of the first
+               (let [points (largest-distance (second (first pairs)) reference)]
+                 (if (seq cdfs) [points]
+                     (let [xs (second (first pairs)) n (double (count xs))
+                           back (largest-distance (second (second pairs))
+                                                  (fn [^double x right?] (m// (double (count (filter (fn [^double y] (if right? (m/<= y x) (m/< y x))) xs))) n)))]
+                       [points back]))))
+        gap (when (seq gaps) (apply max-key (fn [{:keys [from to]}] (m/abs (m/- (double from) (double to)))) gaps))]
+    (render (cond-> {:charts (cond-> [(chart/line {:data step-rows :order :data :line-width 2
+                                                   :mapping {:x :x :y :y :color :entry}})]
+                               (seq cdfs) (conj (curves-chart cdfs domain))
+                               gap (conj (chart/segment {:data [gap] :mapping {:x :x :xend :x :y :from :yend :to}
+                                                         :color emphasis-colour :line-width 3})
+                                         (chart/text {:x (:x gap) :y (m/* 0.5 (m/+ (double (:from gap)) (double (:to gap))))
+                                                      :text (format "D = %.3f" (m/abs (m/- (double (:from gap)) (double (:to gap)))))
+                                                      :color emphasis-colour :background label-background :inset 2
+                                                      :anchor [:left :middle] :offset [8 0]})))
+                     :scales {:color {:domain entries} :x {:domain domain :expand [0 0] :nice false} :y {:domain [0.0 1.0]}}
+                     :labels (merge {:x "" :y "probability" :color ""} (labels options))}
+              (not (next entries)) (assoc :legend false))
+            width height)))
+
+(defn heat-table
+  "A table of coloured cells with their values printed: a contingency table, a confusion matrix, a correlation matrix.
+  `cells` - a map `[row column]` -> number, as `fastmath.stats/contingency-table`. Options: `:rows`, `:columns` (the order,
+  default sorted; a missing cell stays empty), `:colours` (a map as `cells` of the values which colour the cells, default
+  `cells` themselves, e.g. residuals under printed counts), `:diverging?` (blue - white - red centred at 0),
+  `:colour-domain`, `:format` (a function of the number returning the printed text, default `str`), `:color` (the title of
+  the colour bar), `:title`, `:x` (the columns), `:y` (the rows), `:width` (500), `:height` (default 60 per row plus 130,
+  at most 800)."
+  [cells {:keys [rows columns colours diverging? colour-domain color width height] print-value :format
+          :or {width 500 print-value str} :as options}]
+  (let [rows (vec (or rows (sort (distinct (map first (keys cells))))))
+        columns (vec (or columns (sort (distinct (map second (keys cells))))))
+        text-of (fn [v] (if (keyword? v) (name v) (str v)))
+        shades (or colours cells)
+        largest (double (reduce m/max 0.0 (map (fn [v] (m/abs (double v))) (filter m/valid-double? (vals shades)))))
+        colour-domain (or colour-domain (when diverging? (if (m/zero? largest) [-1.0 1.0] [(m/- largest) largest])))
+        printed (into {} (for [[[row column] v] cells] [[(text-of column) (text-of row)] (print-value v)]))
+        data (for [row rows column columns
+                   :let [cell [row column]]
+                   :when (contains? cells cell)]
+               {:row (text-of row) :column (text-of column) :shade (double (get shades cell ##NaN))})]
+    (render {:data data
+             :mapping {:x :column :y :row :color :shade}
+             :charts [(chart/tile {:value-label (fn [{:keys [x y]}] (printed [x y]))})]
+             :scales {:x {:type :categorical :domain (mapv text-of columns)}
+                      :y {:type :categorical :domain (mapv text-of (reverse rows))}
+                      :color (colour-scale colour-domain diverging? (or color ""))}
+             :labels (merge {:x "" :y ""} (labels options))}
+            width
+            (long (or height (m/long-min 800 (m/long-add 130 (m/long-mult 60 (count rows)))))))))
+
+(defn rate-curves
+  "Curves of two rates of a classifier over all the thresholds on the unit square: ROC or precision-recall. `curves` -
+  `[label points]` pairs, `points` - `[x y]` in the order of the thresholds, points with `NaN` are left out. Options:
+  `:kind` - `:roc` (default; axes false and true positive rate, the diagonal of a random classifier) or `:pr` (recall and
+  precision; `:baseline`, the prevalence, is the line of a random classifier), `:points` (`[x y label]`, e.g. chosen
+  thresholds), `:title`, `:x`, `:y`, `:width` (550), `:height` (500)."
+  [curves {:keys [kind baseline points width height] :or {kind :roc width 550 height 500} :as options}]
+  (let [rows (for [[label points] curves [x y] points :when (not (or (m/nan? x) (m/nan? y)))] {:x x :y y :entry label})
+        random-classifier (case kind
+                            :roc {:slope 1.0 :intercept 0.0}
+                            :pr (when baseline {:y (double baseline)}))]
+    (render (cond-> {:charts (cond-> []
+                               random-classifier (conj (chart/rule (assoc random-classifier :color null-colour :dash [6 4] :line-width 1.5)))
+                               true (conj (chart/line {:data rows :order :data :mapping {:x :x :y :y :color :entry} :line-width 2}))
+                               (seq points) (conj (points-chart points 8 nil)
+                                                  (chart/text {:data (map (fn [[x y label]] {:x x :y y :label (str label)}) points)
+                                                               :mapping {:x :x :y :y :label :label} :anchor [:left :middle] :offset [8 0]
+                                                               :background label-background :inset 2})))
+                     :scales {:color {:domain (mapv first curves)} :x {:domain [0.0 1.0]} :y {:domain [0.0 1.0]}}
+                     :labels (merge (case kind
+                                      :roc {:x "false positive rate" :y "true positive rate"}
+                                      :pr {:x "recall" :y "precision"})
+                                    {:color ""} (labels options))}
+              (not (next curves)) (assoc :legend false))
+            width height)))
+
+(defn scatter
+  "Groups of points in their own colours, each with an optional fitted line in the same colour. `groups` - `[label points]`
+  pairs, `points` - `[x y]`, or one sequence of points (near-black, the line is then red). Options: `:fits` (a map label ->
+  function; a function for one sequence), drawn over the range of the points of the group, `:x-domain`, `:y-domain`,
+  `:log-x?`, `:log-y?`, `:title`, `:x`, `:y`, `:width` (700), `:height` (450)."
+  [groups-or-points {:keys [fits width height] :or {width 700 height 450} :as options}]
+  (let [grouped? (not (number? (ffirst groups-or-points)))
+        pairs (if grouped? groups-or-points [["points" groups-or-points]])
+        fits (if (or grouped? (nil? fits)) fits {"points" fits})
+        rows (for [[label points] pairs [x y] points] {:x x :y y :entry label})
+        fit-charts (for [[label points] pairs
+                         :let [f (get fits label)]
+                         :when (and f (seq points))
+                         :let [xs (map first points) [lo hi :as domain] [(reduce m/min xs) (reduce m/max xs)]]
+                         :when (m/< (double lo) (double hi))]
+                     (if grouped? (curves-chart [[label f]] domain)
+                         (chart/function {:f f :domain domain :line-width 2 :color emphasis-colour})))
+        scales (y-scales options)]
+    (render (cond-> {:charts (into [(chart/scatter (cond-> {:data rows :mapping {:x :x :y :y} :size charts-point-size}
+                                                    grouped? (assoc-in [:mapping :color] :entry)
+                                                    (not grouped?) (assoc :color point-colour)))]
+                                   fit-charts)
+                     :labels (labels options)}
+              grouped? (-> (assoc-in [:labels :color] "") (assoc-in [:scales :color :domain] (mapv first pairs)))
+              scales (update :scales merge scales)
+              (not (next pairs)) (assoc :legend false))
+            width height)))
