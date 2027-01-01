@@ -179,10 +179,11 @@
 ;; statistic $t$ whose distribution under $H_0$ is known. The **p-value** is the probability, when $H_0$ is true, of a
 ;; statistic at least as extreme as the observed one. A small p-value means the data would be surprising under $H_0$.
 ;;
-;; `p-value` computes it for any statistic and any distribution of `fastmath.random`. The tests of this part call it
-;; inside, so use it directly for your own statistic.
+;; `p-value` computes it for any statistic and any distribution of `fastmath.random`. The test functions, e.g.
+;; `t-test-one-sample`, call it themselves. Call it directly for a statistic without a test function.
 ;;
-;; What counts as extreme is the alternative hypothesis, the side. With the distribution function $F(t) = P(T \le t)$:
+;; What counts as extreme is the alternative hypothesis, the argument `sides`. With the distribution function
+;; $F(t) = P(T \le t)$:
 ;;
 ;; * greater, the upper tail:
 ;;
@@ -213,19 +214,20 @@
 
 ;; #### The same statistic, three questions
 
-;; A statistic of 1.8 with Student's t distribution of 9 degrees of freedom:
+;; A statistic of 2 with Student's t distribution of 9 degrees of freedom:
 
 (def t9 (r/distribution :t {:degrees-of-freedom 9}))
 
-(map (fn [sides] [sides (s/p-value t9 1.8 sides)]) [:two-sided :greater :less])
+(map (fn [sides] [sides (s/p-value t9 2.0 sides)]) [:two-sided :greater :less])
 
-(charts/arrange [(charts/null-distribution t9 1.8 {:sides :two-sided :title "two sides" :x "t"})
-                 (charts/null-distribution t9 1.8 {:sides :greater :title "greater" :x "t"})
-                 (charts/null-distribution t9 1.8 {:sides :less :title "less" :x "t"})]
+(charts/arrange [(charts/null-distribution t9 2.0 {:sides :two-sided :title "two sides" :x "t"})
+                 (charts/null-distribution t9 2.0 {:sides :greater :title "greater" :x "t"})
+                 (charts/null-distribution t9 2.0 {:sides :less :title "less" :x "t"})]
                 {:columns 3})
 
-;; The shaded area is the p-value. "Greater" passes the usual limit of 0.05 and "two sides" does not, so the side has to
-;; be chosen before looking at the data.
+;; The shaded area is the p-value. A test rejects $H_0$ when the p-value is below a limit, usually 0.05. Here `:greater`
+;; gives 0.038 and rejects it, `:two-sided` gives 0.077 and does not. Choose `sides` before looking at the data, never
+;; by the result.
 
 ;; #### A discrete statistic
 
@@ -238,20 +240,36 @@
 
 (charts/null-distribution fair-coin 15 {:title "Heads in 20 tosses of a fair coin, 15 observed" :x "heads"})
 
+;; Can the coin still be fair? Yes. A fair coin gives a result this extreme in about 4 of 100 such experiments. A test
+;; with the limit 0.05 rejects $H_0$ here, and is wrong that often when the coin is fair. One head less is not enough to
+;; reject:
+
+(s/p-value fair-coin 14)
+
+;; The p-value describes the fair coin only. A coin with 75% heads gives 15 or more of them in 62% of the experiments:
+
+(r/ccdf (r/distribution :binomial {:trials 20 :p 0.75}) 14)
+
+;; So 15 heads speak against the fair coin, but the probability that this coin is biased also depends on how common such
+;; coins are.
+
 ;; #### What a p-value does not say
 
-;; The p-value is not the probability that $H_0$ is true, and not the size of an effect. When $H_0$ is true, every
-;; p-value between 0 and 1 is equally likely, so 5% of the tests give $p < 0.05$ by chance. Two thousand experiments
-;; of 20 normal values, first with the mean 0 (no effect), then with the mean 0.5, each tested for the mean 0:
+;; The p-value is not the probability that $H_0$ is true, and not the size of an effect.
+;;
+;; When $H_0$ is true and the statistic is continuous, every p-value between 0 and 1 is equally likely, so 5% of the
+;; tests give $p < 0.05$ by chance. A discrete statistic has only a few possible p-values, 11 for the 20 tosses. Two
+;; thousand experiments of 20 normal values, first with the mean 0 (no effect), then with the mean 0.5, each tested for
+;; the mean 0:
 
 (defn simulated-p-values
   [mean seed]
   (let [rng (r/rng :mersenne seed)]
     (repeatedly 2000 (fn [] (:p-value (s/t-test-one-sample (repeatedly 20 (fn [] (r/grandom rng mean 1.0))) {:mu 0.0}))))))
 
-(def p-without-effect (doall (simulated-p-values 0.0 1)))
+(def p-without-effect (simulated-p-values 0.0 1))
 
-(def p-with-effect (doall (simulated-p-values 0.5 2)))
+(def p-with-effect (simulated-p-values 0.5 2))
 
 (charts/arrange [(charts/histogram (s/histogram p-without-effect 20 [0.0 1.0]) {:title "H0 true: the mean is 0" :x "p-value"})
                  (charts/histogram (s/histogram p-with-effect 20 [0.0 1.0]) {:title "H0 false: the mean is 0.5" :x "p-value"})]
@@ -261,9 +279,12 @@
 
 (map (fn [ps] (/ (count (filter (fn [p] (< p 0.05)) ps)) 2000.0)) [p-without-effect p-with-effect])
 
-;; The first is close to 0.05, the rate of false alarms. The second is the power of the test: a real effect of this size
-;; is missed in more than 40% of the experiments. Sample sizes for a wanted power are on the page
-;; [Resampling, power and multiple testing](statistics.resampling.html).
+;; The first share, close to 0.05, is the rate of false alarms: the test reports an effect which does not exist.
+;;
+;; The second share is the **power** of the test, the probability that it detects an effect which exists. It is 57%
+;; here, so 43% of the experiments miss a real effect. A larger sample has more power. Decide before the experiment
+;; which power is enough, often 80%, and compute the size of the sample from it, see
+;; [Power](statistics.resampling.html#power).
 
 (book/examples
  (s/p-value 1.96)
@@ -283,7 +304,7 @@
              ["How far do the values spread?" "numbers" "`stddev`, `iqr`, `robust-stddev`" (book/see "statistics/location_spread.clj" nil "Location and spread")]
              ["Is the distribution symmetric, are the tails heavy?" "numbers" "`skewness`, `kurtosis`" (book/see "statistics/shape_intervals.clj" nil "Shape, intervals and outliers")]
              ["Which values are unusual?" "numbers" "`outliers`, `inner-fence-extent`" (book/see "statistics/shape_intervals.clj" nil "Shape, intervals and outliers")]
-             ["How precise is the mean?" "numbers" "`ci`, `sem`" (book/see "statistics/shape_intervals.clj" nil "Shape, intervals and outliers")]
+             ["How precise is the mean?" "numbers" "`ci`, `sem`" (str (book/see "statistics/shape_intervals.clj" "Confidence interval of the mean" "Confidence interval of the mean") ", " (book/see "statistics/location_spread.clj" "Variance and standard deviation" "Variance and standard deviation"))]
              ["What does the distribution look like?" "numbers or points" "`histogram`, `histogram2d`" (book/see "statistics/histograms.clj" nil "Histograms")]
              ["How to make variables comparable or less skewed?" "numbers" "`standardize`, `box-cox-transformation`" (book/see "statistics/transformations.clj" nil "Transformations")]
              ["Do two variables change together?" "pairs of numbers" "`correlation`, `spearman-correlation`" (book/see "statistics/correlation_distance.clj" nil "Correlation and distance")]

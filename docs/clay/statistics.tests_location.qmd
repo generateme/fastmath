@@ -299,9 +299,8 @@ The t-test is right for every size, so use it by default.
 
 #### A known standard deviation
 
-A machine fills bottles of 500 ml. From thousands of earlier measurements we know that its standard deviation is 2
-ml,
-whatever the mean is. Four bottles of today (example data):
+A machine fills bottles of 500 ml. From thousands of earlier measurements we know that its standard deviation is
+2 ml, whatever the mean is. Four bottles of today (example data):
 
 
 ::: {.sourceClojure}

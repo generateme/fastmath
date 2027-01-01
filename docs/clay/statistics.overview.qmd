@@ -394,10 +394,11 @@ A test asks whether the data contradict a **null hypothesis** $H_0$, usually "th
 statistic $t$ whose distribution under $H_0$ is known. The **p-value** is the probability, when $H_0$ is true, of a
 statistic at least as extreme as the observed one. A small p-value means the data would be surprising under $H_0$.
 
-`p-value` computes it for any statistic and any distribution of `fastmath.random`. The tests of this part call it
-inside, so use it directly for your own statistic.
+`p-value` computes it for any statistic and any distribution of `fastmath.random`. The test functions, e.g.
+`t-test-one-sample`, call it themselves. Call it directly for a statistic without a test function.
 
-What counts as extreme is the alternative hypothesis, the side. With the distribution function $F(t) = P(T \le t)$:
+What counts as extreme is the alternative hypothesis, the argument `sides`. With the distribution function
+$F(t) = P(T \le t)$:
 
 
 * greater, the upper tail:
@@ -434,7 +435,7 @@ All the tests have the option `:sides` with these names. An unknown name or `nil
 
 #### The same statistic, three questions
 
-A statistic of 1.8 with Student's t distribution of 9 degrees of freedom:
+A statistic of 2 with Student's t distribution of 9 degrees of freedom:
 
 
 ::: {.sourceClojure}
@@ -447,7 +448,7 @@ A statistic of 1.8 with Student's t distribution of 9 degrees of freedom:
 
 ::: {.sourceClojure}
 ```clojure
-(map (fn [sides] [sides (s/p-value t9 1.8 sides)]) [:two-sided :greater :less])
+(map (fn [sides] [sides (s/p-value t9 2.0 sides)]) [:two-sided :greater :less])
 ```
 :::
 
@@ -455,9 +456,9 @@ A statistic of 1.8 with Student's t distribution of 9 degrees of freedom:
 
 ::: {.printedClojure}
 ```clojure
-([:two-sided 0.10539067158640866]
- [:greater 0.05269533579320433]
- [:less 0.9473046642067957])
+([:two-sided 0.07655282377070075]
+ [:greater 0.03827641188535037]
+ [:less 0.9617235881146496])
 
 ```
 :::
@@ -468,8 +469,9 @@ A statistic of 1.8 with Student's t distribution of 9 degrees of freedom:
 :::
 
 
-The shaded area is the p-value. "Greater" passes the usual limit of 0.05 and "two sides" does not, so the side has to
-be chosen before looking at the data.
+The shaded area is the p-value. A test rejects $H_0$ when the p-value is below a limit, usually 0.05. Here `:greater`
+gives 0.038 and rejects it, `:two-sided` gives 0.077 and does not. Choose `sides` before looking at the data, never
+by the result.
 
 
 #### A discrete statistic
@@ -507,12 +509,58 @@ end, 15 or more and 5 or fewer:
 :::
 
 
+Can the coin still be fair? Yes. A fair coin gives a result this extreme in about 4 of 100 such experiments. A test
+with the limit 0.05 rejects $H_0$ here, and is wrong that often when the coin is fair. One head less is not enough to
+reject:
+
+
+::: {.sourceClojure}
+```clojure
+(s/p-value fair-coin 14)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.11531829833984353
+
+```
+:::
+
+
+The p-value describes the fair coin only. A coin with 75% heads gives 15 or more of them in 62% of the experiments:
+
+
+::: {.sourceClojure}
+```clojure
+(r/ccdf (r/distribution :binomial {:trials 20 :p 0.75}) 14)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.6171726543871049
+
+```
+:::
+
+
+So 15 heads speak against the fair coin, but the probability that this coin is biased also depends on how common such
+coins are.
+
 
 #### What a p-value does not say
 
-The p-value is not the probability that $H_0$ is true, and not the size of an effect. When $H_0$ is true, every
-p-value between 0 and 1 is equally likely, so 5% of the tests give $p < 0.05$ by chance. Two thousand experiments
-of 20 normal values, first with the mean 0 (no effect), then with the mean 0.5, each tested for the mean 0:
+The p-value is not the probability that $H_0$ is true, and not the size of an effect.
+
+When $H_0$ is true and the statistic is continuous, every p-value between 0 and 1 is equally likely, so 5% of the
+tests give $p < 0.05$ by chance. A discrete statistic has only a few possible p-values, 11 for the 20 tosses. Two
+thousand experiments of 20 normal values, first with the mean 0 (no effect), then with the mean 0.5, each tested for
+the mean 0:
 
 
 ::: {.sourceClojure}
@@ -528,7 +576,7 @@ of 20 normal values, first with the mean 0 (no effect), then with the mean 0.5, 
 
 ::: {.sourceClojure}
 ```clojure
-(def p-without-effect (doall (simulated-p-values 0.0 1)))
+(def p-without-effect (simulated-p-values 0.0 1))
 ```
 :::
 
@@ -536,7 +584,7 @@ of 20 normal values, first with the mean 0 (no effect), then with the mean 0.5, 
 
 ::: {.sourceClojure}
 ```clojure
-(def p-with-effect (doall (simulated-p-values 0.5 2)))
+(def p-with-effect (simulated-p-values 0.5 2))
 ```
 :::
 
@@ -565,9 +613,12 @@ The share of the p-values below 0.05, the leftmost bar of each chart:
 :::
 
 
-The first is close to 0.05, the rate of false alarms. The second is the power of the test: a real effect of this size
-is missed in more than 40% of the experiments. Sample sizes for a wanted power are on the page
-[Resampling, power and multiple testing](statistics.resampling.html).
+The first share, close to 0.05, is the rate of false alarms: the test reports an effect which does not exist.
+
+The second share is the **power** of the test, the probability that it detects an effect which exists. It is 57%
+here, so 43% of the experiments miss a real effect. A larger sample has more power. Decide before the experiment
+which power is enough, often 80%, and compute the size of the sample from it, see
+[Power](statistics.resampling.html#power).
 
 ::: {.callout-note title="Examples"}
 
@@ -598,7 +649,7 @@ Describe:
 | How far do the values spread? | numbers | `stddev`, `iqr`, `robust-stddev` | [Location and spread](statistics.location_spread.html) |
 | Is the distribution symmetric, are the tails heavy? | numbers | `skewness`, `kurtosis` | [Shape, intervals and outliers](statistics.shape_intervals.html) |
 | Which values are unusual? | numbers | `outliers`, `inner-fence-extent` | [Shape, intervals and outliers](statistics.shape_intervals.html) |
-| How precise is the mean? | numbers | `ci`, `sem` | [Shape, intervals and outliers](statistics.shape_intervals.html) |
+| How precise is the mean? | numbers | `ci`, `sem` | [Confidence interval of the mean](statistics.shape_intervals.html#confidence-interval-of-the-mean), [Variance and standard deviation](statistics.location_spread.html#variance-and-standard-deviation) |
 | What does the distribution look like? | numbers or points | `histogram`, `histogram2d` | [Histograms](statistics.histograms.html) |
 | How to make variables comparable or less skewed? | numbers | `standardize`, `box-cox-transformation` | [Transformations](statistics.transformations.html) |
 | Do two variables change together? | pairs of numbers | `correlation`, `spearman-correlation` | [Correlation and distance](statistics.correlation_distance.html) |
@@ -1018,7 +1069,7 @@ Returns a map with the following keys:
 
 See also [`extent`](statistics.shape_intervals.html#ref-fastmath-stats--extent), [`percentile-extent`](statistics.shape_intervals.html#ref-fastmath-stats--percentile_extent), [`adjacent-values`](statistics.shape_intervals.html#ref-fastmath-stats--adjacent_values), [`inner-fence-extent`](statistics.shape_intervals.html#ref-fastmath-stats--inner_fence_extent), [`outer-fence-extent`](statistics.shape_intervals.html#ref-fastmath-stats--outer_fence_extent), [`outliers`](statistics.shape_intervals.html#ref-fastmath-stats--outliers).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1897){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1910){.reference-source}
 
 
 ### P-value and sides {.unnumbered}

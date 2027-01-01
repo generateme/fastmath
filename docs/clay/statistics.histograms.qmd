@@ -1176,7 +1176,7 @@ If the difference between `mn` and `mx` is `0`, the number of bins is set to `1`
 
 See also [`estimate-bins`](#ref-fastmath-stats--estimate_bins).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2196){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2209){.reference-source}
 
 
 ### Number of bins {.unnumbered}
@@ -1216,7 +1216,7 @@ Returns the estimated number of bins as a long, never higher than the number of 
 
 See also [`histogram`](#ref-fastmath-stats--histogram).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2055){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2068){.reference-source}
 
 
 ### Bin rules {.unnumbered}
@@ -1513,7 +1513,7 @@ Throws `ex-info` (from [`fastmath.grid/grid`](utilities.grid.html#ref-fastmath-g
 
 See also [`histogram`](#ref-fastmath-stats--histogram), [`estimate-grid-size`](#ref-fastmath-stats--estimate_grid_size), [`fastmath.grid/grid`](utilities.grid.html#ref-fastmath-grid--grid).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2242){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2255){.reference-source}
 
 
 ##### `estimate-grid-size` {#ref-fastmath-stats--estimate_grid_size .reference-entry}
@@ -1552,7 +1552,7 @@ Returns the estimated `size` as a `double`. Falls back to `1.0` when the area ca
 
 See also [`histogram2d`](#ref-fastmath-stats--histogram2d), [`estimate-bins`](#ref-fastmath-stats--estimate_bins), [`fastmath.grid/area->size`](utilities.grid.html#ref-fastmath-grid--area__GT_size).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2098){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2111){.reference-source}
 
 
 ### Cell areas {.unnumbered}

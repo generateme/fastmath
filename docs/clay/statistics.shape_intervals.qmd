@@ -1370,7 +1370,7 @@ Returns the computed moment as a double.
 
 See also [`variance`](statistics.location_spread.html#ref-fastmath-stats--variance), [`skewness`](#ref-fastmath-stats--skewness), [`kurtosis`](#ref-fastmath-stats--kurtosis).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1302){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1315){.reference-source}
 
 
 ### L-moments {.unnumbered}
@@ -1401,7 +1401,7 @@ Returns the computed (T)L-moment or (T)L-moment ratio as a double.
 
 See also [`moment`](#ref-fastmath-stats--moment), [`variance`](statistics.location_spread.html#ref-fastmath-stats--variance), [`skewness`](#ref-fastmath-stats--skewness).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1347){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1360){.reference-source}
 
 
 ##### `l-variation` {#ref-fastmath-stats--l_variation .reference-entry}
@@ -1423,7 +1423,7 @@ Returns the L-CV as a double.
 
 See also [`l-moment`](#ref-fastmath-stats--l_moment), [`variation`](statistics.location_spread.html#ref-fastmath-stats--variation), [`mean`](statistics.location_spread.html#ref-fastmath-stats--mean).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1395){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1408){.reference-source}
 
 
 ### Skewness {.unnumbered}
@@ -1462,7 +1462,7 @@ Returns the calculated skewness as a double.
 
 See also [`skewness-test`](statistics.tests_distribution.html#ref-fastmath-stats--skewness_test), [`kurtosis`](#ref-fastmath-stats--kurtosis), [`normality-test`](statistics.tests_distribution.html#ref-fastmath-stats--normality_test), [`jarque-bera-test`](statistics.tests_distribution.html#ref-fastmath-stats--jarque_bera_test), [`l-moment`](#ref-fastmath-stats--l_moment), [`moment`](#ref-fastmath-stats--moment).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1703){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1716){.reference-source}
 
 
 ### Kurtosis {.unnumbered}
@@ -1499,7 +1499,7 @@ Returns the calculated kurtosis as a double.
 
 See also [`kurtosis-test`](statistics.tests_distribution.html#ref-fastmath-stats--kurtosis_test), [`bonett-seier-test`](statistics.tests_distribution.html#ref-fastmath-stats--bonett_seier_test), [`skewness`](#ref-fastmath-stats--skewness), [`normality-test`](statistics.tests_distribution.html#ref-fastmath-stats--normality_test), [`jarque-bera-test`](statistics.tests_distribution.html#ref-fastmath-stats--jarque_bera_test), [`l-moment`](#ref-fastmath-stats--l_moment), [`moment`](#ref-fastmath-stats--moment).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1785){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1798){.reference-source}
 
 
 ### Extents {.unnumbered}
@@ -1523,7 +1523,7 @@ Returns a 2-element vector `[min max]` when `mean?` is `false`, or a 3-element v
 
 See also [`span`](#ref-fastmath-stats--span), [`maximum`](statistics.location_spread.html#ref-fastmath-stats--maximum), [`minimum`](statistics.location_spread.html#ref-fastmath-stats--minimum), [`mean`](statistics.location_spread.html#ref-fastmath-stats--mean).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1087){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1100){.reference-source}
 
 
 ##### `span` {#ref-fastmath-stats--span .reference-entry}
@@ -1545,7 +1545,7 @@ Returns the span as a double. Returns `0.0` when all values in `vs` are equal.
 
 See also [`extent`](#ref-fastmath-stats--extent), [`maximum`](statistics.location_spread.html#ref-fastmath-stats--maximum), [`minimum`](statistics.location_spread.html#ref-fastmath-stats--minimum).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1071){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1084){.reference-source}
 
 
 ##### `stddev-extent` {#ref-fastmath-stats--stddev_extent .reference-entry}
@@ -1565,7 +1565,7 @@ Returns a 3-element vector `[(m/- mean stddev), (m/+ mean stddev), mean]`.
 
 See also [`mean`](statistics.location_spread.html#ref-fastmath-stats--mean), [`stddev`](statistics.location_spread.html#ref-fastmath-stats--stddev), [`mad-extent`](#ref-fastmath-stats--mad_extent), [`sem-extent`](#ref-fastmath-stats--sem_extent).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L795){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L808){.reference-source}
 
 
 ##### `sem-extent` {#ref-fastmath-stats--sem_extent .reference-entry}
@@ -1585,7 +1585,7 @@ Returns a 3-element vector `[(m/- mean sem), (m/+ mean sem), mean]`.
 
 See also [`mean`](statistics.location_spread.html#ref-fastmath-stats--mean), [`sem`](statistics.location_spread.html#ref-fastmath-stats--sem), [`stddev-extent`](#ref-fastmath-stats--stddev_extent), [`mad-extent`](#ref-fastmath-stats--mad_extent).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L827){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L840){.reference-source}
 
 
 ##### `mad-extent` {#ref-fastmath-stats--mad_extent .reference-entry}
@@ -1605,7 +1605,7 @@ Returns a 3-element vector `[(m/- median mad), (m/+ median mad), median]`.
 
 See also [`median`](statistics.location_spread.html#ref-fastmath-stats--median), [`median-absolute-deviation`](statistics.location_spread.html#ref-fastmath-stats--median_absolute_deviation), [`stddev-extent`](#ref-fastmath-stats--stddev_extent), [`sem-extent`](#ref-fastmath-stats--sem_extent).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L811){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L824){.reference-source}
 
 
 ##### `percentile-extent` {#ref-fastmath-stats--percentile_extent .reference-entry}
@@ -1633,7 +1633,7 @@ Returns a 3-element vector `[(percentile vs p1), (percentile vs p2), (median vs)
 
 See also [`percentile`](statistics.location_spread.html#ref-fastmath-stats--percentile), [`median`](statistics.location_spread.html#ref-fastmath-stats--median), [`quantile-extent`](#ref-fastmath-stats--quantile_extent), [`pi-extent`](#ref-fastmath-stats--pi_extent).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L843){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L856){.reference-source}
 
 
 ##### `quantile-extent` {#ref-fastmath-stats--quantile_extent .reference-entry}
@@ -1661,7 +1661,7 @@ Returns a 3-element vector `[(quantile vs q1), (quantile vs q2), (median vs)]`.
 
 See also [`quantile`](statistics.location_spread.html#ref-fastmath-stats--quantile), [`median`](statistics.location_spread.html#ref-fastmath-stats--median), [`percentile-extent`](#ref-fastmath-stats--percentile_extent), [`pi-extent`](#ref-fastmath-stats--pi_extent).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L867){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L880){.reference-source}
 
 
 ### Intervals with a given share of the data {.unnumbered}
@@ -1689,7 +1689,7 @@ Returns a map of two entries, keyed by the lower and upper bound percentage (rou
 
 See also [`pi-extent`](#ref-fastmath-stats--pi_extent) (vector form including the median), [`hpdi-extent`](#ref-fastmath-stats--hpdi_extent), [`quantile`](statistics.location_spread.html#ref-fastmath-stats--quantile).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L891){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L904){.reference-source}
 
 
 ##### `pi-extent` {#ref-fastmath-stats--pi_extent .reference-entry}
@@ -1715,7 +1715,7 @@ Returns a 3-element vector `[lower-bound upper-bound median]`.
 
 See also [`pi`](#ref-fastmath-stats--pi), [`hpdi-extent`](#ref-fastmath-stats--hpdi_extent), [`quantile-extent`](#ref-fastmath-stats--quantile_extent).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L915){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L928){.reference-source}
 
 
 ##### `hpdi-extent` {#ref-fastmath-stats--hpdi_extent .reference-entry}
@@ -1739,7 +1739,7 @@ Returns a 3-element vector `[lower-bound upper-bound median]`.
 
 See also [`pi-extent`](#ref-fastmath-stats--pi_extent), [`quantile-extent`](#ref-fastmath-stats--quantile_extent).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L943){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L956){.reference-source}
 
 
 ### Confidence interval of the mean {.unnumbered}
@@ -1765,7 +1765,7 @@ Returns a 3-element vector `[lower-bound upper-bound mean]`.
 
 See also [`bootstrap-ci`](statistics.resampling.html#ref-fastmath-stats--bootstrap_ci), [`mean`](statistics.location_spread.html#ref-fastmath-stats--mean), [`stddev`](statistics.location_spread.html#ref-fastmath-stats--stddev), [`sem-extent`](#ref-fastmath-stats--sem_extent).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1840){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1853){.reference-source}
 
 
 ### Fences and outliers {.unnumbered}
@@ -1797,7 +1797,7 @@ Returns a 3-element vector `[LIF UIF median]`.
 
 See also [`outer-fence-extent`](#ref-fastmath-stats--outer_fence_extent), [`adjacent-values`](#ref-fastmath-stats--adjacent_values), [`iqr`](statistics.location_spread.html#ref-fastmath-stats--iqr), [`percentile-extent`](#ref-fastmath-stats--percentile_extent).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1023){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1036){.reference-source}
 
 
 ##### `outer-fence-extent` {#ref-fastmath-stats--outer_fence_extent .reference-entry}
@@ -1827,7 +1827,7 @@ Returns a 3-element vector `[LOF UOF median]`.
 
 See also [`inner-fence-extent`](#ref-fastmath-stats--inner_fence_extent), [`adjacent-values`](#ref-fastmath-stats--adjacent_values), [`iqr`](statistics.location_spread.html#ref-fastmath-stats--iqr), [`percentile-extent`](#ref-fastmath-stats--percentile_extent).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1047){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1060){.reference-source}
 
 
 ##### `adjacent-values` {#ref-fastmath-stats--adjacent_values .reference-entry}
@@ -1857,7 +1857,7 @@ Returns a 3-element vector `[LAV UAV median]`.
 
 See also [`inner-fence-extent`](#ref-fastmath-stats--inner_fence_extent), [`outer-fence-extent`](#ref-fastmath-stats--outer_fence_extent), [`iqr`](statistics.location_spread.html#ref-fastmath-stats--iqr), [`percentile-extent`](#ref-fastmath-stats--percentile_extent).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L991){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1004){.reference-source}
 
 
 ##### `outliers` {#ref-fastmath-stats--outliers .reference-entry}
@@ -1883,7 +1883,7 @@ Returns a lazy sequence of the values from `vs` that lie outside the inner fence
 
 See also [`remove-outliers`](#ref-fastmath-stats--remove_outliers), [`inner-fence-extent`](#ref-fastmath-stats--inner_fence_extent), [`adjacent-values`](#ref-fastmath-stats--adjacent_values), [`iqr`](statistics.location_spread.html#ref-fastmath-stats--iqr).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1120){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1133){.reference-source}
 
 
 ##### `remove-outliers` {#ref-fastmath-stats--remove_outliers .reference-entry}
@@ -1909,7 +1909,7 @@ Returns a lazy sequence of the values from `vs` that lie within the inner fences
 
 See also [`outliers`](#ref-fastmath-stats--outliers), [`inner-fence-extent`](#ref-fastmath-stats--inner_fence_extent), [`adjacent-values`](#ref-fastmath-stats--adjacent_values), [`iqr`](statistics.location_spread.html#ref-fastmath-stats--iqr).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1138){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1151){.reference-source}
 
 
 ### Deprecated {.unnumbered}
@@ -1918,7 +1918,7 @@ See also [`outliers`](#ref-fastmath-stats--outliers), [`inner-fence-extent`](#re
 
 *Deprecated: Use [[moment]] function*
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1343){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1356){.reference-source}
 
 
 

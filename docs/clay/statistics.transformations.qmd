@@ -992,7 +992,7 @@ Not robust to outliers; use [`robust-standardize`](#ref-fastmath-stats--robust_s
 
 See also [`robust-standardize`](#ref-fastmath-stats--robust_standardize), [`mean`](statistics.location_spread.html#ref-fastmath-stats--mean), [`stddev`](statistics.location_spread.html#ref-fastmath-stats--stddev).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1975){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1988){.reference-source}
 
 
 ##### `robust-standardize` {#ref-fastmath-stats--robust_standardize .reference-entry}
@@ -1016,7 +1016,7 @@ Returns a lazy sequence of standardized values, of the same length as `vs`.
 
 See also [`standardize`](#ref-fastmath-stats--standardize), [`median`](statistics.location_spread.html#ref-fastmath-stats--median), [`median-absolute-deviation`](statistics.location_spread.html#ref-fastmath-stats--median_absolute_deviation), [`iqr`](statistics.location_spread.html#ref-fastmath-stats--iqr), [`quantiles`](statistics.location_spread.html#ref-fastmath-stats--quantiles).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1992){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2005){.reference-source}
 
 
 ##### `demean` {#ref-fastmath-stats--demean .reference-entry}
@@ -1036,7 +1036,7 @@ Returns a lazy sequence of the same length as `vs`, with mean `0`.
 
 See also [`standardize`](#ref-fastmath-stats--standardize), [`mean`](statistics.location_spread.html#ref-fastmath-stats--mean).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2015){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2028){.reference-source}
 
 
 ##### `rescale` {#ref-fastmath-stats--rescale .reference-entry}
@@ -1062,7 +1062,7 @@ Values are not clamped beyond `[low, high]`, since `min(vs)` and `max(vs)` alway
 
 See also [`standardize`](#ref-fastmath-stats--standardize), [`demean`](#ref-fastmath-stats--demean), [`extent`](statistics.shape_intervals.html#ref-fastmath-stats--extent).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2030){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2043){.reference-source}
 
 
 ### Trimming and winsorizing {.unnumbered}
@@ -1093,7 +1093,7 @@ Returns a lazy sequence containing only the values from `vs` within `[low,high]`
 
 See also [`trim-lower`](#ref-fastmath-stats--trim_lower), [`trim-upper`](#ref-fastmath-stats--trim_upper), [`winsor`](#ref-fastmath-stats--winsor), [`remove-outliers`](statistics.shape_intervals.html#ref-fastmath-stats--remove_outliers), [`quantile`](statistics.location_spread.html#ref-fastmath-stats--quantile).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1489){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1502){.reference-source}
 
 
 ##### `trim-lower` {#ref-fastmath-stats--trim_lower .reference-entry}
@@ -1121,7 +1121,7 @@ Returns a lazy sequence containing only the values from `vs` at or above the cut
 
 See also [`trim-upper`](#ref-fastmath-stats--trim_upper), [`trim`](#ref-fastmath-stats--trim), [`winsor`](#ref-fastmath-stats--winsor).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1519){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1532){.reference-source}
 
 
 ##### `trim-upper` {#ref-fastmath-stats--trim_upper .reference-entry}
@@ -1149,7 +1149,7 @@ Returns a lazy sequence containing only the values from `vs` at or below the cut
 
 See also [`trim-lower`](#ref-fastmath-stats--trim_lower), [`trim`](#ref-fastmath-stats--trim), [`winsor`](#ref-fastmath-stats--winsor).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1541){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1554){.reference-source}
 
 
 ##### `winsor` {#ref-fastmath-stats--winsor .reference-entry}
@@ -1178,7 +1178,7 @@ Returns a lazy sequence of the same length as `vs`, with out-of-bound values cla
 
 See also [`trim`](#ref-fastmath-stats--trim), [`remove-outliers`](statistics.shape_intervals.html#ref-fastmath-stats--remove_outliers), [`quantile`](statistics.location_spread.html#ref-fastmath-stats--quantile).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1460){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1473){.reference-source}
 
 
 ### Box-Cox transformation {.unnumbered}

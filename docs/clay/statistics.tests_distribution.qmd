@@ -1530,7 +1530,7 @@ Steps 2 and 3:
 ```clojure
 (def simulated-statistics
   (let [rng (r/rng :mersenne 1)]
-    (doall (repeatedly 2000 (fn [] (statistic-of-fit (repeatedly 70 (fn [] (r/grandom rng (r/mean fitted-normal) (m/sqrt (r/variance fitted-normal)))))))))))
+    (repeatedly 2000 (fn [] (statistic-of-fit (repeatedly 70 (fn [] (r/grandom rng (r/mean fitted-normal) (m/sqrt (r/variance fitted-normal))))))))))
 ```
 :::
 

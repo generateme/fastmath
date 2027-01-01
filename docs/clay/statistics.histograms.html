@@ -3801,7 +3801,7 @@ window.Quarto = {
 </ul>
 <p>If the difference between <code>mn</code> and <code>mx</code> is <code>0</code>, the number of bins is set to <code>1</code>.</p>
 <p>See also <a href="#ref-fastmath-stats--estimate_bins"><code>estimate-bins</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2196" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2209" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="number-of-bins-1" class="level3 unnumbered">
@@ -3836,7 +3836,7 @@ window.Quarto = {
 <p>The data-driven methods (<code>:cross-validation</code>, <code>:shimazaki-shinomoto</code>) pass over the data once per candidate and vary more from sample to sample than the rules of thumb. For discretized data their bin count is limited to the range divided by twice the smallest gap between values.</p>
 <p>Returns the estimated number of bins as a long, never higher than the number of samples in <code>vs</code> when a method is used. An explicit bin count is returned unchanged.</p>
 <p>See also <a href="#ref-fastmath-stats--histogram"><code>histogram</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2055" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2068" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="bin-rules-1" class="level3 unnumbered">
@@ -4030,7 +4030,7 @@ window.Quarto = {
 <p>Empty <code>vs</code> returns a well-formed, empty result (<code>:size</code> <code>0</code>, <code>:samples</code> <code>0</code>, <code>:min</code>/<code>:max</code> <code>nil</code>, <code>:bins</code>/<code>:bins-maps</code> <code>()</code>, <code>:frequencies</code> <code>{}</code>) rather than throwing.</p>
 <p>Throws <code>ex-info</code> (from <a href="utilities.grid.html#ref-fastmath-grid--grid"><code>fastmath.grid/grid</code></a>) when an explicit <code>size</code> is not a positive finite number or <code>:grid</code> is not one of <a href="utilities.grid.html#ref-fastmath-grid--cell_names"><code>fastmath.grid/cell-names</code></a>, also for empty <code>vs</code>; an estimated size is always valid.</p>
 <p>See also <a href="#ref-fastmath-stats--histogram"><code>histogram</code></a>, <a href="#ref-fastmath-stats--estimate_grid_size"><code>estimate-grid-size</code></a>, <a href="utilities.grid.html#ref-fastmath-grid--grid"><code>fastmath.grid/grid</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2242" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2255" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--estimate_grid_size" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--estimate_grid_size"><code>estimate-grid-size</code></h5>
@@ -4064,7 +4064,7 @@ window.Quarto = {
 <p>Points on a line have no 2d density, the size is then the 1d bin width along the line: for any line with <code>:scott-correlated</code> (the 1d Scott width), for a line parallel to an axis with every method (the 1d Freedman-Diaconis width with <code>:freedman-diaconis</code>, the 1d Scott width otherwise).</p>
 <p>Returns the estimated <code>size</code> as a <code>double</code>. Falls back to <code>1.0</code> when the area cannot be estimated (<code>vs</code> has fewer than 2 points or is constant), rather than propagating <code>0.0</code>/<code>NaN</code>/<code>Infinity</code> into <a href="utilities.grid.html#ref-fastmath-grid--grid"><code>fastmath.grid/grid</code></a>. Throws <code>ex-info</code> when <code>:candidates</code> or <code>:shifts</code> is not an integer at least 1.</p>
 <p>See also <a href="#ref-fastmath-stats--histogram2d"><code>histogram2d</code></a>, <a href="#ref-fastmath-stats--estimate_bins"><code>estimate-bins</code></a>, <a href="utilities.grid.html#ref-fastmath-grid--area__GT_size"><code>fastmath.grid/area-&gt;size</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2098" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2111" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="cell-areas-1" class="level3 unnumbered">

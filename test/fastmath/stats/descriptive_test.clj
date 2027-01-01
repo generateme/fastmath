@@ -80,22 +80,19 @@
       2.0 3.0 1.0 2.0
       5.0 5.0 1.0 5.0
       -1.0 -5.0 -3.0 -3.0))
-  (t/testing "weighted quantiles: :linear and :step methods"
+  (t/testing "weighted quantiles, R: spatstat.univar::weighted.quantile types 4, 1, 2"
     (let [vs [2.0 5.0 3.0 8.0 1.0 9.0 4.0]
           ws [1.0 2.0 0.5 1.5 3.0 1.0 2.0]]
       (t/are [method res] (v/delta-eq res (sut/wquantiles vs ws [0.1 0.25 0.5 0.75 0.9] method))
         :linear [1.0 1.0 3.5 4.875 7.8]
-        :step   [1.0 1.0 4.0 5.0 8.0])
+        :step   [1.0 1.0 4.0 5.0 8.0]
+        :average [1.0 1.0 4.0 5.0 8.0])
       (t/is (m/delta= 3.5 (sut/wmedian vs ws)) "0.5 quantile, :linear")
       (t/is (= (sut/wquantiles vs ws) (sut/wquantiles vs ws [0.25 0.5 0.75 1.0]))
             "default probs")
       (t/is (= (sut/wquantiles vs ws [0.1 0.25 0.5 0.75 0.9])
                (mapv #(sut/wquantile vs ws %) [0.1 0.25 0.5 0.75 0.9]))
-            "vector form agrees with repeated single-value calls")
-      ;; :average ("midpoint of step-before/step-after") intentionally left untested here:
-      ;; no equivalent found in R's spatstat.geom::weighted.quantile type options (1-4 tried,
-      ;; none matched); see the audit note for this group.
-      )))
+            "vector form agrees with repeated single-value calls"))))
 
 ;; means
 ;; reference values from R: mean(carb), exp(mean(log(carb))), 1/mean(1/carb), mean(carb^p)^(1/p)
@@ -983,6 +980,37 @@ verified) acceleration input"
     (t/is (= [0.8000000000000007] (sut/modes y :pearson)))
     (t/is (m/delta-eq 3.92 (sut/mode y :histogram)))
     (t/is (m/delta-eq 4.0 (sut/mode y :kde)))))
+
+;; an equal split of the weights is the mean of both sides, also when the weights are not exact binary numbers
+(t/deftest wmedian-equals-median-test
+  (doseq [n (range 1 101)
+          w [1 0.1 0.3 (m// 1.0 (double n))]
+          :let [vs (range n) ws (repeat n w)]]
+    (t/is (== (sut/median vs) (sut/wmedian vs ws :average)) (str n " values, weight " w))
+    (t/is (== (sut/median vs :r1) (sut/wmedian vs ws :step)) (str n " values, weight " w)))
+  (t/testing "counts as weights are repeated values"
+    (t/are [vs ws] (== (sut/median (mapcat repeat ws vs)) (sut/wmedian vs ws :average))
+      [20 30 90] [5 4 1]
+      [1 2 3 6] [1 3 1 1]
+      [6 1 3 2] [1 1 1 3]
+      [1 2] [0 3])))
+
+(t/deftest wquantile-boundaries-test
+  (doseq [method [:linear :average :step]]
+    (t/testing (str method)
+      (t/is (= [1.0 1.0 6.0 6.0] (sut/wquantiles [2 1 6 3] [3 1 1 1] [-1.0 0.0 1.0 2.0] method)) "levels outside are clamped")
+      (t/is (= [7.0 7.0 7.0] (sut/wquantiles [7] [0.3] [0.0 0.5 1.0] method)) "one value")
+      (t/is (m/nan? (sut/wquantile [1 2] [1 1] ##NaN method)) "level NaN")
+      (t/is (every? m/nan? [(sut/wmedian [] [] method) (sut/wmedian nil nil method) (sut/wmedian [1 2] [0 0] method)]) "no weight")))
+  (t/is (thrown? IllegalArgumentException (sut/wmedian [1 2] [1 1] :unknown))))
+
+(t/deftest minimum-maximum-empty-test
+  (doseq [f [sut/minimum sut/maximum]
+          vs [[] nil () (double-array 0)]]
+    (t/is (m/nan? (f vs))))
+  (t/is (every? m/nan? (sut/quantiles [] [0.0 0.5 1.0])))
+  (t/is (m/nan? (sut/quantile [] 0.0)))
+  (t/is (= [3.0 3.0 3.0 3.0] (for [f [sut/minimum sut/maximum] vs [[3] (double-array [3])]] (f vs)))))
 
 ;; weighted quantiles with zero weights: the cumulative weights must stay distinct
 (t/deftest wquantile-zero-weights

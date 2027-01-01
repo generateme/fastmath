@@ -739,9 +739,9 @@ To see the null distribution, exchange the labels ourselves 2000 times:
 (def differences-without-effect
   (let [rng (r/rng :mersenne 2)
         all-values (vec (concat poor-outcome good-outcome))]
-    (doall (repeatedly 2000 (fn []
-                              (let [shuffled (map all-values (m/order (repeatedly (count all-values) (fn [] (r/drandom rng)))))]
-                                (difference-of-medians (split-at (count poor-outcome) shuffled))))))))
+    (repeatedly 2000 (fn []
+                       (let [shuffled (map all-values (m/order (repeatedly (count all-values) (fn [] (r/drandom rng)))))]
+                         (difference-of-medians (split-at (count poor-outcome) shuffled)))))))
 ```
 :::
 
@@ -1076,7 +1076,7 @@ The calls, both return a vector in the order of `ps`:
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `ps` | the p-values | numbers between 0 and 1; `NaN` stays `NaN` and does not count as a test |
-| `method` | the method | `:holm` (default), `:bonferroni`, `:hochberg`, `:bh`, `:by` |
+| `method` | how the p-values are adjusted | `:holm` (default), `:bonferroni`, `:hochberg`, `:bh`, `:by` |
 
 
 #### One experiment, many tests
@@ -1990,7 +1990,7 @@ See https://projecteuclid.org/euclid.ss/1032280214
 
 Set `estimation-strategy` to `:r7` to get the same result as in R `coxed::bca`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2346){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2359){.reference-source}
 
 
 ##### `percentile-bc-extent` {#ref-fastmath-stats--percentile_bc_extent .reference-entry}
@@ -2009,7 +2009,7 @@ See https://projecteuclid.org/euclid.ss/1032280214
 
 Set `estimation-strategy` to `:r7` to get the same result as in R `coxed::bca`.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2365){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2378){.reference-source}
 
 
 ### Permutation test {.unnumbered}
@@ -2144,7 +2144,7 @@ Generate set of samples of given size from provided data.
 
 Default `samples` is 200, number of `size` defaults to sample size.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1886){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1899){.reference-source}
 
 
 ##### `bootstrap-ci` ^deprecated^ {#ref-fastmath-stats--bootstrap_ci .reference-entry}
@@ -2165,7 +2165,7 @@ Last parameter is statistical function used to measure, default: [`mean`](statis
 
 Returns ci and statistical function value.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1865){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1878){.reference-source}
 
 
 

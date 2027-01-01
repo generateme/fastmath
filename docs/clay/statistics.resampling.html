@@ -2444,9 +2444,9 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> differences-without-effect</span></span>
 <span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [rng (r/rng <span class="at">:mersenne</span> <span class="dv">2</span>)</span>
 <span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>        all-values (<span class="kw">vec</span> (<span class="kw">concat</span> poor-outcome good-outcome))]</span>
-<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">doall</span> (<span class="kw">repeatedly</span> <span class="dv">2000</span> (<span class="kw">fn</span> []</span>
-<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>                              (<span class="kw">let</span> [shuffled (<span class="kw">map</span> all-values (m/order (<span class="kw">repeatedly</span> (<span class="kw">count</span> all-values) (<span class="kw">fn</span> [] (r/drandom rng)))))]</span>
-<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>                                (difference-of-medians (<span class="kw">split-at</span> (<span class="kw">count</span> poor-outcome) shuffled))))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">repeatedly</span> <span class="dv">2000</span> (<span class="kw">fn</span> []</span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>                       (<span class="kw">let</span> [shuffled (<span class="kw">map</span> all-values (m/order (<span class="kw">repeatedly</span> (<span class="kw">count</span> all-values) (<span class="kw">fn</span> [] (r/drandom rng)))))]</span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>                         (difference-of-medians (<span class="kw">split-at</span> (<span class="kw">count</span> poor-outcome) shuffled)))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="statistics.resampling_files/image4.png" class="img-fluid"></p>
@@ -2946,7 +2946,7 @@ window.Quarto = {
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>method</code></td>
-<td style="text-align: left;">the method</td>
+<td style="text-align: left;">how the p-values are adjusted</td>
 <td style="text-align: left;"><code>:holm</code> (default), <code>:bonferroni</code>, <code>:hochberg</code>, <code>:bh</code>, <code>:by</code></td>
 </tr>
 </tbody>
@@ -4072,7 +4072,7 @@ window.Quarto = {
 <p>Return bias corrected percentile range and mean for bootstrap samples. Also accounts for variance variations throught the accelaration parameter. See https://projecteuclid.org/euclid.ss/1032280214</p>
 <p><code>p</code> - calculates extent of bias corrected <code>p</code> and <code>100-p</code> (default: <code>p=2.5</code>)</p>
 <p>Set <code>estimation-strategy</code> to <code>:r7</code> to get the same result as in R <code>coxed::bca</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2346" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2359" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--percentile_bc_extent" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--percentile_bc_extent"><code>percentile-bc-extent</code></h5>
@@ -4085,7 +4085,7 @@ window.Quarto = {
 <p>Return bias corrected percentile range and mean for bootstrap samples. See https://projecteuclid.org/euclid.ss/1032280214</p>
 <p><code>p</code> - calculates extent of bias corrected <code>p</code> and <code>100-p</code> (default: <code>p=2.5</code>)</p>
 <p>Set <code>estimation-strategy</code> to <code>:r7</code> to get the same result as in R <code>coxed::bca</code>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2365" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2378" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="permutation-test-1" class="level3 unnumbered">
@@ -4208,7 +4208,7 @@ window.Quarto = {
 </div>
 <p>Generate set of samples of given size from provided data.</p>
 <p>Default <code>samples</code> is 200, number of <code>size</code> defaults to sample size.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1886" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1899" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--bootstrap_ci" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--bootstrap_ci"><code>bootstrap-ci</code> <sup>deprecated</sup></h5>
@@ -4222,7 +4222,7 @@ window.Quarto = {
 <p>Bootstrap method to calculate confidence interval.</p>
 <p>Alpha defaults to 0.98, samples to 1000. Last parameter is statistical function used to measure, default: <a href="statistics.location_spread.html#ref-fastmath-stats--mean"><code>mean</code></a>.</p>
 <p>Returns ci and statistical function value.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1865" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1878" class="reference-source">source</a></p>
 <div style="background-color:grey;height:2px;width:100%;"></div>
 <div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/statistics/resampling.clj">clay/statistics/resampling.clj</a></small></small></pre></div>
 

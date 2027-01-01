@@ -377,9 +377,9 @@ marker-test
 (def differences-without-effect
   (let [rng (r/rng :mersenne 2)
         all-values (vec (concat poor-outcome good-outcome))]
-    (doall (repeatedly 2000 (fn []
-                              (let [shuffled (map all-values (m/order (repeatedly (count all-values) (fn [] (r/drandom rng)))))]
-                                (difference-of-medians (split-at (count poor-outcome) shuffled))))))))
+    (repeatedly 2000 (fn []
+                       (let [shuffled (map all-values (m/order (repeatedly (count all-values) (fn [] (r/drandom rng)))))]
+                         (difference-of-medians (split-at (count poor-outcome) shuffled)))))))
 
 (charts/histogram (s/histogram differences-without-effect 30) {:markers [["observed" (:stat marker-test)]]
                                                                :title "Differences of the medians when the labels are random" :x "difference (µg/l)"})
@@ -534,7 +534,7 @@ marker-test
 ;; * `(adjust-p-values ps)`, `(adjust-p-values ps method)`
 
 (book/parameters [{:name "`ps`" :meaning "the p-values" :values "numbers between 0 and 1; `NaN` stays `NaN` and does not count as a test"}
-                  {:name "`method`" :meaning "the method" :values "`:holm` (default), `:bonferroni`, `:hochberg`, `:bh`, `:by`"}])
+                  {:name "`method`" :meaning "how the p-values are adjusted" :values "`:holm` (default), `:bonferroni`, `:hochberg`, `:bh`, `:by`"}])
 
 ;; #### One experiment, many tests
 

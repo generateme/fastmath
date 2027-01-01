@@ -805,7 +805,7 @@ women-test
 
 (def simulated-statistics
   (let [rng (r/rng :mersenne 1)]
-    (doall (repeatedly 2000 (fn [] (statistic-of-fit (repeatedly 70 (fn [] (r/grandom rng (r/mean fitted-normal) (m/sqrt (r/variance fitted-normal)))))))))))
+    (repeatedly 2000 (fn [] (statistic-of-fit (repeatedly 70 (fn [] (r/grandom rng (r/mean fitted-normal) (m/sqrt (r/variance fitted-normal))))))))))
 
 (charts/histogram (s/histogram simulated-statistics 40) {:markers [["observed" observed-statistic]] :title "Statistic of samples from a normal distribution" :x "A²"})
 

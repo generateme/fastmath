@@ -6,7 +6,8 @@
   Sizes: 700x400 by default (square 500x500 for the plane), never above 1000x800; the size of a plot inside [[arrange]]
   is ignored (the arranged image has its own). Magnitudes are coloured by the light part of viridis (blue low, yellow
   high), signed values by blue - white - red. Data points are small translucent near-black dots, visible on both
-  gradients and beside the line palette. Every drawn curve has a legend entry when the chart has a legend.
+  gradients and beside the line palette. Every drawn curve has a legend entry when the chart has a legend;
+  vertical lines have their label beside them instead.
   Labels are strings, `$...$` marks LaTeX (doubled backslashes in Clojure strings)."
   (:require [cljplot2.core :as plot]
             [cljplot2.chart :as chart]
@@ -120,11 +121,55 @@
                  (or y-domain log-y?) (assoc :y (axis y-domain log-y?))
                  (or x-domain log-x?) (assoc :x (axis x-domain log-x?))))))
 
+(def ^:private emphasis-colour "Observed statistics, p-values, distances and marked values." [214 39 40])
+
+(def ^:private label-background
+  "Label boxes on the charts: translucent white, so the points and the grid stay visible beneath."
+  [255 255 255 190])
+
+(defn- point-labels
+  "The labels of `[x y label]` points beside them, points without a label skipped; `nil` without labels. `overlapping` as in
+  `cljplot2.chart/text`."
+  [points overlapping]
+  (when-let [rows (seq (for [[x y label] points :when label] {:x x :y y :label (str label)}))]
+    (chart/text {:data rows :mapping {:x :x :y :y :label :label}
+                 :anchor [:left :middle] :offset [6 0] :background label-background :inset 2
+                 :overlapping-labels overlapping})))
+
+(defn- labelled-line
+  "A dashed vertical line of `colour` at `x` with `text` on its `side` (`:left` or `:right`), at `height`, a fraction of
+  the panel."
+  [x text colour side height]
+  (let [right? (= side :right)]
+    [(chart/rule {:x x :color colour :dash [6 4] :line-width 1.5})
+     (chart/text {:x x :y [:panel height] :text text :color colour :background label-background :inset 2
+                  :anchor [(if right? :left :right) :middle] :offset [(if right? 6 -6) 0]})]))
+
+(defn- roomier-side
+  "The side of `x` with room for a label in the x `domain`: the right one, unless `x` lies past the fraction `limit`."
+  [^double x [^double lo ^double hi] ^double limit]
+  (if (m/< (m/- x lo) (m/* limit (m/- hi lo))) :right :left))
+
+(def ^:private marker-colours
+  "Colours of the marked values, readable as text on the bars of a histogram."
+  [emphasis-colour [0 100 60] [110 40 140] [40 40 40]])
+
+(defn- marker-lines
+  "Labelled lines of the `[label x]` pairs `markers`: labels of the lower half on the left, of the upper half on the right,
+  where the `domain` has room, each in its own row and colour, since the lines may lie close to each other."
+  [markers [^double lo ^double hi :as domain]]
+  (let [n (count markers)]
+    (mapcat (fn [^long i [label ^double x] colour]
+              (labelled-line x label colour
+                             (if (and (m/< (m/* 2 i) (m/dec n)) (m/> (m/- x lo) (m/* 0.2 (m/- hi lo)))) :left (roomier-side x domain 0.85))
+                             (m/- 0.95 (m/* 0.07 (double i)))))
+            (range) (sort-by second markers) (cycle marker-colours))))
+
 (defn functions
   "Curves of functions of one double sampled over `:domain`.
 
   `fs` - a function, or a sequence of `[label f]` pairs (a legend shows the labels of two or more curves). Options: `:domain` `[lo hi]`
-  (required), `:points` (`[x y]` pairs drawn as dots, e.g. the nodes), `:rug` (numbers drawn as ticks along the x axis,
+  (required), `:points` (`[x y]` or `[x y label]` drawn as dots, e.g. the nodes), `:rug` (numbers drawn as ticks along the x axis,
   e.g. the sample under a density), `:y-domain` `[lo hi]` (clips the curves),
   `:residuals` (a function: grey segments from each of `:points` to its value), `:log-y?`, `:log-x?` (logarithmic
   axes; a logarithmic x needs a positive `:domain`),
@@ -142,6 +187,7 @@
                                                                 :mapping {:x :x :y :y :xend :xend :yend :yend}
                                                                 :color [150 150 150]}))
                                 (seq points) (conj (points-chart points))
+                                (some (fn [[_ _ label]] label) points) (conj (point-labels points :repel))
                                 (seq rug) (conj (rug-chart rug)))
                       :labels (cond-> (labels options) labelled? (assoc :color ""))}
                single? (assoc :legend false)
@@ -250,10 +296,6 @@
             iso? (assoc :aspect :iso))
           width height))
 
-(def ^:private label-background
-  "Label boxes of [[labelled-scatter]]: translucent white, so the points and the grid stay visible beneath."
-  [255 255 255 190])
-
 (defn labelled-scatter
   "Points `[x y]` or `[x y label]` as near-black dots; the labels (non-nil) are written beside their points in
   translucent white boxes, moved apart where they overlap (`:overlapping :repel`, default) or left out
@@ -261,18 +303,15 @@
   the labels of the rightmost points. Options: `:log-x?`, `:log-y?`, `:x-domain`, `:y-domain`, `:title`, `:x`, `:y`,
   `:width` (700), `:height` (450)."
   [points {:keys [width height overlapping x-domain] :or {width 700 height 450 overlapping :repel} :as options}]
-  (let [labelled (keep (fn [[x y label]] (when label {:x x :y y :label (str label)})) points)
+  (let [text (point-labels points overlapping)
         xs (map (comp double first) points)
         x-domain (or x-domain
-                     (when (seq labelled)
+                     (when text
                        (let [lo (double (reduce m/min xs)) hi (double (reduce m/max xs))]
                          [lo (m/+ hi (m/* 0.15 (m/- hi lo)))])))
         scales (y-scales (assoc options :x-domain x-domain))]
     (render (cond-> {:charts (cond-> [(points-chart points)]
-                               (seq labelled) (conj (chart/text {:data labelled :mapping {:x :x :y :y :label :label}
-                                                                 :anchor [:left :middle] :offset [6 0]
-                                                                 :background label-background :inset 2
-                                                                 :overlapping-labels overlapping})))
+                               text (conj text))
                      :labels (labels options)}
               scales (assoc :scales scales))
             width height)))
@@ -1285,7 +1324,6 @@
 ;;
 ;; The statistics come from fastmath: cljplot2 has other defaults (bins, bandwidths, quantiles).
 
-(def ^:private emphasis-colour "Observed statistics, p-values and distances." [214 39 40])
 
 (def ^:private null-colour [120 120 120])
 
@@ -1313,7 +1351,8 @@
 (defn histogram
   "Bars of one result of `fastmath.stats/histogram`, or of `[label result]` pairs drawn over each other in translucent
   colours; the bar of constant data is one unit wide. Options: `:density?` (the area of the bars is 1, default counts), `:curves` (`[label f]` pairs, e.g. a density
-  estimate; needs `:density?`), `:markers` (`[label x]` pairs, dashed vertical lines, e.g. the mean and the median),
+  estimate; needs `:density?`), `:markers` (`[label x]` pairs, dashed vertical lines with their labels beside them, not in the legend, e.g. the mean and the
+  median),
   `:rug` (numbers drawn as ticks along the x axis), `:x-domain`, `:y-domain`, `:title`, `:x`, `:y` (default \"count\" or
   \"density\"), `:width` (700), `:height` (400)."
   [histograms {:keys [density? curves markers rug width height] :or {width 700 height 400} :as options}]
@@ -1326,13 +1365,12 @@
                {:lo lo :hi hi :base 0.0 :entry label
                 :y (if density? (m// (double probability) (m/- hi lo)) (double count))})
         domain (or (:x-domain options) (finite-domain (concat (mapcat (juxt :lo :hi) rows) (map second markers)) 0.02))
-        entries (vec (distinct (concat (map first pairs) (map first curves) (map first markers))))
+        entries (vec (distinct (concat (map first pairs) (map first curves))))
         scales (y-scales options)]
     (render (cond-> {:charts (cond-> [(chart/rect {:data rows :mapping {:x0 :lo :x1 :hi :y0 :base :y1 :y :color :entry}
                                                    :alpha (if (next pairs) 0.45 0.6)})]
                                (seq curves) (conj (curves-chart curves domain))
-                               (seq markers) (conj (chart/rule {:data (map (fn [[label x]] {:x x :entry label}) markers)
-                                                                :mapping {:x :x :color :entry} :line-width 2 :dash [6 4]}))
+                               (seq markers) (into (marker-lines markers domain))
                                (seq rug) (conj (rug-chart rug)))
                      :scales (merge {:color {:domain entries}} scales)
                      :labels (merge {:x "" :y (if density? "density" "count") :color ""} (labels options))}
@@ -1461,13 +1499,9 @@
                         :when (seq part)
                         c [(chart/segment {:data part :mapping {:x :x :xend :x :y :base :yend :y} :line-width 3 :color colour})
                            (chart/scatter {:data part :mapping {:x :x :y :y} :size 6 :color colour})]]
-                    c)))
-        right? (m/< (m/- stat (double lo)) (m/* 0.7 (m/- (double hi) (double lo))))]
+                    c)))]
     (render {:charts (-> (vec (remove nil? marks))
-                         (conj (chart/rule {:x stat :color emphasis-colour :dash [6 4] :line-width 1.5})
-                               (chart/text {:x stat :y [:panel 0.94] :text (p-value-text p) :color emphasis-colour
-                                            :background label-background :inset 2
-                                            :anchor [(if right? :left :right) :middle] :offset [(if right? 6 -6) 0]})))
+                         (into (labelled-line stat (p-value-text p) emphasis-colour (roomier-side stat domain 0.7) 0.94)))
              :scales {:x {:domain domain} :y {:domain y-domain}}
              :labels (merge {:x "statistic" :y (if continuous? "density" "probability")} (labels options))}
             width height)))

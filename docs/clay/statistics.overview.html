@@ -1259,8 +1259,8 @@ window.Quarto = {
 </div>
 </div>
 <p>A test asks whether the data contradict a <strong>null hypothesis</strong> <span class="math inline">\(H_0\)</span>, usually “there is no effect”. It computes a statistic <span class="math inline">\(t\)</span> whose distribution under <span class="math inline">\(H_0\)</span> is known. The <strong>p-value</strong> is the probability, when <span class="math inline">\(H_0\)</span> is true, of a statistic at least as extreme as the observed one. A small p-value means the data would be surprising under <span class="math inline">\(H_0\)</span>.</p>
-<p><code>p-value</code> computes it for any statistic and any distribution of <code>fastmath.random</code>. The tests of this part call it inside, so use it directly for your own statistic.</p>
-<p>What counts as extreme is the alternative hypothesis, the side. With the distribution function <span class="math inline">\(F(t) = P(T \le t)\)</span>:</p>
+<p><code>p-value</code> computes it for any statistic and any distribution of <code>fastmath.random</code>. The test functions, e.g. <code>t-test-one-sample</code>, call it themselves. Call it directly for a statistic without a test function.</p>
+<p>What counts as extreme is the alternative hypothesis, the argument <code>sides</code>. With the distribution function <span class="math inline">\(F(t) = P(T \le t)\)</span>:</p>
 <ul>
 <li>greater, the upper tail:</li>
 </ul>
@@ -1314,22 +1314,22 @@ window.Quarto = {
 <p>All the tests have the option <code>:sides</code> with these names. An unknown name or <code>nil</code> means the default of the test.</p>
 <section id="the-same-statistic-three-questions" class="level4">
 <h4 class="anchored" data-anchor-id="the-same-statistic-three-questions">The same statistic, three questions</h4>
-<p>A statistic of 1.8 with Student’s t distribution of 9 degrees of freedom:</p>
+<p>A statistic of 2 with Student’s t distribution of 9 degrees of freedom:</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> t9 </span>(r/distribution <span class="at">:t</span> {<span class="at">:degrees-of-freedom</span> <span class="dv">9</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [sides] [sides (s/p-value t9 <span class="fl">1.8</span> sides)]) [<span class="at">:two-sided</span> <span class="at">:greater</span> <span class="at">:less</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [sides] [sides (s/p-value t9 <span class="fl">2.0</span> sides)]) [<span class="at">:two-sided</span> <span class="at">:greater</span> <span class="at">:less</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>([<span class="at">:two-sided</span> <span class="fl">0.10539067158640866</span>]</span>
-<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a> [<span class="at">:greater</span> <span class="fl">0.05269533579320433</span>]</span>
-<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a> [<span class="at">:less</span> <span class="fl">0.9473046642067957</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>([<span class="at">:two-sided</span> <span class="fl">0.07655282377070075</span>]</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a> [<span class="at">:greater</span> <span class="fl">0.03827641188535037</span>]</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a> [<span class="at">:less</span> <span class="fl">0.9617235881146496</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="statistics.overview_files/image1.png" class="img-fluid"></p>
 </div>
-<p>The shaded area is the p-value. “Greater” passes the usual limit of 0.05 and “two sides” does not, so the side has to be chosen before looking at the data.</p>
+<p>The shaded area is the p-value. A test rejects <span class="math inline">\(H_0\)</span> when the p-value is below a limit, usually 0.05. Here <code>:greater</code> gives 0.038 and rejects it, <code>:two-sided</code> gives 0.077 and does not. Choose <code>sides</code> before looking at the data, never by the result.</p>
 </section>
 <section id="a-discrete-statistic" class="level4">
 <h4 class="anchored" data-anchor-id="a-discrete-statistic">A discrete statistic</h4>
@@ -1346,33 +1346,50 @@ window.Quarto = {
 <div class="clay-image">
 <p><img src="statistics.overview_files/image2.png" class="img-fluid"></p>
 </div>
+<p>Can the coin still be fair? Yes. A fair coin gives a result this extreme in about 4 of 100 such experiments. A test with the limit 0.05 rejects <span class="math inline">\(H_0\)</span> here, and is wrong that often when the coin is fair. One head less is not enough to reject:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(s/p-value fair-coin <span class="dv">14</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.11531829833984353</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The p-value describes the fair coin only. A coin with 75% heads gives 15 or more of them in 62% of the experiments:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(r/ccdf (r/distribution <span class="at">:binomial</span> {<span class="at">:trials</span> <span class="dv">20</span> <span class="at">:p</span> <span class="fl">0.75</span>}) <span class="dv">14</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.6171726543871049</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>So 15 heads speak against the fair coin, but the probability that this coin is biased also depends on how common such coins are.</p>
 </section>
 <section id="what-a-p-value-does-not-say" class="level4">
 <h4 class="anchored" data-anchor-id="what-a-p-value-does-not-say">What a p-value does not say</h4>
-<p>The p-value is not the probability that <span class="math inline">\(H_0\)</span> is true, and not the size of an effect. When <span class="math inline">\(H_0\)</span> is true, every p-value between 0 and 1 is equally likely, so 5% of the tests give <span class="math inline">\(p &lt; 0.05\)</span> by chance. Two thousand experiments of 20 normal values, first with the mean 0 (no effect), then with the mean 0.5, each tested for the mean 0:</p>
+<p>The p-value is not the probability that <span class="math inline">\(H_0\)</span> is true, and not the size of an effect.</p>
+<p>When <span class="math inline">\(H_0\)</span> is true and the statistic is continuous, every p-value between 0 and 1 is equally likely, so 5% of the tests give <span class="math inline">\(p &lt; 0.05\)</span> by chance. A discrete statistic has only a few possible p-values, 11 for the 20 tosses. Two thousand experiments of 20 normal values, first with the mean 0 (no effect), then with the mean 0.5, each tested for the mean 0:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> simulated-p-values</span></span>
-<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>  [mean seed]</span>
-<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [rng (r/rng <span class="at">:mersenne</span> seed)]</span>
-<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">repeatedly</span> <span class="dv">2000</span> (<span class="kw">fn</span> [] (<span class="at">:p-value</span> (s/t-test-one-sample (<span class="kw">repeatedly</span> <span class="dv">20</span> (<span class="kw">fn</span> [] (r/grandom rng mean <span class="fl">1.0</span>))) {<span class="at">:mu</span> <span class="fl">0.0</span>}))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> simulated-p-values</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>  [mean seed]</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [rng (r/rng <span class="at">:mersenne</span> seed)]</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">repeatedly</span> <span class="dv">2000</span> (<span class="kw">fn</span> [] (<span class="at">:p-value</span> (s/t-test-one-sample (<span class="kw">repeatedly</span> <span class="dv">20</span> (<span class="kw">fn</span> [] (r/grandom rng mean <span class="fl">1.0</span>))) {<span class="at">:mu</span> <span class="fl">0.0</span>}))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> p-without-effect </span>(<span class="kw">doall</span> (simulated-p-values <span class="fl">0.0</span> <span class="dv">1</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> p-without-effect </span>(simulated-p-values <span class="fl">0.0</span> <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> p-with-effect </span>(<span class="kw">doall</span> (simulated-p-values <span class="fl">0.5</span> <span class="dv">2</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> p-with-effect </span>(simulated-p-values <span class="fl">0.5</span> <span class="dv">2</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="statistics.overview_files/image3.png" class="img-fluid"></p>
 </div>
 <p>The share of the p-values below 0.05, the leftmost bar of each chart:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [ps] (<span class="kw">/</span> (<span class="kw">count</span> (<span class="kw">filter</span> (<span class="kw">fn</span> [p] (<span class="kw">&lt;</span> p <span class="fl">0.05</span>)) ps)) <span class="fl">2000.0</span>)) [p-without-effect p-with-effect])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [ps] (<span class="kw">/</span> (<span class="kw">count</span> (<span class="kw">filter</span> (<span class="kw">fn</span> [p] (<span class="kw">&lt;</span> p <span class="fl">0.05</span>)) ps)) <span class="fl">2000.0</span>)) [p-without-effect p-with-effect])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">0.0445</span> <span class="fl">0.566</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>(<span class="fl">0.0445</span> <span class="fl">0.566</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The first is close to 0.05, the rate of false alarms. The second is the power of the test: a real effect of this size is missed in more than 40% of the experiments. Sample sizes for a wanted power are on the page <a href="statistics.resampling.html">Resampling, power and multiple testing</a>.</p>
+<p>The first share, close to 0.05, is the rate of false alarms: the test reports an effect which does not exist.</p>
+<p>The second share is the <strong>power</strong> of the test, the probability that it detects an effect which exists. It is 57% here, so 43% of the experiments miss a real effect. A larger sample has more power. Decide before the experiment which power is enough, often 80%, and compute the size of the sample from it, see <a href="statistics.resampling.html#power">Power</a>.</p>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -1384,12 +1401,12 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(s/p-value <span class="fl">1.96</span>) <span class="co">;; =&gt; 0.049995790296440835</span></span>
-<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>(s/p-value r/default-normal <span class="fl">1.96</span> <span class="at">:greater</span>) <span class="co">;; =&gt; 0.024997895148220418</span></span>
-<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>(s/p-value r/default-normal -<span class="fl">1.96</span> <span class="at">:less</span>) <span class="co">;; =&gt; 0.024997895148220418</span></span>
-<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>(s/p-value (r/distribution <span class="at">:chi-squared</span> {<span class="at">:degrees-of-freedom</span> <span class="dv">1</span>}) <span class="fl">3.84</span> <span class="at">:greater</span>) <span class="co">;; =&gt; 0.05004352124870437</span></span>
-<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>(s/p-value (r/distribution <span class="at">:binomial</span> {<span class="at">:trials</span> <span class="dv">20</span>, <span class="at">:p</span> <span class="fl">0.5</span>}) <span class="dv">15</span> <span class="at">:greater</span>) <span class="co">;; =&gt; 0.020694732666015625</span></span>
-<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>(s/p-value r/default-normal <span class="fl">0.0</span>) <span class="co">;; =&gt; 1.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>(s/p-value <span class="fl">1.96</span>) <span class="co">;; =&gt; 0.049995790296440835</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>(s/p-value r/default-normal <span class="fl">1.96</span> <span class="at">:greater</span>) <span class="co">;; =&gt; 0.024997895148220418</span></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>(s/p-value r/default-normal -<span class="fl">1.96</span> <span class="at">:less</span>) <span class="co">;; =&gt; 0.024997895148220418</span></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>(s/p-value (r/distribution <span class="at">:chi-squared</span> {<span class="at">:degrees-of-freedom</span> <span class="dv">1</span>}) <span class="fl">3.84</span> <span class="at">:greater</span>) <span class="co">;; =&gt; 0.05004352124870437</span></span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>(s/p-value (r/distribution <span class="at">:binomial</span> {<span class="at">:trials</span> <span class="dv">20</span>, <span class="at">:p</span> <span class="fl">0.5</span>}) <span class="dv">15</span> <span class="at">:greater</span>) <span class="co">;; =&gt; 0.020694732666015625</span></span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>(s/p-value r/default-normal <span class="fl">0.0</span>) <span class="co">;; =&gt; 1.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -1442,7 +1459,7 @@ window.Quarto = {
 <td style="text-align: left;">How precise is the mean?</td>
 <td style="text-align: left;">numbers</td>
 <td style="text-align: left;"><code>ci</code>, <code>sem</code></td>
-<td style="text-align: left;"><a href="statistics.shape_intervals.html">Shape, intervals and outliers</a></td>
+<td style="text-align: left;"><a href="statistics.shape_intervals.html#confidence-interval-of-the-mean">Confidence interval of the mean</a>, <a href="statistics.location_spread.html#variance-and-standard-deviation">Variance and standard deviation</a></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">What does the distribution look like?</td>
@@ -1622,7 +1639,7 @@ window.Quarto = {
 <li>Choose the statistics which fit the shape.</li>
 </ol>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> meuse </span>(data/dataset <span class="at">:meuse</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> meuse </span>(data/dataset <span class="at">:meuse</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="data-table">
 <div class="table-responsive">
@@ -2656,22 +2673,22 @@ window.Quarto = {
 </div>
 <p>Data: Heavy metals in the topsoil of the Meuse flood plain, R sp package <code>meuse</code> (Rikken &amp; Van Rijn 1993; Burrough &amp; McDonnell 1998); licence: GPL-2 | GPL-3 (sp). <a href="clay/data/meuse.csv">CSV</a>.</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc </span>(<span class="kw">map</span> <span class="at">:zinc</span> meuse))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc </span>(<span class="kw">map</span> <span class="at">:zinc</span> meuse))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Step 1. The mean is far above the median, and the skewness is positive:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc-summary </span>(s/stats-map zinc))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> zinc-summary </span>(s/stats-map zinc))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">select-keys</span> zinc-summary [<span class="at">:Size</span> <span class="at">:Min</span> <span class="at">:Max</span> <span class="at">:Mean</span> <span class="at">:Median</span> <span class="at">:Skewness</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">select-keys</span> zinc-summary [<span class="at">:Size</span> <span class="at">:Min</span> <span class="at">:Max</span> <span class="at">:Mean</span> <span class="at">:Median</span> <span class="at">:Skewness</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:Size</span> <span class="dv">155</span>,</span>
-<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:Min</span> <span class="fl">113.0</span>,</span>
-<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:Max</span> <span class="fl">1839.0</span>,</span>
-<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:Mean</span> <span class="fl">469.71612903225804</span>,</span>
-<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:Median</span> <span class="fl">326.0</span>,</span>
-<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a> <span class="at">:Skewness</span> <span class="fl">1.4864620347342794</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:Size</span> <span class="dv">155</span>,</span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:Min</span> <span class="fl">113.0</span>,</span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:Max</span> <span class="fl">1839.0</span>,</span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:Mean</span> <span class="fl">469.71612903225804</span>,</span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:Median</span> <span class="fl">326.0</span>,</span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a> <span class="at">:Skewness</span> <span class="fl">1.4864620347342794</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Step 2:</p>
 <div class="clay-image">
@@ -2679,17 +2696,17 @@ window.Quarto = {
 </div>
 <p>Step 3. The histogram has one peak at low values and a long tail to the right. The median and the quartiles describe such a sample better than the mean and the standard deviation:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">select-keys</span> zinc-summary [<span class="at">:Q1</span> <span class="at">:Median</span> <span class="at">:Q3</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">select-keys</span> zinc-summary [<span class="at">:Q1</span> <span class="at">:Median</span> <span class="at">:Q3</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:Q1</span> <span class="fl">198.0</span>, <span class="at">:Median</span> <span class="fl">326.0</span>, <span class="at">:Q3</span> <span class="fl">676.0</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:Q1</span> <span class="fl">198.0</span>, <span class="at">:Median</span> <span class="fl">326.0</span>, <span class="at">:Q3</span> <span class="fl">676.0</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>A logarithm makes the values almost symmetric, more on the page <a href="statistics.transformations.html">Transformations</a>:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>(s/skewness (<span class="kw">map</span> m/log zinc))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>(s/skewness (<span class="kw">map</span> m/log zinc))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.3290748312439893</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.3290748312439893</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="did-the-second-drug-add-more-sleep" class="level4">
@@ -2703,7 +2720,7 @@ window.Quarto = {
 <li>State the conclusion with the size of the difference and its interval.</li>
 </ol>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sleep </span>(data/dataset <span class="at">:sleep</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sleep </span>(data/dataset <span class="at">:sleep</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="data-table">
 <div class="table-responsive">
@@ -2823,47 +2840,47 @@ window.Quarto = {
 <p>Data: Extra sleep of ten patients under two drugs, R datasets package <code>sleep</code> (Cushny &amp; Peebles 1905; Student 1908); licence: Part of R (GPL-2 | GPL-3). <a href="clay/data/sleep.csv">CSV</a>.</p>
 <p>Step 2. The rows of both groups are in the same order of patients:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> extra-sleep </span>(<span class="kw">map</span> (<span class="kw">fn</span> [drug] (<span class="kw">map</span> <span class="at">:extra</span> (<span class="kw">filter</span> (<span class="kw">fn</span> [row] (<span class="kw">==</span> drug (<span class="at">:group</span> row))) sleep))) [<span class="dv">1</span> <span class="dv">2</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> extra-sleep </span>(<span class="kw">map</span> (<span class="kw">fn</span> [drug] (<span class="kw">map</span> <span class="at">:extra</span> (<span class="kw">filter</span> (<span class="kw">fn</span> [row] (<span class="kw">==</span> drug (<span class="at">:group</span> row))) sleep))) [<span class="dv">1</span> <span class="dv">2</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="statistics.overview_files/image5.png" class="img-fluid"></p>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> differences </span>(<span class="kw">apply</span> <span class="kw">map</span> <span class="kw">-</span> (<span class="kw">reverse</span> extra-sleep)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> differences </span>(<span class="kw">apply</span> <span class="kw">map</span> <span class="kw">-</span> (<span class="kw">reverse</span> extra-sleep)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Step 3. The mean difference divided by its standard error follows, for normal differences, Student’s t distribution with <span class="math inline">\(n - 1 = 9\)</span> degrees of freedom:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> t-statistic </span>(<span class="kw">/</span> (s/mean differences) (s/sem differences)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> t-statistic </span>(<span class="kw">/</span> (s/mean differences) (s/sem differences)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>t-statistic</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>t-statistic</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="fl">4.062127683382037</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb54"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a><span class="fl">4.062127683382037</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Step 4:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>(s/p-value t9 t-statistic)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb55"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>(s/p-value t9 t-statistic)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.0028328901973842663</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb56"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.0028328901973842663</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="statistics.overview_files/image6.png" class="img-fluid"></p>
 </div>
 <p><code>t-test-one-sample</code> does steps 3 and 4 in one call:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">select-keys</span> (s/t-test-one-sample differences {<span class="at">:mu</span> <span class="fl">0.0</span>}) [<span class="at">:t</span> <span class="at">:df</span> <span class="at">:p-value</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb57"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">select-keys</span> (s/t-test-one-sample differences {<span class="at">:mu</span> <span class="fl">0.0</span>}) [<span class="at">:t</span> <span class="at">:df</span> <span class="at">:p-value</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb54"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:t</span> <span class="fl">4.062127683382037</span>, <span class="at">:df</span> <span class="dv">9</span>, <span class="at">:p-value</span> <span class="fl">0.0028328901973842663</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb58"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:t</span> <span class="fl">4.062127683382037</span>, <span class="at">:df</span> <span class="dv">9</span>, <span class="at">:p-value</span> <span class="fl">0.0028328901973842663</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Step 5. The mean difference and its 95% confidence interval:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb55"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>(s/ci differences)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb59"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a>(s/ci differences)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb56"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.7001142367230043</span> <span class="fl">2.4598857632769957</span> <span class="fl">1.58</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb60"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.7001142367230043</span> <span class="fl">2.4598857632769957</span> <span class="fl">1.58</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Drug 2 added about 1.6 hours more than drug 1, with the interval from 0.7 to 2.5 hours, and a difference this large would be rare without an effect (p = 0.003).</p>
 </section>
@@ -2957,7 +2974,7 @@ window.Quarto = {
 <li><code>:Skewness</code>: measure of asymmetry, see <a href="statistics.shape_intervals.html#ref-fastmath-stats--skewness"><code>skewness</code></a> (default <code>:G1</code> type).</li>
 </ul>
 <p>See also <a href="statistics.shape_intervals.html#ref-fastmath-stats--extent"><code>extent</code></a>, <a href="statistics.shape_intervals.html#ref-fastmath-stats--percentile_extent"><code>percentile-extent</code></a>, <a href="statistics.shape_intervals.html#ref-fastmath-stats--adjacent_values"><code>adjacent-values</code></a>, <a href="statistics.shape_intervals.html#ref-fastmath-stats--inner_fence_extent"><code>inner-fence-extent</code></a>, <a href="statistics.shape_intervals.html#ref-fastmath-stats--outer_fence_extent"><code>outer-fence-extent</code></a>, <a href="statistics.shape_intervals.html#ref-fastmath-stats--outliers"><code>outliers</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1897" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1910" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="p-value-and-sides-1" class="level3 unnumbered">

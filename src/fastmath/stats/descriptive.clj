@@ -5,8 +5,6 @@
             [fastmath.random :as r]
             [fastmath.vector :as v]
             [fastmath.grid :as grid]
-            [fastmath.interpolation.step :as step-interp]
-            [fastmath.interpolation.linear :as linear-interp]
             [fastmath.kernel.density :as kd]
             [fastmath.solver :as solver]
             [fastmath.stats.bins :as bins]
@@ -29,13 +27,14 @@
 
   - `vs` (sequence of numbers or `double-array`): Input data.
 
-  Returns the minimum value as a double. For empty `vs` returns `##Inf` when it is a `double-array` and throws an exception otherwise.
+  Returns the minimum value as a double, `##NaN` for empty `vs`.
 
   See also [[maximum]], [[extent]]."
   ^double [vs]
-  (if (= (type vs) m/double-array-type)
-    (Array/min ^doubles vs)
-    (reduce m/min vs)))
+  (cond
+    (empty? vs) ##NaN
+    (= (type vs) m/double-array-type) (Array/min ^doubles vs)
+    :else (reduce m/min vs)))
 
 (defn maximum
   "Finds the largest value in a sequence of numbers.
@@ -46,13 +45,14 @@
 
   - `vs` (sequence of numbers or `double-array`): Input data.
 
-  Returns the maximum value as a double. For empty `vs` returns `##-Inf` when it is a `double-array` and throws an exception otherwise.
+  Returns the maximum value as a double, `##NaN` for empty `vs`.
 
   See also [[minimum]], [[extent]]."
   ^double [vs]
-  (if (= (type vs) m/double-array-type)
-    (Array/max ^doubles vs)
-    (reduce m/max vs)))
+  (cond
+    (empty? vs) ##NaN
+    (= (type vs) m/double-array-type) (Array/max ^doubles vs)
+    :else (reduce m/max vs)))
 
 (def ^{:doc "Map of available estimation strategies usable by [[percentile]] and [[quantile]].
 
@@ -236,26 +236,49 @@
   ([vs qs estimation-strategy]
    (percentiles vs (map (fn [^double v] (m/constrain (m/* v 100.0) 0.0 100.0)) qs) estimation-strategy)))
 
-(defn- wquantile-interpolator
+(defn- cumulative-shares
+  "Shares of the total weight reached at each of `weights`; compensated sums keep a share like 1/2 exact."
+  ^doubles [weights]
+  (let [sums (map v/sum (rest (reductions neumayer-step (Vec2. 0.0 0.0) weights)))
+        total (double (or (last sums) 0.0))]
+    (m/seq->double-array (map (fn [^double s] (m// s total)) sums))))
+
+(defn- first-reaching
+  "Index of the first of the increasing `shares` not below `q`, the last index when all are below."
+  ^long [^doubles shares ^double q]
+  (let [last-id (m/dec (alength shares))]
+    (loop [lo 0 hi last-id]
+      (if (m/< lo hi)
+        (let [mid (m/>> (m/long-add lo hi) 1)]
+          (if (m/< (Array/aget shares mid) q) (recur (m/inc mid) hi) (recur lo mid)))
+        lo))))
+
+;; R: spatstat.univar::weighted.quantile, :step is type 1, :average type 2, :linear type 4
+(defn- weighted-quantile-function
+  "The function of the level `q` for the values `vs` with the weights `ws`; `##NaN` for a `NaN` level or without a positive
+  weight."
   [vs ws method]
   (let [sorted (->> (map vector vs ws)
-                    ;; the interpolators need distinct cumulative weights: zero weights are skipped
                     (filter (fn [[_ ^double w]] (m/pos? w)))
                     (sort-by first))
-        probabilities (map second sorted)
-        data (map first sorted)
-        data (conj data (first data))
-        wsum (sum probabilities)
-        weights (conj (reductions m/+ (map (fn [^double p] (m// p wsum)) probabilities)) 0.0)]
-    (case method
-      :linear (linear-interp/linear weights data)
-      :average (let [interp1 (step-interp/step-before weights data)
-                     interp2 (step-interp/step-after weights data)]
-                 (fn [^double x] (m/* 0.5 (m/+ (double (interp1 x))
-                                              (double (interp2 x))))))
-      :step (step-interp/step-before weights data))))
-
-;; based on spatstat.geom::weighted.quantile
+        xs (m/seq->double-array (map first sorted))
+        shares (cumulative-shares (map second sorted))
+        last-id (m/dec (alength xs))
+        step (fn ^double [^long id ^double _] (Array/aget xs id))
+        average (fn ^double [^long id ^double q]
+                  (if (and (m/< id last-id) (m/== q (Array/aget shares id)))
+                    (m/* 0.5 (m/+ (Array/aget xs id) (Array/aget xs (m/inc id))))
+                    (Array/aget xs id)))
+        linear (fn ^double [^long id ^double q]
+                 (if (m/zero? id)
+                   (Array/aget xs 0)
+                   (let [share (Array/aget shares (m/dec id))]
+                     (m/lerp (Array/aget xs (m/dec id)) (Array/aget xs id)
+                             (m// (m/- (m/min q 1.0) share) (m/- (Array/aget shares id) share))))))
+        value-at (case method :linear linear :average average :step step)]
+    (if (m/neg? last-id)
+      (constantly ##NaN)
+      (fn [^double q] (if (m/nan? q) ##NaN (value-at (first-reaching shares q) q))))))
 
 (defn wquantile
   "Calculates the q-th weighted quantile of a sequence `vs` with corresponding weights `ws`.
@@ -274,18 +297,14 @@
     between points in the weighted ECDF. Defaults to `:linear`.
       - `:linear`: Performs linear interpolation between the data values corresponding
         to the cumulative weights surrounding `q`.
-      - `:step`: Uses a step function (specifically, step-before) based on the
-        weighted ECDF. The result is the data value whose cumulative weight range
-        includes `q`.
-      - `:average`: Computes the average of the step-before and step-after
-        interpolation methods. Useful when `q` corresponds exactly to a cumulative
-        weight boundary.
+      - `:step`: The value whose cumulative weight is the first to reach `q`.
+      - `:average`: As `:step`, but the mean of this value and the next one when the cumulative weight equals `q`
+        exactly. With equal weights, or counts as weights, the 0.5 quantile is the [[median]].
 
   See also: [[wmedian]], [[wquantiles]], [[quantile]]."
   (^double [vs ws ^double q] (wquantile vs ws q :linear))
   (^double [vs ws ^double q method]
-   (let [interp (wquantile-interpolator vs ws method)]
-     (interp q))))
+   ((weighted-quantile-function vs ws method) q)))
 
 (defn wquantiles
   "Calculates the sequence of q-th weighted quantiles of a sequence `vs` with corresponding weights `ws`.
@@ -304,19 +323,15 @@
     between points in the weighted ECDF. Defaults to `:linear`.
       - `:linear`: Performs linear interpolation between the data values corresponding
         to the cumulative weights surrounding `q`.
-      - `:step`: Uses a step function (specifically, step-before) based on the
-        weighted ECDF. The result is the data value whose cumulative weight range
-        includes `q`.
-      - `:average`: Computes the average of the step-before and step-after
-        interpolation methods. Useful when `q` corresponds exactly to a cumulative
-        weight boundary.
+      - `:step`: The value whose cumulative weight is the first to reach `q`.
+      - `:average`: As `:step`, but the mean of this value and the next one when the cumulative weight equals `q`
+        exactly. With equal weights, or counts as weights, the 0.5 quantile is the [[median]].
 
   See also: [[wquantile]], [[quantiles]]."
   ([vs ws] (wquantiles vs ws [0.25 0.5 0.75 1.0]))
   ([vs ws qs] (wquantiles vs ws qs :linear))
   ([vs ws qs method]
-   (let [interp (wquantile-interpolator vs ws method)]
-     (mapv interp qs))))
+   (mapv (weighted-quantile-function vs ws method) qs)))
 
 (defn wmedian
   "Calculates median of a sequence `vs` with corresponding weights `ws`.
@@ -329,11 +344,9 @@
     between points in the weighted ECDF. Defaults to `:linear`.
       - `:linear`: Performs linear interpolation between the data values corresponding
         to the cumulative weights surrounding `q=0.5`.
-      - `:step`: Uses a step function (specifically, step-before) based on the
-        weighted ECDF. The result is the data value whose cumulative weight range
-        includes `q=0.5`.
-      - `:average`: Computes the average of the step-before and step-after
-        interpolation methods.
+      - `:step`: The value whose cumulative weight is the first to reach 0.5.
+      - `:average`: As `:step`, but the mean of this value and the next one when the cumulative weight equals 0.5
+        exactly. With equal weights, or counts as weights, it is the [[median]].
 
   See also: [[wquantile]], [[quantile]]."
   (^double [vs ws] (wquantile vs ws 0.5))

@@ -28,8 +28,9 @@ Two numbers describe a sample first: where its values lie and how far they sprea
 
 * **Sum, minimum and maximum**: `sum` with compensated summation, `minimum`, `maximum`.
 * **Means**: `mean`, `geomean`, `harmean`, `powmean`, `logmean`, averages of amounts, ratios and rates.
-* **Quantiles**: `quantile`, `percentile`, `median` and their ten definitions.
-* **Weighted quantiles**: `wquantile`, `wmedian`, when the values have weights.
+* **Quantiles**: `quantile`, `percentile`, `median`, their ten definitions, and `wquantile`, `wmedian` for values
+  with weights.
+
 * **Expectiles**: `expectile`, a quantile-like measure built on the mean.
 * **Mode**: `mode`, `modes`, `wmode`, `wmodes`, the most frequent value or the peak of a density.
 * **Variance and standard deviation**: of a sample, a population, or weighted values, `variation`, `sem`.
@@ -57,8 +58,9 @@ Two numbers describe a sample first: where its values lie and how far they sprea
 - [`maximum`](#ref-fastmath-stats--maximum)
 :::
 
-`minimum` and `maximum` find the extremes of a sample. `sum` adds the values, and with a compensation method it keeps
-the digits a plain sum loses when large and small numbers meet.
+`minimum` and `maximum` find the extremes of a sample, `sum` adds the values. Adding a small number to a much larger
+one loses the last digits of the small one. With `compensation-method` the lost digits are collected and added at the
+end.
 
 The calls:
 
@@ -69,7 +71,7 @@ The calls:
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
-| `vs` | the values | numbers; `minimum` and `maximum` throw for an empty sequence |
+| `vs` | the values | numbers; without any values `minimum` and `maximum` return `NaN`, `sum` returns 0 |
 | `compensation-method` | how the lost digits are recovered | `:kahan` - carries the error of each addition to the next one; `:neumayer` - as Kahan, right also when a term is larger than the sum; `:klein` - corrects the correction too, for the hardest cases; anything else throws |
 
 Ten times 0.1 is 1, but 0.1 has no exact binary form and the plain sum collects the errors:
@@ -91,12 +93,40 @@ Ten times 0.1 is 1, but 0.1 has no exact binary form and the plain sum collects 
 :::
 
 
-A large term which cancels takes the small one with it. Kahan's method fails here, the other two do not:
+Numbers near $10^{16}$ are 2 apart, so adding 1 changes nothing. The plain sum of $10^{16}$, 1 and $-10^{16}$ is 0
+instead of 1:
 
 
 ::: {.sourceClojure}
 ```clojure
-(map (fn [method] [method (s/sum [1.0e16 1.0 -1.0e16] method)]) [:kahan :neumayer :klein])
+(def cancelling-terms [1.0e16 1.0 -1.0e16])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(s/sum cancelling-terms)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.0
+
+```
+:::
+
+
+Kahan's method fails here too, the other two give the right sum:
+
+
+::: {.sourceClojure}
+```clojure
+(map (fn [method] [method (s/sum cancelling-terms method)]) [:kahan :neumayer :klein])
 ```
 :::
 
@@ -118,7 +148,7 @@ A large term which cancels takes the small one with it. Kahan's method fails her
 (s/sum [1 2 3 4]) ;; => 10.0
 (s/minimum [3 1 2]) ;; => 1.0
 (s/maximum [3 1 2]) ;; => 3.0
-(s/minimum (double-array [])) ;; => ##Inf
+(s/minimum []) ;; => ##NaN
 (s/sum []) ;; => 0.0
 ```
 :::
@@ -138,15 +168,17 @@ A large term which cancels takes the small one with it. Kahan's method fails her
 - [`logmean`](#ref-fastmath-stats--logmean)
 :::
 
-A mean replaces all the values by one number which keeps something unchanged. Which mean to use depends on what has
-to stay the same:
+A mean is one number which can stand for every value of the sample without changing the total. How the values make
+the total decides which mean to use:
 
 
-* `mean`, the arithmetic mean, keeps the sum: amounts, lengths, temperatures.
-* `geomean`, the geometric mean, keeps the product: growth factors, ratios.
-* `harmean`, the harmonic mean, keeps the sum of the reciprocals: speeds over equal distances, rates per unit.
-* `powmean`, the power mean, contains the three above and the quadratic mean (RMS).
-* `logmean`, the logarithmic mean, averages a quantity which changes exponentially between two ends, e.g. the
+* `mean`, the arithmetic mean: the values add up. Five bills with the mean 20 cost as much as five bills of 20 each.
+* `geomean`, the geometric mean: the values multiply. Growing every year by the mean factor ends at the same amount.
+* `harmean`, the harmonic mean: rates over equal amounts. Driving equal distances all at the mean speed takes the
+  same time.
+
+* `powmean`, the power mean: a family with a parameter, which contains the three above and the quadratic mean (RMS).
+* `logmean`, the logarithmic mean: a quantity which changes exponentially between two known ends, e.g. the
   temperature difference along a heat exchanger.
 
 With the weights $w_i$, all equal to 1 by default, the power mean of the order $p$ is
@@ -157,7 +189,9 @@ Special cases: $p = 1$ is the arithmetic mean, $p = -1$ the harmonic, $p = 2$ th
 
 $$M_0 = \exp\left(\frac{\sum_i w_i \ln x_i}{\sum_i w_i}\right), \quad M_{-\infty} = \min_i x_i, \quad M_{\infty} = \max_i x_i$$
 
-where $M_0$ is the geometric mean. The logarithmic mean of two numbers is
+where $M_0$ is the geometric mean.
+
+The logarithmic mean is not a power mean. For two numbers it is
 
 $$L(x, y) = \frac{x - y}{\ln x - \ln y}, \quad L(x, x) = x$$
 
@@ -190,8 +224,8 @@ The calls:
 
 #### Power means
 
-The power mean grows with its order, from the smallest to the largest value. The orders $-1$, 0, 1 and 2 of the
-values 1, 2, 4 and 8 are marked:
+The power mean grows with its order, from the smallest to the largest value. The named means of the values 1, 2, 4
+and 8 are marked:
 
 
 ::: {.sourceClojure}
@@ -212,7 +246,8 @@ values 1, 2, 4 and 8 are marked:
 
 ::: {.sourceClojure}
 ```clojure
-(def named-means (map (fn [p] [p (power-mean p)]) [-1 0 1 2]))
+(def named-means (for [[p label] [[-1 "$M_{-1}$ harmonic"] [0 "$M_0$ geometric"] [1 "$M_1$ arithmetic"] [2 "$M_2$ quadratic"]]]
+                   [p (power-mean p) label]))
 ```
 :::
 
@@ -222,35 +257,42 @@ values 1, 2, 4 and 8 are marked:
 :::
 
 
-| mean | p | value |
+
+#### The order of the means
+
+For positive values the means always come in the same order, and they are equal only when all the values are equal:
+
+$$\min \le \text{harmonic} \le \text{geometric} \le \text{logarithmic} \le \text{arithmetic} \le \text{quadratic} \le \max$$
+
+| mean | call | value |
 |:--|:--|:--|
-| harmonic | -1 | 2.1333 |
-| geometric | 0 | 2.8284 |
-| arithmetic | 1 | 3.7500 |
-| quadratic | 2 | 4.6098 |
+| minimum | `(powmean vs ##-Inf)` | 1.0000 |
+| harmonic | `(harmean vs)` | 2.1333 |
+| geometric | `(geomean vs)` | 2.8284 |
+| logarithmic | `(logmean vs)` | 3.0028 |
+| arithmetic | `(mean vs)` | 3.7500 |
+| quadratic | `(powmean vs 2)` | 4.6098 |
+| maximum | `(powmean vs ##Inf)` | 8.0000 |
 
 
 #### Which mean answers the question
 
-An investment grows by 50% and then loses 40%, so 100 become $100 \cdot 1.5 \cdot 0.6 = 90$. The average factor per
-year is the geometric mean, a loss of about 5% a year. The arithmetic mean suggests a gain:
+An investment grows by 50% in the first year and loses 40% in the second, so 100 become
+$100 \cdot 1.5 \cdot 0.6 = 90$, a loss of 10% in two years. The geometric mean is the factor of one year, a loss of
+about 5%. Applied twice it gives the 10%, while the arithmetic mean promises a gain:
 
 
 ::: {.sourceClojure}
 ```clojure
-[(s/geomean [1.5 0.6]) (s/mean [1.5 0.6])]
+(def yearly-factors [1.5 0.6])
 ```
 :::
 
 
-
-::: {.printedClojure}
-```clojure
-[0.9486832980505138 1.05]
-
-```
-:::
-
+| mean | factor of one year | 100 after two years |
+|:--|:--|:--|
+| geometric | 0.9487 | 90.00 |
+| arithmetic | 1.0500 | 110.25 |
 
 A car drives 60 km at 40 km/h and 60 km at 120 km/h. It needs 2 hours for 120 km, so the average speed is the
 harmonic mean:
@@ -292,13 +334,25 @@ is 48 km/h:
 :::
 
 
-Water enters a heat exchanger 60 degrees warmer than the coolant and leaves 10 degrees warmer. The mean difference
-which drives the heat is the logarithmic mean:
+Water enters a heat exchanger 60 degrees warmer than the coolant and leaves 10 degrees warmer. In between the
+difference falls exponentially, quickly at first and slowly later. The heat passed to the coolant depends on the
+average difference over the whole length:
 
 
 ::: {.sourceClojure}
 ```clojure
-[(s/logmean [60 10]) (s/mean [60 10])]
+(defn temperature-difference
+  "The difference at `position`, from 0 (the inlet) to 1 (the outlet)."
+  [position]
+  (* 60.0 (m/pow (/ 10.0 60.0) position)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(s/mean (map temperature-difference (m/slice-range 0.0 1.0 10001)))
 ```
 :::
 
@@ -306,11 +360,37 @@ which drives the heat is the logarithmic mean:
 
 ::: {.printedClojure}
 ```clojure
-[27.90553132756237 35.0]
+27.90624077814122
 
 ```
 :::
 
+
+The logarithmic mean gives this average, 27.9 degrees, from the two ends alone:
+
+
+::: {.sourceClojure}
+```clojure
+(s/logmean [60 10])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+27.90553132756237
+
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.location_spread_files/image1.png)
+:::
+
+
+The arithmetic mean, 35 degrees, is too high: the difference is below it over 70% of the length.
 
 
 #### Weights as repeated values
@@ -402,6 +482,10 @@ Both methods agree for two values and differ slightly for more:
 ## Quantiles
 
 ::: {.callout-tip title="Defined functions"}
+::: {layout-ncol=2}
+::: {}
+**Sample**
+
 
 - [`quantile`](#ref-fastmath-stats--quantile)
 - [`quantiles`](#ref-fastmath-stats--quantiles)
@@ -412,9 +496,21 @@ Both methods agree for two values and differ slightly for more:
 - [`estimation-strategies-list`](#ref-fastmath-stats--estimation_strategies_list)
 :::
 
+::: {}
+**Weighted**
+
+
+- [`wquantile`](#ref-fastmath-stats--wquantile)
+- [`wquantiles`](#ref-fastmath-stats--wquantiles)
+- [`wmedian`](#ref-fastmath-stats--wmedian)
+:::
+:::
+:::
+
 The quantile $Q(q)$ is a value with the share $q$ of the sample below it. Quantiles describe any sample, also a
 skewed one, and a few extreme values hardly move them. The median is $Q(0.5)$, the quartiles are $Q(0.25)$ and
-$Q(0.75)$. A percentile is a quantile with $q$ in percent.
+$Q(0.75)$. A percentile is a quantile with $q$ in percent. When the values have weights, $q$ is a share of the total
+weight.
 
 A share rarely falls exactly on a value, so there are several definitions. Nearly all compute a position $h$ in the
 sorted sample $x_{(1)} \le \dots \le x_{(n)}$ and interpolate between its two neighbours:
@@ -437,6 +533,11 @@ The calls:
 * `(median vs)`, `(median vs estimation-strategy)` - the median; return a double.
 * `(median-3 a b c)` - the median of three numbers; returns a double.
 
+
+* `(wquantile vs ws q)`, `(wquantile vs ws q method)` - one weighted quantile; return a double.
+* `(wquantiles vs ws)`, `(wquantiles vs ws qs)`, `(wquantiles vs ws qs method)` - several at once; return a vector.
+* `(wmedian vs ws)`, `(wmedian vs ws method)` - the weighted median; return a double.
+
 `estimation-strategies-list` is the map of the strategies, its keys are the allowed keywords.
 
 | Parameter | Meaning | Allowed values |
@@ -446,6 +547,8 @@ The calls:
 | `p`, `ps` | the share in percent, or a sequence | from 0 to 100; `ps` is by default 25, 50, 75 and 100 |
 | `estimation-strategy` | the definition of the position $h$ | `:legacy` (default) or `:r1` to `:r9`, see the table below |
 | `a`, `b`, `c` | three numbers | any numbers |
+| `ws` | the weights | non-negative numbers, one per value; a value with the weight 0 is ignored |
+| `method` | the definition of a weighted quantile | `:linear` (default), `:step` or `:average`, see [Weighted quantiles](#weighted-quantiles) |
 
 
 #### Ten definitions
@@ -485,7 +588,7 @@ others:
 
 
 ::: {.clay-image}
-![](statistics.location_spread_files/image1.png)
+![](statistics.location_spread_files/image2.png)
 :::
 
 
@@ -536,62 +639,22 @@ One wrong reading moves the mean, not the median:
 :::
 
 
-::: {.callout-note title="Examples"}
 
+#### Weighted quantiles
 
-::: {.sourceClojure}
-```clojure
-(s/quantile (range 1 11) 0.25) ;; => 2.75
-(s/quantile (range 1 11) 0.25 :r7) ;; => 3.25
-(s/quantiles (range 1 11)) ;; => [2.75 5.5 8.25 10.0]
-(s/quantiles (range 1 11) [0.1 0.9] :r7) ;; => [1.9 9.1]
-(s/percentile (range 1 11) 25) ;; => 2.75
-(s/percentiles (range 1 11) [10 50 90]) ;; => [1.1 5.5 9.9]
-(s/median [3 1 2 10]) ;; => 2.5
-(s/median [3 1 2 10] :r1) ;; => 2.0
-(s/median-3 3 1 2) ;; => 2.0
-(s/median []) ;; => ##NaN
-```
-:::
-
-
-:::
-
-
-## Weighted quantiles
-
-::: {.callout-tip title="Defined functions"}
-
-- [`wquantile`](#ref-fastmath-stats--wquantile)
-- [`wquantiles`](#ref-fastmath-stats--wquantiles)
-- [`wmedian`](#ref-fastmath-stats--wmedian)
-:::
-
-Weighted quantiles describe values which stand for different amounts: incomes of regions with different
-populations, measurements with different precision, survey answers with sampling weights. The share $q$ is a share
-of the total weight.
+Weights are for values which stand for different amounts: incomes of regions with different populations, measurements
+with different precision, survey answers with sampling weights.
 
 The values are sorted, $w_i$ is the weight of $x_{(i)}$, and each value gets its cumulative weight:
 
 $$W_k = \frac{\sum_{i \le k} w_i}{\sum_i w_i}$$
 
-The quantile is read from the points $(W_k, x_{(k)})$ at $W = q$. The method says what happens between two points.
-
-The calls:
+The argument `method` chooses how $Q(q)$ is read from these pairs of $W_k$ and $x_{(k)}$:
 
 
-* `(wquantile vs ws q)`, `(wquantile vs ws q method)` - one weighted quantile; return a double.
-* `(wquantiles vs ws)`, `(wquantiles vs ws qs)`, `(wquantiles vs ws qs method)` - several at once; return a vector.
-* `(wmedian vs ws)`, `(wmedian vs ws method)` - the weighted median; return a double.
-
-| Parameter | Meaning | Allowed values |
-|:--|:--|:--|
-| `vs` | the values | numbers, in any order |
-| `ws` | the weights | non-negative numbers, one per value; a value with the weight 0 is ignored |
-| `q`, `qs` | the share of the total weight, or a sequence | above 0, up to 1; `qs` is by default 0.25, 0.5, 0.75 and 1 |
-| `method` | between two points | `:linear` (default) - a line; `:step` - the value whose weight reaches $q$; `:average` - the mean of this value and the one before it |
-
-The three methods for the values 1, 2, 3 and 6 with the weights 1, 3, 1 and 1:
+* `:step`: the value with the first $W_k \ge q$.
+* `:average`: the same, but when this $W_k$ equals $q$, the mean of the value and the next one.
+* `:linear`: the line between the points $(W_k, x_{(k)})$.
 
 
 ::: {.sourceClojure}
@@ -609,23 +672,72 @@ The three methods for the values 1, 2, 3 and 6 with the weights 1, 3, 1 and 1:
 :::
 
 
-::: {.clay-image}
-![](statistics.location_spread_files/image2.png)
-:::
-
-
-The value 2 holds half of the weight, so the step function stays at 2 from 1/6 to 2/3.
-
-
-#### Income of regions
-
-Three regions with the mean income 20, 30 and 90 (thousands) and 5, 4 and 1 million inhabitants. The median over the
-regions is 30. The median over the inhabitants, taken with `:step`, is the income of the largest region:
+`:average` differs from `:step` only at the jumps, where $q$ equals a cumulative weight, here 1/6, 2/3 and 5/6. It
+takes the middle of the jump, a dot on the chart:
 
 
 ::: {.sourceClojure}
 ```clojure
-[(s/median [20 30 90]) (s/wmedian [20 30 90] [5 4 1] :step)]
+(def middles-of-jumps
+  (for [q [(/ 1.0 6.0) (/ 2.0 3.0) (/ 5.0 6.0)]] [q (s/wquantile weighted-values value-weights q :average)]))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+middles-of-jumps
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+([0.16666666666666666 1.5]
+ [0.6666666666666666 2.5]
+ [0.8333333333333334 4.5])
+
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.location_spread_files/image3.png)
+:::
+
+
+The value 2 holds half of the weight, so `:step` and `:average` stay at 2 between 1/6 and 2/3. At 2/3 the three
+methods give:
+
+
+::: {.sourceClojure}
+```clojure
+(map (fn [method] [method (s/wquantile weighted-values value-weights (/ 2.0 3.0) method)]) [:linear :step :average])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+([:linear 2.0] [:step 2.0] [:average 2.5])
+
+```
+:::
+
+
+
+#### Income of regions
+
+Three regions with the mean income 20, 30 and 90 (thousands) and 6, 3 and 1 million inhabitants. The median over the
+regions is 30. The median over the inhabitants is 20, because more than half of them live in the first region:
+
+
+::: {.sourceClojure}
+```clojure
+[(s/median [20 30 90]) (s/wmedian [20 30 90] [6 3 1] :average)]
 ```
 :::
 
@@ -639,22 +751,78 @@ regions is 30. The median over the inhabitants, taken with `:step`, is the incom
 :::
 
 
-::: {.callout-warning title="Equal weights do not give `median`"}
-With equal weights `:linear` corresponds to the strategy `:r4`, not to the default of `median`: `(s/wmedian [1 2 3 4] [1 1 1 1])` is 2.0 and `(s/median [1 2 3 4])` is 2.5.
+
+#### Weighted and unweighted quantiles
+
+With equal weights each `method` repeats one `estimation-strategy`. Only `:average` gives the result of `median`:
+
+| `method` | the same as | `wmedian` of 1 to 4 | `wmedian` of 1 to 5 |
+|:--|:--|:--|:--|
+| `:linear` | `:r4` | 2.0 | 2.5 |
+| `:step` | `:r1` | 2.0 | 3.0 |
+| `:average` | `:r2` | 2.5 | 3.0 |
+
+
+::: {.sourceClojure}
+```clojure
+[(s/median [1 2 3 4]) (s/median [1 2 3 4 5])]
+```
 :::
+
+
+
+::: {.printedClojure}
+```clojure
+[2.5 3.0]
+
+```
+:::
+
+
+::: {.callout-warning title="The default of `wmedian` is not `median`"}
+`wmedian` uses `:linear` by default. Use `:average` to get `median` for equal weights, and the median of the repeated values when the weights are counts.
+:::
+
+The other strategies have no weighted version. When the weights are counts, repeat the values:
+
+
+::: {.sourceClojure}
+```clojure
+(s/quantile (mapcat repeat [6 3 1] [20 30 90]) 0.75 :r7)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+30.0
+
+```
+:::
+
 
 ::: {.callout-note title="Examples"}
 
 
 ::: {.sourceClojure}
 ```clojure
+(s/quantile (range 1 11) 0.25) ;; => 2.75
+(s/quantile (range 1 11) 0.25 :r7) ;; => 3.25
+(s/quantiles (range 1 11)) ;; => [2.75 5.5 8.25 10.0]
+(s/quantiles (range 1 11) [0.1 0.9] :r7) ;; => [1.9 9.1]
+(s/percentile (range 1 11) 25) ;; => 2.75
+(s/percentiles (range 1 11) [10 50 90]) ;; => [1.1 5.5 9.9]
+(s/median [3 1 2 10]) ;; => 2.5
+(s/median [3 1 2 10] :r1) ;; => 2.0
+(s/median-3 3 1 2) ;; => 2.0
+(s/median []) ;; => ##NaN
 (s/wquantile [1 2 3 4] [1 1 1 1] 0.25) ;; => 1.0
 (s/wquantiles [1 2 3 4] [1 1 1 1]) ;; => [1.0 2.0 3.0 4.0]
 (s/wquantiles [1 2 3 4] [4 1 1 2] [0.5 0.875]) ;; => [1.0 3.5]
 (s/wquantiles [1 2 3 4] [4 1 1 2] [0.5 0.875] :step) ;; => [1.0 4.0]
 (s/wmedian [1 2 3 4] [1 2 1 1]) ;; => 1.75
-(s/wmedian [1 2 3 4] [1 2 1 1] :average) ;; => 1.5
-(s/quantile [1 2 3 4] 0.25 :r4) ;; => 1.0
+(s/wmedian [1 2 3 4] [1 2 1 1] :average) ;; => 2.0
 (s/wmedian [10 20 30] [0 1 1]) ;; => 20.0
 ```
 :::
@@ -671,8 +839,9 @@ With equal weights `:linear` corresponds to the strategy `:r4`, not to the defau
 :::
 
 An expectile is to the mean what a quantile is to the median: it moves from the smallest to the largest value as
-$\tau$ goes from 0 to 1, and $\tau = 0.5$ is the mean. A quantile counts how many values lie on each side, an
-expectile also uses how far they lie. It serves as a measure of risk, where the size of a rare loss matters.
+$\tau$ goes from 0 to 1, and $\tau = 0.5$ is the mean. The two balance different things: a quantile the number of
+the values below and above it, an expectile the sums of their distances from it. A rare but very large value moves an
+expectile, so it serves as a measure of risk.
 
 The expectile $e_\tau$ balances the weighted distances to the values above and below it:
 
@@ -717,7 +886,7 @@ Data: Heavy metals in the topsoil of the Meuse flood plain, R sp package `meuse`
 
 
 ::: {.clay-image}
-![](statistics.location_spread_files/image3.png)
+![](statistics.location_spread_files/image4.png)
 :::
 
 
@@ -744,8 +913,9 @@ are the median and the mean:
 
 #### The size of extreme losses
 
-Two portfolios lose the same amount in 95 of 100 cases, and differ in the last five. The 0.9 quantile does not see
-the difference, the 0.9 expectile does:
+Two investments are observed for 100 days. Both lose 1 a day on 95 of them. On the other five days the first loses 10
+a day, the second 100. The 0.9 quantile is 1 for both, because it only says that at least 90 days are not worse. The
+0.9 expectile tells them apart:
 
 
 ::: {.sourceClojure}
@@ -775,6 +945,72 @@ the difference, the 0.9 expectile does:
 ::: {.printedClojure}
 ```clojure
 ([1.0 3.8928571428571423] [1.0 32.821428571428584])
+
+```
+:::
+
+
+Read the expectile as a daily reserve for losses. For the second investment it is 32.8:
+
+
+::: {.sourceClojure}
+```clojure
+(def reserve (s/expectile severe-losses 0.9))
+```
+:::
+
+
+On each of the 95 ordinary days the loss is 1 and the rest of the reserve is unused. On each of the five bad days the
+loss is 100 and the reserve does not cover all of it. In total:
+
+
+::: {.sourceClojure}
+```clojure
+(def unused (* 95 (- reserve 1.0)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def not-covered (* 5 (- 100.0 reserve)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+[unused not-covered]
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[3023.0357142857156 335.8928571428571]
+
+```
+:::
+
+
+The unused part is 9 times the part not covered. This is the balance of the formula above: $\tau = 0.9$ weighs the
+distances above the expectile, $1 - \tau = 0.1$ those below it, and $0.9 / 0.1 = 9$:
+
+
+::: {.sourceClojure}
+```clojure
+(m/approx (/ unused not-covered) 6)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+9.0
 
 ```
 :::
@@ -941,7 +1177,7 @@ Data: Old Faithful geyser eruptions, R datasets package `faithful` (Hardle 1991;
 
 
 ::: {.clay-image}
-![](statistics.location_spread_files/image4.png)
+![](statistics.location_spread_files/image5.png)
 :::
 
 
@@ -1032,6 +1268,12 @@ The first five different values of the ranking lie next to each other around one
 
 
 - [`variation`](#ref-fastmath-stats--variation)
+:::
+
+::: {}
+**Of the mean**
+
+
 - [`sem`](#ref-fastmath-stats--sem)
 :::
 :::
@@ -1040,12 +1282,14 @@ The first five different values of the ranking lie next to each other around one
 The variance is the mean squared distance from the mean, and the standard deviation is its square root, in the
 units of the data. Both use every value, so one outlier can dominate them.
 
-A **sample** represents something larger. Its variance is divided by $n - 1$, because the mean was estimated from the
-same values:
+The values are a **sample** when they come from a larger group and you want the variance of that group, e.g. the
+heights of 30 people from a town. Their distances are measured from their own mean, which makes them a little too
+small, and dividing by $n - 1$ corrects it:
 
 $$s^2 = \frac{1}{n-1} \sum_i (x_i - \bar{x})^2$$
 
-A **population** is all there is, so its variance is divided by $n$:
+The values are the **population** when they are all the values you want to describe, e.g. the heights of all the
+pupils of one class. The sum is divided by $n$:
 
 $$\sigma^2 = \frac{1}{n} \sum_i (x_i - \bar{x})^2$$
 
@@ -1078,7 +1322,7 @@ The calls:
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `vs` | the values | numbers; one value gives 0.0, none gives `NaN`; `variation` needs positive values |
-| `mu` | the mean of `vs`, when it is already known, to save time | the mean of these values |
+| `mu` | the mean of `vs`, when it is already known, to save time | the mean of these values; for the spread around another point use `moment` with `:center`, see [Moments](statistics.shape_intervals.html#moments) |
 | `freqs`, `weights` | the frequencies $w_i$ | non-negative numbers, one per value, with a sum above 1 for the sample versions |
 
 
@@ -1136,7 +1380,7 @@ The value 1 seen twice, 2 and 3 once each:
 
 ::: {.callout-important title="Possible issue: weights which sum to 1"}
 
-The sample versions divide by the sum of the weights minus 1. Weights normalised to the sum 1 give infinity, and smaller sums give a negative variance. Use the population version for such weights:
+The sample versions divide by the sum of the weights minus 1. Weights normalised to the sum 1 give infinity, and smaller sums give a negative variance. Use counts as weights, or the population version:
 
 ::: {.callout-note title="Examples"}
 
@@ -1144,6 +1388,7 @@ The sample versions divide by the sum of the weights minus 1. Weights normalised
 ::: {.sourceClojure}
 ```clojure
 (s/wvariance [1 2 3] [0.25 0.25 0.5]) ;; => ##Inf
+(s/wvariance [1 2 3] [1 1 2]) ;; => 0.9166666666666666
 (s/population-wvariance [1 2 3] [0.25 0.25 0.5]) ;; => 0.6875
 ```
 :::
@@ -1154,33 +1399,16 @@ The sample versions divide by the sum of the weights minus 1. Weights normalised
 :::
 
 
-#### The precision of a mean
+#### Standard deviation or standard error
 
-The standard deviation of the waiting times does not depend on the number of observations, the standard error does.
-It is roughly halved by four times more data:
+`stddev` says how much the values differ from each other, `sem` how uncertain their mean is. More data do not change
+the first much, but they make the mean more precise. The first 17, the first 68 and all the 272 waiting times:
 
-
-::: {.sourceClojure}
-```clojure
-(map (fn [n] [n (s/stddev (take n waiting)) (s/sem (take n waiting))]) [17 68 272])
-```
-:::
-
-
-
-::: {.printedClojure}
-```clojure
-([17 14.990683381196941 3.6357747635803697]
- [68 13.26090586015082 1.6081210456698247]
- [272 13.594973789999393 0.8243163663775168])
-
-```
-:::
-
-
-::: {.callout-warning title="`mu` is not another centre"}
-`mu` has to be the mean of the values. With a different number the result is still the spread around the mean. For another centre use `moment` with `:center`, see [Moments](statistics.shape_intervals.html#moments).
-:::
+| values | `mean` | `stddev` | `sem` |
+|:--|:--|:--|:--|
+| 17 | 69.3 | 15.0 | 3.6 |
+| 68 | 70.4 | 13.3 | 1.6 |
+| 272 | 70.9 | 13.6 | 0.8 |
 
 ::: {.callout-note title="Examples"}
 
@@ -1314,7 +1542,8 @@ its decimal point, ten times larger:
 | `:mad` | 0.63 | 0.70 |
 | `0.1` | 0.96 | 1.01 |
 
-The estimators with the breakdown point 0 explode, the others hardly change.
+One wrong value makes `:stddev`, `:meanad` and `:gini` more than ten times larger. These are the estimators with the
+breakdown point 0 in the table above. The others grow by less than 20%.
 
 ::: {.callout-note title="Examples"}
 
@@ -1377,22 +1606,12 @@ drawn from two distributions:
 
 
 ::: {.clay-image}
-![](statistics.location_spread_files/image5.png)
+![](statistics.location_spread_files/image6.png)
 :::
 
 
-
-::: {.sourceClojure}
-```clojure
-(defn rms-error
-  "The root mean square error of `estimator` over `samples`, the true value being `truth`."
-  [estimator truth samples]
-  (s/powmean (map (fn [sample] (m/abs (- (estimator sample) truth))) samples) 2.0))
-```
-:::
-
-
-The function `rms-error` above measures the typical distance of an estimate from the true value. For the centre, 0,
+`rmse`, the root mean square error, measures the typical distance of the 1000 estimates from the true value, see
+[Errors of a prediction](statistics.correlation_distance.html#errors-of-a-prediction). For the centre, 0,
 `trimmed mean` is the mean of the middle 60% of the values, `(mean (trim vs 0.2))`, see [Trimming and
 winsorizing](statistics.transformations.html#trimming-and-winsorizing):
 
@@ -1402,13 +1621,13 @@ winsorizing](statistics.transformations.html#trimming-and-winsorizing):
 (def location-errors
   (for [[label estimator] [["mean" s/mean] ["median" s/median] ["trimmed mean" (fn [vs] (s/mean (s/trim vs 0.2)))]
                            ["mode :kde" (fn [vs] (s/mode vs :kde))]]]
-    [label {"normal" (rms-error estimator 0.0 normal-samples) "10% outliers" (rms-error estimator 0.0 contaminated-samples)}]))
+    [label {"normal" (s/rmse (map estimator normal-samples) 0.0) "10% outliers" (s/rmse (map estimator contaminated-samples) 0.0)}]))
 ```
 :::
 
 
 ::: {.clay-image}
-![](statistics.location_spread_files/image6.png)
+![](statistics.location_spread_files/image7.png)
 :::
 
 
@@ -1419,14 +1638,14 @@ For the spread, the standard deviation 1 of the clean part:
 ```clojure
 (def spread-errors
   (for [typ [:stddev :gini :meanad :tukey :qn :sn :iqr :mad]]
-    [(str typ) {"normal" (rms-error (fn [vs] (s/robust-stddev vs typ)) 1.0 normal-samples)
-                "10% outliers" (rms-error (fn [vs] (s/robust-stddev vs typ)) 1.0 contaminated-samples)}]))
+    [(str typ) {"normal" (s/rmse (map (fn [vs] (s/robust-stddev vs typ)) normal-samples) 1.0)
+                "10% outliers" (s/rmse (map (fn [vs] (s/robust-stddev vs typ)) contaminated-samples) 1.0)}]))
 ```
 :::
 
 
 ::: {.clay-image}
-![](statistics.location_spread_files/image7.png)
+![](statistics.location_spread_files/image8.png)
 :::
 
 
@@ -1536,7 +1755,7 @@ relative spread:
 
 
 ::: {.clay-image}
-![](statistics.location_spread_files/image8.png)
+![](statistics.location_spread_files/image9.png)
 :::
 
 
@@ -1592,11 +1811,11 @@ Parameters:
 
 - `vs` (sequence of numbers or `double-array`): Input data.
 
-Returns the minimum value as a double. For empty `vs` returns `##Inf` when it is a `double-array` and throws an exception otherwise.
+Returns the minimum value as a double, `##NaN` for empty `vs`.
 
 See also [`maximum`](#ref-fastmath-stats--maximum), [`extent`](statistics.shape_intervals.html#ref-fastmath-stats--extent).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L23){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L21){.reference-source}
 
 
 ##### `maximum` {#ref-fastmath-stats--maximum .reference-entry}
@@ -1614,11 +1833,11 @@ Parameters:
 
 - `vs` (sequence of numbers or `double-array`): Input data.
 
-Returns the maximum value as a double. For empty `vs` returns `##-Inf` when it is a `double-array` and throws an exception otherwise.
+Returns the maximum value as a double, `##NaN` for empty `vs`.
 
 See also [`minimum`](#ref-fastmath-stats--minimum), [`extent`](statistics.shape_intervals.html#ref-fastmath-stats--extent).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L40){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L39){.reference-source}
 
 
 ### Means {.unnumbered}
@@ -1645,7 +1864,7 @@ Returns the calculated mean as a double.
 
 See also [`geomean`](#ref-fastmath-stats--geomean), [`harmean`](#ref-fastmath-stats--harmean), [`powmean`](#ref-fastmath-stats--powmean), [`median`](#ref-fastmath-stats--median).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L370){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L383){.reference-source}
 
 
 ##### `geomean` {#ref-fastmath-stats--geomean .reference-entry}
@@ -1674,7 +1893,7 @@ Returns the calculated geometric mean as a double.
 
 See also [`mean`](#ref-fastmath-stats--mean), [`harmean`](#ref-fastmath-stats--harmean), [`powmean`](#ref-fastmath-stats--powmean).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L387){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L400){.reference-source}
 
 
 ##### `harmean` {#ref-fastmath-stats--harmean .reference-entry}
@@ -1700,7 +1919,7 @@ Returns the calculated harmonic mean as a double.
 
 See also [`mean`](#ref-fastmath-stats--mean), [`geomean`](#ref-fastmath-stats--geomean), [`powmean`](#ref-fastmath-stats--powmean).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L407){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L420){.reference-source}
 
 
 ##### `powmean` {#ref-fastmath-stats--powmean .reference-entry}
@@ -1742,7 +1961,7 @@ Returns the calculated power mean as a double.
 
 See also [`mean`](#ref-fastmath-stats--mean), [`geomean`](#ref-fastmath-stats--geomean), [`harmean`](#ref-fastmath-stats--harmean).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L425){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L438){.reference-source}
 
 
 ##### `logmean` {#ref-fastmath-stats--logmean .reference-entry}
@@ -1780,7 +1999,7 @@ See also [`mean`](#ref-fastmath-stats--mean), [`geomean`](#ref-fastmath-stats--g
 
 Generalized integral method is made with Opus 4.8
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L479){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L492){.reference-source}
 
 
 ### Quantiles {.unnumbered}
@@ -1933,7 +2152,7 @@ the [Apache Commons Math Percentile documentation](http://commons.apache.org/pro
 
 See also [`quantile`](#ref-fastmath-stats--quantile), [`median-3`](#ref-fastmath-stats--median_3)
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L342){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L355){.reference-source}
 
 
 ##### `median-3` {#ref-fastmath-stats--median_3 .reference-entry}
@@ -1944,7 +2163,7 @@ See also [`quantile`](#ref-fastmath-stats--quantile), [`median-3`](#ref-fastmath
 
 Median of three values. See [`median`](#ref-fastmath-stats--median).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L365){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L378){.reference-source}
 
 
 ##### `estimation-strategies-list` {#ref-fastmath-stats--estimation_strategies_list .reference-entry}
@@ -1972,8 +2191,6 @@ See also [`percentile`](#ref-fastmath-stats--percentile), [`quantile`](#ref-fast
 [source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L57){.reference-source}
 
 
-### Weighted quantiles {.unnumbered}
-
 ##### `wquantile` {#ref-fastmath-stats--wquantile .reference-entry}
 
 ::: {.reference-arglists}
@@ -2000,17 +2217,13 @@ Parameters:
     - `:linear`: Performs linear interpolation between the data values corresponding
       to the cumulative weights surrounding `q`.
 
-    - `:step`: Uses a step function (specifically, step-before) based on the
-      weighted ECDF. The result is the data value whose cumulative weight range
-      includes `q`.
-
-    - `:average`: Computes the average of the step-before and step-after
-      interpolation methods. Useful when `q` corresponds exactly to a cumulative
-      weight boundary.
+    - `:step`: The value whose cumulative weight is the first to reach `q`.
+    - `:average`: As `:step`, but the mean of this value and the next one when the cumulative weight equals `q`
+      exactly. With equal weights, or counts as weights, the 0.5 quantile is the [`median`](#ref-fastmath-stats--median).
 
 See also: [`wmedian`](#ref-fastmath-stats--wmedian), [`wquantiles`](#ref-fastmath-stats--wquantiles), [`quantile`](#ref-fastmath-stats--quantile).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L260){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L283){.reference-source}
 
 
 ##### `wquantiles` {#ref-fastmath-stats--wquantiles .reference-entry}
@@ -2040,17 +2253,13 @@ Parameters:
     - `:linear`: Performs linear interpolation between the data values corresponding
       to the cumulative weights surrounding `q`.
 
-    - `:step`: Uses a step function (specifically, step-before) based on the
-      weighted ECDF. The result is the data value whose cumulative weight range
-      includes `q`.
-
-    - `:average`: Computes the average of the step-before and step-after
-      interpolation methods. Useful when `q` corresponds exactly to a cumulative
-      weight boundary.
+    - `:step`: The value whose cumulative weight is the first to reach `q`.
+    - `:average`: As `:step`, but the mean of this value and the next one when the cumulative weight equals `q`
+      exactly. With equal weights, or counts as weights, the 0.5 quantile is the [`median`](#ref-fastmath-stats--median).
 
 See also: [`wquantile`](#ref-fastmath-stats--wquantile), [`quantiles`](#ref-fastmath-stats--quantiles).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L290){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L309){.reference-source}
 
 
 ##### `wmedian` {#ref-fastmath-stats--wmedian .reference-entry}
@@ -2073,16 +2282,13 @@ Parameters:
     - `:linear`: Performs linear interpolation between the data values corresponding
       to the cumulative weights surrounding `q=0.5`.
 
-    - `:step`: Uses a step function (specifically, step-before) based on the
-      weighted ECDF. The result is the data value whose cumulative weight range
-      includes `q=0.5`.
-
-    - `:average`: Computes the average of the step-before and step-after
-      interpolation methods.
+    - `:step`: The value whose cumulative weight is the first to reach 0.5.
+    - `:average`: As `:step`, but the mean of this value and the next one when the cumulative weight equals 0.5
+      exactly. With equal weights, or counts as weights, it is the [`median`](#ref-fastmath-stats--median).
 
 See also: [`wquantile`](#ref-fastmath-stats--wquantile), [`quantile`](#ref-fastmath-stats--quantile).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L321){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L336){.reference-source}
 
 
 ### Expectiles {.unnumbered}
@@ -2119,7 +2325,7 @@ Returns the calculated expectile as a double.
 
 See also [`quantile`](#ref-fastmath-stats--quantile), [`mean`](#ref-fastmath-stats--mean), [`median`](#ref-fastmath-stats--median).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1425){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1438){.reference-source}
 
 
 ### Mode {.unnumbered}
@@ -2164,7 +2370,7 @@ The optional `opts` map provides method-specific configuration.
 
 See also [`modes`](#ref-fastmath-stats--modes) (returns all modes) and [`wmode`](#ref-fastmath-stats--wmode) (for weighted data).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1267){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1280){.reference-source}
 
 
 ##### `modes` {#ref-fastmath-stats--modes .reference-entry}
@@ -2206,7 +2412,7 @@ The optional `opts` map provides method-specific configuration.
 
 See also [`mode`](#ref-fastmath-stats--mode) (returns only the first mode) and [`wmodes`](#ref-fastmath-stats--wmodes) (for weighted data).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1216){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1229){.reference-source}
 
 
 ##### `wmode` {#ref-fastmath-stats--wmode .reference-entry}
@@ -2240,7 +2446,7 @@ Returns a single value representing the mode (or one of the modes if ties exist)
 
 See also [`wmodes`](#ref-fastmath-stats--wmodes) (returns all modes) and [`mode`](#ref-fastmath-stats--mode) (for unweighted numeric data).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1187){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1200){.reference-source}
 
 
 ##### `wmodes` {#ref-fastmath-stats--wmodes .reference-entry}
@@ -2271,7 +2477,7 @@ returned sequence is not guaranteed.
 
 See also [`wmode`](#ref-fastmath-stats--wmode) (returns only one mode in case of ties) and [`modes`](#ref-fastmath-stats--modes) (for unweighted numeric data).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1156){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1169){.reference-source}
 
 
 ### Variance and standard deviation {.unnumbered}
@@ -2297,7 +2503,7 @@ Returns the sample variance as a double.
 
 See also [`population-variance`](#ref-fastmath-stats--population_variance), [`stddev`](#ref-fastmath-stats--stddev), [`wvariance`](#ref-fastmath-stats--wvariance).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L568){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L581){.reference-source}
 
 
 ##### `stddev` {#ref-fastmath-stats--stddev .reference-entry}
@@ -2321,7 +2527,7 @@ Returns the sample standard deviation as a double.
 
 See also [`population-stddev`](#ref-fastmath-stats--population_stddev), [`variance`](#ref-fastmath-stats--variance), [`wstddev`](#ref-fastmath-stats--wstddev).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L640){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L653){.reference-source}
 
 
 ##### `population-variance` {#ref-fastmath-stats--population_variance .reference-entry}
@@ -2345,7 +2551,7 @@ Returns the population variance as a double.
 
 See also [`variance`](#ref-fastmath-stats--variance), [`population-stddev`](#ref-fastmath-stats--population_stddev), [`population-wvariance`](#ref-fastmath-stats--population_wvariance).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L530){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L543){.reference-source}
 
 
 ##### `population-stddev` {#ref-fastmath-stats--population_stddev .reference-entry}
@@ -2369,7 +2575,7 @@ Returns the population standard deviation as a double.
 
 See also [`stddev`](#ref-fastmath-stats--stddev), [`population-variance`](#ref-fastmath-stats--population_variance), [`population-wstddev`](#ref-fastmath-stats--population_wstddev).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L606){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L619){.reference-source}
 
 
 ##### `wvariance` {#ref-fastmath-stats--wvariance .reference-entry}
@@ -2392,7 +2598,7 @@ Returns the weighted sample variance as a double.
 
 See also [`population-wvariance`](#ref-fastmath-stats--population_wvariance), [`variance`](#ref-fastmath-stats--variance), [`wstddev`](#ref-fastmath-stats--wstddev).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L586){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L599){.reference-source}
 
 
 ##### `wstddev` {#ref-fastmath-stats--wstddev .reference-entry}
@@ -2415,7 +2621,7 @@ Returns the weighted sample standard deviation as a double.
 
 See also [`population-wstddev`](#ref-fastmath-stats--population_wstddev), [`wvariance`](#ref-fastmath-stats--wvariance), [`stddev`](#ref-fastmath-stats--stddev).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L658){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L671){.reference-source}
 
 
 ##### `population-wvariance` {#ref-fastmath-stats--population_wvariance .reference-entry}
@@ -2438,7 +2644,7 @@ Returns the weighted population variance as a double.
 
 See also [`wvariance`](#ref-fastmath-stats--wvariance), [`population-variance`](#ref-fastmath-stats--population_variance), [`population-wstddev`](#ref-fastmath-stats--population_wstddev).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L548){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L561){.reference-source}
 
 
 ##### `population-wstddev` {#ref-fastmath-stats--population_wstddev .reference-entry}
@@ -2461,7 +2667,7 @@ Returns the weighted population standard deviation as a double.
 
 See also [`wstddev`](#ref-fastmath-stats--wstddev), [`population-wvariance`](#ref-fastmath-stats--population_wvariance), [`population-stddev`](#ref-fastmath-stats--population_stddev).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L624){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L637){.reference-source}
 
 
 ##### `variation` {#ref-fastmath-stats--variation .reference-entry}
@@ -2494,7 +2700,7 @@ All values in `vs` should ideally be positive.
 
 See also [`stddev`](#ref-fastmath-stats--stddev), [`mean`](#ref-fastmath-stats--mean).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L674){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L687){.reference-source}
 
 
 ##### `sem` {#ref-fastmath-stats--sem .reference-entry}
@@ -2526,7 +2732,7 @@ estimate of the population mean.
 
 See also [`stddev`](#ref-fastmath-stats--stddev), [`mean`](#ref-fastmath-stats--mean).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L769){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L782){.reference-source}
 
 
 ### Robust spread {.unnumbered}
@@ -2566,14 +2772,14 @@ MAD is less sensitive to outliers than the standard deviation.
 
 See also [`mean-absolute-deviation`](#ref-fastmath-stats--mean_absolute_deviation), [`stddev`](#ref-fastmath-stats--stddev), [`median`](#ref-fastmath-stats--median), [`quantile`](#ref-fastmath-stats--quantile).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L702){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L715){.reference-source}
 
 
 ##### `mad` {#ref-fastmath-stats--mad .reference-entry}
 
 Alias for [`median-absolute-deviation`](#ref-fastmath-stats--median_absolute_deviation)
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L738){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L751){.reference-source}
 
 
 ##### `mean-absolute-deviation` {#ref-fastmath-stats--mean_absolute_deviation .reference-entry}
@@ -2607,7 +2813,7 @@ than [`median-absolute-deviation`](#ref-fastmath-stats--median_absolute_deviatio
 
 See also [`median-absolute-deviation`](#ref-fastmath-stats--median_absolute_deviation), [`stddev`](#ref-fastmath-stats--stddev), [`mean`](#ref-fastmath-stats--mean).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L741){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L754){.reference-source}
 
 
 ##### `iqr` {#ref-fastmath-stats--iqr .reference-entry}
@@ -2631,7 +2837,7 @@ Returns the IQR as a double.
 
 See also [`percentile-extent`](statistics.shape_intervals.html#ref-fastmath-stats--percentile_extent), [`inner-fence-extent`](statistics.shape_intervals.html#ref-fastmath-stats--inner_fence_extent), [`outer-fence-extent`](statistics.shape_intervals.html#ref-fastmath-stats--outer_fence_extent).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L973){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L986){.reference-source}
 
 
 ##### `robust-stddev` {#ref-fastmath-stats--robust_stddev .reference-entry}
@@ -2671,7 +2877,7 @@ Corner cases:
 
 See also [`median-absolute-deviation`](#ref-fastmath-stats--median_absolute_deviation), [`mean-absolute-deviation`](#ref-fastmath-stats--mean_absolute_deviation), [`iqr`](#ref-fastmath-stats--iqr), [`stddev`](#ref-fastmath-stats--stddev), [`robust-standardize`](statistics.transformations.html#ref-fastmath-stats--robust_standardize).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1636){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1649){.reference-source}
 
 
 ### Deprecated {.unnumbered}
@@ -2687,7 +2893,7 @@ See also [`median-absolute-deviation`](#ref-fastmath-stats--median_absolute_devi
 
 Weighted mean
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L523){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L536){.reference-source}
 
 
 

@@ -3791,7 +3791,7 @@ window.Quarto = {
 <p>Returns a lazy sequence of standardized values, of the same length as <code>vs</code>.</p>
 <p>Not robust to outliers; use <a href="#ref-fastmath-stats--robust_standardize"><code>robust-standardize</code></a> for a median/MAD-based alternative.</p>
 <p>See also <a href="#ref-fastmath-stats--robust_standardize"><code>robust-standardize</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--mean"><code>mean</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--stddev"><code>stddev</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1975" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1988" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--robust_standardize" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--robust_standardize"><code>robust-standardize</code></h5>
@@ -3808,7 +3808,7 @@ window.Quarto = {
 </ul>
 <p>Returns a lazy sequence of standardized values, of the same length as <code>vs</code>.</p>
 <p>See also <a href="#ref-fastmath-stats--standardize"><code>standardize</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--median"><code>median</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--median_absolute_deviation"><code>median-absolute-deviation</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--iqr"><code>iqr</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--quantiles"><code>quantiles</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1992" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2005" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--demean" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--demean"><code>demean</code></h5>
@@ -3822,7 +3822,7 @@ window.Quarto = {
 </ul>
 <p>Returns a lazy sequence of the same length as <code>vs</code>, with mean <code>0</code>.</p>
 <p>See also <a href="#ref-fastmath-stats--standardize"><code>standardize</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--mean"><code>mean</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2015" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2028" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--rescale" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--rescale"><code>rescale</code></h5>
@@ -3840,7 +3840,7 @@ window.Quarto = {
 <p>Returns a lazy sequence of the same length as <code>vs</code>, rescaled to <code>[low, high]</code>.</p>
 <p>Values are not clamped beyond <code>[low, high]</code>, since <code>min(vs)</code> and <code>max(vs)</code> always map exactly to <code>low</code> and <code>high</code>. Constant input (<code>min(vs) = max(vs)</code>) gives <code>low</code> for every value.</p>
 <p>See also <a href="#ref-fastmath-stats--standardize"><code>standardize</code></a>, <a href="#ref-fastmath-stats--demean"><code>demean</code></a>, <a href="statistics.shape_intervals.html#ref-fastmath-stats--extent"><code>extent</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2030" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L2043" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="trimming-and-winsorizing-1" class="level3 unnumbered">
@@ -3865,7 +3865,7 @@ window.Quarto = {
 </ul>
 <p>Returns a lazy sequence containing only the values from <code>vs</code> within <code>[low,high]</code>, with <code>NaN</code> values replaced.</p>
 <p>See also <a href="#ref-fastmath-stats--trim_lower"><code>trim-lower</code></a>, <a href="#ref-fastmath-stats--trim_upper"><code>trim-upper</code></a>, <a href="#ref-fastmath-stats--winsor"><code>winsor</code></a>, <a href="statistics.shape_intervals.html#ref-fastmath-stats--remove_outliers"><code>remove-outliers</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--quantile"><code>quantile</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1489" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1502" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--trim_lower" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--trim_lower"><code>trim-lower</code></h5>
@@ -3885,7 +3885,7 @@ window.Quarto = {
 <p><code>NaN</code> entries are always kept but replaced by the median of <code>vs</code>.</p>
 <p>Returns a lazy sequence containing only the values from <code>vs</code> at or above the cutoff quantile, with <code>NaN</code> values replaced.</p>
 <p>See also <a href="#ref-fastmath-stats--trim_upper"><code>trim-upper</code></a>, <a href="#ref-fastmath-stats--trim"><code>trim</code></a>, <a href="#ref-fastmath-stats--winsor"><code>winsor</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1519" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1532" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--trim_upper" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--trim_upper"><code>trim-upper</code></h5>
@@ -3905,7 +3905,7 @@ window.Quarto = {
 <p><code>NaN</code> entries are always kept but replaced by the median of <code>vs</code>.</p>
 <p>Returns a lazy sequence containing only the values from <code>vs</code> at or below the cutoff quantile, with <code>NaN</code> values replaced.</p>
 <p>See also <a href="#ref-fastmath-stats--trim_lower"><code>trim-lower</code></a>, <a href="#ref-fastmath-stats--trim"><code>trim</code></a>, <a href="#ref-fastmath-stats--winsor"><code>winsor</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1541" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1554" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--winsor" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--winsor"><code>winsor</code></h5>
@@ -3927,7 +3927,7 @@ window.Quarto = {
 </ul>
 <p>Returns a lazy sequence of the same length as <code>vs</code>, with out-of-bound values clamped and <code>NaN</code> values replaced.</p>
 <p>See also <a href="#ref-fastmath-stats--trim"><code>trim</code></a>, <a href="statistics.shape_intervals.html#ref-fastmath-stats--remove_outliers"><code>remove-outliers</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--quantile"><code>quantile</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1460" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1473" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="box-cox-transformation-1" class="level3 unnumbered">

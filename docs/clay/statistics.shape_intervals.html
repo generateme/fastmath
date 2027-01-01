@@ -3234,7 +3234,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 </ul>
 <p>Returns the computed moment as a double.</p>
 <p>See also <a href="statistics.location_spread.html#ref-fastmath-stats--variance"><code>variance</code></a>, <a href="#ref-fastmath-stats--skewness"><code>skewness</code></a>, <a href="#ref-fastmath-stats--kurtosis"><code>kurtosis</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1302" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1315" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="l-moments-1" class="level3 unnumbered">
@@ -3261,7 +3261,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 </ul>
 <p>Returns the computed (T)L-moment or (T)L-moment ratio as a double.</p>
 <p>See also <a href="#ref-fastmath-stats--moment"><code>moment</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--variance"><code>variance</code></a>, <a href="#ref-fastmath-stats--skewness"><code>skewness</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1347" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1360" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--l_variation" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--l_variation"><code>l-variation</code></h5>
@@ -3276,7 +3276,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 </ul>
 <p>Returns the L-CV as a double.</p>
 <p>See also <a href="#ref-fastmath-stats--l_moment"><code>l-moment</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--variation"><code>variation</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--mean"><code>mean</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1395" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1408" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="skewness-1" class="level3 unnumbered">
@@ -3310,7 +3310,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 <p>Positive values generally indicate a distribution skewed to the right (a longer tail on the right), negative values indicate a distribution skewed to the left (a longer tail on the left), and values near <code>0</code> suggest relative symmetry. For <code>:hogg</code> the limit is <code>1</code> instead of <code>0</code>.</p>
 <p>Returns the calculated skewness as a double.</p>
 <p>See also <a href="statistics.tests_distribution.html#ref-fastmath-stats--skewness_test"><code>skewness-test</code></a>, <a href="#ref-fastmath-stats--kurtosis"><code>kurtosis</code></a>, <a href="statistics.tests_distribution.html#ref-fastmath-stats--normality_test"><code>normality-test</code></a>, <a href="statistics.tests_distribution.html#ref-fastmath-stats--jarque_bera_test"><code>jarque-bera-test</code></a>, <a href="#ref-fastmath-stats--l_moment"><code>l-moment</code></a>, <a href="#ref-fastmath-stats--moment"><code>moment</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1703" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1716" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="kurtosis-1" class="level3 unnumbered">
@@ -3342,7 +3342,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 <p>For the excess-kurtosis variants (<code>:G2</code>, <code>:g2</code>, <code>:excess</code>, <code>:b2</code> and the centered robust measures), positive values indicate a leptokurtic distribution (heavier tails, more peaked than normal), negative values indicate a platykurtic distribution (lighter tails, flatter than normal), and values near <code>0</code> suggest kurtosis similar to a normal distribution.</p>
 <p>Returns the calculated kurtosis as a double.</p>
 <p>See also <a href="statistics.tests_distribution.html#ref-fastmath-stats--kurtosis_test"><code>kurtosis-test</code></a>, <a href="statistics.tests_distribution.html#ref-fastmath-stats--bonett_seier_test"><code>bonett-seier-test</code></a>, <a href="#ref-fastmath-stats--skewness"><code>skewness</code></a>, <a href="statistics.tests_distribution.html#ref-fastmath-stats--normality_test"><code>normality-test</code></a>, <a href="statistics.tests_distribution.html#ref-fastmath-stats--jarque_bera_test"><code>jarque-bera-test</code></a>, <a href="#ref-fastmath-stats--l_moment"><code>l-moment</code></a>, <a href="#ref-fastmath-stats--moment"><code>moment</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1785" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1798" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="extents-1" class="level3 unnumbered">
@@ -3361,7 +3361,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 </ul>
 <p>Returns a 2-element vector <code>[min max]</code> when <code>mean?</code> is <code>false</code>, or a 3-element vector <code>[min max mean]</code> when <code>mean?</code> is <code>true</code>.</p>
 <p>See also <a href="#ref-fastmath-stats--span"><code>span</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--maximum"><code>maximum</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--minimum"><code>minimum</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--mean"><code>mean</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1087" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1100" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--span" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--span"><code>span</code></h5>
@@ -3376,7 +3376,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 </ul>
 <p>Returns the span as a double. Returns <code>0.0</code> when all values in <code>vs</code> are equal.</p>
 <p>See also <a href="#ref-fastmath-stats--extent"><code>extent</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--maximum"><code>maximum</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--minimum"><code>minimum</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1071" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1084" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--stddev_extent" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--stddev_extent"><code>stddev-extent</code></h5>
@@ -3390,7 +3390,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 </ul>
 <p>Returns a 3-element vector <code>[(m/- mean stddev), (m/+ mean stddev), mean]</code>.</p>
 <p>See also <a href="statistics.location_spread.html#ref-fastmath-stats--mean"><code>mean</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--stddev"><code>stddev</code></a>, <a href="#ref-fastmath-stats--mad_extent"><code>mad-extent</code></a>, <a href="#ref-fastmath-stats--sem_extent"><code>sem-extent</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L795" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L808" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--sem_extent" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--sem_extent"><code>sem-extent</code></h5>
@@ -3404,7 +3404,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 </ul>
 <p>Returns a 3-element vector <code>[(m/- mean sem), (m/+ mean sem), mean]</code>.</p>
 <p>See also <a href="statistics.location_spread.html#ref-fastmath-stats--mean"><code>mean</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--sem"><code>sem</code></a>, <a href="#ref-fastmath-stats--stddev_extent"><code>stddev-extent</code></a>, <a href="#ref-fastmath-stats--mad_extent"><code>mad-extent</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L827" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L840" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--mad_extent" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--mad_extent"><code>mad-extent</code></h5>
@@ -3418,7 +3418,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 </ul>
 <p>Returns a 3-element vector <code>[(m/- median mad), (m/+ median mad), median]</code>.</p>
 <p>See also <a href="statistics.location_spread.html#ref-fastmath-stats--median"><code>median</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--median_absolute_deviation"><code>median-absolute-deviation</code></a>, <a href="#ref-fastmath-stats--stddev_extent"><code>stddev-extent</code></a>, <a href="#ref-fastmath-stats--sem_extent"><code>sem-extent</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L811" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L824" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--percentile_extent" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--percentile_extent"><code>percentile-extent</code></h5>
@@ -3439,7 +3439,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 </ul>
 <p>Returns a 3-element vector <code>[(percentile vs p1), (percentile vs p2), (median vs)]</code>.</p>
 <p>See also <a href="statistics.location_spread.html#ref-fastmath-stats--percentile"><code>percentile</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--median"><code>median</code></a>, <a href="#ref-fastmath-stats--quantile_extent"><code>quantile-extent</code></a>, <a href="#ref-fastmath-stats--pi_extent"><code>pi-extent</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L843" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L856" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--quantile_extent" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--quantile_extent"><code>quantile-extent</code></h5>
@@ -3460,7 +3460,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 </ul>
 <p>Returns a 3-element vector <code>[(quantile vs q1), (quantile vs q2), (median vs)]</code>.</p>
 <p>See also <a href="statistics.location_spread.html#ref-fastmath-stats--quantile"><code>quantile</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--median"><code>median</code></a>, <a href="#ref-fastmath-stats--percentile_extent"><code>percentile-extent</code></a>, <a href="#ref-fastmath-stats--pi_extent"><code>pi-extent</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L867" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L880" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="intervals-with-a-given-share-of-the-data-1" class="level3 unnumbered">
@@ -3482,7 +3482,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 </ul>
 <p>Returns a map of two entries, keyed by the lower and upper bound percentage (rounded to 10 decimal places) mapping to the corresponding quantile values. For <code>size</code> <code>0</code> both bounds are the median and the map has one entry.</p>
 <p>See also <a href="#ref-fastmath-stats--pi_extent"><code>pi-extent</code></a> (vector form including the median), <a href="#ref-fastmath-stats--hpdi_extent"><code>hpdi-extent</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--quantile"><code>quantile</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L891" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L904" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--pi_extent" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--pi_extent"><code>pi-extent</code></h5>
@@ -3501,7 +3501,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 </ul>
 <p>Returns a 3-element vector <code>[lower-bound upper-bound median]</code>.</p>
 <p>See also <a href="#ref-fastmath-stats--pi"><code>pi</code></a>, <a href="#ref-fastmath-stats--hpdi_extent"><code>hpdi-extent</code></a>, <a href="#ref-fastmath-stats--quantile_extent"><code>quantile-extent</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L915" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L928" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--hpdi_extent" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--hpdi_extent"><code>hpdi-extent</code></h5>
@@ -3518,7 +3518,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 </ul>
 <p>Returns a 3-element vector <code>[lower-bound upper-bound median]</code>.</p>
 <p>See also <a href="#ref-fastmath-stats--pi_extent"><code>pi-extent</code></a>, <a href="#ref-fastmath-stats--quantile_extent"><code>quantile-extent</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L943" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L956" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="confidence-interval-of-the-mean-1" class="level3 unnumbered">
@@ -3538,7 +3538,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 </ul>
 <p>Returns a 3-element vector <code>[lower-bound upper-bound mean]</code>.</p>
 <p>See also <a href="statistics.resampling.html#ref-fastmath-stats--bootstrap_ci"><code>bootstrap-ci</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--mean"><code>mean</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--stddev"><code>stddev</code></a>, <a href="#ref-fastmath-stats--sem_extent"><code>sem-extent</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1840" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1853" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="fences-and-outliers-1" class="level3 unnumbered">
@@ -3563,7 +3563,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 </ul>
 <p>Returns a 3-element vector <code>[LIF UIF median]</code>.</p>
 <p>See also <a href="#ref-fastmath-stats--outer_fence_extent"><code>outer-fence-extent</code></a>, <a href="#ref-fastmath-stats--adjacent_values"><code>adjacent-values</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--iqr"><code>iqr</code></a>, <a href="#ref-fastmath-stats--percentile_extent"><code>percentile-extent</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1023" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1036" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--outer_fence_extent" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--outer_fence_extent"><code>outer-fence-extent</code></h5>
@@ -3585,7 +3585,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 </ul>
 <p>Returns a 3-element vector <code>[LOF UOF median]</code>.</p>
 <p>See also <a href="#ref-fastmath-stats--inner_fence_extent"><code>inner-fence-extent</code></a>, <a href="#ref-fastmath-stats--adjacent_values"><code>adjacent-values</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--iqr"><code>iqr</code></a>, <a href="#ref-fastmath-stats--percentile_extent"><code>percentile-extent</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1047" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1060" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--adjacent_values" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--adjacent_values"><code>adjacent-values</code></h5>
@@ -3608,7 +3608,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 </ul>
 <p>Returns a 3-element vector <code>[LAV UAV median]</code>.</p>
 <p>See also <a href="#ref-fastmath-stats--inner_fence_extent"><code>inner-fence-extent</code></a>, <a href="#ref-fastmath-stats--outer_fence_extent"><code>outer-fence-extent</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--iqr"><code>iqr</code></a>, <a href="#ref-fastmath-stats--percentile_extent"><code>percentile-extent</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L991" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1004" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--outliers" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--outliers"><code>outliers</code></h5>
@@ -3627,7 +3627,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 </ul>
 <p>Returns a lazy sequence of the values from <code>vs</code> that lie outside the inner fences, in their original order.</p>
 <p>See also <a href="#ref-fastmath-stats--remove_outliers"><code>remove-outliers</code></a>, <a href="#ref-fastmath-stats--inner_fence_extent"><code>inner-fence-extent</code></a>, <a href="#ref-fastmath-stats--adjacent_values"><code>adjacent-values</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--iqr"><code>iqr</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1120" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1133" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats--remove_outliers" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--remove_outliers"><code>remove-outliers</code></h5>
@@ -3646,7 +3646,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 </ul>
 <p>Returns a lazy sequence of the values from <code>vs</code> that lie within the inner fences, in their original order.</p>
 <p>See also <a href="#ref-fastmath-stats--outliers"><code>outliers</code></a>, <a href="#ref-fastmath-stats--inner_fence_extent"><code>inner-fence-extent</code></a>, <a href="#ref-fastmath-stats--adjacent_values"><code>adjacent-values</code></a>, <a href="statistics.location_spread.html#ref-fastmath-stats--iqr"><code>iqr</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1138" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1151" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="deprecated" class="level3 unnumbered">
@@ -3654,7 +3654,7 @@ t\)</span> values and leave out the <span class="math inline">\(s\)</span> small
 <section id="ref-fastmath-stats--second_moment" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats--second_moment"><code>second-moment</code> <sup>deprecated</sup></h5>
 <p><em>Deprecated: Use [[moment]] function</em></p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1343" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/descriptive.clj#L1356" class="reference-source">source</a></p>
 <div style="background-color:grey;height:2px;width:100%;"></div>
 <div><pre><small><small>source: <a href="https://github.com/generateme/fastmath//blob/master/clay/statistics/shape_intervals.clj">clay/statistics/shape_intervals.clj</a></small></small></pre></div>
 

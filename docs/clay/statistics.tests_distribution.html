@@ -3829,7 +3829,7 @@ window.Quarto = {
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb71"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> simulated-statistics</span></span>
 <span id="cb71-2"><a href="#cb71-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [rng (r/rng <span class="at">:mersenne</span> <span class="dv">1</span>)]</span>
-<span id="cb71-3"><a href="#cb71-3" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">doall</span> (<span class="kw">repeatedly</span> <span class="dv">2000</span> (<span class="kw">fn</span> [] (statistic-of-fit (<span class="kw">repeatedly</span> <span class="dv">70</span> (<span class="kw">fn</span> [] (r/grandom rng (r/mean fitted-normal) (m/sqrt (r/variance fitted-normal)))))))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb71-3"><a href="#cb71-3" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">repeatedly</span> <span class="dv">2000</span> (<span class="kw">fn</span> [] (statistic-of-fit (<span class="kw">repeatedly</span> <span class="dv">70</span> (<span class="kw">fn</span> [] (r/grandom rng (r/mean fitted-normal) (m/sqrt (r/variance fitted-normal))))))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="statistics.tests_distribution_files/image16.png" class="img-fluid"></p>

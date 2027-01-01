@@ -18,8 +18,8 @@
 ;;
 ;; * **Sum, minimum and maximum**: `sum` with compensated summation, `minimum`, `maximum`.
 ;; * **Means**: `mean`, `geomean`, `harmean`, `powmean`, `logmean`, averages of amounts, ratios and rates.
-;; * **Quantiles**: `quantile`, `percentile`, `median` and their ten definitions.
-;; * **Weighted quantiles**: `wquantile`, `wmedian`, when the values have weights.
+;; * **Quantiles**: `quantile`, `percentile`, `median`, their ten definitions, and `wquantile`, `wmedian` for values
+;;   with weights.
 ;; * **Expectiles**: `expectile`, a quantile-like measure built on the mean.
 ;; * **Mode**: `mode`, `modes`, `wmode`, `wmodes`, the most frequent value or the peak of a density.
 ;; * **Variance and standard deviation**: of a sample, a population, or weighted values, `variation`, `sem`.
@@ -35,8 +35,9 @@
 
 (book/defined-functions "Sum, minimum and maximum" '[sum minimum maximum])
 
-;; `minimum` and `maximum` find the extremes of a sample. `sum` adds the values, and with a compensation method it keeps
-;; the digits a plain sum loses when large and small numbers meet.
+;; `minimum` and `maximum` find the extremes of a sample, `sum` adds the values. Adding a small number to a much larger
+;; one loses the last digits of the small one. With `compensation-method` the lost digits are collected and added at the
+;; end.
 ;;
 ;; The calls:
 ;;
@@ -44,7 +45,7 @@
 ;; * `(sum vs)` - the plain sum; returns a double.
 ;; * `(sum vs compensation-method)` - the compensated sum; returns a double.
 
-(book/parameters [{:name "`vs`" :meaning "the values" :values "numbers; `minimum` and `maximum` throw for an empty sequence"}
+(book/parameters [{:name "`vs`" :meaning "the values" :values "numbers; without any values `minimum` and `maximum` return `NaN`, `sum` returns 0"}
                   {:name "`compensation-method`" :meaning "how the lost digits are recovered"
                    :values "`:kahan` - carries the error of each addition to the next one; `:neumayer` - as Kahan, right also when a term is larger than the sum; `:klein` - corrects the correction too, for the hardest cases; anything else throws"}])
 
@@ -52,29 +53,37 @@
 
 [(s/sum (repeat 10 0.1)) (s/sum (repeat 10 0.1) :kahan)]
 
-;; A large term which cancels takes the small one with it. Kahan's method fails here, the other two do not:
+;; Numbers near $10^{16}$ are 2 apart, so adding 1 changes nothing. The plain sum of $10^{16}$, 1 and $-10^{16}$ is 0
+;; instead of 1:
 
-(map (fn [method] [method (s/sum [1.0e16 1.0 -1.0e16] method)]) [:kahan :neumayer :klein])
+(def cancelling-terms [1.0e16 1.0 -1.0e16])
+
+(s/sum cancelling-terms)
+
+;; Kahan's method fails here too, the other two give the right sum:
+
+(map (fn [method] [method (s/sum cancelling-terms method)]) [:kahan :neumayer :klein])
 
 (book/examples
  (s/sum [1 2 3 4])
  (s/minimum [3 1 2])
  (s/maximum [3 1 2])
- (s/minimum (double-array []))
+ (s/minimum [])
  (s/sum []))
 
 ;; ## Means
 
 (book/defined-functions "Means" '[mean geomean harmean powmean logmean])
 
-;; A mean replaces all the values by one number which keeps something unchanged. Which mean to use depends on what has
-;; to stay the same:
+;; A mean is one number which can stand for every value of the sample without changing the total. How the values make
+;; the total decides which mean to use:
 ;;
-;; * `mean`, the arithmetic mean, keeps the sum: amounts, lengths, temperatures.
-;; * `geomean`, the geometric mean, keeps the product: growth factors, ratios.
-;; * `harmean`, the harmonic mean, keeps the sum of the reciprocals: speeds over equal distances, rates per unit.
-;; * `powmean`, the power mean, contains the three above and the quadratic mean (RMS).
-;; * `logmean`, the logarithmic mean, averages a quantity which changes exponentially between two ends, e.g. the
+;; * `mean`, the arithmetic mean: the values add up. Five bills with the mean 20 cost as much as five bills of 20 each.
+;; * `geomean`, the geometric mean: the values multiply. Growing every year by the mean factor ends at the same amount.
+;; * `harmean`, the harmonic mean: rates over equal amounts. Driving equal distances all at the mean speed takes the
+;;   same time.
+;; * `powmean`, the power mean: a family with a parameter, which contains the three above and the quadratic mean (RMS).
+;; * `logmean`, the logarithmic mean: a quantity which changes exponentially between two known ends, e.g. the
 ;;   temperature difference along a heat exchanger.
 ;;
 ;; With the weights $w_i$, all equal to 1 by default, the power mean of the order $p$ is
@@ -85,7 +94,9 @@
 ;;
 ;; $$M_0 = \exp\left(\frac{\sum_i w_i \ln x_i}{\sum_i w_i}\right), \quad M_{-\infty} = \min_i x_i, \quad M_{\infty} = \max_i x_i$$
 ;;
-;; where $M_0$ is the geometric mean. The logarithmic mean of two numbers is
+;; where $M_0$ is the geometric mean.
+;;
+;; The logarithmic mean is not a power mean. For two numbers it is
 ;;
 ;; $$L(x, y) = \frac{x - y}{\ln x - \ln y}, \quad L(x, x) = x$$
 ;;
@@ -114,27 +125,46 @@
 
 ;; #### Power means
 
-;; The power mean grows with its order, from the smallest to the largest value. The orders $-1$, 0, 1 and 2 of the
-;; values 1, 2, 4 and 8 are marked:
+;; The power mean grows with its order, from the smallest to the largest value. The named means of the values 1, 2, 4
+;; and 8 are marked:
 
 (def powers-of-two [1 2 4 8])
 
 (defn power-mean [p] (s/powmean powers-of-two p))
 
-(def named-means (map (fn [p] [p (power-mean p)]) [-1 0 1 2]))
+(def named-means (for [[p label] [[-1 "$M_{-1}$ harmonic"] [0 "$M_0$ geometric"] [1 "$M_1$ arithmetic"] [2 "$M_2$ quadratic"]]]
+                   [p (power-mean p) label]))
 
 (charts/functions [["$M_p$" power-mean]] {:domain [-10 10] :points named-means
                                          :title "Power means of 1, 2, 4 and 8" :x "order p" :y "mean"})
 
-(book/table ["mean" "p" "value"]
-            (map (fn [nm [p v]] [nm p (format "%.4f" v)]) ["harmonic" "geometric" "arithmetic" "quadratic"] named-means))
+;; #### The order of the means
+
+;; For positive values the means always come in the same order, and they are equal only when all the values are equal:
+;;
+;; $$\min \le \text{harmonic} \le \text{geometric} \le \text{logarithmic} \le \text{arithmetic} \le \text{quadratic} \le \max$$
+
+(book/table ["mean" "call" "value"]
+            (for [[label call value] [["minimum" "`(powmean vs ##-Inf)`" (power-mean ##-Inf)]
+                                      ["harmonic" "`(harmean vs)`" (s/harmean powers-of-two)]
+                                      ["geometric" "`(geomean vs)`" (s/geomean powers-of-two)]
+                                      ["logarithmic" "`(logmean vs)`" (s/logmean powers-of-two)]
+                                      ["arithmetic" "`(mean vs)`" (s/mean powers-of-two)]
+                                      ["quadratic" "`(powmean vs 2)`" (power-mean 2)]
+                                      ["maximum" "`(powmean vs ##Inf)`" (power-mean ##Inf)]]]
+              [label call (format "%.4f" value)]))
 
 ;; #### Which mean answers the question
 
-;; An investment grows by 50% and then loses 40%, so 100 become $100 \cdot 1.5 \cdot 0.6 = 90$. The average factor per
-;; year is the geometric mean, a loss of about 5% a year. The arithmetic mean suggests a gain:
+;; An investment grows by 50% in the first year and loses 40% in the second, so 100 become
+;; $100 \cdot 1.5 \cdot 0.6 = 90$, a loss of 10% in two years. The geometric mean is the factor of one year, a loss of
+;; about 5%. Applied twice it gives the 10%, while the arithmetic mean promises a gain:
 
-[(s/geomean [1.5 0.6]) (s/mean [1.5 0.6])]
+(def yearly-factors [1.5 0.6])
+
+(book/table ["mean" "factor of one year" "100 after two years"]
+            (for [[label factor] [["geometric" (s/geomean yearly-factors)] ["arithmetic" (s/mean yearly-factors)]]]
+              [label (format "%.4f" factor) (format "%.2f" (* 100.0 factor factor))]))
 
 ;; A car drives 60 km at 40 km/h and 60 km at 120 km/h. It needs 2 hours for 120 km, so the average speed is the
 ;; harmonic mean:
@@ -146,10 +176,27 @@
 
 (s/harmean [40 120] [90 30])
 
-;; Water enters a heat exchanger 60 degrees warmer than the coolant and leaves 10 degrees warmer. The mean difference
-;; which drives the heat is the logarithmic mean:
+;; Water enters a heat exchanger 60 degrees warmer than the coolant and leaves 10 degrees warmer. In between the
+;; difference falls exponentially, quickly at first and slowly later. The heat passed to the coolant depends on the
+;; average difference over the whole length:
 
-[(s/logmean [60 10]) (s/mean [60 10])]
+(defn temperature-difference
+  "The difference at `position`, from 0 (the inlet) to 1 (the outlet)."
+  [position]
+  (* 60.0 (m/pow (/ 10.0 60.0) position)))
+
+(s/mean (map temperature-difference (m/slice-range 0.0 1.0 10001)))
+
+;; The logarithmic mean gives this average, 27.9 degrees, from the two ends alone:
+
+(s/logmean [60 10])
+
+(charts/functions [["difference" temperature-difference]
+                   ["logarithmic mean" (constantly (s/logmean [60 10]))]
+                   ["arithmetic mean" (constantly (s/mean [60 10]))]]
+                  {:domain [0 1] :title "Temperature difference along a heat exchanger" :x "position (fraction of the length)" :y "difference (degrees)"})
+
+;; The arithmetic mean, 35 degrees, is too high: the difference is below it over 70% of the length.
 
 ;; #### Weights as repeated values
 
@@ -184,11 +231,14 @@
 
 ;; ## Quantiles
 
-(book/defined-functions "Quantiles" '[quantile quantiles percentile percentiles median median-3 estimation-strategies-list])
+(book/defined-functions "Quantiles"
+  [["Sample" '[quantile quantiles percentile percentiles median median-3 estimation-strategies-list]]
+   ["Weighted" '[wquantile wquantiles wmedian]]])
 
 ;; The quantile $Q(q)$ is a value with the share $q$ of the sample below it. Quantiles describe any sample, also a
 ;; skewed one, and a few extreme values hardly move them. The median is $Q(0.5)$, the quartiles are $Q(0.25)$ and
-;; $Q(0.75)$. A percentile is a quantile with $q$ in percent.
+;; $Q(0.75)$. A percentile is a quantile with $q$ in percent. When the values have weights, $q$ is a share of the total
+;; weight.
 ;;
 ;; A share rarely falls exactly on a value, so there are several definitions. Nearly all compute a position $h$ in the
 ;; sorted sample $x_{(1)} \le \dots \le x_{(n)}$ and interpolate between its two neighbours:
@@ -208,13 +258,19 @@
 ;; * `(median vs)`, `(median vs estimation-strategy)` - the median; return a double.
 ;; * `(median-3 a b c)` - the median of three numbers; returns a double.
 ;;
+;; * `(wquantile vs ws q)`, `(wquantile vs ws q method)` - one weighted quantile; return a double.
+;; * `(wquantiles vs ws)`, `(wquantiles vs ws qs)`, `(wquantiles vs ws qs method)` - several at once; return a vector.
+;; * `(wmedian vs ws)`, `(wmedian vs ws method)` - the weighted median; return a double.
+;;
 ;; `estimation-strategies-list` is the map of the strategies, its keys are the allowed keywords.
 
 (book/parameters [{:name "`vs`" :meaning "the sample" :values "numbers, in any order"}
                   {:name "`q`, `qs`" :meaning "the share, or a sequence of shares" :values "from 0 to 1, values outside are clamped; `qs` is by default 0.25, 0.5, 0.75 and 1"}
                   {:name "`p`, `ps`" :meaning "the share in percent, or a sequence" :values "from 0 to 100; `ps` is by default 25, 50, 75 and 100"}
                   {:name "`estimation-strategy`" :meaning "the definition of the position $h$" :values "`:legacy` (default) or `:r1` to `:r9`, see the table below"}
-                  {:name "`a`, `b`, `c`" :meaning "three numbers" :values "any numbers"}])
+                  {:name "`a`, `b`, `c`" :meaning "three numbers" :values "any numbers"}
+                  {:name "`ws`" :meaning "the weights" :values "non-negative numbers, one per value; a value with the weight 0 is ignored"}
+                  {:name "`method`" :meaning "the definition of a weighted quantile" :values "`:linear` (default), `:step` or `:average`, see [Weighted quantiles](#weighted-quantiles)"}])
 
 ;; #### Ten definitions
 
@@ -258,6 +314,67 @@
 
 (map (fn [sample] [(s/mean sample) (s/median sample)]) [readings (conj readings 1000.0)])
 
+;; #### Weighted quantiles
+
+;; Weights are for values which stand for different amounts: incomes of regions with different populations, measurements
+;; with different precision, survey answers with sampling weights.
+;;
+;; The values are sorted, $w_i$ is the weight of $x_{(i)}$, and each value gets its cumulative weight:
+;;
+;; $$W_k = \frac{\sum_{i \le k} w_i}{\sum_i w_i}$$
+;;
+;; The argument `method` chooses how $Q(q)$ is read from these pairs of $W_k$ and $x_{(k)}$:
+;;
+;; * `:step`: the value with the first $W_k \ge q$.
+;; * `:average`: the same, but when this $W_k$ equals $q$, the mean of the value and the next one.
+;; * `:linear`: the line between the points $(W_k, x_{(k)})$.
+
+(def weighted-values [1 2 3 6])
+
+(def value-weights [1 3 1 1])
+
+;; `:average` differs from `:step` only at the jumps, where $q$ equals a cumulative weight, here 1/6, 2/3 and 5/6. It
+;; takes the middle of the jump, a dot on the chart:
+
+(def middles-of-jumps
+  (for [q [(/ 1.0 6.0) (/ 2.0 3.0) (/ 5.0 6.0)]] [q (s/wquantile weighted-values value-weights q :average)]))
+
+middles-of-jumps
+
+(charts/panels (for [method [:linear :step :average]]
+                 [(str method) (fn [q] (s/wquantile weighted-values value-weights q method))])
+               {:domain [0 1] :facet-points {":average" middles-of-jumps} :columns 3
+                :title "Weighted quantiles of 1, 2, 3, 6 with the weights 1, 3, 1, 1" :x "q" :y "Q(q)"})
+
+;; The value 2 holds half of the weight, so `:step` and `:average` stay at 2 between 1/6 and 2/3. At 2/3 the three
+;; methods give:
+
+(map (fn [method] [method (s/wquantile weighted-values value-weights (/ 2.0 3.0) method)]) [:linear :step :average])
+
+;; #### Income of regions
+
+;; Three regions with the mean income 20, 30 and 90 (thousands) and 6, 3 and 1 million inhabitants. The median over the
+;; regions is 30. The median over the inhabitants is 20, because more than half of them live in the first region:
+
+[(s/median [20 30 90]) (s/wmedian [20 30 90] [6 3 1] :average)]
+
+;; #### Weighted and unweighted quantiles
+
+;; With equal weights each `method` repeats one `estimation-strategy`. Only `:average` gives the result of `median`:
+
+(book/table ["`method`" "the same as" "`wmedian` of 1 to 4" "`wmedian` of 1 to 5"]
+            (for [[method strategy] [[:linear :r4] [:step :r1] [:average :r2]]]
+              [(str "`" method "`") (str "`" strategy "`") (s/wmedian [1 2 3 4] [1 1 1 1] method) (s/wmedian [1 2 3 4 5] [1 1 1 1 1] method)]))
+
+[(s/median [1 2 3 4]) (s/median [1 2 3 4 5])]
+
+(book/warning "The default of `wmedian` is not `median`"
+              "`wmedian` uses `:linear` by default. Use `:average` to get `median` for equal weights, and the median of the repeated values when the weights are counts.")
+
+;; The other strategies have no weighted version. When the weights are counts, repeat the values:
+
+(s/quantile (mapcat repeat [6 3 1] [20 30 90]) 0.75 :r7)
+
 (book/examples
  (s/quantile (range 1 11) 0.25)
  (s/quantile (range 1 11) 0.25 :r7)
@@ -268,64 +385,13 @@
  (s/median [3 1 2 10])
  (s/median [3 1 2 10] :r1)
  (s/median-3 3 1 2)
- (s/median []))
-
-;; ## Weighted quantiles
-
-(book/defined-functions "Weighted quantiles" '[wquantile wquantiles wmedian])
-
-;; Weighted quantiles describe values which stand for different amounts: incomes of regions with different
-;; populations, measurements with different precision, survey answers with sampling weights. The share $q$ is a share
-;; of the total weight.
-;;
-;; The values are sorted, $w_i$ is the weight of $x_{(i)}$, and each value gets its cumulative weight:
-;;
-;; $$W_k = \frac{\sum_{i \le k} w_i}{\sum_i w_i}$$
-;;
-;; The quantile is read from the points $(W_k, x_{(k)})$ at $W = q$. The method says what happens between two points.
-;;
-;; The calls:
-;;
-;; * `(wquantile vs ws q)`, `(wquantile vs ws q method)` - one weighted quantile; return a double.
-;; * `(wquantiles vs ws)`, `(wquantiles vs ws qs)`, `(wquantiles vs ws qs method)` - several at once; return a vector.
-;; * `(wmedian vs ws)`, `(wmedian vs ws method)` - the weighted median; return a double.
-
-(book/parameters [{:name "`vs`" :meaning "the values" :values "numbers, in any order"}
-                  {:name "`ws`" :meaning "the weights" :values "non-negative numbers, one per value; a value with the weight 0 is ignored"}
-                  {:name "`q`, `qs`" :meaning "the share of the total weight, or a sequence" :values "above 0, up to 1; `qs` is by default 0.25, 0.5, 0.75 and 1"}
-                  {:name "`method`" :meaning "between two points" :values "`:linear` (default) - a line; `:step` - the value whose weight reaches $q$; `:average` - the mean of this value and the one before it"}])
-
-;; The three methods for the values 1, 2, 3 and 6 with the weights 1, 3, 1 and 1:
-
-(def weighted-values [1 2 3 6])
-
-(def value-weights [1 3 1 1])
-
-(charts/functions (for [method [:linear :step :average]]
-                    [(str method) (fn [q] (s/wquantile weighted-values value-weights q method))])
-                  {:domain [0.001 1] :title "Weighted quantiles of 1, 2, 3, 6 with the weights 1, 3, 1, 1" :x "q" :y "Q(q)"})
-
-;; The value 2 holds half of the weight, so the step function stays at 2 from 1/6 to 2/3.
-
-;; #### Income of regions
-
-;; Three regions with the mean income 20, 30 and 90 (thousands) and 5, 4 and 1 million inhabitants. The median over the
-;; regions is 30. The median over the inhabitants, taken with `:step`, is the income of the largest region:
-
-[(s/median [20 30 90]) (s/wmedian [20 30 90] [5 4 1] :step)]
-
-(book/warning "Equal weights do not give `median`"
-              (str "With equal weights `:linear` corresponds to the strategy `:r4`, not to the default of `median`: "
-                   "`(s/wmedian [1 2 3 4] [1 1 1 1])` is 2.0 and `(s/median [1 2 3 4])` is 2.5."))
-
-(book/examples
+ (s/median [])
  (s/wquantile [1 2 3 4] [1 1 1 1] 0.25)
  (s/wquantiles [1 2 3 4] [1 1 1 1])
  (s/wquantiles [1 2 3 4] [4 1 1 2] [0.5 0.875])
  (s/wquantiles [1 2 3 4] [4 1 1 2] [0.5 0.875] :step)
  (s/wmedian [1 2 3 4] [1 2 1 1])
  (s/wmedian [1 2 3 4] [1 2 1 1] :average)
- (s/quantile [1 2 3 4] 0.25 :r4)
  (s/wmedian [10 20 30] [0 1 1]))
 
 ;; ## Expectiles
@@ -333,8 +399,9 @@
 (book/defined-functions "Expectiles" '[expectile])
 
 ;; An expectile is to the mean what a quantile is to the median: it moves from the smallest to the largest value as
-;; $\tau$ goes from 0 to 1, and $\tau = 0.5$ is the mean. A quantile counts how many values lie on each side, an
-;; expectile also uses how far they lie. It serves as a measure of risk, where the size of a rare loss matters.
+;; $\tau$ goes from 0 to 1, and $\tau = 0.5$ is the mean. The two balance different things: a quantile the number of
+;; the values below and above it, an expectile the sums of their distances from it. A rare but very large value moves an
+;; expectile, so it serves as a measure of risk.
 ;;
 ;; The expectile $e_\tau$ balances the weighted distances to the values above and below it:
 ;;
@@ -369,14 +436,33 @@
 
 ;; #### The size of extreme losses
 
-;; Two portfolios lose the same amount in 95 of 100 cases, and differ in the last five. The 0.9 quantile does not see
-;; the difference, the 0.9 expectile does:
+;; Two investments are observed for 100 days. Both lose 1 a day on 95 of them. On the other five days the first loses 10
+;; a day, the second 100. The 0.9 quantile is 1 for both, because it only says that at least 90 days are not worse. The
+;; 0.9 expectile tells them apart:
 
 (def moderate-losses (concat (repeat 95 1.0) (repeat 5 10.0)))
 
 (def severe-losses (concat (repeat 95 1.0) (repeat 5 100.0)))
 
 (map (fn [losses] [(s/quantile losses 0.9) (s/expectile losses 0.9)]) [moderate-losses severe-losses])
+
+;; Read the expectile as a daily reserve for losses. For the second investment it is 32.8:
+
+(def reserve (s/expectile severe-losses 0.9))
+
+;; On each of the 95 ordinary days the loss is 1 and the rest of the reserve is unused. On each of the five bad days the
+;; loss is 100 and the reserve does not cover all of it. In total:
+
+(def unused (* 95 (- reserve 1.0)))
+
+(def not-covered (* 5 (- 100.0 reserve)))
+
+[unused not-covered]
+
+;; The unused part is 9 times the part not covered. This is the balance of the formula above: $\tau = 0.9$ weighs the
+;; distances above the expectile, $1 - \tau = 0.1$ those below it, and $0.9 / 0.1 = 9$:
+
+(m/approx (/ unused not-covered) 6)
 
 (book/examples
  (s/expectile [1 2 3 4] 0.5)
@@ -481,17 +567,20 @@
   [["Sample" '[variance stddev]]
    ["Population" '[population-variance population-stddev]]
    ["Weighted" '[wvariance wstddev population-wvariance population-wstddev]]
-   ["Relative" '[variation sem]]])
+   ["Relative" '[variation]]
+   ["Of the mean" '[sem]]])
 
 ;; The variance is the mean squared distance from the mean, and the standard deviation is its square root, in the
 ;; units of the data. Both use every value, so one outlier can dominate them.
 ;;
-;; A **sample** represents something larger. Its variance is divided by $n - 1$, because the mean was estimated from the
-;; same values:
+;; The values are a **sample** when they come from a larger group and you want the variance of that group, e.g. the
+;; heights of 30 people from a town. Their distances are measured from their own mean, which makes them a little too
+;; small, and dividing by $n - 1$ corrects it:
 ;;
 ;; $$s^2 = \frac{1}{n-1} \sum_i (x_i - \bar{x})^2$$
 ;;
-;; A **population** is all there is, so its variance is divided by $n$:
+;; The values are the **population** when they are all the values you want to describe, e.g. the heights of all the
+;; pupils of one class. The sum is divided by $n$:
 ;;
 ;; $$\sigma^2 = \frac{1}{n} \sum_i (x_i - \bar{x})^2$$
 ;;
@@ -520,7 +609,8 @@
 ;; * `(sem vs)` - SEM; returns a double.
 
 (book/parameters [{:name "`vs`" :meaning "the values" :values "numbers; one value gives 0.0, none gives `NaN`; `variation` needs positive values"}
-                  {:name "`mu`" :meaning "the mean of `vs`, when it is already known, to save time" :values "the mean of these values"}
+                  {:name "`mu`" :meaning "the mean of `vs`, when it is already known, to save time"
+                   :values (str "the mean of these values; for the spread around another point use `moment` with `:center`, see " (book/see "statistics/shape_intervals.clj" "Moments"))}
                   {:name "`freqs`, `weights`" :meaning "the frequencies $w_i$" :values "non-negative numbers, one per value, with a sum above 1 for the sample versions"}])
 
 ;; #### Sample or population
@@ -539,21 +629,20 @@
 [(s/wvariance [1 2 3] [2 1 1]) (s/variance [1 1 2 3])]
 
 (book/possible-issue "weights which sum to 1"
-                     "The sample versions divide by the sum of the weights minus 1. Weights normalised to the sum 1 give infinity, and smaller sums give a negative variance. Use the population version for such weights:"
+                     "The sample versions divide by the sum of the weights minus 1. Weights normalised to the sum 1 give infinity, and smaller sums give a negative variance. Use counts as weights, or the population version:"
                      (book/examples
                       (s/wvariance [1 2 3] [0.25 0.25 0.5])
+                      (s/wvariance [1 2 3] [1 1 2])
                       (s/population-wvariance [1 2 3] [0.25 0.25 0.5])))
 
-;; #### The precision of a mean
+;; #### Standard deviation or standard error
 
-;; The standard deviation of the waiting times does not depend on the number of observations, the standard error does.
-;; It is roughly halved by four times more data:
+;; `stddev` says how much the values differ from each other, `sem` how uncertain their mean is. More data do not change
+;; the first much, but they make the mean more precise. The first 17, the first 68 and all the 272 waiting times:
 
-(map (fn [n] [n (s/stddev (take n waiting)) (s/sem (take n waiting))]) [17 68 272])
-
-(book/warning "`mu` is not another centre"
-              (str "`mu` has to be the mean of the values. With a different number the result is still the spread around the mean. For another centre use `moment` with `:center`, see "
-                   (book/see "statistics/shape_intervals.clj" "Moments") "."))
+(book/table ["values" "`mean`" "`stddev`" "`sem`"]
+            (for [n [17 68 272] :let [times (take n waiting)]]
+              [n (format "%.1f" (s/mean times)) (format "%.1f" (s/stddev times)) (format "%.1f" (s/sem times))]))
 
 (book/examples
  (s/variance [1 2 3 4])
@@ -640,7 +729,8 @@
             (for [typ [:stddev :meanad :gini :tukey :qn :sn :iqr :mad 0.1]]
               [(str "`" typ "`") (format "%.2f" (s/robust-stddev clean-readings typ)) (format "%.2f" (s/robust-stddev wrong-readings typ))]))
 
-;; The estimators with the breakdown point 0 explode, the others hardly change.
+;; One wrong value makes `:stddev`, `:meanad` and `:gini` more than ten times larger. These are the estimators with the
+;; breakdown point 0 in the table above. The others grow by less than 20%.
 
 (book/examples
  (s/mad [1 2 4 7 11 16])
@@ -677,19 +767,15 @@
                    ["10% outliers" (s/histogram (first contaminated-samples) (range -30 31))]]
                   {:title "The first sample of both kinds" :x "value"})
 
-(defn rms-error
-  "The root mean square error of `estimator` over `samples`, the true value being `truth`."
-  [estimator truth samples]
-  (s/powmean (map (fn [sample] (m/abs (- (estimator sample) truth))) samples) 2.0))
-
-;; The function `rms-error` above measures the typical distance of an estimate from the true value. For the centre, 0,
+;; `rmse`, the root mean square error, measures the typical distance of the 1000 estimates from the true value, see
+;; [Errors of a prediction](statistics.correlation_distance.html#errors-of-a-prediction). For the centre, 0,
 ;; `trimmed mean` is the mean of the middle 60% of the values, `(mean (trim vs 0.2))`, see [Trimming and
 ;; winsorizing](statistics.transformations.html#trimming-and-winsorizing):
 
 (def location-errors
   (for [[label estimator] [["mean" s/mean] ["median" s/median] ["trimmed mean" (fn [vs] (s/mean (s/trim vs 0.2)))]
                            ["mode :kde" (fn [vs] (s/mode vs :kde))]]]
-    [label {"normal" (rms-error estimator 0.0 normal-samples) "10% outliers" (rms-error estimator 0.0 contaminated-samples)}]))
+    [label {"normal" (s/rmse (map estimator normal-samples) 0.0) "10% outliers" (s/rmse (map estimator contaminated-samples) 0.0)}]))
 
 (charts/error-dots location-errors {:title "Error of the estimated centre, 50 values" :x "RMS error (log scale)"})
 
@@ -697,8 +783,8 @@
 
 (def spread-errors
   (for [typ [:stddev :gini :meanad :tukey :qn :sn :iqr :mad]]
-    [(str typ) {"normal" (rms-error (fn [vs] (s/robust-stddev vs typ)) 1.0 normal-samples)
-                "10% outliers" (rms-error (fn [vs] (s/robust-stddev vs typ)) 1.0 contaminated-samples)}]))
+    [(str typ) {"normal" (s/rmse (map (fn [vs] (s/robust-stddev vs typ)) normal-samples) 1.0)
+                "10% outliers" (s/rmse (map (fn [vs] (s/robust-stddev vs typ)) contaminated-samples) 1.0)}]))
 
 (charts/error-dots spread-errors {:title "Error of the estimated standard deviation, 50 values" :x "RMS error (log scale)"})
 
