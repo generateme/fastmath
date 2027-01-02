@@ -167,11 +167,11 @@
   - `skew` (double, optional): A pre-calculated skewness value (type `:g1` used by default in underlying test).
   - `kurt` (double, optional): A pre-calculated kurtosis value (type `:kurt` used by default in underlying test).
   - `params` (map, optional): Options map:
-    - `:sides` (keyword, default `:one-sided-greater`): Specifies the side(s) of the
+    - `:sides` (keyword, default `:right`): Specifies the side(s) of the
       Chi-squared(2) distribution used for p-value calculation.
-      - `:one-sided-greater` (default and standard): Tests if K² is significantly large,
+      - `:right` (default and standard): Tests if K² is significantly large,
         indicating departure from normality in skewness, kurtosis, or both.
-      - `:one-sided-less`: Tests if the K² statistic is significantly small.
+      - `:left`: Tests if the K² statistic is significantly small.
       - `:two-sided`: Tests if the K² statistic is extreme in either tail.
 
   Returns a map containing:
@@ -189,8 +189,8 @@
   ([xs params] (normality-test xs nil nil params))
   ([xs skew kurt params]
    (let [{:keys [sides]
-          :or {sides :one-sided-greater}} (opts/drop-nil-options params)
-         sides (known-sides sides :one-sided-greater)
+          :or {sides :right}} (opts/drop-nil-options params)
+         sides (known-sides sides :right)
          {^double skew-Z :Z skew :skewness} (skewness-test xs skew nil)
          {^double kurt-Z :Z kurt :kurtosis} (kurtosis-test xs kurt nil)
          Z (m/+ (m/* skew-Z skew-Z)
@@ -224,11 +224,11 @@
   - `kurt` (double, optional): A pre-calculated sample *excess* kurtosis value (type `:g2`).
     If omitted, it's calculated from `xs`.
   - `params` (map, optional): Options map:
-    - `:sides` (keyword, default `:one-sided-greater`): Specifies the side(s) of the
+    - `:sides` (keyword, default `:right`): Specifies the side(s) of the
       Chi-squared(2) distribution used for p-value calculation.
-      - `:one-sided-greater` (default and standard for JB): Tests if the JB statistic is
+      - `:right` (default and standard for JB): Tests if the JB statistic is
         significantly large, indicating departure from normality.
-      - `:one-sided-less`: Tests if the statistic is significantly small.
+      - `:left`: Tests if the statistic is significantly small.
       - `:two-sided`: Tests if the statistic is extreme in either tail.
 
   Returns a map containing:
@@ -247,8 +247,8 @@
   ([xs params] (jarque-bera-test xs nil nil params))
   ([xs skew kurt params]
    (let [{:keys [sides]
-          :or {sides :one-sided-greater}} (opts/drop-nil-options params)
-         sides (known-sides sides :one-sided-greater)
+          :or {sides :right}} (opts/drop-nil-options params)
+         sides (known-sides sides :right)
          skew (double (or skew (skewness xs :g1)))
          kurt (double (or kurt (kurtosis xs :g2)))
          n (count xs)

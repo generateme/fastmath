@@ -201,7 +201,74 @@ below it: there are more dry cities than a normal distribution expects.
 **Conclusion**: there is some evidence against a normal distribution (W = 0.965, p = 0.045), but the deviation is
 small.
 
-The tests based on skewness and kurtosis do not see it, because both are close to normal:
+The tests based on skewness and kurtosis do not see it, because both are close to normal. Three of their maps:
+
+
+::: {.sourceClojure}
+```clojure
+(s/skewness-test precipitation)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:p-value 0.2863705971209245,
+ :stat -1.0661173508855328,
+ :Z -1.0661173508855328,
+ :sides :two-sided,
+ :skewness -0.2914987587241587}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(s/normality-test precipitation)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:p-value 0.5422053617663067,
+ :stat 1.2242209061154983,
+ :Z 1.2242209061154983,
+ :sides :right,
+ :skewness -0.2914987587241587,
+ :kurtosis 2.691356638152782}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(s/bonett-seier-test precipitation)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:p-value 0.5739222383902018,
+ :stat 0.5622844394781314,
+ :Z 0.5622844394781314,
+ :kurtosis 0.7839699528201581,
+ :n 70,
+ :sides :two-sided}
+
+```
+:::
+
+
+All the tests together:
 
 
 ::: {.sourceClojure}
@@ -300,8 +367,7 @@ the t-test tolerates more in larger samples.
 
 Does a sample follow one fully specified distribution, e.g. an exponential one with the mean 5? The tests measure the
 distance between the empirical distribution function of the sample and the distribution function $F$. With the
-ordered
-values $x_{(1)} \le \dots \le x_{(n)}$:
+ordered values $x_{(1)} \le \dots \le x_{(n)}$:
 
 
 * `ks-test-one-sample`, Kolmogorov and Smirnov - the largest vertical distance:
@@ -425,6 +491,54 @@ customers-test
  :sides :two-sided,
  :stat 0.24264094112488238,
  :p-value 0.0013540536110827617}
+
+```
+:::
+
+
+The maps of the other two:
+
+
+::: {.sourceClojure}
+```clojure
+(s/cvm-test-one-sample between-customers exponential)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:stat 0.9937191738169479,
+ :W2 0.9937191738169479,
+ :mean 4.521254111768834,
+ :stddev 2.332109889888861,
+ :n 60,
+ :sides :right,
+ :p-value 0.0023865999834630225}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(s/ad-test-one-sample between-customers exponential)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:stat 5.781447352498702,
+ :A2 5.781447352498702,
+ :mean 4.521254111768834,
+ :stddev 2.332109889888861,
+ :n 60,
+ :sides :right,
+ :p-value 0.0012412667756542817}
 
 ```
 :::
@@ -789,7 +903,7 @@ Counts of 120 rolls (example data).
 
 ::: {.sourceClojure}
 ```clojure
-(select-keys die-test [:stat :df :p-value :expected])
+die-test
 ```
 :::
 
@@ -797,10 +911,39 @@ Counts of 120 rolls (example data).
 
 ::: {.printedClojure}
 ```clojure
-{:stat 6.800000000000005,
- :df 5,
+{:chi2 6.800000000000005,
+ :stat 6.800000000000005,
+ :lambda 1.0,
+ :confidence-interval
+ ([0.075 0.2]
+  [0.14166666666666666 0.275]
+  [0.08333333333333333 0.2]
+  [0.10854166666666669 0.25]
+  [0.058333333333333334 0.175]
+  [0.15020833333333336 0.3]),
+ :n 120.0,
  :p-value 0.23594453769452128,
- :expected (20.0 20.0 20.0 20.0 20.0 20.0)}
+ :df 5,
+ :ci-sides :two-sided,
+ :level 0.95,
+ :test-type :right,
+ :sides :right,
+ :estimate
+ (0.13333333333333333
+  0.20833333333333334
+  0.14166666666666666
+  0.175
+  0.11666666666666667
+  0.225),
+ :expected (20.0 20.0 20.0 20.0 20.0 20.0),
+ :alpha 0.05,
+ :p
+ (0.16666666666666666
+  0.16666666666666666
+  0.16666666666666666
+  0.16666666666666666
+  0.16666666666666666
+  0.16666666666666666)}
 
 ```
 :::
@@ -1037,7 +1180,7 @@ The rows are the truth, the columns her answers. She found three of the four.
 
 ::: {.sourceClojure}
 ```clojure
-(select-keys tea-test [:stat :p-value :odds-ratio :confidence-interval])
+tea-test
 ```
 :::
 
@@ -1045,10 +1188,15 @@ The rows are the truth, the columns her answers. She found three of the four.
 
 ::: {.printedClojure}
 ```clojure
-{:stat 3,
+{:odds-ratio 6.408319658199689,
+ :stat 3,
+ :confidence-interval [0.31357376750498567 ##Inf],
+ :n 8,
  :p-value 0.24285714285714297,
- :odds-ratio 6.408319658199689,
- :confidence-interval [0.31357376750498567 ##Inf]}
+ :level 0.95,
+ :sides :greater,
+ :estimate 6.408319658199689,
+ :alpha 0.05}
 
 ```
 :::
@@ -1477,7 +1625,7 @@ computed exactly, by adding the binomial probabilities of all the counts whose i
 
 ::: {.sourceClojure}
 ```clojure
-(def coverages (for [method [:asymptotic :wilson :clopper-pearson :agresti-coull]] [(str method) [["coverage" (coverage method)] ["95%" (constantly 0.95)]]]))
+(def coverages (for [method [:asymptotic :wilson :clopper-pearson :agresti-coull]] [(str method) (coverage method)]))
 ```
 :::
 
@@ -1841,13 +1989,13 @@ Parameters:
 - `skew` (double, optional): A pre-calculated skewness value (type `:g1` used by default in underlying test).
 - `kurt` (double, optional): A pre-calculated kurtosis value (type `:kurt` used by default in underlying test).
 - `params` (map, optional): Options map:
-  - `:sides` (keyword, default `:one-sided-greater`): Specifies the side(s) of the
+  - `:sides` (keyword, default `:right`): Specifies the side(s) of the
     Chi-squared(2) distribution used for p-value calculation.
 
-    - `:one-sided-greater` (default and standard): Tests if K² is significantly large,
+    - `:right` (default and standard): Tests if K² is significantly large,
       indicating departure from normality in skewness, kurtosis, or both.
 
-    - `:one-sided-less`: Tests if the K² statistic is significantly small.
+    - `:left`: Tests if the K² statistic is significantly small.
     - `:two-sided`: Tests if the K² statistic is extreme in either tail.
 
 Returns a map containing:
@@ -1900,13 +2048,13 @@ Parameters:
   If omitted, it's calculated from `xs`.
 
 - `params` (map, optional): Options map:
-  - `:sides` (keyword, default `:one-sided-greater`): Specifies the side(s) of the
+  - `:sides` (keyword, default `:right`): Specifies the side(s) of the
     Chi-squared(2) distribution used for p-value calculation.
 
-    - `:one-sided-greater` (default and standard for JB): Tests if the JB statistic is
+    - `:right` (default and standard for JB): Tests if the JB statistic is
       significantly large, indicating departure from normality.
 
-    - `:one-sided-less`: Tests if the statistic is significantly small.
+    - `:left`: Tests if the statistic is significantly small.
     - `:two-sided`: Tests if the statistic is extreme in either tail.
 
 Returns a map containing:
@@ -2332,8 +2480,8 @@ Options map:
 * `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
   (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
 
-* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
-  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
+* `:sides` (keyword, default: `:right`): Tail of the Chi-squared distribution used for the p-value: `:right`, `:left`
+  or `:two-sided`. See [`p-value`](statistics.overview.html#ref-fastmath-stats--p_value) for other names.
 
 * `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
 * `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
@@ -2411,8 +2559,8 @@ Options map:
 * `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
   (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
 
-* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
-  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
+* `:sides` (keyword, default: `:right`): Tail of the Chi-squared distribution used for the p-value: `:right`, `:left`
+  or `:two-sided`. See [`p-value`](statistics.overview.html#ref-fastmath-stats--p_value) for other names.
 
 * `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
 * `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
@@ -2488,8 +2636,8 @@ Options map:
 * `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
   (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
 
-* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
-  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
+* `:sides` (keyword, default: `:right`): Tail of the Chi-squared distribution used for the p-value: `:right`, `:left`
+  or `:two-sided`. See [`p-value`](statistics.overview.html#ref-fastmath-stats--p_value) for other names.
 
 * `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
 * `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
@@ -2567,8 +2715,8 @@ Options map:
 * `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
   (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
 
-* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
-  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
+* `:sides` (keyword, default: `:right`): Tail of the Chi-squared distribution used for the p-value: `:right`, `:left`
+  or `:two-sided`. See [`p-value`](statistics.overview.html#ref-fastmath-stats--p_value) for other names.
 
 * `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
 * `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
@@ -2646,8 +2794,8 @@ Options map:
 * `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
   (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
 
-* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
-  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
+* `:sides` (keyword, default: `:right`): Tail of the Chi-squared distribution used for the p-value: `:right`, `:left`
+  or `:two-sided`. See [`p-value`](statistics.overview.html#ref-fastmath-stats--p_value) for other names.
 
 * `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
 * `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
@@ -2725,8 +2873,8 @@ Options map:
 * `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
   (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
 
-* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
-  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
+* `:sides` (keyword, default: `:right`): Tail of the Chi-squared distribution used for the p-value: `:right`, `:left`
+  or `:two-sided`. See [`p-value`](statistics.overview.html#ref-fastmath-stats--p_value) for other names.
 
 * `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
 * `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
@@ -2804,8 +2952,8 @@ Options map:
 * `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
   (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
 
-* `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
-  against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
+* `:sides` (keyword, default: `:right`): Tail of the Chi-squared distribution used for the p-value: `:right`, `:left`
+  or `:two-sided`. See [`p-value`](statistics.overview.html#ref-fastmath-stats--p_value) for other names.
 
 * `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
 * `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.

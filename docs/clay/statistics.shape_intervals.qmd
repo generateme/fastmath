@@ -155,8 +155,8 @@ Let $X_{j:r}$ be the $j$-th smallest of $r$ random values of the distribution. T
 
 $$\lambda_r = \frac{1}{r} \sum_{k=0}^{r-1} (-1)^k \binom{r-1}{k}\, E\left[X_{r-k:r}\right]$$
 
-$\lambda_1$ is the mean and $\lambda_2$ is half of the mean distance of two values. Trimmed L-moments draw $r + s +
-t$ values and leave out the $s$ smallest and the $t$ largest. They exist even for distributions without a mean:
+$\lambda_1$ is the mean and $\lambda_2$ is half of the mean distance of two values. Trimmed L-moments draw
+$r + s + t$ values and leave out the $s$ smallest and the $t$ largest. They exist even for distributions without a mean:
 
 $$\lambda_r^{(s,t)} = \frac{1}{r} \sum_{k=0}^{r-1} (-1)^k \binom{r-1}{k}\, E\left[X_{r+s-k:r+s+t}\right]$$
 

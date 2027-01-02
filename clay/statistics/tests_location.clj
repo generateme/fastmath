@@ -30,8 +30,7 @@
 ;; A table which leads from a question to a test is in [Choosing a
 ;; function](statistics.overview.html#choosing-a-function).
 ;; `fastmath.stats` has no Bartlett test (use `brown-forsythe-test`), no Dunn test (use `mann-whitney-test` for the
-;; pairs
-;; with `adjust-p-values`) and no repeated-measures ANOVA (use `friedman-test`).
+;; pairs with `adjust-p-values`) and no repeated-measures ANOVA (use `friedman-test`).
 
 (require '[fastmath.stats :as s]
          '[fastmath.core :as m]
@@ -388,6 +387,10 @@ yield-test
 
 (def yield-pairs (s/tukey-hsd-test yields))
 
+;; The map of the first pair, the group 1 against the group 0:
+
+(first yield-pairs)
+
 (defn pair-name [{[i j] :groups}] (str (conditions i) " - " (conditions j)))
 
 (charts/intervals (map (fn [pair] [(pair-name pair) (conj (:confidence-interval pair) (:estimate pair))]) yield-pairs)
@@ -418,7 +421,8 @@ yield-test
 ;; as "good" and "very good" can be tested as numbers. They replace the t-tests when the values are far from normal:
 ;;
 ;; * `mann-whitney-test` for two independent samples. $U$ counts the pairs in which the value of `xs` is larger, a tie
-;;   counts as a half. Under $H_0$ it is about a half of the $n_x n_y$ pairs:
+;;   counts as a half. $H_0$: both samples come from the same distribution. $U$ is then about a half of the $n_x n_y$
+;;   pairs:
 ;;
 ;; $$U = \sum_{i,j} \left([x_i > y_j] + \tfrac12 [x_i = y_j]\right)$$
 ;;
@@ -455,7 +459,7 @@ yield-test
 ;; #### Independent samples
 
 ;; * **Question**: does a random manual car go further than a random automatic one?
-;; * **$H_0$**: it is as likely to go further as not.
+;; * **$H_0$**: the consumption has the same distribution for both kinds of cars.
 ;; * **Assumptions**: independent cars. To read the estimate as a shift, both distributions should have the same shape.
 
 (def ranks-of-transmission (s/mann-whitney-test manual automatic))
@@ -474,7 +478,8 @@ ranks-of-transmission
 [(/ (:U ranks-of-transmission) (* (:nx ranks-of-transmission) (:ny ranks-of-transmission))) (s/ameasure manual automatic)]
 
 (book/warning "Not a test of medians"
-              "Two samples with equal medians can give a small p-value when their shapes differ. The test is about which group tends to have larger values.")
+              (str "Two samples with equal medians can give a small p-value when their shapes differ. The test finds which group tends to have larger values, "
+                   "and groups of a different spread raise too many false alarms, see [Comparison](#comparison)."))
 
 ;; #### Paired samples
 
@@ -600,8 +605,7 @@ coffee-test
 ;; **Conclusion**: the ratings differ (p = 0.003), coffee B is the favourite.
 ;;
 ;; `kruskal-test` is the wrong test here. It mixes the taste of the coffee with the strictness of the person, and gives
-;; a
-;; p-value six times larger:
+;; a p-value six times larger:
 
 (:p-value (s/kruskal-test (vals ratings)))
 
@@ -689,6 +693,8 @@ spread-test
 
 (def yield-spread-test (s/brown-forsythe-test yields))
 
+yield-spread-test
+
 (charts/null-distribution (r/distribution :f {:numerator-degrees-of-freedom 2 :denominator-degrees-of-freedom 27}) (:stat yield-spread-test)
                           {:sides :right :title "Brown-Forsythe test: F distribution with 2 and 27 degrees of freedom" :x "W"})
 
@@ -696,6 +702,10 @@ spread-test
             (for [[label f] [["`levene-test`" s/levene-test] ["`brown-forsythe-test`" s/brown-forsythe-test] ["`fligner-killeen-test`" s/fligner-killeen-test]]
                   :let [{:keys [stat p-value]} (f yields)]]
               [label (format "%.3f" stat) (format "%.3f" p-value)]))
+
+;; The map of `fligner-killeen-test` has `:chi2` in place of `:W`:
+
+(s/fligner-killeen-test yields)
 
 ;; **Conclusion**: the data do not contradict equal variances (p about 0.3 in all the tests), so the classic analysis of
 ;; variance above was justified.
@@ -794,7 +804,7 @@ spread-test
 
 ;; #### A skewed blood marker
 
-;; Do patients with a poor outcome after a brain haemorrhage have more of the protein S100β in their blood?
+;; Do patients with a poor outcome after a brain haemorrhage have more of the protein S100B in their blood?
 ;;
 ;; 1. Draw the data and choose a test which fits their shape.
 ;; 2. Test.
@@ -815,7 +825,7 @@ spread-test
 
 ;; Step 1. Both groups are skewed and have outliers, so a rank test fits better than a t-test:
 
-(charts/groups [["good" good-outcome] ["poor" poor-outcome]] {:title "Protein in the blood by outcome" :x "outcome" :y "S100β (µg/l)"})
+(charts/groups [["good" good-outcome] ["poor" poor-outcome]] {:title "Protein in the blood by outcome" :x "outcome" :y "S100B (µg/l)"})
 
 (map s/skewness [good-outcome poor-outcome])
 

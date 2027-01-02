@@ -7,7 +7,7 @@
   is ignored (the arranged image has its own). Magnitudes are coloured by the light part of viridis (blue low, yellow
   high), signed values by blue - white - red. Data points are small translucent near-black dots, visible on both
   gradients and beside the line palette. Every drawn curve has a legend entry when the chart has a legend;
-  vertical lines have their label beside them instead.
+  marked lines, vertical and horizontal, have their label beside them instead.
   Labels are strings, `$...$` marks LaTeX (doubled backslashes in Clojure strings)."
   (:require [cljplot2.core :as plot]
             [cljplot2.chart :as chart]
@@ -165,17 +165,29 @@
                              (m/- 0.95 (m/* 0.07 (double i)))))
             (range) (sort-by second markers) (cycle marker-colours))))
 
+(defn- level-lines
+  "Dashed horizontal lines of the `levels`, `[label y]` or `[label y corner]`, each with its label at an end of the line:
+  `corner` - `:top-right` (default), `:top-left`, `:bottom-right` or `:bottom-left`."
+  [levels]
+  (mapcat (fn [[label y corner] colour]
+            (let [[above? right?] (case (or corner :top-right)
+                                    :top-right [true true] :top-left [true false] :bottom-right [false true] :bottom-left [false false])]
+              [(chart/rule {:y (double y) :color colour :dash [6 4] :line-width 1.5})
+               (chart/text {:x [:panel (if right? 0.99 0.01)] :y (double y) :text label :color colour :background label-background :inset 2
+                            :anchor [(if right? :right :left) (if above? :bottom :top)] :offset [0 (if above? -4 4)]})]))
+          levels (cycle marker-colours)))
+
 (defn functions
   "Curves of functions of one double sampled over `:domain`.
 
   `fs` - a function, or a sequence of `[label f]` pairs (a legend shows the labels of two or more curves). Options: `:domain` `[lo hi]`
   (required), `:points` (`[x y]` or `[x y label]` drawn as dots, e.g. the nodes), `:rug` (numbers drawn as ticks along the x axis,
   e.g. the sample under a density), `:y-domain` `[lo hi]` (clips the curves),
-  `:residuals` (a function: grey segments from each of `:points` to its value), `:log-y?`, `:log-x?` (logarithmic
-  axes; a logarithmic x needs a positive `:domain`),
+  `:residuals` (a function: grey segments from each of `:points` to its value), `:levels` (`[label y]` or `[label y corner]`, dashed
+  horizontal lines with their labels beside them, not in the legend), `:log-y?`, `:log-x?` (logarithmic axes; a logarithmic x needs a positive `:domain`),
   `:title`, `:x`, `:y` (axis labels), `:width` (700), `:height` (400)."
   ([fs] (functions fs {}))
-  ([fs {:keys [domain points rug residuals width height] :or {width 700 height 400} :as options}]
+  ([fs {:keys [domain points rug residuals levels width height] :or {width 700 height 400} :as options}]
    (let [fs (if (sequential? fs) (vec fs) fs)
          labelled? (and (vector? fs) (vector? (first fs)))
          single? (and labelled? (== 1 (count fs)))
@@ -186,6 +198,7 @@
                                                                            points)
                                                                 :mapping {:x :x :y :y :xend :xend :yend :yend}
                                                                 :color [150 150 150]}))
+                                (seq levels) (into (level-lines levels))
                                 (seq points) (conj (points-chart points))
                                 (some (fn [[_ _ label]] label) points) (conj (point-labels points :repel))
                                 (seq rug) (conj (rug-chart rug)))
@@ -548,10 +561,10 @@
   `:facet-points` (a map label -> `[x y]` pairs) draws points in one facet only. `:truth` (a function) is drawn in every facet. The legend names the curves (\"method\" and \"truth\" for
   one curve per facet), there is none for a single curve or with `:legend? false`. Options: `:free-y?` (each facet
   its own y axis, for unlike functions), `:columns` (default 2),
-  `:points` (`[x y]` pairs drawn in every facet), `:residuals?` (grey segments from the points to the first curve of
+  `:points` (`[x y]` pairs drawn in every facet), `:levels` (horizontal lines as in [[functions]], in every facet), `:residuals?` (grey segments from the points to the first curve of
   the facet), `:y-domain`, `:log-y?` (a logarithmic y axis, positive values), `:n` (samples, 300), `:legend?`, `:title`,
   `:x`, `:y`, `:width` (default 1000), `:height` (default: 260 per row, at most 800)."
-  [facets {:keys [domain domains truth points facet-points residuals? free-y? columns n legend? width height]
+  [facets {:keys [domain domains truth points facet-points levels residuals? free-y? columns n legend? width height]
            :or {columns 2 n 300 width 1000 legend? true} :as options}]
   (let [facet-labels (mapv first facets)
         columns (m/long-min (long columns) (count facets))
@@ -574,6 +587,7 @@
                                residuals? (conj (chart/segment {:data residual-rows :color [150 150 150]
                                                                 :mapping {:x :x :y :y :xend :xend :yend :yend
                                                                           :facet :method}}))
+                               (seq levels) (into (level-lines levels))
                                (seq point-rows) (conj (chart/scatter {:data point-rows :size charts-point-size :color point-colour
                                                                       :mapping {:x :x :y :y :facet :method}})))
                      :facets (cond-> {:columns columns}
@@ -1046,22 +1060,28 @@
   "A stem plot of a discrete sequence (an impulse response, filter taps, coefficients, a line spectrum): a vertical line
   from the baseline to each value with a dot at its end. `ys` - numbers drawn at `0, 1, ...` or at `:xs`. Options: `:xs`,
   `:baseline` (default 0.0; the floor of a spectrum in dB, lower values are drawn at it), `:markers?` (the dots, default
-  true; false for hundreds of stems), `:rules` (numbers, dashed red horizontal lines, e.g. a threshold), `:limits` (a
-  number per stem, dashed red lines at plus and minus these values, e.g. confidence bounds), `:y-domain`, `:title`, `:x`
-  (default \"n\"), `:y`, `:width` (700), `:height` (400)."
-  [ys {:keys [xs baseline markers? rules limits y-domain width height] :or {markers? true width 700 height 400} :as options}]
-  (let [limit-line (fn [sign] (chart/line {:data (map (fn [x limit] {:x x :y (m/* (double sign) (double limit))}) (or xs (range)) limits)
-                                           :mapping {:x :x :y :y} :dash [6 4] :line-width 1.5 :color [214 39 40]}))
-        floor (double (or baseline 0.0))
+  true; false for hundreds of stems), `:y-domain`, `:title`, `:x` (default \"n\"), `:y`, `:width` (700), `:height` (400)."
+  [ys {:keys [xs baseline markers? y-domain width height] :or {markers? true width 700 height 400} :as options}]
+  (let [floor (double (or baseline 0.0))
         rows (map (fn [x y] {:x x :y (if baseline (m/max floor (double y)) (double y)) :y0 floor}) (or xs (range)) ys)]
     (render {:charts (cond-> [(chart/rule {:y floor :color [150 150 150]})
                               (chart/segment {:data rows :mapping {:x :x :xend :x :y :y0 :yend :y} :color [40 40 40]})]
-                       markers? (conj (chart/scatter {:data rows :mapping {:x :x :y :y} :size 6 :color [40 40 40]}))
-                       (seq rules) (conj (chart/rule {:y (mapv double rules) :dash [6 4] :line-width 1.5 :color [214 39 40]}))
-                       (seq limits) (into (map limit-line [1.0 -1.0])))
+                       markers? (conj (chart/scatter {:data rows :mapping {:x :x :y :y} :size 6 :color [40 40 40]})))
              :scales (if y-domain {:y {:domain y-domain}} {})
              :labels (merge {:x "n"} (labels options))}
             width height)))
+
+(defn correlogram
+  "The autocorrelation of a `series` above its partial autocorrelation by lag, `cljplot2.core/acf`: a stem per lag, the
+  significance band shaded, significant lags in red. Options: `:lags` (the largest lag, default as R `acf`),
+  `:correlograms` (`:both`, default, `:acf` or `:pacf`), `:y-domain`, `:title`, `:x` (default \"lag\"), `:y` (of a single
+  correlogram), `:width` (700), `:height` (default 400 for one correlogram, 520 for both)."
+  [series {:keys [lags correlograms y-domain width height] :as options}]
+  (let [correlograms (or correlograms :both)]
+    (render (update (plot/acf series {:lags lags :correlograms correlograms :scales (y-scales {:y-domain y-domain})})
+                    :labels merge {:x "lag"} (labels options))
+            (long (or width 700))
+            (long (or height (if (= :both correlograms) 520 400))))))
 
 (defn- unwrapped-degrees
   [response]
@@ -1416,18 +1436,20 @@
   intervals of fastmath), in the given order from the top. An infinite end (a one-sided interval) runs to the edge of the
   chart without a cap, a missing `centre` has no dot, an interval with `NaN` keeps an empty row. Options: `:reference` (a
   dashed vertical line, e.g. the value of the null hypothesis), `:rug` (numbers drawn as ticks along the x axis, the
-  sample), `:x-domain`, `:title`, `:x`, `:y`, `:width` (700), `:height` (default 40 per row plus 110, at most 800)."
-  [rows {:keys [reference rug width height] :or {width 700} :as options}]
+  sample), `:row-references` (a map label -> number, a red tick in the row of that interval, e.g. its expected value), `:x-domain`, `:title`, `:x`, `:y`, `:width` (700), `:height` (default 40 per row plus 110, at most 800)."
+  [rows {:keys [reference row-references rug width height] :or {width 700} :as options}]
   (let [order (mapv first rows)
         drawn (remove (fn [[_ [lo hi]]] (or (m/nan? lo) (m/nan? hi))) rows)
         [left right :as domain] (or (:x-domain options)
-                                    (finite-domain (concat (remove nil? (mapcat second drawn)) (when reference [reference]) rug) 0.05))
+                                    (finite-domain (concat (remove nil? (mapcat second drawn)) (when reference [reference]) (vals row-references) rug) 0.05))
         bars (map (fn [[label [lo hi centre]]] {:label label :lo (m/max (double lo) (double left)) :hi (m/min (double hi) (double right)) :centre centre}) drawn)
         caps (for [[label [lo hi]] drawn end [lo hi] :when (m/<= (double left) (double end) (double right))] {:label label :x end})]
     (render {:charts (cond-> [(chart/segment {:data bars :mapping {:x :lo :xend :hi :y :label :yend :label} :line-width 2.5 :color [31 119 180]})
                               (chart/scatter {:data caps :mapping {:x :x :y :label} :shape \| :size 13 :color [31 119 180] :stroke-width 2.5})
                               (chart/scatter {:data (filter :centre bars) :mapping {:x :centre :y :label} :size 8 :color point-colour})]
                        reference (conj (chart/rule {:x (double reference) :color emphasis-colour :dash [6 4] :line-width 1.5}))
+                       (seq row-references) (conj (chart/scatter {:data (for [[label x] row-references] {:label label :x x}) :mapping {:x :x :y :label}
+                                                                  :shape \| :size 20 :color emphasis-colour :stroke-width 2.5}))
                        (seq rug) (conj (rug-chart rug)))
              :scales {:x {:domain domain :expand [0 0] :nice false} :y {:type :categorical :domain (vec (reverse order))}}
              :labels (merge {:x "" :y ""} (labels options))}

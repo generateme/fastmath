@@ -270,6 +270,12 @@ window.Quarto = {
 </li>
       </ul>
   </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./root_finding.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Root finding</span></a>
+  </div>
+</li>
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
@@ -587,8 +593,7 @@ window.Quarto = {
 <p>L-moments answer the same questions as moments, using sums of the sorted values instead of powers of distances. A large value enters without being squared or cubed, so they are steadier in small samples and exist for every distribution with a mean. Hydrology uses them to describe floods and rain.</p>
 <p>Let <span class="math inline">\(X_{j:r}\)</span> be the <span class="math inline">\(j\)</span>-th smallest of <span class="math inline">\(r\)</span> random values of the distribution. The L-moment of the order <span class="math inline">\(r\)</span> is</p>
 <p><span class="math display">\[\lambda_r = \frac{1}{r} \sum_{k=0}^{r-1} (-1)^k \binom{r-1}{k}\, E\left[X_{r-k:r}\right]\]</span></p>
-<p><span class="math inline">\(\lambda_1\)</span> is the mean and <span class="math inline">\(\lambda_2\)</span> is half of the mean distance of two values. Trimmed L-moments draw <span class="math inline">\(r + s +
-t\)</span> values and leave out the <span class="math inline">\(s\)</span> smallest and the <span class="math inline">\(t\)</span> largest. They exist even for distributions without a mean:</p>
+<p><span class="math inline">\(\lambda_1\)</span> is the mean and <span class="math inline">\(\lambda_2\)</span> is half of the mean distance of two values. Trimmed L-moments draw <span class="math inline">\(r + s + t\)</span> values and leave out the <span class="math inline">\(s\)</span> smallest and the <span class="math inline">\(t\)</span> largest. They exist even for distributions without a mean:</p>
 <p><span class="math display">\[\lambda_r^{(s,t)} = \frac{1}{r} \sum_{k=0}^{r-1} (-1)^k \binom{r-1}{k}\, E\left[X_{r+s-k:r+s+t}\right]\]</span></p>
 <p>The ratios are free of units. <span class="math inline">\(\tau_3\)</span> is the L-skewness, between -1 and 1, and <span class="math inline">\(\tau_4\)</span> the L-kurtosis, 0.1226 for a normal distribution:</p>
 <p><span class="math display">\[\tau_r = \frac{\lambda_r}{\lambda_2}\]</span></p>

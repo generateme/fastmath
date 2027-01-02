@@ -85,8 +85,7 @@
 
   - `xss` (sequence of sequences): A collection where each element is a sequence representing a group of observations.
   - `params` (map, optional): Options map with the following keys:
-    - `:sides` (keyword, default `:one-sided-greater`): Alternative hypothesis side for the F-test.
-      Possible values: `:one-sided-greater`, `:one-sided-less`, `:two-sided`.
+    - `:sides` (keyword, default `:right`): Tail of the F distribution used for the p-value: `:right`, `:left` or `:two-sided`. See [[p-value]] for other names.
     - `:statistic` (fn, default [[mean]]): Function to calculate the center of each group (e.g., [[mean]], [[median]]). Using [[median]] results in the Brown-Forsythe test.
     - `:scorediff` (fn, default [[abs]]): Function applied to the difference between each data point and its group center (e.g., [[abs]], [[sq]]).
 
@@ -109,7 +108,7 @@
   ([xss] (levene-test xss {}))
   ([xss params]
    (let [{:keys [sides statistic scorediff]
-          :or {sides :one-sided-greater statistic mean scorediff m/abs}} (opts/drop-nil-options params)
+          :or {sides :right statistic mean scorediff m/abs}} (opts/drop-nil-options params)
          res (update-f-p-value (anova (map (fn [xs]
                                              (let [s (double (statistic xs))]
                                                (map (fn [^double v]
@@ -144,8 +143,7 @@
   
   - `xss` (sequence of sequences): A collection where each element is a sequence representing a group of observations.
   - `params` (map, optional): Options map with the following key:
-    - `:sides` (keyword, default `:one-sided-greater`): Alternative hypothesis side for the Chi-squared test.
-      Possible values: `:one-sided-greater`, `:one-sided-less`, `:two-sided`.
+    - `:sides` (keyword, default `:right`): Tail of the Chi-squared distribution used for the p-value: `:right`, `:left` or `:two-sided`. See [[p-value]] for other names.
 
   Returns a map containing:
 
@@ -164,8 +162,8 @@
   ([xss] (fligner-killeen-test xss {}))
   ([xss params]
    (let [{:keys [sides]
-          :or {sides :one-sided-greater}} (opts/drop-nil-options params)
-         sides (known-sides sides :one-sided-greater)
+          :or {sides :right}} (opts/drop-nil-options params)
+         sides (known-sides sides :right)
          Z (mapcat (fn [xs]
                      (let [s (median xs)]
                        (map (fn [^double v] (m/abs (m/- v s))) xs))) xss)

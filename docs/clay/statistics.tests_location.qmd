@@ -42,8 +42,7 @@ for means, for ranks and for variances. This page covers:
 A table which leads from a question to a test is in [Choosing a
 function](statistics.overview.html#choosing-a-function).
 `fastmath.stats` has no Bartlett test (use `brown-forsythe-test`), no Dunn test (use `mann-whitney-test` for the
-pairs
-with `adjust-p-values`) and no repeated-measures ANOVA (use `friedman-test`).
+pairs with `adjust-p-values`) and no repeated-measures ANOVA (use `friedman-test`).
 
 
 ::: {.sourceClojure}
@@ -798,7 +797,7 @@ yield-test
  :df [2 27],
  :MSt 1.8831700000000007,
  :equal-variances? true,
- :sides :one-sided-greater,
+ :sides :right,
  :SSe 10.492090000000001,
  :MSe 0.38859592592592596,
  :SSt 3.7663400000000014}
@@ -818,6 +817,33 @@ yield-test
 ::: {.sourceClojure}
 ```clojure
 (def yield-pairs (s/tukey-hsd-test yields))
+```
+:::
+
+
+The map of the first pair, the group 1 against the group 0:
+
+
+::: {.sourceClojure}
+```clojure
+(first yield-pairs)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:stat 1.8820223996884526,
+ :confidence-interval [-1.0622160514029553 0.3202160514029544],
+ :p-value 0.3908711442021059,
+ :df 27,
+ :level 0.95,
+ :estimate -0.37100000000000044,
+ :alpha 0.05,
+ :groups [1 0],
+ :stderr 0.19712836577365672}
+
 ```
 :::
 
@@ -895,7 +921,8 @@ as "good" and "very good" can be tested as numbers. They replace the t-tests whe
 
 
 * `mann-whitney-test` for two independent samples. $U$ counts the pairs in which the value of `xs` is larger, a tie
-  counts as a half. Under $H_0$ it is about a half of the $n_x n_y$ pairs:
+  counts as a half. $H_0$: both samples come from the same distribution. $U$ is then about a half of the $n_x n_y$
+  pairs:
 
 $$U = \sum_{i,j} \left([x_i > y_j] + \tfrac12 [x_i = y_j]\right)$$
 
@@ -939,7 +966,7 @@ The returned map:
 
 
 * **Question**: does a random manual car go further than a random automatic one?
-* **$H_0$**: it is as likely to go further as not.
+* **$H_0$**: the consumption has the same distribution for both kinds of cars.
 * **Assumptions**: independent cars. To read the estimate as a shift, both distributions should have the same shape.
 
 
@@ -1010,7 +1037,7 @@ of the 247 pairs, 83%, the manual car is ahead. This share is the effect size `a
 
 
 ::: {.callout-warning title="Not a test of medians"}
-Two samples with equal medians can give a small p-value when their shapes differ. The test is about which group tends to have larger values.
+Two samples with equal medians can give a small p-value when their shapes differ. The test finds which group tends to have larger values, and groups of a different spread raise too many false alarms, see [Comparison](#comparison).
 :::
 
 
@@ -1300,8 +1327,7 @@ coffee-test
 **Conclusion**: the ratings differ (p = 0.003), coffee B is the favourite.
 
 `kruskal-test` is the wrong test here. It mixes the taste of the coffee with the strictness of the person, and gives
-a
-p-value six times larger:
+a p-value six times larger:
 
 
 ::: {.sourceClojure}
@@ -1472,6 +1498,34 @@ equal variances (p = 0.067). For samples this small Welch's test of the means is
 :::
 
 
+
+::: {.sourceClojure}
+```clojure
+yield-spread-test
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:DFe 27,
+ :stat 1.1191856948703909,
+ :DFt 2,
+ :W 1.1191856948703909,
+ :n (10 10 10),
+ :p-value 0.34122662412547367,
+ :df [2 27],
+ :MSt 0.17476333333333333,
+ :sides :right,
+ :SSe 4.216109999999997,
+ :MSe 0.1561522222222221,
+ :SSt 0.34952666666666665}
+
+```
+:::
+
+
 ::: {.clay-image}
 ![](statistics.tests_location_files/image16.png)
 :::
@@ -1482,6 +1536,36 @@ equal variances (p = 0.067). For samples this small Welch's test of the means is
 | `levene-test` | 1.237 | 0.306 |
 | `brown-forsythe-test` | 1.119 | 0.341 |
 | `fligner-killeen-test` | 2.350 | 0.309 |
+
+The map of `fligner-killeen-test` has `:chi2` in place of `:W`:
+
+
+::: {.sourceClojure}
+```clojure
+(s/fligner-killeen-test yields)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:chi2 2.3499371311581996,
+ :DFe 27,
+ :stat 2.3499371311581996,
+ :DFt 2,
+ :n (10 10 10),
+ :p-value 0.30882868738638647,
+ :df 2,
+ :MSt 0.36174179166870607,
+ :sides :right,
+ :SSe 8.204850557433478,
+ :MSe 0.30388335397901767,
+ :SSt 0.7234835833374121}
+
+```
+:::
+
 
 **Conclusion**: the data do not contradict equal variances (p about 0.3 in all the tests), so the classic analysis of
 variance above was justified.
@@ -1658,7 +1742,7 @@ keeps its level for all three shapes, so it is the default choice, and `fligner-
 
 #### A skewed blood marker
 
-Do patients with a poor outcome after a brain haemorrhage have more of the protein S100β in their blood?
+Do patients with a poor outcome after a brain haemorrhage have more of the protein S100B in their blood?
 
 1. Draw the data and choose a test which fits their shape.
 2. Test.
@@ -2221,9 +2305,7 @@ Parameters:
   representing a group of observations.
 
 - `params` (map, optional): Options map with the following key:
-  - `:sides` (keyword, default `:one-sided-greater`): Alternative hypothesis side for the F-test.
-    Possible values: `:one-sided-greater`, `:one-sided-less`, `:two-sided`.
-
+  - `:sides` (keyword, default `:right`): Tail of the F distribution used for the p-value: `:right`, `:left` or `:two-sided`. See [`p-value`](statistics.overview.html#ref-fastmath-stats--p_value) for other names.
   - `:equal-variances?` (boolean, default `true`): When `false`, Welch's test is performed. It does not assume equal variances and needs at least two different values in each group (the result is `NaN` otherwise).
 
 Returns a map containing:
@@ -2341,7 +2423,7 @@ See also [`mann-whitney-test`](#ref-fastmath-stats--mann_whitney_test) (independ
 
 Performs the Mann-Whitney U test (Wilcoxon rank sum test) for two independent samples.
 
-The null hypothesis is that values of `xs` are as often above as below the values of `ys` shifted by `mu`. It is a non-parametric alternative to the two-sample t-test: it uses only the order of the values.
+The null hypothesis is that `xs` and `ys` shifted by `mu` come from the same distribution. The test detects that the values of one sample tend to be larger. When the spreads or the shapes differ, the p-value is not reliable, even if neither sample tends to be larger. It is a non-parametric alternative to the two-sample t-test: it uses only the order of the values.
 
 Parameters:
 
@@ -2515,9 +2597,7 @@ Parameters:
 
 - `xss` (sequence of sequences): A collection where each element is a sequence representing a group of observations.
 - `params` (map, optional): Options map with the following keys:
-  - `:sides` (keyword, default `:one-sided-greater`): Alternative hypothesis side for the F-test.
-    Possible values: `:one-sided-greater`, `:one-sided-less`, `:two-sided`.
-
+  - `:sides` (keyword, default `:right`): Tail of the F distribution used for the p-value: `:right`, `:left` or `:two-sided`. See [`p-value`](statistics.overview.html#ref-fastmath-stats--p_value) for other names.
   - `:statistic` (fn, default [`mean`](statistics.location_spread.html#ref-fastmath-stats--mean)): Function to calculate the center of each group (e.g., [`mean`](statistics.location_spread.html#ref-fastmath-stats--mean), [`median`](statistics.location_spread.html#ref-fastmath-stats--median)). Using [`median`](statistics.location_spread.html#ref-fastmath-stats--median) results in the Brown-Forsythe test.
   - `:scorediff` (fn, default `abs`): Function applied to the difference between each data point and its group center (e.g., `abs`, `sq`).
 
@@ -2563,7 +2643,7 @@ Parameters:
 - `xss` (sequence of sequences): A collection of data groups.
 - `params` (map, optional): Options map (see [`levene-test`](#ref-fastmath-stats--levene_test)).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/variance.clj#L120){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/variance.clj#L119){.reference-source}
 
 
 ##### `fligner-killeen-test` {#ref-fastmath-stats--fligner_killeen_test .reference-entry}
@@ -2584,8 +2664,7 @@ Parameters:
 
 - `xss` (sequence of sequences): A collection where each element is a sequence representing a group of observations.
 - `params` (map, optional): Options map with the following key:
-  - `:sides` (keyword, default `:one-sided-greater`): Alternative hypothesis side for the Chi-squared test.
-    Possible values: `:one-sided-greater`, `:one-sided-less`, `:two-sided`.
+  - `:sides` (keyword, default `:right`): Tail of the Chi-squared distribution used for the p-value: `:right`, `:left` or `:two-sided`. See [`p-value`](statistics.overview.html#ref-fastmath-stats--p_value) for other names.
 
 Returns a map containing:
 
@@ -2603,7 +2682,7 @@ Returns a map containing:
 - `:MSe`: Mean square within groups.
 - `:sides`: Test side used.
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/variance.clj#L136){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/hypothesis/variance.clj#L135){.reference-source}
 
 
 ### Deprecated {.unnumbered}

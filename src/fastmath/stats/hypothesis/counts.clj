@@ -308,8 +308,8 @@
   * `:alpha` (double, default: `0.05`): Significance level for confidence intervals. Throws `ex-info` unless it is between 0 and 1.
   * `:ci-sides` (keyword, default: `:two-sided`): Sides for bootstrap confidence intervals
     (`:two-sided`, `:one-sided-greater`, `:one-sided-less`).
-  * `:sides` (keyword, default: `:one-sided-greater`): Alternative hypothesis side for the p-value calculation
-    against the Chi-squared distribution (`:one-sided-greater`, `:one-sided-less`, `:two-sided`).
+  * `:sides` (keyword, default: `:right`): Tail of the Chi-squared distribution used for the p-value: `:right`, `:left`
+    or `:two-sided`. See [[p-value]] for other names.
   * `:bootstrap-samples` (long, default: `1000`): Number of bootstrap samples for confidence interval estimation.
   * `:rng` (random number generator, optional): Generator of the bootstrap samples, a seeded one makes the intervals reproducible. Defaults to a new generator.
   * `:ddof` (long, default: `0`): Delta degrees of freedom. Adjustment subtracted from the calculated degrees of freedom.
@@ -339,8 +339,8 @@
   ([contingency-table-or-xs] (power-divergence-test contingency-table-or-xs {}))
   ([contingency-table-or-xs params]
    (let [{:keys [^double lambda ci-sides sides p ^double alpha ^long bootstrap-samples ^long ddof bins rng]
-          :or {lambda m/TWO_THIRD sides :one-sided-greater ci-sides :two-sided bootstrap-samples 1000 ddof 0}} (test-options params)
-         sides (known-sides sides :one-sided-greater)
+          :or {lambda m/TWO_THIRD sides :right ci-sides :two-sided bootstrap-samples 1000 ddof 0}} (test-options params)
+         sides (known-sides sides :right)
          ci-sides (known-sides ci-sides :two-sided)
          {:keys [df stat yates] :as res} (-> (cond
                                                 (and p (r/distribution? p))

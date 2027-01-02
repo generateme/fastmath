@@ -191,10 +191,9 @@
 
 (s/logmean [60 10])
 
-(charts/functions [["difference" temperature-difference]
-                   ["logarithmic mean" (constantly (s/logmean [60 10]))]
-                   ["arithmetic mean" (constantly (s/mean [60 10]))]]
-                  {:domain [0 1] :title "Temperature difference along a heat exchanger" :x "position (fraction of the length)" :y "difference (degrees)"})
+(charts/functions temperature-difference
+                  {:domain [0 1] :levels [["logarithmic mean" (s/logmean [60 10])] ["arithmetic mean" (s/mean [60 10])]]
+                   :title "Temperature difference along a heat exchanger" :x "position (fraction of the length)" :y "difference (degrees)"})
 
 ;; The arithmetic mean, 35 degrees, is too high: the difference is below it over 70% of the length.
 

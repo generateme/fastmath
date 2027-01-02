@@ -13,6 +13,7 @@ book:
   - index.qmd
   - part: Statistics
     chapters: [statistics.overview.qmd, statistics.location_spread.qmd, statistics.shape_intervals.qmd, statistics.histograms.qmd, statistics.transformations.qmd, statistics.correlation_distance.qmd, statistics.contingency.qmd, statistics.classification.qmd, statistics.effect_size.qmd, statistics.tests_location.qmd, statistics.tests_distribution.qmd, statistics.resampling.qmd, statistics.time_series.qmd]
+  - root_finding.qmd
   - part: Kernels
     chapters: [kernels.density.qmd]
   - part: Utilities

@@ -630,8 +630,8 @@ q975
 
 (r/icdf normal 0.975)
 
-(charts/functions [["F(q)" (fn [q] (r/cdf normal q))] ["p = 0.975" (constantly 0.975)]]
-                  {:domain [-4.0 4.0] :points [[q975 0.975]]
+(charts/functions (fn [q] (r/cdf normal q))
+                  {:domain [-4.0 4.0] :levels [["p = 0.975" 0.975 :bottom-left]] :points [[q975 0.975]]
                    :title "The 0.975 quantile of the standard normal distribution" :x "$q$" :y "$F(q)$"})
 
 ;; #### Kepler's equation

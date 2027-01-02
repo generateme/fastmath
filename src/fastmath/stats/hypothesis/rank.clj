@@ -118,7 +118,7 @@
 (defn mann-whitney-test
   "Performs the Mann-Whitney U test (Wilcoxon rank sum test) for two independent samples.
 
-  The null hypothesis is that values of `xs` are as often above as below the values of `ys` shifted by `mu`. It is a non-parametric alternative to the two-sample t-test: it uses only the order of the values.
+  The null hypothesis is that `xs` and `ys` shifted by `mu` come from the same distribution. The test detects that the values of one sample tend to be larger. When the spreads or the shapes differ, the p-value is not reliable, even if neither sample tends to be larger. It is a non-parametric alternative to the two-sample t-test: it uses only the order of the values.
 
   Parameters:
 

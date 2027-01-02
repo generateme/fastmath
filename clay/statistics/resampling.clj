@@ -158,7 +158,7 @@
 
 ;; #### How precise is the median?
 
-;; The protein S100β in the blood of 41 patients with a poor outcome of a brain haemorrhage. The values are skewed, and
+;; The protein S100B in the blood of 41 patients with a poor outcome of a brain haemorrhage. The values are skewed, and
 ;; there is no simple formula for the standard error of their median:
 
 (def patients (data/dataset :aSAH))
@@ -175,8 +175,12 @@
 
 (def median-bootstrap (boot/bootstrap-stats mean-bootstrap s/median))
 
-(charts/arrange [(charts/histogram (s/histogram (:ts mean-bootstrap) 40) {:markers [["data" (:t0 mean-bootstrap)]] :title "Mean of 2000 samples" :x "S100β (µg/l)"})
-                 (charts/histogram (s/histogram (:ts median-bootstrap) 40) {:markers [["data" (:t0 median-bootstrap)]] :title "Median of 2000 samples" :x "S100β (µg/l)"})]
+;; The returned map without the samples, their statistics, the model and the function:
+
+(dissoc mean-bootstrap :samples :ts :model :statistic)
+
+(charts/arrange [(charts/histogram (s/histogram (:ts mean-bootstrap) 40) {:markers [["data" (:t0 mean-bootstrap)]] :title "Mean of 2000 samples" :x "S100B (µg/l)"})
+                 (charts/histogram (s/histogram (:ts median-bootstrap) 40) {:markers [["data" (:t0 median-bootstrap)]] :title "Median of 2000 samples" :x "S100B (µg/l)"})]
                 {:columns 2})
 
 (book/table ["statistic" "value" "standard error" "bias"]
@@ -281,8 +285,8 @@
 
 (defn intervals-of [bootstrap-result] (for [[label interval] interval-methods] [(subs label 1 (dec (count label))) (interval bootstrap-result)]))
 
-(charts/arrange [(charts/intervals (intervals-of mean-bootstrap) {:title "Mean" :x "S100β (µg/l)"})
-                 (charts/intervals (intervals-of median-bootstrap) {:title "Median" :x "S100β (µg/l)"})]
+(charts/arrange [(charts/intervals (intervals-of mean-bootstrap) {:title "Mean" :x "S100B (µg/l)"})
+                 (charts/intervals (intervals-of median-bootstrap) {:title "Median" :x "S100B (µg/l)"})]
                 {:columns 2 :height 420 :title "95% bootstrap intervals"})
 
 ;; The data have a long right tail, so the mean is less certain upwards. `ci-bca` and `ci-studentized` see it: their
@@ -364,7 +368,7 @@
 
 (def good-outcome (marker "Good"))
 
-(charts/groups [["good" good-outcome] ["poor" poor-outcome]] {:title "Protein in the blood by outcome" :x "outcome" :y "S100β (µg/l)"})
+(charts/groups [["good" good-outcome] ["poor" poor-outcome]] {:title "Protein in the blood by outcome" :x "outcome" :y "S100B (µg/l)"})
 
 (defn difference-of-medians [[xs ys]] (- (s/median xs) (s/median ys)))
 
@@ -467,7 +471,7 @@ marker-test
 
 (def power-by-size (for [d [0.2 0.5 0.8]] [(str "d = " d) (fn [n] (:power (s/power-analysis :t-two-samples {:effect-size d :n n})))]))
 
-(charts/functions (conj (vec power-by-size) ["0.8" (constantly 0.8)]) {:domain [2 200] :y-domain [0 1] :title "Power of the two-sample t-test" :x "values in each group" :y "power"})
+(charts/functions power-by-size {:domain [2 200] :levels [["power 0.8" 0.8]] :y-domain [0 1] :title "Power of the two-sample t-test" :x "values in each group" :y "power"})
 
 ;; #### What can a small sample find?
 
@@ -571,8 +575,8 @@ marker-test
 ;; ## Comparison
 
 ;; How often does a 95% interval contain the true value? Repeat an experiment 400 times, each with 400 bootstrap
-;; samples,
-;; and count. The data are skewed, from the exponential distribution with the mean 1, and the statistic is the mean:
+;; samples, and count. The data are skewed, from the exponential distribution with the mean 1, and the statistic is the
+;; mean:
 
 (def skewed (r/distribution :exponential {:mean 1 :rng (r/rng :mersenne 1)}))
 
@@ -647,12 +651,13 @@ marker-test
 
 visitors
 
-;; Step 2. The true averages, unknown to the shop, are 50 for the old page and 51, 58 and 60 for the new ones:
+;; Step 2. The true averages, unknown to the shop, are 50 for the old page and 51, 58 and 60 for the new ones. Orders
+;; are positive and skewed, so they are drawn from gamma distributions, all with the standard deviation 20:
 
 (def orders
-  (let [rng (r/rng :mersenne 7)]
+  (let [rng (r/rng :mersenne 8)]
     (into {} (for [[page mean] [["old" 50] ["A" 51] ["B" 58] ["C" 60]]]
-               [page (vec (repeatedly visitors (fn [] (r/grandom rng mean 20.0))))]))))
+               [page (vec (r/->seq (r/distribution :gamma {:shape (m/sq (/ mean 20.0)) :scale (/ 400.0 mean) :rng rng}) visitors))]))))
 
 (charts/groups (seq orders) {:title "Orders by page" :x "page" :y "value of the order"})
 
@@ -672,7 +677,7 @@ visitors
                     [page (conj confidence-interval estimate)])
                   {:reference 0.0 :title "Difference from the old page" :x "value of the order" :y "page"})
 
-;; Page C sells more than the old one, by about 12 with the interval from 6 to 19. For A and B there is no evidence.
+;; Page C sells more than the old one, by about 8 with the interval from 2 to 14. For A and B there is no evidence.
 ;; For B this is a wrong conclusion: its true average is higher by 8, and a power of 0.8 means that such an effect is
 ;; missed in one of five experiments. Its interval, which reaches above 8, says that the question is open.
 

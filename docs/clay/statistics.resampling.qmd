@@ -278,7 +278,7 @@ The new keys:
 
 #### How precise is the median?
 
-The protein S100β in the blood of 41 patients with a poor outcome of a brain haemorrhage. The values are skewed, and
+The protein S100B in the blood of 41 patients with a poor outcome of a brain haemorrhage. The values are skewed, and
 there is no simple formula for the standard error of their median:
 
 
@@ -325,6 +325,73 @@ Data: Outcome after an aneurysmal subarachnoid haemorrhage, R pROC package `aSAH
 ::: {.sourceClojure}
 ```clojure
 (def median-bootstrap (boot/bootstrap-stats mean-bootstrap s/median))
+```
+:::
+
+
+The returned map without the samples, their statistics, the model and the function:
+
+
+::: {.sourceClojure}
+```clojure
+(dissoc mean-bootstrap :samples :ts :model :statistic)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:mean 0.39522243902439025,
+ :stddev 0.05764231593497866,
+ :t0 0.39707317073170734,
+ :variance 0.003322636586347895,
+ :sem 0.00900221732353716,
+ :median 0.3921951219512195,
+ :bias -0.0018507317073170881,
+ :data
+ (0.13
+  0.1
+  0.16
+  0.12
+  0.44
+  0.71
+  0.49
+  0.07
+  0.33
+  0.09
+  0.07
+  0.41
+  0.35
+  0.48
+  0.96
+  0.25
+  0.86
+  0.52
+  2.07
+  0.07
+  0.77
+  0.3
+  0.03
+  0.09
+  0.23
+  0.7
+  0.27
+  0.71
+  0.08
+  0.26
+  0.13
+  0.1
+  0.11
+  0.22
+  0.56
+  0.14
+  0.58
+  0.32
+  0.82
+  0.74
+  0.44)}
+
 ```
 :::
 
@@ -1141,8 +1208,8 @@ only 2 of the 30 effects. `:bh` finds more than a half of them for one false ala
 ## Comparison
 
 How often does a 95% interval contain the true value? Repeat an experiment 400 times, each with 400 bootstrap
-samples,
-and count. The data are skewed, from the exponential distribution with the mean 1, and the statistic is the mean:
+samples, and count. The data are skewed, from the exponential distribution with the mean 1, and the statistic is the
+mean:
 
 
 ::: {.sourceClojure}
@@ -1312,15 +1379,16 @@ visitors
 :::
 
 
-Step 2. The true averages, unknown to the shop, are 50 for the old page and 51, 58 and 60 for the new ones:
+Step 2. The true averages, unknown to the shop, are 50 for the old page and 51, 58 and 60 for the new ones. Orders
+are positive and skewed, so they are drawn from gamma distributions, all with the standard deviation 20:
 
 
 ::: {.sourceClojure}
 ```clojure
 (def orders
-  (let [rng (r/rng :mersenne 7)]
+  (let [rng (r/rng :mersenne 8)]
     (into {} (for [[page mean] [["old" 50] ["A" 51] ["B" 58] ["C" 60]]]
-               [page (vec (repeatedly visitors (fn [] (r/grandom rng mean 20.0))))]))))
+               [page (vec (r/->seq (r/distribution :gamma {:shape (m/sq (/ mean 20.0)) :scale (/ 400.0 mean) :rng rng}) visitors))]))))
 ```
 :::
 
@@ -1350,9 +1418,9 @@ Step 3:
 
 | page | difference | p-value | adjusted |
 |:--|:--|:--|:--|
-| A | 2.4 | 0.21 | 0.21 |
-| B | 4.6 | 0.062 | 0.12 |
-| C | 12.4 | 2.1e-05 | 6.4e-05 |
+| A | -0.6 | 0.58 | 0.58 |
+| B | 4.8 | 0.030 | 0.060 |
+| C | 7.8 | 0.0014 | 0.0043 |
 
 Step 4. The intervals at the level 1 - 0.05/3, so that all three hold together with 95%:
 
@@ -1361,7 +1429,7 @@ Step 4. The intervals at the level 1 - 0.05/3, so that all three hold together w
 :::
 
 
-Page C sells more than the old one, by about 12 with the interval from 6 to 19. For A and B there is no evidence.
+Page C sells more than the old one, by about 8 with the interval from 2 to 14. For A and B there is no evidence.
 For B this is a wrong conclusion: its true average is higher by 8, and a power of 0.8 means that such an effect is
 missed in one of five experiments. Its interval, which reaches above 8, says that the question is open.
 

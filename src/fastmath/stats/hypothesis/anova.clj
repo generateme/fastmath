@@ -32,7 +32,7 @@
 (defn update-f-p-value
   "Adds the F statistic of the analysis of variance `aov` and its p-value."
   [{:keys [DFt DFe ^double MSt ^double MSe] :as aov} sides]
-  (let [sides (known-sides sides :one-sided-greater)
+  (let [sides (known-sides sides :right)
         F (m// MSt MSe)
         distr (r/distribution :f {:numerator-degrees-of-freedom DFt
                                   :denominator-degrees-of-freedom DFe})]
@@ -71,8 +71,7 @@
   - `xss` (sequence of sequences): A collection where each element is a sequence
     representing a group of observations.
   - `params` (map, optional): Options map with the following key:
-    - `:sides` (keyword, default `:one-sided-greater`): Alternative hypothesis side for the F-test.
-      Possible values: `:one-sided-greater`, `:one-sided-less`, `:two-sided`.
+    - `:sides` (keyword, default `:right`): Tail of the F distribution used for the p-value: `:right`, `:left` or `:two-sided`. See [[p-value]] for other names.
     - `:equal-variances?` (boolean, default `true`): When `false`, Welch's test is performed. It does not assume equal variances and needs at least two different values in each group (the result is `NaN` otherwise).
 
   Returns a map containing:
@@ -97,7 +96,7 @@
   ([xss] (one-way-anova-test xss {}))
   ([xss params]
    (let [{:keys [sides equal-variances?]
-          :or {sides :one-sided-greater equal-variances? true}} (opts/drop-nil-options params)]
+          :or {sides :right equal-variances? true}} (opts/drop-nil-options params)]
      (assoc (if equal-variances?
               (update-f-p-value (anova xss) sides)
               (-> (welch-anova xss) (update-f-p-value sides) (dissoc :MSt :MSe)))

@@ -124,7 +124,15 @@
 ;; **Conclusion**: there is some evidence against a normal distribution (W = 0.965, p = 0.045), but the deviation is
 ;; small.
 ;;
-;; The tests based on skewness and kurtosis do not see it, because both are close to normal:
+;; The tests based on skewness and kurtosis do not see it, because both are close to normal. Three of their maps:
+
+(s/skewness-test precipitation)
+
+(s/normality-test precipitation)
+
+(s/bonett-seier-test precipitation)
+
+;; All the tests together:
 
 (def normality-tests
   {"`shapiro-wilk-test`" s/shapiro-wilk-test "`skewness-test`" s/skewness-test "`kurtosis-test`" s/kurtosis-test
@@ -174,8 +182,7 @@
 
 ;; Does a sample follow one fully specified distribution, e.g. an exponential one with the mean 5? The tests measure the
 ;; distance between the empirical distribution function of the sample and the distribution function $F$. With the
-;; ordered
-;; values $x_{(1)} \le \dots \le x_{(n)}$:
+;; ordered values $x_{(1)} \le \dots \le x_{(n)}$:
 ;;
 ;; * `ks-test-one-sample`, Kolmogorov and Smirnov - the largest vertical distance:
 ;;
@@ -249,6 +256,12 @@
 (def customers-test (s/ks-test-one-sample between-customers exponential))
 
 customers-test
+
+;; The maps of the other two:
+
+(s/cvm-test-one-sample between-customers exponential)
+
+(s/ad-test-one-sample between-customers exponential)
 
 (charts/arrange [(charts/null-distribution (r/distribution :kolmogorov-smirnov {:n 60}) (:stat customers-test)
                                            {:sides :right :title "ks-test-one-sample" :x "D"})
@@ -459,7 +472,7 @@ machines-test
 
 (def die-test (s/chisq-test rolls {:rng (r/rng :mersenne 1)}))
 
-(select-keys die-test [:stat :df :p-value :expected])
+die-test
 
 (charts/intervals (map-indexed (fn [face [ci estimate]] [(str (inc face)) (conj ci estimate)]) (map vector (:confidence-interval die-test) (:estimate die-test)))
                   {:reference (/ 1.0 6) :title "Share of each face, 95% bootstrap intervals" :x "share" :y "face"})
@@ -583,7 +596,7 @@ machines-test
 
 (def tea-test (s/fisher-exact-test tea {:sides :greater}))
 
-(select-keys tea-test [:stat :p-value :odds-ratio :confidence-interval])
+tea-test
 
 (charts/null-distribution (r/distribution :hypergeometric {:population-size 8 :number-of-successes 4 :sample-size 4}) (:stat tea-test)
                           {:sides :greater :domain [0 4] :title "Correct cups of a guessing person" :x "correct cups"})
@@ -775,9 +788,9 @@ women-test
       (let [counts (r/distribution :binomial {:trials 20 :p p})]
         (s/sum (for [k (range 21) :let [[lower upper] (intervals k)] :when (<= lower p upper)] (r/pdf counts k)))))))
 
-(def coverages (for [method [:asymptotic :wilson :clopper-pearson :agresti-coull]] [(str method) [["coverage" (coverage method)] ["95%" (constantly 0.95)]]]))
+(def coverages (for [method [:asymptotic :wilson :clopper-pearson :agresti-coull]] [(str method) (coverage method)]))
 
-(charts/panels coverages {:domain [0.01 0.99] :y-domain [0.6 1] :title "Coverage of the 95% intervals, 20 trials" :x "true probability" :y "coverage"})
+(charts/panels coverages {:domain [0.01 0.99] :y-domain [0.6 1] :levels [["95%" 0.95 :bottom-left]] :title "Coverage of the 95% intervals, 20 trials" :x "true probability" :y "coverage"})
 
 ;; The default, `:asymptotic`, misses the truth much more often than promised, above all near 0 and 1. `:wilson` stays
 ;; around 95%, `:clopper-pearson` always above.
@@ -851,7 +864,7 @@ simulated-p-value
 
 (def survey-intervals (map (fn [answer k] [answer (s/binomial-ci k 200 :wilson)]) answers this-year))
 
-(charts/intervals survey-intervals {:rug last-year :title "Shares of the answers with 95% intervals, last year as ticks" :x "share"})
+(charts/intervals survey-intervals {:row-references (zipmap answers last-year) :title "Shares of the answers with 95% intervals, last year in red" :x "share"})
 
 ;; The opinion changed (p = 0.012). "Poor" grew from 15% to 23% of the answers, mostly at the cost of "very good".
 

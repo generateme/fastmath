@@ -201,6 +201,7 @@ All notable changes to this project will be documented in this file. This change
 * [breaking] `fastmath.stats/binary-measures-all`, `binary-measures`: `:f1-score`, `:f-measure` and `:f-beta` are 0 (was `NaN`) when nothing is predicted as positive
 * [breaking] `fastmath.stats/cohens-kappa`, `mcc` are right when a category is used in one sequence only (`mcc` could exceed 1)
 * [breaking] `fastmath.stats` tests accept `:greater` and `:less` as `:sides`, an unknown name or `nil` selects the default of the test (was "less")
+* [breaking] `fastmath.stats` ANOVA, Levene, Brown-Forsythe, Fligner-Killeen, normality, Jarque-Bera and chi-squared family tests return the default `:sides` as `:right` (was `:one-sided-greater`), as the other tests of one tail; the p-values are the same
 * [breaking] `fastmath.stats/kurtosis-test` gives the same p-value for every moment `:type` (`:g2`, `:G2` rejected about 97% of normal samples)
 * [breaking] `fastmath.stats/acf-ci` `:cis` was shifted by one lag; `:lags` can be a sequence
 * [breaking] `fastmath.stats/power-divergence-test` family with zero cells (was `NaN` or negative) and with `:lambda` next to 0 and -1

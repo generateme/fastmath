@@ -82,10 +82,10 @@
 
 (select-keys (s/acf-ci level 3) [:acf :ci :cis])
 
-(charts/stems (:acf level-acf) {:limits (:cis level-acf) :title "Autocorrelation of the level, Bartlett's limits" :x "lag (years)" :y "r"})
+(charts/correlogram level {:lags 20 :correlograms :acf :title "Autocorrelation of the level, Bartlett's limits" :x "lag (years)" :y "r"})
 
-;; A year is similar to the previous one, and the similarity fades over the years. The dashed lines are $\pm c_k$. The
-;; lags significant by these limits, and by the simpler limit $c$:
+;; A year is similar to the previous one, and the similarity fades over the years. The band is $\pm c_k$, and the red
+;; points lie outside it. The lags significant by these limits, and by the simpler limit $c$:
 
 (defn significant-lags [limits]
   (filter (fn [k] (> (abs (nth (:acf level-acf) k)) (nth limits k))) (range 1 21)))
@@ -138,13 +138,12 @@
                   {:name "`lags`" :meaning "the largest lag" :values "an integer below the size of the series, default the size minus 1; not a sequence"}
                   {:name "`alpha`" :meaning "the probability of crossing the limit by chance" :values "between 0 and 1, default 0.05"}])
 
-(def level-pacf (s/pacf-ci level 20))
+(s/pacf-ci level 3)
 
-(charts/stems (:pacf level-pacf) {:rules [(:ci level-pacf) (- (:ci level-pacf))] :title "Partial autocorrelation of the level" :x "lag (years)" :y "φ"})
+(charts/correlogram level {:lags 20 :correlograms :pacf :title "Partial autocorrelation of the level" :x "lag (years)" :y "φ"})
 
-(take 4 (:pacf level-pacf))
-
-;; Only the first two lags are clearly outside: two previous years are enough to describe the next one.
+;; The first two lags are outside the band: two previous years are enough to describe the next one. The lag 10 is at the
+;; limit, -0.200 against -0.198. Among 20 lags one such false alarm is expected.
 
 (book/warning "The lag 0"
               "`pacf` returns 0.0 at the lag 0, R omits this lag and `statsmodels` of Python returns 1.0.")
@@ -217,9 +216,11 @@
    ["AR(1)" (take 400 (r/ar 0.8 {:rng (r/rng :mersenne 3)}))]
    ["MA(1)" (take 400 (r/ma 0.8 {:rng (r/rng :mersenne 3)}))]])
 
-(charts/arrange (concat (for [[label series] simulated] (charts/series [[label (map-indexed vector (take 100 series))]] {:markers? false :title label :x "time" :y "x"}))
-                        (for [[_ series] simulated :let [{:keys [acf cis]} (s/acf-ci series 15)]] (charts/stems acf {:limits cis :y-domain [-0.5 1.0] :title "acf" :x "lag" :y "r"}))
-                        (for [[_ series] simulated :let [{:keys [pacf ci]} (s/pacf-ci series 15)]] (charts/stems pacf {:rules [ci (- ci)] :y-domain [-0.5 1.0] :title "pacf" :x "lag" :y "φ"})))
+(charts/arrange (concat (for [[label series] simulated]
+                          (charts/series [[label (map-indexed vector (take 100 series))]] {:markers? false :title label :x "time" :y "x"}))
+                        (for [[correlograms y] [[:acf "r"] [:pacf "φ"]]
+                              [label series] simulated]
+                          (charts/correlogram series {:lags 15 :correlograms correlograms :y-domain [-0.5 1.0] :title (str label ", " (name correlograms)) :y y})))
                 {:columns 3 :height 800})
 
 (book/table ["series" "`acf`" "`pacf`"]
@@ -227,7 +228,7 @@
              ["AR(p)" "fades slowly" "ends after the lag p"]
              ["MA(q)" "ends after the lag q" "fades, often with alternating signs"]
              ["trend" "stays high for many lags" "one large value at the lag 1"]
-             ["period" "waves, high at multiples of the period" "large values up to the period"]])
+             ["period" "waves, high at multiples of the period" "no simple pattern, use `acf`"]])
 
 ;; ## Use cases
 
@@ -265,9 +266,7 @@ ar-coefficients
 
 (s/durbin-watson ar-residuals)
 
-(def ar-residuals-acf (s/acf-ci ar-residuals 20))
-
-(charts/stems (:acf ar-residuals-acf) {:limits (:cis ar-residuals-acf) :title "Autocorrelation of the errors of AR(2)" :x "lag (years)" :y "r"})
+(charts/correlogram ar-residuals {:lags 20 :correlograms :acf :title "Autocorrelation of the errors of AR(2)" :x "lag (years)" :y "r"})
 
 ;; #### The period of a noisy signal
 
@@ -285,13 +284,13 @@ ar-coefficients
 
 ;; Step 1:
 
-(def wave-acf (s/acf-ci noisy-wave 80))
+(def wave-acf (s/acf noisy-wave 80))
 
-(charts/stems (:acf wave-acf) {:limits (:cis wave-acf) :title "Autocorrelation of the noisy signal" :x "lag (samples)" :y "r"})
+(charts/correlogram noisy-wave {:lags 80 :correlograms :acf :title "Autocorrelation of the noisy signal" :x "lag (samples)" :y "r"})
 
 ;; Step 2. One noisy autocorrelation can be the largest by chance, so take the mean of each one and its neighbours:
 
-(let [smooth (map s/mean (partition 3 1 (:acf wave-acf)))
+(let [smooth (map s/mean (partition 3 1 wave-acf))
       first-negative (count (take-while pos? smooth))
       candidates (range first-negative 40)]
   (inc (apply max-key (fn [i] (nth smooth i)) candidates)))
