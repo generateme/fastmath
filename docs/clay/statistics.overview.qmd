@@ -1016,7 +1016,9 @@ Estimators of the number of histogram bins (1d) and of the cell area or size (2d
 
 ### `fastmath.stats.binary` {.unnumbered}
 
-Binary measures functions
+Measures of binary classification, one function per measure.
+
+Every measure accepts a confusion matrix, a map with the keys `:tp`, `:fn`, `:fp` and `:tn`, or the four counts in this order, `tp fn fp tn`: the matrix read by rows, with the actual classes in rows, the predicted ones in columns and the positive class first. `fastmath.stats/confusion-matrix` uses the same order.
 
 ### `fastmath.stats.bootstrap` {.unnumbered}
 

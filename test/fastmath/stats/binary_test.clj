@@ -45,7 +45,7 @@
 
 (t/deftest counts-and-aggregates
   (let [cm {:tp 5.0 :fp 3.0 :fn 2.0 :tn 10.0}]
-    (t/are [f v] (and (m/delta-eq v (f cm)) (m/delta-eq v (apply f ((juxt :tp :fp :fn :tn) cm))))
+    (t/are [f v] (and (m/delta-eq v (f cm)) (m/delta-eq v (apply f ((juxt :tp :fn :fp :tn) cm))))
       sut/tp    5.0
       sut/fp    3.0
       sut/fn    2.0
@@ -330,20 +330,20 @@
     (t/testing "previously-untested sequences: :kappa/:ts/:jaccard need no boundary
                 guard on this dataset (no 0/0 hit), verified exact against the
                 already-verified scalar fns applied per-threshold to res's own tp/fp/fn/tn"
-      (t/is (v/delta-eq (map sut/kappa (:tp res) (:fp res) (:fn res) (:tn res)) (:kappa res) 1.0e-9))
-      (t/is (v/delta-eq (map sut/jaccard (:tp res) (:fp res) (:fn res) (:tn res)) (:ts res) 1.0e-9))
+      (t/is (v/delta-eq (map sut/kappa (:tp res) (:fn res) (:fp res) (:tn res)) (:kappa res) 1.0e-9))
+      (t/is (v/delta-eq (map sut/jaccard (:tp res) (:fn res) (:fp res) (:tn res)) (:ts res) 1.0e-9))
       (t/is (= (:ts res) (:jaccard res))))
     (t/testing ":fm/:fdr/:for/:npv match the per-threshold scalar fns everywhere except
                 the one boundary point each already-established guard (ppv's start-guard,
                 for's end-guard) affects -- documented, not a bug (see Group 5/6 notes)"
-      (t/is (= (rest (map sut/fm (:tp res) (:fp res) (:fn res) (:tn res))) (rest (:fm res)))
+      (t/is (= (rest (map sut/fm (:tp res) (:fn res) (:fp res) (:tn res))) (rest (:fm res)))
             "fm: all but index 0 (ppv's guarded start cascades into fm)")
       (t/is (m/delta= 0.0 (first (:fm res))) "fm's guarded start value is 0.0, not NaN")
-      (t/is (= (rest (map sut/fdr (:tp res) (:fp res) (:fn res) (:tn res))) (rest (:fdr res)))
+      (t/is (= (rest (map sut/fdr (:tp res) (:fn res) (:fp res) (:tn res))) (rest (:fdr res)))
             "fdr: all but index 0 (ppv's own guarded start)")
-      (t/is (= (butlast (map sut/for (:tp res) (:fp res) (:fn res) (:tn res))) (butlast (:for res)))
+      (t/is (= (butlast (map sut/for (:tp res) (:fn res) (:fp res) (:tn res))) (butlast (:for res)))
             "for: all but the last index (for's own guarded end)")
-      (t/is (= (butlast (map sut/npv (:tp res) (:fp res) (:fn res) (:tn res))) (butlast (:npv res)))
+      (t/is (= (butlast (map sut/npv (:tp res) (:fn res) (:fp res) (:tn res))) (butlast (:npv res)))
             "npv: all but the last index (for's guard, npv=1-for)"))))
 
 ;; measures map / binary-measures-all-calc stress test across 5 diverse confusion
@@ -409,3 +409,37 @@
     (t/is (= [true false] (sut/binary-process-list [2 0] nil)))
     (t/is (= [true false] (sut/binary-process-list [:a nil] nil)))
     (t/is (= [] (sut/binary-process-list [] :y)))))
+
+(t/deftest order-of-counts-test
+  (t/testing "every measure takes the counts as the flat confusion matrix: tp fn fp tn"
+    (let [counts [30.0 10.0 5.0 55.0]
+          mat (stats/confusion-matrix counts)]
+      (doseq [[k f] (assoc sut/measures :f2 (sut/->f-beta 2.0) :inv-f2 (sut/->f-inv-beta 2.0))]
+        (t/is (= (f mat) (apply f counts)) (name k)))))
+  (t/testing "values which differ when false negatives and false positives are exchanged"
+    (t/are [f v] (m/delta-eq v (f 30 10 5 55))
+      sut/fn 10.0
+      sut/fp 5.0
+      sut/precision (/ 30.0 35.0)
+      sut/recall 0.75
+      sut/specificity (/ 55.0 60.0)
+      sut/npv (/ 55.0 65.0)))
+  (t/testing "a measure as an axis of the area under a curve"
+    (let [performance (stats/binary-measures-thr [0 0 1 1 1] [0.1 0.4 0.35 0.8 0.9])]
+      (t/are [x y fx fy] (m/delta-eq (stats/auc performance x y) (stats/auc performance fx fy))
+        :fpr :tpr sut/fpr sut/tpr
+        :fpr :fnr sut/fpr sut/fnr
+        :recall :accuracy sut/recall sut/accuracy))))
+
+;; Python: fbeta_score(actual, predicted, beta=beta) of sklearn.metrics, undefined (zero_division) only when
+;; there are neither actual nor predicted positives
+(t/deftest f-scores-without-true-positives-test
+  (t/testing "no predicted positives, or only false ones"
+    (t/are [counts] (let [all (stats/binary-measures-all counts)]
+                      (= 0.0 (:f1-score all) (:f-measure all) ((:f-beta all) 0.5) ((:f-beta all) 2.0)
+                         (apply sut/f1-score counts) (apply (sut/->f-beta 2.0) counts)))
+      [0 2 0 10] [0 2 3 10] [0 0 3 10]))
+  (t/testing "no positives at all"
+    (let [all (stats/binary-measures-all [0 0 0 10])]
+      (t/is (every? m/nan? [(:f1-score all) (:f-measure all) ((:f-beta all) 2.0) (sut/f1-score 0 0 0 10)]))))
+  (t/is (= 0.0 (:f-measure (stats/binary-measures {:fn 2 :tn 10})))))

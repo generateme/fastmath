@@ -65,8 +65,17 @@ distributions? This page covers:
 - [`kendall-correlation`](#ref-fastmath-stats--kendall_correlation)
 :::
 
-A correlation coefficient tells how strongly two variables change together, from -1 (one grows, the other falls)
-through 0 (no relation of this kind) to 1 (both grow). It has no unit.
+A correlation coefficient tells how strongly two variables change together. It has no unit and lies between -1 and 1:
+
+
+* 1 - both grow together, -1 - one grows while the other falls. For Pearson's r the points lie exactly on a straight
+  line, for Spearman's ρ and Kendall's τ on any curve which only grows or only falls, a monotonic relation.
+
+* 0 - no relation **of this kind**. Another kind may exist: the points of a parabola have a correlation of 0 when
+  both its arms are equally long.
+
+The value computed from a sample estimates the correlation in the population from which the sample comes. Another
+sample gives another value, see [Test of a correlation](#test-of-a-correlation).
 
 
 * **Covariance** (`covariance`) is the mean product of the distances from both means. Its unit is the product of the
@@ -417,24 +426,49 @@ them. The time of a quarter mile (`qsec`) depends on the power and hardly on the
 
 #### Another measure
 
-The largest difference between two variables, with `LInf` as the measure:
+Four measurements of 150 iris flowers, all in centimetres:
 
 
 ::: {.sourceClojure}
 ```clojure
-(s/coefficient-matrix [[1 2 3] [1 2 5] [0 0 0]] s/LInf true)
+(def iris (data/dataset :iris))
 ```
 :::
 
 
 
-::: {.printedClojure}
+```{=html}
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>sepal_length</th><th>sepal_width</th><th>petal_length</th><th>petal_width</th><th>species</th></tr></thead><tbody><tr><td>5.10000</td><td>3.50000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.70000</td><td>3.20000</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.10000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.60000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.90000</td><td>1.70000</td><td>0.400000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.40000</td><td>1.40000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5</td><td>3.40000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.40000</td><td>2.90000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.70000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3.40000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3</td><td>1.40000</td><td>0.100000</td><td>setosa</td></tr><tr><td>4.30000</td><td>3</td><td>1.10000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5.80000</td><td>4</td><td>1.20000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.70000</td><td>4.40000</td><td>1.50000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.90000</td><td>1.30000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.50000</td><td>1.40000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.70000</td><td>3.80000</td><td>1.70000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.80000</td><td>1.50000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.40000</td><td>1.70000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.70000</td><td>1.50000</td><td>0.400000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.60000</td><td>1</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.30000</td><td>1.70000</td><td>0.500000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3.40000</td><td>1.90000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.40000</td><td>1.60000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.20000</td><td>3.50000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.20000</td><td>3.40000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.70000</td><td>3.20000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3.10000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.40000</td><td>1.50000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.20000</td><td>4.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5.50000</td><td>4.20000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5</td><td>3.20000</td><td>1.20000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.50000</td><td>3.50000</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>4.40000</td><td>3</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.40000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.50000</td><td>1.30000</td><td>0.300000</td><td>setosa</td></tr><tr><td>4.50000</td><td>2.30000</td><td>1.30000</td><td>0.300000</td><td>setosa</td></tr><tr><td>4.40000</td><td>3.20000</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.50000</td><td>1.60000</td><td>0.600000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.80000</td><td>1.90000</td><td>0.400000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3</td><td>1.40000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.80000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.20000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.30000</td><td>3.70000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.30000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>7</td><td>3.20000</td><td>4.70000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>6.40000</td><td>3.20000</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6.90000</td><td>3.10000</td><td>4.90000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.30000</td><td>4</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.50000</td><td>2.80000</td><td>4.60000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.80000</td><td>4.50000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.30000</td><td>3.30000</td><td>4.70000</td><td>1.60000</td><td>versicolor</td></tr><tr><td>4.90000</td><td>2.40000</td><td>3.30000</td><td>1</td><td>versicolor</td></tr><tr><td>6.60000</td><td>2.90000</td><td>4.60000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.20000</td><td>2.70000</td><td>3.90000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5</td><td>2</td><td>3.50000</td><td>1</td><td>versicolor</td></tr><tr><td>5.90000</td><td>3</td><td>4.20000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6</td><td>2.20000</td><td>4</td><td>1</td><td>versicolor</td></tr><tr><td>6.10000</td><td>2.90000</td><td>4.70000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>2.90000</td><td>3.60000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.70000</td><td>3.10000</td><td>4.40000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>3</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.80000</td><td>2.70000</td><td>4.10000</td><td>1</td><td>versicolor</td></tr><tr><td>6.20000</td><td>2.20000</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>2.50000</td><td>3.90000</td><td>1.10000</td><td>versicolor</td></tr><tr><td>5.90000</td><td>3.20000</td><td>4.80000</td><td>1.80000</td><td>versicolor</td></tr><tr><td>6.10000</td><td>2.80000</td><td>4</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.30000</td><td>2.50000</td><td>4.90000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6.10000</td><td>2.80000</td><td>4.70000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>6.40000</td><td>2.90000</td><td>4.30000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.60000</td><td>3</td><td>4.40000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>6.80000</td><td>2.80000</td><td>4.80000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>6.70000</td><td>3</td><td>5</td><td>1.70000</td><td>versicolor</td></tr><tr><td>6</td><td>2.90000</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.60000</td><td>3.50000</td><td>1</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.40000</td><td>3.80000</td><td>1.10000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.40000</td><td>3.70000</td><td>1</td><td>versicolor</td></tr><tr><td>5.80000</td><td>2.70000</td><td>3.90000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>6</td><td>2.70000</td><td>5.10000</td><td>1.60000</td><td>versicolor</td></tr><tr><td>5.40000</td><td>3</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6</td><td>3.40000</td><td>4.50000</td><td>1.60000</td><td>versicolor</td></tr><tr><td>6.70000</td><td>3.10000</td><td>4.70000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6.30000</td><td>2.30000</td><td>4.40000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>3</td><td>4.10000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.50000</td><td>4</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.60000</td><td>4.40000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>6.10000</td><td>3</td><td>4.60000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5.80000</td><td>2.60000</td><td>4</td><td>1.20000</td><td>versicolor</td></tr><tr><td>5</td><td>2.30000</td><td>3.30000</td><td>1</td><td>versicolor</td></tr><tr><td>5.60000</td><td>2.70000</td><td>4.20000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>3</td><td>4.20000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.90000</td><td>4.20000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.20000</td><td>2.90000</td><td>4.30000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.10000</td><td>2.50000</td><td>3</td><td>1.10000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.80000</td><td>4.10000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr></tbody></table></div>
+```
+
+
+Data: Edgar Anderson's iris measurements, R datasets package `iris` (Anderson 1935; Fisher 1936); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/iris.csv).
+
+
+::: {.sourceClojure}
 ```clojure
-([0.0 2.0 3.0] [2.0 0.0 5.0] [3.0 5.0 0.0])
-
+(def iris-columns [:sepal_length :sepal_width :petal_length :petal_width])
 ```
 :::
 
+
+`LInf` is the largest difference between two variables. It needs the same unit in all of them:
+
+
+::: {.sourceClojure}
+```clojure
+(def iris-differences (s/coefficient-matrix (for [column iris-columns] (map column iris)) s/LInf true))
+```
+:::
+
+
+::: {.clay-image}
+![](statistics.correlation_distance_files/image3.png)
+:::
+
+
+The diagonal is 0, a variable doesn't differ from itself. The length of the sepal and the width of the petal differ
+most, by 5.9 cm in one of the flowers.
 
 ::: {.callout-note title="Examples"}
 
@@ -466,14 +500,45 @@ often chance alone gives a coefficient at least as far from 0 as the observed on
 
 * **Null hypothesis**: the correlation in the population is 0.
 * **Assumptions**: independent pairs. `:pearson` also needs a normal distribution of at least one of the variables
-  and is sensitive to outliers. `:spearman` and `:kendall` need only an order of the values.
+  and is sensitive to outliers. `:spearman` and `:kendall` use only the order of the values, not the distances
+  between them. They need no normal distribution and accept grades, e.g. 1 - bad, 2 - average, 3 - good.
 
-The statistic of `:pearson` follows, under the null hypothesis, Student's t distribution with $n - 2$ degrees of
-freedom:
+Each method has its own statistic, and its p-value comes from the distribution of this statistic for unrelated
+variables:
+
+
+* `:pearson` - Student's t distribution with $n - 2$ degrees of freedom:
 
 $$t = r \sqrt{\frac{n - 2}{1 - r^2}}$$
 
-Its confidence interval comes from Fisher's transformation, nearly normal with the standard error $1/\sqrt{n-3}$:
+
+* `:spearman` - the sum of the squared differences of the ranks. It is 0 for the same order of both variables.
+  Without ties it gives ρ directly:
+
+$$S = \sum_i \left(\text{rank}(x_i) - \text{rank}(y_i)\right)^2, \quad \rho = 1 - \frac{6 S}{n(n^2 - 1)}$$
+
+For data with ties the statistic is replaced by $t$ computed as for `:pearson`, with ρ in place of $r$.
+
+
+* `:kendall` - the number $C$ of the concordant pairs in a small sample without ties. Otherwise the difference of the
+  concordant and the discordant pairs in units of its standard deviation, a z-score:
+
+$$z = \frac{C - D}{\sqrt{n(n - 1)(2n + 5)/18}}$$
+
+This is the form without ties, which make the variance under the root smaller. All the p-values are those of
+`cor.test` of R:
+
+| method | data | distribution of the statistic |
+|:-------------|:--------------------------|:---------------------------------|
+| `:pearson` | all | Student's t, $n - 2$ degrees of freedom |
+| `:spearman` | without ties, below 10 pairs | exact, all the orders of the ranks counted |
+| `:spearman` | without ties, 10 to 1290 pairs | Edgeworth series, a corrected normal distribution |
+| `:spearman` | with ties, or more pairs | Student's t, $n - 2$ degrees of freedom |
+| `:kendall` | without ties, below 50 pairs | exact, all the orders of the ranks counted |
+| `:kendall` | with ties, or more pairs | normal |
+
+The confidence interval of `:pearson` comes from Fisher's transformation, nearly normal with the standard error
+$1/\sqrt{n-3}$:
 
 $$\tanh\left(\text{artanh}(r) \pm \frac{z_{1-\alpha/2}}{\sqrt{n-3}}\right)$$
 
@@ -494,7 +559,7 @@ The returned map:
 
 * `:estimate` - the coefficient;
 * `:p-value` - the p-value;
-* `:stat` - the statistic: $t$ for `:pearson`, the sum of the squared rank differences for `:spearman`, the number
+* `:stat` - the statistic: $t$ for `:pearson`, $S$ for `:spearman`, the number
   of concordant pairs (exact) or a z-score for `:kendall`;
 
 * `:n`, `:method`, `:sides` - the number of pairs and the options used;
@@ -518,7 +583,7 @@ The time of a quarter mile and the fuel consumption of the 32 cars. The null hyp
 
 
 ::: {.clay-image}
-![](statistics.correlation_distance_files/image3.png)
+![](statistics.correlation_distance_files/image4.png)
 :::
 
 
@@ -557,26 +622,126 @@ time-mpg-test
 :::
 
 
-::: {.clay-image}
-![](statistics.correlation_distance_files/image4.png)
+Slower cars go further: r = 0.42 with the 95% interval from 0.08 to 0.67.
+
+
+#### The same with ranks
+
+Both rank methods answer the question of a monotonic relation for the same cars:
+
+
+::: {.sourceClojure}
+```clojure
+(def time-mpg-spearman (s/correlation-test quarter-mile-time mpg {:method :spearman}))
+```
 :::
 
 
-Slower cars go further: r = 0.42 with the 95% interval from 0.08 to 0.67, and unrelated variables would give a
-correlation this far from 0 in fewer than 2% of samples.
+
+::: {.sourceClojure}
+```clojure
+time-mpg-spearman
+```
+:::
 
 
-#### Ranks and sides
 
-The rank methods agree here. With `:greater`, the question "is the correlation positive?" stated before seeing the
-data, the p-value is half of the two-sided one:
+::: {.printedClojure}
+```clojure
+{:stat 2908.3985214383556,
+ :exact? false,
+ :p-value 0.007055765003859269,
+ :estimate 0.46693575486833666,
+ :n 32,
+ :method :spearman,
+ :sides :two-sided}
 
-| method | sides | estimate | p-value |
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def time-mpg-kendall (s/correlation-test quarter-mile-time mpg {:method :kendall}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+time-mpg-kendall
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:stat 2.5165206486461984,
+ :exact? false,
+ :p-value 0.011851995512459263,
+ :estimate 0.315365218988041,
+ :n 32,
+ :method :kendall,
+ :sides :two-sided}
+
+```
+:::
+
+
+Some of the cars have equal values, so neither test is exact. `:stat` of `:spearman` is $S$, with ties computed from
+ρ by the formula above, and the p-value comes from $t$:
+
+
+::: {.sourceClojure}
+```clojure
+(def spearman-t
+  (let [{:keys [estimate n]} time-mpg-spearman]
+    (* estimate (m/sqrt (/ (- n 2) (- 1.0 (* estimate estimate)))))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+spearman-t
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+2.8921607913306473
+
+```
+:::
+
+
+The three statistics on their distributions for unrelated variables. The shaded areas are the p-values:
+
+::: {.clay-image}
+![](statistics.correlation_distance_files/image5.png)
+:::
+
+
+Unrelated variables would give a correlation this far from 0 in fewer than 2% of samples, whichever coefficient is
+used.
+
+
+#### Sides
+
+With `:greater`, the question "is the correlation positive?" stated before seeing the data, the p-value is half of
+the two-sided one:
+
+| method | estimate | p-value, `:two-sided` | p-value, `:greater` |
 |:--|:--|:--|:--|
-| `:pearson` | `:two-sided` | 0.419 | 0.0171 |
-| `:pearson` | `:greater` | 0.419 | 0.0085 |
-| `:spearman` | `:two-sided` | 0.467 | 0.0071 |
-| `:kendall` | `:two-sided` | 0.315 | 0.0119 |
+| `:pearson` | 0.419 | 0.0171 | 0.0085 |
+| `:spearman` | 0.467 | 0.0071 | 0.0035 |
+| `:kendall` | 0.315 | 0.0119 | 0.0059 |
 
 ::: {.callout-note title="Examples"}
 
@@ -738,7 +903,7 @@ A sine wave stored with fewer bits loses quality, about 6 dB for each bit:
 
 
 ::: {.clay-image}
-![](statistics.correlation_distance_files/image5.png)
+![](statistics.correlation_distance_files/image6.png)
 :::
 
 
@@ -883,13 +1048,32 @@ The calls, all return a double:
 | `:log-base` | the base of the logarithms | a number, default $e$; 2 gives bits |
 | `:power` | the exponent $k$ of `:minkowski` | a positive number, default 2 |
 
-The methods follow the survey of Cha (2007). The last column is the value for two distributions of $d$ categories
-without a common category, the largest possible. "Unlimited" values are finite in practice, because `:epsilon`
-replaces the zeros.
+The methods follow the survey of Cha (2007). The last column, "nothing in common", is the value for two distributions
+of $d$ categories which never occur in both, the largest possible. Here half of the four categories belongs to $P$
+and the other half to $Q$:
+
+
+::: {.sourceClojure}
+```clojure
+(s/dissimilarity :city-block [1 1 0 0] [0 0 1 1])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+2.0
+
+```
+:::
+
+
+"Unlimited" values are finite in practice, because `:epsilon` replaces the zeros.
 
 Differences of probabilities:
 
-| method | formula | no common category |
+| method | formula | nothing in common |
 |:--------------------------|:--------------------------|:--------------------|
 | `:euclidean` | $\sqrt{\sum (p_i - q_i)^2}$ | at most $\sqrt 2$ |
 | `:euclidean-sq`, `:squared-euclidean` | $\sum (p_i - q_i)^2$ | at most 2 |
@@ -902,7 +1086,7 @@ Differences of probabilities:
 
 Common part of the distributions. The common part is $\sum \min(p_i, q_i)$:
 
-| method | formula | no common category |
+| method | formula | nothing in common |
 |:--------------------------|:--------------------------|:--------------------|
 | `:non-intersection` | $\frac12 \sum \lvert p_i - q_i \rvert$ | 1 |
 | `:sorensen`, `:czekanowski` | $\frac{\sum \lvert p_i - q_i \rvert}{\sum (p_i + q_i)}$ | 1 |
@@ -916,7 +1100,7 @@ Common part of the distributions. The common part is $\sum \min(p_i, q_i)$:
 
 Square roots of probabilities:
 
-| method | formula | no common category |
+| method | formula | nothing in common |
 |:--------------------------|:--------------------------|:--------------------|
 | `:bhattacharyya` | $-\ln \sum \sqrt{p_i q_i}$ | unlimited |
 | `:squared-chord` | $\sum (\sqrt{p_i} - \sqrt{q_i})^2$ | 2 |
@@ -925,7 +1109,7 @@ Square roots of probabilities:
 
 Squared differences weighted by the probabilities, the family of the χ² statistic:
 
-| method | formula | no common category |
+| method | formula | nothing in common |
 |:--------------------------|:--------------------------|:--------------------|
 | `:pearson-chisq`, `:chisq` | $\sum \frac{(p_i - q_i)^2}{q_i}$ | unlimited |
 | `:neyman-chisq` | $\sum \frac{(p_i - q_i)^2}{p_i}$ | unlimited |
@@ -938,7 +1122,7 @@ Squared differences weighted by the probabilities, the family of the χ² statis
 
 Entropy, where $m_i = \frac{p_i + q_i}{2}$ is the mean distribution:
 
-| method | formula | no common category |
+| method | formula | nothing in common |
 |:--------------------------|:--------------------------|:--------------------|
 | `:kullback-leibler` | $\sum p_i \ln \frac{p_i}{q_i}$ | unlimited |
 | `:jeffreys` | $\sum (p_i - q_i) \ln \frac{p_i}{q_i}$ | unlimited |
@@ -1026,24 +1210,8 @@ The counts 100 and 6 above are divided by their sums first. Without this step th
 
 #### Raw data
 
-Petal lengths of two species of iris. With `:bins` the samples are counted in common bins, the same as those of
-`histogram`:
-
-
-::: {.sourceClojure}
-```clojure
-(def iris (data/dataset :iris))
-```
-:::
-
-
-
-```{=html}
-<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>sepal_length</th><th>sepal_width</th><th>petal_length</th><th>petal_width</th><th>species</th></tr></thead><tbody><tr><td>5.10000</td><td>3.50000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.70000</td><td>3.20000</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.10000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.60000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.90000</td><td>1.70000</td><td>0.400000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.40000</td><td>1.40000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5</td><td>3.40000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.40000</td><td>2.90000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.70000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3.40000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3</td><td>1.40000</td><td>0.100000</td><td>setosa</td></tr><tr><td>4.30000</td><td>3</td><td>1.10000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5.80000</td><td>4</td><td>1.20000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.70000</td><td>4.40000</td><td>1.50000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.90000</td><td>1.30000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.50000</td><td>1.40000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.70000</td><td>3.80000</td><td>1.70000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.80000</td><td>1.50000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.40000</td><td>1.70000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.70000</td><td>1.50000</td><td>0.400000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.60000</td><td>1</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.30000</td><td>1.70000</td><td>0.500000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3.40000</td><td>1.90000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.40000</td><td>1.60000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.20000</td><td>3.50000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.20000</td><td>3.40000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.70000</td><td>3.20000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3.10000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.40000</td><td>3.40000</td><td>1.50000</td><td>0.400000</td><td>setosa</td></tr><tr><td>5.20000</td><td>4.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5.50000</td><td>4.20000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>5</td><td>3.20000</td><td>1.20000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.50000</td><td>3.50000</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.90000</td><td>3.10000</td><td>1.50000</td><td>0.100000</td><td>setosa</td></tr><tr><td>4.40000</td><td>3</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.40000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.50000</td><td>1.30000</td><td>0.300000</td><td>setosa</td></tr><tr><td>4.50000</td><td>2.30000</td><td>1.30000</td><td>0.300000</td><td>setosa</td></tr><tr><td>4.40000</td><td>3.20000</td><td>1.30000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.50000</td><td>1.60000</td><td>0.600000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.80000</td><td>1.90000</td><td>0.400000</td><td>setosa</td></tr><tr><td>4.80000</td><td>3</td><td>1.40000</td><td>0.300000</td><td>setosa</td></tr><tr><td>5.10000</td><td>3.80000</td><td>1.60000</td><td>0.200000</td><td>setosa</td></tr><tr><td>4.60000</td><td>3.20000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5.30000</td><td>3.70000</td><td>1.50000</td><td>0.200000</td><td>setosa</td></tr><tr><td>5</td><td>3.30000</td><td>1.40000</td><td>0.200000</td><td>setosa</td></tr><tr><td>7</td><td>3.20000</td><td>4.70000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>6.40000</td><td>3.20000</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6.90000</td><td>3.10000</td><td>4.90000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.30000</td><td>4</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.50000</td><td>2.80000</td><td>4.60000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.80000</td><td>4.50000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.30000</td><td>3.30000</td><td>4.70000</td><td>1.60000</td><td>versicolor</td></tr><tr><td>4.90000</td><td>2.40000</td><td>3.30000</td><td>1</td><td>versicolor</td></tr><tr><td>6.60000</td><td>2.90000</td><td>4.60000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.20000</td><td>2.70000</td><td>3.90000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5</td><td>2</td><td>3.50000</td><td>1</td><td>versicolor</td></tr><tr><td>5.90000</td><td>3</td><td>4.20000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6</td><td>2.20000</td><td>4</td><td>1</td><td>versicolor</td></tr><tr><td>6.10000</td><td>2.90000</td><td>4.70000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>2.90000</td><td>3.60000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.70000</td><td>3.10000</td><td>4.40000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>3</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.80000</td><td>2.70000</td><td>4.10000</td><td>1</td><td>versicolor</td></tr><tr><td>6.20000</td><td>2.20000</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>2.50000</td><td>3.90000</td><td>1.10000</td><td>versicolor</td></tr><tr><td>5.90000</td><td>3.20000</td><td>4.80000</td><td>1.80000</td><td>versicolor</td></tr><tr><td>6.10000</td><td>2.80000</td><td>4</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.30000</td><td>2.50000</td><td>4.90000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6.10000</td><td>2.80000</td><td>4.70000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>6.40000</td><td>2.90000</td><td>4.30000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.60000</td><td>3</td><td>4.40000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>6.80000</td><td>2.80000</td><td>4.80000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>6.70000</td><td>3</td><td>5</td><td>1.70000</td><td>versicolor</td></tr><tr><td>6</td><td>2.90000</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.60000</td><td>3.50000</td><td>1</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.40000</td><td>3.80000</td><td>1.10000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.40000</td><td>3.70000</td><td>1</td><td>versicolor</td></tr><tr><td>5.80000</td><td>2.70000</td><td>3.90000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>6</td><td>2.70000</td><td>5.10000</td><td>1.60000</td><td>versicolor</td></tr><tr><td>5.40000</td><td>3</td><td>4.50000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6</td><td>3.40000</td><td>4.50000</td><td>1.60000</td><td>versicolor</td></tr><tr><td>6.70000</td><td>3.10000</td><td>4.70000</td><td>1.50000</td><td>versicolor</td></tr><tr><td>6.30000</td><td>2.30000</td><td>4.40000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.60000</td><td>3</td><td>4.10000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.50000</td><td>4</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.50000</td><td>2.60000</td><td>4.40000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>6.10000</td><td>3</td><td>4.60000</td><td>1.40000</td><td>versicolor</td></tr><tr><td>5.80000</td><td>2.60000</td><td>4</td><td>1.20000</td><td>versicolor</td></tr><tr><td>5</td><td>2.30000</td><td>3.30000</td><td>1</td><td>versicolor</td></tr><tr><td>5.60000</td><td>2.70000</td><td>4.20000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>3</td><td>4.20000</td><td>1.20000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.90000</td><td>4.20000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>6.20000</td><td>2.90000</td><td>4.30000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>5.10000</td><td>2.50000</td><td>3</td><td>1.10000</td><td>versicolor</td></tr><tr><td>5.70000</td><td>2.80000</td><td>4.10000</td><td>1.30000</td><td>versicolor</td></tr><tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr></tbody></table></div>
-```
-
-
-Data: Edgar Anderson's iris measurements, R datasets package `iris` (Anderson 1935; Fisher 1936); licence: Part of R (GPL-2 | GPL-3). [CSV](clay/data/iris.csv).
+Petal lengths of two species of the iris from [Matrices](#matrices). With `:bins` the samples are counted in common
+bins, the same as those of `histogram`:
 
 
 ::: {.sourceClojure}
@@ -1078,7 +1246,7 @@ Data: Edgar Anderson's iris measurements, R datasets package `iris` (Anderson 19
 
 
 ::: {.clay-image}
-![](statistics.correlation_distance_files/image6.png)
+![](statistics.correlation_distance_files/image7.png)
 :::
 
 
@@ -1111,7 +1279,7 @@ Two samples of 50 normal values:
 
 
 ::: {.clay-image}
-![](statistics.correlation_distance_files/image7.png)
+![](statistics.correlation_distance_files/image8.png)
 :::
 
 
@@ -1210,7 +1378,7 @@ The calls, all return a double:
 | `:bins` | count raw data in common bins | a number of bins or a rule |
 | `:epsilon` | replaces a zero denominator | a small number, default 1.0e-6 |
 
-| method | formula | no common category | identical |
+| method | formula | nothing in common | identical |
 |:--------------------|:--------------------------|:-------------|:-------------|
 | `:intersection` | $\sum \min(p_i, q_i)$ | 0 | 1 |
 | `:czekanowski` | $\frac{2 \sum \min(p_i, q_i)}{\sum (p_i + q_i)}$ | 0 | 1 |
@@ -1329,7 +1497,7 @@ Four samples of 60 points: a line with noise, a curve which always grows, a line
 
 
 ::: {.clay-image}
-![](statistics.correlation_distance_files/image8.png)
+![](statistics.correlation_distance_files/image9.png)
 :::
 
 
@@ -1380,7 +1548,7 @@ Two normal distributions with the standard deviation 1, the second one shifted b
 
 
 ::: {.clay-image}
-![](statistics.correlation_distance_files/image9.png)
+![](statistics.correlation_distance_files/image10.png)
 :::
 
 
@@ -1465,7 +1633,7 @@ Step 2:
 
 
 ::: {.clay-image}
-![](statistics.correlation_distance_files/image10.png)
+![](statistics.correlation_distance_files/image11.png)
 :::
 
 
@@ -1474,7 +1642,7 @@ $R^2$ of the mean is below 0, because each prediction uses the mean of the other
 Step 3. All the measures choose the reciprocal, a curve which follows both the light and the heavy cars:
 
 ::: {.clay-image}
-![](statistics.correlation_distance_files/image11.png)
+![](statistics.correlation_distance_files/image12.png)
 :::
 
 
@@ -1497,7 +1665,7 @@ Experts gave 4898 white wines a quality from 3 to 9. Compare the distributions o
 
 
 ```{=html}
-<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>fixed acidity</th><th>volatile acidity</th><th>citric acid</th><th>residual sugar</th><th>chlorides</th><th>free sulfur dioxide</th><th>total sulfur dioxide</th><th>density</th><th>pH</th><th>sulphates</th><th>alcohol</th><th>quality</th></tr></thead><tbody><tr><td>7</td><td>0.270000</td><td>0.360000</td><td>20.7000</td><td>0.0450000</td><td>45</td><td>170</td><td>1.00100</td><td>3</td><td>0.450000</td><td>8.80000</td><td>6</td></tr><tr><td>6.30000</td><td>0.300000</td><td>0.340000</td><td>1.60000</td><td>0.0490000</td><td>14</td><td>132</td><td>0.994000</td><td>3.30000</td><td>0.490000</td><td>9.50000</td><td>6</td></tr><tr><td>8.10000</td><td>0.280000</td><td>0.400000</td><td>6.90000</td><td>0.0500000</td><td>30</td><td>97</td><td>0.995100</td><td>3.26000</td><td>0.440000</td><td>10.1000</td><td>6</td></tr><tr><td>7.20000</td><td>0.230000</td><td>0.320000</td><td>8.50000</td><td>0.0580000</td><td>47</td><td>186</td><td>0.995600</td><td>3.19000</td><td>0.400000</td><td>9.90000</td><td>6</td></tr><tr><td>7.20000</td><td>0.230000</td><td>0.320000</td><td>8.50000</td><td>0.0580000</td><td>47</td><td>186</td><td>0.995600</td><td>3.19000</td><td>0.400000</td><td>9.90000</td><td>6</td></tr><tr><td>8.10000</td><td>0.280000</td><td>0.400000</td><td>6.90000</td><td>0.0500000</td><td>30</td><td>97</td><td>0.995100</td><td>3.26000</td><td>0.440000</td><td>10.1000</td><td>6</td></tr><tr><td>6.20000</td><td>0.320000</td><td>0.160000</td><td>7</td><td>0.0450000</td><td>30</td><td>136</td><td>0.994900</td><td>3.18000</td><td>0.470000</td><td>9.60000</td><td>6</td></tr><tr><td>7</td><td>0.270000</td><td>0.360000</td><td>20.7000</td><td>0.0450000</td><td>45</td><td>170</td><td>1.00100</td><td>3</td><td>0.450000</td><td>8.80000</td><td>6</td></tr><tr><td>6.30000</td><td>0.300000</td><td>0.340000</td><td>1.60000</td><td>0.0490000</td><td>14</td><td>132</td><td>0.994000</td><td>3.30000</td><td>0.490000</td><td>9.50000</td><td>6</td></tr><tr><td>8.10000</td><td>0.220000</td><td>0.430000</td><td>1.50000</td><td>0.0440000</td><td>28</td><td>129</td><td>0.993800</td><td>3.22000</td><td>0.450000</td><td>11</td><td>6</td></tr><tr><td>8.10000</td><td>0.270000</td><td>0.410000</td><td>1.45000</td><td>0.0330000</td><td>11</td><td>63</td><td>0.990800</td><td>2.99000</td><td>0.560000</td><td>12</td><td>5</td></tr><tr><td>8.60000</td><td>0.230000</td><td>0.400000</td><td>4.20000</td><td>0.0350000</td><td>17</td><td>109</td><td>0.994700</td><td>3.14000</td><td>0.530000</td><td>9.70000</td><td>5</td></tr><tr><td>7.90000</td><td>0.180000</td><td>0.370000</td><td>1.20000</td><td>0.0400000</td><td>16</td><td>75</td><td>0.992000</td><td>3.18000</td><td>0.630000</td><td>10.8000</td><td>5</td></tr><tr><td>6.60000</td><td>0.160000</td><td>0.400000</td><td>1.50000</td><td>0.0440000</td><td>48</td><td>143</td><td>0.991200</td><td>3.54000</td><td>0.520000</td><td>12.4000</td><td>7</td></tr><tr><td>8.30000</td><td>0.420000</td><td>0.620000</td><td>19.2500</td><td>0.0400000</td><td>41</td><td>172</td><td>1.00020</td><td>2.98000</td><td>0.670000</td><td>9.70000</td><td>5</td></tr><tr><td>6.60000</td><td>0.170000</td><td>0.380000</td><td>1.50000</td><td>0.0320000</td><td>28</td><td>112</td><td>0.991400</td><td>3.25000</td><td>0.550000</td><td>11.4000</td><td>7</td></tr><tr><td>6.30000</td><td>0.480000</td><td>0.0400000</td><td>1.10000</td><td>0.0460000</td><td>30</td><td>99</td><td>0.992800</td><td>3.24000</td><td>0.360000</td><td>9.60000</td><td>6</td></tr><tr><td>6.20000</td><td>0.660000</td><td>0.480000</td><td>1.20000</td><td>0.0290000</td><td>29</td><td>75</td><td>0.989200</td><td>3.33000</td><td>0.390000</td><td>12.8000</td><td>8</td></tr><tr><td>7.40000</td><td>0.340000</td><td>0.420000</td><td>1.10000</td><td>0.0330000</td><td>17</td><td>171</td><td>0.991700</td><td>3.12000</td><td>0.530000</td><td>11.3000</td><td>6</td></tr><tr><td>6.50000</td><td>0.310000</td><td>0.140000</td><td>7.50000</td><td>0.0440000</td><td>34</td><td>133</td><td>0.995500</td><td>3.22000</td><td>0.500000</td><td>9.50000</td><td>5</td></tr><tr><td>6.20000</td><td>0.660000</td><td>0.480000</td><td>1.20000</td><td>0.0290000</td><td>29</td><td>75</td><td>0.989200</td><td>3.33000</td><td>0.390000</td><td>12.8000</td><td>8</td></tr><tr><td>6.40000</td><td>0.310000</td><td>0.380000</td><td>2.90000</td><td>0.0380000</td><td>19</td><td>102</td><td>0.991200</td><td>3.17000</td><td>0.350000</td><td>11</td><td>7</td></tr><tr><td>6.80000</td><td>0.260000</td><td>0.420000</td><td>1.70000</td><td>0.0490000</td><td>41</td><td>122</td><td>0.993000</td><td>3.47000</td><td>0.480000</td><td>10.5000</td><td>8</td></tr><tr><td>7.60000</td><td>0.670000</td><td>0.140000</td><td>1.50000</td><td>0.0740000</td><td>25</td><td>168</td><td>0.993700</td><td>3.05000</td><td>0.510000</td><td>9.30000</td><td>5</td></tr><tr><td>6.60000</td><td>0.270000</td><td>0.410000</td><td>1.30000</td><td>0.0520000</td><td>16</td><td>142</td><td>0.995100</td><td>3.42000</td><td>0.470000</td><td>10</td><td>6</td></tr><tr><td>7</td><td>0.250000</td><td>0.320000</td><td>9</td><td>0.0460000</td><td>56</td><td>245</td><td>0.995500</td><td>3.25000</td><td>0.500000</td><td>10.4000</td><td>6</td></tr><tr><td>6.90000</td><td>0.240000</td><td>0.350000</td><td>1</td><td>0.0520000</td><td>35</td><td>146</td><td>0.993000</td><td>3.45000</td><td>0.440000</td><td>10</td><td>6</td></tr><tr><td>7</td><td>0.280000</td><td>0.390000</td><td>8.70000</td><td>0.0510000</td><td>32</td><td>141</td><td>0.996100</td><td>3.38000</td><td>0.530000</td><td>10.5000</td><td>6</td></tr><tr><td>7.40000</td><td>0.270000</td><td>0.480000</td><td>1.10000</td><td>0.0470000</td><td>17</td><td>132</td><td>0.991400</td><td>3.19000</td><td>0.490000</td><td>11.6000</td><td>6</td></tr><tr><td>7.20000</td><td>0.320000</td><td>0.360000</td><td>2</td><td>0.0330000</td><td>37</td><td>114</td><td>0.990600</td><td>3.10000</td><td>0.710000</td><td>12.3000</td><td>7</td></tr><tr><td>8.50000</td><td>0.240000</td><td>0.390000</td><td>10.4000</td><td>0.0440000</td><td>20</td><td>142</td><td>0.997400</td><td>3.20000</td><td>0.530000</td><td>10</td><td>6</td></tr><tr><td>8.30000</td><td>0.140000</td><td>0.340000</td><td>1.10000</td><td>0.0420000</td><td>7</td><td>47</td><td>0.993400</td><td>3.47000</td><td>0.400000</td><td>10.2000</td><td>6</td></tr><tr><td>7.40000</td><td>0.250000</td><td>0.360000</td><td>2.05000</td><td>0.0500000</td><td>31</td><td>100</td><td>0.992000</td><td>3.19000</td><td>0.440000</td><td>10.8000</td><td>6</td></tr><tr><td>6.20000</td><td>0.120000</td><td>0.340000</td><td>1.50000</td><td>0.0450000</td><td>43</td><td>117</td><td>0.993900</td><td>3.42000</td><td>0.510000</td><td>9</td><td>6</td></tr><tr><td>5.80000</td><td>0.270000</td><td>0.200000</td><td>14.9500</td><td>0.0440000</td><td>22</td><td>179</td><td>0.996200</td><td>3.37000</td><td>0.370000</td><td>10.2000</td><td>5</td></tr><tr><td>7.30000</td><td>0.280000</td><td>0.430000</td><td>1.70000</td><td>0.0800000</td><td>21</td><td>123</td><td>0.990500</td><td>3.19000</td><td>0.420000</td><td>12.8000</td><td>5</td></tr><tr><td>6.50000</td><td>0.390000</td><td>0.230000</td><td>5.40000</td><td>0.0510000</td><td>25</td><td>149</td><td>0.993400</td><td>3.24000</td><td>0.350000</td><td>10</td><td>5</td></tr><tr><td>7</td><td>0.330000</td><td>0.320000</td><td>1.20000</td><td>0.0530000</td><td>38</td><td>138</td><td>0.990600</td><td>3.13000</td><td>0.280000</td><td>11.2000</td><td>6</td></tr><tr><td>7.30000</td><td>0.240000</td><td>0.390000</td><td>17.9500</td><td>0.0570000</td><td>45</td><td>149</td><td>0.999900</td><td>3.21000</td><td>0.360000</td><td>8.60000</td><td>5</td></tr><tr><td>7.30000</td><td>0.240000</td><td>0.390000</td><td>17.9500</td><td>0.0570000</td><td>45</td><td>149</td><td>0.999900</td><td>3.21000</td><td>0.360000</td><td>8.60000</td><td>5</td></tr><tr><td>6.70000</td><td>0.230000</td><td>0.390000</td><td>2.50000</td><td>0.172000</td><td>63</td><td>158</td><td>0.993700</td><td>3.11000</td><td>0.360000</td><td>9.40000</td><td>6</td></tr><tr><td>6.70000</td><td>0.240000</td><td>0.390000</td><td>2.90000</td><td>0.173000</td><td>63</td><td>157</td><td>0.993700</td><td>3.10000</td><td>0.340000</td><td>9.40000</td><td>6</td></tr><tr><td>7</td><td>0.310000</td><td>0.260000</td><td>7.40000</td><td>0.0690000</td><td>28</td><td>160</td><td>0.995400</td><td>3.13000</td><td>0.460000</td><td>9.80000</td><td>6</td></tr><tr><td>6.60000</td><td>0.240000</td><td>0.270000</td><td>1.40000</td><td>0.0570000</td><td>33</td><td>152</td><td>0.993400</td><td>3.22000</td><td>0.560000</td><td>9.50000</td><td>6</td></tr><tr><td>6.70000</td><td>0.230000</td><td>0.260000</td><td>1.40000</td><td>0.0600000</td><td>33</td><td>154</td><td>0.993400</td><td>3.24000</td><td>0.560000</td><td>9.50000</td><td>6</td></tr><tr><td>7.40000</td><td>0.180000</td><td>0.310000</td><td>1.40000</td><td>0.0580000</td><td>38</td><td>167</td><td>0.993100</td><td>3.16000</td><td>0.530000</td><td>10</td><td>7</td></tr><tr><td>6.20000</td><td>0.450000</td><td>0.260000</td><td>4.40000</td><td>0.0630000</td><td>63</td><td>206</td><td>0.994000</td><td>3.27000</td><td>0.520000</td><td>9.80000</td><td>4</td></tr><tr><td>6.20000</td><td>0.460000</td><td>0.250000</td><td>4.40000</td><td>0.0660000</td><td>62</td><td>207</td><td>0.993900</td><td>3.25000</td><td>0.520000</td><td>9.80000</td><td>5</td></tr><tr><td>7</td><td>0.310000</td><td>0.260000</td><td>7.40000</td><td>0.0690000</td><td>28</td><td>160</td><td>0.995400</td><td>3.13000</td><td>0.460000</td><td>9.80000</td><td>6</td></tr><tr><td>6.90000</td><td>0.190000</td><td>0.350000</td><td>5</td><td>0.0670000</td><td>32</td><td>150</td><td>0.995000</td><td>3.36000</td><td>0.480000</td><td>9.80000</td><td>5</td></tr><tr><td>7.20000</td><td>0.190000</td><td>0.310000</td><td>1.60000</td><td>0.0620000</td><td>31</td><td>173</td><td>0.991700</td><td>3.35000</td><td>0.440000</td><td>11.7000</td><td>6</td></tr><tr><td>6.60000</td><td>0.250000</td><td>0.290000</td><td>1.10000</td><td>0.0680000</td><td>39</td><td>124</td><td>0.991400</td><td>3.34000</td><td>0.580000</td><td>11</td><td>7</td></tr><tr><td>6.20000</td><td>0.160000</td><td>0.330000</td><td>1.10000</td><td>0.0570000</td><td>21</td><td>82</td><td>0.991000</td><td>3.32000</td><td>0.460000</td><td>10.9000</td><td>7</td></tr><tr><td>6.40000</td><td>0.180000</td><td>0.350000</td><td>1</td><td>0.0450000</td><td>39</td><td>108</td><td>0.991100</td><td>3.31000</td><td>0.350000</td><td>10.9000</td><td>6</td></tr><tr><td>6.80000</td><td>0.200000</td><td>0.590000</td><td>0.900000</td><td>0.147000</td><td>38</td><td>132</td><td>0.993000</td><td>3.05000</td><td>0.380000</td><td>9.10000</td><td>6</td></tr><tr><td>6.90000</td><td>0.250000</td><td>0.350000</td><td>1.30000</td><td>0.0390000</td><td>29</td><td>191</td><td>0.990800</td><td>3.13000</td><td>0.520000</td><td>11</td><td>6</td></tr><tr><td>7.20000</td><td>0.210000</td><td>0.340000</td><td>11.9000</td><td>0.0430000</td><td>37</td><td>213</td><td>0.996200</td><td>3.09000</td><td>0.500000</td><td>9.60000</td><td>6</td></tr><tr><td>6</td><td>0.190000</td><td>0.260000</td><td>12.4000</td><td>0.0480000</td><td>50</td><td>147</td><td>0.997200</td><td>3.30000</td><td>0.360000</td><td>8.90000</td><td>6</td></tr><tr><td>6.60000</td><td>0.380000</td><td>0.150000</td><td>4.60000</td><td>0.0440000</td><td>25</td><td>78</td><td>0.993100</td><td>3.11000</td><td>0.380000</td><td>10.2000</td><td>6</td></tr><tr><td>7.40000</td><td>0.200000</td><td>0.360000</td><td>1.20000</td><td>0.0380000</td><td>44</td><td>111</td><td>0.992600</td><td>3.36000</td><td>0.340000</td><td>9.90000</td><td>6</td></tr><tr><td>6.80000</td><td>0.220000</td><td>0.240000</td><td>4.90000</td><td>0.0920000</td><td>30</td><td>123</td><td>0.995100</td><td>3.03000</td><td>0.460000</td><td>8.60000</td><td>6</td></tr><tr><td>6</td><td>0.190000</td><td>0.260000</td><td>12.4000</td><td>0.0480000</td><td>50</td><td>147</td><td>0.997200</td><td>3.30000</td><td>0.360000</td><td>8.90000</td><td>6</td></tr><tr><td>7</td><td>0.470000</td><td>0.0700000</td><td>1.10000</td><td>0.0350000</td><td>17</td><td>151</td><td>0.991000</td><td>3.02000</td><td>0.340000</td><td>10.5000</td><td>5</td></tr><tr><td>6.60000</td><td>0.380000</td><td>0.150000</td><td>4.60000</td><td>0.0440000</td><td>25</td><td>78</td><td>0.993100</td><td>3.11000</td><td>0.380000</td><td>10.2000</td><td>6</td></tr><tr><td>7.20000</td><td>0.240000</td><td>0.270000</td><td>1.40000</td><td>0.0380000</td><td>31</td><td>122</td><td>0.992700</td><td>3.15000</td><td>0.460000</td><td>10.3000</td><td>6</td></tr><tr><td>6.20000</td><td>0.350000</td><td>0.0300000</td><td>1.20000</td><td>0.0640000</td><td>29</td><td>120</td><td>0.993400</td><td>3.22000</td><td>0.540000</td><td>9.10000</td><td>5</td></tr><tr><td>6.40000</td><td>0.260000</td><td>0.240000</td><td>6.40000</td><td>0.0400000</td><td>27</td><td>124</td><td>0.990300</td><td>3.22000</td><td>0.490000</td><td>12.6000</td><td>7</td></tr><tr><td>6.70000</td><td>0.250000</td><td>0.130000</td><td>1.20000</td><td>0.0410000</td><td>81</td><td>174</td><td>0.992000</td><td>3.14000</td><td>0.420000</td><td>9.80000</td><td>5</td></tr><tr><td>6.70000</td><td>0.230000</td><td>0.310000</td><td>2.10000</td><td>0.0460000</td><td>30</td><td>96</td><td>0.992600</td><td>3.33000</td><td>0.640000</td><td>10.7000</td><td>8</td></tr><tr><td>7.40000</td><td>0.240000</td><td>0.290000</td><td>10.1000</td><td>0.0500000</td><td>21</td><td>105</td><td>0.996200</td><td>3.13000</td><td>0.350000</td><td>9.50000</td><td>5</td></tr><tr><td>6.20000</td><td>0.270000</td><td>0.430000</td><td>7.80000</td><td>0.0560000</td><td>48</td><td>244</td><td>0.995600</td><td>3.10000</td><td>0.510000</td><td>9</td><td>6</td></tr><tr><td>6.80000</td><td>0.300000</td><td>0.230000</td><td>4.60000</td><td>0.0610000</td><td>50.5000</td><td>238.500</td><td>0.995800</td><td>3.32000</td><td>0.600000</td><td>9.50000</td><td>5</td></tr><tr><td>6</td><td>0.270000</td><td>0.280000</td><td>4.80000</td><td>0.0630000</td><td>31</td><td>201</td><td>0.996400</td><td>3.69000</td><td>0.710000</td><td>10</td><td>5</td></tr><tr><td>8.60000</td><td>0.230000</td><td>0.460000</td><td>1</td><td>0.0540000</td><td>9</td><td>72</td><td>0.994100</td><td>2.95000</td><td>0.490000</td><td>9.10000</td><td>6</td></tr><tr><td>6.70000</td><td>0.230000</td><td>0.310000</td><td>2.10000</td><td>0.0460000</td><td>30</td><td>96</td><td>0.992600</td><td>3.33000</td><td>0.640000</td><td>10.7000</td><td>8</td></tr><tr><td>7.40000</td><td>0.240000</td><td>0.290000</td><td>10.1000</td><td>0.0500000</td><td>21</td><td>105</td><td>0.996200</td><td>3.13000</td><td>0.350000</td><td>9.50000</td><td>5</td></tr><tr><td>7.10000</td><td>0.180000</td><td>0.360000</td><td>1.40000</td><td>0.0430000</td><td>31</td><td>87</td><td>0.989800</td><td>3.26000</td><td>0.370000</td><td>12.7000</td><td>7</td></tr><tr><td>7</td><td>0.320000</td><td>0.340000</td><td>1.30000</td><td>0.0420000</td><td>20</td><td>69</td><td>0.991200</td><td>3.31000</td><td>0.650000</td><td>12</td><td>7</td></tr><tr><td>7.40000</td><td>0.180000</td><td>0.300000</td><td>8.80000</td><td>0.0640000</td><td>26</td><td>103</td><td>0.996100</td><td>2.94000</td><td>0.560000</td><td>9.30000</td><td>5</td></tr><tr><td>6.70000</td><td>0.540000</td><td>0.280000</td><td>5.40000</td><td>0.0600000</td><td>21</td><td>105</td><td>0.994900</td><td>3.27000</td><td>0.370000</td><td>9</td><td>5</td></tr><tr><td>6.80000</td><td>0.220000</td><td>0.310000</td><td>1.40000</td><td>0.0530000</td><td>34</td><td>114</td><td>0.992900</td><td>3.39000</td><td>0.770000</td><td>10.6000</td><td>6</td></tr><tr><td>7.10000</td><td>0.200000</td><td>0.340000</td><td>16</td><td>0.0500000</td><td>51</td><td>166</td><td>0.998500</td><td>3.21000</td><td>0.600000</td><td>9.20000</td><td>6</td></tr><tr><td>7.10000</td><td>0.340000</td><td>0.200000</td><td>6.10000</td><td>0.0630000</td><td>47</td><td>164</td><td>0.994600</td><td>3.17000</td><td>0.420000</td><td>10</td><td>5</td></tr><tr><td>7.30000</td><td>0.220000</td><td>0.300000</td><td>8.20000</td><td>0.0470000</td><td>42</td><td>207</td><td>0.996600</td><td>3.33000</td><td>0.460000</td><td>9.50000</td><td>6</td></tr><tr><td>7.10000</td><td>0.430000</td><td>0.610000</td><td>11.8000</td><td>0.0450000</td><td>54</td><td>155</td><td>0.997400</td><td>3.11000</td><td>0.450000</td><td>8.70000</td><td>5</td></tr><tr><td>7.10000</td><td>0.440000</td><td>0.620000</td><td>11.8000</td><td>0.0440000</td><td>52</td><td>152</td><td>0.997500</td><td>3.12000</td><td>0.460000</td><td>8.70000</td><td>6</td></tr><tr><td>7.20000</td><td>0.390000</td><td>0.630000</td><td>11</td><td>0.0440000</td><td>55</td><td>156</td><td>0.997400</td><td>3.09000</td><td>0.440000</td><td>8.70000</td><td>6</td></tr><tr><td>6.80000</td><td>0.250000</td><td>0.310000</td><td>13.3000</td><td>0.0500000</td><td>69</td><td>202</td><td>0.997200</td><td>3.22000</td><td>0.480000</td><td>9.70000</td><td>6</td></tr><tr><td>7.10000</td><td>0.430000</td><td>0.610000</td><td>11.8000</td><td>0.0450000</td><td>54</td><td>155</td><td>0.997400</td><td>3.11000</td><td>0.450000</td><td>8.70000</td><td>5</td></tr><tr><td>7.10000</td><td>0.440000</td><td>0.620000</td><td>11.8000</td><td>0.0440000</td><td>52</td><td>152</td><td>0.997500</td><td>3.12000</td><td>0.460000</td><td>8.70000</td><td>6</td></tr><tr><td>7.20000</td><td>0.390000</td><td>0.630000</td><td>11</td><td>0.0440000</td><td>55</td><td>156</td><td>0.997400</td><td>3.09000</td><td>0.440000</td><td>8.70000</td><td>6</td></tr><tr><td>6.10000</td><td>0.270000</td><td>0.430000</td><td>7.50000</td><td>0.0490000</td><td>65</td><td>243</td><td>0.995700</td><td>3.12000</td><td>0.470000</td><td>9</td><td>5</td></tr><tr><td>6.90000</td><td>0.240000</td><td>0.330000</td><td>1.70000</td><td>0.0350000</td><td>47</td><td>136</td><td>0.990000</td><td>3.26000</td><td>0.400000</td><td>12.6000</td><td>7</td></tr><tr><td>6.90000</td><td>0.210000</td><td>0.330000</td><td>1.80000</td><td>0.0340000</td><td>48</td><td>136</td><td>0.989900</td><td>3.25000</td><td>0.410000</td><td>12.6000</td><td>7</td></tr><tr><td>7.50000</td><td>0.170000</td><td>0.320000</td><td>1.70000</td><td>0.0400000</td><td>51</td><td>148</td><td>0.991600</td><td>3.21000</td><td>0.440000</td><td>11.5000</td><td>7</td></tr><tr><td>7.10000</td><td>0.260000</td><td>0.290000</td><td>12.4000</td><td>0.0440000</td><td>62</td><td>240</td><td>0.996900</td><td>3.04000</td><td>0.420000</td><td>9.20000</td><td>6</td></tr><tr><td>6</td><td>0.340000</td><td>0.660000</td><td>15.9000</td><td>0.0460000</td><td>26</td><td>164</td><td>0.997900</td><td>3.14000</td><td>0.500000</td><td>8.80000</td><td>6</td></tr><tr><td>8.60000</td><td>0.265000</td><td>0.360000</td><td>1.20000</td><td>0.0340000</td><td>15</td><td>80</td><td>0.991300</td><td>2.95000</td><td>0.360000</td><td>11.4000</td><td>7</td></tr><tr><td>9.80000</td><td>0.360000</td><td>0.460000</td><td>10.5000</td><td>0.0380000</td><td>4</td><td>83</td><td>0.995600</td><td>2.89000</td><td>0.300000</td><td>10.1000</td><td>4</td></tr><tr><td>6</td><td>0.340000</td><td>0.660000</td><td>15.9000</td><td>0.0460000</td><td>26</td><td>164</td><td>0.997900</td><td>3.14000</td><td>0.500000</td><td>8.80000</td><td>6</td></tr><tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr></tbody></table></div>
+<div class="data-table"><table class="table table-hover table-responsive clay-table"><thead><tr><th>fixed-acidity</th><th>volatile-acidity</th><th>citric-acid</th><th>residual-sugar</th><th>chlorides</th><th>free-sulfur-dioxide</th><th>total-sulfur-dioxide</th><th>density</th><th>pH</th><th>sulphates</th><th>alcohol</th><th>quality</th></tr></thead><tbody><tr><td>7</td><td>0.270000</td><td>0.360000</td><td>20.7000</td><td>0.0450000</td><td>45</td><td>170</td><td>1.00100</td><td>3</td><td>0.450000</td><td>8.80000</td><td>6</td></tr><tr><td>6.30000</td><td>0.300000</td><td>0.340000</td><td>1.60000</td><td>0.0490000</td><td>14</td><td>132</td><td>0.994000</td><td>3.30000</td><td>0.490000</td><td>9.50000</td><td>6</td></tr><tr><td>8.10000</td><td>0.280000</td><td>0.400000</td><td>6.90000</td><td>0.0500000</td><td>30</td><td>97</td><td>0.995100</td><td>3.26000</td><td>0.440000</td><td>10.1000</td><td>6</td></tr><tr><td>7.20000</td><td>0.230000</td><td>0.320000</td><td>8.50000</td><td>0.0580000</td><td>47</td><td>186</td><td>0.995600</td><td>3.19000</td><td>0.400000</td><td>9.90000</td><td>6</td></tr><tr><td>7.20000</td><td>0.230000</td><td>0.320000</td><td>8.50000</td><td>0.0580000</td><td>47</td><td>186</td><td>0.995600</td><td>3.19000</td><td>0.400000</td><td>9.90000</td><td>6</td></tr><tr><td>8.10000</td><td>0.280000</td><td>0.400000</td><td>6.90000</td><td>0.0500000</td><td>30</td><td>97</td><td>0.995100</td><td>3.26000</td><td>0.440000</td><td>10.1000</td><td>6</td></tr><tr><td>6.20000</td><td>0.320000</td><td>0.160000</td><td>7</td><td>0.0450000</td><td>30</td><td>136</td><td>0.994900</td><td>3.18000</td><td>0.470000</td><td>9.60000</td><td>6</td></tr><tr><td>7</td><td>0.270000</td><td>0.360000</td><td>20.7000</td><td>0.0450000</td><td>45</td><td>170</td><td>1.00100</td><td>3</td><td>0.450000</td><td>8.80000</td><td>6</td></tr><tr><td>6.30000</td><td>0.300000</td><td>0.340000</td><td>1.60000</td><td>0.0490000</td><td>14</td><td>132</td><td>0.994000</td><td>3.30000</td><td>0.490000</td><td>9.50000</td><td>6</td></tr><tr><td>8.10000</td><td>0.220000</td><td>0.430000</td><td>1.50000</td><td>0.0440000</td><td>28</td><td>129</td><td>0.993800</td><td>3.22000</td><td>0.450000</td><td>11</td><td>6</td></tr><tr><td>8.10000</td><td>0.270000</td><td>0.410000</td><td>1.45000</td><td>0.0330000</td><td>11</td><td>63</td><td>0.990800</td><td>2.99000</td><td>0.560000</td><td>12</td><td>5</td></tr><tr><td>8.60000</td><td>0.230000</td><td>0.400000</td><td>4.20000</td><td>0.0350000</td><td>17</td><td>109</td><td>0.994700</td><td>3.14000</td><td>0.530000</td><td>9.70000</td><td>5</td></tr><tr><td>7.90000</td><td>0.180000</td><td>0.370000</td><td>1.20000</td><td>0.0400000</td><td>16</td><td>75</td><td>0.992000</td><td>3.18000</td><td>0.630000</td><td>10.8000</td><td>5</td></tr><tr><td>6.60000</td><td>0.160000</td><td>0.400000</td><td>1.50000</td><td>0.0440000</td><td>48</td><td>143</td><td>0.991200</td><td>3.54000</td><td>0.520000</td><td>12.4000</td><td>7</td></tr><tr><td>8.30000</td><td>0.420000</td><td>0.620000</td><td>19.2500</td><td>0.0400000</td><td>41</td><td>172</td><td>1.00020</td><td>2.98000</td><td>0.670000</td><td>9.70000</td><td>5</td></tr><tr><td>6.60000</td><td>0.170000</td><td>0.380000</td><td>1.50000</td><td>0.0320000</td><td>28</td><td>112</td><td>0.991400</td><td>3.25000</td><td>0.550000</td><td>11.4000</td><td>7</td></tr><tr><td>6.30000</td><td>0.480000</td><td>0.0400000</td><td>1.10000</td><td>0.0460000</td><td>30</td><td>99</td><td>0.992800</td><td>3.24000</td><td>0.360000</td><td>9.60000</td><td>6</td></tr><tr><td>6.20000</td><td>0.660000</td><td>0.480000</td><td>1.20000</td><td>0.0290000</td><td>29</td><td>75</td><td>0.989200</td><td>3.33000</td><td>0.390000</td><td>12.8000</td><td>8</td></tr><tr><td>7.40000</td><td>0.340000</td><td>0.420000</td><td>1.10000</td><td>0.0330000</td><td>17</td><td>171</td><td>0.991700</td><td>3.12000</td><td>0.530000</td><td>11.3000</td><td>6</td></tr><tr><td>6.50000</td><td>0.310000</td><td>0.140000</td><td>7.50000</td><td>0.0440000</td><td>34</td><td>133</td><td>0.995500</td><td>3.22000</td><td>0.500000</td><td>9.50000</td><td>5</td></tr><tr><td>6.20000</td><td>0.660000</td><td>0.480000</td><td>1.20000</td><td>0.0290000</td><td>29</td><td>75</td><td>0.989200</td><td>3.33000</td><td>0.390000</td><td>12.8000</td><td>8</td></tr><tr><td>6.40000</td><td>0.310000</td><td>0.380000</td><td>2.90000</td><td>0.0380000</td><td>19</td><td>102</td><td>0.991200</td><td>3.17000</td><td>0.350000</td><td>11</td><td>7</td></tr><tr><td>6.80000</td><td>0.260000</td><td>0.420000</td><td>1.70000</td><td>0.0490000</td><td>41</td><td>122</td><td>0.993000</td><td>3.47000</td><td>0.480000</td><td>10.5000</td><td>8</td></tr><tr><td>7.60000</td><td>0.670000</td><td>0.140000</td><td>1.50000</td><td>0.0740000</td><td>25</td><td>168</td><td>0.993700</td><td>3.05000</td><td>0.510000</td><td>9.30000</td><td>5</td></tr><tr><td>6.60000</td><td>0.270000</td><td>0.410000</td><td>1.30000</td><td>0.0520000</td><td>16</td><td>142</td><td>0.995100</td><td>3.42000</td><td>0.470000</td><td>10</td><td>6</td></tr><tr><td>7</td><td>0.250000</td><td>0.320000</td><td>9</td><td>0.0460000</td><td>56</td><td>245</td><td>0.995500</td><td>3.25000</td><td>0.500000</td><td>10.4000</td><td>6</td></tr><tr><td>6.90000</td><td>0.240000</td><td>0.350000</td><td>1</td><td>0.0520000</td><td>35</td><td>146</td><td>0.993000</td><td>3.45000</td><td>0.440000</td><td>10</td><td>6</td></tr><tr><td>7</td><td>0.280000</td><td>0.390000</td><td>8.70000</td><td>0.0510000</td><td>32</td><td>141</td><td>0.996100</td><td>3.38000</td><td>0.530000</td><td>10.5000</td><td>6</td></tr><tr><td>7.40000</td><td>0.270000</td><td>0.480000</td><td>1.10000</td><td>0.0470000</td><td>17</td><td>132</td><td>0.991400</td><td>3.19000</td><td>0.490000</td><td>11.6000</td><td>6</td></tr><tr><td>7.20000</td><td>0.320000</td><td>0.360000</td><td>2</td><td>0.0330000</td><td>37</td><td>114</td><td>0.990600</td><td>3.10000</td><td>0.710000</td><td>12.3000</td><td>7</td></tr><tr><td>8.50000</td><td>0.240000</td><td>0.390000</td><td>10.4000</td><td>0.0440000</td><td>20</td><td>142</td><td>0.997400</td><td>3.20000</td><td>0.530000</td><td>10</td><td>6</td></tr><tr><td>8.30000</td><td>0.140000</td><td>0.340000</td><td>1.10000</td><td>0.0420000</td><td>7</td><td>47</td><td>0.993400</td><td>3.47000</td><td>0.400000</td><td>10.2000</td><td>6</td></tr><tr><td>7.40000</td><td>0.250000</td><td>0.360000</td><td>2.05000</td><td>0.0500000</td><td>31</td><td>100</td><td>0.992000</td><td>3.19000</td><td>0.440000</td><td>10.8000</td><td>6</td></tr><tr><td>6.20000</td><td>0.120000</td><td>0.340000</td><td>1.50000</td><td>0.0450000</td><td>43</td><td>117</td><td>0.993900</td><td>3.42000</td><td>0.510000</td><td>9</td><td>6</td></tr><tr><td>5.80000</td><td>0.270000</td><td>0.200000</td><td>14.9500</td><td>0.0440000</td><td>22</td><td>179</td><td>0.996200</td><td>3.37000</td><td>0.370000</td><td>10.2000</td><td>5</td></tr><tr><td>7.30000</td><td>0.280000</td><td>0.430000</td><td>1.70000</td><td>0.0800000</td><td>21</td><td>123</td><td>0.990500</td><td>3.19000</td><td>0.420000</td><td>12.8000</td><td>5</td></tr><tr><td>6.50000</td><td>0.390000</td><td>0.230000</td><td>5.40000</td><td>0.0510000</td><td>25</td><td>149</td><td>0.993400</td><td>3.24000</td><td>0.350000</td><td>10</td><td>5</td></tr><tr><td>7</td><td>0.330000</td><td>0.320000</td><td>1.20000</td><td>0.0530000</td><td>38</td><td>138</td><td>0.990600</td><td>3.13000</td><td>0.280000</td><td>11.2000</td><td>6</td></tr><tr><td>7.30000</td><td>0.240000</td><td>0.390000</td><td>17.9500</td><td>0.0570000</td><td>45</td><td>149</td><td>0.999900</td><td>3.21000</td><td>0.360000</td><td>8.60000</td><td>5</td></tr><tr><td>7.30000</td><td>0.240000</td><td>0.390000</td><td>17.9500</td><td>0.0570000</td><td>45</td><td>149</td><td>0.999900</td><td>3.21000</td><td>0.360000</td><td>8.60000</td><td>5</td></tr><tr><td>6.70000</td><td>0.230000</td><td>0.390000</td><td>2.50000</td><td>0.172000</td><td>63</td><td>158</td><td>0.993700</td><td>3.11000</td><td>0.360000</td><td>9.40000</td><td>6</td></tr><tr><td>6.70000</td><td>0.240000</td><td>0.390000</td><td>2.90000</td><td>0.173000</td><td>63</td><td>157</td><td>0.993700</td><td>3.10000</td><td>0.340000</td><td>9.40000</td><td>6</td></tr><tr><td>7</td><td>0.310000</td><td>0.260000</td><td>7.40000</td><td>0.0690000</td><td>28</td><td>160</td><td>0.995400</td><td>3.13000</td><td>0.460000</td><td>9.80000</td><td>6</td></tr><tr><td>6.60000</td><td>0.240000</td><td>0.270000</td><td>1.40000</td><td>0.0570000</td><td>33</td><td>152</td><td>0.993400</td><td>3.22000</td><td>0.560000</td><td>9.50000</td><td>6</td></tr><tr><td>6.70000</td><td>0.230000</td><td>0.260000</td><td>1.40000</td><td>0.0600000</td><td>33</td><td>154</td><td>0.993400</td><td>3.24000</td><td>0.560000</td><td>9.50000</td><td>6</td></tr><tr><td>7.40000</td><td>0.180000</td><td>0.310000</td><td>1.40000</td><td>0.0580000</td><td>38</td><td>167</td><td>0.993100</td><td>3.16000</td><td>0.530000</td><td>10</td><td>7</td></tr><tr><td>6.20000</td><td>0.450000</td><td>0.260000</td><td>4.40000</td><td>0.0630000</td><td>63</td><td>206</td><td>0.994000</td><td>3.27000</td><td>0.520000</td><td>9.80000</td><td>4</td></tr><tr><td>6.20000</td><td>0.460000</td><td>0.250000</td><td>4.40000</td><td>0.0660000</td><td>62</td><td>207</td><td>0.993900</td><td>3.25000</td><td>0.520000</td><td>9.80000</td><td>5</td></tr><tr><td>7</td><td>0.310000</td><td>0.260000</td><td>7.40000</td><td>0.0690000</td><td>28</td><td>160</td><td>0.995400</td><td>3.13000</td><td>0.460000</td><td>9.80000</td><td>6</td></tr><tr><td>6.90000</td><td>0.190000</td><td>0.350000</td><td>5</td><td>0.0670000</td><td>32</td><td>150</td><td>0.995000</td><td>3.36000</td><td>0.480000</td><td>9.80000</td><td>5</td></tr><tr><td>7.20000</td><td>0.190000</td><td>0.310000</td><td>1.60000</td><td>0.0620000</td><td>31</td><td>173</td><td>0.991700</td><td>3.35000</td><td>0.440000</td><td>11.7000</td><td>6</td></tr><tr><td>6.60000</td><td>0.250000</td><td>0.290000</td><td>1.10000</td><td>0.0680000</td><td>39</td><td>124</td><td>0.991400</td><td>3.34000</td><td>0.580000</td><td>11</td><td>7</td></tr><tr><td>6.20000</td><td>0.160000</td><td>0.330000</td><td>1.10000</td><td>0.0570000</td><td>21</td><td>82</td><td>0.991000</td><td>3.32000</td><td>0.460000</td><td>10.9000</td><td>7</td></tr><tr><td>6.40000</td><td>0.180000</td><td>0.350000</td><td>1</td><td>0.0450000</td><td>39</td><td>108</td><td>0.991100</td><td>3.31000</td><td>0.350000</td><td>10.9000</td><td>6</td></tr><tr><td>6.80000</td><td>0.200000</td><td>0.590000</td><td>0.900000</td><td>0.147000</td><td>38</td><td>132</td><td>0.993000</td><td>3.05000</td><td>0.380000</td><td>9.10000</td><td>6</td></tr><tr><td>6.90000</td><td>0.250000</td><td>0.350000</td><td>1.30000</td><td>0.0390000</td><td>29</td><td>191</td><td>0.990800</td><td>3.13000</td><td>0.520000</td><td>11</td><td>6</td></tr><tr><td>7.20000</td><td>0.210000</td><td>0.340000</td><td>11.9000</td><td>0.0430000</td><td>37</td><td>213</td><td>0.996200</td><td>3.09000</td><td>0.500000</td><td>9.60000</td><td>6</td></tr><tr><td>6</td><td>0.190000</td><td>0.260000</td><td>12.4000</td><td>0.0480000</td><td>50</td><td>147</td><td>0.997200</td><td>3.30000</td><td>0.360000</td><td>8.90000</td><td>6</td></tr><tr><td>6.60000</td><td>0.380000</td><td>0.150000</td><td>4.60000</td><td>0.0440000</td><td>25</td><td>78</td><td>0.993100</td><td>3.11000</td><td>0.380000</td><td>10.2000</td><td>6</td></tr><tr><td>7.40000</td><td>0.200000</td><td>0.360000</td><td>1.20000</td><td>0.0380000</td><td>44</td><td>111</td><td>0.992600</td><td>3.36000</td><td>0.340000</td><td>9.90000</td><td>6</td></tr><tr><td>6.80000</td><td>0.220000</td><td>0.240000</td><td>4.90000</td><td>0.0920000</td><td>30</td><td>123</td><td>0.995100</td><td>3.03000</td><td>0.460000</td><td>8.60000</td><td>6</td></tr><tr><td>6</td><td>0.190000</td><td>0.260000</td><td>12.4000</td><td>0.0480000</td><td>50</td><td>147</td><td>0.997200</td><td>3.30000</td><td>0.360000</td><td>8.90000</td><td>6</td></tr><tr><td>7</td><td>0.470000</td><td>0.0700000</td><td>1.10000</td><td>0.0350000</td><td>17</td><td>151</td><td>0.991000</td><td>3.02000</td><td>0.340000</td><td>10.5000</td><td>5</td></tr><tr><td>6.60000</td><td>0.380000</td><td>0.150000</td><td>4.60000</td><td>0.0440000</td><td>25</td><td>78</td><td>0.993100</td><td>3.11000</td><td>0.380000</td><td>10.2000</td><td>6</td></tr><tr><td>7.20000</td><td>0.240000</td><td>0.270000</td><td>1.40000</td><td>0.0380000</td><td>31</td><td>122</td><td>0.992700</td><td>3.15000</td><td>0.460000</td><td>10.3000</td><td>6</td></tr><tr><td>6.20000</td><td>0.350000</td><td>0.0300000</td><td>1.20000</td><td>0.0640000</td><td>29</td><td>120</td><td>0.993400</td><td>3.22000</td><td>0.540000</td><td>9.10000</td><td>5</td></tr><tr><td>6.40000</td><td>0.260000</td><td>0.240000</td><td>6.40000</td><td>0.0400000</td><td>27</td><td>124</td><td>0.990300</td><td>3.22000</td><td>0.490000</td><td>12.6000</td><td>7</td></tr><tr><td>6.70000</td><td>0.250000</td><td>0.130000</td><td>1.20000</td><td>0.0410000</td><td>81</td><td>174</td><td>0.992000</td><td>3.14000</td><td>0.420000</td><td>9.80000</td><td>5</td></tr><tr><td>6.70000</td><td>0.230000</td><td>0.310000</td><td>2.10000</td><td>0.0460000</td><td>30</td><td>96</td><td>0.992600</td><td>3.33000</td><td>0.640000</td><td>10.7000</td><td>8</td></tr><tr><td>7.40000</td><td>0.240000</td><td>0.290000</td><td>10.1000</td><td>0.0500000</td><td>21</td><td>105</td><td>0.996200</td><td>3.13000</td><td>0.350000</td><td>9.50000</td><td>5</td></tr><tr><td>6.20000</td><td>0.270000</td><td>0.430000</td><td>7.80000</td><td>0.0560000</td><td>48</td><td>244</td><td>0.995600</td><td>3.10000</td><td>0.510000</td><td>9</td><td>6</td></tr><tr><td>6.80000</td><td>0.300000</td><td>0.230000</td><td>4.60000</td><td>0.0610000</td><td>50.5000</td><td>238.500</td><td>0.995800</td><td>3.32000</td><td>0.600000</td><td>9.50000</td><td>5</td></tr><tr><td>6</td><td>0.270000</td><td>0.280000</td><td>4.80000</td><td>0.0630000</td><td>31</td><td>201</td><td>0.996400</td><td>3.69000</td><td>0.710000</td><td>10</td><td>5</td></tr><tr><td>8.60000</td><td>0.230000</td><td>0.460000</td><td>1</td><td>0.0540000</td><td>9</td><td>72</td><td>0.994100</td><td>2.95000</td><td>0.490000</td><td>9.10000</td><td>6</td></tr><tr><td>6.70000</td><td>0.230000</td><td>0.310000</td><td>2.10000</td><td>0.0460000</td><td>30</td><td>96</td><td>0.992600</td><td>3.33000</td><td>0.640000</td><td>10.7000</td><td>8</td></tr><tr><td>7.40000</td><td>0.240000</td><td>0.290000</td><td>10.1000</td><td>0.0500000</td><td>21</td><td>105</td><td>0.996200</td><td>3.13000</td><td>0.350000</td><td>9.50000</td><td>5</td></tr><tr><td>7.10000</td><td>0.180000</td><td>0.360000</td><td>1.40000</td><td>0.0430000</td><td>31</td><td>87</td><td>0.989800</td><td>3.26000</td><td>0.370000</td><td>12.7000</td><td>7</td></tr><tr><td>7</td><td>0.320000</td><td>0.340000</td><td>1.30000</td><td>0.0420000</td><td>20</td><td>69</td><td>0.991200</td><td>3.31000</td><td>0.650000</td><td>12</td><td>7</td></tr><tr><td>7.40000</td><td>0.180000</td><td>0.300000</td><td>8.80000</td><td>0.0640000</td><td>26</td><td>103</td><td>0.996100</td><td>2.94000</td><td>0.560000</td><td>9.30000</td><td>5</td></tr><tr><td>6.70000</td><td>0.540000</td><td>0.280000</td><td>5.40000</td><td>0.0600000</td><td>21</td><td>105</td><td>0.994900</td><td>3.27000</td><td>0.370000</td><td>9</td><td>5</td></tr><tr><td>6.80000</td><td>0.220000</td><td>0.310000</td><td>1.40000</td><td>0.0530000</td><td>34</td><td>114</td><td>0.992900</td><td>3.39000</td><td>0.770000</td><td>10.6000</td><td>6</td></tr><tr><td>7.10000</td><td>0.200000</td><td>0.340000</td><td>16</td><td>0.0500000</td><td>51</td><td>166</td><td>0.998500</td><td>3.21000</td><td>0.600000</td><td>9.20000</td><td>6</td></tr><tr><td>7.10000</td><td>0.340000</td><td>0.200000</td><td>6.10000</td><td>0.0630000</td><td>47</td><td>164</td><td>0.994600</td><td>3.17000</td><td>0.420000</td><td>10</td><td>5</td></tr><tr><td>7.30000</td><td>0.220000</td><td>0.300000</td><td>8.20000</td><td>0.0470000</td><td>42</td><td>207</td><td>0.996600</td><td>3.33000</td><td>0.460000</td><td>9.50000</td><td>6</td></tr><tr><td>7.10000</td><td>0.430000</td><td>0.610000</td><td>11.8000</td><td>0.0450000</td><td>54</td><td>155</td><td>0.997400</td><td>3.11000</td><td>0.450000</td><td>8.70000</td><td>5</td></tr><tr><td>7.10000</td><td>0.440000</td><td>0.620000</td><td>11.8000</td><td>0.0440000</td><td>52</td><td>152</td><td>0.997500</td><td>3.12000</td><td>0.460000</td><td>8.70000</td><td>6</td></tr><tr><td>7.20000</td><td>0.390000</td><td>0.630000</td><td>11</td><td>0.0440000</td><td>55</td><td>156</td><td>0.997400</td><td>3.09000</td><td>0.440000</td><td>8.70000</td><td>6</td></tr><tr><td>6.80000</td><td>0.250000</td><td>0.310000</td><td>13.3000</td><td>0.0500000</td><td>69</td><td>202</td><td>0.997200</td><td>3.22000</td><td>0.480000</td><td>9.70000</td><td>6</td></tr><tr><td>7.10000</td><td>0.430000</td><td>0.610000</td><td>11.8000</td><td>0.0450000</td><td>54</td><td>155</td><td>0.997400</td><td>3.11000</td><td>0.450000</td><td>8.70000</td><td>5</td></tr><tr><td>7.10000</td><td>0.440000</td><td>0.620000</td><td>11.8000</td><td>0.0440000</td><td>52</td><td>152</td><td>0.997500</td><td>3.12000</td><td>0.460000</td><td>8.70000</td><td>6</td></tr><tr><td>7.20000</td><td>0.390000</td><td>0.630000</td><td>11</td><td>0.0440000</td><td>55</td><td>156</td><td>0.997400</td><td>3.09000</td><td>0.440000</td><td>8.70000</td><td>6</td></tr><tr><td>6.10000</td><td>0.270000</td><td>0.430000</td><td>7.50000</td><td>0.0490000</td><td>65</td><td>243</td><td>0.995700</td><td>3.12000</td><td>0.470000</td><td>9</td><td>5</td></tr><tr><td>6.90000</td><td>0.240000</td><td>0.330000</td><td>1.70000</td><td>0.0350000</td><td>47</td><td>136</td><td>0.990000</td><td>3.26000</td><td>0.400000</td><td>12.6000</td><td>7</td></tr><tr><td>6.90000</td><td>0.210000</td><td>0.330000</td><td>1.80000</td><td>0.0340000</td><td>48</td><td>136</td><td>0.989900</td><td>3.25000</td><td>0.410000</td><td>12.6000</td><td>7</td></tr><tr><td>7.50000</td><td>0.170000</td><td>0.320000</td><td>1.70000</td><td>0.0400000</td><td>51</td><td>148</td><td>0.991600</td><td>3.21000</td><td>0.440000</td><td>11.5000</td><td>7</td></tr><tr><td>7.10000</td><td>0.260000</td><td>0.290000</td><td>12.4000</td><td>0.0440000</td><td>62</td><td>240</td><td>0.996900</td><td>3.04000</td><td>0.420000</td><td>9.20000</td><td>6</td></tr><tr><td>6</td><td>0.340000</td><td>0.660000</td><td>15.9000</td><td>0.0460000</td><td>26</td><td>164</td><td>0.997900</td><td>3.14000</td><td>0.500000</td><td>8.80000</td><td>6</td></tr><tr><td>8.60000</td><td>0.265000</td><td>0.360000</td><td>1.20000</td><td>0.0340000</td><td>15</td><td>80</td><td>0.991300</td><td>2.95000</td><td>0.360000</td><td>11.4000</td><td>7</td></tr><tr><td>9.80000</td><td>0.360000</td><td>0.460000</td><td>10.5000</td><td>0.0380000</td><td>4</td><td>83</td><td>0.995600</td><td>2.89000</td><td>0.300000</td><td>10.1000</td><td>4</td></tr><tr><td>6</td><td>0.340000</td><td>0.660000</td><td>15.9000</td><td>0.0460000</td><td>26</td><td>164</td><td>0.997900</td><td>3.14000</td><td>0.500000</td><td>8.80000</td><td>6</td></tr><tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr></tbody></table></div>
 ```
 
 
@@ -1544,14 +1712,14 @@ Step 2. The groups have different sizes, so `:bins` and the default normalisatio
 
 
 ::: {.clay-image}
-![](statistics.correlation_distance_files/image12.png)
+![](statistics.correlation_distance_files/image13.png)
 :::
 
 
 Step 3. With the base 2 the distance is between 0 and 1. Qualities 4 and 5 are almost the same, 5 and 8 differ most:
 
 ::: {.clay-image}
-![](statistics.correlation_distance_files/image13.png)
+![](statistics.correlation_distance_files/image14.png)
 :::
 
 

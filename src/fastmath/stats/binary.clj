@@ -1,5 +1,7 @@
 (ns fastmath.stats.binary
-  "Binary measures functions"
+  "Measures of binary classification, one function per measure.
+
+  Every measure accepts a confusion matrix, a map with the keys `:tp`, `:fn`, `:fp` and `:tn`, or the four counts in this order, `tp fn fp tn`: the matrix read by rows, with the actual classes in rows, the predicted ones in columns and the positive class first. `fastmath.stats/confusion-matrix` uses the same order."
   (:refer-clojure :exclude [for fn])
   (:require [fastmath.core :as m]
             [fastmath.vector :as v]))
@@ -9,161 +11,161 @@
 
 (defn tp
   "True positive"
-  (^double [{:keys [^double tp ^double _fp ^double _fn ^double _tn]}] tp)
-  (^double [^double tp ^double _fp ^double _fn ^double _tn] tp))
+  (^double [{:keys [^double tp ^double _fn ^double _fp ^double _tn]}] tp)
+  (^double [^double tp ^double _fn ^double _fp ^double _tn] tp))
 
 (defn fp
   "False positive"
-  (^double [{:keys [^double _tp ^double fp ^double _fn ^double _tn]}] fp)
-  (^double [^double _tp ^double fp ^double _fn ^double _tn] fp))
+  (^double [{:keys [^double _tp ^double _fn ^double fp ^double _tn]}] fp)
+  (^double [^double _tp ^double _fn ^double fp ^double _tn] fp))
 
 (defn fn
   "False negative"
-  (^double [{:keys [^double _tp ^double _fp ^double fn ^double _tn]}] fn)
-  (^double [^double _tp ^double _fp ^double fn ^double _tn] fn))
+  (^double [{:keys [^double _tp ^double fn ^double _fp ^double _tn]}] fn)
+  (^double [^double _tp ^double fn ^double _fp ^double _tn] fn))
 
 (defn tn
   "True negative"
-  (^double [{:keys [^double _tp ^double _fp ^double _fn ^double tn]}] tn)
-  (^double [^double _tp ^double _fp ^double _fn ^double tn] tn))
+  (^double [{:keys [^double _tp ^double _fn ^double _fp ^double tn]}] tn)
+  (^double [^double _tp ^double _fn ^double _fp ^double tn] tn))
 
 ;;
 
 (defn p
   "Real positive"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (p tp fp fn tn))
-  (^double [^double tp ^double _fp ^double fn ^double _tn] (m/+ tp fn)))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (p tp fn fp tn))
+  (^double [^double tp ^double fn ^double _fp ^double _tn] (m/+ tp fn)))
 
 (defn n
   "Real negative"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (n tp fp fn tn))
-  (^double [^double _tp ^double fp ^double _fn ^double tn] (m/+ fp tn)))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (n tp fn fp tn))
+  (^double [^double _tp ^double _fn ^double fp ^double tn] (m/+ fp tn)))
 
 (defn pp
   "Predicted positive"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (pp tp fp fn tn))
-  (^double [^double tp ^double fp ^double _fn ^double _tn] (m/+ tp fp)))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (pp tp fn fp tn))
+  (^double [^double tp ^double _fn ^double fp ^double _tn] (m/+ tp fp)))
 
 (defn pn
   "Predicted negative"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (pn tp fp fn tn))
-  (^double [^double _tp ^double _fp ^double fn ^double tn] (m/+ fn tn)))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (pn tp fn fp tn))
+  (^double [^double _tp ^double fn ^double _fp ^double tn] (m/+ fn tn)))
 
 (defn total
   "Total"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (total tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (m/+ tp fp fn tn)))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (total tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (m/+ tp fn fp tn)))
 
 ;;
 
 (defn precision
   "Precision, positive predictive value, PPV"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (precision tp fp fn tn))
-  (^double [^double tp ^double fp ^double _fn ^double _tn] (m// tp (m/+ tp fp))))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (precision tp fn fp tn))
+  (^double [^double tp ^double _fn ^double fp ^double _tn] (m// tp (m/+ tp fp))))
 
 (defn ppv
   "Precision, positive predictive value, PPV"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (precision tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (precision tp fp fn tn)))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (precision tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (precision tp fn fp tn)))
 
 (defn fdr
   "False discovery rate"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (fdr tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (m/- 1.0 (ppv tp fp fn tn))))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (fdr tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (m/- 1.0 (ppv tp fn fp tn))))
 
 (defn for
   "False omission rate, FOR"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (for tp fp fn tn))
-  (^double [^double _tp ^double _fp ^double fn ^double tn] (m// fn (m/+ tn fn))))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (for tp fn fp tn))
+  (^double [^double _tp ^double fn ^double _fp ^double tn] (m// fn (m/+ tn fn))))
 
 (defn npv
   "Negative predictive value"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (npv tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (m/- 1.0 (for tp fp fn tn))))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (npv tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (m/- 1.0 (for tp fn fp tn))))
 
 (defn recall
   "True positive rate, TPR, recall, sensitivity, hit-rate"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (recall tp fp fn tn))
-  (^double [^double tp ^double _fp ^double fn ^double _tn] (m// tp (m/+ tp fn))))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (recall tp fn fp tn))
+  (^double [^double tp ^double fn ^double _fp ^double _tn] (m// tp (m/+ tp fn))))
 
 (defn sensitivity
   "True positive rate, TPR, recall, sensitivity, hit-rate"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (recall tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (recall tp fp fn tn)))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (recall tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (recall tp fn fp tn)))
 
 (defn tpr
   "True positive rate, TPR, recall, sensitivity, hit-rate"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (recall tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (recall tp fp fn tn)))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (recall tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (recall tp fn fp tn)))
 
 (defn hit-rate
   "True positive rate, TPR, recall, sensitivity, hit-rate"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (recall tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (recall tp fp fn tn)))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (recall tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (recall tp fn fp tn)))
 
 (defn fnr
   "False negative rate, FNR, miss-rate"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (fnr tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (m/- 1.0 (recall tp fp fn tn))))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (fnr tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (m/- 1.0 (recall tp fn fp tn))))
 
 (defn miss-rate
   "False negative rate, FNR, miss-rate"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (fnr tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (m/- 1.0 (recall tp fp fn tn))))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (fnr tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (m/- 1.0 (recall tp fn fp tn))))
 
 (defn fall-out
   "False positive rate, FPR, fall-out"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (fall-out tp fp fn tn))
-  (^double [^double _tp ^double fp ^double _fn ^double tn] (m// fp (m/+ fp tn))))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (fall-out tp fn fp tn))
+  (^double [^double _tp ^double _fn ^double fp ^double tn] (m// fp (m/+ fp tn))))
 
 (defn fpr
   "False positive rate, FPR, fall-out"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (fall-out tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (fall-out tp fp fn tn)))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (fall-out tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (fall-out tp fn fp tn)))
 
 (defn specificity
   "True negative rate, TNR, specificity, selectivity"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (specificity tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (m/- 1.0 (fall-out tp fp fn tn))))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (specificity tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (m/- 1.0 (fall-out tp fn fp tn))))
 
 (defn tnr
   "True negative rate, TNR, specificity, selectivity"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (specificity tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (specificity tp fp fn tn)))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (specificity tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (specificity tp fn fp tn)))
 
 (defn selectivity
   "True negative rate, TNR, specificity, selectivity"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (specificity tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (specificity tp fp fn tn)))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (specificity tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (specificity tp fn fp tn)))
 
 ;;
 
 (defn prevalence
   "Prevalence, p/(p+n)"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (prevalence tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn]
-   (let [-p (p tp fp fn tn)
-         -n (n tp fp fn tn)]
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (prevalence tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn]
+   (let [-p (p tp fn fp tn)
+         -n (n tp fn fp tn)]
      (m// -p (m/+ -p -n)))))
 
 (defn accuracy
   "Accuracy"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (accuracy tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn]
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (accuracy tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn]
    (let [num (m/+ tp tn)]
      (m// num (m/+ num fp fn)))))
 
 (defn error
   "Error"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (error tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn]
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (error tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn]
    (let [num (m/+ fp fn)]
      (m// num (m/+ num tp tn)))))
 
 (defn ba
   "Balanced accuracy"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (ba tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn]
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (ba tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn]
    (m/* 0.5 (m/+ (m// tp (m/+ tp fn))
                  (m// tn (m/+ tn fp))))))
 
@@ -171,22 +173,22 @@
 
 (defn lr+
   "Positive likelihood ratio"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (lr+ tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn]
-   (m// (tpr tp fp fn tn)
-        (fpr tp fp fn tn))))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (lr+ tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn]
+   (m// (tpr tp fn fp tn)
+        (fpr tp fn fp tn))))
 
 (defn lr-
   "Negative likelihood ratio"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (lr- tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn]
-   (m// (fnr tp fp fn tn)
-        (tnr tp fp fn tn))))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (lr- tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn]
+   (m// (fnr tp fn fp tn)
+        (tnr tp fn fp tn))))
 
 (defn dor
   "Diagnostic odds ratio"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (dor tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn]
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (dor tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn]
    (m// (m/* tp tn)
         (m/* fp fn))))
 
@@ -194,32 +196,32 @@
 
 (defn informedness
   "Bookmaker informedness, BM"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (informedness tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn]
-   (m/dec (m/+ (tpr tp fp fn tn)
-               (tnr tp fp fn tn)))))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (informedness tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn]
+   (m/dec (m/+ (tpr tp fn fp tn)
+               (tnr tp fn fp tn)))))
 
 (defn bm
   "Bookmaker informedness, BM"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (informedness tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (informedness tp fp fn tn)))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (informedness tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (informedness tp fn fp tn)))
 
 (defn markedness
   "Markedness, MK, deltaP"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (markedness tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn]
-   (m/dec (m/+ (ppv tp fp fn tn)
-               (npv tp fp fn tn)))))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (markedness tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn]
+   (m/dec (m/+ (ppv tp fn fp tn)
+               (npv tp fn fp tn)))))
 
 (defn mk
   "Markedness, MK, deltaP"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (markedness tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (markedness tp fp fn tn)))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (markedness tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (markedness tp fn fp tn)))
 
 (defn deltaP
   "Markedness, MK, deltaP"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (markedness tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (markedness tp fp fn tn)))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (markedness tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (markedness tp fn fp tn)))
 
 ;;
 
@@ -230,8 +232,8 @@
   denominator is undefined), matching R's `metrica::mcc` convention. Note this
   differs from scikit-learn's `matthews_corrcoef`, which returns `0.0` (with a
   warning) in that case."
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (mcc tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] 
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (mcc tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] 
    (m// (m/- (m/* tp tn)
              (m/* fp fn))
         (m/sqrt (m/* (m/+ tp fp)
@@ -242,24 +244,26 @@
 (defn phi
   "Matthews correlation coefficient, MCC, phi. Alias of [[mcc]] -- see its
   docstring for the `##NaN`-on-degenerate-input behavior."
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (mcc tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (mcc tp fp fn tn)))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (mcc tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (mcc tp fn fp tn)))
 
 ;;
 
 (defn p4
   "P4 metric, "
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (p4 tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn]
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (p4 tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn]
    (let [v4 (m/* 4.0 tn tp)]
      (m// v4 (m/+ v4 (m/* (m/+ tp tn) (m/+ fp fn)))))))
 
 (defn f1-score
   "F1 score, the harmonic mean of precision and recall: `2*tp/(2*tp+fp+fn)`.
 
+  Returns `0.0` when there are no true positives, also when nothing is predicted as positive and the precision is `##NaN`. Returns `##NaN` when there are neither actual nor predicted positives.
+
   Equivalent to [[->f-beta]] with `beta=1`. See also [[->f-inv-beta]]."
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (f1-score tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double _tn]
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (f1-score tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double _tn]
    (let [tp2 (m/* 2.0 tp)]
      (m// tp2 (m/+ tp2 fp fn)))))
 
@@ -272,8 +276,8 @@
   [^double beta]
   (let [beta2 (m/* beta beta)]
     (clojure.core/fn f-beta-score
-      (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (f-beta-score tp fp fn tn))
-      (^double [^double tp ^double fp ^double fn ^double _tn]
+      (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (f-beta-score tp fn fp tn))
+      (^double [^double tp ^double fn ^double fp ^double _tn]
        (m// (m/* (m/inc beta2) tp)
             (m/+ (m/* beta2 (m/+ tp fn)) tp fp))))))
 
@@ -282,15 +286,15 @@
   [^double beta]
   (let [beta2 (m/* beta beta)]
     (clojure.core/fn f-inv-beta-score
-      (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (f-inv-beta-score tp fp fn tn))
-      (^double [^double tp ^double fp ^double fn ^double _tn]
+      (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (f-inv-beta-score tp fn fp tn))
+      (^double [^double tp ^double fn ^double fp ^double _tn]
        (m/inc (m// (m/+ (m/* beta2 fn) fp)
                    (m/* (m/inc beta2) tp)))))))
 
 (defn adj-f-score
   "Adjusted f-score, agf"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (adj-f-score tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn]
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (adj-f-score tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn]
    (let [rec (m// tp (m/+ tp fn))
          prec (m// tp (m/+ tp fp))
          npv (m// tn (m/+ fn tn))
@@ -302,57 +306,57 @@
 
 (defn agf
   "Adjusted f-score, agf"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (adj-f-score tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (adj-f-score tp fp fn tn)))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (adj-f-score tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (adj-f-score tp fn fp tn)))
 
 ;;
 
 (defn fm
   "Fowlkes-Mallows index, FM"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (fm tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn]
-   (m/sqrt (m/* (ppv tp fp fn tn)
-                (tpr tp fp fn tn)))))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (fm tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn]
+   (m/sqrt (m/* (ppv tp fn fp tn)
+                (tpr tp fn fp tn)))))
 
 (defn gmean
   "Geometric mean score, sqrt(specificity * recall)"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (gmean tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn]
-   (m/sqrt (m/* (specificity tp fp fn tn)
-                (recall tp fp fn tn)))))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (gmean tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn]
+   (m/sqrt (m/* (specificity tp fn fp tn)
+                (recall tp fn fp tn)))))
 
 
 (defn jaccard
   "Jaccard index, threat score, TS, critical success index CSI"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (jaccard tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double _tn]
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (jaccard tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double _tn]
    (m// tp (m/+ tp fp fn))))
 
 (defn ts
   "Jaccard index, threat score, TS, critical success index CSI"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (jaccard tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (jaccard tp fp fn tn)))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (jaccard tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (jaccard tp fn fp tn)))
 
 (defn csi
   "Jaccard index, threat score, TS, critical success index CSI"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (jaccard tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn] (jaccard tp fp fn tn)))
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (jaccard tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn] (jaccard tp fn fp tn)))
 
 ;;
 
 (defn pt
   "Prevalence threshold"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (pt tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn]
-   (let [-tpr (tpr tp fp fn tn)
-         -fpr (fpr tp fp fn tn)]
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (pt tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn]
+   (let [-tpr (tpr tp fn fp tn)
+         -fpr (fpr tp fn fp tn)]
      (m// (m/- (m/sqrt (m/* -tpr -fpr)) -fpr)
           (m/- -tpr -fpr)))))
 
 (defn kappa
   "Cohen's kappa"
-  (^double [{:keys [^double tp ^double fp ^double fn ^double tn]}] (kappa tp fp fn tn))
-  (^double [^double tp ^double fp ^double fn ^double tn]
+  (^double [{:keys [^double tp ^double fn ^double fp ^double tn]}] (kappa tp fn fp tn))
+  (^double [^double tp ^double fn ^double fp ^double tn]
    (m// (m/* 2.0 (m/- (m/* tp tn) (m/* fp fn)))
         (m/+ (m/* (m/+ tp fp)
                   (m/+ fp tn))
@@ -361,8 +365,8 @@
 
 (def ^{:doc "Map from measure keyword to its corresponding function.
 
-  Every value is a function accepting either a confusion-matrix map (`:tp`/`:fp`/`:fn`/`:tn`
-  keys) or the four counts as separate arguments (`tp fp fn tn`), returning a `double`.
+  Every value is a function accepting either a confusion-matrix map (`:tp`/`:fn`/`:fp`/`:tn`
+  keys) or the four counts as separate arguments (`tp fn fp tn`), returning a `double`.
 
   Useful for looking up a measure function by name, e.g. `((measures :mcc) confusion-matrix)`.
 
@@ -478,11 +482,12 @@
   `:f-measure`, `:f-beta`.
 
   Individual measures follow their own function's corner-case behavior, e.g. `:mcc`/`:phi`
-  are `##NaN` when their denominator is zero (see [[mcc]]).
+  are `##NaN` when their denominator is zero (see [[mcc]]), while `:f1-score` and `:f-beta` are
+  `0.0` when nothing is predicted as positive and positives exist, although `:precision` is `##NaN` then.
 
   See also [[measures]] (individual measure functions), [[binary-measures-thr]]
   (the same set of measures swept across score thresholds)."
-  [{:keys [^double tp ^double fp ^double fn ^double tn]
+  [{:keys [^double tp ^double fn ^double fp ^double tn]
     :or {tp 0.0 fp 0.0 fn 0.0 tn 0.0}}]
   (let [cp (m/+ tp fn)
         cn (m/+ fp tn)
@@ -498,14 +503,12 @@
         lr+ (m// tpr fpr)
         lr- (m// fnr tnr)
         ts (m// tp (m/+ tp fn fp))
-        f-beta (clojure.core/fn ^double [^double beta] (let [b2 (m/* beta beta)]
-                                                         (m/* (m/inc b2) (m// (m/* ppv tpr)
-                                                                              (m/+ (m/* b2 ppv) tpr)))))
-        f1-score (f-beta 1.0)
-        mcc (mcc tp fp fn tn)
+        f-beta (clojure.core/fn ^double [^double beta] (double ((->f-beta beta) tp fn fp tn)))
+        f1-score (f1-score tp fn fp tn)
+        mcc (mcc tp fn fp tn)
         bm (m/dec (m/+ tpr tnr))
         mk (m/dec (m/+ ppv npv))
-        agf (agf tp fp fn tn)]
+        agf (agf tp fn fp tn)]
     {:tp tp :fp fp :fn fn :tn tn
      :cp cp :p cp
      :cn cn :n cn
@@ -544,10 +547,10 @@
      :f-beta f-beta
      :mcc mcc :phi mcc
      :bm bm :informedness bm
-     :kappa (kappa tp fp fn tn)
+     :kappa (kappa tp fn fp tn)
      :mk mk :markedness mk :deltaP mk
      :gmean (m/sqrt (m/* tnr tpr))
-     :p4 (p4 tp fp fn tn)
+     :p4 (p4 tp fn fp tn)
      :adj-f-score agf :agf agf}))
 
 (defn binary-measures-thr
@@ -625,19 +628,17 @@
                    (m// tp (m/+ tp fn fp))) -tp -fn -fp)] 
      {:p p :n n :total total :prevalence (m// p total)
       :tp -tp :fp -fp :fn -fn :tn -tn
-      :accuracy (map accuracy -tp -fp -fn -tn)
-      :error (map error -tp -fp -fn -tn)
+      :accuracy (map accuracy -tp -fn -fp -tn)
+      :error (map error -tp -fn -fp -tn)
       :tpr tpr :recall tpr :sensitivity tpr
       :fnr fnr :miss-rate fnr
       :fpr fpr :fall-out fpr
       :tnr tnr :specificity tnr
       :ppv ppv :precision ppv
       :fdr fdr :for for :npv npv
-      :mcc (map mcc -tp -fp -fn -tn)
-      :f1-score (map (clojure.core/fn [^double tp ^double fp ^double fn]
-                       (let [tp2 (m/* 2.0 tp)]
-                         (m// tp2 (m/+ tp2 fp fn)))) -tp -fp -fn)
-      :kappa (map kappa -tp -fp -fn -tn)
+      :mcc (map mcc -tp -fn -fp -tn)
+      :f1-score (map f1-score -tp -fn -fp -tn)
+      :kappa (map kappa -tp -fn -fp -tn)
       :fm (v/sqrt (v/emult ppv tpr))
       :ts ts :jaccard ts
       :thr (reverse thr)})))

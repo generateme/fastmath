@@ -73,6 +73,30 @@
     (t/is (m/delta= 0.0 (sut/entropy (repeat 10 :a))))
     (t/is (m/nan? (sut/theils-u (repeat 10 :a) (mtcars :am) :group1)))))
 
+(t/deftest entropy-of-table-test
+  (let [table (sut/contingency-table (mtcars :cyl) (mtcars :gear))
+        rows (for [cyl [4 6 8]] (for [gear [3 4 5]] (get table [cyl gear] 0)))]
+    (t/testing "the map and the rows, with an empty cell, give the values of the sequences"
+      (doseq [ct [table rows (assoc table [8 4] 0)]]
+        (t/is (m/delta= (sut/joint-entropy (mtcars :cyl) (mtcars :gear)) (sut/joint-entropy ct)))
+        (t/is (m/delta= (sut/joint-entropy (mtcars :cyl) (mtcars :gear) 2) (sut/joint-entropy ct 2)))
+        (t/is (m/delta= (sut/mutual-information (mtcars :cyl) (mtcars :gear)) (sut/mutual-information ct)))
+        (t/is (m/delta= (sut/mutual-information (mtcars :cyl) (mtcars :gear) 2) (sut/mutual-information ct 2)))
+        (t/is (m/delta= 0.3504371541 (sut/theils-u ct)))
+        (t/are [dir res] (m/delta= res (sut/theils-u ct dir))
+          :symmetric 0.3504371541
+          :group1    0.3424817995
+          :group2    0.3587708805))))
+  (t/testing "independent, identical and constant variables"
+    (t/is (m/delta= 0.0 (sut/mutual-information [[10 20] [20 40]])))
+    (t/is (m/delta= 1.0 (sut/theils-u [[10 0] [0 20]])))
+    (t/is (m/delta= 1.0 (sut/mutual-information [[10 0] [0 10]] 2)))
+    (t/is (m/nan? (sut/theils-u [[10 20]] :group1)))
+    (t/is (m/delta= 0.0 (sut/theils-u [[10 20]] :group2)))
+    (t/is (m/nan? (sut/theils-u [[10]]))))
+  (t/testing "a count of zero adds nothing"
+    (t/is (m/delta= 0.0 (sut/entropy {:a 5 :b 0})))))
+
 ;; 2x2 contingency
 (def c2x2 (sut/contingency-2x2-measures-all 70 2 4 40))
 

@@ -520,8 +520,10 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<p>The thresholds of Cliff’s δ are credited to Romano et al.&nbsp;(2006). Those of η² are the thresholds of f, converted and rounded:</p>
-<p><span class="math display">\[\eta^2 = \frac{f^2}{1 + f^2}\]</span></p>
+<p>The thresholds of Cliff’s δ are credited to Romano et al.&nbsp;(2006).</p>
+<p>Cohen’s f and η² describe the same effect, the differences of several groups, on two scales. η² (<code>anova-eta-sq</code>) is the share of the variance explained by the groups, and <span class="math inline">\(f^2\)</span> is the ratio of the explained variance to the rest. One can be computed from the other:</p>
+<p><span class="math display">\[f^2 = \frac{\eta^2}{1 - \eta^2}, \quad \eta^2 = \frac{f^2}{1 + f^2}\]</span></p>
+<p>So the thresholds 0.1, 0.25 and 0.4 of f give those of η², rounded in the table to 0.01, 0.06 and 0.14:</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [f] (<span class="kw">/</span> (<span class="kw">*</span> f f) (<span class="kw">inc</span> (<span class="kw">*</span> f f)))) [<span class="fl">0.1</span> <span class="fl">0.25</span> <span class="fl">0.4</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -562,7 +564,9 @@ window.Quarto = {
 <li><code>:avg</code>, each group counts the same:</li>
 </ul>
 <p><span class="math display">\[s_p^2 = \frac{1}{k} \sum_j s_j^2\]</span></p>
-<p><code>pooled-stddev</code> is the root of <code>pooled-variance</code>. <code>pooled-mad</code> resists outliers: it subtracts the median of each group, takes the median absolute deviation of all these values together and multiplies it by a constant.</p>
+<p><code>pooled-stddev</code> is the root of <code>pooled-variance</code>. <code>pooled-mad</code> resists outliers: it is the median of the distances of all the values from the medians of their own groups, multiplied by a constant <span class="math inline">\(c\)</span>:</p>
+<p><span class="math display">\[c \cdot \underset{i,\,j}{\text{median}}\ \lvert x_{ij} - \text{median}(x_j) \rvert\]</span></p>
+<p>where <span class="math inline">\(x_j\)</span> is the group <span class="math inline">\(j\)</span> and <span class="math inline">\(x_{ij}\)</span> its value <span class="math inline">\(i\)</span>.</p>
 <p>The calls, all return a double:</p>
 <ul>
 <li><code>(pooled-variance groups)</code>, <code>(pooled-variance groups method)</code> - pooled variance.</li>
@@ -595,7 +599,7 @@ window.Quarto = {
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>const</code></td>
-<td style="text-align: left;">the scale of the MAD</td>
+<td style="text-align: left;">the constant <span class="math inline">\(c\)</span></td>
 <td style="text-align: left;">a number, default 1.4826, which gives the standard deviation of normal data</td>
 </tr>
 </tbody>

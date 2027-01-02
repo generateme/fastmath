@@ -450,52 +450,74 @@
          n (sum freqs)]
      (m/- (sum (map (fn [^double c]
                       (let [p (m// c n)]
-                        (m/* p (double (log-fn p)))))
+                        (if (m/zero? p) 0.0 (m/* p (double (log-fn p))))))
                     freqs))))))
 
 (defn joint-entropy
-  "Calculates the joint Shannon entropy H(X,Y) of the empirical joint distribution of two sequences.
+  "Calculates the joint Shannon entropy H(X,Y) of the empirical joint distribution of two sequences or of a contingency table.
 
   The joint entropy quantifies the total uncertainty contained in the pair of variables `(group1, group2)` considered together.
 
   Parameters:
 
   - `group1`, `group2` (sequences): Two sequences of (typically categorical) observations of the same length, paired by index.
+  - `contingency-table` (map or sequence of sequences): A table of counts, as returned by [[contingency-table]] for two sequences or the rows of counts, instead of `group1` and `group2`.
   - `log-base` (double, optional): The logarithm base used, see [[entropy]]. Defaults to `e`.
 
   Returns the calculated joint Shannon entropy as a double, always `>= 0.0`. Always `>= max(H(group1), H(group2))` and `<= H(group1) + H(group2)`.
 
   See also [[entropy]], [[mutual-information]], [[theils-u]], [[contingency-table]]."
-  (^double [group1 group2] (joint-entropy group1 group2 m/E))
+  (^double [contingency-table] (entropy (infer-ct contingency-table)))
+  (^double [contingency-table-or-group1 log-base-or-group2]
+   (if (number? log-base-or-group2)
+     (entropy (infer-ct contingency-table-or-group1) log-base-or-group2)
+     (joint-entropy contingency-table-or-group1 log-base-or-group2 m/E)))
   (^double [group1 group2 log-base]
    (entropy (contingency-table group1 group2) log-base)))
 
+(defn- table-entropies
+  "Entropy of the rows, of the columns and of the cells of a contingency table."
+  [ct log-base]
+  (let [ct (infer-ct ct)
+        {:keys [rows cols]} (contingency-table->marginals ct)]
+    [(entropy (into {} rows) log-base) (entropy (into {} cols) log-base) (entropy ct log-base)]))
+
+(defn- shared-information
+  "Mutual information from the entropies of both variables and of the pairs."
+  ^double [[^double hx ^double hy ^double hxy]]
+  (m/- (m/+ hx hy) hxy))
+
 (defn mutual-information
-  "Calculates the mutual information I(X;Y) between two sequences.
+  "Calculates the mutual information I(X;Y) between two sequences or the rows and the columns of a contingency table.
 
   Mutual information quantifies the amount of information (in nats, by default) obtained about one variable through observing the other. It is `0.0` when the two variables are (empirically) independent, and is defined as `H(group1) + H(group2) - H(group1, group2)`.
 
   Parameters:
 
   - `group1`, `group2` (sequences): Two sequences of (typically categorical) observations of the same length, paired by index.
+  - `contingency-table` (map or sequence of sequences): A table of counts, as returned by [[contingency-table]] for two sequences or the rows of counts, instead of `group1` and `group2`.
   - `log-base` (double, optional): The logarithm base used, see [[entropy]]. Defaults to `e`.
 
   Returns the calculated mutual information as a double. Always `>= 0.0`, and `<= min(H(group1), H(group2))`.
 
   See also [[entropy]], [[joint-entropy]], [[theils-u]] (a normalized version of mutual information)."
-  (^double [group1 group2] (mutual-information group1 group2 m/E))
+  (^double [contingency-table] (shared-information (table-entropies contingency-table m/E)))
+  (^double [contingency-table-or-group1 log-base-or-group2]
+   (if (number? log-base-or-group2)
+     (shared-information (table-entropies contingency-table-or-group1 log-base-or-group2))
+     (mutual-information contingency-table-or-group1 log-base-or-group2 m/E)))
   (^double [group1 group2 log-base]
-   (m/- (m/+ (entropy group1 log-base) (entropy group2 log-base))
-        (joint-entropy group1 group2 log-base))))
+   (shared-information (table-entropies (contingency-table group1 group2) log-base))))
 
 (defn theils-u
-  "Calculates Theil's U, the uncertainty coefficient, an entropy-based measure of association between two categorical sequences.
+  "Calculates Theil's U, the uncertainty coefficient, an entropy-based measure of association between two categorical sequences or the rows and the columns of a contingency table.
 
   Theil's U normalizes the mutual information ([[mutual-information]]) between `group1` and `group2` by an entropy term, so that (unlike raw mutual information) it always lies within `[0.0, 1.0]`, making it comparable across different pairs of variables. It answers the question: what proportion of one variable's uncertainty is resolved by knowing the other?
 
   Parameters:
 
   - `group1`, `group2` (sequences): Two sequences of categorical observations of the same length, paired by index.
+  - `contingency-table` (map or sequence of sequences): A table of counts, as returned by [[contingency-table]] for two sequences or the rows of counts, instead of `group1` (the rows) and `group2` (the columns).
   - `direction` (keyword, optional): Which entropy to normalize by. Defaults to `:symmetric`.
     - `:symmetric` (default): `2 * I(group1;group2) / (H(group1) + H(group2))`. A symmetric coefficient, `U(group1,group2) = U(group2,group1)`.
     - `:group1`: `I(group1;group2) / H(group1)`. The proportion of `group1`'s uncertainty explained by `group2` (asymmetric).
@@ -511,16 +533,18 @@
   Corner case: if the entropy used for normalization (`H(group1)` for `:group1`, `H(group2)` for `:group2`, or both for `:symmetric`) is `0.0` (i.e. the corresponding sequence has only a single distinct value), the result is `NaN` (division by zero), matching common implementations (e.g. R's `DescTools::UncertCoef`).
 
   See also [[mutual-information]], [[entropy]], [[cramers-v]], [[tschuprows-t]], [[cohens-w]] (chi-squared-based association measures for comparison)."
-  (^double [group1 group2] (theils-u group1 group2 :symmetric))
+  (^double [contingency-table] (theils-u contingency-table :symmetric))
+  (^double [contingency-table-or-group1 direction-or-group2]
+   (if (keyword? direction-or-group2)
+     (let [[^double hx ^double hy :as entropies] (table-entropies contingency-table-or-group1 m/E)
+           mi (shared-information entropies)]
+       (case direction-or-group2
+         :group1 (if (m/zero? hx) ##NaN (m// mi hx))
+         :group2 (if (m/zero? hy) ##NaN (m// mi hy))
+         (if (m/zero? (m/+ hx hy)) ##NaN (m// (m/* 2.0 mi) (m/+ hx hy)))))
+     (theils-u contingency-table-or-group1 direction-or-group2 :symmetric)))
   (^double [group1 group2 direction]
-   (let [hx (entropy group1)
-         hy (entropy group2)
-         hxy (joint-entropy group1 group2)
-         mi (m/- (m/+ hx hy) hxy)]
-     (case direction
-       :group1 (if (m/zero? hx) ##NaN (m// mi hx))
-       :group2 (if (m/zero? hy) ##NaN (m// mi hy))
-       (if (m/zero? (m/+ hx hy)) ##NaN (m// (m/* 2.0 mi) (m/+ hx hy)))))))
+   (theils-u (contingency-table group1 group2) (or direction :symmetric))))
 
 (defn cohens-kappa
   "Calculates Cohen's Kappa coefficient (κ), a statistic that measures inter-rater

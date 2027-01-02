@@ -2926,7 +2926,8 @@ window.Quarto = {
 </section>
 <section id="fastmath.stats.binary" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="fastmath.stats.binary"><code>fastmath.stats.binary</code></h3>
-<p>Binary measures functions</p>
+<p>Measures of binary classification, one function per measure.</p>
+<p>Every measure accepts a confusion matrix, a map with the keys <code>:tp</code>, <code>:fn</code>, <code>:fp</code> and <code>:tn</code>, or the four counts in this order, <code>tp fn fp tn</code>: the matrix read by rows, with the actual classes in rows, the predicted ones in columns and the positive class first. <code>fastmath.stats/confusion-matrix</code> uses the same order.</p>
 </section>
 <section id="fastmath.stats.bootstrap" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="fastmath.stats.bootstrap"><code>fastmath.stats.bootstrap</code></h3>

@@ -36,8 +36,8 @@
 
 (book/defined-functions "Tables" '[contingency-table rows->contingency-table contingency-table->marginals])
 
-;; A table is a map from a pair `[row column]` to a count. The measures of association and agreement accept it, the rows of
-;; counts, or two sequences of paired observations. The entropy of pairs needs the two sequences.
+;; A table is a map from a pair `[row column]` to a count. The measures of association, entropy and agreement of this
+;; page accept it in this form, as rows of counts, or as two sequences of paired observations.
 ;;
 ;; The calls:
 ;;
@@ -82,6 +82,23 @@ cylinders-gears
 ;; Most of the 8-cylinder cars have 3 gears. The cell of 8 cylinders and 4 gears is empty: such a pair is not in the
 ;; map.
 
+;; #### Three forms of a table
+
+;; The same table as rows of counts, a row for 4, 6 and 8 cylinders, a column for 3, 4 and 5 gears:
+
+(def cylinders-gears-rows [[1 8 2] [2 4 1] [12 0 2]])
+
+(s/rows->contingency-table cylinders-gears-rows)
+
+;; The keys are now the numbers of the rows and the columns. A measure, here `cramers-v` from
+;; [Association](#association), gives the same value for the two sequences, the map and the rows:
+
+(s/cramers-v cylinders gears)
+
+(s/cramers-v cylinders-gears)
+
+(s/cramers-v cylinders-gears-rows)
+
 ;; #### From counts
 
 ;; The hair and eye colours of 592 students come already counted, also by sex. Add up both sexes:
@@ -94,6 +111,8 @@ cylinders-gears
 
 (def hair-eyes
   (reduce (fn [table {:keys [Hair Eye Freq]}] (update table [Hair Eye] (fnil + 0) (long Freq))) {} students))
+
+hair-eyes
 
 (charts/heat-table hair-eyes {:title "Hair and eye colours of 592 students" :color "students" :x "eyes" :y "hair"})
 
@@ -141,6 +160,8 @@ cylinders-gears
 ;; * `:measures` - the measures of association and agreement, see the tables below;
 ;; * `:p-values` - the p-values of `:chi2`, `:yates` and `:cochran-mantel-haenszel`.
 
+(s/contingency-2x2-measures-all 30 10 5 55)
+
 ;; #### Risks
 
 ;; The share of events is the risk: $\text{EER} = a / r_1$ in the exposed group and $\text{CER} = c / r_2$ in the
@@ -163,6 +184,11 @@ cylinders-gears
 ;; 189 of them had a heart attack:
 
 (def aspirin (s/contingency-2x2-measures-all 104 10933 189 10845))
+
+(let [{:keys [n] {:keys [a b c d]} :table {:keys [row1 row2 col1 col2]} :marginals} aspirin]
+  (book/table ["" "heart attack" "no heart attack" "total"]
+              (for [[label & counts] [["aspirin" a b row1] ["placebo" c d row2] ["total" col1 col2 n]]]
+                (into [label] (map (fn [count] (format "%.0f" (double count))) counts)))))
 
 (select-keys (:risk aspirin) [:EER :CER :RR :RRR :ARR :NNT])
 
@@ -346,12 +372,16 @@ odds-ratio-interval
 ;; The calls, all return a double:
 ;;
 ;; * `(entropy xs)`, `(entropy xs log-base)` - entropy.
-;; * `(joint-entropy group1 group2)`, `(joint-entropy group1 group2 log-base)` - entropy of pairs.
-;; * `(mutual-information group1 group2)`, `(mutual-information group1 group2 log-base)` - shared information.
-;; * `(theils-u group1 group2)`, `(theils-u group1 group2 direction)` - shared information as a share.
+;; * `(joint-entropy group1 group2)`, `(joint-entropy group1 group2 log-base)`, `(joint-entropy contingency-table)`,
+;;   `(joint-entropy contingency-table log-base)` - entropy of pairs.
+;; * `(mutual-information group1 group2)`, `(mutual-information group1 group2 log-base)`, `(mutual-information
+;;   contingency-table)`, `(mutual-information contingency-table log-base)` - shared information.
+;; * `(theils-u group1 group2)`, `(theils-u group1 group2 direction)`, `(theils-u contingency-table)`,
+;;   `(theils-u contingency-table direction)` - shared information as a share.
 
 (book/parameters [{:name "`xs`" :meaning "the observations" :values "a sequence of any values, or a map from a value to its count"}
-                  {:name "`group1`, `group2`" :meaning "paired observations of $X$ and $Y$" :values "sequences of the same length, not a table"}
+                  {:name "`group1`, `group2`" :meaning "paired observations of $X$ and $Y$" :values "sequences of any values, of the same length"}
+                  {:name "`contingency-table`" :meaning "a table, $X$ in the rows and $Y$ in the columns" :values "a map or rows of counts"}
                   {:name "`log-base`" :meaning "the unit" :values "a number above 1; default $e$, nats; 2, bits; 10, digits"}
                   {:name "`direction`" :meaning "whose uncertainty" :values "`:symmetric` (default) - the average of both; `:group1` - $U(X \\mid Y)$; `:group2` - $U(Y \\mid X)$"}])
 
@@ -369,6 +399,8 @@ odds-ratio-interval
 (def months (range 1 13))
 
 (def seasons (map (fn [month] (nth [:winter :spring :summer :autumn] (quot (mod month 12) 3))) months))
+
+(map vector months seasons)
 
 (map (fn [direction] [direction (m/approx (s/theils-u months seasons direction) 4)]) [:group1 :group2 :symmetric])
 
@@ -388,6 +420,9 @@ odds-ratio-interval
  (s/mutual-information [1 1 2 2] [1 2 1 2])
  (s/mutual-information [1 1 2 2] [:a :a :b :b])
  (s/theils-u [1 1 2 2] [:a :a :b :b])
+ (s/joint-entropy [[1 1] [1 1]] 2)
+ (s/mutual-information {[:a :x] 10 [:b :y] 10})
+ (s/theils-u [[10 5] [0 15]] :group2)
  (s/theils-u [1 1 1] [1 2 3] :group1))
 
 ;; ## Agreement
@@ -437,6 +472,8 @@ odds-ratio-interval
 (defn graded-table [rows]
   (into {} (for [[grade1 row] (map vector grades rows) [grade2 n] (map vector grades row)] [[grade1 grade2] n])))
 
+(graded-table close-raters)
+
 (charts/arrange (for [[label rows] [["disagree by one grade" close-raters] ["confuse bad with good" distant-raters]]]
                   (charts/heat-table (graded-table rows) {:rows grades :columns grades :title label :color "reports" :x "rater 2" :y "rater 1"}))
                 {:columns 2})
@@ -485,29 +522,25 @@ odds-ratio-interval
 (defn wide-table [t]
   (for [i (range 2)] (for [j (range 4)] (long (+ (* 200 (- 10 t) 0.1) (if (= i (quot j 2)) (* 40 t) 0))))))
 
-[(square-table 0) (square-table 5) (square-table 10)]
-
-[(wide-table 0) (wide-table 5) (wide-table 10)]
-
-(defn table->pairs [rows]
-  (mapcat (fn [[pair n]] (repeat n pair)) (s/rows->contingency-table rows)))
-
-(defn theils-u-of-table [rows]
-  (let [pairs (table->pairs rows)] (s/theils-u (map first pairs) (map second pairs))))
+(charts/arrange (for [[label table-of] [["4×4" square-table] ["2×4" wide-table]]
+                      t [0 5 10]]
+                  (charts/heat-table (s/rows->contingency-table (table-of t))
+                                     {:colour-domain [0 400] :title (str label ", t = " (/ t 10.0)) :color "count" :x "column" :y "row"}))
+                {:columns 3 :height 620 :title "Independent variables, half of a relation, a perfect relation"})
 
 (defn association-curves [table-of]
   (for [[label f] [["cohens-w" s/cohens-w] ["cramers-v" s/cramers-v] ["tschuprows-t" s/tschuprows-t]
-                   ["cramers-c" s/cramers-c] ["theils-u" theils-u-of-table]]]
+                   ["cramers-c" s/cramers-c] ["theils-u" s/theils-u]]]
     [label (for [t (range 11)] [(/ t 10.0) (f (table-of t))])]))
 
-(charts/arrange [(charts/series (association-curves square-table) {:title "Table 4×4" :x "t" :y "measure"})
-                 (charts/series (association-curves wide-table) {:title "Table 2×4" :x "t" :y "measure"})]
-                {:columns 2 :height 420})
+(charts/series-panels [["table 4×4" (association-curves square-table)] ["table 2×4" (association-curves wide-table)]]
+                      {:title "Measures of the same relation in two tables" :x "t" :y "measure" :height 420})
 
 ;; * Cramér's V grows from 0 to 1 in proportion to $t$ in both tables. In samples of this size the corrected version is
 ;;   almost the same.
-;; * T equals V in the square table, where its line covers that of V, and does not reach 1 in the wide one.
-;; * C stays below 1, w exceeds 1 in the square table.
+;; * T equals V in the 4×4 table, where its line covers that of V, and does not reach 1 in the 2×4 one.
+;; * w equals V in the 2×4 table, because the smaller dimension minus one is 1. There its line is covered by that of V.
+;; * C stays below 1, w exceeds 1 in the 4×4 table.
 ;; * Theil's U is small for weak relations. Its values can't be compared with those of V.
 
 ;; #### Independent variables in small samples

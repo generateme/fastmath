@@ -3,6 +3,7 @@
   (:require [fastmath.stats :as s]
             [fastmath.core :as m]
             [fastmath.random :as r]
+            [fastmath.distance :as dist]
             [fastmath.dev.clay.book :as book]
             [fastmath.dev.clay.charts :as charts]
             [fastmath.dev.clay.data :as data]
@@ -26,7 +27,8 @@
 ;; * **Use cases**: a distance between wines measured in different units, and an interval for a typical concentration.
 
 (require '[fastmath.stats :as s]
-         '[fastmath.core :as m])
+         '[fastmath.core :as m]
+         '[fastmath.distance :as dist])
 
 ;; ## Scaling
 
@@ -134,7 +136,7 @@
 
 (data/source-note :winequality)
 
-(def sugar (map (keyword "residual sugar") wines))
+(def sugar (map :residual-sugar wines))
 
 (def limited-sugar [["original" sugar] ["trim" (s/trim sugar 0.05)] ["winsor" (s/winsor sugar 0.05)]])
 
@@ -403,7 +405,7 @@ results-lambda
 
 ;; Step 1:
 
-(def wine-columns [(keyword "residual sugar") :alcohol :pH])
+(def wine-columns [:residual-sugar :alcohol :pH])
 
 (def raw-columns (map (fn [column] (map column wines)) wine-columns))
 
@@ -419,8 +421,7 @@ results-lambda
 ;; Step 3:
 
 (defn nearest-wine [rows]
-  (let [target (first rows)
-        distance (fn [row] (reduce + (map (fn [a b] (* (- a b) (- a b))) row target)))]
+  (let [distance (fn [row] (dist/euclidean-sq row (first rows)))]
     (->> (map-indexed vector rows)
          (remove (fn [[_ row]] (zero? (distance row))))
          (apply min-key (fn [[_ row]] (distance row)))

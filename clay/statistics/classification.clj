@@ -3,6 +3,7 @@
   (:require [fastmath.stats :as s]
             [fastmath.stats.binary :as binary]
             [fastmath.core :as m]
+            [fastmath.distance :as dist]
             [fastmath.dev.clay.book :as book]
             [fastmath.dev.clay.charts :as charts]
             [fastmath.dev.clay.data :as data]
@@ -27,7 +28,8 @@
 
 (require '[fastmath.stats :as s]
          '[fastmath.stats.binary :as binary]
-         '[fastmath.core :as m])
+         '[fastmath.core :as m]
+         '[fastmath.distance :as dist])
 
 ;; ## Confusion matrix
 
@@ -181,6 +183,14 @@ outcome-matrix
 ;;
 ;; $$\text{MCC} = \frac{TP \cdot TN - FP \cdot FN}{\sqrt{(TP + FP)(TP + FN)(TN + FP)(TN + FN)}}$$
 
+;; All the values for the classifier of the blood marker:
+
+(book/table ["key" "value" "key" "value" "key" "value"]
+            (for [row (partition 3 3 (repeat nil) (sort-by key (s/binary-measures-all outcome-matrix)))]
+              (mapcat (fn [[k v]] (cond (nil? k) ["" ""]
+                                        (fn? v) [(str "`" k "`") "a function"]
+                                        :else [(str "`" k "`") (str (m/approx v 4))])) row)))
+
 ;; #### Careful and sensitive
 
 ;; A higher threshold for the marker finds fewer patients and raises fewer false alarms:
@@ -202,7 +212,7 @@ outcome-matrix
 ;; $F_2$ prefers the lowest threshold, $F_{0.5}$ the highest.
 
 (book/warning "No positive predictions"
-              "A classifier which never predicts the positive class has no precision: `:precision`, `:f-measure`, `:mcc` and others are `NaN`. The single function `f1-score` returns 0 in this case.")
+              "A classifier which never predicts the positive class has no precision: `:precision`, `:mcc` and others are `NaN`. `:f1-score` and `:f-beta` are 0, because all the positive cases are missed. `binary-measures-thr` starts with such a case and gives there the precision of the next threshold, so that the curve has a beginning.")
 
 (book/examples
  (:recall (s/binary-measures 30 10 5 55))
@@ -210,12 +220,13 @@ outcome-matrix
  (:accuracy (s/binary-measures [1 1 0 0] [1 0 1 0]))
  (:recall (s/binary-measures [:a :a :b] [:a :b :b] :a))
  (:lr+ (s/binary-measures-all 30 10 5 55))
+ (:precision (s/binary-measures {:fn 2 :tn 10}))
  (:f-measure (s/binary-measures {:fn 2 :tn 10})))
 
 ;; ## Single measures
 
 (book/defined-functions "Single measures"
-  '[["counts" [binary/tp binary/fp binary/fn binary/tn binary/p binary/n binary/pp binary/pn binary/total binary/prevalence]]
+  '[["counts" [binary/tp binary/fn binary/fp binary/tn binary/p binary/n binary/pp binary/pn binary/total binary/prevalence]]
     ["rates" [binary/recall binary/sensitivity binary/tpr binary/hit-rate binary/specificity binary/tnr binary/selectivity
               binary/fall-out binary/fpr binary/miss-rate binary/fnr binary/precision binary/ppv binary/npv binary/fdr binary/for]]
     ["combined" [binary/accuracy binary/error binary/ba binary/f1-score binary/->f-beta binary/->f-inv-beta binary/adj-f-score binary/agf
@@ -229,7 +240,7 @@ outcome-matrix
 ;;
 ;; The calls. `measure` is any function of the groups "counts", "rates" and "combined" except the two with an arrow:
 ;;
-;; * `(measure confusion-matrix)`, `(measure tp fp fn tn)` - return a double.
+;; * `(measure confusion-matrix)`, `(measure tp fn fp tn)` - return a double.
 ;; * `(->f-beta beta)` - returns the measure $F_\beta$, a function with the calls above.
 ;; * `(->f-inv-beta beta)` - returns the measure $1/F_\beta$, for methods which look for a minimum.
 ;; * `measures` - a map from a key to its function, for the choice by name.
@@ -242,18 +253,10 @@ outcome-matrix
 ;;   [Thresholds](#thresholds).
 
 (book/parameters [{:name "`confusion-matrix`" :meaning "the counts" :values "a map with all the keys `:tp`, `:fn`, `:fp`, `:tn`, e.g. from `s/confusion-matrix`; `infer-confusion-matrix` accepts the other representations"}
-                  {:name "`tp`, `fp`, `fn`, `tn`" :meaning "the counts, **column by column**" :values "numbers"}
+                  {:name "`tp`, `fn`, `fp`, `tn`" :meaning "the counts, row by row, as in `confusion-matrix`" :values "numbers"}
                   {:name "`beta`" :meaning "the weight $\\beta$ of recall" :values "a positive number; above 1 recall is more important, below 1 precision"}
                   {:name "`xs`, `labels`, `true-value`" :meaning "labels and the positive class" :values "as `actual` and `encode-true` of `confusion-matrix`"}
                   {:name "`t`, `p`" :meaning "the actual and the predicted value" :values "`true` or `false`"}])
-
-(book/warning "Two orders of the counts"
-              (str "The functions of `fastmath.stats.binary` take the counts as `tp fp fn tn`, while `confusion-matrix` and `binary-measures` of `fastmath.stats` "
-                   "take them as `tp fn fp tn`. Pass a map to avoid mistakes."))
-
-;; The same counts in both orders:
-
-[(:precision (s/binary-measures 30 10 5 55)) (binary/precision 30 5 10 55) (binary/precision {:tp 30 :fn 10 :fp 5 :tn 55})]
 
 ;; #### Chosen by name
 
@@ -263,7 +266,7 @@ outcome-matrix
 
 (book/examples
  (binary/recall {:tp 30 :fn 10 :fp 5 :tn 55})
- (binary/specificity 30 5 10 55)
+ (binary/specificity 30 10 5 55)
  ((binary/->f-beta 2) {:tp 30 :fn 10 :fp 5 :tn 55})
  ((binary/->f-inv-beta 2) {:tp 30 :fn 10 :fp 5 :tn 55})
  (binary/binary-process-list [0 1 2])
@@ -303,16 +306,29 @@ outcome-matrix
                   {:name "`scores`" :meaning "the scores, higher for the positive class" :values "numbers, one per label"}
                   {:name "`true-value`" :meaning "which labels are positive" :values "as `encode-true` of `confusion-matrix`"}
                   {:name "`performance`" :meaning "the result of `binary-measures-thr`" :values "a map"}
-                  {:name "`x-axis`, `y-axis`" :meaning "the coordinates of the curve" :values "keys of `performance`, sequences of numbers, or functions of the four counts `tp fp fn tn`"}])
+                  {:name "`x-axis`, `y-axis`" :meaning "the coordinates of the curve" :values "keys of `performance`, sequences of numbers, or functions of the four counts `tp fn fp tn`"}])
 
 ;; The map of `binary-measures-thr` has the numbers `:p`, `:n`, `:total`, `:prevalence`, and the sequences below. They
 ;; go from the highest threshold, and start with an infinite one, for which nothing is positive:
 ;;
 ;; * `:thr` - the thresholds, a case is positive when its score is **equal or higher**;
-;; * `:tp`, `:fp`, `:fn`, `:tn` - the counts;
+;; * `:tp`, `:fn`, `:fp`, `:tn` - the counts;
 ;; * `:recall`, `:sensitivity`, `:tpr`, `:miss-rate`, `:fnr`, `:fall-out`, `:fpr`, `:specificity`, `:tnr`, `:precision`,
 ;;   `:ppv`, `:npv`, `:fdr`, `:for` - the rates;
 ;; * `:accuracy`, `:error`, `:f1-score`, `:mcc`, `:kappa`, `:fm`, `:jaccard`, `:ts` - the combined measures.
+
+;; Five cases, three of them positive. Each row is one threshold and the classifier it makes:
+
+(def five-cases (s/binary-measures-thr [1 0 1 1 0] [0.9 0.7 0.6 0.4 0.2]))
+
+(let [columns [:thr :tp :fn :fp :tn :recall :fall-out :precision :f1-score]]
+  (book/table (map (fn [k] (str "`" k "`")) columns)
+              (apply map (fn [& row] (map (fn [v] (if (m/inf? v) "∞" (str (m/approx v 3)))) row)) ((apply juxt columns) five-cases))))
+
+;; From the top to the bottom the threshold falls, more cases are positive, so both the recall and the false alarms
+;; grow.
+;;
+;; Two markers of the patients with the haemorrhage:
 
 (def s100b-performance (s/binary-measures-thr outcomes s100b "Poor"))
 
@@ -330,8 +346,16 @@ outcome-matrix
             (for [[label performance] [["S100B" s100b-performance] ["NDKA" ndka-performance]]]
               [label (format "%.3f" (s/auc performance)) (format "%.3f" (s/auc performance :recall :precision))]))
 
-;; The marker S100B orders the patients better than NDKA. A random classifier has the area 0.5 under the ROC curve, and
-;; the prevalence, here 0.363, under the precision-recall curve.
+;; Each point of a curve is one threshold, from the highest on the left to the lowest on the right:
+;;
+;; * **ROC**: the best corner is the upper left one, all the positive cases found without a false alarm.
+;; * **Precision-recall**: the best corner is the upper right one, all the positive cases found and every alarm right.
+;; * The **dashed line** is a random classifier. On the ROC chart it is the diagonal, as it finds the same part of the
+;;   positive and of the negative cases, with the area 0.5. On the other chart its precision is always the prevalence,
+;;   here 0.363, which is also its area.
+;;
+;; The curve of S100B lies above that of NDKA almost everywhere and has the larger areas, so it orders the patients
+;; better.
 ;;
 ;; `auc-roc` gives the same area without the curve:
 
@@ -476,8 +500,8 @@ outcome-matrix
 ;; threshold itself. Its counts are whole numbers, `m/rint` removes the rounding errors of the fractions before:
 
 (def threshold-rows
-  (->> (apply map (fn [thr & counts] (into {:thr thr} (map vector [:tp :fp :fn :tn] (map m/rint counts))))
-              ((juxt :thr :tp :fp :fn :tn) s100b-performance))
+  (->> (apply map (fn [thr & counts] (into {:thr thr} (map vector [:tp :fn :fp :tn] (map m/rint counts))))
+              ((juxt :thr :tp :fn :fp :tn) s100b-performance))
        (partition-by :thr)
        (map last)))
 
@@ -525,7 +549,7 @@ cheapest
 (defn species-scores [features flower others]
   (vec (for [name (sort species-names)
              :let [rows (filter (fn [row] (= name (:species row))) others)]]
-         (- (s/sum (for [k features] (m/sq (- (k flower) (s/mean (map k rows))))))))))
+         (- (dist/euclidean-sq (map flower features) (for [k features] (s/mean (map k rows))))))))
 
 ;; Step 2:
 

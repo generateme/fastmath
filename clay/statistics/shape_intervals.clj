@@ -93,8 +93,8 @@
 ;;
 ;; $$\lambda_r = \frac{1}{r} \sum_{k=0}^{r-1} (-1)^k \binom{r-1}{k}\, E\left[X_{r-k:r}\right]$$
 ;;
-;; $\lambda_1$ is the mean and $\lambda_2$ is half of the mean distance of two values. Trimmed L-moments draw $r + s +
-;; t$ values and leave out the $s$ smallest and the $t$ largest. They exist even for distributions without a mean:
+;; $\lambda_1$ is the mean and $\lambda_2$ is half of the mean distance of two values. Trimmed L-moments draw
+;; $r + s + t$ values and leave out the $s$ smallest and the $t$ largest. They exist even for distributions without a mean:
 ;;
 ;; $$\lambda_r^{(s,t)} = \frac{1}{r} \sum_{k=0}^{r-1} (-1)^k \binom{r-1}{k}\, E\left[X_{r+s-k:r+s+t}\right]$$
 ;;
@@ -119,7 +119,8 @@
 
 ;; #### Half of the mean distance
 
-;; The distances of the pairs of 1, 2 and 6 are 1, 5 and 4, their mean is 10/3:
+;; The distances of the pairs of 1, 2 and 6 are 1, 5 and 4. Their mean is 10/3, and half of it, 1.67, is the L-moment
+;; of the order 2:
 
 (s/l-moment [1 2 6] 2)
 

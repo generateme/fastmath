@@ -32,10 +32,10 @@
 
 (defn- column-key
   [^long i header]
-  (if (str/blank? header) (keyword (str "column-" (inc i))) (keyword header)))
+  (if (str/blank? header) (keyword (str "column-" (inc i))) (keyword (str/replace header " " "-"))))
 
 (defn dataset
-  "Rows of the dataset `k` as maps with keyword keys in the file's column order (an empty header is `:column-<i>`);
+  "Rows of the dataset `k` as maps with keyword keys in the file's column order (an empty header is `:column-<i>`, spaces become hyphens);
   columns where every value is a number are doubles."
   [k]
   (let [{:keys [file]} (manifest-entry k)

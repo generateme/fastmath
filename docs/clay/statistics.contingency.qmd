@@ -61,8 +61,8 @@ counts](statistics.tests_distribution.html).
 - [`contingency-table->marginals`](#ref-fastmath-stats--contingency_table__GT_marginals)
 :::
 
-A table is a map from a pair `[row column]` to a count. The measures of association and agreement accept it, the rows of
-counts, or two sequences of paired observations. The entropy of pairs needs the two sequences.
+A table is a map from a pair `[row column]` to a count. The measures of association, entropy and agreement of this
+page accept it in this form, as rows of counts, or as two sequences of paired observations.
 
 The calls:
 
@@ -186,6 +186,97 @@ Most of the 8-cylinder cars have 3 gears. The cell of 8 cylinders and 4 gears is
 map.
 
 
+#### Three forms of a table
+
+The same table as rows of counts, a row for 4, 6 and 8 cylinders, a column for 3, 4 and 5 gears:
+
+
+::: {.sourceClojure}
+```clojure
+(def cylinders-gears-rows [[1 8 2] [2 4 1] [12 0 2]])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(s/rows->contingency-table cylinders-gears-rows)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{[0 0] 1,
+ [0 1] 8,
+ [0 2] 2,
+ [1 0] 2,
+ [1 1] 4,
+ [1 2] 1,
+ [2 0] 12,
+ [2 2] 2}
+
+```
+:::
+
+
+The keys are now the numbers of the rows and the columns. A measure, here `cramers-v` from
+[Association](#association), gives the same value for the two sequences, the map and the rows:
+
+
+::: {.sourceClojure}
+```clojure
+(s/cramers-v cylinders gears)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.5308655025693249
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(s/cramers-v cylinders-gears)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.5308655025693249
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(s/cramers-v cylinders-gears-rows)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.5308655025693249
+
+```
+:::
+
+
+
 #### From counts
 
 The hair and eye colours of 592 students come already counted, also by sex. Add up both sexes:
@@ -211,6 +302,38 @@ Data: Hair and eye colour of 592 statistics students, R datasets package `HairEy
 ```clojure
 (def hair-eyes
   (reduce (fn [table {:keys [Hair Eye Freq]}] (update table [Hair Eye] (fnil + 0) (long Freq))) {} students))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+hair-eyes
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{["Black" "Brown"] 68,
+ ["Red" "Blue"] 17,
+ ["Blond" "Brown"] 7,
+ ["Brown" "Brown"] 119,
+ ["Black" "Hazel"] 15,
+ ["Blond" "Green"] 16,
+ ["Brown" "Green"] 29,
+ ["Black" "Blue"] 20,
+ ["Brown" "Blue"] 84,
+ ["Red" "Hazel"] 14,
+ ["Black" "Green"] 5,
+ ["Red" "Green"] 14,
+ ["Blond" "Hazel"] 10,
+ ["Red" "Brown"] 26,
+ ["Blond" "Blue"] 94,
+ ["Brown" "Hazel"] 54}
+
 ```
 :::
 
@@ -284,6 +407,81 @@ The returned map of `contingency-2x2-measures-all`:
 * `:p-values` - the p-values of `:chi2`, `:yates` and `:cochran-mantel-haenszel`.
 
 
+::: {.sourceClojure}
+```clojure
+(s/contingency-2x2-measures-all 30 10 5 55)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:marginals {:row1 40, :row2 60, :col1 35, :col2 65, :total 100},
+ :lOR 3.4965075614664802,
+ :SE 0.5928871321888776,
+ :table {:a 30, :b 10, :c 5, :d 55},
+ :n 100,
+ :OR 33.0,
+ :risk
+ {:NNH 1.5,
+  :RD 0.6666666666666666,
+  :AFe 0.8888888888888888,
+  :EER 0.75,
+  :ARR -0.6666666666666666,
+  :RRR -8.0,
+  :PFu -8.0,
+  :CER 0.08333333333333333,
+  :RRI 8.0,
+  :ES 40,
+  :RR 9.0,
+  :CS 60,
+  :ARI 0.6666666666666666,
+  :NNT -1.5},
+ :proportions
+ {:table {:a 0.3, :b 0.1, :c 0.05, :d 0.55},
+  :rows
+  {:a 0.75, :b 0.25, :c 0.08333333333333333, :d 0.9166666666666666},
+  :cols
+  {:a 0.8571428571428571,
+   :b 0.15384615384615385,
+   :c 0.14285714285714285,
+   :d 0.8461538461538461},
+  :marginals
+  {:row1 0.4, :row2 0.6, :col1 0.35000000000000003, :col2 0.65}},
+ :expected {:a 14.0, :b 26.0, :c 21.0, :d 39.0},
+ :p-values
+ {:chi2 7.522110660805656E-12,
+  :yates 3.2806874426060583E-11,
+  :cochran-mantel-haenszel 9.555422266556195E-12},
+ :measures
+ {:phi 0.6847367880174607,
+  :chi2 46.88644688644688,
+  :yules-y 0.7034648345913732,
+  :cohens-kappa 0.6808510638297872,
+  :youdens-j 0.6666666666666666,
+  :mcnemars-chi2 1.6666666666666667,
+  :bangdiwalas-b 0.7405660377358491,
+  :F1 0.8,
+  :gwets-ac1 0.7176470588235294,
+  :yates 44.001831501831504,
+  :yules-q 0.9411764705882353,
+  :cramers-v 0.6847367880174607,
+  :PCC-adjusted 0.7990018711022758,
+  :holley-guilfords-g 0.7,
+  :huberts-gamma 0.48999999999999994,
+  :cohens-h 1.5087095589360442,
+  :scotts-pi 0.68,
+  :PCC 0.5649796412371589,
+  :cochran-mantel-haenszel 46.41758241758242,
+  :TCC 0.8934641813612068},
+ :RR 9.0}
+
+```
+:::
+
+
+
 #### Risks
 
 The share of events is the risk: $\text{EER} = a / r_1$ in the exposed group and $\text{CER} = c / r_2$ in the
@@ -312,6 +510,12 @@ In the Physicians' Health Study (preliminary report, 1988) 11037 physicians took
 ```
 :::
 
+
+|  | heart attack | no heart attack | total |
+|:--|:--|:--|:--|
+| aspirin | 104 | 10933 | 11037 |
+| placebo | 189 | 10845 | 11034 |
+| total | 293 | 21778 | 22071 |
 
 
 ::: {.sourceClojure}
@@ -677,14 +881,20 @@ The calls, all return a double:
 
 
 * `(entropy xs)`, `(entropy xs log-base)` - entropy.
-* `(joint-entropy group1 group2)`, `(joint-entropy group1 group2 log-base)` - entropy of pairs.
-* `(mutual-information group1 group2)`, `(mutual-information group1 group2 log-base)` - shared information.
-* `(theils-u group1 group2)`, `(theils-u group1 group2 direction)` - shared information as a share.
+* `(joint-entropy group1 group2)`, `(joint-entropy group1 group2 log-base)`, `(joint-entropy contingency-table)`,
+  `(joint-entropy contingency-table log-base)` - entropy of pairs.
+
+* `(mutual-information group1 group2)`, `(mutual-information group1 group2 log-base)`, `(mutual-information
+  contingency-table)`, `(mutual-information contingency-table log-base)` - shared information.
+
+* `(theils-u group1 group2)`, `(theils-u group1 group2 direction)`, `(theils-u contingency-table)`,
+  `(theils-u contingency-table direction)` - shared information as a share.
 
 | Parameter | Meaning | Allowed values |
 |:--|:--|:--|
 | `xs` | the observations | a sequence of any values, or a map from a value to its count |
-| `group1`, `group2` | paired observations of $X$ and $Y$ | sequences of the same length, not a table |
+| `group1`, `group2` | paired observations of $X$ and $Y$ | sequences of any values, of the same length |
+| `contingency-table` | a table, $X$ in the rows and $Y$ in the columns | a map or rows of counts |
 | `log-base` | the unit | a number above 1; default $e$, nats; 2, bits; 10, digits |
 | `direction` | whose uncertainty | `:symmetric` (default) - the average of both; `:group1` - $U(X \mid Y)$; `:group2` - $U(Y \mid X)$ |
 
@@ -715,6 +925,34 @@ The month determines the season, the season only narrows the month to three:
 ::: {.sourceClojure}
 ```clojure
 (def seasons (map (fn [month] (nth [:winter :spring :summer :autumn] (quot (mod month 12) 3))) months))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(map vector months seasons)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+([1 :winter]
+ [2 :winter]
+ [3 :spring]
+ [4 :spring]
+ [5 :spring]
+ [6 :summer]
+ [7 :summer]
+ [8 :summer]
+ [9 :autumn]
+ [10 :autumn]
+ [11 :autumn]
+ [12 :winter])
+
 ```
 :::
 
@@ -772,6 +1010,9 @@ A variable with a different value in each observation, such as an identifier, de
 (s/mutual-information [1 1 2 2] [1 2 1 2]) ;; => 0.0
 (s/mutual-information [1 1 2 2] [:a :a :b :b]) ;; => 0.6931471805599453
 (s/theils-u [1 1 2 2] [:a :a :b :b]) ;; => 1.0
+(s/joint-entropy [[1 1] [1 1]] 2) ;; => 2.0
+(s/mutual-information {[:a :x] 10, [:b :y] 10}) ;; => 0.6931471805599453
+(s/theils-u [[10 5] [0 15]] :group2) ;; => 0.5
 (s/theils-u [1 1 1] [1 2 3] :group1) ;; => ##NaN
 ```
 :::
@@ -854,6 +1095,31 @@ confuses bad with good:
 ```clojure
 (defn graded-table [rows]
   (into {} (for [[grade1 row] (map vector grades rows) [grade2 n] (map vector grades row)] [[grade1 grade2] n])))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(graded-table close-raters)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{["bad" "good"] 0,
+ ["bad" "bad"] 30,
+ ["good" "good"] 15,
+ ["good" "average"] 5,
+ ["average" "average"] 30,
+ ["average" "good"] 5,
+ ["good" "bad"] 0,
+ ["bad" "average"] 8,
+ ["average" "bad"] 7}
+
 ```
 :::
 
@@ -965,62 +1231,8 @@ Tables of 1600 observations change step by step from independent variables to a 
 :::
 
 
-
-::: {.sourceClojure}
-```clojure
-[(square-table 0) (square-table 5) (square-table 10)]
-```
-:::
-
-
-
-::: {.printedClojure}
-```clojure
-[((100 100 100 100)
-  (100 100 100 100)
-  (100 100 100 100)
-  (100 100 100 100))
- ((250 50 50 50) (50 250 50 50) (50 50 250 50) (50 50 50 250))
- ((400 0 0 0) (0 400 0 0) (0 0 400 0) (0 0 0 400))]
-
-```
-:::
-
-
-
-::: {.sourceClojure}
-```clojure
-[(wide-table 0) (wide-table 5) (wide-table 10)]
-```
-:::
-
-
-
-::: {.printedClojure}
-```clojure
-[((200 200 200 200) (200 200 200 200))
- ((300 300 100 100) (100 100 300 300))
- ((400 400 0 0) (0 0 400 400))]
-
-```
-:::
-
-
-
-::: {.sourceClojure}
-```clojure
-(defn table->pairs [rows]
-  (mapcat (fn [[pair n]] (repeat n pair)) (s/rows->contingency-table rows)))
-```
-:::
-
-
-
-::: {.sourceClojure}
-```clojure
-(defn theils-u-of-table [rows]
-  (let [pairs (table->pairs rows)] (s/theils-u (map first pairs) (map second pairs))))
-```
+::: {.clay-image}
+![](statistics.contingency_files/image5.png)
 :::
 
 
@@ -1029,14 +1241,14 @@ Tables of 1600 observations change step by step from independent variables to a 
 ```clojure
 (defn association-curves [table-of]
   (for [[label f] [["cohens-w" s/cohens-w] ["cramers-v" s/cramers-v] ["tschuprows-t" s/tschuprows-t]
-                   ["cramers-c" s/cramers-c] ["theils-u" theils-u-of-table]]]
+                   ["cramers-c" s/cramers-c] ["theils-u" s/theils-u]]]
     [label (for [t (range 11)] [(/ t 10.0) (f (table-of t))])]))
 ```
 :::
 
 
 ::: {.clay-image}
-![](statistics.contingency_files/image5.png)
+![](statistics.contingency_files/image6.png)
 :::
 
 
@@ -1044,8 +1256,9 @@ Tables of 1600 observations change step by step from independent variables to a 
 * Cramér's V grows from 0 to 1 in proportion to $t$ in both tables. In samples of this size the corrected version is
   almost the same.
 
-* T equals V in the square table, where its line covers that of V, and does not reach 1 in the wide one.
-* C stays below 1, w exceeds 1 in the square table.
+* T equals V in the 4×4 table, where its line covers that of V, and does not reach 1 in the 2×4 one.
+* w equals V in the 2×4 table, because the smaller dimension minus one is 1. There its line is covered by that of V.
+* C stays below 1, w exceeds 1 in the 4×4 table.
 * Theil's U is small for weak relations. Its values can't be compared with those of V.
 
 
@@ -1065,7 +1278,7 @@ Two independent variables with four equally likely values. The mean of 300 rando
 
 
 ::: {.clay-image}
-![](statistics.contingency_files/image6.png)
+![](statistics.contingency_files/image7.png)
 :::
 
 
@@ -1114,7 +1327,7 @@ Step 3:
 
 
 ::: {.clay-image}
-![](statistics.contingency_files/image7.png)
+![](statistics.contingency_files/image8.png)
 :::
 
 
@@ -1206,7 +1419,7 @@ Step 2:
 Step 3:
 
 ::: {.clay-image}
-![](statistics.contingency_files/image8.png)
+![](statistics.contingency_files/image9.png)
 :::
 
 
@@ -1370,7 +1583,7 @@ Returns a map containing a selection of measures:
 
 For a more comprehensive set of 2x2 measures and their detailed descriptions, see [`contingency-2x2-measures-all`](#ref-fastmath-stats--contingency_2x2_measures_all).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L817){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L841){.reference-source}
 
 
 ##### `contingency-2x2-measures-all` {#ref-fastmath-stats--contingency_2x2_measures_all .reference-entry}
@@ -1427,7 +1640,7 @@ See also [`contingency-2x2-measures`](#ref-fastmath-stats--contingency_2x2_measu
 [`mcc`](#ref-fastmath-stats--mcc) for the Matthews Correlation Coefficient (Phi), and [`binary-measures-all`](statistics.classification.html#ref-fastmath-stats--binary_measures_all)
 for metrics derived from a confusion matrix (often a 2x2 table in binary classification).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L762){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L786){.reference-source}
 
 
 ### Association {.unnumbered}
@@ -1748,11 +1961,12 @@ See also [`joint-entropy`](#ref-fastmath-stats--joint_entropy), [`mutual-informa
 ##### `joint-entropy` {#ref-fastmath-stats--joint_entropy .reference-entry}
 
 ::: {.reference-arglists}
-`(joint-entropy group1 group2)`  
+`(joint-entropy contingency-table)`  
+`(joint-entropy contingency-table-or-group1 log-base-or-group2)`  
 `(joint-entropy group1 group2 log-base)`  
 :::
 
-Calculates the joint Shannon entropy H(X,Y) of the empirical joint distribution of two sequences.
+Calculates the joint Shannon entropy H(X,Y) of the empirical joint distribution of two sequences or of a contingency table.
 
 The joint entropy quantifies the total uncertainty contained in the pair of variables `(group1, group2)` considered together.
 
@@ -1760,6 +1974,7 @@ Parameters:
 
 
 - `group1`, `group2` (sequences): Two sequences of (typically categorical) observations of the same length, paired by index.
+- `contingency-table` (map or sequence of sequences): A table of counts, as returned by [`contingency-table`](#ref-fastmath-stats--contingency_table) for two sequences or the rows of counts, instead of `group1` and `group2`.
 - `log-base` (double, optional): The logarithm base used, see [`entropy`](#ref-fastmath-stats--entropy). Defaults to `e`.
 
 Returns the calculated joint Shannon entropy as a double, always `>= 0.0`. Always `>= max(H(group1), H(group2))` and `<= H(group1) + H(group2)`.
@@ -1772,11 +1987,12 @@ See also [`entropy`](#ref-fastmath-stats--entropy), [`mutual-information`](#ref-
 ##### `mutual-information` {#ref-fastmath-stats--mutual_information .reference-entry}
 
 ::: {.reference-arglists}
-`(mutual-information group1 group2)`  
+`(mutual-information contingency-table)`  
+`(mutual-information contingency-table-or-group1 log-base-or-group2)`  
 `(mutual-information group1 group2 log-base)`  
 :::
 
-Calculates the mutual information I(X;Y) between two sequences.
+Calculates the mutual information I(X;Y) between two sequences or the rows and the columns of a contingency table.
 
 Mutual information quantifies the amount of information (in nats, by default) obtained about one variable through observing the other. It is `0.0` when the two variables are (empirically) independent, and is defined as `H(group1) + H(group2) - H(group1, group2)`.
 
@@ -1784,23 +2000,25 @@ Parameters:
 
 
 - `group1`, `group2` (sequences): Two sequences of (typically categorical) observations of the same length, paired by index.
+- `contingency-table` (map or sequence of sequences): A table of counts, as returned by [`contingency-table`](#ref-fastmath-stats--contingency_table) for two sequences or the rows of counts, instead of `group1` and `group2`.
 - `log-base` (double, optional): The logarithm base used, see [`entropy`](#ref-fastmath-stats--entropy). Defaults to `e`.
 
 Returns the calculated mutual information as a double. Always `>= 0.0`, and `<= min(H(group1), H(group2))`.
 
 See also [`entropy`](#ref-fastmath-stats--entropy), [`joint-entropy`](#ref-fastmath-stats--joint_entropy), [`theils-u`](#ref-fastmath-stats--theils_u) (a normalized version of mutual information).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L473){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L490){.reference-source}
 
 
 ##### `theils-u` {#ref-fastmath-stats--theils_u .reference-entry}
 
 ::: {.reference-arglists}
-`(theils-u group1 group2)`  
+`(theils-u contingency-table)`  
+`(theils-u contingency-table-or-group1 direction-or-group2)`  
 `(theils-u group1 group2 direction)`  
 :::
 
-Calculates Theil's U, the uncertainty coefficient, an entropy-based measure of association between two categorical sequences.
+Calculates Theil's U, the uncertainty coefficient, an entropy-based measure of association between two categorical sequences or the rows and the columns of a contingency table.
 
 Theil's U normalizes the mutual information ([`mutual-information`](#ref-fastmath-stats--mutual_information)) between `group1` and `group2` by an entropy term, so that (unlike raw mutual information) it always lies within `[0.0, 1.0]`, making it comparable across different pairs of variables. It answers the question: what proportion of one variable's uncertainty is resolved by knowing the other?
 
@@ -1808,6 +2026,7 @@ Parameters:
 
 
 - `group1`, `group2` (sequences): Two sequences of categorical observations of the same length, paired by index.
+- `contingency-table` (map or sequence of sequences): A table of counts, as returned by [`contingency-table`](#ref-fastmath-stats--contingency_table) for two sequences or the rows of counts, instead of `group1` (the rows) and `group2` (the columns).
 - `direction` (keyword, optional): Which entropy to normalize by. Defaults to `:symmetric`.
   - `:symmetric` (default): `2 * I(group1;group2) / (H(group1) + H(group2))`. A symmetric coefficient, `U(group1,group2) = U(group2,group1)`.
   - `:group1`: `I(group1;group2) / H(group1)`. The proportion of `group1`'s uncertainty explained by `group2` (asymmetric).
@@ -1825,7 +2044,7 @@ Corner case: if the entropy used for normalization (`H(group1)` for `:group1`, `
 
 See also [`mutual-information`](#ref-fastmath-stats--mutual_information), [`entropy`](#ref-fastmath-stats--entropy), [`cramers-v`](#ref-fastmath-stats--cramers_v), [`tschuprows-t`](#ref-fastmath-stats--tschuprows_t), [`cohens-w`](#ref-fastmath-stats--cohens_w) (chi-squared-based association measures for comparison).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L491){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L512){.reference-source}
 
 
 ### Agreement {.unnumbered}
@@ -1885,7 +2104,7 @@ Returns the calculated Cohen's Kappa coefficient as a double.
 
 See also [`weighted-kappa`](#ref-fastmath-stats--weighted_kappa) (for ordinal data with partial agreement), [`contingency-table`](#ref-fastmath-stats--contingency_table), [`contingency-2x2-measures`](#ref-fastmath-stats--contingency_2x2_measures), [`binary-measures-all`](statistics.classification.html#ref-fastmath-stats--binary_measures_all).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L525){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L549){.reference-source}
 
 
 ##### `weighted-kappa` {#ref-fastmath-stats--weighted_kappa .reference-entry}
@@ -1962,7 +2181,7 @@ Interpretation:
 
 See also [`cohens-kappa`](#ref-fastmath-stats--cohens_kappa) (unweighted Kappa).
 
-[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L609){.reference-source}
+[source](https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/contingency.clj#L633){.reference-source}
 
 
 

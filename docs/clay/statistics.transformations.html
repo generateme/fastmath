@@ -416,7 +416,8 @@ window.Quarto = {
 </ul>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.stats <span class="at">:as</span> s]</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>         '[fastmath.core <span class="at">:as</span> m])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>         '[fastmath.core <span class="at">:as</span> m]</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>         '[fastmath.distance <span class="at">:as</span> dist])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <section id="scaling" class="level2">
 <h2 class="anchored" data-anchor-id="scaling">Scaling</h2>
@@ -693,13 +694,13 @@ window.Quarto = {
 <table class="table table-hover clay-table caption-top">
 <thead>
 <tr class="header">
-<th data-quarto-table-cell-role="th">fixed acidity</th>
-<th data-quarto-table-cell-role="th">volatile acidity</th>
-<th data-quarto-table-cell-role="th">citric acid</th>
-<th data-quarto-table-cell-role="th">residual sugar</th>
+<th data-quarto-table-cell-role="th">fixed-acidity</th>
+<th data-quarto-table-cell-role="th">volatile-acidity</th>
+<th data-quarto-table-cell-role="th">citric-acid</th>
+<th data-quarto-table-cell-role="th">residual-sugar</th>
 <th data-quarto-table-cell-role="th">chlorides</th>
-<th data-quarto-table-cell-role="th">free sulfur dioxide</th>
-<th data-quarto-table-cell-role="th">total sulfur dioxide</th>
+<th data-quarto-table-cell-role="th">free-sulfur-dioxide</th>
+<th data-quarto-table-cell-role="th">total-sulfur-dioxide</th>
 <th data-quarto-table-cell-role="th">density</th>
 <th data-quarto-table-cell-role="th">pH</th>
 <th data-quarto-table-cell-role="th">sulphates</th>
@@ -2128,7 +2129,7 @@ window.Quarto = {
 </div>
 <p>Data: Wine quality, white vinho verde, UCI Machine Learning Repository, Wine Quality (Cortez et al.&nbsp;2009); licence: CC BY 4.0. <a href="clay/data/winequality-white.csv">CSV</a>.</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sugar </span>(<span class="kw">map</span> (<span class="kw">keyword</span> <span class="st">"residual sugar"</span>) wines))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> sugar </span>(<span class="kw">map</span> <span class="at">:residual-sugar</span> wines))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> limited-sugar </span>[[<span class="st">"original"</span> sugar] [<span class="st">"trim"</span> (s/trim sugar <span class="fl">0.05</span>)] [<span class="st">"winsor"</span> (s/winsor sugar <span class="fl">0.05</span>)]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -3690,7 +3691,7 @@ window.Quarto = {
 </ol>
 <p>Step 1:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> wine-columns </span>[(<span class="kw">keyword</span> <span class="st">"residual sugar"</span>) <span class="at">:alcohol</span> <span class="at">:pH</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> wine-columns </span>[<span class="at">:residual-sugar</span> <span class="at">:alcohol</span> <span class="at">:pH</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> raw-columns </span>(<span class="kw">map</span> (<span class="kw">fn</span> [column] (<span class="kw">map</span> column wines)) wine-columns))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -3709,21 +3710,20 @@ window.Quarto = {
 <p>Step 3:</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> nearest-wine </span>[rows]</span>
-<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [target (<span class="kw">first</span> rows)</span>
-<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a>        distance (<span class="kw">fn</span> [row] (<span class="kw">reduce</span> <span class="kw">+</span> (<span class="kw">map</span> (<span class="kw">fn</span> [a b] (<span class="kw">*</span> (<span class="kw">-</span> a b) (<span class="kw">-</span> a b))) row target)))]</span>
-<span id="cb50-4"><a href="#cb50-4" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">-&gt;&gt;</span> (map-indexed <span class="kw">vector</span> rows)</span>
-<span id="cb50-5"><a href="#cb50-5" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">remove</span> (<span class="kw">fn</span> [[_ row]] (<span class="kw">zero?</span> (distance row))))</span>
-<span id="cb50-6"><a href="#cb50-6" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">apply</span> <span class="kw">min-key</span> (<span class="kw">fn</span> [[_ row]] (distance row)))</span>
-<span id="cb50-7"><a href="#cb50-7" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">first</span>))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [distance (<span class="kw">fn</span> [row] (dist/euclidean-sq row (<span class="kw">first</span> rows)))]</span>
+<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">-&gt;&gt;</span> (map-indexed <span class="kw">vector</span> rows)</span>
+<span id="cb50-4"><a href="#cb50-4" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">remove</span> (<span class="kw">fn</span> [[_ row]] (<span class="kw">zero?</span> (distance row))))</span>
+<span id="cb50-5"><a href="#cb50-5" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">apply</span> <span class="kw">min-key</span> (<span class="kw">fn</span> [[_ row]] (distance row)))</span>
+<span id="cb50-6"><a href="#cb50-6" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">first</span>))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [i] (<span class="kw">select-keys</span> (<span class="kw">nth</span> wines i) wine-columns))</span>
 <span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>     [<span class="dv">0</span> (nearest-wine (<span class="kw">apply</span> <span class="kw">mapv</span> <span class="kw">vector</span> raw-columns)) (nearest-wine standardized-wines)])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>({<span class="at">:residual</span> sugar <span class="fl">20.7</span>, <span class="at">:alcohol</span> <span class="fl">8.8</span>, <span class="at">:pH</span> <span class="fl">3.0</span>}</span>
-<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a> {<span class="at">:residual</span> sugar <span class="fl">20.8</span>, <span class="at">:alcohol</span> <span class="fl">9.0</span>, <span class="at">:pH</span> <span class="fl">3.11</span>}</span>
-<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a> {<span class="at">:residual</span> sugar <span class="fl">20.15</span>, <span class="at">:alcohol</span> <span class="fl">8.5</span>, <span class="at">:pH</span> <span class="fl">3.01</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>({<span class="at">:residual-sugar</span> <span class="fl">20.7</span>, <span class="at">:alcohol</span> <span class="fl">8.8</span>, <span class="at">:pH</span> <span class="fl">3.0</span>}</span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a> {<span class="at">:residual-sugar</span> <span class="fl">20.8</span>, <span class="at">:alcohol</span> <span class="fl">9.0</span>, <span class="at">:pH</span> <span class="fl">3.11</span>}</span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a> {<span class="at">:residual-sugar</span> <span class="fl">20.15</span>, <span class="at">:alcohol</span> <span class="fl">8.5</span>, <span class="at">:pH</span> <span class="fl">3.01</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The first row is the wine itself. The second, the nearest by the raw values, has almost the same sugar and another pH. The third, the nearest by the standardised values, is similar in all three.</p>
 </section>

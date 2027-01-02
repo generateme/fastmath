@@ -97,12 +97,16 @@
 
 ;; #### Edges
 
-;; The value 2 is the lower edge of the second bin, the value 3 closes the last one:
+;; Give the edges yourself when the bins have a meaning, such as age groups or legal limits, or when they should be
+;; narrow where the values are dense and wide where they are rare.
+;;
+;; A value on an edge belongs to the bin which starts there. Only the last bin contains both of its edges. With the
+;; edges 1, 2 and 3 both values 2 are counted in the second bin, together with the 3:
 
 (:bins (s/histogram [1 2 2 3] [1 2 3]))
 
-;; Edges may be unequal. Counts are then misleading, because a wide bin collects more values, so draw the density. The
-;; zinc concentration in soil samples with narrow bins for the frequent small values:
+;; The zinc concentration in soil samples, with narrow bins for the frequent small values. A wide bin collects more
+;; values only because it is wide, so the counts mislead and the density, the share of the values per unit, does not:
 
 (def meuse (data/dataset :meuse))
 
@@ -330,7 +334,7 @@
                   {:name "`estimate-method`" :meaning "the rule of the cell area, converted to the size of the chosen shape"
                    :values "`:scott-correlated` (default) - normal data with correlated axes; `:scott` - normal data without correlation; `:freedman-diaconis` - as `:scott` with interquartile ranges; `:cross-validation`, `:shimazaki-shinomoto` - the search for the lowest estimated error"}
                   {:name "`:grid`" :meaning "the shape of the cells"
-                   :values (str "`:square` (default), `:pointy-hex`, `:flat-hex` and others, see " (book/see "utilities/grid.clj" nil "Grids"))}
+                   :values (str "`:square` (default), `:shifted-square`, `:triangle`, `:rhombus`, `:flat-hex`, `:pointy-hex`, see " (book/see "utilities/grid.clj" nil "Grids"))}
                   {:name "`:sv`" :meaning "the offset of the grid" :values "`[sx sy]`, default `[0.0 0.0]`"}
                   {:name "`:candidates`, `:shifts`" :meaning "options of the search" :values "positive integers, default 200 and 1"}])
 
@@ -339,26 +343,41 @@
 
 (def eruptions (map vector (s/standardize (map :eruptions geyser)) (s/standardize waiting)))
 
-(def eruption-size (s/estimate-grid-size eruptions :cross-validation {:grid :pointy-hex}))
-
-(def eruption-histogram (s/histogram2d eruptions eruption-size {:grid :pointy-hex}))
+(def eruption-histogram (s/histogram2d eruptions :cross-validation))
 
 (select-keys eruption-histogram [:size :step :samples :min :max])
 
-(def default-histogram (s/histogram2d eruptions))
+(first (:bins-maps eruption-histogram))
 
-(defn count-at
-  "The count of the cell containing the point `[x y]`."
-  [{:keys [frequencies] g :grid} [x y]]
-  (get frequencies (grid/coords->cell g x y) 0))
+;; The counts depend on the size of the cells, so the charts show the density, the share of the points per unit of area.
+;; The function `density-at` finds the cell of a point on the chart and reads its count:
 
-;; The function `count-at` above reads the count of the cell under a point, which draws the histograms:
+(defn density-at [{:keys [frequencies samples] g :grid} [x y]]
+  (/ (get frequencies (grid/coords->cell g x y) 0) (* samples (grid/area g))))
 
-(charts/field-panels [["square, :scott-correlated" (fn [point] (count-at default-histogram point))]
-                      ["pointy-hex, :cross-validation" (fn [point] (count-at eruption-histogram point))]]
-                     {:domain {:x [-2.5 2.5] :y [-2.5 2.5]} :n 200 :columns 2 :value "count"
-                      :points eruptions :point-size 3 :point-alpha 90
-                      :x "eruption duration (standardised)" :y "waiting time (standardised)" :title "Eruptions per cell"})
+;; The six shapes, each with the size given by the rule `:scott-correlated`, which makes their areas equal:
+
+(charts/field-panels (for [shape [:square :shifted-square :triangle :rhombus :flat-hex :pointy-hex]
+                           :let [histogram (s/histogram2d eruptions :scott-correlated {:grid shape})]]
+                       [(str shape) (fn [point] (density-at histogram point))])
+                     {:domain {:x [-2.5 2.5] :y [-2.5 2.5]} :n 200 :columns 3 :value "density"
+                      :points eruptions :point-size 2 :point-alpha 70 :height 720
+                      :x "eruption duration (standardised)" :y "waiting time (standardised)" :title "Six shapes of cells of the same area"})
+
+;; The shape changes little: all show a small group of short eruptions and a larger one of long eruptions. Hexagons have
+;; the centres of all their neighbours at the same distance, so they don't favour the directions of the axes.
+;;
+;; The size changes much more. The same points in squares of three sizes:
+
+(charts/field-panels (for [size [0.25 0.5 1.0]
+                           :let [histogram (s/histogram2d eruptions size)]]
+                       [(str "size " size) (fn [point] (density-at histogram point))])
+                     {:domain {:x [-2.5 2.5] :y [-2.5 2.5]} :n 200 :columns 3 :value "density"
+                      :points eruptions :point-size 2 :point-alpha 70 :height 420
+                      :x "eruption duration (standardised)" :y "waiting time (standardised)" :title "Square cells of three sizes"})
+
+;; The smallest cells show the shape of both groups, with empty cells where points are rare. The largest turn each group
+;; into a few blocks.
 
 ;; The rules for the same points. The normal rules see one wide cloud, the search sees two narrow ones and suggests
 ;; smaller cells:
@@ -385,8 +404,15 @@
    ["Search" '[bins/cross-validation-2d bins/shimazaki-shinomoto-2d]]])
 
 ;; The rules behind `estimate-grid-size` return the area of a cell instead of its size. Use them for cells you draw
-;; yourself, e.g. rectangles.
-;;
+;; yourself, e.g. rectangles. Each function has a keyword for `histogram2d` and `estimate-grid-size`:
+
+(book/table ["function" "keyword"]
+            [["`bins/scott-correlated`" "`:scott-correlated`"]
+             ["`bins/scott-2d`" "`:scott`"]
+             ["`bins/freedman-diaconis-2d`" "`:freedman-diaconis`"]
+             ["`bins/cross-validation-2d`" "`:cross-validation`"]
+             ["`bins/shimazaki-shinomoto-2d`" "`:shimazaki-shinomoto`"]])
+
 ;; For $n$ points with the standard deviations $s_x$, $s_y$ and the correlation $\rho$:
 ;;
 ;; * `scott-2d`, the best rectangle for uncorrelated normal data:
@@ -480,10 +506,26 @@
 
 (charts/error-dots density-errors {:title "Mean error of the histogram density, 500 values" :x "integrated squared error (log scale)"})
 
-;; For the normal density the rules differ little. `:scott` and `:freedman-diaconis` take the distance of two peaks
-;; for the spread of the data, so their bins are too wide there, but both do well with heavy tails. The rules based on
-;; the sample size do not see the shape at all. `:cross-validation` and `:shimazaki-shinomoto` pay a little for the
-;; normal density and are never far from the best rule. Here they always choose the same bins.
+;; Where the errors come from can be seen on a single sample. The first one of the density "narrow and wide":
+
+(let [[_ mixture [sample]] (nth mixture-samples 2)]
+  (charts/arrange (for [rule [:sturges :freedman-diaconis :sqrt :cross-validation]]
+                    (charts/histogram (s/histogram sample rule)
+                                      {:density? true :curves [["true density" (fn [x] (r/pdf mixture x))]] :x-domain [-6 6] :y-domain [0 1.1]
+                                       :title (str rule)}))
+                  {:columns 2 :height 620 :title "One sample of 500 values, four rules"}))
+
+;; `:sturges` and `:freedman-diaconis` choose the same wide bins here, which cut the narrow peak to half of its height.
+;; `:cross-validation` chooses bins narrow enough for the peak and pays with a ragged wide part.
+;;
+;; The mean errors of all the rules in the chart before:
+
+;; * For the normal density the rules differ little.
+;; * `:scott` and `:freedman-diaconis` take the distance of two peaks for the spread of the data, so their bins are too
+;;   wide there, but both do well with heavy tails.
+;; * The rules based on the sample size do not see the shape at all.
+;; * `:cross-validation` and `:shimazaki-shinomoto` pay a little for the normal density and are never far from the best
+;;   rule. Here they always choose the same bins.
 
 ;; ## Use cases
 

@@ -941,14 +941,15 @@ window.Quarto = {
 </div>
 <section id="edges" class="level4">
 <h4 class="anchored" data-anchor-id="edges">Edges</h4>
-<p>The value 2 is the lower edge of the second bin, the value 3 closes the last one:</p>
+<p>Give the edges yourself when the bins have a meaning, such as age groups or legal limits, or when they should be narrow where the values are dense and wide where they are rare.</p>
+<p>A value on an edge belongs to the bin which starts there. Only the last bin contains both of its edges. With the edges 1, 2 and 3 both values 2 are counted in the second bin, together with the 3:</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>(<span class="at">:bins</span> (s/histogram [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">2</span> <span class="dv">3</span>] [<span class="dv">1</span> <span class="dv">2</span> <span class="dv">3</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>([<span class="fl">1.0</span> <span class="dv">1</span>] [<span class="fl">2.0</span> <span class="dv">3</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Edges may be unequal. Counts are then misleading, because a wide bin collects more values, so draw the density. The zinc concentration in soil samples with narrow bins for the frequent small values:</p>
+<p>The zinc concentration in soil samples, with narrow bins for the frequent small values. A wide bin collects more values only because it is wide, so the counts mislead and the density, the share of the values per unit, does not:</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> meuse </span>(data/dataset <span class="at">:meuse</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -3417,7 +3418,7 @@ window.Quarto = {
 <tr class="even">
 <td style="text-align: left;"><code>:grid</code></td>
 <td style="text-align: left;">the shape of the cells</td>
-<td style="text-align: left;"><code>:square</code> (default), <code>:pointy-hex</code>, <code>:flat-hex</code> and others, see <a href="utilities.grid.html">Grids</a></td>
+<td style="text-align: left;"><code>:square</code> (default), <code>:shifted-square</code>, <code>:triangle</code>, <code>:rhombus</code>, <code>:flat-hex</code>, <code>:pointy-hex</code>, see <a href="utilities.grid.html">Grids</a></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:sv</code></td>
@@ -3436,34 +3437,43 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> eruptions </span>(<span class="kw">map</span> <span class="kw">vector</span> (s/standardize (<span class="kw">map</span> <span class="at">:eruptions</span> geyser)) (s/standardize waiting)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> eruption-size </span>(s/estimate-grid-size eruptions <span class="at">:cross-validation</span> {<span class="at">:grid</span> <span class="at">:pointy-hex</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> eruption-histogram </span>(s/histogram2d eruptions <span class="at">:cross-validation</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> eruption-histogram </span>(s/histogram2d eruptions eruption-size {<span class="at">:grid</span> <span class="at">:pointy-hex</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">select-keys</span> eruption-histogram [<span class="at">:size</span> <span class="at">:step</span> <span class="at">:samples</span> <span class="at">:min</span> <span class="at">:max</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">select-keys</span> eruption-histogram [<span class="at">:size</span> <span class="at">:step</span> <span class="at">:samples</span> <span class="at">:min</span> <span class="at">:max</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:size</span> <span class="dv">54</span>,</span>
-<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:step</span> <span class="fl">0.3698403008215524</span>,</span>
-<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:samples</span> <span class="dv">272</span>,</span>
-<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:min</span> [-<span class="fl">1.6539606078279299</span> -<span class="fl">2.052012696343025</span>],</span>
-<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:max</span> [<span class="fl">1.4125263013270841</span> <span class="fl">1.846486912312886</span>]}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:size</span> <span class="dv">52</span>,</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:step</span> <span class="fl">0.3221734521912237</span>,</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:samples</span> <span class="dv">272</span>,</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:min</span> [-<span class="fl">1.6539606078279299</span> -<span class="fl">2.052012696343025</span>],</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:max</span> [<span class="fl">1.4125263013270841</span> <span class="fl">1.846486912312886</span>]}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> default-histogram </span>(s/histogram2d eruptions))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">first</span> (<span class="at">:bins-maps</span> eruption-histogram))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<div class="printedClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:cell</span> [<span class="fl">1.0</span> <span class="fl">5.0</span>],</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:mid</span> [<span class="fl">0.48326017828683554</span> <span class="fl">1.7719539870517302</span>],</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:avg</span> [<span class="fl">0.5214928194383276</span> <span class="fl">1.6258171231436835</span>],</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:count</span> <span class="dv">1</span>,</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:probability</span> <span class="fl">0.003676470588235294</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The counts depend on the size of the cells, so the charts show the density, the share of the points per unit of area. The function <code>density-at</code> finds the cell of a point on the chart and reads its count:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> count-at</span></span>
-<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"The count of the cell containing the point `[x y]`."</span></span>
-<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>  [{<span class="at">:keys</span> [<span class="kw">frequencies</span>] g <span class="at">:grid</span>} [x y]]</span>
-<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">get</span> <span class="kw">frequencies</span> (grid/coords-&gt;cell g x y) <span class="dv">0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> density-at </span>[{<span class="at">:keys</span> [<span class="kw">frequencies</span> samples] g <span class="at">:grid</span>} [x y]]</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">/</span> (<span class="kw">get</span> <span class="kw">frequencies</span> (grid/coords-&gt;cell g x y) <span class="dv">0</span>) (<span class="kw">*</span> samples (grid/area g))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The function <code>count-at</code> above reads the count of the cell under a point, which draws the histograms:</p>
+<p>The six shapes, each with the size given by the rule <code>:scott-correlated</code>, which makes their areas equal:</p>
 <div class="clay-image">
 <p><img src="statistics.histograms_files/image6.png" class="img-fluid"></p>
 </div>
+<p>The shape changes little: all show a small group of short eruptions and a larger one of long eruptions. Hexagons have the centres of all their neighbours at the same distance, so they don’t favour the directions of the axes.</p>
+<p>The size changes much more. The same points in squares of three sizes:</p>
+<div class="clay-image">
+<p><img src="statistics.histograms_files/image7.png" class="img-fluid"></p>
+</div>
+<p>The smallest cells show the shape of both groups, with empty cells where points are rare. The largest turn each group into a few blocks.</p>
 <p>The rules for the same points. The normal rules see one wide cloud, the search sees two narrow ones and suggests smaller cells:</p>
 <table class="caption-top table">
 <thead>
@@ -3551,7 +3561,37 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<p>The rules behind <code>estimate-grid-size</code> return the area of a cell instead of its size. Use them for cells you draw yourself, e.g.&nbsp;rectangles.</p>
+<p>The rules behind <code>estimate-grid-size</code> return the area of a cell instead of its size. Use them for cells you draw yourself, e.g.&nbsp;rectangles. Each function has a keyword for <code>histogram2d</code> and <code>estimate-grid-size</code>:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">function</th>
+<th style="text-align: left;">keyword</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>bins/scott-correlated</code></td>
+<td style="text-align: left;"><code>:scott-correlated</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>bins/scott-2d</code></td>
+<td style="text-align: left;"><code>:scott</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>bins/freedman-diaconis-2d</code></td>
+<td style="text-align: left;"><code>:freedman-diaconis</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>bins/cross-validation-2d</code></td>
+<td style="text-align: left;"><code>:cross-validation</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>bins/shimazaki-shinomoto-2d</code></td>
+<td style="text-align: left;"><code>:shimazaki-shinomoto</code></td>
+</tr>
+</tbody>
+</table>
 <p>For <span class="math inline">\(n\)</span> points with the standard deviations <span class="math inline">\(s_x\)</span>, <span class="math inline">\(s_y\)</span> and the correlation <span class="math inline">\(\rho\)</span>:</p>
 <ul>
 <li><code>scott-2d</code>, the best rectangle for uncorrelated normal data:</li>
@@ -3657,7 +3697,7 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> mixtures </span>(<span class="kw">for</span> [[label parts] known-densities] [label (normal-mixture parts)]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
-<p><img src="statistics.histograms_files/image7.png" class="img-fluid"></p>
+<p><img src="statistics.histograms_files/image8.png" class="img-fluid"></p>
 </div>
 <p>The error is the integrated squared error of the histogram density <span class="math inline">\(\hat{f}\)</span>:</p>
 <p><span class="math display">\[\text{ISE} = \int \left(\hat{f}(x) - f(x)\right)^2 dx = \sum_j \frac{p_j^2}{h_j} - 2 \sum_j \frac{p_j}{h_j} \int_{e_{j-1}}^{e_j} f(x)\, dx + \int f(x)^2 dx\]</span></p>
@@ -3682,9 +3722,20 @@ window.Quarto = {
 <span id="cb49-6"><a href="#cb49-6" aria-hidden="true" tabindex="-1"></a>                                    mixture-samples))])))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
-<p><img src="statistics.histograms_files/image8.png" class="img-fluid"></p>
+<p><img src="statistics.histograms_files/image9.png" class="img-fluid"></p>
 </div>
-<p>For the normal density the rules differ little. <code>:scott</code> and <code>:freedman-diaconis</code> take the distance of two peaks for the spread of the data, so their bins are too wide there, but both do well with heavy tails. The rules based on the sample size do not see the shape at all. <code>:cross-validation</code> and <code>:shimazaki-shinomoto</code> pay a little for the normal density and are never far from the best rule. Here they always choose the same bins.</p>
+<p>Where the errors come from can be seen on a single sample. The first one of the density “narrow and wide”:</p>
+<div class="clay-image">
+<p><img src="statistics.histograms_files/image10.png" class="img-fluid"></p>
+</div>
+<p><code>:sturges</code> and <code>:freedman-diaconis</code> choose the same wide bins here, which cut the narrow peak to half of its height. <code>:cross-validation</code> chooses bins narrow enough for the peak and pays with a ragged wide part.</p>
+<p>The mean errors of all the rules in the chart before:</p>
+<ul>
+<li><p>For the normal density the rules differ little.</p></li>
+<li><p><code>:scott</code> and <code>:freedman-diaconis</code> take the distance of two peaks for the spread of the data, so their bins are too wide there, but both do well with heavy tails.</p></li>
+<li><p>The rules based on the sample size do not see the shape at all.</p></li>
+<li><p><code>:cross-validation</code> and <code>:shimazaki-shinomoto</code> pay a little for the normal density and are never far from the best rule. Here they always choose the same bins.</p></li>
+</ul>
 </section>
 <section id="use-cases" class="level2">
 <h2 class="anchored" data-anchor-id="use-cases">Use cases</h2>
@@ -3717,7 +3768,7 @@ window.Quarto = {
 <span id="cb53-7"><a href="#cb53-7" aria-hidden="true" tabindex="-1"></a> <span class="at">:probability</span> <span class="fl">0.03676470588235294</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
-<p><img src="statistics.histograms_files/image9.png" class="img-fluid"></p>
+<p><img src="statistics.histograms_files/image11.png" class="img-fluid"></p>
 </div>
 <p>Step 3, the share, the mean and the standard deviation of each part:</p>
 <div class="sourceClojure">
@@ -3750,7 +3801,7 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb57"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> waiting-density </span>(k/kernel-density <span class="at">:gaussian</span> waiting))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
-<p><img src="statistics.histograms_files/image10.png" class="img-fluid"></p>
+<p><img src="statistics.histograms_files/image12.png" class="img-fluid"></p>
 </div>
 <p>Step 3:</p>
 <div class="sourceClojure">

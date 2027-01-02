@@ -287,7 +287,7 @@
   [performance axis]
   (cond
     (keyword? axis) (performance axis)
-    (fn? axis) (apply map axis ((juxt :tp :fp :fn :tn) performance))
+    (fn? axis) (apply map axis ((juxt :tp :fn :fp :tn) performance))
     :else axis))
 
 (defn auc
@@ -307,7 +307,7 @@
   - `x-axis`, `y-axis` - each can be:
     - a keyword looked up in `performance` (e.g. `:fpr`, `:tpr`, `:recall`, `:precision`, `:fnr`)
     - a sequence of numeric values used directly as axis coordinates
-    - a function of `tp`, `fp`, `fn`, `tn` (called with the four columns from `performance`) that returns a sequence of values
+    - a function of four counts in the order `tp`, `fn`, `fp`, `tn`, called for every threshold of `performance`, e.g. a measure from `fastmath.stats.binary`
   - `[x-axis y-axis]` - when called with two arguments and no `performance` map, treats both as
     plain sequences of coordinates and integrates directly.
 

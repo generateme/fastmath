@@ -348,8 +348,8 @@ window.Quarto = {
   <li><a href="#single-measures-1" id="toc-single-measures-1" class="nav-link" data-scroll-target="#single-measures-1">Single measures</a>
   <ul>
   <li><a href="#ref-fastmath-stats-binary--tp" id="toc-ref-fastmath-stats-binary--tp" class="nav-link" data-scroll-target="#ref-fastmath-stats-binary--tp"><code>binary/tp</code></a></li>
-  <li><a href="#ref-fastmath-stats-binary--fp" id="toc-ref-fastmath-stats-binary--fp" class="nav-link" data-scroll-target="#ref-fastmath-stats-binary--fp"><code>binary/fp</code></a></li>
   <li><a href="#ref-fastmath-stats-binary--fn" id="toc-ref-fastmath-stats-binary--fn" class="nav-link" data-scroll-target="#ref-fastmath-stats-binary--fn"><code>binary/fn</code></a></li>
+  <li><a href="#ref-fastmath-stats-binary--fp" id="toc-ref-fastmath-stats-binary--fp" class="nav-link" data-scroll-target="#ref-fastmath-stats-binary--fp"><code>binary/fp</code></a></li>
   <li><a href="#ref-fastmath-stats-binary--tn" id="toc-ref-fastmath-stats-binary--tn" class="nav-link" data-scroll-target="#ref-fastmath-stats-binary--tn"><code>binary/tn</code></a></li>
   <li><a href="#ref-fastmath-stats-binary--p" id="toc-ref-fastmath-stats-binary--p" class="nav-link" data-scroll-target="#ref-fastmath-stats-binary--p"><code>binary/p</code></a></li>
   <li><a href="#ref-fastmath-stats-binary--n" id="toc-ref-fastmath-stats-binary--n" class="nav-link" data-scroll-target="#ref-fastmath-stats-binary--n"><code>binary/n</code></a></li>
@@ -472,7 +472,8 @@ window.Quarto = {
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[fastmath.stats <span class="at">:as</span> s]</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>         '[fastmath.stats.binary <span class="at">:as</span> binary]</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>         '[fastmath.core <span class="at">:as</span> m])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>         '[fastmath.core <span class="at">:as</span> m]</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>         '[fastmath.distance <span class="at">:as</span> dist])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <section id="confusion-matrix" class="level2">
 <h2 class="anchored" data-anchor-id="confusion-matrix">Confusion matrix</h2>
@@ -1844,6 +1845,173 @@ window.Quarto = {
 </table>
 <p><span class="math display">\[F_\beta = \frac{(1 + \beta^2)\, PPV \cdot TPR}{\beta^2\, PPV + TPR}\]</span></p>
 <p><span class="math display">\[\text{MCC} = \frac{TP \cdot TN - FP \cdot FN}{\sqrt{(TP + FP)(TP + FN)(TN + FP)(TN + FN)}}\]</span></p>
+<p>All the values for the classifier of the blood marker:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">key</th>
+<th style="text-align: left;">value</th>
+<th style="text-align: left;">key</th>
+<th style="text-align: left;">value</th>
+<th style="text-align: left;">key</th>
+<th style="text-align: left;">value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>:accuracy</code></td>
+<td style="text-align: left;">0.708</td>
+<td style="text-align: left;"><code>:adj-f-score</code></td>
+<td style="text-align: left;">0.6217</td>
+<td style="text-align: left;"><code>:agf</code></td>
+<td style="text-align: left;">0.6217</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:ba</code></td>
+<td style="text-align: left;">0.6606</td>
+<td style="text-align: left;"><code>:bm</code></td>
+<td style="text-align: left;">0.3211</td>
+<td style="text-align: left;"><code>:cn</code></td>
+<td style="text-align: left;">72.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:cp</code></td>
+<td style="text-align: left;">41.0</td>
+<td style="text-align: left;"><code>:csi</code></td>
+<td style="text-align: left;">0.3774</td>
+<td style="text-align: left;"><code>:deltaP</code></td>
+<td style="text-align: left;">0.3657</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:dor</code></td>
+<td style="text-align: left;">4.7619</td>
+<td style="text-align: left;"><code>:error</code></td>
+<td style="text-align: left;">0.292</td>
+<td style="text-align: left;"><code>:f-beta</code></td>
+<td style="text-align: left;">a function</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:f-measure</code></td>
+<td style="text-align: left;">0.5479</td>
+<td style="text-align: left;"><code>:f1-score</code></td>
+<td style="text-align: left;">0.5479</td>
+<td style="text-align: left;"><code>:fall-out</code></td>
+<td style="text-align: left;">0.1667</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:fdr</code></td>
+<td style="text-align: left;">0.375</td>
+<td style="text-align: left;"><code>:fm</code></td>
+<td style="text-align: left;">0.5522</td>
+<td style="text-align: left;"><code>:fn</code></td>
+<td style="text-align: left;">21.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:fnr</code></td>
+<td style="text-align: left;">0.5122</td>
+<td style="text-align: left;"><code>:for</code></td>
+<td style="text-align: left;">0.2593</td>
+<td style="text-align: left;"><code>:fp</code></td>
+<td style="text-align: left;">12.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:fpr</code></td>
+<td style="text-align: left;">0.1667</td>
+<td style="text-align: left;"><code>:gmean</code></td>
+<td style="text-align: left;">0.6376</td>
+<td style="text-align: left;"><code>:hit-rate</code></td>
+<td style="text-align: left;">0.4878</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:informedness</code></td>
+<td style="text-align: left;">0.3211</td>
+<td style="text-align: left;"><code>:jaccard</code></td>
+<td style="text-align: left;">0.3774</td>
+<td style="text-align: left;"><code>:kappa</code></td>
+<td style="text-align: left;">0.3371</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:lr+</code></td>
+<td style="text-align: left;">2.9268</td>
+<td style="text-align: left;"><code>:lr-</code></td>
+<td style="text-align: left;">0.6146</td>
+<td style="text-align: left;"><code>:markedness</code></td>
+<td style="text-align: left;">0.3657</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:mcc</code></td>
+<td style="text-align: left;">0.3427</td>
+<td style="text-align: left;"><code>:miss-rate</code></td>
+<td style="text-align: left;">0.5122</td>
+<td style="text-align: left;"><code>:mk</code></td>
+<td style="text-align: left;">0.3657</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:n</code></td>
+<td style="text-align: left;">72.0</td>
+<td style="text-align: left;"><code>:npv</code></td>
+<td style="text-align: left;">0.7407</td>
+<td style="text-align: left;"><code>:p</code></td>
+<td style="text-align: left;">41.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:p4</code></td>
+<td style="text-align: left;">0.6452</td>
+<td style="text-align: left;"><code>:pcn</code></td>
+<td style="text-align: left;">81.0</td>
+<td style="text-align: left;"><code>:pcp</code></td>
+<td style="text-align: left;">32.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:phi</code></td>
+<td style="text-align: left;">0.3427</td>
+<td style="text-align: left;"><code>:pn</code></td>
+<td style="text-align: left;">81.0</td>
+<td style="text-align: left;"><code>:pp</code></td>
+<td style="text-align: left;">32.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:ppv</code></td>
+<td style="text-align: left;">0.625</td>
+<td style="text-align: left;"><code>:precision</code></td>
+<td style="text-align: left;">0.625</td>
+<td style="text-align: left;"><code>:prevalence</code></td>
+<td style="text-align: left;">0.3628</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:pt</code></td>
+<td style="text-align: left;">0.3689</td>
+<td style="text-align: left;"><code>:recall</code></td>
+<td style="text-align: left;">0.4878</td>
+<td style="text-align: left;"><code>:selectivity</code></td>
+<td style="text-align: left;">0.8333</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:sensitivity</code></td>
+<td style="text-align: left;">0.4878</td>
+<td style="text-align: left;"><code>:specificity</code></td>
+<td style="text-align: left;">0.8333</td>
+<td style="text-align: left;"><code>:tn</code></td>
+<td style="text-align: left;">60.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:tnr</code></td>
+<td style="text-align: left;">0.8333</td>
+<td style="text-align: left;"><code>:total</code></td>
+<td style="text-align: left;">113.0</td>
+<td style="text-align: left;"><code>:tp</code></td>
+<td style="text-align: left;">20.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:tpr</code></td>
+<td style="text-align: left;">0.4878</td>
+<td style="text-align: left;"><code>:ts</code></td>
+<td style="text-align: left;">0.3774</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+</tbody>
+</table>
 <section id="careful-and-sensitive" class="level4">
 <h4 class="anchored" data-anchor-id="careful-and-sensitive">Careful and sensitive</h4>
 <p>A higher threshold for the marker finds fewer patients and raises fewer false alarms:</p>
@@ -1910,9 +2078,9 @@ window.Quarto = {
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  [threshold (f-beta <span class="fl">0.5</span>) (f-beta <span class="dv">2</span>)])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>([<span class="fl">0.1</span> <span class="fl">0.5047318611987383</span> <span class="fl">0.6866952789699571</span>]</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a> [<span class="fl">0.2</span> <span class="fl">0.646766169154229</span> <span class="fl">0.6372549019607843</span>]</span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a> [<span class="fl">0.3</span> <span class="fl">0.5917159763313609</span> <span class="fl">0.5102040816326531</span>]</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>([<span class="fl">0.1</span> <span class="fl">0.5047318611987381</span> <span class="fl">0.6866952789699571</span>]</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a> [<span class="fl">0.2</span> <span class="fl">0.6467661691542289</span> <span class="fl">0.6372549019607843</span>]</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a> [<span class="fl">0.3</span> <span class="fl">0.591715976331361</span> <span class="fl">0.5102040816326531</span>]</span>
 <span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a> [<span class="fl">0.5</span> <span class="fl">0.6741573033707865</span> <span class="fl">0.3409090909090909</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><span class="math inline">\(F_2\)</span> prefers the lowest threshold, <span class="math inline">\(F_{0.5}\)</span> the highest.</p>
@@ -1926,7 +2094,7 @@ window.Quarto = {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>A classifier which never predicts the positive class has no precision: <code>:precision</code>, <code>:f-measure</code>, <code>:mcc</code> and others are <code>NaN</code>. The single function <code>f1-score</code> returns 0 in this case.</p>
+<p>A classifier which never predicts the positive class has no precision: <code>:precision</code>, <code>:mcc</code> and others are <code>NaN</code>. <code>:f1-score</code> and <code>:f-beta</code> are 0, because all the positive cases are missed. <code>binary-measures-thr</code> starts with such a case and gives there the precision of the next threshold, so that the curve has a beginning.</p>
 </div>
 </div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
@@ -1945,7 +2113,8 @@ window.Quarto = {
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>(<span class="at">:accuracy</span> (s/binary-measures [<span class="dv">1</span> <span class="dv">1</span> <span class="dv">0</span> <span class="dv">0</span>] [<span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span>])) <span class="co">;; =&gt; 0.5</span></span>
 <span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>(<span class="at">:recall</span> (s/binary-measures [<span class="at">:a</span> <span class="at">:a</span> <span class="at">:b</span>] [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:b</span>] <span class="at">:a</span>)) <span class="co">;; =&gt; 0.5</span></span>
 <span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>(<span class="at">:lr</span>+ (s/binary-measures-all <span class="dv">30</span> <span class="dv">10</span> <span class="dv">5</span> <span class="dv">55</span>)) <span class="co">;; =&gt; 9.0</span></span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>(<span class="at">:f-measure</span> (s/binary-measures {<span class="at">:fn</span> <span class="dv">2</span>, <span class="at">:tn</span> <span class="dv">10</span>})) <span class="co">;; =&gt; ##NaN</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>(<span class="at">:precision</span> (s/binary-measures {<span class="at">:fn</span> <span class="dv">2</span>, <span class="at">:tn</span> <span class="dv">10</span>})) <span class="co">;; =&gt; ##NaN</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>(<span class="at">:f-measure</span> (s/binary-measures {<span class="at">:fn</span> <span class="dv">2</span>, <span class="at">:tn</span> <span class="dv">10</span>})) <span class="co">;; =&gt; 0.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -1969,8 +2138,8 @@ window.Quarto = {
 <p><strong>counts</strong></p>
 <ul>
 <li><a href="#ref-fastmath-stats-binary--tp"><code>binary/tp</code></a></li>
-<li><a href="#ref-fastmath-stats-binary--fp"><code>binary/fp</code></a></li>
 <li><a href="#ref-fastmath-stats-binary--fn"><code>binary/fn</code></a></li>
+<li><a href="#ref-fastmath-stats-binary--fp"><code>binary/fp</code></a></li>
 <li><a href="#ref-fastmath-stats-binary--tn"><code>binary/tn</code></a></li>
 <li><a href="#ref-fastmath-stats-binary--p"><code>binary/p</code></a></li>
 <li><a href="#ref-fastmath-stats-binary--n"><code>binary/n</code></a></li>
@@ -2050,7 +2219,7 @@ window.Quarto = {
 <p>When only one measure is needed, or a function has to be passed to another one, <code>fastmath.stats.binary</code> has each measure as a function with the name of its key.</p>
 <p>The calls. <code>measure</code> is any function of the groups “counts”, “rates” and “combined” except the two with an arrow:</p>
 <ul>
-<li><p><code>(measure confusion-matrix)</code>, <code>(measure tp fp fn tn)</code> - return a double.</p></li>
+<li><p><code>(measure confusion-matrix)</code>, <code>(measure tp fn fp tn)</code> - return a double.</p></li>
 <li><p><code>(-&gt;f-beta beta)</code> - returns the measure <span class="math inline">\(F_\beta\)</span>, a function with the calls above.</p></li>
 <li><p><code>(-&gt;f-inv-beta beta)</code> - returns the measure <span class="math inline">\(1/F_\beta\)</span>, for methods which look for a minimum.</p></li>
 <li><p><code>measures</code> - a map from a key to its function, for the choice by name.</p></li>
@@ -2080,8 +2249,8 @@ window.Quarto = {
 <td style="text-align: left;">a map with all the keys <code>:tp</code>, <code>:fn</code>, <code>:fp</code>, <code>:tn</code>, e.g.&nbsp;from <code>s/confusion-matrix</code>; <code>infer-confusion-matrix</code> accepts the other representations</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;"><code>tp</code>, <code>fp</code>, <code>fn</code>, <code>tn</code></td>
-<td style="text-align: left;">the counts, <strong>column by column</strong></td>
+<td style="text-align: left;"><code>tp</code>, <code>fn</code>, <code>fp</code>, <code>tn</code></td>
+<td style="text-align: left;">the counts, row by row, as in <code>confusion-matrix</code></td>
 <td style="text-align: left;">numbers</td>
 </tr>
 <tr class="odd">
@@ -2101,39 +2270,19 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<div class="callout callout-style-default callout-warning callout-titled" title="Two orders of the counts">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span>Two orders of the counts
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>The functions of <code>fastmath.stats.binary</code> take the counts as <code>tp fp fn tn</code>, while <code>confusion-matrix</code> and <code>binary-measures</code> of <code>fastmath.stats</code> take them as <code>tp fn fp tn</code>. Pass a map to avoid mistakes.</p>
-</div>
-</div>
-<p>The same counts in both orders:</p>
-<div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>[(<span class="at">:precision</span> (s/binary-measures <span class="dv">30</span> <span class="dv">10</span> <span class="dv">5</span> <span class="dv">55</span>)) (binary/precision <span class="dv">30</span> <span class="dv">5</span> <span class="dv">10</span> <span class="dv">55</span>) (binary/precision {<span class="at">:tp</span> <span class="dv">30</span> <span class="at">:fn</span> <span class="dv">10</span> <span class="at">:fp</span> <span class="dv">5</span> <span class="at">:tn</span> <span class="dv">55</span>})]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.8571428571428571</span> <span class="fl">0.8571428571428571</span> <span class="fl">0.8571428571428571</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
 <section id="chosen-by-name" class="level4">
 <h4 class="anchored" data-anchor-id="chosen-by-name">Chosen by name</h4>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> chosen-measures </span>[<span class="at">:recall</span> <span class="at">:precision</span> <span class="at">:mcc</span> <span class="at">:p4</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> chosen-measures </span>[<span class="at">:recall</span> <span class="at">:precision</span> <span class="at">:mcc</span> <span class="at">:p4</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">zipmap</span> chosen-measures (<span class="kw">map</span> (<span class="kw">fn</span> [k] ((binary/measures k) outcome-matrix)) chosen-measures))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">zipmap</span> chosen-measures (<span class="kw">map</span> (<span class="kw">fn</span> [k] ((binary/measures k) outcome-matrix)) chosen-measures))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:recall</span> <span class="fl">0.4878048780487805</span>,</span>
-<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:precision</span> <span class="fl">0.625</span>,</span>
-<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:mcc</span> <span class="fl">0.3427146441444411</span>,</span>
-<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:p4</span> <span class="fl">0.6451612903225806</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:recall</span> <span class="fl">0.4878048780487805</span>,</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:precision</span> <span class="fl">0.625</span>,</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:mcc</span> <span class="fl">0.3427146441444411</span>,</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:p4</span> <span class="fl">0.6451612903225806</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
 <div class="callout-header d-flex align-content-center">
@@ -2146,15 +2295,15 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(binary/recall {<span class="at">:tp</span> <span class="dv">30</span>, <span class="at">:fn</span> <span class="dv">10</span>, <span class="at">:fp</span> <span class="dv">5</span>, <span class="at">:tn</span> <span class="dv">55</span>}) <span class="co">;; =&gt; 0.75</span></span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>(binary/specificity <span class="dv">30</span> <span class="dv">5</span> <span class="dv">10</span> <span class="dv">55</span>) <span class="co">;; =&gt; 0.9166666666666666</span></span>
-<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>((binary/-&gt;f-beta <span class="dv">2</span>) {<span class="at">:tp</span> <span class="dv">30</span>, <span class="at">:fn</span> <span class="dv">10</span>, <span class="at">:fp</span> <span class="dv">5</span>, <span class="at">:tn</span> <span class="dv">55</span>}) <span class="co">;; =&gt; 0.7692307692307693</span></span>
-<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>((binary/-&gt;f-inv-beta <span class="dv">2</span>) {<span class="at">:tp</span> <span class="dv">30</span>, <span class="at">:fn</span> <span class="dv">10</span>, <span class="at">:fp</span> <span class="dv">5</span>, <span class="at">:tn</span> <span class="dv">55</span>}) <span class="co">;; =&gt; 1.3</span></span>
-<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>(binary/binary-process-list [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>]) <span class="co">;; =&gt; (false true true)</span></span>
-<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>(binary/binary-process-list [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span>] [<span class="at">:a</span> <span class="at">:c</span>]) <span class="co">;; =&gt; (true false true)</span></span>
-<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>(binary/binary-confusion <span class="va">true</span> <span class="va">false</span>) <span class="co">;; =&gt; :fn</span></span>
-<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>(binary/infer-confusion-matrix {[<span class="at">:t</span> <span class="at">:p</span>] <span class="dv">30</span>, [<span class="at">:f</span> <span class="at">:n</span>] <span class="dv">10</span>, [<span class="at">:f</span> <span class="at">:p</span>] <span class="dv">5</span>, [<span class="at">:t</span> <span class="at">:n</span>] <span class="dv">55</span>}) <span class="co">;; =&gt; {:tp 30, :fn 10, :fp 5, :tn 55}</span></span>
-<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>(<span class="at">:gmean</span> (binary/binary-measures-all-calc {<span class="at">:tp</span> <span class="dv">30</span>, <span class="at">:fn</span> <span class="dv">10</span>, <span class="at">:fp</span> <span class="dv">5</span>, <span class="at">:tn</span> <span class="dv">55</span>})) <span class="co">;; =&gt; 0.82915619758885</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>(binary/recall {<span class="at">:tp</span> <span class="dv">30</span>, <span class="at">:fn</span> <span class="dv">10</span>, <span class="at">:fp</span> <span class="dv">5</span>, <span class="at">:tn</span> <span class="dv">55</span>}) <span class="co">;; =&gt; 0.75</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>(binary/specificity <span class="dv">30</span> <span class="dv">10</span> <span class="dv">5</span> <span class="dv">55</span>) <span class="co">;; =&gt; 0.9166666666666666</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>((binary/-&gt;f-beta <span class="dv">2</span>) {<span class="at">:tp</span> <span class="dv">30</span>, <span class="at">:fn</span> <span class="dv">10</span>, <span class="at">:fp</span> <span class="dv">5</span>, <span class="at">:tn</span> <span class="dv">55</span>}) <span class="co">;; =&gt; 0.7692307692307693</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>((binary/-&gt;f-inv-beta <span class="dv">2</span>) {<span class="at">:tp</span> <span class="dv">30</span>, <span class="at">:fn</span> <span class="dv">10</span>, <span class="at">:fp</span> <span class="dv">5</span>, <span class="at">:tn</span> <span class="dv">55</span>}) <span class="co">;; =&gt; 1.3</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>(binary/binary-process-list [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>]) <span class="co">;; =&gt; (false true true)</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>(binary/binary-process-list [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span>] [<span class="at">:a</span> <span class="at">:c</span>]) <span class="co">;; =&gt; (true false true)</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>(binary/binary-confusion <span class="va">true</span> <span class="va">false</span>) <span class="co">;; =&gt; :fn</span></span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>(binary/infer-confusion-matrix {[<span class="at">:t</span> <span class="at">:p</span>] <span class="dv">30</span>, [<span class="at">:f</span> <span class="at">:n</span>] <span class="dv">10</span>, [<span class="at">:f</span> <span class="at">:p</span>] <span class="dv">5</span>, [<span class="at">:t</span> <span class="at">:n</span>] <span class="dv">55</span>}) <span class="co">;; =&gt; {:tp 30, :fn 10, :fp 5, :tn 55}</span></span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>(<span class="at">:gmean</span> (binary/binary-measures-all-calc {<span class="at">:tp</span> <span class="dv">30</span>, <span class="at">:fn</span> <span class="dv">10</span>, <span class="at">:fp</span> <span class="dv">5</span>, <span class="at">:tn</span> <span class="dv">55</span>})) <span class="co">;; =&gt; 0.82915619758885</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -2232,22 +2381,122 @@ window.Quarto = {
 <tr class="odd">
 <td style="text-align: left;"><code>x-axis</code>, <code>y-axis</code></td>
 <td style="text-align: left;">the coordinates of the curve</td>
-<td style="text-align: left;">keys of <code>performance</code>, sequences of numbers, or functions of the four counts <code>tp fp fn tn</code></td>
+<td style="text-align: left;">keys of <code>performance</code>, sequences of numbers, or functions of the four counts <code>tp fn fp tn</code></td>
 </tr>
 </tbody>
 </table>
 <p>The map of <code>binary-measures-thr</code> has the numbers <code>:p</code>, <code>:n</code>, <code>:total</code>, <code>:prevalence</code>, and the sequences below. They go from the highest threshold, and start with an infinite one, for which nothing is positive:</p>
 <ul>
 <li><p><code>:thr</code> - the thresholds, a case is positive when its score is <strong>equal or higher</strong>;</p></li>
-<li><p><code>:tp</code>, <code>:fp</code>, <code>:fn</code>, <code>:tn</code> - the counts;</p></li>
+<li><p><code>:tp</code>, <code>:fn</code>, <code>:fp</code>, <code>:tn</code> - the counts;</p></li>
 <li><p><code>:recall</code>, <code>:sensitivity</code>, <code>:tpr</code>, <code>:miss-rate</code>, <code>:fnr</code>, <code>:fall-out</code>, <code>:fpr</code>, <code>:specificity</code>, <code>:tnr</code>, <code>:precision</code>, <code>:ppv</code>, <code>:npv</code>, <code>:fdr</code>, <code>:for</code> - the rates;</p></li>
 <li><p><code>:accuracy</code>, <code>:error</code>, <code>:f1-score</code>, <code>:mcc</code>, <code>:kappa</code>, <code>:fm</code>, <code>:jaccard</code>, <code>:ts</code> - the combined measures.</p></li>
 </ul>
+<p>Five cases, three of them positive. Each row is one threshold and the classifier it makes:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> s100b-performance </span>(s/binary-measures-thr outcomes s100b <span class="st">"Poor"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> five-cases </span>(s/binary-measures-thr [<span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">0</span>] [<span class="fl">0.9</span> <span class="fl">0.7</span> <span class="fl">0.6</span> <span class="fl">0.4</span> <span class="fl">0.2</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 11%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"><code>:thr</code></th>
+<th style="text-align: left;"><code>:tp</code></th>
+<th style="text-align: left;"><code>:fn</code></th>
+<th style="text-align: left;"><code>:fp</code></th>
+<th style="text-align: left;"><code>:tn</code></th>
+<th style="text-align: left;"><code>:recall</code></th>
+<th style="text-align: left;"><code>:fall-out</code></th>
+<th style="text-align: left;"><code>:precision</code></th>
+<th style="text-align: left;"><code>:f1-score</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">∞</td>
+<td style="text-align: left;">0.0</td>
+<td style="text-align: left;">3.0</td>
+<td style="text-align: left;">0.0</td>
+<td style="text-align: left;">2.0</td>
+<td style="text-align: left;">0.0</td>
+<td style="text-align: left;">0.0</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">0.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">0.9</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">2.0</td>
+<td style="text-align: left;">0.0</td>
+<td style="text-align: left;">2.0</td>
+<td style="text-align: left;">0.333</td>
+<td style="text-align: left;">0.0</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">0.5</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">0.7</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">2.0</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">0.333</td>
+<td style="text-align: left;">0.5</td>
+<td style="text-align: left;">0.5</td>
+<td style="text-align: left;">0.4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">0.6</td>
+<td style="text-align: left;">2.0</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">0.667</td>
+<td style="text-align: left;">0.5</td>
+<td style="text-align: left;">0.667</td>
+<td style="text-align: left;">0.667</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">0.4</td>
+<td style="text-align: left;">3.0</td>
+<td style="text-align: left;">0.0</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">0.5</td>
+<td style="text-align: left;">0.75</td>
+<td style="text-align: left;">0.857</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">0.2</td>
+<td style="text-align: left;">3.0</td>
+<td style="text-align: left;">0.0</td>
+<td style="text-align: left;">2.0</td>
+<td style="text-align: left;">0.0</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">1.0</td>
+<td style="text-align: left;">0.6</td>
+<td style="text-align: left;">0.75</td>
+</tr>
+</tbody>
+</table>
+<p>From the top to the bottom the threshold falls, more cases are positive, so both the recall and the false alarms grow.</p>
+<p>Two markers of the patients with the haemorrhage:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> s100b-performance </span>(s/binary-measures-thr outcomes s100b <span class="st">"Poor"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> ndka-performance </span>(s/binary-measures-thr outcomes (<span class="kw">map</span> <span class="at">:ndka</span> patients) <span class="st">"Poor"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> ndka-performance </span>(s/binary-measures-thr outcomes (<span class="kw">map</span> <span class="at">:ndka</span> patients) <span class="st">"Poor"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="statistics.classification_files/image2.png" class="img-fluid"></p>
@@ -2273,24 +2522,30 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<p>The marker S100B orders the patients better than NDKA. A random classifier has the area 0.5 under the ROC curve, and the prevalence, here 0.363, under the precision-recall curve.</p>
+<p>Each point of a curve is one threshold, from the highest on the left to the lowest on the right:</p>
+<ul>
+<li><strong>ROC</strong>: the best corner is the upper left one, all the positive cases found without a false alarm.</li>
+<li><strong>Precision-recall</strong>: the best corner is the upper right one, all the positive cases found and every alarm right.</li>
+<li>The <strong>dashed line</strong> is a random classifier. On the ROC chart it is the diagonal, as it finds the same part of the positive and of the negative cases, with the area 0.5. On the other chart its precision is always the prevalence, here 0.363, which is also its area.</li>
+</ul>
+<p>The curve of S100B lies above that of NDKA almost everywhere and has the larger areas, so it orders the patients better.</p>
 <p><code>auc-roc</code> gives the same area without the curve:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(s/auc-roc outcomes s100b <span class="st">"Poor"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(s/auc-roc outcomes s100b <span class="st">"Poor"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.7313685636856369</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.7313685636856369</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <section id="equal-scores" class="level4">
 <h4 class="anchored" data-anchor-id="equal-scores">Equal scores</h4>
 <p>Cases with the same score can’t be separated by a threshold. Each of them gets its own entry with an equal part of the step, so the curve is a straight line there and the counts may be fractions:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">select-keys</span> (s/binary-measures-thr [<span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span>] [<span class="fl">0.9</span> <span class="fl">0.5</span> <span class="fl">0.5</span> <span class="fl">0.1</span>]) [<span class="at">:thr</span> <span class="at">:tp</span> <span class="at">:fp</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">select-keys</span> (s/binary-measures-thr [<span class="dv">1</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span>] [<span class="fl">0.9</span> <span class="fl">0.5</span> <span class="fl">0.5</span> <span class="fl">0.1</span>]) [<span class="at">:thr</span> <span class="at">:tp</span> <span class="at">:fp</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:thr</span> (<span class="at">##</span>Inf <span class="fl">0.9</span> <span class="fl">0.5</span> <span class="fl">0.5</span> <span class="fl">0.1</span>),</span>
-<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:tp</span> (<span class="fl">0.0</span> <span class="fl">1.0</span> <span class="fl">1.5</span> <span class="fl">2.0</span> <span class="fl">2.0</span>),</span>
-<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:fp</span> (<span class="fl">0.0</span> <span class="fl">0.0</span> <span class="fl">0.5</span> <span class="fl">1.0</span> <span class="fl">2.0</span>)}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:thr</span> (<span class="at">##</span>Inf <span class="fl">0.9</span> <span class="fl">0.5</span> <span class="fl">0.5</span> <span class="fl">0.1</span>),</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:tp</span> (<span class="fl">0.0</span> <span class="fl">1.0</span> <span class="fl">1.5</span> <span class="fl">2.0</span> <span class="fl">2.0</span>),</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:fp</span> (<span class="fl">0.0</span> <span class="fl">0.0</span> <span class="fl">0.5</span> <span class="fl">1.0</span> <span class="fl">2.0</span>)}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>For a choice of a threshold use the last of the equal entries, see <a href="#use-cases">Use cases</a>.</p>
 <div class="callout callout-style-default callout-note callout-titled" title="Examples">
@@ -2304,15 +2559,15 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(s/auc-roc [<span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span>] [<span class="fl">0.1</span> <span class="fl">0.4</span> <span class="fl">0.35</span> <span class="fl">0.8</span>]) <span class="co">;; =&gt; 0.75</span></span>
-<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>(s/auc-roc [<span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span>] [<span class="fl">0.1</span> <span class="fl">0.2</span> <span class="fl">0.3</span> <span class="fl">0.4</span>]) <span class="co">;; =&gt; 1.0</span></span>
-<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>(s/auc-roc [<span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span>] [<span class="fl">0.4</span> <span class="fl">0.3</span> <span class="fl">0.2</span> <span class="fl">0.1</span>]) <span class="co">;; =&gt; 0.0</span></span>
-<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>(s/auc-roc [<span class="at">:ill</span> <span class="at">:well</span> <span class="at">:ill</span>] [<span class="fl">0.7</span> <span class="fl">0.6</span> <span class="fl">0.5</span>] <span class="at">:ill</span>) <span class="co">;; =&gt; 0.5</span></span>
-<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>(s/auc-roc [<span class="dv">1</span> <span class="dv">1</span>] [<span class="fl">0.1</span> <span class="fl">0.2</span>]) <span class="co">;; =&gt; ##NaN</span></span>
-<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>(s/auc (s/binary-measures-thr [<span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span>] [<span class="fl">0.1</span> <span class="fl">0.4</span> <span class="fl">0.35</span> <span class="fl">0.8</span>])) <span class="co">;; =&gt; 0.75</span></span>
-<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>(s/auc (s/binary-measures-thr [<span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span>] [<span class="fl">0.1</span> <span class="fl">0.4</span> <span class="fl">0.35</span> <span class="fl">0.8</span>]) <span class="at">:fpr</span> <span class="at">:fnr</span>) <span class="co">;; =&gt; 0.25</span></span>
-<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>(s/auc (s/binary-measures-thr [<span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span>] [<span class="fl">0.1</span> <span class="fl">0.4</span> <span class="fl">0.35</span> <span class="fl">0.8</span>]) binary/fpr binary/tpr) <span class="co">;; =&gt; 0.75</span></span>
-<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>(s/auc [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 1.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>(s/auc-roc [<span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span>] [<span class="fl">0.1</span> <span class="fl">0.4</span> <span class="fl">0.35</span> <span class="fl">0.8</span>]) <span class="co">;; =&gt; 0.75</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>(s/auc-roc [<span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span>] [<span class="fl">0.1</span> <span class="fl">0.2</span> <span class="fl">0.3</span> <span class="fl">0.4</span>]) <span class="co">;; =&gt; 1.0</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>(s/auc-roc [<span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span>] [<span class="fl">0.4</span> <span class="fl">0.3</span> <span class="fl">0.2</span> <span class="fl">0.1</span>]) <span class="co">;; =&gt; 0.0</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>(s/auc-roc [<span class="at">:ill</span> <span class="at">:well</span> <span class="at">:ill</span>] [<span class="fl">0.7</span> <span class="fl">0.6</span> <span class="fl">0.5</span>] <span class="at">:ill</span>) <span class="co">;; =&gt; 0.5</span></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>(s/auc-roc [<span class="dv">1</span> <span class="dv">1</span>] [<span class="fl">0.1</span> <span class="fl">0.2</span>]) <span class="co">;; =&gt; ##NaN</span></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>(s/auc (s/binary-measures-thr [<span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span>] [<span class="fl">0.1</span> <span class="fl">0.4</span> <span class="fl">0.35</span> <span class="fl">0.8</span>])) <span class="co">;; =&gt; 0.75</span></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>(s/auc (s/binary-measures-thr [<span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span>] [<span class="fl">0.1</span> <span class="fl">0.4</span> <span class="fl">0.35</span> <span class="fl">0.8</span>]) <span class="at">:fpr</span> <span class="at">:fnr</span>) <span class="co">;; =&gt; 0.25</span></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>(s/auc (s/binary-measures-thr [<span class="dv">0</span> <span class="dv">0</span> <span class="dv">1</span> <span class="dv">1</span>] [<span class="fl">0.1</span> <span class="fl">0.4</span> <span class="fl">0.35</span> <span class="fl">0.8</span>]) binary/fpr binary/tpr) <span class="co">;; =&gt; 0.75</span></span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>(s/auc [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">2</span>] [<span class="dv">0</span> <span class="dv">1</span> <span class="dv">0</span>]) <span class="co">;; =&gt; 1.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -2405,7 +2660,7 @@ window.Quarto = {
 </table>
 <p>Three species of iris, classified by the length of the petal with two thresholds:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> iris </span>(data/dataset <span class="at">:iris</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> iris </span>(data/dataset <span class="at">:iris</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="data-table">
 <div class="table-responsive">
@@ -3133,56 +3388,56 @@ window.Quarto = {
 </div>
 <p>Data: Edgar Anderson’s iris measurements, R datasets package <code>iris</code> (Anderson 1935; Fisher 1936); licence: Part of R (GPL-2 | GPL-3). <a href="clay/data/iris.csv">CSV</a>.</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> species </span>(<span class="kw">map</span> <span class="at">:species</span> iris))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> species </span>(<span class="kw">map</span> <span class="at">:species</span> iris))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> predicted-species</span></span>
-<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">map</span> (<span class="kw">fn</span> [{<span class="at">:keys</span> [petal_length]}] (<span class="kw">cond</span> (<span class="kw">&lt;</span> petal_length <span class="fl">2.5</span>) <span class="st">"setosa"</span> (<span class="kw">&lt;</span> petal_length <span class="fl">4.8</span>) <span class="st">"versicolor"</span> <span class="at">:else</span> <span class="st">"virginica"</span>)) iris))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> predicted-species</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">map</span> (<span class="kw">fn</span> [{<span class="at">:keys</span> [petal_length]}] (<span class="kw">cond</span> (<span class="kw">&lt;</span> petal_length <span class="fl">2.5</span>) <span class="st">"setosa"</span> (<span class="kw">&lt;</span> petal_length <span class="fl">4.8</span>) <span class="st">"versicolor"</span> <span class="at">:else</span> <span class="st">"virginica"</span>)) iris))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="statistics.classification_files/image3.png" class="img-fluid"></p>
 </div>
 <p>F1 of each class. All the flowers of setosa are recognised:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(s/multiclass-measure species predicted-species {<span class="at">:average</span> <span class="va">nil</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>(s/multiclass-measure species predicted-species {<span class="at">:average</span> <span class="va">nil</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>{<span class="st">"setosa"</span> <span class="fl">1.0</span>,</span>
-<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a> <span class="st">"versicolor"</span> <span class="fl">0.9263157894736842</span>,</span>
-<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a> <span class="st">"virginica"</span> <span class="fl">0.9333333333333333</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>{<span class="st">"setosa"</span> <span class="fl">1.0</span>,</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a> <span class="st">"versicolor"</span> <span class="fl">0.9263157894736842</span>,</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a> <span class="st">"virginica"</span> <span class="fl">0.9333333333333333</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The macro, weighted and micro averages:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>[(s/multiclass-measure species predicted-species)</span>
-<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a> (s/multiclass-measure species predicted-species {<span class="at">:weighted</span>? <span class="va">true</span>})</span>
-<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a> (s/multiclass-measure species predicted-species {<span class="at">:average</span> <span class="at">:micro</span>})]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>[(s/multiclass-measure species predicted-species)</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a> (s/multiclass-measure species predicted-species {<span class="at">:weighted</span>? <span class="va">true</span>})</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a> (s/multiclass-measure species predicted-species {<span class="at">:average</span> <span class="at">:micro</span>})]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.9532163742690059</span> <span class="fl">0.9532163742690059</span> <span class="fl">0.9533333333333334</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>[<span class="fl">0.9532163742690059</span> <span class="fl">0.9532163742690059</span> <span class="fl">0.9533333333333334</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The first two are equal here because all the classes have 50 flowers. The micro average of F1 is the accuracy:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">/</span> (<span class="kw">count</span> (<span class="kw">filter</span> <span class="kw">true?</span> (<span class="kw">map</span> <span class="kw">=</span> species predicted-species))) <span class="fl">150.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">/</span> (<span class="kw">count</span> (<span class="kw">filter</span> <span class="kw">true?</span> (<span class="kw">map</span> <span class="kw">=</span> species predicted-species))) <span class="fl">150.0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.9533333333333334</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.9533333333333334</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The sizes matter when a large class is easy and a small one difficult:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> unequal-actual </span>(<span class="kw">concat</span> (<span class="kw">repeat</span> <span class="dv">90</span> <span class="at">:common</span>) (<span class="kw">repeat</span> <span class="dv">10</span> <span class="at">:rare</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> unequal-actual </span>(<span class="kw">concat</span> (<span class="kw">repeat</span> <span class="dv">90</span> <span class="at">:common</span>) (<span class="kw">repeat</span> <span class="dv">10</span> <span class="at">:rare</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> unequal-predicted </span>(<span class="kw">concat</span> (<span class="kw">repeat</span> <span class="dv">88</span> <span class="at">:common</span>) (<span class="kw">repeat</span> <span class="dv">2</span> <span class="at">:rare</span>) (<span class="kw">repeat</span> <span class="dv">7</span> <span class="at">:common</span>) (<span class="kw">repeat</span> <span class="dv">3</span> <span class="at">:rare</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> unequal-predicted </span>(<span class="kw">concat</span> (<span class="kw">repeat</span> <span class="dv">88</span> <span class="at">:common</span>) (<span class="kw">repeat</span> <span class="dv">2</span> <span class="at">:rare</span>) (<span class="kw">repeat</span> <span class="dv">7</span> <span class="at">:common</span>) (<span class="kw">repeat</span> <span class="dv">3</span> <span class="at">:rare</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">for</span> [params [{<span class="at">:average</span> <span class="va">nil</span>} {} {<span class="at">:weighted</span>? <span class="va">true</span>} {<span class="at">:average</span> <span class="at">:micro</span>}]]</span>
-<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>  [params (s/multiclass-measure unequal-actual unequal-predicted params)])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">for</span> [params [{<span class="at">:average</span> <span class="va">nil</span>} {} {<span class="at">:weighted</span>? <span class="va">true</span>} {<span class="at">:average</span> <span class="at">:micro</span>}]]</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>  [params (s/multiclass-measure unequal-actual unequal-predicted params)])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>([{<span class="at">:average</span> <span class="va">nil</span>} {<span class="at">:common</span> <span class="fl">0.9513513513513514</span>, <span class="at">:rare</span> <span class="fl">0.4</span>}]</span>
-<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a> [{} <span class="fl">0.6756756756756757</span>]</span>
-<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a> [{<span class="at">:weighted</span>? <span class="va">true</span>} <span class="fl">0.8962162162162163</span>]</span>
-<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a> [{<span class="at">:average</span> <span class="at">:micro</span>} <span class="fl">0.91</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>([{<span class="at">:average</span> <span class="va">nil</span>} {<span class="at">:common</span> <span class="fl">0.9513513513513514</span>, <span class="at">:rare</span> <span class="fl">0.4</span>}]</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a> [{} <span class="fl">0.6756756756756757</span>]</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a> [{<span class="at">:weighted</span>? <span class="va">true</span>} <span class="fl">0.8962162162162163</span>]</span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a> [{<span class="at">:average</span> <span class="at">:micro</span>} <span class="fl">0.91</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="callout callout-style-default callout-warning callout-titled" title="Undefined values count as 0">
 <div class="callout-header d-flex align-content-center">
@@ -3208,15 +3463,15 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>(s/multiclass-measure [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span> <span class="at">:a</span>] [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:b</span> <span class="at">:a</span>]) <span class="co">;; =&gt; 0.5555555555555556</span></span>
-<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>(s/multiclass-measure [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span> <span class="at">:a</span>] [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:b</span> <span class="at">:a</span>] {<span class="at">:metric</span> <span class="at">:recall</span>}) <span class="co">;; =&gt; 0.6666666666666666</span></span>
-<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>(s/multiclass-measure [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span> <span class="at">:a</span>] [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:b</span> <span class="at">:a</span>] {<span class="at">:metric</span> <span class="at">:f-beta</span>, <span class="at">:beta</span> <span class="dv">2</span>}) <span class="co">;; =&gt; 0.6111111111111112</span></span>
-<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>(s/multiclass-measure [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span> <span class="at">:a</span>] [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:b</span> <span class="at">:a</span>] {<span class="at">:metric</span> binary/accuracy}) <span class="co">;; =&gt; 0.8333333333333334</span></span>
-<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>(s/multiclass-measure [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span> <span class="at">:a</span>] [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:b</span> <span class="at">:a</span>] {<span class="at">:average</span> s/minimum}) <span class="co">;; =&gt; 0.0</span></span>
-<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a>(s/multiclass-auc [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span> <span class="at">:a</span>] {<span class="at">:a</span> [<span class="fl">0.8</span> <span class="fl">0.2</span> <span class="fl">0.1</span> <span class="fl">0.3</span>], <span class="at">:b</span> [<span class="fl">0.1</span> <span class="fl">0.5</span> <span class="fl">0.2</span> <span class="fl">0.6</span>], <span class="at">:c</span> [<span class="fl">0.1</span> <span class="fl">0.3</span> <span class="fl">0.7</span> <span class="fl">0.1</span>]}) <span class="co">;; =&gt; 0.888888888888889</span></span>
-<span id="cb42-7"><a href="#cb42-7" aria-hidden="true" tabindex="-1"></a>(s/multiclass-auc [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span> <span class="at">:a</span>] [[<span class="fl">0.8</span> <span class="fl">0.1</span> <span class="fl">0.1</span>] [<span class="fl">0.2</span> <span class="fl">0.5</span> <span class="fl">0.3</span>] [<span class="fl">0.1</span> <span class="fl">0.2</span> <span class="fl">0.7</span>] [<span class="fl">0.3</span> <span class="fl">0.6</span> <span class="fl">0.1</span>]] {<span class="at">:average</span> <span class="va">nil</span>}) <span class="co">;; =&gt; {:a 1.0, :b 0.6666666666666667, :c 1.0}</span></span>
-<span id="cb42-8"><a href="#cb42-8" aria-hidden="true" tabindex="-1"></a>(s/multiclass-auc [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span> <span class="at">:a</span>] [[<span class="fl">0.8</span> <span class="fl">0.1</span> <span class="fl">0.1</span>] [<span class="fl">0.2</span> <span class="fl">0.5</span> <span class="fl">0.3</span>] [<span class="fl">0.1</span> <span class="fl">0.2</span> <span class="fl">0.7</span>] [<span class="fl">0.3</span> <span class="fl">0.6</span> <span class="fl">0.1</span>]] {<span class="at">:metric</span> <span class="at">:pr</span>}) <span class="co">;; =&gt; 0.75</span></span>
-<span id="cb42-9"><a href="#cb42-9" aria-hidden="true" tabindex="-1"></a>(s/multiclass-auc [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span> <span class="at">:a</span>] [[<span class="fl">0.8</span> <span class="fl">0.1</span> <span class="fl">0.1</span>] [<span class="fl">0.2</span> <span class="fl">0.5</span> <span class="fl">0.3</span>] [<span class="fl">0.1</span> <span class="fl">0.2</span> <span class="fl">0.7</span>] [<span class="fl">0.3</span> <span class="fl">0.6</span> <span class="fl">0.1</span>]] {<span class="at">:average</span> <span class="at">:micro</span>}) <span class="co">;; =&gt; 0.921875</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>(s/multiclass-measure [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span> <span class="at">:a</span>] [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:b</span> <span class="at">:a</span>]) <span class="co">;; =&gt; 0.5555555555555556</span></span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>(s/multiclass-measure [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span> <span class="at">:a</span>] [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:b</span> <span class="at">:a</span>] {<span class="at">:metric</span> <span class="at">:recall</span>}) <span class="co">;; =&gt; 0.6666666666666666</span></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>(s/multiclass-measure [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span> <span class="at">:a</span>] [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:b</span> <span class="at">:a</span>] {<span class="at">:metric</span> <span class="at">:f-beta</span>, <span class="at">:beta</span> <span class="dv">2</span>}) <span class="co">;; =&gt; 0.6111111111111112</span></span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>(s/multiclass-measure [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span> <span class="at">:a</span>] [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:b</span> <span class="at">:a</span>] {<span class="at">:metric</span> binary/accuracy}) <span class="co">;; =&gt; 0.8333333333333334</span></span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>(s/multiclass-measure [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span> <span class="at">:a</span>] [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:b</span> <span class="at">:a</span>] {<span class="at">:average</span> s/minimum}) <span class="co">;; =&gt; 0.0</span></span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a>(s/multiclass-auc [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span> <span class="at">:a</span>] {<span class="at">:a</span> [<span class="fl">0.8</span> <span class="fl">0.2</span> <span class="fl">0.1</span> <span class="fl">0.3</span>], <span class="at">:b</span> [<span class="fl">0.1</span> <span class="fl">0.5</span> <span class="fl">0.2</span> <span class="fl">0.6</span>], <span class="at">:c</span> [<span class="fl">0.1</span> <span class="fl">0.3</span> <span class="fl">0.7</span> <span class="fl">0.1</span>]}) <span class="co">;; =&gt; 0.888888888888889</span></span>
+<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a>(s/multiclass-auc [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span> <span class="at">:a</span>] [[<span class="fl">0.8</span> <span class="fl">0.1</span> <span class="fl">0.1</span>] [<span class="fl">0.2</span> <span class="fl">0.5</span> <span class="fl">0.3</span>] [<span class="fl">0.1</span> <span class="fl">0.2</span> <span class="fl">0.7</span>] [<span class="fl">0.3</span> <span class="fl">0.6</span> <span class="fl">0.1</span>]] {<span class="at">:average</span> <span class="va">nil</span>}) <span class="co">;; =&gt; {:a 1.0, :b 0.6666666666666667, :c 1.0}</span></span>
+<span id="cb41-8"><a href="#cb41-8" aria-hidden="true" tabindex="-1"></a>(s/multiclass-auc [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span> <span class="at">:a</span>] [[<span class="fl">0.8</span> <span class="fl">0.1</span> <span class="fl">0.1</span>] [<span class="fl">0.2</span> <span class="fl">0.5</span> <span class="fl">0.3</span>] [<span class="fl">0.1</span> <span class="fl">0.2</span> <span class="fl">0.7</span>] [<span class="fl">0.3</span> <span class="fl">0.6</span> <span class="fl">0.1</span>]] {<span class="at">:metric</span> <span class="at">:pr</span>}) <span class="co">;; =&gt; 0.75</span></span>
+<span id="cb41-9"><a href="#cb41-9" aria-hidden="true" tabindex="-1"></a>(s/multiclass-auc [<span class="at">:a</span> <span class="at">:b</span> <span class="at">:c</span> <span class="at">:a</span>] [[<span class="fl">0.8</span> <span class="fl">0.1</span> <span class="fl">0.1</span>] [<span class="fl">0.2</span> <span class="fl">0.5</span> <span class="fl">0.3</span>] [<span class="fl">0.1</span> <span class="fl">0.2</span> <span class="fl">0.7</span>] [<span class="fl">0.3</span> <span class="fl">0.6</span> <span class="fl">0.1</span>]] {<span class="at">:average</span> <span class="at">:micro</span>}) <span class="co">;; =&gt; 0.921875</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -3225,25 +3480,25 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="comparison">Comparison</h2>
 <p>The same classifier, which finds 90% of the positive cases and gives a false alarm for 10% of the negative ones, used for populations with a different prevalence:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> matrix-of-prevalence </span>[prevalence]</span>
-<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [p (<span class="kw">*</span> <span class="fl">1000.0</span> prevalence)</span>
-<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>        n (<span class="kw">-</span> <span class="fl">1000.0</span> p)]</span>
-<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>    {<span class="at">:tp</span> (<span class="kw">*</span> <span class="fl">0.9</span> p) <span class="at">:fn</span> (<span class="kw">*</span> <span class="fl">0.1</span> p) <span class="at">:fp</span> (<span class="kw">*</span> <span class="fl">0.1</span> n) <span class="at">:tn</span> (<span class="kw">*</span> <span class="fl">0.9</span> n)}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> matrix-of-prevalence </span>[prevalence]</span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">let</span> [p (<span class="kw">*</span> <span class="fl">1000.0</span> prevalence)</span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>        n (<span class="kw">-</span> <span class="fl">1000.0</span> p)]</span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>    {<span class="at">:tp</span> (<span class="kw">*</span> <span class="fl">0.9</span> p) <span class="at">:fn</span> (<span class="kw">*</span> <span class="fl">0.1</span> p) <span class="at">:fp</span> (<span class="kw">*</span> <span class="fl">0.1</span> n) <span class="at">:tn</span> (<span class="kw">*</span> <span class="fl">0.9</span> n)}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="statistics.classification_files/image4.png" class="img-fluid"></p>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>(update-vals (<span class="kw">select-keys</span> (s/binary-measures-all (matrix-of-prevalence <span class="fl">0.01</span>)) [<span class="at">:accuracy</span> <span class="at">:informedness</span> <span class="at">:precision</span> <span class="at">:f1-score</span> <span class="at">:mcc</span> <span class="at">:p4</span>])</span>
-<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>             (<span class="kw">fn</span> [v] (m/approx v <span class="dv">3</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>(update-vals (<span class="kw">select-keys</span> (s/binary-measures-all (matrix-of-prevalence <span class="fl">0.01</span>)) [<span class="at">:accuracy</span> <span class="at">:informedness</span> <span class="at">:precision</span> <span class="at">:f1-score</span> <span class="at">:mcc</span> <span class="at">:p4</span>])</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>             (<span class="kw">fn</span> [v] (m/approx v <span class="dv">3</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:accuracy</span> <span class="fl">0.9</span>,</span>
-<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:informedness</span> <span class="fl">0.8</span>,</span>
-<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:precision</span> <span class="fl">0.083</span>,</span>
-<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:f1-score</span> <span class="fl">0.153</span>,</span>
-<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:mcc</span> <span class="fl">0.256</span>,</span>
-<span id="cb45-6"><a href="#cb45-6" aria-hidden="true" tabindex="-1"></a> <span class="at">:p4</span> <span class="fl">0.263</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:accuracy</span> <span class="fl">0.9</span>,</span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a> <span class="at">:informedness</span> <span class="fl">0.8</span>,</span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a> <span class="at">:precision</span> <span class="fl">0.083</span>,</span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a> <span class="at">:f1-score</span> <span class="fl">0.153</span>,</span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a> <span class="at">:mcc</span> <span class="fl">0.256</span>,</span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a> <span class="at">:p4</span> <span class="fl">0.263</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <ul>
 <li><p><code>:accuracy</code> stays at 0.9, although for 1% of positive cases a “classifier” which never gives an alarm reaches 0.99.</p></li>
@@ -3266,49 +3521,49 @@ window.Quarto = {
 </ol>
 <p>Step 1. The counts are in <code>s100b-performance</code>. Equal scores have several entries, and the last one belongs to the threshold itself. Its counts are whole numbers, <code>m/rint</code> removes the rounding errors of the fractions before:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> threshold-rows</span></span>
-<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">-&gt;&gt;</span> (<span class="kw">apply</span> <span class="kw">map</span> (<span class="kw">fn</span> [thr &amp; counts] (<span class="kw">into</span> {<span class="at">:thr</span> thr} (<span class="kw">map</span> <span class="kw">vector</span> [<span class="at">:tp</span> <span class="at">:fp</span> <span class="at">:fn</span> <span class="at">:tn</span>] (<span class="kw">map</span> m/rint counts))))</span>
-<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>              ((<span class="kw">juxt</span> <span class="at">:thr</span> <span class="at">:tp</span> <span class="at">:fp</span> <span class="at">:fn</span> <span class="at">:tn</span>) s100b-performance))</span>
-<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>       (partition-by <span class="at">:thr</span>)</span>
-<span id="cb46-5"><a href="#cb46-5" aria-hidden="true" tabindex="-1"></a>       (<span class="kw">map</span> <span class="kw">last</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> threshold-rows</span></span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">-&gt;&gt;</span> (<span class="kw">apply</span> <span class="kw">map</span> (<span class="kw">fn</span> [thr &amp; counts] (<span class="kw">into</span> {<span class="at">:thr</span> thr} (<span class="kw">map</span> <span class="kw">vector</span> [<span class="at">:tp</span> <span class="at">:fn</span> <span class="at">:fp</span> <span class="at">:tn</span>] (<span class="kw">map</span> m/rint counts))))</span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>              ((<span class="kw">juxt</span> <span class="at">:thr</span> <span class="at">:tp</span> <span class="at">:fn</span> <span class="at">:fp</span> <span class="at">:tn</span>) s100b-performance))</span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a>       (partition-by <span class="at">:thr</span>)</span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a>       (<span class="kw">map</span> <span class="kw">last</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Step 2:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> cost </span>[price-of-miss {misses <span class="at">:fn</span> false-alarms <span class="at">:fp</span>}] (<span class="kw">+</span> (<span class="kw">*</span> price-of-miss misses) false-alarms))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> cost </span>[price-of-miss {misses <span class="at">:fn</span> false-alarms <span class="at">:fp</span>}] (<span class="kw">+</span> (<span class="kw">*</span> price-of-miss misses) false-alarms))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="statistics.classification_files/image5.png" class="img-fluid"></p>
 </div>
 <p>Step 3:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> cheapest-threshold </span>[price] (<span class="kw">apply</span> <span class="kw">min-key</span> (<span class="kw">fn</span> [row] (cost price row)) threshold-rows))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> cheapest-threshold </span>[price] (<span class="kw">apply</span> <span class="kw">min-key</span> (<span class="kw">fn</span> [row] (cost price row)) threshold-rows))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cheapest </span>(<span class="kw">map</span> cheapest-threshold [<span class="fl">2.0</span> <span class="fl">4.0</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cheapest </span>(<span class="kw">map</span> cheapest-threshold [<span class="fl">2.0</span> <span class="fl">4.0</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>cheapest</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>cheapest</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>({<span class="at">:thr</span> <span class="fl">0.22</span>, <span class="at">:tp</span> <span class="fl">26.0</span>, <span class="at">:fp</span> <span class="fl">14.0</span>, <span class="at">:fn</span> <span class="fl">15.0</span>, <span class="at">:tn</span> <span class="fl">58.0</span>}</span>
-<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a> {<span class="at">:thr</span> <span class="fl">0.07</span>, <span class="at">:tp</span> <span class="fl">40.0</span>, <span class="at">:fp</span> <span class="fl">62.0</span>, <span class="at">:fn</span> <span class="fl">1.0</span>, <span class="at">:tn</span> <span class="fl">10.0</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>({<span class="at">:thr</span> <span class="fl">0.22</span>, <span class="at">:tp</span> <span class="fl">26.0</span>, <span class="at">:fn</span> <span class="fl">15.0</span>, <span class="at">:fp</span> <span class="fl">14.0</span>, <span class="at">:tn</span> <span class="fl">58.0</span>}</span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a> {<span class="at">:thr</span> <span class="fl">0.07</span>, <span class="at">:tp</span> <span class="fl">40.0</span>, <span class="at">:fn</span> <span class="fl">1.0</span>, <span class="at">:fp</span> <span class="fl">62.0</span>, <span class="at">:tn</span> <span class="fl">10.0</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-image">
 <p><img src="statistics.classification_files/image6.png" class="img-fluid"></p>
 </div>
 <p>Step 4:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [row] (<span class="kw">select-keys</span> (s/binary-measures-all (<span class="kw">dissoc</span> row <span class="at">:thr</span>)) [<span class="at">:recall</span> <span class="at">:specificity</span> <span class="at">:precision</span> <span class="at">:npv</span>])) cheapest)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">map</span> (<span class="kw">fn</span> [row] (<span class="kw">select-keys</span> (s/binary-measures-all (<span class="kw">dissoc</span> row <span class="at">:thr</span>)) [<span class="at">:recall</span> <span class="at">:specificity</span> <span class="at">:precision</span> <span class="at">:npv</span>])) cheapest)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>({<span class="at">:recall</span> <span class="fl">0.6341463414634146</span>,</span>
-<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">:specificity</span> <span class="fl">0.8055555555555556</span>,</span>
-<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">:precision</span> <span class="fl">0.65</span>,</span>
-<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">:npv</span> <span class="fl">0.7945205479452054</span>}</span>
-<span id="cb53-5"><a href="#cb53-5" aria-hidden="true" tabindex="-1"></a> {<span class="at">:recall</span> <span class="fl">0.975609756097561</span>,</span>
-<span id="cb53-6"><a href="#cb53-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">:specificity</span> <span class="fl">0.13888888888888884</span>,</span>
-<span id="cb53-7"><a href="#cb53-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">:precision</span> <span class="fl">0.39215686274509803</span>,</span>
-<span id="cb53-8"><a href="#cb53-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">:npv</span> <span class="fl">0.9090909090909091</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>({<span class="at">:recall</span> <span class="fl">0.6341463414634146</span>,</span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">:specificity</span> <span class="fl">0.8055555555555556</span>,</span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">:precision</span> <span class="fl">0.65</span>,</span>
+<span id="cb52-4"><a href="#cb52-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">:npv</span> <span class="fl">0.7945205479452054</span>}</span>
+<span id="cb52-5"><a href="#cb52-5" aria-hidden="true" tabindex="-1"></a> {<span class="at">:recall</span> <span class="fl">0.975609756097561</span>,</span>
+<span id="cb52-6"><a href="#cb52-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">:specificity</span> <span class="fl">0.13888888888888884</span>,</span>
+<span id="cb52-7"><a href="#cb52-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">:precision</span> <span class="fl">0.39215686274509803</span>,</span>
+<span id="cb52-8"><a href="#cb52-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">:npv</span> <span class="fl">0.9090909090909091</span>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The first threshold, 0.22 µg/l, finds 26 of the 41 poor outcomes with 14 false alarms. When a miss is more expensive, the best choice jumps to 0.07 µg/l, where 102 of the 113 patients raise an alarm: this marker alone can’t exclude a poor outcome at a reasonable price.</p>
 <p>The threshold was chosen and judged on the same patients, so for new ones the result will be a bit worse.</p>
@@ -3323,27 +3578,27 @@ window.Quarto = {
 </ol>
 <p>Step 1:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb54"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> species-names </span>(<span class="kw">distinct</span> species))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> species-names </span>(<span class="kw">distinct</span> species))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb55"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> species-scores </span>[features flower others]</span>
-<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">vec</span> (<span class="kw">for</span> [<span class="kw">name</span> (<span class="kw">sort</span> species-names)</span>
-<span id="cb55-3"><a href="#cb55-3" aria-hidden="true" tabindex="-1"></a>             <span class="at">:let</span> [rows (<span class="kw">filter</span> (<span class="kw">fn</span> [row] (<span class="kw">=</span> <span class="kw">name</span> (<span class="at">:species</span> row))) others)]]</span>
-<span id="cb55-4"><a href="#cb55-4" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">-</span> (s/sum (<span class="kw">for</span> [k features] (m/sq (<span class="kw">-</span> (k flower) (s/mean (<span class="kw">map</span> k rows))))))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb54"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> species-scores </span>[features flower others]</span>
+<span id="cb54-2"><a href="#cb54-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">vec</span> (<span class="kw">for</span> [<span class="kw">name</span> (<span class="kw">sort</span> species-names)</span>
+<span id="cb54-3"><a href="#cb54-3" aria-hidden="true" tabindex="-1"></a>             <span class="at">:let</span> [rows (<span class="kw">filter</span> (<span class="kw">fn</span> [row] (<span class="kw">=</span> <span class="kw">name</span> (<span class="at">:species</span> row))) others)]]</span>
+<span id="cb54-4"><a href="#cb54-4" aria-hidden="true" tabindex="-1"></a>         (<span class="kw">-</span> (dist/euclidean-sq (<span class="kw">map</span> flower features) (<span class="kw">for</span> [k features] (s/mean (<span class="kw">map</span> k rows))))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Step 2:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb56"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> all-scores </span>[features]</span>
-<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a>  (map-indexed (<span class="kw">fn</span> [i flower] (species-scores features flower (<span class="kw">concat</span> (<span class="kw">take</span> i iris) (<span class="kw">drop</span> (<span class="kw">inc</span> i) iris)))) iris))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb55"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> all-scores </span>[features]</span>
+<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a>  (map-indexed (<span class="kw">fn</span> [i flower] (species-scores features flower (<span class="kw">concat</span> (<span class="kw">take</span> i iris) (<span class="kw">drop</span> (<span class="kw">inc</span> i) iris)))) iris))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb57"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> scores-by-features </span>{<span class="st">"sepal"</span> (all-scores [<span class="at">:sepal</span>_length <span class="at">:sepal</span>_width])</span>
-<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a>                         <span class="st">"petal"</span> (all-scores [<span class="at">:petal</span>_length <span class="at">:petal</span>_width])})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb56"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> scores-by-features </span>{<span class="st">"sepal"</span> (all-scores [<span class="at">:sepal</span>_length <span class="at">:sepal</span>_width])</span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a>                         <span class="st">"petal"</span> (all-scores [<span class="at">:petal</span>_length <span class="at">:petal</span>_width])})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Step 3. The predicted species is the one with the highest score:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb58"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> best-species </span>[scores]</span>
-<span id="cb58-2"><a href="#cb58-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">nth</span> (<span class="kw">sort</span> species-names) (<span class="kw">apply</span> <span class="kw">max-key</span> scores (<span class="kw">range</span> <span class="dv">3</span>))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb57"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">defn</span><span class="fu"> best-species </span>[scores]</span>
+<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">nth</span> (<span class="kw">sort</span> species-names) (<span class="kw">apply</span> <span class="kw">max-key</span> scores (<span class="kw">range</span> <span class="dv">3</span>))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top table">
 <colgroup>
@@ -3642,273 +3897,274 @@ window.Quarto = {
 <section id="ref-fastmath-stats-binary--tp" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--tp"><code>binary/tp</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/tp {:keys [tp _fp _fn _tn]})</code><br>
-<code>(binary/tp tp _fp _fn _tn)</code></p>
+<p><code>(binary/tp {:keys [tp _fn _fp _tn]})</code><br>
+<code>(binary/tp tp _fn _fp _tn)</code></p>
 </div>
 <p>True positive</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L10" class="reference-source">source</a></p>
-</section>
-<section id="ref-fastmath-stats-binary--fp" class="level5 reference-entry">
-<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--fp"><code>binary/fp</code></h5>
-<div class="reference-arglists">
-<p><code>(binary/fp {:keys [_tp fp _fn _tn]})</code><br>
-<code>(binary/fp _tp fp _fn _tn)</code></p>
-</div>
-<p>False positive</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L15" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L12" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--fn" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--fn"><code>binary/fn</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/fn {:keys [_tp _fp fn _tn]})</code><br>
-<code>(binary/fn _tp _fp fn _tn)</code></p>
+<p><code>(binary/fn {:keys [_tp fn _fp _tn]})</code><br>
+<code>(binary/fn _tp fn _fp _tn)</code></p>
 </div>
 <p>False negative</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L20" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L22" class="reference-source">source</a></p>
+</section>
+<section id="ref-fastmath-stats-binary--fp" class="level5 reference-entry">
+<h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--fp"><code>binary/fp</code></h5>
+<div class="reference-arglists">
+<p><code>(binary/fp {:keys [_tp _fn fp _tn]})</code><br>
+<code>(binary/fp _tp _fn fp _tn)</code></p>
+</div>
+<p>False positive</p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L17" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--tn" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--tn"><code>binary/tn</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/tn {:keys [_tp _fp _fn tn]})</code><br>
-<code>(binary/tn _tp _fp _fn tn)</code></p>
+<p><code>(binary/tn {:keys [_tp _fn _fp tn]})</code><br>
+<code>(binary/tn _tp _fn _fp tn)</code></p>
 </div>
 <p>True negative</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L25" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L27" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--p" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--p"><code>binary/p</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/p {:keys [tp fp fn tn]})</code><br>
-<code>(binary/p tp _fp fn _tn)</code></p>
+<p><code>(binary/p {:keys [tp fn fp tn]})</code><br>
+<code>(binary/p tp fn _fp _tn)</code></p>
 </div>
 <p>Real positive</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L32" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L34" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--n" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--n"><code>binary/n</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/n {:keys [tp fp fn tn]})</code><br>
-<code>(binary/n _tp fp _fn tn)</code></p>
+<p><code>(binary/n {:keys [tp fn fp tn]})</code><br>
+<code>(binary/n _tp _fn fp tn)</code></p>
 </div>
 <p>Real negative</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L37" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L39" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--pp" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--pp"><code>binary/pp</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/pp {:keys [tp fp fn tn]})</code><br>
-<code>(binary/pp tp fp _fn _tn)</code></p>
+<p><code>(binary/pp {:keys [tp fn fp tn]})</code><br>
+<code>(binary/pp tp _fn fp _tn)</code></p>
 </div>
 <p>Predicted positive</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L42" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L44" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--pn" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--pn"><code>binary/pn</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/pn {:keys [tp fp fn tn]})</code><br>
-<code>(binary/pn _tp _fp fn tn)</code></p>
+<p><code>(binary/pn {:keys [tp fn fp tn]})</code><br>
+<code>(binary/pn _tp fn _fp tn)</code></p>
 </div>
 <p>Predicted negative</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L47" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L49" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--total" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--total"><code>binary/total</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/total {:keys [tp fp fn tn]})</code><br>
-<code>(binary/total tp fp fn tn)</code></p>
+<p><code>(binary/total {:keys [tp fn fp tn]})</code><br>
+<code>(binary/total tp fn fp tn)</code></p>
 </div>
 <p>Total</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L52" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L54" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--prevalence" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--prevalence"><code>binary/prevalence</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/prevalence {:keys [tp fp fn tn]})</code><br>
-<code>(binary/prevalence tp fp fn tn)</code></p>
+<p><code>(binary/prevalence {:keys [tp fn fp tn]})</code><br>
+<code>(binary/prevalence tp fn fp tn)</code></p>
 </div>
 <p>Prevalence, p/(p+n)</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L141" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L143" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--recall" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--recall"><code>binary/recall</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/recall {:keys [tp fp fn tn]})</code><br>
-<code>(binary/recall tp _fp fn _tn)</code></p>
+<p><code>(binary/recall {:keys [tp fn fp tn]})</code><br>
+<code>(binary/recall tp fn _fp _tn)</code></p>
 </div>
 <p>True positive rate, TPR, recall, sensitivity, hit-rate</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L84" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L86" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--sensitivity" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--sensitivity"><code>binary/sensitivity</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/sensitivity {:keys [tp fp fn tn]})</code><br>
-<code>(binary/sensitivity tp fp fn tn)</code></p>
+<p><code>(binary/sensitivity {:keys [tp fn fp tn]})</code><br>
+<code>(binary/sensitivity tp fn fp tn)</code></p>
 </div>
 <p>True positive rate, TPR, recall, sensitivity, hit-rate</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L89" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L91" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--tpr" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--tpr"><code>binary/tpr</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/tpr {:keys [tp fp fn tn]})</code><br>
-<code>(binary/tpr tp fp fn tn)</code></p>
+<p><code>(binary/tpr {:keys [tp fn fp tn]})</code><br>
+<code>(binary/tpr tp fn fp tn)</code></p>
 </div>
 <p>True positive rate, TPR, recall, sensitivity, hit-rate</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L94" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L96" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--hit_rate" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--hit_rate"><code>binary/hit-rate</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/hit-rate {:keys [tp fp fn tn]})</code><br>
-<code>(binary/hit-rate tp fp fn tn)</code></p>
+<p><code>(binary/hit-rate {:keys [tp fn fp tn]})</code><br>
+<code>(binary/hit-rate tp fn fp tn)</code></p>
 </div>
 <p>True positive rate, TPR, recall, sensitivity, hit-rate</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L99" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L101" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--specificity" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--specificity"><code>binary/specificity</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/specificity {:keys [tp fp fn tn]})</code><br>
-<code>(binary/specificity tp fp fn tn)</code></p>
+<p><code>(binary/specificity {:keys [tp fn fp tn]})</code><br>
+<code>(binary/specificity tp fn fp tn)</code></p>
 </div>
 <p>True negative rate, TNR, specificity, selectivity</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L124" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L126" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--tnr" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--tnr"><code>binary/tnr</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/tnr {:keys [tp fp fn tn]})</code><br>
-<code>(binary/tnr tp fp fn tn)</code></p>
+<p><code>(binary/tnr {:keys [tp fn fp tn]})</code><br>
+<code>(binary/tnr tp fn fp tn)</code></p>
 </div>
 <p>True negative rate, TNR, specificity, selectivity</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L129" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L131" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--selectivity" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--selectivity"><code>binary/selectivity</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/selectivity {:keys [tp fp fn tn]})</code><br>
-<code>(binary/selectivity tp fp fn tn)</code></p>
+<p><code>(binary/selectivity {:keys [tp fn fp tn]})</code><br>
+<code>(binary/selectivity tp fn fp tn)</code></p>
 </div>
 <p>True negative rate, TNR, specificity, selectivity</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L134" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L136" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--fall_out" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--fall_out"><code>binary/fall-out</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/fall-out {:keys [tp fp fn tn]})</code><br>
-<code>(binary/fall-out _tp fp _fn tn)</code></p>
+<p><code>(binary/fall-out {:keys [tp fn fp tn]})</code><br>
+<code>(binary/fall-out _tp _fn fp tn)</code></p>
 </div>
 <p>False positive rate, FPR, fall-out</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L114" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L116" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--fpr" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--fpr"><code>binary/fpr</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/fpr {:keys [tp fp fn tn]})</code><br>
-<code>(binary/fpr tp fp fn tn)</code></p>
+<p><code>(binary/fpr {:keys [tp fn fp tn]})</code><br>
+<code>(binary/fpr tp fn fp tn)</code></p>
 </div>
 <p>False positive rate, FPR, fall-out</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L119" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L121" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--miss_rate" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--miss_rate"><code>binary/miss-rate</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/miss-rate {:keys [tp fp fn tn]})</code><br>
-<code>(binary/miss-rate tp fp fn tn)</code></p>
+<p><code>(binary/miss-rate {:keys [tp fn fp tn]})</code><br>
+<code>(binary/miss-rate tp fn fp tn)</code></p>
 </div>
 <p>False negative rate, FNR, miss-rate</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L109" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L111" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--fnr" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--fnr"><code>binary/fnr</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/fnr {:keys [tp fp fn tn]})</code><br>
-<code>(binary/fnr tp fp fn tn)</code></p>
+<p><code>(binary/fnr {:keys [tp fn fp tn]})</code><br>
+<code>(binary/fnr tp fn fp tn)</code></p>
 </div>
 <p>False negative rate, FNR, miss-rate</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L104" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L106" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--precision" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--precision"><code>binary/precision</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/precision {:keys [tp fp fn tn]})</code><br>
-<code>(binary/precision tp fp _fn _tn)</code></p>
+<p><code>(binary/precision {:keys [tp fn fp tn]})</code><br>
+<code>(binary/precision tp _fn fp _tn)</code></p>
 </div>
 <p>Precision, positive predictive value, PPV</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L59" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L61" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--ppv" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--ppv"><code>binary/ppv</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/ppv {:keys [tp fp fn tn]})</code><br>
-<code>(binary/ppv tp fp fn tn)</code></p>
+<p><code>(binary/ppv {:keys [tp fn fp tn]})</code><br>
+<code>(binary/ppv tp fn fp tn)</code></p>
 </div>
 <p>Precision, positive predictive value, PPV</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L64" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L66" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--npv" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--npv"><code>binary/npv</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/npv {:keys [tp fp fn tn]})</code><br>
-<code>(binary/npv tp fp fn tn)</code></p>
+<p><code>(binary/npv {:keys [tp fn fp tn]})</code><br>
+<code>(binary/npv tp fn fp tn)</code></p>
 </div>
 <p>Negative predictive value</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L79" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L81" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--fdr" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--fdr"><code>binary/fdr</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/fdr {:keys [tp fp fn tn]})</code><br>
-<code>(binary/fdr tp fp fn tn)</code></p>
+<p><code>(binary/fdr {:keys [tp fn fp tn]})</code><br>
+<code>(binary/fdr tp fn fp tn)</code></p>
 </div>
 <p>False discovery rate</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L69" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L71" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--for" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--for"><code>binary/for</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/for {:keys [tp fp fn tn]})</code><br>
-<code>(binary/for _tp _fp fn tn)</code></p>
+<p><code>(binary/for {:keys [tp fn fp tn]})</code><br>
+<code>(binary/for _tp fn _fp tn)</code></p>
 </div>
 <p>False omission rate, FOR</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L74" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L76" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--accuracy" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--accuracy"><code>binary/accuracy</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/accuracy {:keys [tp fp fn tn]})</code><br>
-<code>(binary/accuracy tp fp fn tn)</code></p>
+<p><code>(binary/accuracy {:keys [tp fn fp tn]})</code><br>
+<code>(binary/accuracy tp fn fp tn)</code></p>
 </div>
 <p>Accuracy</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L149" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L151" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--error" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--error"><code>binary/error</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/error {:keys [tp fp fn tn]})</code><br>
-<code>(binary/error tp fp fn tn)</code></p>
+<p><code>(binary/error {:keys [tp fn fp tn]})</code><br>
+<code>(binary/error tp fn fp tn)</code></p>
 </div>
 <p>Error</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L156" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L158" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--ba" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--ba"><code>binary/ba</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/ba {:keys [tp fp fn tn]})</code><br>
-<code>(binary/ba tp fp fn tn)</code></p>
+<p><code>(binary/ba {:keys [tp fn fp tn]})</code><br>
+<code>(binary/ba tp fn fp tn)</code></p>
 </div>
 <p>Balanced accuracy</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L163" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L165" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--f1_score" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--f1_score"><code>binary/f1-score</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/f1-score {:keys [tp fp fn tn]})</code><br>
-<code>(binary/f1-score tp fp fn _tn)</code></p>
+<p><code>(binary/f1-score {:keys [tp fn fp tn]})</code><br>
+<code>(binary/f1-score tp fn fp _tn)</code></p>
 </div>
 <p>F1 score, the harmonic mean of precision and recall: <code>2*tp/(2*tp+fp+fn)</code>.</p>
+<p>Returns <code>0.0</code> when there are no true positives, also when nothing is predicted as positive and the precision is <code>##NaN</code>. Returns <code>##NaN</code> when there are neither actual nor predicted positives.</p>
 <p>Equivalent to <a href="#ref-fastmath-stats-binary--__GT_f_beta"><code>-&gt;f-beta</code></a> with <code>beta=1</code>. See also <a href="#ref-fastmath-stats-binary--__GT_f_inv_beta"><code>-&gt;f-inv-beta</code></a>.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L257" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L259" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--__GT_f_beta" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--__GT_f_beta"><code>binary/-&gt;f-beta</code></h5>
@@ -3917,7 +4173,7 @@ window.Quarto = {
 </div>
 <p>f-beta score creator, returns f-beta measure function for given <code>beta</code>.</p>
 <p><code>beta</code> only appears squared in the formula, so its sign doesn’t matter – <code>beta</code> and <code>-beta</code> produce the same measure function. See also <a href="#ref-fastmath-stats-binary--f1_score"><code>f1-score</code></a> (the <code>beta=1</code> case) and <a href="#ref-fastmath-stats-binary--__GT_f_inv_beta"><code>-&gt;f-inv-beta</code></a> (the reciprocal).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L266" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L270" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--__GT_f_inv_beta" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--__GT_f_inv_beta"><code>binary/-&gt;f-inv-beta</code></h5>
@@ -3925,196 +4181,196 @@ window.Quarto = {
 <p><code>(binary/-&gt;f-inv-beta beta)</code></p>
 </div>
 <p>Inversed f-beta score creator, returns inversed f-beta measure function for given <code>beta</code></p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L280" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L284" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--adj_f_score" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--adj_f_score"><code>binary/adj-f-score</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/adj-f-score {:keys [tp fp fn tn]})</code><br>
-<code>(binary/adj-f-score tp fp fn tn)</code></p>
+<p><code>(binary/adj-f-score {:keys [tp fn fp tn]})</code><br>
+<code>(binary/adj-f-score tp fn fp tn)</code></p>
 </div>
 <p>Adjusted f-score, agf</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L290" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L294" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--agf" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--agf"><code>binary/agf</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/agf {:keys [tp fp fn tn]})</code><br>
-<code>(binary/agf tp fp fn tn)</code></p>
+<p><code>(binary/agf {:keys [tp fn fp tn]})</code><br>
+<code>(binary/agf tp fn fp tn)</code></p>
 </div>
 <p>Adjusted f-score, agf</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L303" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L307" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--fm" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--fm"><code>binary/fm</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/fm {:keys [tp fp fn tn]})</code><br>
-<code>(binary/fm tp fp fn tn)</code></p>
+<p><code>(binary/fm {:keys [tp fn fp tn]})</code><br>
+<code>(binary/fm tp fn fp tn)</code></p>
 </div>
 <p>Fowlkes-Mallows index, FM</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L310" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L314" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--gmean" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--gmean"><code>binary/gmean</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/gmean {:keys [tp fp fn tn]})</code><br>
-<code>(binary/gmean tp fp fn tn)</code></p>
+<p><code>(binary/gmean {:keys [tp fn fp tn]})</code><br>
+<code>(binary/gmean tp fn fp tn)</code></p>
 </div>
 <p>Geometric mean score, sqrt(specificity * recall)</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L317" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L321" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--jaccard" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--jaccard"><code>binary/jaccard</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/jaccard {:keys [tp fp fn tn]})</code><br>
-<code>(binary/jaccard tp fp fn _tn)</code></p>
+<p><code>(binary/jaccard {:keys [tp fn fp tn]})</code><br>
+<code>(binary/jaccard tp fn fp _tn)</code></p>
 </div>
 <p>Jaccard index, threat score, TS, critical success index CSI</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L325" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L329" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--ts" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--ts"><code>binary/ts</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/ts {:keys [tp fp fn tn]})</code><br>
-<code>(binary/ts tp fp fn tn)</code></p>
+<p><code>(binary/ts {:keys [tp fn fp tn]})</code><br>
+<code>(binary/ts tp fn fp tn)</code></p>
 </div>
 <p>Jaccard index, threat score, TS, critical success index CSI</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L331" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L335" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--csi" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--csi"><code>binary/csi</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/csi {:keys [tp fp fn tn]})</code><br>
-<code>(binary/csi tp fp fn tn)</code></p>
+<p><code>(binary/csi {:keys [tp fn fp tn]})</code><br>
+<code>(binary/csi tp fn fp tn)</code></p>
 </div>
 <p>Jaccard index, threat score, TS, critical success index CSI</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L336" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L340" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--p4" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--p4"><code>binary/p4</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/p4 {:keys [tp fp fn tn]})</code><br>
-<code>(binary/p4 tp fp fn tn)</code></p>
+<p><code>(binary/p4 {:keys [tp fn fp tn]})</code><br>
+<code>(binary/p4 tp fn fp tn)</code></p>
 </div>
 <p>P4 metric,</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L250" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L252" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--mcc" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--mcc"><code>binary/mcc</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/mcc {:keys [tp fp fn tn]})</code><br>
-<code>(binary/mcc tp fp fn tn)</code></p>
+<p><code>(binary/mcc {:keys [tp fn fp tn]})</code><br>
+<code>(binary/mcc tp fn fp tn)</code></p>
 </div>
 <p>Matthews correlation coefficient, MCC, phi</p>
 <p>Returns <code>##NaN</code> when any of <code>tp+fp</code>, <code>tp+fn</code>, <code>tn+fp</code>, <code>tn+fn</code> is zero (the denominator is undefined), matching R’s <code>metrica::mcc</code> convention. Note this differs from scikit-learn’s <code>matthews_corrcoef</code>, which returns <code>0.0</code> (with a warning) in that case.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L226" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L228" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--phi" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--phi"><code>binary/phi</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/phi {:keys [tp fp fn tn]})</code><br>
-<code>(binary/phi tp fp fn tn)</code></p>
+<p><code>(binary/phi {:keys [tp fn fp tn]})</code><br>
+<code>(binary/phi tp fn fp tn)</code></p>
 </div>
 <p>Matthews correlation coefficient, MCC, phi. Alias of <a href="#ref-fastmath-stats-binary--mcc"><code>mcc</code></a> – see its docstring for the <code>##NaN</code>-on-degenerate-input behavior.</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L242" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L244" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--kappa" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--kappa"><code>binary/kappa</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/kappa {:keys [tp fp fn tn]})</code><br>
-<code>(binary/kappa tp fp fn tn)</code></p>
+<p><code>(binary/kappa {:keys [tp fn fp tn]})</code><br>
+<code>(binary/kappa tp fn fp tn)</code></p>
 </div>
 <p>Cohen’s kappa</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L352" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L356" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--informedness" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--informedness"><code>binary/informedness</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/informedness {:keys [tp fp fn tn]})</code><br>
-<code>(binary/informedness tp fp fn tn)</code></p>
+<p><code>(binary/informedness {:keys [tp fn fp tn]})</code><br>
+<code>(binary/informedness tp fn fp tn)</code></p>
 </div>
 <p>Bookmaker informedness, BM</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L195" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L197" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--bm" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--bm"><code>binary/bm</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/bm {:keys [tp fp fn tn]})</code><br>
-<code>(binary/bm tp fp fn tn)</code></p>
+<p><code>(binary/bm {:keys [tp fn fp tn]})</code><br>
+<code>(binary/bm tp fn fp tn)</code></p>
 </div>
 <p>Bookmaker informedness, BM</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L202" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L204" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--markedness" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--markedness"><code>binary/markedness</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/markedness {:keys [tp fp fn tn]})</code><br>
-<code>(binary/markedness tp fp fn tn)</code></p>
+<p><code>(binary/markedness {:keys [tp fn fp tn]})</code><br>
+<code>(binary/markedness tp fn fp tn)</code></p>
 </div>
 <p>Markedness, MK, deltaP</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L207" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L209" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--mk" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--mk"><code>binary/mk</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/mk {:keys [tp fp fn tn]})</code><br>
-<code>(binary/mk tp fp fn tn)</code></p>
+<p><code>(binary/mk {:keys [tp fn fp tn]})</code><br>
+<code>(binary/mk tp fn fp tn)</code></p>
 </div>
 <p>Markedness, MK, deltaP</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L214" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L216" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--deltaP" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--deltaP"><code>binary/deltaP</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/deltaP {:keys [tp fp fn tn]})</code><br>
-<code>(binary/deltaP tp fp fn tn)</code></p>
+<p><code>(binary/deltaP {:keys [tp fn fp tn]})</code><br>
+<code>(binary/deltaP tp fn fp tn)</code></p>
 </div>
 <p>Markedness, MK, deltaP</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L219" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L221" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--lr_PLUS_" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--lr_PLUS_"><code>binary/lr+</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/lr+ {:keys [tp fp fn tn]})</code><br>
-<code>(binary/lr+ tp fp fn tn)</code></p>
+<p><code>(binary/lr+ {:keys [tp fn fp tn]})</code><br>
+<code>(binary/lr+ tp fn fp tn)</code></p>
 </div>
 <p>Positive likelihood ratio</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L172" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L174" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--lr_" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--lr_"><code>binary/lr-</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/lr- {:keys [tp fp fn tn]})</code><br>
-<code>(binary/lr- tp fp fn tn)</code></p>
+<p><code>(binary/lr- {:keys [tp fn fp tn]})</code><br>
+<code>(binary/lr- tp fn fp tn)</code></p>
 </div>
 <p>Negative likelihood ratio</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L179" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L181" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--dor" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--dor"><code>binary/dor</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/dor {:keys [tp fp fn tn]})</code><br>
-<code>(binary/dor tp fp fn tn)</code></p>
+<p><code>(binary/dor {:keys [tp fn fp tn]})</code><br>
+<code>(binary/dor tp fn fp tn)</code></p>
 </div>
 <p>Diagnostic odds ratio</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L186" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L188" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--pt" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--pt"><code>binary/pt</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/pt {:keys [tp fp fn tn]})</code><br>
-<code>(binary/pt tp fp fn tn)</code></p>
+<p><code>(binary/pt {:keys [tp fn fp tn]})</code><br>
+<code>(binary/pt tp fn fp tn)</code></p>
 </div>
 <p>Prevalence threshold</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L343" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L347" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--measures" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--measures"><code>binary/measures</code></h5>
 <p>Map from measure keyword to its corresponding function.</p>
-<p>Every value is a function accepting either a confusion-matrix map (<code>:tp</code>/<code>:fp</code>/<code>:fn</code>/<code>:tn</code> keys) or the four counts as separate arguments (<code>tp fp fn tn</code>), returning a <code>double</code>.</p>
+<p>Every value is a function accepting either a confusion-matrix map (<code>:tp</code>/<code>:fn</code>/<code>:fp</code>/<code>:tn</code> keys) or the four counts as separate arguments (<code>tp fn fp tn</code>), returning a <code>double</code>.</p>
 <p>Useful for looking up a measure function by name, e.g.&nbsp;<code>((measures :mcc) confusion-matrix)</code>.</p>
 <p>See also <a href="#ref-fastmath-stats-binary--binary_measures_all_calc"><code>binary-measures-all-calc</code></a> (computes every measure in one pass) and <a href="#ref-fastmath-stats-binary--infer_confusion_matrix"><code>infer-confusion-matrix</code></a> (builds the confusion-matrix map this expects).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L362" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L366" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--binary_process_list" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--binary_process_list"><code>binary/binary-process-list</code></h5>
@@ -4130,7 +4386,7 @@ window.Quarto = {
 <li>a function or a map - called with a label, should return any value for true and <code>false</code>/<code>nil</code> for false.</li>
 <li>any other value, including a keyword, a symbol and <code>false</code> - the labels equal to this value are treated as true.</li>
 </ul>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L408" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L412" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--binary_confusion" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--binary_confusion"><code>binary/binary-confusion</code></h5>
@@ -4145,7 +4401,7 @@ window.Quarto = {
 <li><code>:fp</code> - false positive</li>
 <li><code>:tn</code> - true negative</li>
 </ul>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L392" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L396" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--infer_confusion_matrix" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--infer_confusion_matrix"><code>binary/infer-confusion-matrix</code></h5>
@@ -4161,12 +4417,12 @@ window.Quarto = {
 <li>a sequence of values [tp fn fp tn]</li>
 <li>a confusion matrix</li>
 </ul>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L427" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L431" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--binary_measures_all_calc" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--binary_measures_all_calc"><code>binary/binary-measures-all-calc</code></h5>
 <div class="reference-arglists">
-<p><code>(binary/binary-measures-all-calc {:keys [tp fp fn tn], :or {tp 0.0, fp 0.0, fn 0.0, tn 0.0}})</code></p>
+<p><code>(binary/binary-measures-all-calc {:keys [tp fn fp tn], :or {tp 0.0, fp 0.0, fn 0.0, tn 0.0}})</code></p>
 </div>
 <p>Calculates the full battery of binary classification measures from a confusion matrix in a single pass.</p>
 <p>This is a bulk, self-contained calculation of nearly every measure also available individually (<code>accuracy</code>, <code>precision</code>, <code>mcc</code>, <code>kappa</code>, etc., see <a href="#ref-fastmath-stats-binary--measures"><code>measures</code></a>) plus a few convenience keys not exposed as standalone functions (<code>:cp</code>/<code>:cn</code>/<code>:pcp</code>/<code>:pcn</code> as aliases of <code>:p</code>/<code>:n</code>/<code>:pp</code>/<code>:pn</code>, <code>:f-measure</code> as an alias of <code>:f1-score</code>, and <code>:f-beta</code>, an f-beta score function of one argument <code>beta</code>).</p>
@@ -4175,9 +4431,9 @@ window.Quarto = {
 <li><code>confusion-matrix</code> (map): A map with <code>:tp</code>, <code>:fp</code>, <code>:fn</code>, <code>:tn</code> keys (numbers, missing keys default to <code>0.0</code>), such as one returned by <a href="#ref-fastmath-stats-binary--infer_confusion_matrix"><code>infer-confusion-matrix</code></a>.</li>
 </ul>
 <p>Returns a map containing every key in <a href="#ref-fastmath-stats-binary--measures"><code>measures</code></a> plus <code>:cp</code>, <code>:cn</code>, <code>:pcp</code>, <code>:pcn</code>, <code>:f-measure</code>, <code>:f-beta</code>.</p>
-<p>Individual measures follow their own function’s corner-case behavior, e.g.&nbsp;<code>:mcc</code>/<code>:phi</code> are <code>##NaN</code> when their denominator is zero (see <a href="#ref-fastmath-stats-binary--mcc"><code>mcc</code></a>).</p>
+<p>Individual measures follow their own function’s corner-case behavior, e.g.&nbsp;<code>:mcc</code>/<code>:phi</code> are <code>##NaN</code> when their denominator is zero (see <a href="#ref-fastmath-stats-binary--mcc"><code>mcc</code></a>), while <code>:f1-score</code> and <code>:f-beta</code> are <code>0.0</code> when nothing is predicted as positive and positives exist, although <code>:precision</code> is <code>##NaN</code> then.</p>
 <p>See also <a href="#ref-fastmath-stats-binary--measures"><code>measures</code></a> (individual measure functions), <a href="#ref-fastmath-stats-binary--binary_measures_thr"><code>binary-measures-thr</code></a> (the same set of measures swept across score thresholds).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L463" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L467" class="reference-source">source</a></p>
 </section>
 <section id="ref-fastmath-stats-binary--binary_measures_thr" class="level5 reference-entry">
 <h5 class="reference-entry anchored" data-anchor-id="ref-fastmath-stats-binary--binary_measures_thr"><code>binary/binary-measures-thr</code></h5>
@@ -4196,7 +4452,7 @@ window.Quarto = {
 <p>Returns a map with <code>:p</code>, <code>:n</code>, <code>:total</code>, <code>:prevalence</code> (scalars) and per-threshold sequences (one entry per observation, from highest to lowest threshold, preceded by the threshold <code>##Inf</code>) for <code>:thr</code>, <code>:tp</code>, <code>:fp</code>, <code>:fn</code>, <code>:tn</code>, and every rate/score measure (<code>:accuracy</code>, <code>:error</code>, <code>:tpr</code>/<code>:recall</code>/<code>:sensitivity</code>, <code>:fnr</code>/<code>:miss-rate</code>, <code>:fpr</code>/<code>:fall-out</code>, <code>:tnr</code>/<code>:specificity</code>, <code>:ppv</code>/<code>:precision</code>, <code>:fdr</code>, <code>:for</code>, <code>:npv</code>, <code>:mcc</code>, <code>:f1-score</code>, <code>:kappa</code>, <code>:fm</code>, <code>:ts</code>/<code>:jaccard</code>).</p>
 <p>At the two ends of the threshold sweep, some of these sequences hit a <code>0/0</code> division; those boundary values are guarded to the nearest well-defined value (e.g.&nbsp;<code>:ppv</code>/<code>:fdr</code> at the highest threshold, <code>:for</code>/<code>:npv</code> at the lowest) rather than left as <code>##NaN</code>, matching R <code>precrec</code>’s convention for the same case.</p>
 <p>See also <a href="#ref-fastmath-stats-binary--binary_measures_all_calc"><code>binary-measures-all-calc</code></a> (the same measures at a single, fixed confusion matrix rather than swept across thresholds).</p>
-<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L553" class="reference-source">source</a></p>
+<p><a href="https://github.com/generateme/fastmath/tree/master/src/fastmath/stats/binary.clj#L556" class="reference-source">source</a></p>
 </section>
 </section>
 <section id="thresholds-1" class="level3 unnumbered">
@@ -4253,7 +4509,7 @@ window.Quarto = {
 <ul>
 <li>a keyword looked up in <code>performance</code> (e.g.&nbsp;<code>:fpr</code>, <code>:tpr</code>, <code>:recall</code>, <code>:precision</code>, <code>:fnr</code>)</li>
 <li>a sequence of numeric values used directly as axis coordinates</li>
-<li>a function of <code>tp</code>, <code>fp</code>, <code>fn</code>, <code>tn</code> (called with the four columns from <code>performance</code>) that returns a sequence of values</li>
+<li>a function of four counts in the order <code>tp</code>, <code>fn</code>, <code>fp</code>, <code>tn</code>, called for every threshold of <code>performance</code>, e.g.&nbsp;a measure from <code>fastmath.stats.binary</code></li>
 </ul></li>
 <li><p><code>[x-axis y-axis]</code> - when called with two arguments and no <code>performance</code> map, treats both as plain sequences of coordinates and integrates directly.</p></li>
 </ul>

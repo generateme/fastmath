@@ -37,8 +37,15 @@
 
 (book/defined-functions "Covariance and correlation" '[covariance correlation pearson-correlation spearman-correlation kendall-correlation])
 
-;; A correlation coefficient tells how strongly two variables change together, from -1 (one grows, the other falls)
-;; through 0 (no relation of this kind) to 1 (both grow). It has no unit.
+;; A correlation coefficient tells how strongly two variables change together. It has no unit and lies between -1 and 1:
+;;
+;; * 1 - both grow together, -1 - one grows while the other falls. For Pearson's r the points lie exactly on a straight
+;;   line, for Spearman's ρ and Kendall's τ on any curve which only grows or only falls, a monotonic relation.
+;; * 0 - no relation **of this kind**. Another kind may exist: the points of a parabola have a correlation of 0 when
+;;   both its arms are equally long.
+;;
+;; The value computed from a sample estimates the correlation in the population from which the sample comes. Another
+;; sample gives another value, see [Test of a correlation](#test-of-a-correlation).
 ;;
 ;; * **Covariance** (`covariance`) is the mean product of the distances from both means. Its unit is the product of the
 ;;   units, so its size alone says little:
@@ -201,9 +208,26 @@
 
 ;; #### Another measure
 
-;; The largest difference between two variables, with `LInf` as the measure:
+;; Four measurements of 150 iris flowers, all in centimetres:
 
-(s/coefficient-matrix [[1 2 3] [1 2 5] [0 0 0]] s/LInf true)
+(def iris (data/dataset :iris))
+
+(data/data-table iris)
+
+(data/source-note :iris)
+
+(def iris-columns [:sepal_length :sepal_width :petal_length :petal_width])
+
+;; `LInf` is the largest difference between two variables. It needs the same unit in all of them:
+
+(def iris-differences (s/coefficient-matrix (for [column iris-columns] (map column iris)) s/LInf true))
+
+(charts/heat-table (matrix->cells (map name iris-columns) iris-differences)
+                   {:rows (map name iris-columns) :columns (map name iris-columns) :format (fn [v] (format "%.1f" v))
+                    :title "Largest difference of two measurements of one flower" :color "cm" :x "" :y "" :width 600})
+
+;; The diagonal is 0, a variable doesn't differ from itself. The length of the sepal and the width of the petal differ
+;; most, by 5.9 cm in one of the flowers.
 
 (book/examples
  (s/correlation-matrix [[1 2 3 4] [1 3 2 4] [4 3 2 1]])
@@ -221,14 +245,42 @@
 ;;
 ;; * **Null hypothesis**: the correlation in the population is 0.
 ;; * **Assumptions**: independent pairs. `:pearson` also needs a normal distribution of at least one of the variables
-;;   and is sensitive to outliers. `:spearman` and `:kendall` need only an order of the values.
+;;   and is sensitive to outliers. `:spearman` and `:kendall` use only the order of the values, not the distances
+;;   between them. They need no normal distribution and accept grades, e.g. 1 - bad, 2 - average, 3 - good.
 ;;
-;; The statistic of `:pearson` follows, under the null hypothesis, Student's t distribution with $n - 2$ degrees of
-;; freedom:
+;; Each method has its own statistic, and its p-value comes from the distribution of this statistic for unrelated
+;; variables:
+;;
+;; * `:pearson` - Student's t distribution with $n - 2$ degrees of freedom:
 ;;
 ;; $$t = r \sqrt{\frac{n - 2}{1 - r^2}}$$
 ;;
-;; Its confidence interval comes from Fisher's transformation, nearly normal with the standard error $1/\sqrt{n-3}$:
+;; * `:spearman` - the sum of the squared differences of the ranks. It is 0 for the same order of both variables.
+;;   Without ties it gives ρ directly:
+;;
+;; $$S = \sum_i \left(\text{rank}(x_i) - \text{rank}(y_i)\right)^2, \quad \rho = 1 - \frac{6 S}{n(n^2 - 1)}$$
+;;
+;; For data with ties the statistic is replaced by $t$ computed as for `:pearson`, with ρ in place of $r$.
+;;
+;; * `:kendall` - the number $C$ of the concordant pairs in a small sample without ties. Otherwise the difference of the
+;;   concordant and the discordant pairs in units of its standard deviation, a z-score:
+;;
+;; $$z = \frac{C - D}{\sqrt{n(n - 1)(2n + 5)/18}}$$
+;;
+;; This is the form without ties, which make the variance under the root smaller. All the p-values are those of
+;; `cor.test` of R:
+
+(book/table ["method" "data" "distribution of the statistic"]
+            [["`:pearson`" "all" "Student's t, $n - 2$ degrees of freedom"]
+             ["`:spearman`" "without ties, below 10 pairs" "exact, all the orders of the ranks counted"]
+             ["`:spearman`" "without ties, 10 to 1290 pairs" "Edgeworth series, a corrected normal distribution"]
+             ["`:spearman`" "with ties, or more pairs" "Student's t, $n - 2$ degrees of freedom"]
+             ["`:kendall`" "without ties, below 50 pairs" "exact, all the orders of the ranks counted"]
+             ["`:kendall`" "with ties, or more pairs" "normal"]]
+            {:widths [2 4 5]})
+
+;; The confidence interval of `:pearson` comes from Fisher's transformation, nearly normal with the standard error
+;; $1/\sqrt{n-3}$:
 ;;
 ;; $$\tanh\left(\text{artanh}(r) \pm \frac{z_{1-\alpha/2}}{\sqrt{n-3}}\right)$$
 ;;
@@ -247,7 +299,7 @@
 ;;
 ;; * `:estimate` - the coefficient;
 ;; * `:p-value` - the p-value;
-;; * `:stat` - the statistic: $t$ for `:pearson`, the sum of the squared rank differences for `:spearman`, the number
+;; * `:stat` - the statistic: $t$ for `:pearson`, $S$ for `:spearman`, the number
 ;;   of concordant pairs (exact) or a z-score for `:kendall`;
 ;; * `:n`, `:method`, `:sides` - the number of pairs and the options used;
 ;; * `:t`, `:df`, `:confidence-interval`, `:alpha`, `:level` - only for `:pearson`: the statistic, its degrees of
@@ -269,21 +321,52 @@
 
 time-mpg-test
 
-(charts/null-distribution (r/distribution :t {:degrees-of-freedom (:df time-mpg-test)}) (:stat time-mpg-test)
-                          {:title "Student's t distribution with 30 degrees of freedom" :x "t"})
+;; Slower cars go further: r = 0.42 with the 95% interval from 0.08 to 0.67.
 
-;; Slower cars go further: r = 0.42 with the 95% interval from 0.08 to 0.67, and unrelated variables would give a
-;; correlation this far from 0 in fewer than 2% of samples.
+;; #### The same with ranks
 
-;; #### Ranks and sides
+;; Both rank methods answer the question of a monotonic relation for the same cars:
 
-;; The rank methods agree here. With `:greater`, the question "is the correlation positive?" stated before seeing the
-;; data, the p-value is half of the two-sided one:
+(def time-mpg-spearman (s/correlation-test quarter-mile-time mpg {:method :spearman}))
 
-(book/table ["method" "sides" "estimate" "p-value"]
-            (for [[method sides] [[:pearson :two-sided] [:pearson :greater] [:spearman :two-sided] [:kendall :two-sided]]
-                  :let [{:keys [estimate p-value]} (s/correlation-test quarter-mile-time mpg {:method method :sides sides})]]
-              [(str "`" method "`") (str "`" sides "`") (format "%.3f" estimate) (format "%.4f" p-value)]))
+time-mpg-spearman
+
+(def time-mpg-kendall (s/correlation-test quarter-mile-time mpg {:method :kendall}))
+
+time-mpg-kendall
+
+;; Some of the cars have equal values, so neither test is exact. `:stat` of `:spearman` is $S$, with ties computed from
+;; ρ by the formula above, and the p-value comes from $t$:
+
+(def spearman-t
+  (let [{:keys [estimate n]} time-mpg-spearman]
+    (* estimate (m/sqrt (/ (- n 2) (- 1.0 (* estimate estimate)))))))
+
+spearman-t
+
+;; The three statistics on their distributions for unrelated variables. The shaded areas are the p-values:
+
+(charts/arrange [(charts/null-distribution (r/distribution :t {:degrees-of-freedom 30}) (:stat time-mpg-test)
+                                           {:title ":pearson, Student's t" :x "t"})
+                 (charts/null-distribution (r/distribution :t {:degrees-of-freedom 30}) spearman-t
+                                           {:title ":spearman, Student's t" :x "t"})
+                 (charts/null-distribution (r/distribution :normal) (:stat time-mpg-kendall)
+                                           {:title ":kendall, normal" :x "z"})]
+                {:columns 3 :height 360})
+
+;; Unrelated variables would give a correlation this far from 0 in fewer than 2% of samples, whichever coefficient is
+;; used.
+
+;; #### Sides
+
+;; With `:greater`, the question "is the correlation positive?" stated before seeing the data, the p-value is half of
+;; the two-sided one:
+
+(book/table ["method" "estimate" "p-value, `:two-sided`" "p-value, `:greater`"]
+            (for [method [:pearson :spearman :kendall]
+                  :let [p-value (fn [sides] (:p-value (s/correlation-test quarter-mile-time mpg {:method method :sides sides})))]]
+              [(str "`" method "`") (format "%.3f" (:estimate (s/correlation-test quarter-mile-time mpg {:method method})))
+               (format "%.4f" (p-value :two-sided)) (format "%.4f" (p-value :greater))]))
 
 (book/examples
  (:p-value (s/correlation-test [1 2 3 4 5 6] [1 3 2 5 4 6]))
@@ -468,13 +551,17 @@ time-mpg-test
                   {:name "`:log-base`" :meaning "the base of the logarithms" :values "a number, default $e$; 2 gives bits"}
                   {:name "`:power`" :meaning "the exponent $k$ of `:minkowski`" :values "a positive number, default 2"}])
 
-;; The methods follow the survey of Cha (2007). The last column is the value for two distributions of $d$ categories
-;; without a common category, the largest possible. "Unlimited" values are finite in practice, because `:epsilon`
-;; replaces the zeros.
+;; The methods follow the survey of Cha (2007). The last column, "nothing in common", is the value for two distributions
+;; of $d$ categories which never occur in both, the largest possible. Here half of the four categories belongs to $P$
+;; and the other half to $Q$:
+
+(s/dissimilarity :city-block [1 1 0 0] [0 0 1 1])
+
+;; "Unlimited" values are finite in practice, because `:epsilon` replaces the zeros.
 ;;
 ;; Differences of probabilities:
 
-(book/table ["method" "formula" "no common category"]
+(book/table ["method" "formula" "nothing in common"]
             [["`:euclidean`" "$\\sqrt{\\sum (p_i - q_i)^2}$" "at most $\\sqrt 2$"]
              ["`:euclidean-sq`, `:squared-euclidean`" "$\\sum (p_i - q_i)^2$" "at most 2"]
              ["`:city-block`, `:manhattan`" "$\\sum \\lvert p_i - q_i \\rvert$" "2"]
@@ -487,7 +574,7 @@ time-mpg-test
 
 ;; Common part of the distributions. The common part is $\sum \min(p_i, q_i)$:
 
-(book/table ["method" "formula" "no common category"]
+(book/table ["method" "formula" "nothing in common"]
             [["`:non-intersection`" "$\\frac12 \\sum \\lvert p_i - q_i \\rvert$" "1"]
              ["`:sorensen`, `:czekanowski`" "$\\frac{\\sum \\lvert p_i - q_i \\rvert}{\\sum (p_i + q_i)}$" "1"]
              ["`:soergel`, `:tanimoto`" "$\\frac{\\sum \\lvert p_i - q_i \\rvert}{\\sum \\max(p_i, q_i)}$" "1"]
@@ -501,7 +588,7 @@ time-mpg-test
 
 ;; Square roots of probabilities:
 
-(book/table ["method" "formula" "no common category"]
+(book/table ["method" "formula" "nothing in common"]
             [["`:bhattacharyya`" "$-\\ln \\sum \\sqrt{p_i q_i}$" "unlimited"]
              ["`:squared-chord`" "$\\sum (\\sqrt{p_i} - \\sqrt{q_i})^2$" "2"]
              ["`:matusita`" "$\\sqrt{\\sum (\\sqrt{p_i} - \\sqrt{q_i})^2}$" "$\\sqrt 2$"]
@@ -510,7 +597,7 @@ time-mpg-test
 
 ;; Squared differences weighted by the probabilities, the family of the χ² statistic:
 
-(book/table ["method" "formula" "no common category"]
+(book/table ["method" "formula" "nothing in common"]
             [["`:pearson-chisq`, `:chisq`" "$\\sum \\frac{(p_i - q_i)^2}{q_i}$" "unlimited"]
              ["`:neyman-chisq`" "$\\sum \\frac{(p_i - q_i)^2}{p_i}$" "unlimited"]
              ["`:squared-chisq`" "$\\sum \\frac{(p_i - q_i)^2}{p_i + q_i}$" "2"]
@@ -523,7 +610,7 @@ time-mpg-test
 
 ;; Entropy, where $m_i = \frac{p_i + q_i}{2}$ is the mean distribution:
 
-(book/table ["method" "formula" "no common category"]
+(book/table ["method" "formula" "nothing in common"]
             [["`:kullback-leibler`" "$\\sum p_i \\ln \\frac{p_i}{q_i}$" "unlimited"]
              ["`:jeffreys`" "$\\sum (p_i - q_i) \\ln \\frac{p_i}{q_i}$" "unlimited"]
              ["`:k-divergence`" "$\\sum p_i \\ln \\frac{p_i}{m_i}$" "$\\ln 2$"]
@@ -552,14 +639,8 @@ time-mpg-test
 
 ;; #### Raw data
 
-;; Petal lengths of two species of iris. With `:bins` the samples are counted in common bins, the same as those of
-;; `histogram`:
-
-(def iris (data/dataset :iris))
-
-(data/data-table iris)
-
-(data/source-note :iris)
+;; Petal lengths of two species of the iris from [Matrices](#matrices). With `:bins` the samples are counted in common
+;; bins, the same as those of `histogram`:
 
 (def petal-lengths (update-vals (group-by :species iris) (fn [rows] (map :petal_length rows))))
 
@@ -628,7 +709,7 @@ time-mpg-test
                   {:name "`:bins`" :meaning "count raw data in common bins" :values "a number of bins or a rule"}
                   {:name "`:epsilon`" :meaning "replaces a zero denominator" :values "a small number, default 1.0e-6"}])
 
-(book/table ["method" "formula" "no common category" "identical"]
+(book/table ["method" "formula" "nothing in common" "identical"]
             [["`:intersection`" "$\\sum \\min(p_i, q_i)$" "0" "1"]
              ["`:czekanowski`" "$\\frac{2 \\sum \\min(p_i, q_i)}{\\sum (p_i + q_i)}$" "0" "1"]
              ["`:motyka`" "$\\frac{\\sum \\min(p_i, q_i)}{\\sum (p_i + q_i)}$" "0" "0.5"]

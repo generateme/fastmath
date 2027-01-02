@@ -185,7 +185,8 @@ The calls:
 
 #### Half of the mean distance
 
-The distances of the pairs of 1, 2 and 6 are 1, 5 and 4, their mean is 10/3:
+The distances of the pairs of 1, 2 and 6 are 1, 5 and 4. Their mean is 10/3, and half of it, 1.67, is the L-moment
+of the order 2:
 
 
 ::: {.sourceClojure}
